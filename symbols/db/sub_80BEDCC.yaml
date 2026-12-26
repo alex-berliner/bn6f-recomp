@@ -2,36 +2,43 @@ name: sub_80BEDCC
 address: '0x080BEDCC'
 kind: function
 status: hypothesis
-summary: 'Dimming-region attack timed step on the battle object in r5: if PhaseInitialized is 0, sets Timer to 30
-  and PhaseInitialized to 4. Each call subtracts 1 from Timer, and once the result is not above 0 it sets CurAction
-  to 0x20 and clears the phase and phase-initialized bytes.'
+summary: 'Dimming-region attack wait step for the battle object in r5: if PhaseInitialized is 0 it sets
+  Timer to 30 and PhaseInitialized to 4, then counts Timer down by 1 per call, and when the result is
+  0 or less it sets CurAction to 0x20 and clears the phase and phase-initialized bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dimmingRegionAttackPhaseDispatch calls this function for the attack phase of a dimming-region object,
-    so the function is one phase of that attack.
+  detail: battle_dimmingRegionAttackPhaseDispatch calls this function for the attack phase of a dimming-region
+    object, so the function is one phase of that attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEDCC|battle_dimmingRegionAttackWaitTick_80BEDCC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the timer to 0x1E and marks the phase initialised with value 4. On each call it
-    decrements the timer, and when the timer is no longer positive it sets the current action to 0x20 and clears
-    the phase field.
+  detail: On first entry it sets the timer to 0x1E and marks the phase initialised with value 4. On each
+    call it decrements the timer, and when the timer is no longer positive it sets the current action
+    to 0x20 and clears the phase field.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If PhaseInitialized is 0 it stores 0x1E to Timer and 4 to PhaseInitialized. It decrements Timer and returns
-    while the result is above 0. Otherwise it stores 0x20 to CurAction and 0 to the CurPhaseAndPhaseInitialized
+  detail: If PhaseInitialized is 0 it stores 0x1E to Timer and 4 to PhaseInitialized. It decrements Timer
+    and returns while the result is above 0. Otherwise it stores 0x20 to CurAction and 0 to the CurPhaseAndPhaseInitialized
     halfword. battle_dimmingRegionAttackPhaseDispatch refers to it, which gives the dimming-region context.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb PhaseInitialized and tst: when it is zero, strh 0x1E to Timer and strb 4 to PhaseInitialized. ldrh
-    Timer, sub #1, strh, then bgt returns early. Otherwise strb 0x20 to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
+  detail: 'ldrb PhaseInitialized and tst: when it is zero, strh 0x1E to Timer and strb 4 to PhaseInitialized.
+    ldrh Timer, sub #1, strh, then bgt returns early. Otherwise strb 0x20 to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
     battle_dimmingRegionAttackPhaseDispatch is its referrer.'
   refs:
   - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'When PhaseInitialized is 0, strh of 0x1e to Timer and strb of 4 to PhaseInitialized. sub r0,
+    #1, strh to Timer, then bgt returns early. Otherwise strb of 0x20 to CurAction and strh of 0 to CurPhaseAndPhaseInitialized.
+    The only referrer is battle_dimmingRegionAttackPhaseDispatch.'
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- The context does not show what action 0x20 does.
+- The assembly does not show what action 0x20 does next. The readable C names it the dimming region action.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,9 +62,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Counts down a 30-frame wait for the dimming-region
   attack, then advances the object to its next action.
 
-  Earlier reading by a model, judged not quite right: Dimming-region attack step: on first entry sets a timer of
-  30, counts it down once per call, and when it runs out sets CurAction to 0x20 and clears the phase and phase-initialized
+  Earlier reading by a model, judged not quite right: Dimming-region attack step: on first entry sets
+  a timer of 30, counts it down once per call, and when it runs out sets CurAction to 0x20 and clears
+  the phase and phase-initialized bytes.
+
+  Earlier reading by a model, judged not quite right: Dimming-region attack timed step on the battle object
+  in r5: if PhaseInitialized is 0, sets Timer to 30 and PhaseInitialized to 4. Each call subtracts 1 from
+  Timer, and once the result is not above 0 it sets CurAction to 0x20 and clears the phase and phase-initialized
   bytes.'

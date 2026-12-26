@@ -2,21 +2,26 @@ name: GetAIData_Unk_44_Flag
 address: '0x0800FFFE'
 kind: function
 status: hypothesis
-summary: Follows the AIDataPtr of the battle object in r5 and returns the 32-bit AIFlags word of that AI data in
-  r0, leaving the AI data pointer in r3.
-interface: u32 BattleObject_GetAIFlag44(battle_object *obj in r5); returns flag in r0, AI data pointer in r3
-details: 'Tail-call-style accessor for a per-object AI flag. Takes the battle object in r5, loads its AI data pointer
-  from oBattleObject_AIDataPtr, then loads the 32-bit flag at oAIData_Unk_44 and returns it in r0. It also conveniently
-  returns the AI data pointer itself in r3, which callers may reuse. Uses mov pc, lr to return, so it is a plain
-  jump-return with no stack use; no flags are meaningfully set. Until the oAIData_Unk_44 field is identified, the
-  flag''s game meaning (e.g. an AI behavior trigger or custom-state marker) is unknown; the "_Flag" suffix in the
-  original name suggests callers treat it as boolean.
+summary: Returns in r0 the 32-bit AIFlags word from the AI data of the battle object in r5, and leaves
+  that AI data pointer in r3.
+interface: u32 BattleObject_GetAIFlag44(battle_object *obj in r5); returns flag in r0, AI data pointer
+  in r3
+details: 'Tail-call-style accessor for a per-object AI flag. Takes the battle object in r5, loads its
+  AI data pointer from oBattleObject_AIDataPtr, then loads the 32-bit flag at oAIData_Unk_44 and returns
+  it in r0. It also conveniently returns the AI data pointer itself in r3, which callers may reuse. Uses
+  mov pc, lr to return, so it is a plain jump-return with no stack use; no flags are meaningfully set.
+  Until the oAIData_Unk_44 field is identified, the flag''s game meaning (e.g. an AI behavior trigger
+  or custom-state marker) is unknown; the "_Flag" suffix in the original name suggests callers treat it
+  as boolean.
 
-  Earlier reading by a model, judged not quite right: Returns a boolean-style flag stored at offset 0x44 of a battle
-  object''s AI data block.
+  Earlier reading by a model, judged not quite right: Returns a boolean-style flag stored at offset 0x44
+  of a battle object''s AI data block.
 
-  Earlier reading by a model, judged not quite right: Returns in r0 the whole 32-bit AIFlags word from the AI data
-  of the battle object in r5, and leaves the AI data pointer in r3.'
+  Earlier reading by a model, judged not quite right: Returns in r0 the whole 32-bit AIFlags word from
+  the AI data of the battle object in r5, and leaves the AI data pointer in r3.
+
+  Earlier reading by a model, judged not quite right: Follows the AIDataPtr of the battle object in r5
+  and returns the 32-bit AIFlags word of that AI data in r0, leaving the AI data pointer in r3.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -24,15 +29,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c GetAIData_Unk_44_Flag
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
+    GetAIData_Unk_44_Flag
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function GetAIData_Unk_44_Flag
 
     ./wf verify --function GetAIData_Unk_44_Flag --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,14 +59,20 @@ evidence:
   reproduce: grep -l '^0800fffe ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r3, [r5,#oBattleObject_AIDataPtr] then ldr r0, [r3,#oAIData_AIFlags], then mov pc, lr. No bit is
-    masked or tested. The readable C returns both values: R0 = info.flags and R3 = info.ai_data.'
+  detail: 'ldr r3, [r5,#oBattleObject_AIDataPtr] then ldr r0, [r3,#oAIData_AIFlags], then mov pc, lr.
+    No bit is masked or tested. The readable C returns both values: R0 = info.flags and R3 = info.ai_data.'
   refs:
   - cport/src/game/asm00_2.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr r3, [r5, #oBattleObject_AIDataPtr]; ldr r0, [r3, #oAIData_AIFlags]; mov pc, lr. It tests and writes
-    no memory or bits. It returns the whole word, not one flag.'
+  detail: 'ldr r3, [r5, #oBattleObject_AIDataPtr]; ldr r0, [r3, #oAIData_AIFlags]; mov pc, lr. It tests
+    and writes no memory or bits. It returns the whole word, not one flag.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r3, [r5,#oBattleObject_AIDataPtr] then ldr r0, [r3,#oAIData_AIFlags] then mov pc, lr. Nothing
+    is written to memory. The C returns both values: R0 = info.flags and R3 = info.ai_data.'
   refs:
   - cport/src/game/asm00_2.c
 changes:
@@ -73,8 +85,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2.c by tools/layout.py (the regroup of
-    the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-22'
@@ -93,6 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - battle
@@ -104,7 +120,7 @@ coverage:
 - menus2
 - story2
 open_questions:
-- The function body does not show what the individual bits of AIFlags mean.
+- The function reads the whole word and tests no bit. It does not show what the individual flags mean.
 sources:
 - tools/wf run convert-20261008-231241
 signature:
@@ -125,8 +141,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0e166fc8207bdcfa

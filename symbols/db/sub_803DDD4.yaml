@@ -2,35 +2,43 @@ name: sub_803DDD4
 address: '0x0803DDD4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_isHalfwordEBelow2_803DDD4. Returns 1 if the unsigned halfword at eLinkState+0xE is
-  0 or 1, otherwise returns 0 (result in r0, also left in r1).'
+summary: 'Proposed name: link_isHalfwordEBelow2_803DDD4. Returns 1 if the unsigned halfword at eLinkState+0xE
+  is 0 or 1, else 0, and leaves the same value in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the halfword at eLinkState+0xE, compares it with 2, and returns 1 when it is lower
-    and 0 when it is not. The field's meaning is not given in the context, so the name only describes the comparison.
+  detail: The function loads the halfword at eLinkState+0xE, compares it with 2, and returns 1 when it
+    is lower and 0 when it is not. The field's meaning is not given in the context, so the name only describes
+    the comparison.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803DDD4 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDD4|linkState_isCountBelowTwo_803DDD4' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDD4|linkState_isCountBelowTwo_803DDD4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r1, #1; ldrh r0, [r7,#0xe]; cmp r0, #2; blt skips mov r1, #0. mov r0, r1 returns the flag. Nothing
-    is written to eLinkState.'
+  detail: 'mov r1, #1; ldrh r0, [r7,#0xe]; cmp r0, #2; blt skips mov r1, #0. mov r0, r1 returns the flag.
+    Nothing is written to eLinkState.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r7, =eLinkState then ldrh r0, [r7,#0xe] reads the halfword, zero-extended. r1 starts at 1, cmp r0,
-    #2 with blt keeps it, otherwise mov r1, #0. Then mov r0, r1 returns it.'
+  detail: 'ldr r7, =eLinkState then ldrh r0, [r7,#0xe] reads the halfword, zero-extended. r1 starts at
+    1, cmp r0, #2 with blt keeps it, otherwise mov r1, #0. Then mov r0, r1 returns it.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrh r0, [r7,#0xe] with r7 = eLinkState, then cmp r0, #2 and blt. ldrh zero-extends, so only 0 and 1
-    take the branch. r1 is set to 1, cleared to 0 when the branch is not taken, then copied to r0 before pop {r7,pc}.'
+  detail: 'ldrh r0, [r7,#0xe] with r7 = eLinkState, then cmp r0, #2 and blt. ldrh zero-extends, so only
+    0 and 1 take the branch. r1 is set to 1, cleared to 0 when the branch is not taken, then copied to
+    r0 before pop {r7,pc}.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrh r0, [r7,#0xe] with r7 = eLinkState, then cmp r0, #2; blt keeps r1 = 1, otherwise r1 =
+    0. mov r0, r1 returns the flag. The function writes no memory apart from its stack push.'
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- What the halfword at eLinkState+0xE holds is not shown. No callers were found.
+- What the halfword at eLinkState+0xE counts or selects. No callers are shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,11 +66,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns 1 when the halfword at link state offset 0xE
-  is below 2, otherwise 0.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns 1 when the halfword at link state
+  offset 0xE is below 2, otherwise 0.
 
-  Earlier reading by a model, judged not quite right: Returns 1 if the halfword at eLinkState+0xE is below 2, otherwise
-  0.
+  Earlier reading by a model, judged not quite right: Returns 1 if the halfword at eLinkState+0xE is below
+  2, otherwise 0.
 
   Earlier reading by a model, judged not quite right: Returns 1 in r0 if the unsigned halfword at eLinkState+0xE
-  is 0 or 1, otherwise returns 0.'
+  is 0 or 1, otherwise returns 0.
+
+  Earlier reading by a model, judged not quite right: Returns 1 if the unsigned halfword at eLinkState+0xE
+  is 0 or 1, otherwise returns 0 (result in r0, also left in r1).'

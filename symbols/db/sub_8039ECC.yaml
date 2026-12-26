@@ -2,33 +2,39 @@ name: sub_8039ECC
 address: '0x08039ECC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchLinkResultHandler_8039ECC. Link phase step: calls the handler selected by
-  byte [r5+0x14] from the jump table at dword_8039EE4 (entries 1 to 5, 9 and 10 are filled, the others are zero),
-  then calls sub_803F9E4.'
+summary: Calls the handler picked by byte [r5+0x14] from the table dword_8039EE4 (indices 1 to 5, 9 and
+  10 are filled; 0 and 6 to 8 are zero, with no check), then calls save_writeInfoTextBlock_803F9E4.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from r5+0x14, scales it by 4, and indexes a table of function pointers, then
-    calls the selected entry with blx-style dispatch. It then calls sub_803F9E4 unconditionally.
+  detail: The function loads a byte from r5+0x14, scales it by 4, and indexes a table of function pointers,
+    then calls the selected entry with blx-style dispatch. It then calls sub_803F9E4 unconditionally.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds about ten handler entries plus a call to t1_deferToState1c, so this is a per-state sub-dispatcher
-    for an object record.
+  detail: The table holds about ten handler entries plus a call to t1_deferToState1c, so this is a per-state
+    sub-dispatcher for an object record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80399CE, which is not described in the context, so the exact game role is
-    unclear.
+  detail: Its only listed caller is sub_80399CE, which is not described in the context, so the exact game
+    role is unclear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039ECC|battleObject_dispatchStateSubHandler_8039ECC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0x14], lsl r1,#2, ldr r0,[r0,r1], then bx r0 with lr set to return here. The table holds
-    sub_8039F10, F24, F38, F48 and F58 at indexes 1 to 5, sub_8039F62 at 9 and t1_deferToState1c at 10. bl sub_803F9E4
-    runs after the handler returns. sub_8039EBA is what stores the byte at [r5+0x14].
+  detail: ldrb r1,[r5,#0x14], lsl r1,#2, ldr r0,[r0,r1], then bx r0 with lr set to return here. The table
+    holds sub_8039F10, F24, F38, F48 and F58 at indexes 1 to 5, sub_8039F62 at 9 and t1_deferToState1c
+    at 10. bl sub_803F9E4 runs after the handler returns. sub_8039EBA is what stores the byte at [r5+0x14].
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrb r1, [r5,#0x14]; lsl r1, #2; ldr r0, [r0,r1]; mov lr, pc; bx r0 calls through the table
+    with no range or null check. bl save_writeInfoTextBlock_803F9E4 follows the handler call. The table
+    has zero words at index 0 and at indices 6 to 8. The one referrer listed is battle_dispatchSubStateStep_80399CE.'
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- What each index value means. 'Result' in the name is inferred from the byte being stored after battle_main_8007800,
-  and is not shown directly.
+- What the object in r5 and the byte at +0x14 stand for. The C types r5 as Chatbox, while the referrer
+  is named as a battle dispatcher.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -48,5 +54,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Picks a handler from a jump table using the object''s
-  state byte, calls it, then runs a follow-up step.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Picks a handler from a jump table using
+  the object''s state byte, calls it, then runs a follow-up step.
+
+  Earlier reading by a model, judged not quite right: Link phase step: calls the handler selected by byte
+  [r5+0x14] from the jump table at dword_8039EE4 (entries 1 to 5, 9 and 10 are filled, the others are
+  zero), then calls sub_803F9E4.'

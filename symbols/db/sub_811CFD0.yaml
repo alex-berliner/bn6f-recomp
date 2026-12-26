@@ -1,34 +1,57 @@
 name: sub_811CFD0
 address: '0x0811CFD0'
 kind: function
-status: hypothesis
-summary: Subtracts 1 from the timer byte at r5+0x0C; when it reaches 0, stores halfword 30 at +0x0C and sets the
-  behavior selector byte at r5+9 to 4.
+status: probable
+summary: 'Proposed name: object_countdownThenSetState4_811CFD0. Decrements the byte at r5+0x0C. When it
+  reaches 0, stores halfword 30 at r5+0x0C and sets the byte at r5+9 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On expiry the routine loads the constant 0x1E (30) into the halfword at [r5,#0xc] and writes 4 to [r5,#9],
-    which is the behavior selector byte, so it looks like a timed switch to another behavior.
+  detail: On expiry the routine loads the constant 0x1E (30) into the halfword at [r5,#0xc] and writes
+    4 to [r5,#9], which is the behavior selector byte, so it looks like a timed switch to another behavior.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_behaviorDispatch reads the selector at [r5,#9] and jumps to a behavior handler, so this routine
-    changes which handler runs next.
+  detail: object_behaviorDispatch reads the selector at [r5,#9] and jumps to a behavior handler, so this
+    routine changes which handler runs next.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CFD0|battleObject_tickWaitThenSetBehavior4_811CFD0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#0xc]; sub r0,#1; strb; bne returns early. Otherwise strh writes 0x1e to [r5,#0xc] and strb
-    writes 4 to [r5,#9]. object_behaviorDispatch reads [r5,#9] to index its jump table and refers to this function.
+  detail: ldrb r0,[r5,#0xc]; sub r0,#1; strb; bne returns early. Otherwise strh writes 0x1e to [r5,#0xc]
+    and strb writes 4 to [r5,#9]. object_behaviorDispatch reads [r5,#9] to index its jump table and refers
+    to this function.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb, sub #1, strb on [r5,#0xc], with bne to the exit while the result is not zero. On zero: strh of
-    0x1E to [r5,#0xc], then strb of 4 to [r5,#9]. object_behaviorDispatch refers to it and picks handlers by the
-    byte at [r5,#9].'
+  detail: 'ldrb, sub #1, strb on [r5,#0xc], with bne to the exit while the result is not zero. On zero:
+    strh of 0x1E to [r5,#0xc], then strb of 4 to [r5,#9]. object_behaviorDispatch refers to it and picks
+    handlers by the byte at [r5,#9].'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrb r0, [r5,#0xc]; sub r0, #1; strb r0, [r5,#0xc]; bne locret_811CFE2 skips the rest while
+    the result is not zero. On zero, ldr r0, byte_811CFE4 (0x1E); strh r0, [r5,#0xc]; mov r0, #4; strb
+    r0, [r5,#9]. The referrer object_behaviorDispatch reads the byte at r5+9 as an index into the jump
+    table off_811CFB8.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly does ldrb, sub 1, strb at +0x0C, then bne skips the rest. On zero it does strh
+    0x1E at +0x0C and strb 4 at +9.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CFD0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: object_behaviorDispatch refers to this function and dispatches on the byte at r5+9 through a
+    jump table. This fits +9 being the handler selector.
   refs:
   - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The context does not show which object uses this or what behavior 4 does.
+- What kind of object r5 points to, and what the handler selected by value 4 does, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -52,8 +75,19 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a timer at offset 0xC and, when it expires,
-  reloads the timer to 30 and sets the behavior selector byte to 4.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer at offset 0xC and, when
+  it expires, reloads the timer to 30 and sets the behavior selector byte to 4.
 
-  Earlier reading by a model, judged not quite right: Subtracts 1 from the timer byte at r5+0xC. When the result
-  is zero, stores the halfword 30 at +0xC and sets the behavior selector byte at +9 to 4.'
+  Earlier reading by a model, judged not quite right: Subtracts 1 from the timer byte at r5+0xC. When
+  the result is zero, stores the halfword 30 at +0xC and sets the behavior selector byte at +9 to 4.
+
+  Earlier reading by a model, judged not quite right: Subtracts 1 from the timer byte at r5+0x0C; when
+  it reaches 0, stores halfword 30 at +0x0C and sets the behavior selector byte at r5+9 to 4.'

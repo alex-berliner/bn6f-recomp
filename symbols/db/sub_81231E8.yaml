@@ -2,19 +2,20 @@ name: sub_81231E8
 address: '0x081231E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setHalfword200DCF0PlusE_81231E8. Stores 1 in the halfword at word_200DCF0+0xE and returns,
-  leaving r1 = 1 and r2 = the address of word_200DCF0.'
+summary: 'Proposed name: setHalfword200DCF0At0ETo1_81231E8. Stores the halfword 1 at word_200DCF0+0xE
+  and returns, leaving r1 = 1 and r2 = the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Loads word_200DCF0, writes the value 1 as a halfword at offset 0x0E, and returns. The function has no
-    callees and does no other work.
+  detail: Loads word_200DCF0, writes the value 1 as a halfword at offset 0x0E, and returns. The function
+    has no callees and does no other work.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 reads navi stat values from the same kind of block, so this setter
-    likely marks a stat field as set or changed. The caller's description does not name the flag itself.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E8|battle_setNaviStatFlagAt0E_81231E8' bn6f
-    | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 reads navi stat values from the same kind of block, so this
+    setter likely marks a stat field as set or changed. The caller's description does not name the flag
+    itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231E8|battle_setNaviStatFlagAt0E_81231E8'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -28,8 +29,14 @@ evidence:
     is listed as referring to it. There are no callees.'
   refs:
   - cport/src/game/asm33.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0xe]; mov pc, lr.'
+  refs:
+  - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +0xE controls or who reads it.
+- The context does not show what the halfword at +0xE is for or who reads it. The one listed referrer
+  only 'refers to' this function, and no direct call is shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,9 +64,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x0E of the shared
-  battle block to 1.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x0E of the
+  shared battle block to 1.
 
   Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0xE.
 
-  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0xE, then returns.'
+  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0xE, then
+  returns.
+
+  Earlier reading by a model, judged not quite right: Stores 1 in the halfword at word_200DCF0+0xE and
+  returns, leaving r1 = 1 and r2 = the address of word_200DCF0.'

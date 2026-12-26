@@ -2,61 +2,71 @@ name: sub_80E403E
 address: '0x080E403E'
 kind: function
 status: hypothesis
-summary: Copies RelatedObject1's 12 bytes at +0x34, flags byte and sprite settings (color shader, palette, render
-  flags, mosaic/alpha) to this object; marks itself for destroy if battle_isBattleOver returns nonzero, the related
-  CurAction differs from 0x0C (Param1=0) or 0x0A (Param1=1), or its own CurAction is 2; else own CurAction 1 sets
-  CurAnim 7 and CurAction 0.
+summary: Copies RelatedObject1's 12 bytes at +0x34, flags byte and sprite settings to this object. Destroys
+  it (first zeroing the word at ExtraVars if that pointer is set) if battle_isBattleOver returns nonzero,
+  the related CurAction is not 0x0C (Param1 0) or 0x0A (Param1 1), or its own CurAction is 2; otherwise
+  own CurAction 1 sets CurAnim 7, CurAnimCopy 0xFF and CurAction 0.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x32_80E3FD0 runs this as the per-frame handler for a battle object's sprite, so it is a
-    per-frame tick of a sub-object.
+  detail: The caller t4_0x32_80E3FD0 runs this as the per-frame handler for a battle object's sprite,
+    so it is a per-frame tick of a sub-object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E403E|battleObject_mirrorRelatedSpriteTick_80E403E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies a 12-byte block from the related object at offset 0x34 and copies the header flags. It then
-    copies the color shader, final palette, sprite flags, and mosaic/alpha values from the related object's sprite.
-    These are all appearance properties, so the object mirrors the related object.
+  detail: It copies a 12-byte block from the related object at offset 0x34 and copies the header flags.
+    It then copies the color shader, final palette, sprite flags, and mosaic/alpha values from the related
+    object's sprite. These are all appearance properties, so the object mirrors the related object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the battle is not over and the related object's CurAction matches a value from a small table, it either
-    sets an animation (action 1) or does nothing (action 2). Otherwise it clears the extra variable pointer and
-    sets the state to destroy.
+  detail: If the battle is not over and the related object's CurAction matches a value from a small table,
+    it either sets an animation (action 1) or does nothing (action 2). Otherwise it clears the extra variable
+    pointer and sets the state to destroy.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldmia/stmia copy three words from RelatedObject1+0x34 to self+0x34. The flags byte is stored too, followed
-    by get/set calls for color shader, final palette, the values passed to loc_8002F02, and mosaic/alpha. After
-    cmp r0, r1 against byte_80E40C0[Param1] (0x0C, 0x0A), bne goes to loc_80E40AC. So a mismatch destroys the object,
-    not a match. CurAction 1 writes CurAnim=7, CurAnimCopy=0xFF, CurAction=0, and CurAction 2 goes to loc_80E40AC.
-    That path zeroes the word at the ExtraVars pointer if it is non-null and stores CUR_STATE_DESTROY.
+  detail: ldmia/stmia copy three words from RelatedObject1+0x34 to self+0x34. The flags byte is stored
+    too, followed by get/set calls for color shader, final palette, the values passed to loc_8002F02,
+    and mosaic/alpha. After cmp r0, r1 against byte_80E40C0[Param1] (0x0C, 0x0A), bne goes to loc_80E40AC.
+    So a mismatch destroys the object, not a match. CurAction 1 writes CurAnim=7, CurAnimCopy=0xFF, CurAction=0,
+    and CurAction 2 goes to loc_80E40AC. That path zeroes the word at the ExtraVars pointer if it is non-null
+    and stores CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldmia and stmia copy three words from RelatedObject1+0x34 to r5+0x34. The header flags byte is copied,
-    then color shader, final palette, the values from obj_getSpriteFlag10AndRenderInfoHigh_8002F3E (passed to loc_8002F02)
-    and the mosaic parameters (passed to sprite_setAlpha). cmp r0, r1 then bne loc_80E40AC: the destroy path is
-    taken when the related CurAction differs from byte_80E40C0[Param1], which holds 0xC and 0xA. CurAction 1 writes
-    CurAnim=7, CurAnimCopy=0xFF, CurAction=0. CurAction 2 branches to loc_80E40AC. Other values just return. loc_80E40AC
-    writes 0 to the word pointed to by ExtraVars if that pointer is nonzero, then stores CUR_STATE_DESTROY in the
-    state word.'
+  detail: 'ldmia and stmia copy three words from RelatedObject1+0x34 to r5+0x34. The header flags byte
+    is copied, then color shader, final palette, the values from obj_getSpriteFlag10AndRenderInfoHigh_8002F3E
+    (passed to loc_8002F02) and the mosaic parameters (passed to sprite_setAlpha). cmp r0, r1 then bne
+    loc_80E40AC: the destroy path is taken when the related CurAction differs from byte_80E40C0[Param1],
+    which holds 0xC and 0xA. CurAction 1 writes CurAnim=7, CurAnimCopy=0xFF, CurAction=0. CurAction 2
+    branches to loc_80E40AC. Other values just return. loc_80E40AC writes 0 to the word pointed to by
+    ExtraVars if that pointer is nonzero, then stores CUR_STATE_DESTROY in the state word.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldmia/stmia copy three words from RelatedObject1+0x34 to r5+0x34, and ldrb/strb copy oObjectHeader_Flags.
     Getter and setter pairs pass on the color shader and final palette. obj_getSpriteFlag10AndRenderInfoHigh_8002F3E
-    feeds loc_8002F02, and sprite_getMosaicScalingParameters feeds sprite_setAlpha. bne after tst on the battle_isBattleOver
-    result goes to loc_80E40AC. The related CurAction is compared with byte_80E40C0[Param1], which holds 0x0C and
-    0x0A. loc_80E409E writes CurAnim=7, CurAnimCopy=0xFF and CurAction=0. loc_80E40AC zeroes the word at ExtraVars
-    if that pointer is nonzero, then stores CUR_STATE_DESTROY.
+    feeds loc_8002F02, and sprite_getMosaicScalingParameters feeds sprite_setAlpha. bne after tst on the
+    battle_isBattleOver result goes to loc_80E40AC. The related CurAction is compared with byte_80E40C0[Param1],
+    which holds 0x0C and 0x0A. loc_80E409E writes CurAnim=7, CurAnimCopy=0xFF and CurAction=0. loc_80E40AC
+    zeroes the word at ExtraVars if that pointer is nonzero, then stores CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`ldmia r0!, {r1-r3}` and `stmia r0!, {r1-r3}` copy 12 bytes from related +0x34 to own +0x34,
+    and the header Flags byte is copied next. Get and set calls carry over the color shader, final palette,
+    sprite flag 0x10 with render info, and mosaic value into sprite_setAlpha. The related CurAction is
+    compared with byte_80E40C0[Param1], which holds 0x0C and 0x0A. loc_80E40AC stores 0 through ExtraVars
+    when it is nonzero, then stores CUR_STATE_DESTROY in the state word.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The description of battle_isBattleOver says 0 means the battle should end, which does not fit its name with a
-  destroy on nonzero. The sense of that return value needs checking. What actions 0x0A and 0x0C are is not shown.
+- The known description of battle_isBattleOver says 0 means the battle should end, but this code destroys
+  the object on a nonzero result. The meaning of related actions 0x0C and 0x0A is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -84,15 +94,26 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame tick that copies the sprite look of a related
-  object onto this object, then ends this object when the related object''s action matches or the battle is over.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-frame tick that copies the sprite look
+  of a related object onto this object, then ends this object when the related object''s action matches
+  or the battle is over.
 
   Earlier reading by a model, judged not quite right: Per-frame update of an object that mirrors RelatedObject1:
-  copies its 12 bytes at +0x34, header flags, color shader, palette and other sprite settings. It destroys itself
-  if battle_isBattleOver returns nonzero, if the related CurAction differs from 0x0C or 0x0A (picked by Param1),
-  or if its own CurAction is 2. Otherwise, own CurAction 1 sets animation 7 and returns CurAction to 0.
+  copies its 12 bytes at +0x34, header flags, color shader, palette and other sprite settings. It destroys
+  itself if battle_isBattleOver returns nonzero, if the related CurAction differs from 0x0C or 0x0A (picked
+  by Param1), or if its own CurAction is 2. Otherwise, own CurAction 1 sets animation 7 and returns CurAction
+  to 0.
 
-  Earlier reading by a model, judged not quite right: Copies RelatedObject1''s position (12 bytes at +0x34), header
-  flags and sprite look onto this object, and destroys this object if battle_isBattleOver returns nonzero, the related
-  CurAction is not 0x0C (Param1=0) or 0x0A (Param1=1), or its own CurAction is 2; own CurAction 1 sets CurAnim to
-  7 and CurAction to 0.'
+  Earlier reading by a model, judged not quite right: Copies RelatedObject1''s position (12 bytes at +0x34),
+  header flags and sprite look onto this object, and destroys this object if battle_isBattleOver returns
+  nonzero, the related CurAction is not 0x0C (Param1=0) or 0x0A (Param1=1), or its own CurAction is 2;
+  own CurAction 1 sets CurAnim to 7 and CurAction to 0.
+
+  Earlier reading by a model, judged not quite right: Copies RelatedObject1''s 12 bytes at +0x34, flags
+  byte and sprite settings (color shader, palette, render flags, mosaic/alpha) to this object; marks itself
+  for destroy if battle_isBattleOver returns nonzero, the related CurAction differs from 0x0C (Param1=0)
+  or 0x0A (Param1=1), or its own CurAction is 2; else own CurAction 1 sets CurAnim 7 and CurAction 0.'

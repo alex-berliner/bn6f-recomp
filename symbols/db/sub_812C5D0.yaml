@@ -1,19 +1,20 @@
 name: sub_812C5D0
 address: '0x0812C5D0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_checkRecordPairStep_812C5D0. Link step: sets r5+0x10 to 0x13 and polls the link mode
-  handler, then may check two 0x10-byte link records against the link state; if both pass and e_compareLinkStates
-  returns 2 or less, runs text script 0x40, sets r5+2 to 0x24, clears bit 0x10 of r5+0x1B and sets r5+0x10 to 4.'
+status: probable
+summary: 'Proposed name: link_checkRecordCodesOrCancelStep_812C5D0. Link step: exchanges a code and ID,
+  checks two link records and compares them to advance, finish the comm step or start another state, and
+  lets B cancel by sending ID 0xFEDC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C5D0 sits at 0x0812C5D0 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812C5D0 sits at 0x0812C5D0 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C5D0::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812C50C /  / thumb_local_start / sub_812C5D0:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812C50C /  / thumb_local_start / sub_812C5D0::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C4FC, locret_812C704.
@@ -21,22 +22,59 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'link_dispatchModeHandler_803EAE4 gives the status: 1 returns, 4 branches to loc_812C6C2, otherwise bits
-    0x10 and 8 are tested. With bit 0x10 clear, camera_copyLinkStateToEnd returns a record whose +8 and +0xA are
-    written. The loop requires +4 == link state +0x1C, +2 == link state +0xA, and either +8 == 8 or +8 == 4 with
-    +0xA <= 0x3560. +8 == 2 leaves through loc_812C6FC, and +8 == 0 with +0xA == 0xFEDB runs script 0x40 and rfu_finishCommScreenStep.
-    After both records pass and the compare result is <= 2: script 0x40, strb 0x24 to r5+2, bic 0x10 on r5+0x1B,
-    strb 4 to r5+0x10.'
+  detail: 'link_dispatchModeHandler_803EAE4 gives the status: 1 returns, 4 branches to loc_812C6C2, otherwise
+    bits 0x10 and 8 are tested. With bit 0x10 clear, camera_copyLinkStateToEnd returns a record whose
+    +8 and +0xA are written. The loop requires +4 == link state +0x1C, +2 == link state +0xA, and either
+    +8 == 8 or +8 == 4 with +0xA <= 0x3560. +8 == 2 leaves through loc_812C6FC, and +8 == 0 with +0xA
+    == 0xFEDB runs script 0x40 and rfu_finishCommScreenStep. After both records pass and the compare result
+    is <= 2: script 0x40, strb 0x24 to r5+2, bic 0x10 on r5+0x1B, strb 4 to r5+0x10.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A handler result of 1 returns at once and 4 branches to loc_812C6C2. If result bit 0x10 is clear, r5+0x26
-    and r5+0x2A (bit 15 cleared) are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. If bit
-    8 is set, the record check is skipped. Each record's +4 word and +2 halfword must match link state +0x1C and
-    +0xA. Its +8 halfword must be 8, or be 4 with +0xA no greater than 0x3560. A +8 value of 0 with +0xA equal to
-    0xFEDB runs script 0x40, calls rfu_finishCommScreenStep and returns. A +8 value of 2 branches to loc_812C6FC.
+  detail: A handler result of 1 returns at once and 4 branches to loc_812C6C2. If result bit 0x10 is clear,
+    r5+0x26 and r5+0x2A (bit 15 cleared) are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
+    If bit 8 is set, the record check is skipped. Each record's +4 word and +2 halfword must match link
+    state +0x1C and +0xA. Its +8 halfword must be 8, or be 4 with +0xA no greater than 0x3560. A +8 value
+    of 0 with +0xA equal to 0xFEDB runs script 0x40, calls rfu_finishCommScreenStep and returns. A +8
+    value of 2 branches to loc_812C6FC.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: strh r1,[r0,#8] and [r0,#0xa] take r5+0x26 and r5+0x2A after bic with 0x8000. With bit 8 set,
+    a zero from eStruct200BC30_getJumpOffset00 leads to npc_runDialog41(8). In the loop, [r0,#8] equal
+    to 8 is accepted, 2 returns at once, 0 with [r0,#0xa]=0xFEDB runs script 0x40 and rfu_finishCommScreenStep,
+    and 4 needs [r0,#0xa] <= 0x3560. When the compare result is 2 or less, r5+2=0x24, bit 0x10 of r5+0x1B
+    is cleared and r5+0x10=4. Below 2, r5+0x10 becomes 3, or 4 if r5+0x26 is 8, and r5+0x26 becomes 0x10.
+    loc_812C6C8 tests JOYPAD_B, then plays SOUND_EXIT_SUBMENU, calls SetScreenFade(0xC,0x10), sets r5+2=0xC,
+    r5+0x14=0, r5+0x2A=0xFEDC, r5+0x26=0 and writes these to the link pointer.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It sets r5+0x10 to 0x13. If handler bit 0x10 is clear, it sends r5+0x26 and r5+0x2A with bit
+    15 cleared.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C5D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: In a matching record, code 0 with ID 0xFEDB runs script 0x40 and rfu_finishCommScreenStep, and
+    code 2 returns. Code 8, or code 4 with ID up to 0x3560, is accepted.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: With both records accepted, an e_compareLinkStates result of 2 or less runs script 0x40 and
+    sets r5+2 to 0x24. A higher result other than 0xFF calls link_initState10FromTwoHalfwords_812D204.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: On the B button path it starts a fade, sets r5+2 to 0xC and sends code 0 with ID 0xFEDC. If
+    handler bit 8 is set, it may instead call npc_runDialog41.
+  refs:
+  - cport/src/game/dat33.c
 open_questions:
-- The assembly is cut after loc_812C6B0, so the paths at 812C6B8, 812C6C2, 812C6C8 and 812C6FC are not shown. What
-  the records and their values stand for is not shown.
+- The context does not show what the record codes 0, 2, 4 and 8 or the IDs 0xFEDB and 0x3560 stand for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -56,7 +94,20 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13, writes r5+0x26 and
-  r5+0x2A (bit 15 cleared) to a link record if status bit 0x10 is clear, then when bit 8 is clear checks two 0x10-byte
-  records; if both pass and e_compareLinkStates returns 2 or less, runs text script 0x40, sets r5+2 to 0x24 and
-  clears bit 0x10 of r5+0x1B.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13, writes
+  r5+0x26 and r5+0x2A (bit 15 cleared) to a link record if status bit 0x10 is clear, then when bit 8 is
+  clear checks two 0x10-byte records; if both pass and e_compareLinkStates returns 2 or less, runs text
+  script 0x40, sets r5+2 to 0x24 and clears bit 0x10 of r5+0x1B.
+
+  Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13 and polls the link
+  mode handler, then may check two 0x10-byte link records against the link state; if both pass and e_compareLinkStates
+  returns 2 or less, runs text script 0x40, sets r5+2 to 0x24, clears bit 0x10 of r5+0x1B and sets r5+0x10
+  to 4.'

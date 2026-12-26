@@ -1,35 +1,58 @@
 name: sub_8038E48
 address: '0x08038E48'
 kind: function
-status: hypothesis
-summary: 'Battle exit transition step: subtracts 1 from the halfword timer at r5+4. When the result is 0, it sets
-  the timer to 4 and writes 0x2C to the state byte at r5+2.'
+status: probable
+summary: 'Proposed name: battle_tickExitTimerThenSetState2C_8038E48. Battle exit step: decrements the
+  halfword timer at r5+4, and when it reaches 0, reloads it with 4 and sets the state byte at r5+2 to
+  0x2C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_dispatchExitTransitionState_8038B9C runs the per-frame handler for the current exit
-    step and reads the state byte at offset 2. This function writes that same byte at offset 2 and therefore advances
-    the exit step.
+  detail: The caller battle_dispatchExitTransitionState_8038B9C runs the per-frame handler for the current
+    exit step and reads the state byte at offset 2. This function writes that same byte at offset 2 and
+    therefore advances the exit step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E48|battle_exitTransitionCountdownTick_8038E48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function subtracts 1 from the halfword at offset 4 of r5 and returns while it is nonzero. At zero
-    it reloads the halfword with 4 and sets the step byte to 0x2C, which is a timer driven step change.
+  detail: The function subtracts 1 from the halfword at offset 4 of r5 and returns while it is nonzero.
+    At zero it reloads the halfword with 4 and sets the step byte to 0x2C, which is a timer driven step
+    change.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldrh r0,[r5,#4]; sub r0,#1; strh r0,[r5,#4]; bne locret_8038E5A. On zero: mov r0,#4; strh r0,[r5,#4];
-    mov r0,#0x2c; strb r0,[r5,#2]. battle_dispatchExitTransitionState_8038B9C refers to it and picks handlers by
-    the state byte at offset 2.'
+    mov r0,#0x2c; strb r0,[r5,#2]. battle_dispatchExitTransitionState_8038B9C refers to it and picks handlers
+    by the state byte at offset 2.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrh [r5,#4]; sub #1; strh; bne returns early. On zero it stores 4 at [r5,#4] and 0x2c at [r5,#2]. The
-    caller battle_dispatchExitTransitionState_8038B9C picks its handler from the byte at +2.'
+  detail: 'ldrh [r5,#4]; sub #1; strh; bne returns early. On zero it stores 4 at [r5,#4] and 0x2c at [r5,#2].
+    The caller battle_dispatchExitTransitionState_8038B9C picks its handler from the byte at +2.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrh r0, [r5,#4], sub r0, #1, strh r0, [r5,#4], and bne skips the rest when the result is not
+    0. mov r0, #4 / strh r0, [r5,#4], then mov r0, #0x2c / strb r0, [r5,#2]. battle_dispatchExitTransitionState_8038B9C
+    refers to it and picks a handler from the state byte at offset 2.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'ldrh, sub #1, strh and bne on [r5,#4] return early while the result is nonzero. Otherwise the
+    code stores 4 at [r5,#4] and 0x2C at byte [r5,#2].'
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: battle_dispatchExitTransitionState_8038B9C (probable) refers to this function and picks handlers
+    by the state byte at offset 2, which is the byte written here.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show the timer's starting value or what state 0x2C does.
+- The context does not show what the handler for state 0x2C does.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -53,8 +76,20 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer for the exit transition.
   When it reaches zero it reloads the timer to 4 and sets the step byte to 0x2C.
 
-  Earlier reading by a model, judged not quite right: Exit transition step: subtracts 1 from the halfword timer
-  at r5+4, and when it reaches 0, sets the timer to 4 and the state byte at r5+2 to 0x2C.'
+  Earlier reading by a model, judged not quite right: Exit transition step: subtracts 1 from the halfword
+  timer at r5+4, and when it reaches 0, sets the timer to 4 and the state byte at r5+2 to 0x2C.
+
+  Earlier reading by a model, judged not quite right: Battle exit transition step: subtracts 1 from the
+  halfword timer at r5+4. When the result is 0, it sets the timer to 4 and writes 0x2C to the state byte
+  at r5+2.'

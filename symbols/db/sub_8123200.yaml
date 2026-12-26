@@ -2,24 +2,24 @@ name: sub_8123200
 address: '0x08123200'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setWord200DCF0Halfword14_8123200. Stores the halfword 1 at word_200DCF0 + 0x14, and returns
-  with r1 = 1 and r2 = the address of word_200DCF0.'
+summary: 'Proposed name: setHalfword200DCF0Offset14_8123200. Stores the halfword 1 at word_200DCF0 + 0x14,
+  and returns with r1 = 1 and r2 = the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the value 1 into a halfword at offset 0x14 of the global word_200DCF0 block and returns.
-    It is a one-shot flag write with no other logic.
+  detail: The function stores the value 1 into a halfword at offset 0x14 of the global word_200DCF0 block
+    and returns. It is a one-shot flag write with no other logic.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only listed caller, battle_getCurNaviStatDelta_8121198, computes a navi stat delta for the selected
-    navi, which fits a flag that tells later code to recompute or refresh those values.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123200|battle_setNaviStatUpdateFlag_8123200' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller, battle_getCurNaviStatDelta_8121198, computes a navi stat delta for the
+    selected navi, which fits a flag that tells later code to recompute or refresh those values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123200|battle_setNaviStatUpdateFlag_8123200'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr. It reads no
-    input and calls nothing.'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr. It
+    reads no input and calls nothing.'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr.'
@@ -28,9 +28,14 @@ evidence:
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; mov pc, lr.'
   refs:
   - cport/src/game/asm33.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`ldr r2, =word_200DCF0`, `mov r1, #1`, `strh r1, [r2,#0x14]`, then `mov pc, lr`. There are
+    no other reads, writes or calls.'
+  refs:
+  - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +0x14 controls or who reads it. The one listed referrer only refers
-  to this function and shows no call.
+- What the halfword at +0x14 is used for, and what the block at word_200DCF0 holds, are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -58,9 +63,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag in the battle state block to
-  1, most likely to mark navi stats as needing a refresh.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag in the battle state
+  block to 1, most likely to mark navi stats as needing a refresh.
 
   Earlier reading by a model, judged not quite right: Stores the halfword value 1 at word_200DCF0 + 0x14.
 
-  Earlier reading by a model, judged not quite right: Stores the halfword value 1 at offset 0x14 from word_200DCF0.'
+  Earlier reading by a model, judged not quite right: Stores the halfword value 1 at offset 0x14 from
+  word_200DCF0.
+
+  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0x14, and
+  returns with r1 = 1 and r2 = the address of word_200DCF0.'

@@ -2,31 +2,42 @@ name: sub_814DCE8
 address: '0x0814DCE8'
 kind: function
 status: hypothesis
-summary: 'Part of the m4a PCM mixer: zeroes two mix buffers, then walks the sound channels, stopping early at a
-  scanline limit if one is set. For a live channel it handles start, echo, release, decay and attack, computes its
-  right and left volumes and loop data, and jumps to sub_814DE20.'
+summary: 'Proposed name: audio_clearMixBuffersAndUpdateChannel_814DCE8. m4a mixer part: zeroes r8 bytes
+  at r5 and at r5+r6, then, unless the optional scanline limit is reached, updates the channel''s start,
+  echo countdown, release, decay or attack state and two volumes and goes to sub_814DE20; an inactive
+  or ended channel goes to sub_814E008.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SoundMainRAM describes the function as the m4a (Sappy) PCM mixer that runs every frame, which matches
-    the loop over voice structs in this function.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814DCE8|audio_mixPcmVoicesIntoBuffer_814DCE8' bn6f
-    | grep -v '// symdb:'
+  detail: SoundMainRAM describes the function as the m4a (Sappy) PCM mixer that runs every frame, which
+    matches the loop over voice structs in this function.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814DCE8|audio_mixPcmVoicesIntoBuffer_814DCE8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first zeroes the buffer with stmia stores. It then loops over voice records (stride 0x50)
-    and runs a state machine on flag bits 0x80, 0x40, 0x10, 0x8 and 0x4, scaling the level with volume and pan bytes.
-    It hands the sample work to a separate inner routine.
+  detail: The function first zeroes the buffer with stmia stores. It then loops over voice records (stride
+    0x50) and runs a state machine on flag bits 0x80, 0x40, 0x10, 0x8 and 0x4, scaling the level with
+    volume and pan bytes. It hands the sample work to a separate inner routine.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0=0 is stored by stmia through r5 and r6 (r6 = r6 + r5), with the length taken from r8. r4 = [sp,#0x18]
-    + 0x50 is the first channel, and the count is byte +6. When [sp,#0x14] is nonzero, the VCOUNT scanline is compared
-    with it and the code branches to loc_814E012 if it is reached. Status bits 0x80, 0x40, 4 and the low two bits
-    select the envelope step stored at channel +9. Volumes go to +0xA and +0xB, and the code ends with bx to sub_814DE20.
-    SoundMainRAM, the m4a mixer copied to IWRAM, refers to it.
+  detail: r0=0 is stored by stmia through r5 and r6 (r6 = r6 + r5), with the length taken from r8. r4
+    = [sp,#0x18] + 0x50 is the first channel, and the count is byte +6. When [sp,#0x14] is nonzero, the
+    VCOUNT scanline is compared with it and the code branches to loc_814E012 if it is reached. Status
+    bits 0x80, 0x40, 4 and the low two bits select the envelope step stored at channel +9. Volumes go
+    to +0xA and +0xB, and the code ends with bx to sub_814DE20. SoundMainRAM, the m4a mixer copied to
+    IWRAM, refers to it.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The stmia loop stores zero through r5 and through r6 (set to r6+r5), with a count taken from
+    the bits of r8. If [sp+0x14] is nonzero, VCOUNT (plus 0xE4 when below 0xA0) is compared with it, and
+    a value at or above it branches to loc_814E012. r4 is [sp+0x18]+0x50. A status byte with no bit of
+    0xC7 goes to sub_814E008. Bits 0x80, 0x04, 0x40 and the low two bits select start, countdown of +0xD,
+    scaling by +7, scaling by +5 or adding +4, and the level is stored at +9. The level is scaled by byte
+    +7 of the [sp+0x18] struct plus 1, then by channel bytes +2 and +3 into +0xA and +0xB. With status
+    bit 0x10, loop pointer and length go to [sp+0xC] and [sp+0x10], then bx to sub_814DE20.
 open_questions:
-- The sample mixing itself is in the code reached at sub_814DE20, which is not shown here.
+- The context does not show which of +0xA and +0xB is left or right.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -42,5 +53,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears the output buffer, then steps each PCM voice''s
-  envelope and volume and mixes the active voices into the sound buffer.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears the output buffer, then steps each
+  PCM voice''s envelope and volume and mixes the active voices into the sound buffer.
+
+  Earlier reading by a model, judged not quite right: Part of the m4a PCM mixer: zeroes two mix buffers,
+  then walks the sound channels, stopping early at a scanline limit if one is set. For a live channel
+  it handles start, echo, release, decay and attack, computes its right and left volumes and loop data,
+  and jumps to sub_814DE20.'

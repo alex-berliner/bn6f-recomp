@@ -1,20 +1,22 @@
 name: sub_812DD2C
 address: '0x0812DD2C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_updateAndFadeStep_812DD2C. Sets byte r5+0x10 to 0x13 and runs the link mode handler:
-  result 1 returns, result 4 calls sub_812ED58 and starts a fade (8, 0x10) with r5+3=4, and other results may copy
-  r5+0x26/0x2A to the camera struct before a fade check that either starts that fade or, if r5+3 is already 4, sets
-  r5+3=8 and r5+0x26=4.'
+status: probable
+summary: 'Proposed name: link_runModeHandlerAndFadeStep_812DD2C. Sets r5+0x10 to 0x13 and runs the link
+  mode handler (1 returns; 4 calls the state 0x1c script, restores the map background, sets r5+3 to 4
+  and starts fade (8, 0x10)). Otherwise it may copy r5+0x26 and r5+0x2A into the link record or run chatbox
+  script call 8 and return, then on a screen fade test does the same restore and fade, or, if r5+3 is
+  already 4, sets r5+3 to 8 and r5+0x26 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DD2C sits at 0x0812DD2C in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812DD2C sits at 0x0812DD2C in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DD2C::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DD08 /  / thumb_local_start / sub_812DD2C:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812DD08 /  / thumb_local_start / sub_812DD2C::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_812DD1C, locret_812DDE4.
@@ -22,25 +24,59 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x13; strb r0, [r5,#0x10]; a link_dispatchModeHandler_803EAE4 result of 1 returns at once, and
-    4 goes to loc_812DDB0, which calls sub_812ED58 and then loc_812DDCC. When r4 & 0x10 is clear, r5+0x26 and r5+0x2A
-    are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. loc_812DDB6 returns if IsScreenFadeActive
-    leaves Z set. Otherwise it tests r5+3 against 4 and takes one of the two updates. The record checks in loc_812DD82
-    (+4, +2, +8 nonzero, +0xA at most 0x814C) all end at loc_812DDB6, whether they pass or fail.'
+  detail: 'mov r0, #0x13; strb r0, [r5,#0x10]; a link_dispatchModeHandler_803EAE4 result of 1 returns
+    at once, and 4 goes to loc_812DDB0, which calls sub_812ED58 and then loc_812DDCC. When r4 & 0x10 is
+    clear, r5+0x26 and r5+0x2A are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
+    loc_812DDB6 returns if IsScreenFadeActive leaves Z set. Otherwise it tests r5+3 against 4 and takes
+    one of the two updates. The record checks in loc_812DD82 (+4, +2, +8 nonzero, +0xA at most 0x814C)
+    all end at loc_812DDB6, whether they pass or fail.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r0,#0x13 and strb r0,[r5,#0x10] come before bl link_dispatchModeHandler_803EAE4. cmp r0,#4 branches
-    to loc_812DDB0, and r0 equal to 1 branches to the return. If result bit 0x10 is clear, the halfwords at r5+0x26
-    and r5+0x2A are stored to +8 and +0xA of the pointer from camera_copyLinkStateToEnd. If result bit 8 is set
-    and eStruct200BC30_getJumpOffset00 returns 0, it branches to loc_812DDDE and skips the fade check. The loop
-    after sub_81323B0 compares 0x10-byte entries with link state fields, but every exit shown goes to loc_812DDB6.
-    At loc_812DDB6, a Z result from IsScreenFadeActive returns. Otherwise r5+3 picks between the writes of 8 and
-    4, or battle_restoreMapBackground, r5+3=4 and SetScreenFade(8,0x10).
+  detail: mov r0,#0x13 and strb r0,[r5,#0x10] come before bl link_dispatchModeHandler_803EAE4. cmp r0,#4
+    branches to loc_812DDB0, and r0 equal to 1 branches to the return. If result bit 0x10 is clear, the
+    halfwords at r5+0x26 and r5+0x2A are stored to +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
+    If result bit 8 is set and eStruct200BC30_getJumpOffset00 returns 0, it branches to loc_812DDDE and
+    skips the fade check. The loop after sub_81323B0 compares 0x10-byte entries with link state fields,
+    but every exit shown goes to loc_812DDB6. At loc_812DDB6, a Z result from IsScreenFadeActive returns.
+    Otherwise r5+3 picks between the writes of 8 and 4, or battle_restoreMapBackground, r5+3=4 and SetScreenFade(8,0x10).
+  refs:
+  - cport/src/game/dat34.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: cmp r0,#4 goes to loc_812DDB0, which calls sub_812ED58 and branches to loc_812DDCC (battle_restoreMapBackground,
+    r5+3 = 4, SetScreenFade(8, 0x10)). This path skips the fade test. Every exit of the record loop, pass
+    or fail, reaches loc_812DDB6. The last two branches are bne loc_812DDB6 and b loc_812DDB6. At loc_812DDB6,
+    beq after IsScreenFadeActive returns. Then ldrb r5+3 is compared with 4 to choose between the two
+    updates.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Result 4 branches to loc_812DDB0, which calls submenu_setState1cAndRunScript_812ED58 and joins
+    the battle_restoreMapBackground, r5+3 = 4, SetScreenFade(8, 0x10) path. Result 1 returns.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DD2C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Bit 0x10 clear copies r5+0x26 and r5+0x2A to record +8 and +0xA. Bit 8 set with eStruct200BC30_getJumpOffset00
+    returning 0 calls chatbox_runScript41AndSetState30_812F000(8).
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The two-record check has no effect on the outcome. Every failure and the full pass (r3 is shifted
+    down to 0) end at loc_812DDB6, the IsScreenFadeActive test.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The existing summary is cut off in the context, so only its visible part was checked.
   refs:
   - cport/src/game/dat34.c
 open_questions:
-- The meanings of the handler result values and of r5+3 are not shown. The code at loc_812DDDE and after is cut
-  off.
+- What r5+3, r5+0x26 and r5+0x2A stand for, and what the handler's result bits mean, are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -68,6 +104,20 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and polls the link handler;
-  on result 4, or later when the screen fade test passes with r5+3 not 4, it restores the map background, sets r5+3
-  to 4 and starts a screen fade (8, 0x10), and when r5+3 is 4 it instead sets r5+3 to 8 and r5+0x26 to 4.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and polls the
+  link handler; on result 4, or later when the screen fade test passes with r5+3 not 4, it restores the
+  map background, sets r5+3 to 4 and starts a screen fade (8, 0x10), and when r5+3 is 4 it instead sets
+  r5+3 to 8 and r5+0x26 to 4.
+
+  Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and runs the link mode
+  handler: result 1 returns, result 4 calls sub_812ED58 and starts a fade (8, 0x10) with r5+3=4, and other
+  results may copy r5+0x26/0x2A to the camera struct before a fade check that either starts that fade
+  or, if r5+3 is already 4, sets r5+3=8 and r5+0x26=4.'

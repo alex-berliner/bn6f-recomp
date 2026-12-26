@@ -1,26 +1,50 @@
 name: sub_811AE7C
 address: '0x0811AE7C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_queueSubmenuSlotIconGfx_811AE7C. Queues the graphics and palette uploads for a submenu
-  slot icon, selected by index, when that slot''s record is in use'
+status: probable
+summary: 'Proposed name: gfx_queueSlotIconsAndSetEntryByte_811AE7C. If the first byte of eStructArr2008450
+  entry r1 is nonzero: when r0 is 0, sets it to 1. Otherwise it queues two tile and two 0x20-byte palette-buffer
+  transfers to slot r1''s destinations, with sources picked partly by the nibbles of byte_2023BC0 or byte_2023BC8
+  (chosen by r1), and sets the byte to 0x23.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function first checks the in-use byte of the struct at the given index with getStructFrom2008450,
-    then makes six QueueEightWordAlignedGFXTransfer calls. Each call reads its source and destination from tables
-    indexed by the slot number, and it writes 0x23 to the output byte at the end.
+    then makes six QueueEightWordAlignedGFXTransfer calls. Each call reads its source and destination
+    from tables indexed by the slot number, and it writes 0x23 to the output byte at the end.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initAreaScene, sub_813278C and sub_81327B0 call it during scene setup, which fits a one-time load of slot
-    graphics into VRAM and palette RAM.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE7C|battle_queueSubmenuSlotIconGfx_811AE7C' bn6f
-    | grep -v '// symdb:'
+  detail: initAreaScene, sub_813278C and sub_81327B0 call it during scene setup, which fits a one-time
+    load of slot graphics into VRAM and palette RAM.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE7C|battle_queueSubmenuSlotIconGfx_811AE7C'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`mov r0, r1` then `bl getStructFrom2008450` and `beq loc_811AEF4`: the second argument is the
+    entry index, and a zero first byte exits with no write. `mov r1, #1`, `tst r0, r0`, `beq loc_811AEF2`,
+    `strb r1, [r5]`: a zero first argument stores 1. The other path ends with `mov r1, #0x23` before the
+    same store. off_811AEFC[index] gives byte_2023BC0 or byte_2023BC8. Its low nibble indexes the tile
+    table off_811AF08 (size 0x80) and palette table off_811AF4C (size 0x20). Its high nibble indexes the
+    RAM source table off_811AF8C (size 0x200, to 0x06011000 or 0x06011200). The last transfer copies 0x20
+    bytes of BattleResultNameplateOrMantleGFX to byte_30015F0 or byte_3001610.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: After getStructFrom2008450, a zero flag exits with no write. With r0 equal to 0, r1 stays 1
+    and is stored to the entry's first byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE7C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The low nibble picks a 0x80-byte tile source and a 0x20-byte palette source. The high nibble
+    picks a 0x200-byte source from a table of EWRAM buffers.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The fourth transfer copies 0x20 bytes from the fixed BattleResultNameplateOrMantleGFX to a palette
+    buffer chosen by r1. The path then stores 0x23 in the entry byte.
 open_questions:
-- The meaning of the 0x23 byte written to the output pointer, and the exact icon set loaded, are not clear from
-  this context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What the two slots and their source bytes stand for, and what entry byte values 1 and 0x23 mean, are
+  not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Queues the graphics and palette uploads
+  for a submenu slot icon, selected by index, when that slot''s record is in use'

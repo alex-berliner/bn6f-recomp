@@ -1,19 +1,19 @@
 name: sub_80E5C0C
 address: '0x080E5C0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_loadParam2RecordNibblePair_80E5C0C. Reads the byte at r4 + 4 + the byte at r5+5
-  (Param2) after calling battle_getParam2RecordPtr, and returns its low nibble (0 to 15) in r0 and its high nibble,
-  sign extended (-8 to 7), in r1.'
+status: probable
+summary: 'Proposed name: battle_loadNibblePairByParam2_80E5C0C. Calls battle_getParam2RecordPtr, reads
+  the byte at r4 + 4 + Param2 (the byte at r5+5), and leaves its low nibble (0 to 15) in r0 and its high
+  nibble, sign-extended (-8 to 7), in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls battle_getParam2RecordPtr to get the record base, then reads a byte at record offset (object byte
-    5 plus 4).
+  detail: Calls battle_getParam2RecordPtr to get the record base, then reads a byte at record offset (object
+    byte 5 plus 4).
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Masks the byte with 0xF0 and arithmetic-shifts it into a signed value in r1, and masks the low nibble
-    with 0xF in r0, so it returns two 4-bit fields.
+  detail: Masks the byte with 0xF0 and arithmetic-shifts it into a signed value in r1, and masks the low
+    nibble with 0xF in r0, so it returns two 4-bit fields.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80E5C0C and its callers and callees in bn6f.
@@ -22,14 +22,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#5]; add r0, #4; ldrb r0, [r4,r0] loads the byte. and r1 with 0xF0, then lsl #0x18 and asr
-    #0x1c gives the signed high nibble. and r0 with 0xF keeps the low nibble. pop {r4,r6,pc} restores only r4 and
-    r6, so r0 and r1 keep the results (r2 is left as 0xF).'
+  detail: 'ldrb r0, [r5,#5]; add r0, #4; ldrb r0, [r4,r0] loads the byte. and r1 with 0xF0, then lsl #0x18
+    and asr #0x1c gives the signed high nibble. and r0 with 0xF keeps the low nibble. pop {r4,r6,pc} restores
+    only r4 and r6, so r0 and r1 keep the results (r2 is left as 0xF).'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrb r0, [r5,#5], add r0, #4, ldrb r0, [r4,r0] read the byte, using r4 as it stands after the
+    bl. mov r1, #0xf0, and r1, r0, lsl #0x18, asr #0x1c sign-extend the high nibble. mov r2, #0xf and
+    and r0, r2 keep the low nibble.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'ldrb reads [r4, Param2 + 4]. r1 is the byte and 0xF0, then lsl #24 and asr #28, which gives
+    the signed high nibble. r0 is the byte and 0xF.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5C0C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The callee's known meaning says it leaves the record pointer in r6, so what r4 holds is not
+    shown. No callers were found.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The helper's known meaning says it leaves the record address in r6, but this code uses r4 as the base. No caller
-  is found, so the use of the two values is not shown.
+- The helper's known meaning says it leaves the record address in r6, but this code reads through r4.
+  What r4 holds after the call is not shown. No callers were found.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +66,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the current object''s Param2 record and splits
-  one of its packed bytes into a signed high nibble and an unsigned low nibble.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up the current object''s Param2 record
+  and splits one of its packed bytes into a signed high nibble and an unsigned low nibble.
+
+  Earlier reading by a model, judged not quite right: Reads the byte at r4 + 4 + the byte at r5+5 (Param2)
+  after calling battle_getParam2RecordPtr, and returns its low nibble (0 to 15) in r0 and its high nibble,
+  sign extended (-8 to 7), in r1.'

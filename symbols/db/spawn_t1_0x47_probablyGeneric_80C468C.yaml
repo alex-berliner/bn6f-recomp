@@ -2,16 +2,15 @@ name: spawn_t1_0x47_probablyGeneric_80C468C
 address: '0x080C468C'
 kind: function
 status: hypothesis
-summary: Calls object_spawnType1 with index 0x57 (not the label's 0x47), passing r1-r4 through; if the new object
-  in r5 is nonzero, stores the caller's r5 as its RelatedObject1Ptr, copies the caller's alliance byte, stores r2
-  and r3 in its first two ExtraVars words and ORs 0x04 into its header flags; returns the object or 0 in r0 with
-  the caller's r5 restored.
+summary: Spawns type 1 object 0x57 (not 0x47) with the caller's r1 to r4; on success links the caller's
+  r5 as its RelatedObject1Ptr, copies Alliance, stores r2 and r3 in ExtraVars words 0 and 1 and sets header
+  flag 0x04; returns the new object or 0 in r0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads 0x57 into r0 and calls object_spawnType1. If a object comes back, it stores the parent
-    in RelatedObject1Ptr, copies the parent's Alliance byte, writes the x and y arguments into ExtraVars and ExtraVars+4,
-    and ORs 0x04 into the header flags.
+  detail: The routine loads 0x57 into r0 and calls object_spawnType1. If a object comes back, it stores
+    the parent in RelatedObject1Ptr, copies the parent's Alliance byte, writes the x and y arguments into
+    ExtraVars and ExtraVars+4, and ORs 0x04 into the header flags.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -21,8 +20,8 @@ evidence:
     This fits a helper that creates a linked child object for a parent.'
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawn_t1_0x47_probablyGeneric_80C468C' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawn_t1_0x47_probablyGeneric_80C468C' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -32,22 +31,30 @@ evidence:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0x57; bl object_spawnType1; mov r0, r5; pop {r2,r3,r5}; beq`. The ID is 0x57, not the 0x47
-    in the label. `str r5` to RelatedObject1Ptr, `ldrb/strb` of Alliance, `str r2` and `str r3` to ExtraVars and
-    ExtraVars+4, then `orr` of #4 into oObjectHeader_Flags.'
+  detail: '`mov r0, #0x57; bl object_spawnType1; mov r0, r5; pop {r2,r3,r5}; beq`. The ID is 0x57, not
+    the 0x47 in the label. `str r5` to RelatedObject1Ptr, `ldrb/strb` of Alliance, `str r2` and `str r3`
+    to ExtraVars and ExtraVars+4, then `orr` of #4 into oObjectHeader_Flags.'
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: '`mov r0, #0x57` then `bl object_spawnType1`; `mov r0, r5` sets the return value and the Z flag that `beq`
-    tests after `pop {r2,r3,r5}`. `str r5, [r0,#oBattleObject_RelatedObject1Ptr]`, `ldrb`/`strb` of Alliance, `str
-    r2`/`str r3` to ExtraVars and ExtraVars+4, and `orr r1, #4` on oObjectHeader_Flags.'
+  detail: '`mov r0, #0x57` then `bl object_spawnType1`; `mov r0, r5` sets the return value and the Z flag
+    that `beq` tests after `pop {r2,r3,r5}`. `str r5, [r0,#oBattleObject_RelatedObject1Ptr]`, `ldrb`/`strb`
+    of Alliance, `str r2`/`str r3` to ExtraVars and ExtraVars+4, and `orr r1, #4` on oObjectHeader_Flags.'
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'mov r0, #0x57 then bl object_spawnType1, with r1 to r4 untouched before the call. push {r2,r3,r5}
+    and pop restore the caller''s values. mov r0, r5 takes the new object and beq skips the writes if
+    it is 0. str r5 to RelatedObject1Ptr, ldrb and strb of Alliance, str r2 and r3 to ExtraVars and ExtraVars+4,
+    then orr of the header Flags byte with 4.'
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The context does not show what type 1 object 0x57 is or what header flag 0x04 means. The label says 0x47 but the
-  code loads 0x57.
+- The context does not show what object 0x57 is or what the two ExtraVars words and flag 0x04 are used
+  for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,10 +78,19 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object (type 1, index 0x57)
-  and links it to the calling parent object, copies the parent''s alliance, stores two extra values and sets a header
-  flag bit.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Spawns a child battle object (type 1, index
+  0x57) and links it to the calling parent object, copies the parent''s alliance, stores two extra values
+  and sets a header flag bit.
 
-  Earlier reading by a model, judged not quite right: Spawns type 1 object 0x57 and, if that works, sets its parent
-  from r5 and the parent''s alliance, stores r2 and r3 in its first two extra-var words and sets bit 0x04 of its
-  header flags; returns the object or 0.'
+  Earlier reading by a model, judged not quite right: Spawns type 1 object 0x57 and, if that works, sets
+  its parent from r5 and the parent''s alliance, stores r2 and r3 in its first two extra-var words and
+  sets bit 0x04 of its header flags; returns the object or 0.
+
+  Earlier reading by a model, judged not quite right: Calls object_spawnType1 with index 0x57 (not the
+  label''s 0x47), passing r1-r4 through; if the new object in r5 is nonzero, stores the caller''s r5 as
+  its RelatedObject1Ptr, copies the caller''s alliance byte, stores r2 and r3 in its first two ExtraVars
+  words and ORs 0x04 into its header flags; returns the object or 0 in r0 with the caller''s r5 restored.'

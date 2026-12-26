@@ -2,34 +2,41 @@ name: sub_800B548
 address: '0x0800B548'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getStateWordOrAliveActors_800B548. Returns in r2 the battle state word at offset
-  r2, or if r2 is 0, the word at AlivePlayerActors when r3 is nonzero and at AliveOpponentActors when r3 is 0; r0
-  and r1 are preserved.'
+summary: 'Proposed name: battle_getStateWordOrAliveActors_800B548. Returns in r2 the BattleState word
+  at offset r2, or if r2 is 0, the AlivePlayerActors word when r3 is nonzero and the AliveOpponentActors
+  word when r3 is 0; r0 and r1 are preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads oToolkit_BattleStatePtr, then uses the r2 argument as an offset into it when non-zero. When r2 is
-    zero it picks oBattleState_AlivePlayerActors or oBattleState_AliveOpponentActors depending on whether r3 is
-    non-zero, and returns that value.
+  detail: Reads oToolkit_BattleStatePtr, then uses the r2 argument as an offset into it when non-zero.
+    When r2 is zero it picks oBattleState_AlivePlayerActors or oBattleState_AliveOpponentActors depending
+    on whether r3 is non-zero, and returns that value.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is battle_loadBattlerSeed. Its description says it loads RNG seed words through
-    this function, which does not match the alive-actor selection in the code, so the caller description may be
-    inaccurate.
+  detail: The only listed caller is battle_loadBattlerSeed. Its description says it loads RNG seed words
+    through this function, which does not match the alive-actor selection in the code, so the caller description
+    may be inaccurate.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B548|battle_getAliveActorsForAlliance_800B548'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'cmp r2, #0; bne loc_800B55A keeps a nonzero r2 as the offset into the battle state. mov r2, #oBattleState_AlivePlayerActors;
-    tst r3, r3; bne keeps it, otherwise r2 = oBattleState_AliveOpponentActors. ldr r2, [r0,r2]; pop {r0,r1,pc} restores
-    r0 and r1, so the loaded word is left in r2.'
+  detail: 'cmp r2, #0; bne loc_800B55A keeps a nonzero r2 as the offset into the battle state. mov r2,
+    #oBattleState_AlivePlayerActors; tst r3, r3; bne keeps it, otherwise r2 = oBattleState_AliveOpponentActors.
+    ldr r2, [r0,r2]; pop {r0,r1,pc} restores r0 and r1, so the loaded word is left in r2.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r0, [r0,#oToolkit_BattleStatePtr] with r0 = r10. cmp r2, #0; bne keeps the given offset.
+    Otherwise r2 = oBattleState_AlivePlayerActors, and it is replaced by oBattleState_AliveOpponentActors
+    only when tst r3, r3 gives zero. ldr r2, [r0,r2]; pop {r0,r1,pc} restores r0 and r1, so the value
+    comes back in r2.'
   refs:
   - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The C wrapper comment marks it as dead code and says the result comes from r0, but the assembly restores r0 and
-  leaves the value in r2. The context lists battle_loadBattlerSeed as a caller and does not show how it uses the
-  value.
+- The listed caller battle_loadBattlerSeed is described as reading RNG seed data through this routine,
+  which this body does not show. The C comment says the code is unreachable.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +52,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns a field from the battle state, or the alive
-  actor list for the player or opponent side when no offset is given.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Returns a field from the battle state, or
+  the alive actor list for the player or opponent side when no offset is given.
+
+  Earlier reading by a model, judged not quite right: Returns in r2 the battle state word at offset r2,
+  or if r2 is 0, the word at AlivePlayerActors when r3 is nonzero and at AliveOpponentActors when r3 is
+  0; r0 and r1 are preserved.'

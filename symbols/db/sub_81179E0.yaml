@@ -1,20 +1,20 @@
 name: sub_81179E0
 address: '0x081179E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_noOpStateHandler_81179E0. Empty routine: pushes r4-r7 and lr, then pops them and
-  returns with no other effect. dispatchStateHandler_81179AE lists it as one of its four state handlers.'
+status: probable
+summary: 'Proposed name: sub_81179E0_noOpStateHandler_81179E0. Does nothing: pushes r4-r7 and lr, pops
+  them straight back and returns. dispatchStateHandler_81179AE refers to it as one of its four state handlers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The whole body is a push of r4-r7 and lr followed by the matching pop into pc, with no other work. It
-    is an empty return stub.
+  detail: The whole body is a push of r4-r7 and lr followed by the matching pop into pc, with no other
+    work. It is an empty return stub.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: dispatchStateHandler_81179AE tail-calls one of four state handlers chosen by a state byte, so this stub
-    is probably the no-op choice for one state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81179E0|stateHandler_idleNoOpTick_81179E0' bn6f |
-    grep -v '// symdb:'
+  detail: dispatchStateHandler_81179AE tail-calls one of four state handlers chosen by a state byte, so
+    this stub is probably the no-op choice for one state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81179E0|stateHandler_idleNoOpTick_81179E0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -22,13 +22,32 @@ evidence:
     which picks one of four handlers by a leading state byte.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is push {r4-r7,lr} / pop {r4-r7,pc}. dispatchStateHandler_81179AE refers to it as one of
-    four handlers chosen by the leading state byte of the work area.
+  detail: The whole body is push {r4-r7,lr} / pop {r4-r7,pc}. dispatchStateHandler_81179AE refers to it
+    as one of four handlers chosen by the leading state byte of the work area.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. The only referrer listed is
+    dispatchStateHandler_81179AE, described as tail-calling one of four state handlers.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. The C version likewise only returns
+    to the caller.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81179E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The confirmed dispatcher is listed as referring to it and is described as tail-calling one of
+    four state handlers.
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The context does not show which state value selects it. The sprite_ prefix comes from the earlier proposed name,
-  and nothing shown confirms that this is sprite code.
+- Which state byte value selects this handler is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -52,8 +71,19 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: A state handler that does nothing: it saves and restores
-  registers and returns, so the dispatched state has no effect.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: A state handler that does nothing: it saves
+  and restores registers and returns, so the dispatched state has no effect.
 
-  Earlier reading by a model, judged not quite right: Does nothing: pushes r4-r7 and lr, then pops them and returns.
-  dispatchStateHandler_81179AE refers to it as one of its four state handlers.'
+  Earlier reading by a model, judged not quite right: Does nothing: pushes r4-r7 and lr, then pops them
+  and returns. dispatchStateHandler_81179AE refers to it as one of its four state handlers.
+
+  Earlier reading by a model, judged not quite right: Empty routine: pushes r4-r7 and lr, then pops them
+  and returns with no other effect. dispatchStateHandler_81179AE lists it as one of its four state handlers.'

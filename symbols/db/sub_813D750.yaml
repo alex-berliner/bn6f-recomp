@@ -2,24 +2,26 @@ name: sub_813D750
 address: '0x0813D750'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t4_setDispatchCodeEleven_813D750. Writes the value 0x0B into a halfword field of a fixed
-  work struct, used as a status code by the t4 dispatch step.'
+summary: 'Proposed name: rfu_setS200BC50Halfword8To11_813D750. Writes 0x0B to the halfword at offset 8
+  of the block at eS200BC50 (0x200BC58).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the fixed address eS200BC50, stores the constant 0xB as a halfword at offset +0x8,
-    and returns. It does nothing else.
+  detail: The function loads the fixed address eS200BC50, stores the constant 0xB as a halfword at offset
+    +0x8, and returns. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_dispatchWaitStep is a polling step that waits on a dispatcher and then calls a table-selected handler,
-    so this function likely sets a status code that the dispatch step relies on.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D750|t4_setDispatchCodeEleven_813D750' bn6f |
-    grep -v '// symdb:'
+  detail: t4_dispatchWaitStep is a polling step that waits on a dispatcher and then calls a table-selected
+    handler, so this function likely sets a status code that the dispatch step relies on.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D750|t4_setDispatchCodeEleven_813D750'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r0, =eS200BC50; mov r1, #0xb; strh r1, [r0,#0x8]; then returns with pop {pc}. It is referred
+    to by t4_dispatchWaitStep and rfu_checkLinkReadyOrSetState4C_80496B4. It calls nothing.'
 open_questions:
-- What the value 0x0B means and what eS200BC50 is are not shown. The t4 link rests only on the caller's name and
-  description.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the value 0x0B means or what reads the halfword at +8.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -27,3 +29,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes the value 0x0B into a halfword field
+  of a fixed work struct, used as a status code by the t4 dispatch step.'

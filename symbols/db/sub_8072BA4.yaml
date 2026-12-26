@@ -2,53 +2,62 @@ name: sub_8072BA4
 address: '0x08072BA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sys_setS2001c04Words3CAnd38_8072BA4. In the struct at the toolkit''s S2001c04 pointer,
-  writes the word 0x10 to +0x3C and then the word 0 to +0x38.'
+summary: 'Proposed name: sys_setS2001c04Words3cAnd38_8072BA4. Writes the word 0x10 to +0x3C and then the
+  word 0 to +0x38 of the struct at the toolkit''s S2001c04 pointer.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/data.c, installed by recomp 69866550; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/data.c, installed by recomp 69866550; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/data.c
   reproduce: git log -1 --format=%h -S'Next sub_8072BA4(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the S2001c04 pointer from the toolkit at oToolkit_S2001c04_Ptr, stores 0x10 at offset
-    0x3C, then stores 0 at offset 0x38. It is a short reset routine with no other logic.
+  detail: The function loads the S2001c04 pointer from the toolkit at oToolkit_S2001c04_Ptr, stores 0x10
+    at offset 0x3C, then stores 0 at offset 0x38. It is a short reset routine with no other logic.
   refs:
   - cport/src/game/data.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed, so the trigger for the reset is unknown. The two callees have no descriptions,
-    so they cannot confirm what the S2001c04 struct holds.
+  detail: No callers or referrers are listed, so the trigger for the reset is unknown. The two callees
+    have no descriptions, so they cannot confirm what the S2001c04 struct holds.
   refs:
   - cport/src/game/data.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072BA4|toolkit_resetS2001c04Fields_8072BA4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8072BA4|toolkit_resetS2001c04Fields_8072BA4'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/CentralArea/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5 is loaded from [r10 + oToolkit_S2001c04_Ptr]. Then mov r0,#0x10; str r0,[r5,#0x3c] and mov r0,#0; str
-    r0,[r5,#0x38]. The assembly and C contain no calls, although sub_8073EE4 and sub_8073EFC are listed as callees.
+  detail: r5 is loaded from [r10 + oToolkit_S2001c04_Ptr]. Then mov r0,#0x10; str r0,[r5,#0x3c] and mov
+    r0,#0; str r0,[r5,#0x38]. The assembly and C contain no calls, although sub_8073EE4 and sub_8073EFC
+    are listed as callees.
   refs:
   - cport/src/game/data.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r5, [r10,#oToolkit_S2001c04_Ptr], then str of 0x10 to [r5,#0x3c] and str of 0 to [r5,#0x38]. The assembly
-    has no bl or branch and returns with pop {r4-r7,pc}, so it does not call the two listed callees.
+  detail: ldr r5, [r10,#oToolkit_S2001c04_Ptr], then str of 0x10 to [r5,#0x3c] and str of 0 to [r5,#0x38].
+    The assembly has no bl or branch and returns with pop {r4-r7,pc}, so it does not call the two listed
+    callees.
   refs:
   - cport/src/game/data.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r5, r10; ldr r5, [r5,#oToolkit_S2001c04_Ptr]; str 0x10 to [r5,#0x3c]; str 0 to [r5,#0x38]. The body
-    has no bl and returns with pop {r4-r7,pc}.
+  detail: mov r5, r10; ldr r5, [r5,#oToolkit_S2001c04_Ptr]; str 0x10 to [r5,#0x3c]; str 0 to [r5,#0x38].
+    The body has no bl and returns with pop {r4-r7,pc}.
+  refs:
+  - cport/src/game/data.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r5, [r5,#oToolkit_S2001c04_Ptr]; mov r0, #0x10; str r0, [r5,#0x3c]; mov r0, #0; str r0,
+    [r5,#0x38]. The body has no bl and ends with pop {r4-r7,pc}, so it calls nothing, although two callees
+    are listed.'
   refs:
   - cport/src/game/data.c
 readable_c: cport/src/game/data.c
 open_questions:
-- No callers are found, and the context does not show what the fields at +0x38 and +0x3C are for.
+- The context does not show what the two words control, and no caller was found.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -76,11 +85,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Resets two fields of the S2001c04 work struct, setting
-  one to 0x10 and the other to 0.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Resets two fields of the S2001c04 work struct,
+  setting one to 0x10 and the other to 0.
 
-  Earlier reading by a model, judged not quite right: Writes 0x10 to +0x3C and 0 to +0x38 of the struct at the toolkit''s
-  S2001c04 pointer.
+  Earlier reading by a model, judged not quite right: Writes 0x10 to +0x3C and 0 to +0x38 of the struct
+  at the toolkit''s S2001c04 pointer.
 
-  Earlier reading by a model, judged not quite right: Writes the word 0x10 to +0x3C and the word 0 to +0x38 of the
-  struct pointed to by the toolkit''s S2001c04 pointer.'
+  Earlier reading by a model, judged not quite right: Writes the word 0x10 to +0x3C and the word 0 to
+  +0x38 of the struct pointed to by the toolkit''s S2001c04 pointer.
+
+  Earlier reading by a model, judged not quite right: In the struct at the toolkit''s S2001c04 pointer,
+  writes the word 0x10 to +0x3C and then the word 0 to +0x38.'

@@ -1,31 +1,52 @@
 name: dead_800FDA0
 address: '0x0800FDA0'
 kind: function
-status: hypothesis
-summary: 'Unused: looks up the player actor for the side given in r0 and, if one is found, ORs mask 0x4 into its
-  AI data flags (SetAIData_Unk_44_Flag).'
+status: probable
+summary: Calls battle_findPlayer with the side in r0 and, if it returns a player object, ORs mask 0x4
+  into that object's AI data flags; otherwise it does nothing more. No caller is listed.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls battle_findPlayer, stores the result in r5, and branches on the zero flag from the add that copies
-    r0 into r5. If the result is not null, it sets r0 to 4 and calls SetAIData_Unk_44_Flag, which takes the flag
-    bits in r0 and the battle object in r5.
+  detail: It calls battle_findPlayer, stores the result in r5, and branches on the zero flag from the
+    add that copies r0 into r5. If the result is not null, it sets r0 to 4 and calls SetAIData_Unk_44_Flag,
+    which takes the flag bits in r0 and the battle object in r5.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers were found, so the function is not reached from any known code. The name dead_ only reflects
-    that, and it does not describe what the code does.
+  detail: No callers were found, so the function is not reached from any known code. The name dead_ only
+    reflects that, and it does not describe what the code does.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_800FDA0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl battle_findPlayer takes the incoming r0 (alliance). add r5, r0, #0 sets the flags, and beq skips the
-    rest when the result is 0. mov r0, #4 then bl SetAIData_Unk_44_Flag with r5 set to the found object. The value
-    4 is the mask that gets ORed in, so it is bit 2, not bit 4. No callers or referrers are listed, and the C comment
-    says the coverage list marks it unused.'
+  detail: 'bl battle_findPlayer takes the incoming r0 (alliance). add r5, r0, #0 sets the flags, and beq
+    skips the rest when the result is 0. mov r0, #4 then bl SetAIData_Unk_44_Flag with r5 set to the found
+    object. The value 4 is the mask that gets ORed in, so it is bit 2, not bit 4. No callers or referrers
+    are listed, and the C comment says the coverage list marks it unused.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'bl battle_findPlayer gets r0 unchanged from entry. add r5, r0, #0 sets the zero flag, and beq
+    skips to the return when the result is NULL. Otherwise mov r0, #4 and bl SetAIData_Unk_44_Flag run
+    with r5 holding the found object. r1 is saved across the first call and r5 is restored on return.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'The result of battle_findPlayer is moved to r5 with add r5, r0, #0, which sets the flags. pop
+    {r1} leaves them unchanged, so beq skips the rest when the result is NULL.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_800FDA0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Otherwise r0 is set to 4 and SetAIData_Unk_44_Flag is called with the object in r5. That function
+    ORs flag bits into the object's AI flags. No callers or referrers are found.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
-- What the AI flag 0x4 means is not shown.
+- The context does not show what AI flag 0x4 means.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -41,5 +62,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Finds the player actor and, if one exists, sets flag
-  bit 4 in that actor''s AI data.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Finds the player actor and, if one exists,
+  sets flag bit 4 in that actor''s AI data.
+
+  Earlier reading by a model, judged not quite right: Unused: looks up the player actor for the side given
+  in r0 and, if one is found, ORs mask 0x4 into its AI data flags (SetAIData_Unk_44_Flag).'

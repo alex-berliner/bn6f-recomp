@@ -2,33 +2,41 @@ name: sub_80BBAB8
 address: '0x080BBAB8'
 kind: function
 status: hypothesis
-summary: Writes 0 to the Enabled byte of the collision data of the battle object in r5, then stores CUR_STATE_DESTROY
-  over its whole state, action, phase and phase-initialized word, which zeroes the last three.
+summary: Writes 0 to the Enabled byte of the collision data of the battle object in r5, then stores the
+  word CUR_STATE_DESTROY at its state word, which sets the state to destroy and zeroes the action, phase
+  and phase-initialized bytes.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Writes 0 to the Enabled byte of the object's collision data, then stores CUR_STATE_DESTROY into the object's
-    current state field. Both writes are direct and unambiguous.
+  detail: Writes 0 to the Enabled byte of the object's collision data, then stores CUR_STATE_DESTROY into
+    the object's current state field. Both writes are direct and unambiguous.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80BB976, is a handler that operates on the same battle object in r5, which fits a
-    teardown step.
+  detail: Its only caller, sub_80BB976, is a handler that operates on the same battle object in r5, which
+    fits a teardown step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAB8|battleObject_disableCollisionAndSetDestroy_80BBAB8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r1,[r5,#oBattleObject_CollisionDataPtr] then strb r0 (0) to [r1,#oCollisionData_Enabled]. There is
-    no null check on the pointer. mov r0,#CUR_STATE_DESTROY then str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
+  detail: ldr r1,[r5,#oBattleObject_CollisionDataPtr] then strb r0 (0) to [r1,#oCollisionData_Enabled].
+    There is no null check on the pointer. mov r0,#CUR_STATE_DESTROY then str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
     stores a full word.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r1 is loaded from oBattleObject_CollisionDataPtr, and strb writes 0 to oCollisionData_Enabled. mov r0,#CUR_STATE_DESTROY
-    is followed by a word store to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
+  detail: r1 is loaded from oBattleObject_CollisionDataPtr, and strb writes 0 to oCollisionData_Enabled.
+    mov r0,#CUR_STATE_DESTROY is followed by a word store to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r1, [r5,#oBattleObject_CollisionDataPtr] then strb of 0 to oCollisionData_Enabled. mov
+    r0, #CUR_STATE_DESTROY then str r0 to oBattleObject_CurStateActionPhaseAndPhaseInitialized. The small
+    immediate leaves the upper three bytes 0.'
   refs:
   - cport/src/game/asm31.c
 open_questions:
-- The context does not show what condition leads to this handler being run.
+- The context does not show which game object this is. It is only referred to by battleObject_runCurActionPhaseHandler_80BB976.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -52,9 +60,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Turns off the object''s collision data and sets its
-  state to destroy.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Turns off the object''s collision data and
+  sets its state to destroy.
 
-  Earlier reading by a model, judged not quite right: Writes 0 to the Enabled byte of the battle object''s (r5)
-  collision data, then writes CUR_STATE_DESTROY to its state word, which also zeroes the action, phase and phase-initialized
-  bytes.'
+  Earlier reading by a model, judged not quite right: Writes 0 to the Enabled byte of the battle object''s
+  (r5) collision data, then writes CUR_STATE_DESTROY to its state word, which also zeroes the action,
+  phase and phase-initialized bytes.
+
+  Earlier reading by a model, judged not quite right: Writes 0 to the Enabled byte of the collision data
+  of the battle object in r5, then stores CUR_STATE_DESTROY over its whole state, action, phase and phase-initialized
+  word, which zeroes the last three.'

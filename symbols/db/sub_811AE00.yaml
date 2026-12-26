@@ -2,28 +2,39 @@ name: sub_811AE00
 address: '0x0811AE00'
 kind: function
 status: hypothesis
-summary: Routine entry at the start of a routine; no meaning recorded yet.
+summary: 'Proposed name: sprite_gui68NoOp_811AE00. Does nothing: pushes lr and pops it straight into pc.
+  It is referred to by sprite_updateGui68.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811AE00 sits at 0x0811AE00 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_811AE00 sits at 0x0811AE00 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811AE00::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: .word sprite_scaleUpStepAndAdvance_811AE2C+1 / thumb_func_end sprite_updateGui68
-    / thumb_local_start / sub_811AE00: / push {lr} / pop {pc}'
+  result: 'definition and lines around it: .word sprite_scaleUpStepAndAdvance_811AE2C+1 / thumb_func_end
+    sprite_updateGui68 / thumb_local_start / sub_811AE00: / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sprite_updateGui68.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The whole body is `push {lr}` followed by `pop {pc}`. The only referrer listed is sprite_updateGui68.
 open_questions:
-- What sub_811AE00 does; its entry would settle this label.
+- The context does not show in which slot or table sprite_updateGui68 uses it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
   where: bn6f 0f855e22
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'

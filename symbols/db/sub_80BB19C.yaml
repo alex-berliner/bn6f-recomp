@@ -2,36 +2,36 @@ name: sub_80BB19C
 address: '0x080BB19C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setExtraWord18To2AndPhaseInitTo4_80BB19C. Writes 2 to the word at ExtraVars+0x18
-  of the battle object in r5, writes 4 to its PhaseInitialized byte, and returns 4 in r0.'
+summary: 'Proposed name: battle_setExtraWord18To2PhaseInit4_80BB19C. On the battle object in r5, writes
+  2 to the word at ExtraVars+0x18 and 4 to the PhaseInitialized byte. r0 is left holding 4.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
-    routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB19C(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Writes 2 to the ExtraVars word at offset 0x18 and 4 to the PhaseInitialized byte of the battle object,
-    then returns 4 with flags set.
+  detail: Writes 2 to the ExtraVars word at offset 0x18 and 4 to the PhaseInitialized byte of the battle
+    object, then returns 4 with flags set.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only the caller ho_80BB170 is listed, and it is a generic phase handler, so the exact phase meaning is
-    not clear from the context.
+  detail: Only the caller ho_80BB170 is listed, and it is a generic phase handler, so the exact phase
+    meaning is not clear from the context.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB19C|battleObject_setPhaseInitState_80BB19C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB19C|battleObject_setPhaseInitState_80BB19C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#2; str r0,[r5,ExtraVars+0x18]; mov r0,#4; strb r0,[r5,PhaseInitialized]; mov pc,lr. The only referrer
-    shown is ho_80BB170.
+  detail: mov r0,#2; str r0,[r5,ExtraVars+0x18]; mov r0,#4; strb r0,[r5,PhaseInitialized]; mov pc,lr.
+    The only referrer shown is ho_80BB170.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
@@ -42,13 +42,20 @@ evidence:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r0,#2; str r0,[r5,#ExtraVars+0x18]; mov r0,#4; strb r0,[r5,#PhaseInitialized]; then returns with r0
-    still 4.
+  detail: mov r0,#2; str r0,[r5,#ExtraVars+0x18]; mov r0,#4; strb r0,[r5,#PhaseInitialized]; then returns
+    with r0 still 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'mov r0, #2; str r0, [r5,#oBattleObject_ExtraVars+0x18]. mov r0, #4; strb r0, [r5,#oBattleObject_PhaseInitialized];
+    mov pc, lr.'
   refs:
   - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The context does not show what the values 2 and 4 select. The only referrer listed is ho_80BB170.
+- The context does not show what the values 2 and 4 select, or whether any caller uses the 4 left in r0.
+  ho_80BB170 only refers to this function.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -76,11 +83,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets the object''s extra variable to 2 and its phase-initialized
-  byte to 4 so the phase handler moves to the next stage.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets the object''s extra variable to 2 and
+  its phase-initialized byte to 4 so the phase handler moves to the next stage.
 
-  Earlier reading by a model, judged not quite right: Writes 2 to the battle object''s ExtraVars word at +0x18 and
-  4 to its PhaseInitialized byte, and leaves 4 in r0.
+  Earlier reading by a model, judged not quite right: Writes 2 to the battle object''s ExtraVars word
+  at +0x18 and 4 to its PhaseInitialized byte, and leaves 4 in r0.
 
-  Earlier reading by a model, judged not quite right: Writes 2 to the word at ExtraVars+0x18 of the battle object
-  in r5, writes 4 to its PhaseInitialized byte, and returns 4 in r0.'
+  Earlier reading by a model, judged not quite right: Writes 2 to the word at ExtraVars+0x18 of the battle
+  object in r5, writes 4 to its PhaseInitialized byte, and returns 4 in r0.
+
+  Earlier reading by a model, judged not quite right: Writes 2 to the word at ExtraVars+0x18 of the battle
+  object in r5, writes 4 to its PhaseInitialized byte, and returns 4 in r0.'

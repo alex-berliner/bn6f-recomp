@@ -2,49 +2,57 @@ name: sub_80E8BE2
 address: '0x080E8BE2'
 kind: function
 status: hypothesis
-summary: Calls battle_setObjectFlag10Param24 with r0 and r1 passed through, r2 = the r5 object's Element, r3 = 0x780000,
-  r4 = the incoming r2, and r6 = the object's damage word plus its Z16Save halfword.
+summary: Spawns an object through battle_setObjectFlag10Param24, passing r0 and r1 through, r2 = the r5
+  object's Element, r3 = 0x780000, r4 = the incoming r2, and r6 = the object's damage word at DamageAndStaminaDamageCounterDisabler
+  plus its Z16Save halfword.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The only callee, battle_setObjectFlag10Param24, marks an object found by lookup with flag 0x10 and sets
-    its Param2 to 4. The function prepares the lookup arguments for that call.
+  detail: The only callee, battle_setObjectFlag10Param24, marks an object found by lookup with flag 0x10
+    and sets its Param2 to 4. The function prepares the lookup arguments for that call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E8B70 calls this function on the odd-timer steps of the panel-effect spread. The argument it passes
-    is the timer parity, which suggests it applies the effect to one panel per step.
+  detail: sub_80E8B70 calls this function on the odd-timer steps of the panel-effect spread. The argument
+    it passes is the timer parity, which suggests it applies the effect to one panel per step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8BE2|battleObject_setPanelEffectFlagForElement_80E8BE2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the object's element byte, the Z16Save offset and a fixed 0x780000 value, and passes them along.
-    The element argument is what makes the name specific to the element.
+  detail: It loads the object's element byte, the Z16Save offset and a fixed 0x780000 value, and passes
+    them along. The element argument is what makes the name specific to the element.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r4, r2; ldrh r3 from Z16Save; ldr r6 from DamageAndStaminaDamageCounterDisabler; add r6, r6, r3.
-    mov r3, #0x78; lsl r3, #0x10; ldrb r2 from Element; bl battle_setObjectFlag10Param24. push and pop {r4,r6,r7}
-    restore those registers.'
+  detail: 'mov r4, r2; ldrh r3 from Z16Save; ldr r6 from DamageAndStaminaDamageCounterDisabler; add r6,
+    r6, r3. mov r3, #0x78; lsl r3, #0x10; ldrb r2 from Element; bl battle_setObjectFlag10Param24. push
+    and pop {r4,r6,r7} restore those registers.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r4, r2`, then `ldrh r3, [Z16Save]; ldr r6, [DamageAndStaminaDamageCounterDisabler]; add r6, r6,
-    r3` builds r6. `mov r3, #0x78; lsl r3, r3, #0x10; ldrb r2, [r5,#oBattleObject_Element]; bl battle_setObjectFlag10Param24`,
-    between `push {r4,r6,r7,lr}` and the matching pop.'
+  detail: '`mov r4, r2`, then `ldrh r3, [Z16Save]; ldr r6, [DamageAndStaminaDamageCounterDisabler]; add
+    r6, r6, r3` builds r6. `mov r3, #0x78; lsl r3, r3, #0x10; ldrb r2, [r5,#oBattleObject_Element]; bl
+    battle_setObjectFlag10Param24`, between `push {r4,r6,r7,lr}` and the matching pop.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r4, r2 keeps the incoming r2 before ldrb r2, [r5,#oBattleObject_Element] overwrites it. r6 = word
-    at DamageAndStaminaDamageCounterDisabler + halfword at Z16Save; r3 = 0x78 << 16; r0 and r1 are not touched before
-    the bl. push and pop keep r4, r6 and r7. The only caller, sub_80E8B70, is described as ticking a panel effect
-    spread.
+  detail: mov r4, r2 keeps the incoming r2 before ldrb r2, [r5,#oBattleObject_Element] overwrites it.
+    r6 = word at DamageAndStaminaDamageCounterDisabler + halfword at Z16Save; r3 = 0x78 << 16; r0 and
+    r1 are not touched before the bl. push and pop keep r4, r6 and r7. The only caller, sub_80E8B70, is
+    described as ticking a panel effect spread.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'mov r4, r2 moves the incoming r2. ldrb r2, [r5,#oBattleObject_Element] then loads the element,
+    and mov r3, #0x78 with lsl r3, #0x10 gives 0x780000. ldrh r3 from Z16Save and ldr r6 from DamageAndStaminaDamageCounterDisabler
+    are added into r6 before the bl. The callee''s known meaning is that it spawns a new battle object
+    at a panel, sets flag 0x10 in its Flags and sets its Param2 to 4. The one caller is battleObject_tickPanelEffectSpread_80E8B70.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The context does not show what r0, r1 and the incoming r2 mean. The C wrapper calls the callee a spawn with 0x780000
-  as a height, while the callee's known meaning only mentions setting flag 0x10 and Param2.
+- The context does not show what the incoming r2 (passed on in r4) means, or what kind of object is spawned.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -72,13 +80,21 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Marks a panel-effect target with the effect flag,
-  using the object''s element and a saved position offset.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Marks a panel-effect target with the effect
+  flag, using the object''s element and a saved position offset.
 
-  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and r1 passed
-  through, r2 = the r5 battle object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6 = its damage word plus
-  its Z16Save halfword. Preserves r4 and r6.
+  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and
+  r1 passed through, r2 = the r5 battle object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6
+  = its damage word plus its Z16Save halfword. Preserves r4 and r6.
 
-  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and r1 passed
-  through, r2 = the r5 object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6 = its damage word at DamageAndStaminaDamageCounterDisabler
-  plus its Z16Save halfword; r4, r6 and r7 are preserved.'
+  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and
+  r1 passed through, r2 = the r5 object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6 = its
+  damage word at DamageAndStaminaDamageCounterDisabler plus its Z16Save halfword; r4, r6 and r7 are preserved.
+
+  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and
+  r1 passed through, r2 = the r5 object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6 = the
+  object''s damage word plus its Z16Save halfword.'

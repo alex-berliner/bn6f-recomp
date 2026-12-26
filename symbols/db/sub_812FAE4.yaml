@@ -2,18 +2,20 @@ name: sub_812FAE4
 address: '0x0812FAE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_updateCountdownSlide_812FAE4. Sets byte r5+0x10 to 0x19 and branches on link_dispatchModeHandler_803EAE4''s
-  result (4, 1, bit 0x10, bit 8); otherwise it counts down halfword r5+0x28 and, below 0x32, steps the offset at
-  r5+0x2E by 8 to set entry 0 to X 0x40+offset (max 0xB0) and entry 1 to X 0xB0-offset (min 0x40), both at Y 0x44.'
+summary: 'Proposed name: link_countdownCheckFolderAndSync_812FAE4. Sets r5+0x10 to 0x19, syncs over the
+  link and counts down r5+0x28 (below 0x32 it slides entries 0 and 1 in opposite X directions; at 0 it
+  sends 8 or 0x20 from two folder checks); when both link records carry 0xFEDC, a returned value of 8
+  can run text script 0x42 and set r5+2 to 0x1C, and two values of 0x20 set r5+2 to 0x2C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FAE4 sits at 0x0812FAE4 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812FAE4 sits at 0x0812FAE4 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FAE4::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FA0C /  / thumb_local_start / sub_812FAE4:: / push
-    {r4-r7,lr} / mov r0, #0x19'
+  result: 'definition and lines around it: thumb_func_end sub_812FA0C /  / thumb_local_start / sub_812FAE4::
+    / push {r4-r7,lr} / mov r0, #0x19'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, dword_812FC28.
@@ -21,23 +23,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0,#0x19; strb r0,[r5,#0x10]`, then the call. `cmp r0,#4` leads to loc_812FC18, `cmp r0,#1` to locret_812FC1E,
-    and `tst` with 0x10 and 8 give the other two exits. camera_copyLinkStateToEnd is called between those two bit
-    tests. At loc_812FB10, r5+0x28 is decremented. At 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E.
-    Below 0x32 it adds 8 to r5+0x2E and calls object_setPositionIfEntryActive with (min(0x40+v,0xB0), 0x44, 0) and
-    (max(0xB0-v,0x40), 0x44, 1). When the countdown reaches 0, loc_812FB66 calls folderHasFlaggedChip and later
-    petNaviCheckElementChipLimits.'
+  detail: '`mov r0,#0x19; strb r0,[r5,#0x10]`, then the call. `cmp r0,#4` leads to loc_812FC18, `cmp r0,#1`
+    to locret_812FC1E, and `tst` with 0x10 and 8 give the other two exits. camera_copyLinkStateToEnd is
+    called between those two bit tests. At loc_812FB10, r5+0x28 is decremented. At 0x32 it calls sprite_makeUnscalableByIndex(6)
+    and clears r5+0x2E. Below 0x32 it adds 8 to r5+0x2E and calls object_setPositionIfEntryActive with
+    (min(0x40+v,0xB0), 0x44, 0) and (max(0xB0-v,0x40), 0x44, 1). When the countdown reaches 0, loc_812FB66
+    calls folderHasFlaggedChip and later petNaviCheckElementChipLimits.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x19; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4. Result 4 goes to loc_812FC18,
-    1 returns, bit 0x10 goes to loc_812FB86, and bit 8 returns after camera_copyLinkStateToEnd. ldrh r0,[r5,#0x28];
-    sub r0,#1. At 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E. Above 0x32 it skips the movement.
-    Below 0x32 it calls object_setPositionIfEntryActive twice, with r1=0x44, r2=0 then 1, and r0 clamped to 0xB0
-    and 0x40. When the count reaches 0 it goes to loc_812FB66, which calls folderHasFlaggedChip and, if that returns
-    zero, petNaviCheckElementChipLimits.
+  detail: mov r0,#0x19; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4. Result 4 goes to
+    loc_812FC18, 1 returns, bit 0x10 goes to loc_812FB86, and bit 8 returns after camera_copyLinkStateToEnd.
+    ldrh r0,[r5,#0x28]; sub r0,#1. At 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E.
+    Above 0x32 it skips the movement. Below 0x32 it calls object_setPositionIfEntryActive twice, with
+    r1=0x44, r2=0 then 1, and r0 clamped to 0xB0 and 0x40. When the count reaches 0 it goes to loc_812FB66,
+    which calls folderHasFlaggedChip and, if that returns zero, petNaviCheckElementChipLimits.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: Dispatcher result 4 calls npc_startDialogScript and 1 returns. Bit 0x10 skips straight to the
+    record check. Otherwise bit 8 returns. While counting, at 0x32 it calls sprite_makeUnscalableByIndex(6)
+    and clears r5+0x2E. Below 0x32 it adds 8 to r5+0x2E and places entry 0 at X min(0x40+offset, 0xB0)
+    and entry 1 at X max(0xB0-offset, 0x40), both at Y 0x44. These paths zero r5+0x26 and record +8 and
+    +0xA. At 0 it calls folderHasFlaggedChip and, if that returns 0, petNaviCheckElementChipLimits. A
+    nonzero result from either gives 8, else 0x20. The value goes to r5+0x26 and record +8, with 0xFEDC
+    at record +0xA. After both records match, camera_readLinkConnectionType returns r0 and r1. If either
+    is 8 and battle_checkFolderChipRulesAndShowMessage_81307BC leaves Z set, it runs script 0x42, saves
+    r5+2 at r5+0x49 and sets r5+2 to 0x1C. If both are 0x20 it sets r5+2 to 0x2C and r5+0x10 to 0x1E when
+    r5
 open_questions:
-- The assembly is cut after petNaviCheckElementChipLimits, so loc_812FB7E, loc_812FB86 and loc_812FC18 are not shown.
-  Reading the first two position arguments as X and Y rests on the callee's name.
+- What the values 8 and 0x20 mean, and what entries 0 and 1 show, is not given.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -57,7 +70,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Stores 0x19 at r5+0x10 and polls link_dispatchModeHandler_803EAE4
-  (4 jumps to loc_812FC18, 1 returns). Otherwise, unless result bit 0x10 (jumps to loc_812FB86) or bit 8 (returns)
-  is set, it counts down the halfword at r5+0x28 and below 0x32 moves entries 0 and 1 in opposite X directions,
-  8 per call, clamped to 0xB0 and 0x40.'
+  (4 jumps to loc_812FC18, 1 returns). Otherwise, unless result bit 0x10 (jumps to loc_812FB86) or bit
+  8 (returns) is set, it counts down the halfword at r5+0x28 and below 0x32 moves entries 0 and 1 in opposite
+  X directions, 8 per call, clamped to 0xB0 and 0x40.
+
+  Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x19 and branches on link_dispatchModeHandler_803EAE4''s
+  result (4, 1, bit 0x10, bit 8); otherwise it counts down halfword r5+0x28 and, below 0x32, steps the
+  offset at r5+0x2E by 8 to set entry 0 to X 0x40+offset (max 0xB0) and entry 1 to X 0xB0-offset (min
+  0x40), both at Y 0x44.'

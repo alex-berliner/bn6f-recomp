@@ -2,47 +2,59 @@ name: sub_814063C
 address: '0x0814063C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: reqBBS_moveListCursor_814063C. Moves a list cursor at r5: if input bit 0x40 (Up) is set,
-  lowers +0x20, or +0x24 when +0x20 is 0; else on 0x80 (Down) raises +0x20, or +0x24 once +0x20 is 7 or equals count(+0x1E)-1,
-  unless +0x20 plus +0x24 already equals count-1.'
+summary: 'Proposed name: reqBBS_moveListCursor_814063C. Moves the list cursor at r5 by the held joypad
+  bits: Up (0x40) lowers +0x20, or +0x24 if +0x20 is 0, never below 0; otherwise Down (0x80) raises +0x20
+  unless it is 7 or equals the +0x1E value minus 1, and in that case raises +0x24 unless +0x20 plus +0x24
+  equals that value minus 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a held-input halfword through a pointer chain and tests bit 0x40 and bit 0x80. Bit 0x40 decrements
-    either the r6 or r4 index, and bit 0x80 increments r6 toward a limit. The limit is 7 or a value held in r7.
+  detail: It reads a held-input halfword through a pointer chain and tests bit 0x40 and bit 0x80. Bit
+    0x40 decrements either the r6 or r4 index, and bit 0x80 increments r6 toward a limit. The limit is
+    7 or a value held in r7.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The two stored indices are written back as halfwords at offsets 0x20 and 0x24 of the object, which suggests
-    a cursor position on a grid or list.
+  detail: The two stored indices are written back as halfwords at offsets 0x20 and 0x24 of the object,
+    which suggests a cursor position on a grid or list.
 - method: caller-analysis
   date: '2026-12-11'
   detail: No callers are listed, so the menu role comes only from the input and clamp pattern.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814063C|menu_moveSelectionCursorTick_814063C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814063C|menu_moveSelectionCursorTick_814063C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The input is ldrh [r3,#4], where r3 is the word at r10+4. It is tested with 0x40 first and then 0x80.
-    On 0x40: if [r5+0x20] is not 0 it is decremented. Otherwise [r5+0x24] is decremented if it is not 0. On 0x80:
-    r7 = [r5+0x1E] - 1. If row == r7 or row == 7, [r5+0x24] is incremented unless scroll + row == r7. Otherwise
-    [r5+0x20] is incremented. It pushes and pops r0-r7, so the caller''s low registers are unchanged.'
+  detail: 'The input is ldrh [r3,#4], where r3 is the word at r10+4. It is tested with 0x40 first and
+    then 0x80. On 0x40: if [r5+0x20] is not 0 it is decremented. Otherwise [r5+0x24] is decremented if
+    it is not 0. On 0x80: r7 = [r5+0x1E] - 1. If row == r7 or row == 7, [r5+0x24] is incremented unless
+    scroll + row == r7. Otherwise [r5+0x20] is incremented. It pushes and pops r0-r7, so the caller''s
+    low registers are unchanged.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The input is the halfword at +4 of the struct pointed to by r10+4. 0x40 is tested first, then 0x80. loc_8140658
-    decrements [r5,#0x20] if it is nonzero, else decrements [r5,#0x24] if it is nonzero. loc_814066C compares the
-    row with [r5,#0x1e]-1 and with 7. loc_814067C increments [r5,#0x24] only when row plus scroll is not equal to
-    the count minus 1.
+  detail: The input is the halfword at +4 of the struct pointed to by r10+4. 0x40 is tested first, then
+    0x80. loc_8140658 decrements [r5,#0x20] if it is nonzero, else decrements [r5,#0x24] if it is nonzero.
+    loc_814066C compares the row with [r5,#0x1e]-1 and with 7. loc_814067C increments [r5,#0x24] only
+    when row plus scroll is not equal to the count minus 1.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'The input halfword is read from [[r10+4]+4] and tested with 0x40 first, then 0x80. Up path: sub r6 and
-    strh to [r5,#0x20] if r6 is nonzero, else sub r4 and strh to [r5,#0x24] if r4 is nonzero. Down path: sub r7,#1;
-    if r6 is neither r7 nor 7, r6+1 is stored at +0x20; otherwise r4+1 is stored at +0x24 unless r4+r6 equals r7.
-    The function is in reqBBS.s, and push/pop of r0-r7 leaves those registers unchanged.'
+  detail: 'The input halfword is read from [[r10+4]+4] and tested with 0x40 first, then 0x80. Up path:
+    sub r6 and strh to [r5,#0x20] if r6 is nonzero, else sub r4 and strh to [r5,#0x24] if r4 is nonzero.
+    Down path: sub r7,#1; if r6 is neither r7 nor 7, r6+1 is stored at +0x20; otherwise r4+1 is stored
+    at +0x24 unless r4+r6 equals r7. The function is in reqBBS.s, and push/pop of r0-r7 leaves those registers
+    unchanged.'
+  refs:
+  - cport/src/game/reqBBS.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldrh r0, [[r10+4],#4] is tested with 0x40 first and then 0x80. The C names this field JoypadPtr->LowSensitivityHeld.
+    Up path: if r6 (+0x20) is nonzero it is decremented and stored, else r4 (+0x24) is decremented if
+    nonzero. Down path: sub r7, #1; cmp r6, r7 and cmp r6, #7 branch to loc_814067C, which adds 1 to +0x24
+    only when r4+r6 differs from r7.'
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
-- No caller is shown. The context does not show whether the input halfword holds held, newly pressed or repeating
-  keys.
+- No callers were found, so which list this cursor belongs to is not shown beyond the function being in
+  reqBBS.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -70,13 +82,23 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Moves a two-axis selection cursor by one step per
-  frame based on held directional bits, clamped to the grid limits.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Moves a two-axis selection cursor by one
+  step per frame based on held directional bits, clamped to the grid limits.
 
-  Earlier reading by a model, judged not quite right: Moves a scrolling list cursor from the input halfword: 0x40
-  (Up) lowers the row at r5+0x20, or the scroll at +0x24 when the row is 0; else 0x80 (Down) raises the row, or
-  the scroll once the row is 7 or on the last of the +0x1E entries, without passing the last entry.
+  Earlier reading by a model, judged not quite right: Moves a scrolling list cursor from the input halfword:
+  0x40 (Up) lowers the row at r5+0x20, or the scroll at +0x24 when the row is 0; else 0x80 (Down) raises
+  the row, or the scroll once the row is 7 or on the last of the +0x1E entries, without passing the last
+  entry.
 
-  Earlier reading by a model, judged not quite right: Moves a list cursor: on Up (0x40) it lowers the row at r5+0x20,
-  or the scroll at +0x24 if the row is 0; otherwise on Down (0x80) it raises the row, or the scroll if the row is
-  7 or the last index (count at +0x1E minus 1), and does nothing once row plus scroll is the last index.'
+  Earlier reading by a model, judged not quite right: Moves a list cursor: on Up (0x40) it lowers the
+  row at r5+0x20, or the scroll at +0x24 if the row is 0; otherwise on Down (0x80) it raises the row,
+  or the scroll if the row is 7 or the last index (count at +0x1E minus 1), and does nothing once row
+  plus scroll is the last index.
+
+  Earlier reading by a model, judged not quite right: Moves a list cursor at r5: if input bit 0x40 (Up)
+  is set, lowers +0x20, or +0x24 when +0x20 is 0; else on 0x80 (Down) raises +0x20, or +0x24 once +0x20
+  is 7 or equals count(+0x1E)-1, unless +0x20 plus +0x24 already equals count-1.'

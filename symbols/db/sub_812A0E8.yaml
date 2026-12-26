@@ -1,26 +1,46 @@
 name: sub_812A0E8
 address: '0x0812A0E8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: eSave_waitFadeThenInitAndAdvance_812A0E8. Waits for the screen fade to finish, then sets
-  up the save state block and moves the main state machine on to its next step.'
+status: probable
+summary: 'Proposed name: link_waitFadeThenInitLinkAndSaveBlock_812A0E8. Calls sprite_drawIfFlagSet_812B504
+  and returns while the screen fade is active. Otherwise it sets up link state and the block at eS200A290,
+  writes 0x28 to the main jumptable index and sets [r5+0x24] to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function draws the sprite, then returns early while IsScreenFadeActive reports a fade is running.
-    Once the fade is done, it clears the save state block, writes 0x28 to the main jumptable index and sets the
-    object's state byte at +0x24 to 4.
+  detail: The function draws the sprite, then returns early while IsScreenFadeActive reports a fade is
+    running. Once the fade is done, it clears the save state block, writes 0x28 to the main jumptable
+    index and sets the object's state byte at +0x24 to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_812A0CC refers to this function, and the callees are fade, save state and link state setup helpers,
-    which fits a one-shot transition handler.
+  detail: sub_812A0CC refers to this function, and the callees are fade, save state and link state setup
+    helpers, which fits a one-shot transition handler.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A0E8|eSave_waitFadeThenInitAndAdvance_812A0E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: bl IsScreenFadeActive followed by beq locret_812A12A skips all of the setup. Setup calls link_setS200BC50Byte7_813D90C(1),
+    link_initStateFromRecord_803DCE8(0xC,3,2,0), setLinkStateFields_803DCD8(0x42523545,0x2000,0), dispatchObjectMethod_81322E8,
+    link_clearBuffer_803EF60 and initSaveStateBlock_8048F9C(0). strb 0x28 through oToolkit_MainJumptableIndexPtr
+    comes after the init call, then strh 4 goes to [r5,#0x24], which selects sub_812A134 in sub_812A0CC.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: After the draw call, IsScreenFadeActive is followed by beq to the return, so the setup is skipped
+    while the fade is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A0E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The setup calls the link state init, field set and buffer clear functions, then initSaveStateBlock_8048F9C
+    with 0. It also calls link_setS200BC50Byte7_813D90C with 1 and dispatchObjectMethod_81322E8.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It stores 0x28 through the main jumptable index pointer after initSaveStateBlock_8048F9C, replacing
+    the 0x30 that function writes. It then stores 4 at [r5+0x24].
 open_questions:
-- The exact screen or mode being entered is not clear from the context. The E-Save naming comes only from the initSaveStateBlock
-  callee.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what main jumptable step 0x28 is, or what the constants 0x42523545 and 0x2000
+  stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -28,3 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Waits for the screen fade to finish, then
+  sets up the save state block and moves the main state machine on to its next step.'

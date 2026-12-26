@@ -1,37 +1,59 @@
 name: sub_80E3EB4
 address: '0x080E3EB4'
 kind: function
-status: hypothesis
-summary: 'Battle object handler: if CurAction is 0, sets it to 4 and Timer to 60; sets CurAnim to 1 while Timer
-  is below 55; then subtracts 1 from Timer and, if the result is 0 or less, sets the state word to CUR_STATE_DESTROY.'
+status: probable
+summary: 'Proposed name: battleObject_countdownSwitchAnimThenDestroy_80E3EB4. Battle object handler: when
+  CurAction is 0 it sets CurAction 4 and Timer 60. It sets CurAnim 1 while Timer is below 55, counts Timer
+  down by 1, and sets the state to destroy when the result is 0 or less.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only caller is battle_objectRunState, the state dispatcher, which chooses this handler by the Param1 state
-    index.
+  detail: Only caller is battle_objectRunState, the state dispatcher, which chooses this handler by the
+    Param1 state index.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3EB4|battleObject_waitTimerThenDestroy_80E3EB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets CurAction to 4 and Timer to 0x3C (60). While Timer is below 0x37 it sets CurAnim
-    to 1. Each call it decrements Timer and, once Timer is zero or less, writes the destroy state into the state
-    field.
+  detail: On first entry it sets CurAction to 4 and Timer to 0x3C (60). While Timer is below 0x37 it sets
+    CurAnim to 1. Each call it decrements Timer and, once Timer is zero or less, writes the destroy state
+    into the state field.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When CurAction is 0 it stores CurAction = 4 and Timer = 0x3C. cmp r0, #0x37 with bge skips the store
-    of CurAnim = 1 while Timer is 55 or more. Timer is decremented and stored. If the result is not greater than
-    0, CUR_STATE_DESTROY is written to CurStateActionPhaseAndPhaseInitialized.'
+  detail: 'When CurAction is 0 it stores CurAction = 4 and Timer = 0x3C. cmp r0, #0x37 with bge skips
+    the store of CurAnim = 1 while Timer is 55 or more. Timer is decremented and stored. If the result
+    is not greater than 0, CUR_STATE_DESTROY is written to CurStateActionPhaseAndPhaseInitialized.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'When CurAction is 0, the code stores 4 to CurAction and 0x3C to Timer. cmp r0, #0x37 and bge skip the
-    store of 1 to CurAnim. The check uses the Timer value before the decrement. sub r0, #1 and strh update Timer.
-    When bgt is not taken, CUR_STATE_DESTROY is stored as a word to CurStateActionPhaseAndPhaseInitialized. The
-    referrer battle_objectRunState is described as selecting handlers from a table indexed by Param1.'
+  detail: 'When CurAction is 0, the code stores 4 to CurAction and 0x3C to Timer. cmp r0, #0x37 and bge
+    skip the store of 1 to CurAnim. The check uses the Timer value before the decrement. sub r0, #1 and
+    strh update Timer. When bgt is not taken, CUR_STATE_DESTROY is stored as a word to CurStateActionPhaseAndPhaseInitialized.
+    The referrer battle_objectRunState is described as selecting handlers from a table indexed by Param1.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`tst r0, r0; bne loc_80E3EC4` guards the writes of 4 to CurAction and 0x3c to Timer. `cmp r0,
+    #0x37; bge` skips the write of 1 to CurAnim. This test uses the Timer value from before the decrement.
+    `sub r0, #1; strh; bgt locret` falls through to store CUR_STATE_DESTROY in CurStateActionPhaseAndPhaseInitialized.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly writes CurAction 4 and Timer 0x3c only when CurAction is 0. It stores CurAnim 1
+    when Timer is below 0x37.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3EB4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Timer is decremented and stored, and the bgt skips the CUR_STATE_DESTROY write while the result
+    is positive. battle_objectRunState refers to it as one of its handlers.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The context does not show which object or Param1 value uses this handler, or what animation 1 looks like.
+- The context does not show what the object or animation 1 looks like in game.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,9 +77,21 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60 frame countdown,
-  switches to a different animation for the last part, then removes the object
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Holds a battle object on screen for a 60
+  frame countdown, switches to a different animation for the last part, then removes the object
 
-  Earlier reading by a model, judged not quite right: Battle object handler: on first run it sets action 4 and a
-  60 call timer, sets anim 1 once the timer is below 55, counts the timer down and destroys the object when it reaches
-  0.'
+  Earlier reading by a model, judged not quite right: Battle object handler: on first run it sets action
+  4 and a 60 call timer, sets anim 1 once the timer is below 55, counts the timer down and destroys the
+  object when it reaches 0.
+
+  Earlier reading by a model, judged not quite right: Battle object handler: if CurAction is 0, sets it
+  to 4 and Timer to 60; sets CurAnim to 1 while Timer is below 55; then subtracts 1 from Timer and, if
+  the result is 0 or less, sets the state word to CUR_STATE_DESTROY.'

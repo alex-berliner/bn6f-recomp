@@ -2,39 +2,47 @@ name: greatfirePossiblyOthersAiAttack_80ED8C4
 address: '0x080ED8C4'
 kind: function
 status: hypothesis
-summary: Uses the byte at +0 of the attack vars at r7 as a byte offset into a two-entry table and calls ai_woodAttackHandler
-  (value 0) or aiAttack_chargeCycleTickAndExit_80ED924 (value 4), with no range check.
+summary: 'Dispatches on the byte at +0 of the attack vars at r7, used as a byte offset into a two-entry
+  table: 0 calls ai_woodAttackHandler and 4 calls aiAttack_chargeCycleTickAndExit_80ED924. There is no
+  range check.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is the same pattern as tornadoAiAttack_80ED454. It loads oAIAttackVars_HitElement and uses
-    it as a direct index into a two-word table. Entry 0 is ai_woodAttackHandler and entry 4 is sub_80ED924.
+  detail: The function is the same pattern as tornadoAiAttack_80ED454. It loads oAIAttackVars_HitElement
+    and uses it as a direct index into a two-word table. Entry 0 is ai_woodAttackHandler and entry 4 is
+    sub_80ED924.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: nullsub_105 is the empty stub at the start of the AI attack jumptable region, and this function is one
-    of the AI attack state handlers reached from there.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'greatfirePossiblyOthersAiAttack_80ED8C4' bn6f | grep
-    -v '// symdb:'
+  detail: nullsub_105 is the empty stub at the start of the AI attack jumptable region, and this function
+    is one of the AI attack state handlers reached from there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'greatfirePossiblyOthersAiAttack_80ED8C4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The only handler with a description is ai_woodAttackHandler, which is a wood-element windup and strike
-    handler. The fire name is not supported by any callee shown here.
+  detail: The only handler with a description is ai_woodAttackHandler, which is a wood-element windup
+    and strike handler. The fire name is not supported by any callee shown here.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The lifted C reads LD8(r7),
-    so the offset is 0. off_80ED8D8 holds two words: ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The lifted C reads
+    LD8(r7), so the offset is 0. off_80ED8D8 holds two words: ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. The readable C reads LD8(r7).
-    The table off_80ED8D8 holds ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. The readable C reads
+    LD8(r7). The table off_80ED8D8 holds ai_woodAttackHandler+1 and aiAttack_chargeCycleTickAndExit_80ED924+1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; mov lr,pc; bx r1. off_80ED8D8 holds
+    ai_woodAttackHandler+1 and then aiAttack_chargeCycleTickAndExit_80ED924+1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The field is labelled HitElement, but here it works as a step selector with values 0 and 4. The code shown does
-  not establish the link to Greatfire.
+- The +0 byte is labelled HitElement, but the context does not show whether it holds an element or an
+  attack phase. It also does not show that the attack is Greatfire beyond the label.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,9 +66,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Attack-phase dispatcher for an AI attack keyed by
-  hit element. It reads the element byte from the attack vars and jumps to either the wood attack handler or sub_80ED924.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Attack-phase dispatcher for an AI attack
+  keyed by hit element. It reads the element byte from the attack vars and jumps to either the wood attack
+  handler or sub_80ED924.
 
-  Earlier reading by a model, judged not quite right: Attack dispatcher: uses the byte at +0 of the attack vars
-  at r7 (labelled HitElement) as a table offset, calling ai_woodAttackHandler for 0 or aiAttack_chargeCycleTickAndExit_80ED924
-  for 4, with no range check.'
+  Earlier reading by a model, judged not quite right: Attack dispatcher: uses the byte at +0 of the attack
+  vars at r7 (labelled HitElement) as a table offset, calling ai_woodAttackHandler for 0 or aiAttack_chargeCycleTickAndExit_80ED924
+  for 4, with no range check.
+
+  Earlier reading by a model, judged not quite right: Uses the byte at +0 of the attack vars at r7 as
+  a byte offset into a two-entry table and calls ai_woodAttackHandler (value 0) or aiAttack_chargeCycleTickAndExit_80ED924
+  (value 4), with no range check.'

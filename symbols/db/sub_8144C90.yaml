@@ -2,19 +2,19 @@ name: sub_8144C90
 address: '0x08144C90'
 kind: function
 status: hypothesis
-summary: 'Proposed name: fillHalfwordBlocks8x30_8144C90. Writes the halfword in r6 over 30-column by 8-row blocks
-  of 0x1E0 bytes each, based at r7, from block index r3 up to block 3 (all 0x780 bytes when r3 starts at 0), then
-  pops r4-r7 and returns.'
+summary: 'Proposed name: fill8x30HalfwordBlocks_8144C90. Stores the halfword in r6 into every entry of
+  8-row by 30-column halfword blocks (0x1E0 bytes each) at base r7, for block index r3 through 3 (at least
+  one block), then pops r4-r7 and returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function uses the value in r6 and the base pointer in r7 as inputs. It stores r6 as halfwords across
-    8 rows and 30 columns using the same 60-byte row stride as sub_8144C24, and wraps this in an outer loop that
-    compares against 3.
+  detail: The function uses the value in r6 and the base pointer in r7 as inputs. It stores r6 as halfwords
+    across 8 rows and 30 columns using the same 60-byte row stride as sub_8144C24, and wraps this in an
+    outer loop that compares against 3.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It appears to be a parameterized version of sub_8144C24, with the same table layout and loop structure.
-    Its loop labels are loc_8144C9A and loc_8144CA4.
+  detail: It appears to be a parameterized version of sub_8144C24, with the same table layout and loop
+    structure. Its loop labels are loc_8144C9A and loc_8144CA4.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8144C90 and its callers and callees in bn6f.
@@ -23,12 +23,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The address is r7 + 480*r3 + 60*r2 + 2*column, and strh r6 stores there. The column loop runs while the
-    next value is <= 0x1D and the row loop while it is <= 7. r5 = r3+1 becomes the new r3, and ''cmp r3, #3; bls
-    sub_8144C90'' repeats for the next block. It ends with pop {r4-r7}, pop {r0}, bx r0.'
+  detail: 'The address is r7 + 480*r3 + 60*r2 + 2*column, and strh r6 stores there. The column loop runs
+    while the next value is <= 0x1D and the row loop while it is <= 7. r5 = r3+1 becomes the new r3, and
+    ''cmp r3, #3; bls sub_8144C90'' repeats for the next block. It ends with pop {r4-r7}, pop {r0}, bx
+    r0.'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The address is r7 + r3_block*0x1E0 + row*60 + column*2, and strh r6 stores there. The column
+    loop runs while <= 0x1d and the row loop while <= 7. r5 = r3+1 is moved back to r3 and the code branches
+    to sub_8144C90 while it is <= 3. It then does pop {r4-r7}, pop {r0}, bx r0.
 open_questions:
-- No caller is found, and this code has no push to match its pops, so it may be the tail of a larger routine. What
-  r3, r6 and r7 hold on entry and what the table is for are not shown.
+- There is no push here and no caller is known, so this looks like the tail of a larger routine. What
+  r6 and r7 hold, and what the blocks are used for, is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -44,5 +50,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Fills several 8 by 30 halfword blocks of a table with
-  a caller-supplied value, starting from a caller-supplied base pointer.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Fills several 8 by 30 halfword blocks of
+  a table with a caller-supplied value, starting from a caller-supplied base pointer.
+
+  Earlier reading by a model, judged not quite right: Writes the halfword in r6 over 30-column by 8-row
+  blocks of 0x1E0 bytes each, based at r7, from block index r3 up to block 3 (all 0x780 bytes when r3
+  starts at 0), then pops r4-r7 and returns.'

@@ -1,23 +1,37 @@
 name: sub_812A758
 address: '0x0812A758'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_resetStateOnFlag8Tick_812A758. When the event flag bit 8 is set, clears the state bytes
-  at +3 and +0xC of the wireless submenu.'
+status: probable
+summary: 'Proposed name: rfu_clearStateBytesOnEventFlag8_812A758. If mask 0x8 is set in the event flag
+  word eFlags2009F38, writes 0 to the bytes at [r5+3] and [r5+0xC]; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls chatbox_mask_eFlags2009F38 with mask 8, and if the result is nonzero it zeroes the bytes at +3
-    and +0xC, then returns.
+  detail: It calls chatbox_mask_eFlags2009F38 with mask 8, and if the result is nonzero it zeroes the
+    bytes at +3 and +0xC, then returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called only from sub_812A540, next to the other wireless state handlers sub_812A574 and sub_812A5F8.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A758|rfu_resetStateOnFlag8Tick_812A758' bn6f |
-    grep -v '// symdb:'
+  detail: It is called only from sub_812A540, next to the other wireless state handlers sub_812A574 and
+    sub_812A5F8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A758|rfu_resetStateOnFlag8Tick_812A758'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'mov r0, #8; bl chatbox_mask_eFlags2009F38; beq skips both strb instructions to [r5,#3] and
+    [r5,#0xc]. The only listed referrer is sub_812A540, whose entry says it selects a handler from a table
+    by the byte at [r5+0xC].'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The code calls chatbox_mask_eFlags2009F38 with 8 and branches past both stores on a zero result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A758' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The two strb instructions write 0 to r5+3 and r5+0xC. The caller sub_812A540 selects its handler
+    by byte [r5+0xC] in a wireless link state machine.
 open_questions:
-- The meaning of event flag bit 8 and the purpose of the bytes at +3 and +0xC are not known from the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- What event flag mask 0x8 stands for and what the byte at [r5+3] holds are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -25,3 +39,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: When the event flag bit 8 is set, clears
+  the state bytes at +3 and +0xC of the wireless submenu.'

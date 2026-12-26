@@ -1,29 +1,52 @@
 name: sub_802EE18
 address: '0x0802EE18'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getRandom0To7PlusNaviStat29Byte_802EE18. Returns a random 0 to 7 (RNG & 7) plus
-  the byte of a 12-byte all-zero table indexed by NaviStats byte 0x29 of the r5 object''s side; no caller is found.'
+status: probable
+summary: 'Proposed name: battle_getRandom0To7PlusStat29TableByte_802EE18. Returns in r0 (RNG & 7) plus
+  the byte of byte_802EE34 indexed by NaviStats byte 0x29 for the r5 battle object''s side. The 12 table
+  bytes shown are all zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function masks the RNG result to 0..7, reads the alliance-indexed NaviStats byte at offset 0x29, uses
-    it to index a 12-byte table, and returns table value plus the random offset.
+  detail: The function masks the RNG result to 0..7, reads the alliance-indexed NaviStats byte at offset
+    0x29, uses it to index a 12-byte table, and returns table value plus the random offset.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'No callers are listed, so the purpose rests on the callees: GetPositiveSignedRNG supplies the random
-    value and GetBattleNaviStatsByte_AllianceFromBattleObject supplies the alliance-specific index.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE18|battle_rollRandomStatOffset_802EE18' bn6f
-    | grep -v '// symdb:'
+  detail: 'No callers are listed, so the purpose rests on the callees: GetPositiveSignedRNG supplies the
+    random value and GetBattleNaviStatsByte_AllianceFromBattleObject supplies the alliance-specific index.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE18|battle_rollRandomStatOffset_802EE18'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl GetPositiveSignedRNG, then mov r4,#7 and and r4,r0 keep the low three bits. mov r1,#0x29, bl GetBattleNaviStatsByte_AllianceFromBattleObject,
-    then ldrb r0,[byte_802EE34,r0] and add r0,r0,r4. byte_802EE34 is twelve 0x00 bytes.
+  detail: bl GetPositiveSignedRNG, then mov r4,#7 and and r4,r0 keep the low three bits. mov r1,#0x29,
+    bl GetBattleNaviStatsByte_AllianceFromBattleObject, then ldrb r0,[byte_802EE34,r0] and add r0,r0,r4.
+    byte_802EE34 is twelve 0x00 bytes.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'bl GetPositiveSignedRNG, then mov r4, #7 and and r4, r0 keep the low 3 bits. mov r1, #0x29
+    and bl GetBattleNaviStatsByte_AllianceFromBattleObject give the index. ldrb r0, [r1,r0] reads byte_802EE34
+    and add r0, r0, r4 forms the return value. byte_802EE34 is listed as 12 bytes, all 0x0.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: r4 takes the GetPositiveSignedRNG result ANDed with 7. r1 = 0x29 is passed to GetBattleNaviStatsByte_AllianceFromBattleObject,
+    whose result indexes byte_802EE34, and r4 is added to the loaded byte.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EE18' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly leaves the sum in r0 at return, although the generated C interface comment says
+    there are no outputs. No caller is found.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What NaviStats byte 0x29 means and what the result was meant for.
+- The context does not show what NaviStats byte 0x29 means or how the result is used. No caller was found.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +62,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Rolls a random offset from 0 to 7 and adds a per-alliance
-  table value taken from the battle object''s NaviStats byte.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Rolls a random offset from 0 to 7 and adds
+  a per-alliance table value taken from the battle object''s NaviStats byte.
+
+  Earlier reading by a model, judged not quite right: Returns a random 0 to 7 (RNG & 7) plus the byte
+  of a 12-byte all-zero table indexed by NaviStats byte 0x29 of the r5 object''s side; no caller is found.'

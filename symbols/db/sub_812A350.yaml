@@ -1,28 +1,49 @@
 name: sub_812A350
 address: '0x0812A350'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_handleLinkEndMessage_812A350. Picks and runs an end-of-link text script based on
-  the link state, sets the RFU flag, and moves the state machine to its end or wait stage.'
+status: probable
+summary: 'Proposed name: linkScene_branchToScriptOrNextState_812A350. Wireless link state step: if byte
+  0x0200BC55 is 0 or byte 0x02010293 is below 2, runs script 0x29 (0x2F if eStruct200BC30+0xE is not 4),
+  ORs RFU flag 4, sets the state at r5+0xC to 0x18 and ends the RFU state. Otherwise, once chatbox flag
+  mask 0x20 is set, ORs RFU flag 4 and then, if the chatbox state is nonzero, sets state 0x18, runs script
+  0x2A and calls rfu_setLinkState(0x0200AF80, 2), or if it is zero, sets state 0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flag at 0x200BC50 offset 5 is clear, or the count from sub_81468BC is below 2, it runs script
-    0x29 or 0x2F depending on a byte at offset 0xE of eStruct200BC30, then calls rfu_orFlags with 4 and rfu_setStateEnded.
+  detail: When the flag at 0x200BC50 offset 5 is clear, or the count from sub_81468BC is below 2, it runs
+    script 0x29 or 0x2F depending on a byte at offset 0xE of eStruct200BC30, then calls rfu_orFlags with
+    4 and rfu_setStateEnded.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Otherwise it checks eFlags bit 0x20 and the chatbox state. It runs script 0x2A and calls rfu_setLinkState
     with state 2, or sets the state to 0xC when the chatbox state is zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_812A27C calls it alongside the other chatbox and RFU state handlers, which points to a link session
-    end or disconnect handling sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A350|chatbox_handleLinkEndMessage_812A350' bn6f
-    | grep -v '// symdb:'
+  detail: sub_812A27C calls it alongside the other chatbox and RFU state handlers, which points to a link
+    session end or disconnect handling sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A350|chatbox_handleLinkEndMessage_812A350'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`beq loc_812A360` after test0x200bc50_0x5_813D60C and `cmp r0, #2; bge loc_812A384` choose
+    the path. At loc_812A360, r4 is 0x29, or 0x2F when [eStruct200BC30+0xE] is not 4. Then come the script,
+    rfu_orFlags(4), `strb #0x18` and rfu_setStateEnded. At loc_812A384, a zero result for mask 0x20 returns.
+    A nonzero chatbox_GetState_8045F4C gives state 0x18, script 0x2A and rfu_setLinkState with r1=2. Zero
+    gives state 0xC. Both set RFU flag 4.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: A zero result from the 0x200BC50+5 test, or a link byte below 2, reaches loc_812A360. That path
+    picks script 0x29 or 0x2F, ORs flag 4, stores 0x18 and calls rfu_setStateEnded.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A350' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: At loc_812A384 it returns unless chatbox mask 0x20 is set. A nonzero chatbox state gives state
+    0x18, script 0x2A and rfu_setLinkState(byte_200AF80, 2). A zero state gives state 0xC. Both OR flag
+    4.
 open_questions:
-- The meanings of the script indices 0x29, 0x2A, 0x2F and the RFU state values are not documented in the context.
-- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- The context does not show what the scripts, the flag bits or the tested bytes mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -30,3 +51,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks and runs an end-of-link text script
+  based on the link state, sets the RFU flag, and moves the state machine to its end or wait stage.'

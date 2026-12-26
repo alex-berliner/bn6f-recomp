@@ -2,38 +2,48 @@ name: sub_80013AA
 address: '0x080013AA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_buildFrameOamEntries_80013AA. Looks up entry (r1 & 0xFF) in the sprite data at r0
-  and turns its 5-byte part list into 8-byte OAM entries at r2, offset by x=r3, y=r4, palette r5 and tile base r6,
-  with flips from r1 bits 8-9 (bit 8 XORed with the byte at eCamera+0x4C), within a budget of r7 bytes; returns
-  two data pointers from the entry in r0,r1 and the part count in r2.'
+summary: 'Proposed name: sprite_buildOamEntries_80013AA. Builds 8-byte OAM entries at r2 from the 5-byte
+  part list of entry (r1 & 0xFF) in the table at r0, using x=r3, y=r4, palette r5, tile base r6 and flips
+  from r1 bit 8 (XOR eCamera+0x4C) and bit 9, until a 0xFF part or the r7 byte budget runs out; returns
+  two data pointers from the entry and the number of entries written.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a flip-related byte from eCamera+76 and XORs it with the frame's flip bits before storing per-part
-    values.
+  detail: It reads a flip-related byte from eCamera+76 and XORs it with the frame's flip bits before storing
+    per-part values.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It walks a frame part list of 5-byte records until a 0xFF terminator, with a counter limited by the value
-    in r3 that decrements by 8 each step.
+  detail: It walks a frame part list of 5-byte records until a 0xFF terminator, with a counter limited
+    by the value in r3 that decrements by 8 each step.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes 8-byte entries into the output buffer, adds an x and y offset per part, and returns the total
-    count in r2 with two pointers in r0 and r1.
+  detail: It writes 8-byte entries into the output buffer, adds an x and y offset per part, and returns
+    the total count in r2 with two pointers in r0 and r1.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80013AA and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80013AA|sprite_buildFrameOamEntries_80013AA' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80013AA|sprite_buildFrameOamEntries_80013AA'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The loop at loc_8001418 reads records until the first byte is 0xFF, subtracts 8 from the saved r7 per
-    part and stops if it goes negative, then advances r2 by 8 and r3 by 5. Each record gives a tile number, signed
-    x and y offsets, a size and flip byte, and a shape byte. byte_80014BC supplies width and height, which are subtracted
-    from the position on a flipped axis. `lsl r5, r5, #0xc` places r5 in the palette bits of the third attribute.
-    At loc_80014A8 it returns r0 = base+[entry], r1 = base+[entry+4] and r2 = the count.'
+  detail: 'The loop at loc_8001418 reads records until the first byte is 0xFF, subtracts 8 from the saved
+    r7 per part and stops if it goes negative, then advances r2 by 8 and r3 by 5. Each record gives a
+    tile number, signed x and y offsets, a size and flip byte, and a shape byte. byte_80014BC supplies
+    width and height, which are subtracted from the position on a flipped axis. `lsl r5, r5, #0xc` places
+    r5 in the palette bits of the third attribute. At loc_80014A8 it returns r0 = base+[entry], r1 = base+[entry+4]
+    and r2 = the count.'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The entry is at r0 + word[r0 + (r1 & 0xFF)*4]. The part list is reached through the entry words
+    at +8 and +0xC, and the loop advances r3 by 5 and r2 by 8. The loop ends when a part's first byte
+    is 0xFF, or when the budget at [sp,#0x10] goes below zero after subtracting 8. Each entry gets part
+    byte 0 + (r5 << 12) + r6 at +4. At +0 it gets shape, size, flip bits and signed x and y offsets. When
+    flipped, the offset is negated and the width or height from byte_80014BC is subtracted. On exit r0
+    and r1 are the entry words at +0 and +4 plus the base, and r2 is the loop counter from [sp,#0x14].
 open_questions:
-- No callers are shown. The context does not show what the two returned data pointers point to.
+- No caller is found. The context does not show what the two returned pointers point to or what the byte
+  at eCamera+0x4C stands for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -49,5 +59,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Writes the sprite parts of one animation frame into
-  an output list, applying flip flags from the camera state, and returns the part count.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes the sprite parts of one animation
+  frame into an output list, applying flip flags from the camera state, and returns the part count.
+
+  Earlier reading by a model, judged not quite right: Looks up entry (r1 & 0xFF) in the sprite data at
+  r0 and turns its 5-byte part list into 8-byte OAM entries at r2, offset by x=r3, y=r4, palette r5 and
+  tile base r6, with flips from r1 bits 8-9 (bit 8 XORed with the byte at eCamera+0x4C), within a budget
+  of r7 bytes; returns two data pointers from the entry in r0,r1 and the part count in r2.'

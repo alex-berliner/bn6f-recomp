@@ -2,17 +2,18 @@ name: sub_810D590
 address: '0x0810D590'
 kind: function
 status: hypothesis
-summary: If the battle object's (r5) CurPhase byte is 0, calls object_clearAiAttackInvulnerables and then zeroes
-  the word at its ExtraVars field; in all cases it then calls battle_objectUpdateDispatchPhase_80165C2.
+summary: 'Virus AI table handler: if the battle object''s CurPhase is 0, calls object_clearAiAttackInvulnerables
+  and then stores 0 in the object''s ExtraVars word; then always calls battle_objectUpdateDispatchPhase_80165C2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D590 sits at 0x0810D590 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D590 sits at 0x0810D590 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D590::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D516 /  / thumb_local_start / sub_810D590:: / push
-    {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
+  result: 'definition and lines around it: thumb_func_end sub_810D516 /  / thumb_local_start / sub_810D590::
+    / push {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D554, loc_810D5A0.
@@ -20,8 +21,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb CurPhase, cmp #0, bne loc_810D5A0. The zero path calls object_clearAiAttackInvulnerables and then
-    stores 0 to ExtraVars. Both paths reach loc_810D5A0, which does bl battle_objectUpdateDispatchPhase_80165C2
+  detail: 'ldrb CurPhase, cmp #0, bne loc_810D5A0. The zero path calls object_clearAiAttackInvulnerables
+    and then stores 0 to ExtraVars. Both paths reach loc_810D5A0, which does bl battle_objectUpdateDispatchPhase_80165C2
     and returns. off_810D554 refers to this routine.'
 - method: assembly-reading
   date: '2026-12-22'
@@ -31,8 +32,8 @@ evidence:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It is referenced from the virus AI handler table off_810D554, so it is one of the per-object AI handlers
-    and the name follows that role.
+  detail: It is referenced from the virus AI handler table off_810D554, so it is one of the per-object
+    AI handlers and the name follows that role.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D590|battleObject_resetInvulnAndUpdatePhase_810D590'
@@ -40,14 +41,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb r0, [r5,#oBattleObject_CurPhase]; cmp r0, #0; bne loc_810D5A0 skips only the clear call and the
-    store. In the CurPhase 0 path: bl object_clearAiAttackInvulnerables; mov r0, #0; str r0, [r5,#oBattleObject_ExtraVars].
-    loc_810D5A0: bl battle_objectUpdateDispatchPhase_80165C2 is reached by both paths, followed by pop {pc}.'
+  detail: 'ldrb r0, [r5,#oBattleObject_CurPhase]; cmp r0, #0; bne loc_810D5A0 skips only the clear call
+    and the store. In the CurPhase 0 path: bl object_clearAiAttackInvulnerables; mov r0, #0; str r0, [r5,#oBattleObject_ExtraVars].
+    loc_810D5A0: bl battle_objectUpdateDispatchPhase_80165C2 is reached by both paths, followed by pop
+    {pc}.'
+  refs:
+  - cport/src/game/dat31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: cmp CurPhase with 0 and bne skip both bl object_clearAiAttackInvulnerables and str 0 to [r5,
+    ExtraVars]. loc_810D5A0 calls battle_objectUpdateDispatchPhase_80165C2 on both paths. The function
+    is referred to by off_810D554, proposed as virusAIStateHandlerTable_810D554.
   refs:
   - cport/src/game/dat31.c
 open_questions:
-- The context does not show what the word at ExtraVars holds, or which object kind uses this routine. off_810D554
-  refers to it and is only tentatively described as a virus AI handler table.
+- The context does not show what the ExtraVars word holds for this virus.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -71,5 +79,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: If the battle object''s CurPhase byte is 0, clears
-  the invulnerability set on objects recorded by its AI attack and zeroes its ExtraVars word; then always runs battle_objectUpdateDispatchPhase_80165C2.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: If the battle object''s CurPhase byte is
+  0, clears the invulnerability set on objects recorded by its AI attack and zeroes its ExtraVars word;
+  then always runs battle_objectUpdateDispatchPhase_80165C2.
+
+  Earlier reading by a model, judged not quite right: If the battle object''s (r5) CurPhase byte is 0,
+  calls object_clearAiAttackInvulnerables and then zeroes the word at its ExtraVars field; in all cases
+  it then calls battle_objectUpdateDispatchPhase_80165C2.'

@@ -2,17 +2,19 @@ name: sub_810CDEA
 address: '0x0810CDEA'
 kind: function
 status: hypothesis
-summary: If the object's CurPhase is 0 and ExtraVars is nonzero, removes its panel reservation at its own panel,
-  and also at the attack vars' (r7) target panel if that differs; then always calls battle_objectUpdateDispatchPhase_80165C2.
+summary: If r5 CurPhase is 0 and its ExtraVars word is nonzero, calls object_removePanelReserve for r5's
+  own panel, and again for the r7 TargetPanelX/Y if that differs in either coordinate. In all cases it
+  then calls battle_objectUpdateDispatchPhase_80165C2.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CDEA sits at 0x0810CDEA in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810CDEA sits at 0x0810CDEA in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CDEA::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810CDC0 /  / thumb_local_start / sub_810CDEA:: / push
-    {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
+  result: 'definition and lines around it: thumb_func_end sub_810CDC0 /  / thumb_local_start / sub_810CDEA::
+    / push {lr} / ldrb r0, [r5,#oBattleObject_CurPhase]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from battleObjectAiStateTable_810CD60, loc_810CE14.
@@ -20,39 +22,41 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 18597; null deterministic): return:0: oam@18600
-    x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598 x888, sound_io@18598 x441,
-    screen@40 x59; return:1: oam@18600 x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598
-    x888, sound_io@18598 x441, screen@40 x59; skip: oam@18600 x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601
-    x116, display_io@18598 x972, sound_io@18598 x455, screen@40 x59. Screenshots: Baseline shows an ENEMY DELETED
-    banner that the patched frames replace with a Cannon40 label and an explosion. Verdict hypothesis: No meaning
-    is recorded for this function, so the change cannot be tied to one.'
+  detail: 'interventions on story6 (first executed at game frame 18597; null deterministic): return:0:
+    oam@18600 x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598 x888,
+    sound_io@18598 x441, screen@40 x59; return:1: oam@18600 x117, palette@18600 x101, vram_bg@18601 x116,
+    vram_obj@18601 x116, display_io@18598 x888, sound_io@18598 x441, screen@40 x59; skip: oam@18600 x117,
+    palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598 x972, sound_io@18598
+    x455, screen@40 x59. Screenshots: Baseline shows an ENEMY DELETED banner that the patched frames replace
+    with a Cannon40 label and an explosion. Verdict hypothesis: No meaning is recorded for this function,
+    so the change cannot be tied to one.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CDEA --intervention skip --route story6 --frames 120
-  result: 'skip: oam@18600 x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598 x972,
-    sound_io@18598 x455, screen@40 x59'
+  result: 'skip: oam@18600 x117, palette@18600 x101, vram_bg@18601 x116, vram_obj@18601 x116, display_io@18598
+    x972, sound_io@18598 x455, screen@40 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: CurPhase != 0 or ExtraVars == 0 branches straight to loc_810CE14. object_removePanelReserve is called
-    with PanelX and PanelY. r0 and r1 are then loaded with TargetPanelX and TargetPanelY, and it is called again
-    at loc_810CE10 unless both match. loc_810CE14 is bl battle_objectUpdateDispatchPhase_80165C2.
+  detail: CurPhase != 0 or ExtraVars == 0 branches straight to loc_810CE14. object_removePanelReserve
+    is called with PanelX and PanelY. r0 and r1 are then loaded with TargetPanelX and TargetPanelY, and
+    it is called again at loc_810CE10 unless both match. loc_810CE14 is bl battle_objectUpdateDispatchPhase_80165C2.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A nonzero CurPhase (r5) or a zero ExtraVars word branches straight to loc_810CE14. The first call uses
-    PanelX and PanelY from r5. The second uses TargetPanelX and TargetPanelY from r7 and is skipped only when both
-    match the object's panel. loc_810CE14 calls battle_objectUpdateDispatchPhase_80165C2 on every path.
+  detail: A nonzero CurPhase (r5) or a zero ExtraVars word branches straight to loc_810CE14. The first
+    call uses PanelX and PanelY from r5. The second uses TargetPanelX and TargetPanelY from r7 and is
+    skipped only when both match the object's panel. loc_810CE14 calls battle_objectUpdateDispatchPhase_80165C2
+    on every path.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls object_removePanelReserve for the object's
-    own panel. If the AI target panel differs from that panel, it calls object_removePanelReserve again for the
-    target. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
+  detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls object_removePanelReserve for the
+    object's own panel. If the AI target panel differs from that panel, it calls object_removePanelReserve
+    again for the target. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It is referenced by battleObjectAiStateTable_810CD60, a per-state handler table, so it is one of the state
-    update handlers in that table.
+  detail: It is referenced by battleObjectAiStateTable_810CD60, a per-state handler table, so it is one
+    of the state update handlers in that table.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CDEA|battleObject_releasePanelReserveAndDispatch_810CDEA'
@@ -61,12 +65,19 @@ evidence:
 - method: assembly-reading
   date: '2026-12-23'
   detail: CurPhase != 0 or ExtraVars == 0 branches straight to loc_810CE14, which calls battle_objectUpdateDispatchPhase_80165C2.
-    object_removePanelReserve is called with PanelX and PanelY, then again with TargetPanelX and TargetPanelY from
-    r7 when either coordinate differs.
+    object_removePanelReserve is called with PanelX and PanelY, then again with TargetPanelX and TargetPanelY
+    from r7 when either coordinate differs.
+  refs:
+  - cport/src/game/dat31.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: CurPhase nonzero or ExtraVars zero branches straight to loc_810CE14. The first object_removePanelReserve
+    takes PanelX and PanelY. The second is reached only when TargetPanelX or TargetPanelY differs from
+    them. loc_810CE14 is bl battle_objectUpdateDispatchPhase_80165C2, then pop {pc}.
   refs:
   - cport/src/game/dat31.c
 open_questions:
-- The context does not show what CurPhase 0 or a nonzero ExtraVars word stands for.
+- What the ExtraVars word holds and why it gates the release.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -95,10 +106,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: When CurPhase is 0 and the object''s ExtraVars word
-  is nonzero, removes the panel reservation at the object''s own panel, and also at the target panel if that differs.
-  In every case it then calls battle_objectUpdateDispatchPhase_80165C2.
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: When CurPhase is 0 and the object''s ExtraVars
+  word is nonzero, removes the panel reservation at the object''s own panel, and also at the target panel
+  if that differs. In every case it then calls battle_objectUpdateDispatchPhase_80165C2.
 
-  Earlier reading by a model, judged not quite right: If CurPhase is 0 and the object''s ExtraVars word is nonzero,
-  calls object_removePanelReserve for the object''s own panel, and again for the attack vars'' target panel if that
-  is a different panel; always then calls battle_objectUpdateDispatchPhase_80165C2.'
+  Earlier reading by a model, judged not quite right: If CurPhase is 0 and the object''s ExtraVars word
+  is nonzero, calls object_removePanelReserve for the object''s own panel, and again for the attack vars''
+  target panel if that is a different panel; always then calls battle_objectUpdateDispatchPhase_80165C2.
+
+  Earlier reading by a model, judged not quite right: If the object''s CurPhase is 0 and ExtraVars is
+  nonzero, removes its panel reservation at its own panel, and also at the attack vars'' (r7) target panel
+  if that differs; then always calls battle_objectUpdateDispatchPhase_80165C2.'

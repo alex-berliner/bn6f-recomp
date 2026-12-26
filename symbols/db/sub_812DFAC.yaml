@@ -1,19 +1,21 @@
 name: sub_812DFAC
 address: '0x0812DFAC'
 kind: function
-status: hypothesis
-summary: Sets byte r5+0x10 to 0x13 and moves the up/down cursor at r5+0x14, then acts on the link_dispatchModeHandler_803EAE4
-  result; if two 0x10-byte link records match and further checks pass, it starts a screen fade, rebuilds submenu
-  state and sets r5+2 to 4.
+status: probable
+summary: 'Proposed name: link_updateCursorAndCheckRecords_812DFAC. Sets r5+0x10 to 0x13, moves the up/down
+  cursor at r5+0x14, runs the link mode handler and may update the link record; if two link records match,
+  the chosen record has 0xFEDC at +0xA and the screen fade test passes, it starts a fade, rebuilds the
+  submenu and sets r5+2 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DFAC sits at 0x0812DFAC in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812DFAC sits at 0x0812DFAC in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DFAC::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DF00 /  / thumb_local_start / sub_812DFAC:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812DF00 /  / thumb_local_start / sub_812DFAC::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, locret_812E088.
@@ -21,15 +23,50 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5+0x10 gets 0x13. menu_moveCursorUpDown_811FA22 gets the pressed keys, 7, 1 and the byte at r5+0x14,
-    and a changed result is stored back. A handler result of 4 calls sub_812ED58 and 1 returns. If bit 0x10 is clear,
-    the halfwords at r5+0x26 and r5+0x2a are copied to +8 and +0xa of the pointer from camera_copyLinkStateToEnd.
-    The loop compares word +4 and halfword +2 of two records with +0x1c and +0xa of the link state. Later it needs
-    halfword +0xa == 0xfedc and a nonzero IsScreenFadeActive flag before SetScreenFade(8, 0x10), the submenu calls
-    and the write of 4 to r5+2.
+  detail: r5+0x10 gets 0x13. menu_moveCursorUpDown_811FA22 gets the pressed keys, 7, 1 and the byte at
+    r5+0x14, and a changed result is stored back. A handler result of 4 calls sub_812ED58 and 1 returns.
+    If bit 0x10 is clear, the halfwords at r5+0x26 and r5+0x2a are copied to +8 and +0xa of the pointer
+    from camera_copyLinkStateToEnd. The loop compares word +4 and halfword +2 of two records with +0x1c
+    and +0xa of the link state. Later it needs halfword +0xa == 0xfedc and a nonzero IsScreenFadeActive
+    flag before SetScreenFade(8, 0x10), the submenu calls and the write of 4 to r5+2.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: menu_moveCursorUpDown_811FA22 is called with the pressed keys, r1 = 7, r2 = 1 and r3 = r5+0x14.
+    A changed result is stored back to r5+0x14. tst r0,r0 after sub_803DD60 decides add r4,#0x10. Then
+    ldrh r4+0xA is compared with 0xFEDC. The success path calls SetScreenFade, bg_call3005EBAByIndex_812EE78(0),
+    submenu_renderSelectedWindow, battle_resetEStructRecords_8046664, submenu_initEntryTable, submenu_spawnEStructRecordsFromTable
+    and CopyBackgroundTiles812EAAC, then stores 4 at r5+2.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: menu_moveCursorUpDown_811FA22 is given the pressed keys and r5+0x14, and the result is stored
+    back if it changed.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DFAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Handler result 1 returns and 4 calls submenu_setState1cAndRunScript_812ED58. Bit 8 with a zero
+    jump offset calls chatbox_runScript41AndSetState30_812F000(0xC).
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Both records must match link state +0x1C and +0xA. link_checkModeByteOrStateBits_803DD60 picks
+    the first or second record, and its +0xA must equal 0xFEDC.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The success path calls SetScreenFade(8, 0x10), renders the selected window, resets and respawns
+    the entry records, copies background tiles and sets r5+2 = 4.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
-- What the r5 struct and the link records represent. The assembly is cut off after loc_812E080, so the path at loc_812E082
-  is not shown.
+- What the value 0xFEDC means in the record, and whether the e_compareLinkStates result is used, are not
+  shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -45,3 +82,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and moves the
+  up/down cursor at r5+0x14, then acts on the link_dispatchModeHandler_803EAE4 result; if two 0x10-byte
+  link records match and further checks pass, it starts a screen fade, rebuilds submenu state and sets
+  r5+2 to 4.'

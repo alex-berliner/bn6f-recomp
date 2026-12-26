@@ -2,35 +2,44 @@ name: sub_80E4470
 address: '0x080E4470'
 kind: function
 status: hypothesis
-summary: Queues two graphics transfers (0x100 bytes to 0x6017940, 0x20 bytes to 0x30016F0) and stores the max opposing
-  hand entry count at object +ExtraVars; if nonzero, sets the timer to 1 and the phase to 4, else sets the phase
-  to 8.
+summary: Queues two graphics transfers (0x100 bytes to 0x6017940 and 0x20 bytes to 0x30016F0) and stores
+  the max opposing hand entry count in ExtraVars. If the count is nonzero, sets Timer to 1 and the phase
+  halfword to 4; otherwise sets the phase halfword to 8.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Two QueueEightWordAlignedGFXTransfer calls load fixed source and destination blocks from data tables,
-    which is typical of setting up graphics for an on-screen element.
+  detail: Two QueueEightWordAlignedGFXTransfer calls load fixed source and destination blocks from data
+    tables, which is typical of setting up graphics for an on-screen element.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The result of battle_getMaxOpposingHandEntryCount is stored in the extra variables. A nonzero count sets
-    timer 1 and phase 4. A zero count sets phase 8 and waits.
+  detail: The result of battle_getMaxOpposingHandEntryCount is stored in the extra variables. A nonzero
+    count sets timer 1 and phase 4. A zero count sets phase 8 and waits.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee description says the count is used to decide whether to wait for the enemy hand and custom-screen
-    data, which matches the wait branch.
+  detail: The callee description says the count is used to decide whether to wait for the enemy hand and
+    custom-screen data, which matches the wait branch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4470|battle_initGaugeGfxAndWaitForHand_80E4470'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The words at off_80E44A4 and off_80E44B0 are loaded into r0-r2 before two calls to QueueEightWordAlignedGFXTransfer:
-    (battleSharedEffectGfx_86E55FC, 0x6017940, 0x100) and (battlePaletteRecordTable_86E56FC, 0x30016F0, 0x20). The
-    result of battle_getMaxOpposingHandEntryCount goes to [r5,#oBattleObject_ExtraVars]. Nonzero writes Timer =
-    1 and CurPhaseAndPhaseInitialized = 4. Zero writes 8 and leaves the timer alone.'
+    (battleSharedEffectGfx_86E55FC, 0x6017940, 0x100) and (battlePaletteRecordTable_86E56FC, 0x30016F0,
+    0x20). The result of battle_getMaxOpposingHandEntryCount goes to [r5,#oBattleObject_ExtraVars]. Nonzero
+    writes Timer = 1 and CurPhaseAndPhaseInitialized = 4. Zero writes 8 and leaves the timer alone.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The literals at off_80E44A4 and off_80E44B0 give source, destination and size for the two QueueEightWordAlignedGFXTransfer
+    calls. `bl battle_getMaxOpposingHandEntryCount; str r0, [r5,#oBattleObject_ExtraVars]; tst r0, r0;
+    beq loc_80E4496` picks between phase 4 with Timer 1 and phase 8. The only referrer is battleObject_dispatchPhase_80E4450,
+    which chooses among three handlers by the object's phase.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The function does not show what the two graphics are used for.
+- The context does not show what the loaded graphics depict. The C file comment says this code is marked
+  unreachable in Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,5 +55,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Queues two GFX uploads for the gauge, then either
-  starts a short timer or idles, depending on whether the opposing side has hand data ready.'
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Queues two GFX uploads for the gauge, then
+  either starts a short timer or idles, depending on whether the opposing side has hand data ready.
+
+  Earlier reading by a model, judged not quite right: Queues two graphics transfers (0x100 bytes to 0x6017940,
+  0x20 bytes to 0x30016F0) and stores the max opposing hand entry count at object +ExtraVars; if nonzero,
+  sets the timer to 1 and the phase to 4, else sets the phase to 8.'
