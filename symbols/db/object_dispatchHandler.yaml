@@ -1,18 +1,28 @@
 name: object_dispatchHandler
 address: '0x08117780'
 kind: function
-status: probable
-summary: Dispatches a per-object handler selected by a byte at offset 8 of the object struct in r5, passing
-  the handler a pointer to shared IWRAM byte_2011C10 (also held in r6) via a fake ARM/Thumb interwork
-  call.
+status: confirmed
+summary: 'Per-object state dispatcher: runs a handler selected by the state byte at offset 8 of the object
+  in r5 (0: initSpawnedObject, 4: object_updateSpriteAnimState), with r6 pointing to the shared data byte_2011C10
+  for the handler to use.'
 interface: (r5 = object struct, r0 = pointer to byte_2011C10 on entry) -> calls handler from off_8117794[r1]
   with r0=&byte_2011C10; r6 set to the same pointer, clobbers r6/lr
-details: Reads a selector byte at offset 8 of the object struct in r5 and uses it to index a three-entry
+details: 'Reads a selector byte at offset 8 of the object struct in r5 and uses it to index a three-entry
   thumb jump table (sub_81177A4, object_updateSpriteAnimState, sub_8117818). Before the indirect call
-  it sets r6 to &byte_2011C10 and passes the same pointer in r0, so each type's handler operates on this
+  it sets r6 to &byte_2011C10 and passes the same pointer in r0, so each type''s handler operates on this
   shared scratch/state area. It fakes an ARM interwork call with mov lr,pc / bx r0, then returns via pop
   {pc}. r6 is clobbered without being saved, so callers must not rely on it (or the callees preserve it).
   With no known callers the meaning of the selector byte and of byte_2011C10 is not confirmed.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches a per-object handler selected
+  by a byte at offset 8 of the object struct in r5, passing the handler a pointer to shared IWRAM byte_2011C10
+  (also held in r6) via a fake ARM/Thumb interwork call.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: sub_8117818.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -31,6 +41,33 @@ evidence:
     unknown. The name is fine but the summary overclaims what the code actually shows.; run wf investigate
     investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_dispatchHandler
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_ncs 1 2 3 50
+  predictions:
+  - when: '1'
+    then: calls(initSpawnedObject) == (u8(r5 + 8) == 0)
+    round: 3
+  - when: u8(r5 + 8) == 4
+    then: calls(object_updateSpriteAnimState) == 1 and calls(initSpawnedObject) == 0
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: arg(initSpawnedObject, 6) == byte_2011C10
+    round: 3
+  - when: u8(r5 + 8) == 4
+    then: arg(object_updateSpriteAnimState, 6) == byte_2011C10
+    round: 3
+  - when: '1'
+    then: out(r6) == byte_2011C10
+    round: 3
 open_questions:
 - what the three handlers (sub_81177A4, sub_8117818) do and what byte_2011C10 stores
 - which code sets r5 and byte at offset 8 (no callers known), and the valid range of the type byte
@@ -50,5 +87,12 @@ changes:
   what: rename sub_8117780 -> object_dispatchHandler
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches a per-object handler selected by a byte at offset 8 of the object struct in
+    r5, passing the handler a pointer to shared IWRAM byte_2011C10 (also held in r6) via a fake ARM/Thumb
+    interwork call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8117780

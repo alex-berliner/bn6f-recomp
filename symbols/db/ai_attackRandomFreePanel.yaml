@@ -1,17 +1,27 @@
 name: ai_attackRandomFreePanel
 address: '0x08107FF4'
 kind: function
-status: probable
-summary: 'AI attack setup: queues a callback that picks a random free nearby panel, targets the player,
-  and enters attack state 9'
+status: confirmed
+summary: 'Sets up an enemy AI''s attack: stores its panel-choosing callback and a picked attack duration,
+  targets the opposing side''s player, and enters attack state 9.'
 interface: (r5 = attacker BattleObject, r7 = its oAIAttackVars) -> r0 destroyed; sets PanelChooseCallback,
   AttackDuration, TargetObjectPtr, attack state 9
-details: Stores object_findRandomFreeNearbyPanel into oAIAttackVars_PanelChooseCallback so the AI's panel
-  selection is deferred/randomized, then calls sub_8107EB0 and stores its result as AttackDuration. It
-  XORs the attacker's oBattleObject_Alliance with 1 and passes that to battle_findPlayer to cache the
-  opposing player object in oAIAttackVars_TargetObjectPtr. Finally it calls object_setAttack4 with state
-  9 to transition the object into the attack phase. The four callers are presumably per-panel-count or
-  per-element variants that share this common setup tail.
+details: 'Stores object_findRandomFreeNearbyPanel into oAIAttackVars_PanelChooseCallback so the AI''s
+  panel selection is deferred/randomized, then calls sub_8107EB0 and stores its result as AttackDuration.
+  It XORs the attacker''s oBattleObject_Alliance with 1 and passes that to battle_findPlayer to cache
+  the opposing player object in oAIAttackVars_TargetObjectPtr. Finally it calls object_setAttack4 with
+  state 9 to transition the object into the attack phase. The four callers are presumably per-panel-count
+  or per-element variants that share this common setup tail.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack setup: queues a callback that
+  picks a random free nearby panel, targets the player, and enters attack state 9
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the attack is on a random
+  free nearby panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +41,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08107FF4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackRandomFreePanel
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) == u32(off_810820C)
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      & 1 == 1
+    round: 3
+  - when: '1'
+    then: calls(ai_pickAttackValue) == 1 and after(AIAttackVars(r7).AttackDuration) == result(ai_pickAttackValue,
+      0) & 0xffff
+    round: 3
+  - when: '1'
+    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == BattleObject(r5).Alliance ^ 1
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 3
+  - when: '1'
+    then: arg(object_setAttack4, 0) == 9 and after(BattleObject(r5).CurAction) == 9
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +89,11 @@ changes:
   what: rename sub_8107FF4 -> ai_attackRandomFreePanel
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack setup: queues a callback that picks a random free nearby panel, targets the
+    player, and enters attack state 9'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8107FF4

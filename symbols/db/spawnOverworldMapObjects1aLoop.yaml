@@ -1,17 +1,24 @@
 name: spawnOverworldMapObjects1aLoop
 address: '0x0808FED8'
 kind: function
-status: probable
-summary: Spawns N copies of overworld-map object 0x1A with fixed parameters, N taken from sub_808FF00's
-  return value.
+status: confirmed
+summary: Spawns overworld-map object 0x1A repeatedly, as many times as spawn_getEncounterTableByte returns
+  (at least once), with r1 = 0, r2 = 0, r3 = 0x400000 and r4 = the spawn's index counting from 0. Returns
+  0.
 interface: (no args) -> r0 = 0 always; r4-r7 clobbered/restored, SpawnOverworldMapObject called N times
   with r0=0x1A, r1=0, r2=0, r3=0x400000, r4=loop index
-details: First calls sub_808FF00 and treats its return as a count (r7). It then loops from 0 to count-1,
+details: 'First calls sub_808FF00 and treats its return as a count (r7). It then loops from 0 to count-1,
   setting r4 to the iteration index before each call, and invokes SpawnOverworldMapObject with object/type
   id 0x1A in r0 and zeros in r1/r2, r3 = 0x40<<16 (likely a fixed-point coordinate or param 0x400000).
   The push/pop of r5 inside the loop is only for 8-byte stack alignment around the call. Always returns
   0, so its result value is unused. The meaning of the count and of r3 depends on sub_808FF00 and SpawnOverworldMapObject,
   which are not documented here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns N copies of overworld-map object
+  0x1A with fixed parameters, N taken from sub_808FF00''s return value.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +34,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0808FED8
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnOverworldMapObjects1aLoop
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 4; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_getEncounterTableByte) == 1 and calls(SpawnOverworldMapObject) == max(signed(result(spawn_getEncounterTableByte,
+      0), 32), 1)
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 0) == 0x1A
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 1) == 0 and arg(SpawnOverworldMapObject, 2) == 0 and arg(SpawnOverworldMapObject,
+      3) == 0x400000
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 4) == 0 and any_arg(SpawnOverworldMapObject, 4, calls(SpawnOverworldMapObject)
+      - 1)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -54,5 +91,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c652f19
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns N copies of overworld-map object 0x1A with fixed parameters, N taken from sub_808FF00''s
+    return value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_808FED8

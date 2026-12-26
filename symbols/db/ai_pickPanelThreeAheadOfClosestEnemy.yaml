@@ -1,10 +1,11 @@
 name: ai_pickPanelThreeAheadOfClosestEnemy
 address: '0x0810ADAC'
 kind: function
-status: probable
-summary: 'AI helper: finds the closest enemy BattleObject, builds an anchor panel 3 tiles in front of
-  it, and picks a random reachable panel via GetRandomRelativePanelFiltered (index 1, fallback 7) using
-  the byte_810AE08 param entry.'
+status: confirmed
+summary: 'AI helper: finds the closest enemy of the object in r5, takes the anchor panel three columns
+  ahead of that enemy (in its facing direction, same row) and picks a random panel relative to it with
+  alliance-dependent filters. It tries with r4 = 1 and, if that finds none, again with r4 = 7; r0 returns
+  the pick and r4-r7 are preserved.'
 interface: (r5 = BattleObject) -> r0 = success/panel result of the second pick (0 = none); r4-r7 preserved
 details: 'Takes the object in r5, flips its Alliance bit to search the opposing side with battleObject_findClosestEnemyBattleObject_80103F8,
   and returns early if no enemy exists. For the found enemy it computes a panel coordinate: object_getFrontDirection()
@@ -13,7 +14,18 @@ details: 'Takes the object in r5, flips its Alliance bit to search the opposing 
   (r6 = alliance) with offset-list index r4=1; if that yields 0, it recomputes the same panel and retries
   with r4=7 as a fallback list. Both picks share the same param-table entry pointer (byte_810AE08), suggesting
   the routine fills an output (target panel) through that entry''s args pointer rather than returning
-  it directly.'
+  it directly.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI helper: finds the closest enemy BattleObject,
+  builds an anchor panel 3 tiles in front of it, and picks a random reachable panel via GetRandomRelativePanelFiltered
+  (index 1, fallback 7) using the byte_810AE08 param entry.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 = none (as the returned
+  value).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +52,47 @@ evidence:
     of the enemy (r5 after swap) are its own panel coords, so the picked panel is 3 ahead of the enemy,
     then randomized.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickPanelThreeAheadOfClosestEnemy
+  result: 8 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 3 4; beastsp_r6 1; scn_battles1_virus2 1 2 3
+  predictions:
+  - when: calls(GetRandomRelativePanelFiltered) >= 1
+    then: (arg(GetRandomRelativePanelFiltered, 0) & 0xFFFFFFFF) == ((result(object_getFrontDirection,
+      0) * 3 + BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8, 0)).PanelX) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(GetRandomRelativePanelFiltered) >= 1
+    then: arg(GetRandomRelativePanelFiltered, 1) == BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY and arg(object_getFrontDirection, 5) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and arg(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) == BattleObject(r5).Alliance ^ 1
+    round: 2
+  - when: calls(GetRandomRelativePanelFiltered) >= 1
+    then: arg(GetRandomRelativePanelFiltered, 4) == 1 and arg(GetRandomRelativePanelFiltered, 6) == BattleObject(r5).Alliance
+    round: 2
+  - when: calls(GetRandomRelativePanelFiltered) == 2
+    then: result(GetRandomRelativePanelFiltered, 0) == 0 and any_arg(GetRandomRelativePanelFiltered, 4,
+      7)
+    round: 2
+  - when: calls(GetRandomRelativePanelFiltered) == 1
+    then: result(GetRandomRelativePanelFiltered, 0) != 0
+    round: 2
+  - when: calls(GetRandomRelativePanelFiltered) == 1
+    then: out(r0) == result(GetRandomRelativePanelFiltered, 0)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -65,5 +118,12 @@ changes:
   what: rename sub_810ADAC -> ai_pickPanelThreeAheadOfClosestEnemy
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI helper: finds the closest enemy BattleObject, builds an anchor panel 3 tiles in front
+    of it, and picks a random reachable panel via GetRandomRelativePanelFiltered (index 1, fallback 7)
+    using the byte_810AE08 param entry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810ADAC

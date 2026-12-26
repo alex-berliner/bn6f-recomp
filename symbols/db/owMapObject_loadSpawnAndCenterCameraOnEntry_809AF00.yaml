@@ -3,8 +3,12 @@ address: '0x0809AF00'
 kind: function
 previous_names:
 - sub_809AF00
-status: probable
-summary: Spawn the story-5 entry overworld map object and recenter the camera on the player at that spot
+status: confirmed
+summary: 'A CopyBot entry cutscene step: using the table entry for the current CopyBot spot, it places
+  the player, gives it the same value for facing direction and animation, spawns overworld map object
+  0x2E, sets an event flag only if the entry has a nonzero one, and centers the camera midway between
+  the player and that object. It also stores 0x2E or 0x2D in the cutscene parameter at r5+4 depending
+  on an event flag (0x2E if set), and returns 0.'
 interface: '(r5 = GameState/JumpTable scratch, r10 = Toolkit) -> r0 = 0 ; side effects: sets player coords/facing/anim,
   raises an event flag, spawns a map object, recenters camera'
 details: '1. Loads `off_809AFBC` (= `byte_809ADB4`) into r7 as a base of a per-map-object descriptor array
@@ -40,6 +44,15 @@ details: '1. Loads `off_809AFBC` (= `byte_809ADB4`) into r7 as a base of a per-m
 
   12. Returns 0.
 
+
+  The summary before the check on recorded calls (2026-12-25): Spawn the story-5 entry overworld map object
+  and recenter the camera on the player at that spot
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the player''s facing and animation
+  come from the table entry; the flag tested for r5+4 is the CopyBot-active event flag; the event flag
+  set is the one in the entry.
+
   '
 evidence:
 - method: assembly-reading
@@ -62,6 +75,49 @@ evidence:
   note: 'Proposed name (pending rename): owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00
+  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1; story5 1
+  predictions:
+  - when: '1'
+    then: calls(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4) == 1 and arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4,
+      0) == u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x24) and arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4,
+      1) == u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x28)
+    round: 2
+  - when: '1'
+    then: arg(SetOWPlayerFacingDirection, 0) == arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+      0)
+    round: 2
+  - when: '1'
+    then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 0x2E
+    round: 2
+  - when: '1'
+    then: calls(SetEventFlag) == (u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x20) !=
+      0)
+    round: 2
+  - when: '1'
+    then: after(Camera.X) == ((signed((arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 0) + arg(SpawnOverworldMapObject,
+      1)) & 0xFFFFFFFF, 32) >> 1) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: after(Camera.Y) == ((signed((arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 1) + arg(SpawnOverworldMapObject,
+      2)) & 0xFFFFFFFF, 32) >> 1) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 4)) == (0x2E if event_flag(arg(TestEventFlagFromImmediate, 0) * 256 + arg(TestEventFlagFromImmediate,
+      1)) else 0x2D)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - The exact meaning of the 0x3c-byte entry table at `byte_809ADB4` (entry offsets 0x20/0x24/0x28/0x2c/0x30/0x34/0x38)
   — likely an "entry cutscene / map-load descriptor" but not labeled in the structs dump.
@@ -77,3 +133,9 @@ changes:
   what: rename sub_809AF00 -> owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawn the story-5 entry overworld map object and recenter the camera on the player at
+    that spot'
+  where: recomp
+  tool: tools/func_claims.py promote

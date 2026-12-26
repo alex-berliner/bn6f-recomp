@@ -1,17 +1,28 @@
 name: navicust_queueBeastOutDialog
 address: '0x0813756C'
 kind: function
-status: probable
-summary: Conditionally triggers MegaMan's NaviCust-context dialog about Beast Out and advances the owning
-  task's state.
+status: confirmed
+summary: 'NaviCust step for the Beast Out dialog: if its event flag is set, it draws a sprite element
+  through sub_81375F4 and counts the Beast Out uses. When chatbox flag 8 is set it runs NaviCust dialog
+  script 0x26 and sets the task''s state byte [r5] to 0x88.'
 interface: (r0 unused/none, r4-r5 = task/controller context) -> r0 clobbered; writes byte 0x88 to [r5];
   flags preserved by pop {pc}
-details: First tests event flag EVENT_EE (the Beast Out-related story flag); if clear it returns immediately.
+details: 'First tests event flag EVENT_EE (the Beast Out-related story flag); if clear it returns immediately.
   It then calls sub_81375F4 with (0x3C, 0x20, 0) - likely a map/area-position check - and sub_8137618,
   bailing out if either fails (beq), and also bails if bit 3 of the chatbox/cutscene flag word eFlags2009F38
   is set (dialog already active/busy). When all conditions pass it runs text script 0x26 through RunTextScriptNaviCustDialog
   and stores 0x88 into the byte at [r5], evidently the state/next-step field of the owning controller
   (r5), so the sequence resumes elsewhere after the dialog.
+
+
+  The summary before the check on recorded calls (2026-12-25): Conditionally triggers MegaMan''s NaviCust-context
+  dialog about Beast Out and advances the owning task''s state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the dialog is skipped when
+  the Beast Out use count is zero.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +40,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813756C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_queueBeastOutDialog
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 307 308 338
+  predictions:
+  - when: calls(chatbox_mask_eFlags2009F38) >= 1
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 8 and calls(RunTextScriptNaviCustDialog) == (result(chatbox_mask_eFlags2009F38,
+      0) != 0)
+    round: 3
+  - when: calls(RunTextScriptNaviCustDialog) >= 1
+    then: arg(RunTextScriptNaviCustDialog, 0) == 0x26 and result(navicust_countBeastOutUses, 0) != 0
+    round: 3
+  - when: calls(RunTextScriptNaviCustDialog) >= 1
+    then: after(u8(r5)) == 0x88
+    round: 3
+  - when: '1'
+    then: calls(sub_81375F4) == event_flag((arg(TestEventFlagFromImmediate, 0) << 8) | arg(TestEventFlagFromImmediate,
+      1))
+    round: 3
+  - when: calls(sub_81375F4) == 1
+    then: arg(sub_81375F4, 0) == 0x3c and arg(sub_81375F4, 1) == 0x20 and arg(sub_81375F4, 2) == 0
+    round: 3
+  - when: '1'
+    then: calls(navicust_countBeastOutUses) == calls(sub_81375F4)
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +89,11 @@ changes:
   what: rename sub_813756C -> navicust_queueBeastOutDialog
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Conditionally triggers MegaMan''s NaviCust-context dialog about Beast Out and advances
+    the owning task''s state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813756C

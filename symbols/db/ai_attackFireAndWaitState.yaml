@@ -1,10 +1,11 @@
 name: ai_attackFireAndWaitState
 address: '0x080FFF84'
 kind: function
-status: probable
-summary: 'AI attack state: on first entry fires the attack via sub_80D2986 (writing element 4), sets StepTimer
-  to 30, then on subsequent ticks decrements StepTimer and exits via object_exitAttackState when it reaches
-  0.'
+status: confirmed
+summary: 'AI attack state that fires once and then waits: while the step byte at AIAttackVars.AttackElement
+  is 0 it sets it to 4, calls battle_spawnType70LinkedObject with the target panel and the attack''s parameters,
+  and sets StepTimer to 30. On later ticks it counts StepTimer down and, when it runs out, sets the object''s
+  animation to 0 and ends the attack with object_exitAttackState.'
 interface: '(r0-r4, r6 = oAIAttackVars fields: AttackElement, TargetPanelX/Y, InitFlag, DifficultyTier,
   ScratchVar; r7 = owner object whose TargetObjectPtr is passed to callee) -> void; StepTimer set to 30
   or decremented'
@@ -14,7 +15,14 @@ details: 'Reads fields from the oAIAttackVars block of the owner object in r7. I
   0x1E into StepTimer as the state duration. Subsequent calls decrement StepTimer until it reaches 0,
   then zero the object''s CurAnim (via r5, the object base pointer) and call object_exitAttackState to
   return the AI to its normal state. The one-shot-init pattern keyed on AttackElement being 0 is a quirk:
-  element 0 doubles as ''not yet launched''.'
+  element 0 doubles as ''not yet launched''.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state: on first entry fires the
+  attack via sub_80D2986 (writing element 4), sets StepTimer to 30, then on subsequent ticks decrements
+  StepTimer and exits via object_exitAttackState when it reaches 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -36,6 +44,45 @@ evidence:
     attack—so ai_attackFireAndWaitState is more precise.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackFireAndWaitState
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 3 31; beastsp_r4 1 2 3 31
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnType70LinkedObject) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(battle_spawnType70LinkedObject, 0) == AIAttackVars(r7).TargetPanelX and arg(battle_spawnType70LinkedObject,
+      1) == AIAttackVars(r7).TargetPanelY and arg(battle_spawnType70LinkedObject, 2) == AIAttackVars(r7).HitElementFlags
+      and arg(battle_spawnType70LinkedObject, 4) == AIAttackVars(r7).AttackVariant
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(battle_spawnType70LinkedObject, 6) == AIAttackVars(r7).ScratchVarWord and arg(battle_spawnType70LinkedObject,
+      7) == AIAttackVars(r7).TargetObjectPtr
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30 and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer <= 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
 open_questions:
 - what sub_80D2986 does (attack spawn vs direct damage) — its callers/summary would confirm the launched
   attack type
@@ -57,5 +104,12 @@ changes:
   what: rename sub_80FFF84 -> ai_attackFireAndWaitState
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state: on first entry fires the attack via sub_80D2986 (writing element 4),
+    sets StepTimer to 30, then on subsequent ticks decrements StepTimer and exits via object_exitAttackState
+    when it reaches 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FFF84

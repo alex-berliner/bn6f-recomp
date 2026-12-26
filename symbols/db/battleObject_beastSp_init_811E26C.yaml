@@ -3,9 +3,10 @@ address: '0x0811E26C'
 kind: function
 previous_names:
 - sub_811E26C
-status: probable
-summary: Initializes the player BattleObject sprite used during Beast Out / Cross Fusion and runs its
-  first frame update
+status: confirmed
+summary: 'Initializes the Beast Out sprite object in r5 and runs its first update: it sets byte 0 to 0x23,
+  starts the animation numbered by byte 4 (also copied to byte 5), removes the shadow, sets sub-entry
+  palette bank 0xB, priority 0 and palette 0, and sets the state byte at offset 8 to 4.'
 interface: (r5 = ptr to player's BattleObject) -> void ; mutates r5's object header (offset 0x08=0x04/CUR_STATE_UPDATE,
   byte 0x05=animation), sprite data (animation/palette/priority/flags), and ExtraVars[0x08]=0x04 ; falls
   into per-frame update at end
@@ -24,7 +25,9 @@ details: "- Sets object header state to 0x23: high nibble 0x2 (CUR_STATE_UPDATE)
   \ ExtraVars). The struct comment notes ExtraVars locations differ between object types; 0x04 here is\
   \ likely a small \"BeastSp timer\" or sub-state.\n  - Tail-calls battleObject_beastSp_update_811E2B4\
   \ to do the per-frame sprite work (flip-state, optional sprite/animation reload, cutscene-driven coordinate\
-  \ offset). Return via `pop {pc}` from sub_811E26C returns through the update caller frame.\n"
+  \ offset). Return via `pop {pc}` from sub_811E26C returns through the update caller frame.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Initializes the player BattleObject sprite used during\
+  \ Beast Out / Cross Fusion and runs its first frame update\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +53,39 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_beastSp_init_811E26C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSp_init_811E26C
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_beastSp_update_811E2B4) == 1
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == 0x23
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == u8(r5 + 4) and after(u8(r5 + 5)) == u8(r5 + 4)
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) >= 1 and calls(sprite_noShadow) >= 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setSubEntryPaletteBank_800304A, 0) == 0xB
+    round: 2
+  - when: '1'
+    then: arg(sprite_setPriority_8002E14, 0) == 0 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 2
 open_questions:
 - Exact meaning of the 0x23 written at object +0x08 (CurState/CurAction combo).
 - What the 0x290 halfword written by `slotList_storeHalfwordAndClearField` represents semantically (likely
@@ -68,3 +104,9 @@ changes:
   what: rename sub_811E26C -> battleObject_beastSp_init_811E26C
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the player BattleObject sprite used during Beast Out / Cross Fusion and runs
+    its first frame update'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,10 @@
 name: object_execCurActionState
 address: '0x080E704C'
 kind: function
-status: probable
-summary: Dispatches the battle object's current action state to its per-state handler (dim screen / draw
-  chip name / ... / un-dim screen).
+status: confirmed
+summary: 'Steps a screen-dimming chip sequence for the battle object in r5 by running the one handler
+  its CurAction selects: 0 dims the screen, 4 draws the chip name, 8 runs the chip''s middle step (sub_80E7070)
+  and 12 un-dims the screen.'
 interface: (r5 = battle object) -> calls handler table[curAction] with r5 context; returns handler result
   in r0
 details: 'Reads oBattleObject_CurAction from the object at r5, loads a function pointer from off_80E7060[curAction],
@@ -11,7 +12,13 @@ details: 'Reads oBattleObject_CurAction from the object at r5, loads a function 
   four entries: object_dimScreen, object_drawChipName, sub_80E7070, and object_undimScreen, suggesting
   a small state machine for a battle-screen overlay sequence (dim, chip-name display, transition, un-dim).
   CurAction acts as a state index and presumably must stay within 0-3; there is no bounds check. The object
-  pointer is passed implicitly via r5, not r0.'
+  pointer is passed implicitly via r5, not r0.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches the battle object''s current
+  action state to its per-state handler (dim screen / draw chip name / ... / un-dim screen).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -23,6 +30,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E704C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_execCurActionState
+  result: 5 predictions held on every call that met their condition (20 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 18 19 78 79 174 175; scn_c11_5 1 2 18 78; scn_w4b_r9_c114 1 2 18 19 78 79 169 170
+  predictions:
+  - when: BattleObject(r5).CurAction in [0, 4, 8, 12]
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(sub_80E7070) + calls(object_undimScreen)
+      == 1
+    round: 3
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and arg(object_dimScreen, 0) == 0 and arg(object_dimScreen, 5)
+      == r5
+    round: 3
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and arg(object_drawChipName, 0) == 4 and arg(object_drawChipName,
+      5) == r5
+    round: 3
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(sub_80E7070) == 1 and arg(sub_80E7070, 0) == 8 and arg(sub_80E7070, 5) == r5
+    round: 3
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and arg(object_undimScreen, 0) == 12 and arg(object_undimScreen,
+      5) == r5
+    round: 3
 open_questions:
 - which battle object or subsystem uses this dispatcher (no callers known) and what sub_80E7070 does
 - whether CurAction values beyond 3 exist for other users of the same structure
@@ -37,5 +75,11 @@ changes:
   what: rename sub_80E704C -> object_execCurActionState
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches the battle object''s current action state to its per-state handler (dim screen
+    / draw chip name / ... / un-dim screen).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E704C

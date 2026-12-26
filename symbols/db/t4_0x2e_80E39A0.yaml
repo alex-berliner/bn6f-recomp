@@ -1,30 +1,69 @@
 name: t4_0x2e_80E39A0
 address: '0x080E39A0'
 kind: function
-status: probable
-summary: Per-state dispatcher for a Beast Link SP battle object. It runs setup, the per-frame action handler, or
-  the free step, then updates the sprite in either the paused or the time-stop mode.
+status: confirmed
+summary: 'Per-frame update of the BeastSp battle object: by CurState it runs setup followed at once by
+  the action handler (0), the action handler alone (4) or frees the object (8), then updates the sprite
+  in time-stop mode if Param3 is 1, else in paused mode.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-state dispatcher for a Beast
+  Link SP battle object. It runs setup, the per-frame action handler, or the free step, then updates the
+  sprite in either the paused or the time-stop mode.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are battleObject_initBeastSp_80E39D0,
-    battleObject_runBeastSpActionHandler_80E3A32 and object_freeMemory.
+  detail: The routine dispatches on oBattleObject_CurState through a three-entry table. The entries are
+    battleObject_initBeastSp_80E39D0, battleObject_runBeastSpActionHandler_80E3A32 and object_freeMemory.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler, the routine compares oBattleObject_Param3 with 1. On a match it calls object_updateSpriteTimestop.
-    Otherwise it calls object_updateSpritePaused.
+  detail: After the state handler, the routine compares oBattleObject_Param3 with 1. On a match it calls
+    object_updateSpriteTimestop. Otherwise it calls object_updateSpritePaused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee battleObject_initBeastSp_80E39D0 is described as a one-shot Beast Link SP setup, and battleObject_runBeastSpActionHandler_80E3A32
-    is described as the Beast-SP action dispatcher. This fits the init and run states of the table.
+  detail: The callee battleObject_initBeastSp_80E39D0 is described as a one-shot Beast Link SP setup,
+    and battleObject_runBeastSpActionHandler_80E3A32 is described as the Beast-SP action dispatcher. This
+    fits the init and run states of the table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x2e_80E39A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine alongside t4_0x2c_80E3728 and t4_0x2d_80E37F4, which share the same structure.
+  detail: sub_80042A6 calls this routine alongside t4_0x2c_80E3728 and t4_0x2d_80E37F4, which share the
+    same structure.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x2e_80E39A0
+  result: 5 predictions held on every call that met their condition (24 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 5 6 321 322; beastsp_r6 1 2 4 5 241 242; scn_c11_6 1 5 361; scn_c12_1 1 6 451;
+    scn_w4b_r9_c121 1 2 4 5 271 272
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initBeastSp_80E39D0) == 1 and calls(battleObject_runBeastSpActionHandler_80E3A32)
+      == 1 and calls(object_freeMemory) == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_runBeastSpActionHandler_80E3A32) == 1 and calls(battleObject_initBeastSp_80E39D0)
+      == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1 and calls(battleObject_runBeastSpActionHandler_80E3A32) == 0 and
+      calls(battleObject_initBeastSp_80E39D0) == 0
+    round: 3
+  - when: BattleObject(r5).Param3 == 1
+    then: calls(object_updateSpriteTimestop) == 1 and calls(object_updateSpritePaused) == 0
+    round: 3
+  - when: BattleObject(r5).Param3 != 1
+    then: calls(object_updateSpritePaused) == 1 and calls(object_updateSpriteTimestop) == 0
+    round: 3
 open_questions:
-- The meaning of Param3 value 1 is not stated. The conditions that trigger the Beast-SP action dispatcher's forced
-  destroy are only partly described.
+- The meaning of Param3 value 1 is not stated. The conditions that trigger the Beast-SP action dispatcher's
+  forced destroy are only partly described.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +71,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-state dispatcher for a Beast Link SP battle object. It runs setup, the per-frame
+    action handler, or the free step, then updates the sprite in either the paused or the time-stop mode.'
+  where: recomp
+  tool: tools/func_claims.py promote

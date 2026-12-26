@@ -1,9 +1,11 @@
 name: canBattleObjectBeastOut_80159C6
 address: '0x080159C6'
 kind: function
-status: probable
-summary: Tests whether a battle object may currently beast-out / cross over (sets an AI state flag and
-  validates the Navi's transformation state).
+status: confirmed
+summary: Checks whether battle object r0 may Beast Out, returning 1 or 0 with Z set for 0. Outside battle
+  mode 1 it returns 0 while the AI data's beast-out lockout timer is nonzero; otherwise it sets that timer
+  to 2, returns 0 if the side's BeastOutCounter is nonzero, and else calls ai_clearCounterHitChainFlag
+  (which can change the Full Synchro flag) and reads a further Navi stat (0x2C) to decide the result.
 interface: u32 canBattleObjectBeastOut_80159C6(u32 battle_obj /* r0 */); /* returns 0/1 (flags NZ) */
 details: 'Resolves whether the supplied battle object is currently eligible to start a Beast-Out
 
@@ -44,6 +46,14 @@ details: 'Resolves whether the supplied battle object is currently eligible to s
 
   N/Z flags from the returned success value.
 
+
+  The summary before the check on recorded calls (2026-12-25): Tests whether a battle object may currently
+  beast-out / cross over (sets an AI state flag and validates the Navi''s transformation state).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 1 only if the Navi''s
+  transformation is in 0x0B..0x18; behaviour in battle mode 1.
+
   '
 evidence:
 - method: readable-c
@@ -81,6 +91,48 @@ evidence:
   detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^080159c6 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check canBattleObjectBeastOut_80159C6
+  result: 7 predictions held on every call that met their condition (21 different calls from 13 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 9; beastsp_r4 3; beastsp_r6 1 3 7; scn_n_r11_ai3 1 5; scn_n_r4_ai18 5; scn_nc_1 27;
+    scn_r3_boss1 5; scn_st_r11_gs 1 5; scn_w4b_bxa_dustf3 1 5 31 41; scn_w4b_bxa_tengu 37; scn_w4b_bxa_tom
+    37; scn_w4b_r9_c122 1 5; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1] and out(Z) == (out(r0) == 0)
+    round: 3
+  - when: r0 != 0 and result(GetBattleMode, 0) != 1 and AIData(BattleObject(r0).AIDataPtr).BeastOutLockoutTimer
+      != 0
+    then: out(r0) == 0 and calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == 0 and stores() ==
+      0
+    round: 3
+  - when: r0 != 0 and result(GetBattleMode, 0) != 1 and AIData(BattleObject(r0).AIDataPtr).BeastOutLockoutTimer
+      == 0
+    then: after(AIData(BattleObject(r0).AIDataPtr).BeastOutLockoutTimer) == 2 and arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      1) == 0x21
+    round: 3
+  - when: r0 != 0 and result(GetBattleMode, 0) != 1 and calls(GetBattleNaviStatsByte_AllianceFromBattleObject)
+      >= 1 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0
+    then: out(r0) == 0 and calls(ai_clearCounterHitChainFlag) == 0
+    round: 3
+  - when: r0 != 0 and result(GetBattleMode, 0) != 1 and calls(GetBattleNaviStatsByte_AllianceFromBattleObject)
+      >= 1 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0
+    then: calls(ai_clearCounterHitChainFlag) == 1 and any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      1, 0x2c)
+    round: 3
+  - when: r0 != 0 and changed(AIData(BattleObject(r0).AIDataPtr).FullSynchroFlag)
+    then: calls(ai_clearCounterHitChainFlag) == 1
+    round: 3
+  - when: calls(ai_clearCounterHitChainFlag) == 1
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == (3 if out(r0) == 1 else 2)
+    round: 3
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c
@@ -103,6 +155,12 @@ changes:
   what: rename sub_80159C6 -> canBattleObjectBeastOut_80159C6
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tests whether a battle object may currently beast-out / cross over (sets an AI state
+    flag and validates the Navi''s transformation state).'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -153,8 +211,9 @@ signature:
   - 'liveness: r0, but through a callee it could not narrow'
   - 'r0: captures: 40 calls, struct eT1BattleObject0'
   - 'result: contract: callers test flag:z'
-  - 'model minimax/MiniMax-M3: Only r0 is read; function sets r0 to 0/1 indicating whether the beast-out is allowed.'
+  - 'model minimax/MiniMax-M3: Only r0 is read; function sets r0 to 0/1 indicating whether the beast-out
+    is allowed.'
   - 'disagreement: result r0, contract flag:z'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

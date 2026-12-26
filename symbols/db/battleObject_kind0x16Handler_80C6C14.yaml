@@ -3,9 +3,12 @@ address: '0x080C6C14'
 kind: function
 previous_names:
 - sub_80C6C14
-status: probable
-summary: Update handler for battle objects whose CurAction is 0x16 (Snakearm); routes to a per-action
-  step and tears down the object on battle-over or non-hole+non-solid panels.
+status: confirmed
+summary: 'Per-frame update of the Snakearm battle object (kind 0x16): it removes its collision data and
+  spawns the collision effect, and if the battle is over it clears its collision region and sets it to
+  the destroy state. Otherwise, with panel flag 0x10 present, it clears the region if it has collided,
+  runs the step for CurAction (0: active step, 4: dying tick-down and despawn), then presents its collision
+  data and highlights its collision panels.'
 interface: (r5 = BattleObjectPtr, r8 = ?, r10 = Toolkit, r4/r7 = saved) -> void ; r0 trashed, flags clobbered
 details: 'Reads `oBattleObject_CurAction` (r5+0x9) into r0, indexes the two-entry jump table at
 
@@ -41,6 +44,15 @@ details: 'Reads `oBattleObject_CurAction` (r5+0x9) into r0, indexes the two-entr
 
   handler.
 
+
+  The summary before the check on recorded calls (2026-12-25): Update handler for battle objects whose
+  CurAction is 0x16 (Snakearm); routes to a per-action step and tears down the object on battle-over or
+  non-hole+non-solid panels.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a panel lacking flag 0x10
+  clears the collision region and sets the destroy state.
+
   '
 evidence:
 - method: assembly-reading
@@ -67,6 +79,45 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_kind0x16Handler_80C6C14
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_kind0x16Handler_80C6C14
+  result: 6 predictions held on every call that met their condition (23 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 110; beastsp_r2b 1 23 24 284 621; beastsp_r6 1 17 35 977 1383; scn_nv_r2_dust2 239;
+    scn_st2_r11_gn 1 7 20; scn_st_r11_ed 1 8; scn_vm_1 1; scn_w4b_r2_dust_b 732; story5 176; story8 1
+    23; story9 125
+  predictions:
+  - when: result(battle_isBattleOver, 0) == 0 and (result(object_getPanelParameters, 0) & 0x10) != 0 and
+      BattleObject(r5).CurAction in [0, 4]
+    then: calls(battleObject_kind0x16SnakearmStep_80C6C6A) == (BattleObject(r5).CurAction == 0) and calls(battleObject_dyingTickDespawn_80C6CBA)
+      == (BattleObject(r5).CurAction == 4)
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) == 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(u32(r5 + 8)) == 8 and calls(object_clearCollisionRegion) == 1 and calls(object_presentCollisionData)
+      == 0 and calls(battleObject_kind0x16SnakearmStep_80C6C6A) + calls(battleObject_dyingTickDespawn_80C6CBA)
+      == 0
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and (result(object_getPanelParameters, 0) & 0x10) != 0
+    then: calls(object_presentCollisionData) == 1 and calls(object_highlightCurrentCollisionPanels) ==
+      1
+    round: 3
+  - when: calls(object_getPanelParameters) >= 1
+    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters,
+      1) == BattleObject(r5).PanelY
+    round: 3
 open_questions:
 - The action-id semantics for the dispatcher entry 1 (`0x17`) come from the off_30(7) table bytes (declared
   `+1` for Thumb bit); the project already names them `battleObject_kind0x16SnakearmStep` and `battleObject_dyingTickDespawn`,
@@ -83,6 +134,12 @@ changes:
   what: rename sub_80C6C14 -> battleObject_kind0x16Handler_80C6C14
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Update handler for battle objects whose CurAction is 0x16 (Snakearm); routes to a per-action
+    step and tears down the object on battle-over or non-hole+non-solid panels.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:8f5a92713ef133fd
   range: 0x080C6C14-0x080C6C6A

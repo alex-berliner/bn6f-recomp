@@ -1,9 +1,10 @@
 name: ai_stepAttackSpawnNext
 address: '0x080FE2A8'
 kind: function
-status: probable
-summary: AI attack step handler that, after a wind-up delay, spawns a successor attack object next to
-  the target (with sound) and repeats a set number of times before handing control back.
+status: confirmed
+summary: AI attack step that starts a round with animation 6, counter time 0x12 and a 26-frame StepTimer.
+  When the timer reaches 16 it picks a panel next to the target, spawns a successor attack object and
+  plays sound 0xAE; it repeats for AttackBoost2 rounds and then moves the attack to step 0x0C.
 interface: (r7 = attacker's oAIAttackVars, r5 = attacker battle object) -> r0 = 0/void; updates StepTimer,
   AttackElement, AttackBoost2, HitElement in oAIAttackVars
 details: 'State machine driven by oAIAttackVars_StepTimer. On first entry (AttackElement==0) it arms the
@@ -13,7 +14,18 @@ details: 'State machine driven by oAIAttackVars_StepTimer. On first entry (Attac
   tile, then calls battle_spawnAndConfigureNextObject_80CB080 (type-0x38 ''next'' object) with InitFlag,
   AiDifficultyTier and Damage, and plays sound effect 0xAE. When the timer expires it decrements AttackBoost2
   (repeat count); if repetitions remain it clears AttackElement to re-run the cycle, otherwise it writes
-  HitElement=0xC to signal the attack sequence is finished.'
+  HitElement=0xC to signal the attack sequence is finished.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step handler that, after a wind-up
+  delay, spawns a successor attack object next to the target (with sound) and repeats a set number of
+  times before handing control back.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: spawns the successor attack
+  object ''there'', at the picked panel (the spawn position is not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +42,51 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FE2A8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepAttackSpawnNext
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1 2 11 27 28 54 81 108; beastsp_r2a 1 2 3 11 27 28 38 54; beastsp_r2b 1 2 3 11 27 28 38
+    54
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnAndConfigureNextObject_80CB080) == (AIAttackVars(r7).AttackElement != 0 and
+      AIAttackVars(r7).StepTimer == 0x11)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 0x1A and
+      after(BattleObject(r5).CurAnim) == 6 and after(BattleObject(r5).CurAnimCopy) == 0xFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0x12
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0x11
+    then: calls(nav_pickAdjacentPanel_80FE5EE) == 1 and arg(nav_pickAdjacentPanel_80FE5EE, 0) == AIAttackVars(r7).TargetPanelX
+      and arg(nav_pickAdjacentPanel_80FE5EE, 1) == AIAttackVars(r7).TargetPanelY and after(AIAttackVars(r7).TargetPanelX)
+      == result(nav_pickAdjacentPanel_80FE5EE, 0) & 0xFF
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xAE) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      == 0x11)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).AttackBoost2
+      != 1
+    then: after(AIAttackVars(r7).AttackBoost2) == (AIAttackVars(r7).AttackBoost2 - 1) & 0xFF and after(AIAttackVars(r7).AttackElement)
+      == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).AttackBoost2
+      == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x0C and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battle
 - battlesweep
@@ -48,5 +105,11 @@ changes:
   what: rename sub_80FE2A8 -> ai_stepAttackSpawnNext
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step handler that, after a wind-up delay, spawns a successor attack object
+    next to the target (with sound) and repeats a set number of times before handing control back.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FE2A8

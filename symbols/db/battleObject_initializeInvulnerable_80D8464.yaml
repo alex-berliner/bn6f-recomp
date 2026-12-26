@@ -3,9 +3,9 @@ address: '0x080D8464'
 kind: function
 previous_names:
 - sub_80D8464
-status: probable
-summary: Initializes a battle object sprite, sets a 1-HP invulnerable target placed one panel below its
-  panel coords (Z-1, Y-1) with collision types 0/0xe/0xf and immediately enters CUR_STATE_UPDATE.
+status: confirmed
+summary: 'Initializes a 1-HP battle object on its panel: loads its sprite with animation 3, sets its Z16
+  to -1, gives it collision data (types 0xe and 0xf, third argument 3) and enters CUR_STATE_UPDATE.'
 interface: (r5 = oBattleObjectPtr) -> void ; on creation failure the slot is freed and the function returns
   without further setup
 details: '- `object_setCoordinatesFromPanels` (`bl 0800e29c`) is called first to convert PanelXY/FuturePanelXY
@@ -31,6 +31,15 @@ details: '- `object_setCoordinatesFromPanels` (`bl 0800e29c`) is called first to
 
   - The function ends by writing `CUR_STATE_UPDATE` (0x04) into `oBattleObject_CurStateActionPhaseAndPhaseInitialized`,
   allowing the per-frame handler to run next frame.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object sprite, sets
+  a 1-HP invulnerable target placed one panel below its panel coords (Z-1, Y-1) with collision types 0/0xe/0xf
+  and immediately enters CUR_STATE_UPDATE.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: invulnerable; nudges its Y16
+  down by 1; If no collision data can be created, the object is freed instead.
 
   '
 evidence:
@@ -58,6 +67,44 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initializeInvulnerable_80D8464
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initializeInvulnerable_80D8464
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; scn_r4_boss3 1; story5 1; story7 1
+  predictions:
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).HP) == 1 and after(BattleObject(r5).MaxHP) == 1 and after(BattleObject(r5).CurState)
+      == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).FuturePanelXY) == BattleObject(r5).PanelXY
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0 and
+      arg(sprite_setAnimation, 0) == 3 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurAnim) == 3 and after(BattleObject(r5).CurAnimCopy) == 3 and (after(BattleObject(r5).Flags)
+      & 2) == 2
+    round: 2
+  - when: '1'
+    then: signed(after(BattleObject(r5).Z16), 16) == -1
+    round: 2
+  - when: calls(object_setupCollisionData) == 1
+    then: arg(object_setupCollisionData, 1) == 0xe and arg(object_setupCollisionData, 2) == 0xf and arg(object_setupCollisionData,
+      3) == 3 and calls(object_setFlag1) >= 1 and calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).NameID) == 0xd2
+    round: 2
 open_questions:
 - Whether NameID 0xd2 corresponds to "Entry Plug"/a specific scripted barrier is not derivable from assembly
   alone; mapping the name table would settle the exact battle-object role this routine serves.
@@ -72,6 +119,12 @@ changes:
   what: rename sub_80D8464 -> battleObject_initializeInvulnerable_80D8464
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object sprite, sets a 1-HP invulnerable target placed one panel
+    below its panel coords (Z-1, Y-1) with collision types 0/0xe/0xf and immediately enters CUR_STATE_UPDATE.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:cca553ea60319766
   range: 0x080D8464-0x080D84DE

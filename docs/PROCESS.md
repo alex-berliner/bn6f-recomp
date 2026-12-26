@@ -1465,6 +1465,11 @@ game's own calls could have refuted, and they did not. Data: `build/func-claims`
    which records those calls again when they are not there. An entry that is gone or whose summary changed since is left alone. A
    summary the assembly contradicts gets an open question. `symbols/func-claims-by-hand.tsv` holds back what a reading by hand refused.
 
+What is still not confirmed gets two more rounds, each once per function: `third`, then `third --again`. Here the model sees the
+assembly, half of the calls and why the last set failed; it corrects the text and writes a new set, and steps 4 and 6 to 8 follow.
+Only the other half of the calls counts. The last round splits the calls anew (`in_a()`), so half of the calls that count were in
+no half shown before. Yield: `python3 tools/func_claims.py report`; 57% and 48% of two groups in the third round, 42% in the last.
+
 Made-up calls (`snap_synth_*`, `build-snapshots-fill`) are never read. `--stop N` ends the model calls at N percent of the 5-hour
 window; every reply is stored as it comes, so the same command goes on later. Tests: `python3 -m pytest -q tools/test_func_claims.py`.
 

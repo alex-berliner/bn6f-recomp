@@ -1,10 +1,10 @@
 name: ai_pickMoveTargetPanel
 address: '0x08113F94'
 kind: function
-status: probable
-summary: Battle AI helper that selects a destination panel for the object in r5 — trying a random effect-checked
-  panel, then a random alliance-parameter panel, falling back to the object's own panel — and clears the
-  panel reservation on the chosen tile.
+status: confirmed
+summary: 'Battle AI helper that picks a destination panel for the object in r5 and returns it in r0/r1:
+  a random effect-checked panel, or, if that picker returns 0, a random alliance-parameter panel. It also
+  reserves the object''s own panel and removes that reservation during the call.'
 interface: (r5 = battle object) -> r0 = chosen panel X, r1 = chosen panel Y; flags clobbered by calls
 details: 'Reads the object''s PanelX/PanelY from the battle-object struct (r5) and first reserves that
   panel via object_reservePanel, likely so the random pickers won''t (re)select the tile it already occupies.
@@ -15,7 +15,19 @@ details: 'Reads the object''s PanelX/PanelY from the battle-object struct (r5) a
   in r0/r1. Quirk: the release is applied to the chosen panel, which exactly undoes the initial reserve
   only in the own-panel fallback case, suggesting the pickers or the caller rely on reservation bookkeeping
   being cleared for the selected tile. Runs only in battle (battlesweep routes), consistent with enemy
-  movement/positioning AI.'
+  movement/positioning AI.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle AI helper that selects a destination
+  panel for the object in r5 — trying a random effect-checked panel, then a random alliance-parameter
+  panel, falling back to the object''s own panel — and clears the panel reservation on the chosen tile.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: else the object''s own panel
+  (the case where both pickers return 0 never occurred); the reservation is in place while choosing and
+  removed afterwards (the calls and their coordinates were tested, not their order).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +45,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08113F94
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickMoveTargetPanel
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5; beastsp_r6 1 2 3 8
+  predictions:
+  - when: calls(battle_pickAllianceParamPanel) == 0
+    then: out(r0) == result(ai_pickRandomPanelEffectCheck, 0) and out(r1) == result(ai_pickRandomPanelEffectCheck,
+      1) and out(r0) != 0
+    round: 2
+  - when: '1'
+    then: calls(ai_pickRandomPanelEffectCheck) == 1 and calls(battle_pickAllianceParamPanel) == (1 if
+      result(ai_pickRandomPanelEffectCheck, 0) == 0 else 0)
+    round: 2
+  - when: calls(battle_pickAllianceParamPanel) > 0 and result(battle_pickAllianceParamPanel, 0) != 0
+    then: out(r0) == result(battle_pickAllianceParamPanel, 0) and out(r1) == result(battle_pickAllianceParamPanel,
+      1)
+    round: 2
+  - when: '1'
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
+      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -53,5 +97,12 @@ changes:
   what: rename sub_8113F94 -> ai_pickMoveTargetPanel
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle AI helper that selects a destination panel for the object in r5 — trying a random
+    effect-checked panel, then a random alliance-parameter panel, falling back to the object''s own panel
+    — and clears the panel reservation on the chosen tile.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113F94

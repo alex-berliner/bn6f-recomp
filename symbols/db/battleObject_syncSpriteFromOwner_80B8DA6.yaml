@@ -3,10 +3,13 @@ address: '0x080B8DA6'
 kind: function
 previous_names:
 - sub_80B8DA6
-status: probable
-summary: 'Per-frame: copy the navi sprite''s X/Y/Z pos into this battle object''s coords, then mirror
-  the related object''s color shader/palette/alpha/flip onto this object, and tick the sprite unless paused/timestopped;
-  destroys this object if its extra-vars length is zero.'
+status: confirmed
+summary: 'Per-frame update of an attached sprite object: it follows its related object (X = owner X +
+  XVelocity, Y = owner Y - k, Z = owner Z + ZVelocity - k, with k the signed byte at offset 0xC as a whole
+  coordinate) and copies the owner''s visible flag, color shader, final palette, alpha and flip. While
+  the word ExtraWord60 points to is nonzero it ticks its sprite unless paused or time stopped (a nonzero
+  Param3 lets it animate through time stop); once that word is zero it hides itself and enters the destroy
+  state.'
 interface: '(r5 = this battle object, r10 = toolkit, lr) -> r5 preserved ; side effects: writes object
   header flag bits 0x02, mutates r5+oCoords (0x34..0x40), r5+oBattleObject_RelatedObject1Ptr->sprite fields,
   and on a zero length, clears OBJECT_FLAG_VISIBLE and forces CUR_STATE_DESTROY.'
@@ -34,6 +37,12 @@ details: '1. Loads r4 = this object''s RelatedObject1Ptr (offset 0x4c), the spri
   `battle_isTimeStop` first and bail out on either being true by reading from related object schedule
   check, then call `battle_isPaused`. If neither paused nor time-stopped, calls `object_updateSprite(r5,
   r10, lr)` to actually tick the animation.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame: copy the navi sprite''s X/Y/Z
+  pos into this battle object''s coords, then mirror the related object''s color shader/palette/alpha/flip
+  onto this object, and tick the sprite unless paused/timestopped; destroys this object if its extra-vars
+  length is zero.
 
   '
 evidence:
@@ -65,6 +74,70 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_syncSpriteFromOwner_80B8DA6
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_syncSpriteFromOwner_80B8DA6
+  result: 14 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 63; beastsp_r6 122; scn_anti_r9_1 1505; scn_n_r11_ai3 1 10 11; scn_n_r11_ai5 11;
+    scn_pa_r9_2 207 1214; scn_st_r11_gs 1 5; scn_w4b_bxa_dustf3 1 18; scn_w4b_r9_c111 1 1403 1927; scn_w4b_r9_c121
+    1 307; scn_w4b_r9_c122 1 52 120 348; scn_w4m_cs_ug 1 37
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord +
+      BattleObject(r5).XVelocity) % 4294967296 and after(BattleObject(r5).YCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+      - s8(r5 + 12) * 65536) % 4294967296 and after(BattleObject(r5).ZCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+      + BattleObject(r5).ZVelocity - s8(r5 + 12) * 65536) % 4294967296
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) != 0
+    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
+      & 2)
+    round: 2
+  - when: '1'
+    then: arg(sprite_setColorShader, 0) == result(sprite_getColorShader, 0) and arg(sprite_getColorShader,
+      0) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
+  - when: '1'
+    then: calls(sprite_getFinalPalette) == 1 and arg(sprite_getFinalPalette, 0) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAlpha) == 1 and arg(sprite_getMosaicScalingParameters, 0) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
+  - when: '1'
+    then: arg(sprite_setFlip, 0) == result(sprite_getFlip, 0) and arg(sprite_getFlip, 0) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) == 0
+    then: after(BattleObject(r5).CurState) == 8 and (after(BattleObject(r5).Flags) & 2) == 0 and calls(object_updateSprite)
+      == 0
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) != 0 and calls(battle_isPaused) > 0 and result(battle_isPaused,
+      0) == 0
+    then: calls(object_updateSprite) == 1
+    round: 2
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) != 0
+    then: calls(object_updateSprite) == 0
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) != 0
+    then: calls(battle_isTimeStop) == (BattleObject(r5).Param3 == 0)
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) != 0 and BattleObject(r5).Param3 != 0 and calls(battle_isPaused)
+      >= 1 and result(battle_isPaused, 0) == 0
+    then: calls(object_updateSprite) == 1 and calls(battle_isTimeStop) == 0
+    round: 2
+  - when: calls(battle_isPaused) >= 1 and result(battle_isPaused, 0) != 0
+    then: calls(object_updateSprite) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_setFinalPalette, 0) == result(sprite_getFinalPalette, 0)
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAlpha, 0) == result(sprite_getMosaicScalingParameters, 0)
+    round: 2
 open_questions:
 - Whether the X-offset subtraction from byte 0xC is an "alignment" constant the parent uses, or a per-object
   billboard offset — no symbolic reference to it elsewhere visible.
@@ -81,6 +154,13 @@ changes:
   what: rename sub_80B8DA6 -> battleObject_syncSpriteFromOwner_80B8DA6
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame: copy the navi sprite''s X/Y/Z pos into this battle object''s coords, then
+    mirror the related object''s color shader/palette/alpha/flip onto this object, and tick the sprite
+    unless paused/timestopped; destroys this object if its extra-vars length is zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:88e320bb08bc374a
   range: 0x080B8DA6-0x080B8E30

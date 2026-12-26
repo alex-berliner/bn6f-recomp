@@ -1,10 +1,10 @@
 name: ai_checkActorNearbyOrTimeoutScript
 address: '0x0810FE18'
 kind: function
-status: probable
-summary: AI script step that scans the battlefield for any actor with a nonzero parameter near (0x60,0x5b,0x60);
-  if found it sets script 8 to keep going, otherwise it times out after 3 ticks (or honors a one-shot
-  flag) and switches to script 4 with ExtraVars=1.
+status: confirmed
+summary: AI script step that sets collision region 1 and scans for actors with arguments (0x60, 0x5b,
+  0x60). On an empty scan with the byte at r5+0x7d clear, it counts at r5+0x66 and picks script 8 to wait;
+  on the third such scan it clears the counter, sets the word at r5+0x60 to 1 and switches to script 4.
 interface: (r0 = collision region id, r5 = battle object ptr, r6 = AI state ptr) -> r0 = count/sum result
   from scan; sets [r5+0x66] counter, [r5+0x7d] flag, [r5+ExtraVars], [r6+scriptId]
 details: 'First it stores collision region 1 into the object''s collision data via object_setCollisionRegion.
@@ -14,7 +14,18 @@ details: 'First it stores collision region 1 into the object''s collision data v
   (clear the flag, ExtraVars=1, scriptId=4). Otherwise a retry counter at [r5+0x66] is incremented: while
   it stays at or below 2 the function sets scriptId=8 (retry/keep waiting), and on the third failure it
   resets the counter, sets ExtraVars=1 and scriptId=4 (give up / advance). r5 and r6 are preserved caller-provided
-  object/state pointers, consistent with an AI script opcode handler.'
+  object/state pointers, consistent with an AI script opcode handler.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI script step that scans the battlefield
+  for any actor with a nonzero parameter near (0x60,0x5b,0x60); if found it sets script 8 to keep going,
+  otherwise it times out after 3 ticks (or honors a one-shot flag) and switches to script 4 with ExtraVars=1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returning with the script
+  left as it is if the scan is nonzero; at once if the flag at r5+0x7d is set, clearing that flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +41,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810FE18
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_checkActorNearbyOrTimeoutScript
+  result: 3 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 5 6 39; beastsp_r6 1 2 5 10; scn_st2_r11_ed 1 3; scn_st_r11_ed 3
+    6 7
+  predictions:
+  - when: '1'
+    then: arg(object_setCollisionRegion,0) == 1 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0)
+      == 0x60 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,1) == 0x5b and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,2)
+      == 0x60
+    round: 2
+  - when: result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0) == 0 and u8(r5+0x7d) == 0 and u8(r5+0x66)
+      < 2
+    then: after(u8(r5+0x66)) == u8(r5+0x66) + 1 and unchanged(u32(r5+0x60)) and 8 in [after(u8(r6)), after(u8(r6+1)),
+      after(u8(r6+2)), after(u8(r6+3))]
+    round: 2
+  - when: result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0) == 0 and u8(r5+0x7d) == 0 and u8(r5+0x66)
+      == 2
+    then: after(u8(r5+0x66)) == 0 and after(u32(r5+0x60)) == 1 and 4 in [after(u8(r6)), after(u8(r6+1)),
+      after(u8(r6+2)), after(u8(r6+3))]
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +86,12 @@ changes:
   what: rename sub_810FE18 -> ai_checkActorNearbyOrTimeoutScript
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI script step that scans the battlefield for any actor with a nonzero parameter near
+    (0x60,0x5b,0x60); if found it sets script 8 to keep going, otherwise it times out after 3 ticks (or
+    honors a one-shot flag) and switches to script 4 with ExtraVars=1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FE18

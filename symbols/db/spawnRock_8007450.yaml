@@ -1,29 +1,67 @@
 name: spawnRock_8007450
 address: '0x08007450'
 kind: function
-status: probable
-summary: Spawns a rock object for an enemy setup entry, placing it on the panel given by the entry's position byte,
-  unless a rock is already stored in that slot.
+status: confirmed
+summary: Spawns an object for a battle setup entry (r6) on the panel encoded in the entry's position byte
+  (column in the low bits, row in the high nibble), giving it the panel's side flag. The new object is
+  stored in the first free of two slots at r5+0xB8 and r5+0xBC.
+details: 'The summary before the check on recorded calls (2026-12-25): Spawns a rock object for an enemy
+  setup entry, placing it on the panel given by the entry''s position byte, unless a rock is already stored
+  in that slot.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a rock (the kind of object
+  spawned); nothing is spawned when both are taken.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 walks the battle entity setup list and calls this function
-    for rock entries, so the name matches the caller's use.
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 walks the battle entity setup list and calls
+    this function for rock entries, so the name matches the caller's use.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnRock_8007450' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function checks two slot words at offset 0xB8 and 0xBC from r5 and does nothing if one is already
-    set. Otherwise it reads the position byte at offset 1 of the setup entry (row from the high nibble, column from
-    the low three bits). It calls object_getPanelParameters for that panel, then calls sub_80D2430 with the position
-    and a value of 0xC8, and stores the returned pointer in the slot.
+  detail: The function checks two slot words at offset 0xB8 and 0xBC from r5 and does nothing if one is
+    already set. Otherwise it reads the position byte at offset 1 of the setup entry (row from the high
+    nibble, column from the low three bits). It calls object_getPanelParameters for that panel, then calls
+    sub_80D2430 with the position and a value of 0xC8, and stores the returned pointer in the slot.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: object_getPanelParameters returns the panel status word, which is 0 for off-field coordinates. The function
-    isolates bit 0x20 of that word into r4, but r4 is never used afterwards in this code.
+  detail: object_getPanelParameters returns the panel status word, which is 0 for off-field coordinates.
+    The function isolates bit 0x20 of that word into r4, but r4 is never used afterwards in this code.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnRock_8007450
+  result: 5 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2 3 4
+  predictions:
+  - when: '1'
+    then: calls(sub_80D2430) == (u32(r5 + 0xb8) == 0 or u32(r5 + 0xbc) == 0)
+    round: 2
+  - when: calls(sub_80D2430) == 1
+    then: arg(sub_80D2430, 0) == (u8(r6 + 1) & 7) and arg(sub_80D2430, 1) == (u8(r6 + 1) >> 4) and arg(sub_80D2430,
+      2) == 0
+    round: 2
+  - when: calls(sub_80D2430) == 1
+    then: arg(sub_80D2430, 4) == ((result(object_getPanelParameters, 0) >> 5) & 1)
+    round: 2
+  - when: u32(r5 + 0xb8) == 0
+    then: after(u32(r5 + 0xb8)) == result(sub_80D2430, 0) and unchanged(u32(r5 + 0xbc))
+    round: 2
+  - when: u32(r5 + 0xb8) != 0 and u32(r5 + 0xbc) == 0
+    then: after(u32(r5 + 0xbc)) == result(sub_80D2430, 0) and unchanged(u32(r5 + 0xb8))
+    round: 2
 open_questions:
-- What sub_80D2430 creates and what the 0xC8 argument means are not shown. The purpose of panel flag 0x20 is also
-  unknown, since the value is computed and then discarded in this function.
+- What sub_80D2430 creates and what the 0xC8 argument means are not shown. The purpose of panel flag 0x20
+  is also unknown, since the value is computed and then discarded in this function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +69,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a rock object for an enemy setup entry, placing it on the panel given by the entry''s
+    position byte, unless a rock is already stored in that slot.'
+  where: recomp
+  tool: tools/func_claims.py promote

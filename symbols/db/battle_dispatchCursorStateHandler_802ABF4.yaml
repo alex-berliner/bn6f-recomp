@@ -1,9 +1,15 @@
 name: battle_dispatchCursorStateHandler_802ABF4
 address: '0x0802ABF4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s
-  current cursor state, picking it from a two-entry table by the state byte at offset 2.'
+  current cursor state, chosen by the state byte at offset 2 from a two-entry table: 0 runs the tick that
+  spawns the enemy for a slot, and 4 runs the panel target cursor update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_dispatchCursorStateHandler_802ABF4.
+  Runs the handler for the object''s current cursor state, picking it from a two-entry table by the state
+  byte at offset 2.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +40,27 @@ evidence:
     handler (battle_panelTargetCursorUpdate), so the object alternates between spawning and cursor selection.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dispatchCursorStateHandler_802ABF4
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 1 2; scn_vm_pc 5 6
+  predictions:
+  - when: '1'
+    then: calls(battle_panelTargetCursorUpdate) + calls(battle_spawnEnemyForSlotTick_802AC10) == 1
+    round: 3
+  - when: '1'
+    then: calls(battle_panelTargetCursorUpdate) == (u8(r5 + 2) == 4)
+    round: 3
+  - when: '1'
+    then: calls(battle_spawnEnemyForSlotTick_802AC10) == (u8(r5 + 2) == 0)
+    round: 3
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
 - The exact game flow that calls sub_802A974 is not shown, so the higher-level meaning of the two states
@@ -49,5 +76,11 @@ changes:
   what: rename sub_802ABF4 -> battle_dispatchCursorStateHandler_802ABF4
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s
+    current cursor state, picking it from a two-entry table by the state byte at offset 2.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802ABF4

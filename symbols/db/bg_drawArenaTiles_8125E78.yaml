@@ -1,9 +1,9 @@
 name: bg_drawArenaTiles_8125E78
 address: '0x08125E78'
 kind: function
-status: probable
-summary: Renders the battle arena background floor tiles, selecting between a Dark-Chip-team layout (alliance==5)
-  and a standard-team layout based on the object's team field.
+status: confirmed
+summary: Redraws the chip-list screen into BG tile block 2 (tile patches and strips, chip names, chip
+  icons, selection slots) whenever the layout word at r5+0x60 is nonzero.
 interface: void bg_drawArenaTiles_8125E78(arena_obj *r5)
 details: 'Reads the team/alliance identifier at obj+0x60; returns immediately if it is 0. Computes a row
   index from obj+0x74 (subtracting the 0x71 base) and a tile-set id from obj+0x2c (u16).  When alliance
@@ -14,7 +14,18 @@ details: 'Reads the team/alliance identifier at obj+0x60; returns immediately if
   at byte_8124A14 into VRAM 0x6007400, draw a 2x14 tile region, update the map via sub_8126494, and copy
   a tile-patch block.  Row offsets added to the computed base differ between the two layouts (e.g. +1/+6/+4/+0xe
   for Dark Chip vs +3/+1/+0xb for regular).  Globals referenced: byte_2017A00 (active tileset), dword_201EC20
-  (active map buffer), byte_8124A14 (ROM tile-source data).'
+  (active map buffer), byte_8124A14 (ROM tile-source data).
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders the battle arena background floor
+  tiles, selecting between a Dark-Chip-team layout (alliance==5) and a standard-team layout based on the
+  object''s team field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Layout 5 also draws BCD row
+  numbers and a 3-wide tile strip; (folder).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-10'
@@ -50,6 +61,44 @@ evidence:
   date: '2026-10-10'
   detail: 'Executed by: story2.'
   reproduce: grep -l '^08125e78 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check bg_drawArenaTiles_8125E78
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r9 1 2; scn_lib_r11 1 2; story2 1 2
+  predictions:
+  - when: u32(r5 + 0x60) != 0
+    then: calls(bg_drawTileStripTileBlock2_8126404) == 1 and calls(bg_drawTileRegion2x14_8126484) == 1
+    round: 2
+  - when: u32(r5 + 0x60) == 0
+    then: calls(submenu_drawChipNameTiles) == 0 and calls(bg_drawTileStripTileBlock2_8126404) == 0 and
+      calls(battle_loadChipIconSprites_8126430) == 0 and stores() == 0
+    round: 2
+  - when: u32(r5 + 0x60) != 0
+    then: calls(submenu_drawChipNameTiles) == 1 and arg(submenu_drawChipNameTiles, 0) == u16(r5 + 0x2c)
+      and calls(battle_loadChipIconSprites_8126430) == 1 and arg(packSelectionSlots_8126494, 0) == u16(r5
+      + 0x2c)
+    round: 2
+  - when: u32(r5 + 0x60) != 0
+    then: calls(bg_copyTilePatchBlock2_81264E4) == 1
+    round: 2
+  - when: u32(r5 + 0x60) != 5
+    then: calls(battle_drawBcdRowNumbers_81261FC) == 0 and calls(bg_drawTileStrip3Wide) == 0
+    round: 2
+  - when: u32(r5 + 0x60) != 0
+    then: arg(bg_drawTileStripTileBlock2_8126404, 0) == ((u32(r5 + 0x74) - 0x71 + (6 if u32(r5 + 0x60)
+      == 5 else 3)) & 0xffffffff)
+    round: 2
+  - when: u32(r5 + 0x60) != 0
+    then: arg(bg_copyTilePatchBlock2_81264E4, 0) == ((u32(r5 + 0x74) - 0x71 + (14 if u32(r5 + 0x60) ==
+      5 else 11)) & 0xffffffff)
+    round: 2
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm33.c
@@ -72,6 +121,13 @@ changes:
   what: rename sub_8125E78 -> bg_drawArenaTiles_8125E78
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders the battle arena background floor tiles, selecting between a Dark-Chip-team layout
+    (alliance==5) and a standard-team layout based on the object''s team field.; taken out as wrong against
+    the assembly: places the other pieces 3 further along for layout 5'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - story2
 open_questions:
@@ -103,6 +159,6 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 33 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

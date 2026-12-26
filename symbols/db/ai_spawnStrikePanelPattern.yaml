@@ -1,26 +1,38 @@
 name: ai_spawnStrikePanelPattern
 address: '0x080F9A18'
 kind: function
-status: probable
-summary: Spawns a boss attack strike on the 3 panels of one of 8 coordinate patterns, skipping invalid panels, for
-  the wood attack's strike step.
-interface: (r0 = pattern/sub-step index 0-7, r5 = attacker battle object, r7 = AI attack vars) -> void; calls object_checkPanelParameters
-  and sub_80CCFAC
-details: 'r0 selects a 9-byte pattern in byte_80F9A94 (8 patterns x 3 entries of x,y,flag). For each entry the x
-  coordinate is mirrored (7-x) when the attacker''s oBattleObject_Alliance is 0, then shifted by neg(object_getFrontDirection())
-  * sub_80F9AE8, so the pattern lands on the target side. object_checkPanelParameters is called with the dword_80F9AE0
-  mask (require 0x10000, forbid 0) — likely a ''panel not hole/broken'' test — and only matching panels get a hit
-  spawned via sub_80CCFAC with packed params: difficulty tier, table flag (<<8), AttackBoost2 (<<16), SubStepIndex
-  (<<24), plus the attack''s Damage and InitFlag from the oAIAttackVars struct at r7.'
+status: confirmed
+summary: Spawns strike attack children on up to 3 panels of a pattern chosen by index r0, with the column
+  set by the attacker's side and facing and shifted by the strike column depth, checking panel parameters.
+  Each strike child gets the attack's variant, boost, sub-step, damage and hit element flags.
+interface: (r0 = pattern/sub-step index 0-7, r5 = attacker battle object, r7 = AI attack vars) -> void;
+  calls object_checkPanelParameters and sub_80CCFAC
+details: 'r0 selects a 9-byte pattern in byte_80F9A94 (8 patterns x 3 entries of x,y,flag). For each entry
+  the x coordinate is mirrored (7-x) when the attacker''s oBattleObject_Alliance is 0, then shifted by
+  neg(object_getFrontDirection()) * sub_80F9AE8, so the pattern lands on the target side. object_checkPanelParameters
+  is called with the dword_80F9AE0 mask (require 0x10000, forbid 0) — likely a ''panel not hole/broken''
+  test — and only matching panels get a hit spawned via sub_80CCFAC with packed params: difficulty tier,
+  table flag (<<8), AttackBoost2 (<<16), SubStepIndex (<<24), plus the attack''s Damage and InitFlag from
+  the oAIAttackVars struct at r7.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns a boss attack strike on the 3 panels
+  of one of 8 coordinate patterns, skipping invalid panels, for the wood attack''s strike step.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: boss''s wood attack; one of
+  8 patterns (only the patterns hit by 2 calls were exercised); skipping panels that fail the panel check.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mul r6,#9 + off_80F9A90 index byte_80F9A94: table of 8x9 bytes, 3 (x,y,flag) triples per pattern; tst
-    alliance / sub r0,r3: mirrors x (7-x) for one side; add r0,[sp] applies neg(getFrontDirection())*sub_80F9AE8
-    offset; ldr r3,off_80F9ADC before object_checkPanelParameters: mask {require 0x10000, forbid 0} gates which
-    panels get strikes; orr packing of oAIAttackVars fields (tier/boost/substep/damage/initFlag) into sub_80CCFAC
-    args: spawns the damage entity; sole caller ai_woodAttackStrikeStep passes sub-step index on timeout, matching
-    per-difficulty sub-step strike behavior'
+  detail: 'mul r6,#9 + off_80F9A90 index byte_80F9A94: table of 8x9 bytes, 3 (x,y,flag) triples per pattern;
+    tst alliance / sub r0,r3: mirrors x (7-x) for one side; add r0,[sp] applies neg(getFrontDirection())*sub_80F9AE8
+    offset; ldr r3,off_80F9ADC before object_checkPanelParameters: mask {require 0x10000, forbid 0} gates
+    which panels get strikes; orr packing of oAIAttackVars fields (tier/boost/substep/damage/initFlag)
+    into sub_80CCFAC args: spawns the damage entity; sole caller ai_woodAttackStrikeStep passes sub-step
+    index on timeout, matching per-difficulty sub-step strike behavior'
   refs:
   - bn6f/asm/asm31.s:139755
   - 0x080F961A ai_woodAttackStrikeStep
@@ -28,13 +40,51 @@ evidence:
   - 0x0800E2CA object_getFrontDirection
   - 0x080CCFAC sub_80CCFAC
   reproduce: python3 tools/asmcat.py 0x080F9A18
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_spawnStrikePanelPattern
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
+  predictions:
+  - when: r0 <= 7
+    then: calls(ai_spawnStrikeAttackChild_80CCFAC) <= 3 and calls(ai_getStrikeColumnDepth) == 1
+    round: 2
+  - when: r0 <= 7 and calls(ai_spawnStrikeAttackChild_80CCFAC) == 3
+    then: arg(ai_spawnStrikeAttackChild_80CCFAC, 1) == (3 if r0 in [0, 1, 2, 4, 5] else (2 if r0 == 7
+      else 1))
+    round: 2
+  - when: r0 <= 7 and calls(ai_spawnStrikeAttackChild_80CCFAC) == 3
+    then: signed(arg(ai_spawnStrikeAttackChild_80CCFAC, 0), 32) == (1 if BattleObject(r5).Alliance !=
+      0 else 6) - signed(result(object_getFrontDirection, 0), 32) * signed(result(ai_getStrikeColumnDepth,
+      0), 32)
+    round: 2
+  - when: r0 <= 7
+    then: calls(object_checkPanelParameters) >= 3 and any_arg(object_checkPanelParameters, 2, 0x10000)
+    round: 2
+  - when: calls(ai_spawnStrikeAttackChild_80CCFAC) >= 1
+    then: (arg(ai_spawnStrikeAttackChild_80CCFAC, 4) & 0xff) == AIAttackVars(r7).AttackVariant and ((arg(ai_spawnStrikeAttackChild_80CCFAC,
+      4) >> 16) & 0xff) == AIAttackVars(r7).AttackBoost2 and ((arg(ai_spawnStrikeAttackChild_80CCFAC,
+      4) >> 24) & 0xff) == AIAttackVars(r7).SubStepIndex
+    round: 2
+  - when: calls(ai_spawnStrikeAttackChild_80CCFAC) >= 1
+    then: arg(ai_spawnStrikeAttackChild_80CCFAC, 6) == u32(r7 + 8) and arg(ai_spawnStrikeAttackChild_80CCFAC,
+      2) == AIAttackVars(r7).HitElementFlags
+    round: 2
 coverage:
 - battlesweep
 open_questions:
-- what sub_80F9AE8 computes (offset magnitude/direction semantics) and what panel state bit 0x10000 denotes exactly
-- what entity/behavior sub_80CCFAC spawns (strike effect vs hitbox) and whether the table bytes are (x,y) or (y,x)
+- what sub_80F9AE8 computes (offset magnitude/direction semantics) and what panel state bit 0x10000 denotes
+  exactly
+- what entity/behavior sub_80CCFAC spawns (strike effect vs hitbox) and whether the table bytes are (x,y)
+  or (y,x)
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -50,5 +100,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a boss attack strike on the 3 panels of one of 8 coordinate patterns, skipping
+    invalid panels, for the wood attack''s strike step.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9A18

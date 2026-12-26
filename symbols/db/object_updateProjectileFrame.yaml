@@ -1,9 +1,11 @@
 name: object_updateProjectileFrame
 address: '0x080D4BC0'
 kind: function
-status: probable
-summary: 'Per-frame update for a battle object that has just collided: spawns its hit effect, then either
-  destroys it or advances it one step (move + collision refresh).'
+status: confirmed
+summary: 'Per-frame update of a projectile-like battle object: removes its collision data and spawns any
+  hit effect, then, while the battle goes on and its flag test (object_testFlagMask) stays clear, calls
+  sub_80D4C3A and refreshes its coordinates, collision panels and collision data. When the flag test trips,
+  it clears the collision region and switches the object to the destroy state.'
 interface: '(r5 = battle object) -> r0 = destroyed (side effects: object state field); flags from tst'
 details: 'Runs for the object in r5 (registers are expected set up by the caller). It first tears down
   the object''s collision data via object_removeCollisionData and spawns the jittered hit-effect object
@@ -13,7 +15,18 @@ details: 'Runs for the object in r5 (registers are expected set up by the caller
   combined state/phase field. Otherwise it calls sub_80D4C3A (likely advancing the object along its trajectory),
   recomputes pixel coordinates from panel coords (object_setCoordinatesFromPanels), updates its collision
   panel set, and refreshes per-frame collision state (object_presentCollisionData). Effectively a ''collided
-  projectile tick'': pop the collision, show the impact, then continue flying or die.'
+  projectile tick'': pop the collision, show the impact, then continue flying or die.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
+  has just collided: spawns its hit effect, then either destroys it or advances it one step (move + collision
+  refresh).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves it one step (only the
+  call to sub_80D4C3A is tested, not what it moves).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +44,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D4BC0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateProjectileFrame
+  result: 5 predictions held on every call that met their condition (11 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 142 179; scn_n_r11_ai5 1 119; scn_n_r11_aib 6 7; scn_w4b_r9_c121 1; scn_w4b_r9_c122
+    1 2 14
+  predictions:
+  - when: result(battle_isBattleOver, 0) == 0 and result(object_testFlagMask, 0) == 0
+    then: calls(sub_80D4C3A) == 1 and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
+      == 1 and calls(object_presentCollisionData) == 1 and calls(object_clearCollisionRegion) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 3
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 3
+  - when: calls(object_testFlagMask) == 1 and result(object_testFlagMask, 0) != 0
+    then: calls(object_clearCollisionRegion) == 1 and calls(sub_80D4C3A) == 0 and calls(object_presentCollisionData)
+      == 0
+    round: 3
+  - when: calls(object_testFlagMask) == 1 and result(object_testFlagMask, 0) != 0
+    then: after(u32(r5 + 8)) == 8
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +93,11 @@ changes:
   what: rename sub_80D4BC0 -> object_updateProjectileFrame
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object that has just collided: spawns its hit effect, then
+    either destroys it or advances it one step (move + collision refresh).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D4BC0

@@ -1,10 +1,11 @@
 name: ai_isPosInModeArea
 address: '0x0808D098'
 kind: function
-status: probable
-summary: Returns whether the (r0=x, r1=y) tile coordinate lies inside the AI mode's rectangular bounds
-  in byte_808D0FC (true→1, false→0), with mode 1 having an L-shaped fallback and mode 3 testing y instead
-  of x.
+status: confirmed
+summary: 'Returns 1 if the position (r0=x, r1=y) lies in the area of the current AI mode (from ai_getAIModeForMapGroup_808D084),
+  else 0: modes 0 to 2 test x against an inclusive range (0x73-0x8D, 0x74-0x8F, 0x73-0x8A), and mode 3
+  tests y against 0x72-0x8D. Mode 1 also accepts x below 0x74 when x >= 0x72 and y >= 0x84, giving an
+  L-shaped area.'
 interface: (r0 = coord A, r1 = coord B) -> r0 = 1 if inside the mode's range, else 0; flags clobbered
 details: 'Calls ai_getAIModeForMapGroup_808D084 to get the AI mode (3 for map group 0x85, else the MapNumber
   byte), then uses it*2 as an index into byte_808D0FC, an array of {min,max} byte pairs. It saves r0/r1
@@ -12,7 +13,14 @@ details: 'Calls ai_getAIModeForMapGroup_808D084 to get the AI mode (3 for map gr
   table[i] and r0 <= table[i+1], returning 1 only when in range. Mode index 1 has an extra fallback branch:
   if r0 < min, it instead passes when r0 >= table[8] (0x72) AND r1 >= table[9] (0x84), giving an L-shaped/second
   region. Mode 3 inverts the roles and range-tests r1 against table[0..1] instead. Result is returned
-  in r0 via r6.'
+  in r0 via r6.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns whether the (r0=x, r1=y) tile coordinate
+  lies inside the AI mode''s rectangular bounds in byte_808D0FC (true→1, false→0), with mode 1 having
+  an L-shaped fallback and mode 3 testing y instead of x.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +41,37 @@ evidence:
     A, r1 = coord B)'' is vague — these are X/Y tile coords on the map. A tighter summary clarifies intent.;
     run wf investigate investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_isPosInModeArea
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 89 90 91; beastsp_r2a 1 2 8 9 10 99; beastsp_r2b 1 2 3 10 121 122
+  predictions:
+  - when: result(ai_getAIModeForMapGroup_808D084, 0) == 0
+    then: out(r0) == (signed(r0, 32) >= 0x73 and signed(r0, 32) <= 0x8D)
+    round: 2
+  - when: result(ai_getAIModeForMapGroup_808D084, 0) == 0
+    then: out(r0) == (signed(r0, 32) >= 0x73 and signed(r0, 32) <= 0x8D)
+    round: 2
+  - when: result(ai_getAIModeForMapGroup_808D084, 0) == 1
+    then: out(r0) == ((signed(r0, 32) >= 0x74 and signed(r0, 32) <= 0x8F) or (signed(r0, 32) >= 0x72 and
+      signed(r0, 32) < 0x74 and signed(r1, 32) >= 0x84))
+    round: 2
+  - when: result(ai_getAIModeForMapGroup_808D084, 0) == 2
+    then: out(r0) == (signed(r0, 32) >= 0x73 and signed(r0, 32) <= 0x8A)
+    round: 2
+  - when: result(ai_getAIModeForMapGroup_808D084, 0) == 3
+    then: out(r0) == (signed(r1, 32) >= 0x72 and signed(r1, 32) <= 0x8D)
+    round: 2
+  - when: '1'
+    then: calls(ai_getAIModeForMapGroup_808D084) == 1 and stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -56,5 +95,12 @@ changes:
   what: rename sub_808D098 -> ai_isPosInModeArea
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns whether the (r0=x, r1=y) tile coordinate lies inside the AI mode''s rectangular
+    bounds in byte_808D0FC (true→1, false→0), with mode 1 having an L-shaped fallback and mode 3 testing
+    y instead of x.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_808D098

@@ -1,10 +1,19 @@
 name: aiAttack_runHitElementStateHandler_80EF1EC
 address: '0x080EF1EC'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the attack handler for the current
-  hit element state by reading the HitElement byte, using it as an offset into a two-entry handler table,
-  and calling the handler found there.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the current step of an enemy
+  AI attack, chosen by the state byte HitElement: 0 begins the wind-up animation, 4 counts down the effect
+  timer.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStateHandler_80EF1EC.
+  Runs the attack handler for the current hit element state by reading the HitElement byte, using it as
+  an offset into a two-entry handler table, and calling the handler found there.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 4 ''then ends the attack''
+  once the effect timer runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +46,32 @@ evidence:
     summary does not spell out but does not contradict.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStateHandler_80EF1EC
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_bxa_tom 1 2 11 12
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_beginWindupAnimation_80EF208) + calls(aiAttack_countdownEffectAndEndAttack_80EF248)
+      == 1
+    round: 3
+  - when: '1'
+    then: calls(aiAttack_beginWindupAnimation_80EF208) == (AIAttackVars(r7).HitElement == 0)
+    round: 3
+  - when: '1'
+    then: calls(aiAttack_countdownEffectAndEndAttack_80EF248) == (AIAttackVars(r7).HitElement == 4)
+    round: 3
+  - when: AIAttackVars(r7).HitElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 3
 open_questions:
 - The exact meaning of each HitElement index (0 and 4 in the code) is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +94,12 @@ changes:
   what: rename sub_80EF1EC -> aiAttack_runHitElementStateHandler_80EF1EC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the attack handler for
+    the current hit element state by reading the HitElement byte, using it as an offset into a two-entry
+    handler table, and calling the handler found there.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EF1EC

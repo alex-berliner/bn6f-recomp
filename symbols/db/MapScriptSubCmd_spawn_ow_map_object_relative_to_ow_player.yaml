@@ -1,21 +1,32 @@
 name: MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
 address: '0x08037E96'
 kind: function
-status: probable
-summary: Map-script subcommand that spawns an overworld map object at a position relative to the OW player and stores
-  the handle in a CutsceneState slot.
-interface: r4 (slot index, low nibble used), r5 (CutsceneState base ptr) → r0=1 (success), r7 advanced by 0xD, NZCV
-  from r7+0xD; r5 preserved; clobbers r1 r2 r3 r6 r0 r7 lr; reads [r5+offset] as input, writes [slot_ptr] as output
-details: Computes a slot pointer as r5 + ((r4 & 0xF)<<2) + oCutsceneState_owMapObjectPtrs_44. Calls ReadOWPlayerObjectCoords
-  to get the player's current 32-bit fixed-point X/Y/Z (returned in r0/r1/r2), saved on a 0xC-byte stack frame.
-  Reads three signed 16-bit halfwords from the map script at offsets 3, 5, 7 (the relative offsets), shifts each
-  left by 16 to form upper-half fixed-point values, then adds them to the player coords to produce absolute spawn
-  positions. Reads a byte at script offset 2 as the object type and a word at offset 9 as additional data (passed
-  through r0 to SpawnOverworldMapObject, though the C stub shows obj_type via r0 and the word is read but not explicitly
-  passed—likely consumed inside the spawn routine via the script pointer). Calls SpawnOverworldMapObject (r0=type,
-  r1=x, r2=y, r3=z, r6=slot_ptr); the new object handle comes back in r5, which is stored into the CutsceneState
-  slot. Script pointer r7 is advanced by 0xD (the command's total size) and r0 is set to 1. The caller's r5 is pushed/popped
-  to protect it across the SpawnOverworldMapObject call.
+status: confirmed
+summary: Map-script subcommand that spawns an overworld map object (type from script byte 2, parameters
+  from the word at byte 9) at the overworld player's position plus the X, Y, Z offsets given in whole
+  units by the script halfwords at bytes 3, 5 and 7. It stores the new object's pointer in the CutsceneState
+  map-object slot (r5+0x44, index = low nibble of r4), advances the script pointer r7 by 0xD and returns
+  1.
+interface: r4 (slot index, low nibble used), r5 (CutsceneState base ptr) → r0=1 (success), r7 advanced
+  by 0xD, NZCV from r7+0xD; r5 preserved; clobbers r1 r2 r3 r6 r0 r7 lr; reads [r5+offset] as input, writes
+  [slot_ptr] as output
+details: 'Computes a slot pointer as r5 + ((r4 & 0xF)<<2) + oCutsceneState_owMapObjectPtrs_44. Calls ReadOWPlayerObjectCoords
+  to get the player''s current 32-bit fixed-point X/Y/Z (returned in r0/r1/r2), saved on a 0xC-byte stack
+  frame. Reads three signed 16-bit halfwords from the map script at offsets 3, 5, 7 (the relative offsets),
+  shifts each left by 16 to form upper-half fixed-point values, then adds them to the player coords to
+  produce absolute spawn positions. Reads a byte at script offset 2 as the object type and a word at offset
+  9 as additional data (passed through r0 to SpawnOverworldMapObject, though the C stub shows obj_type
+  via r0 and the word is read but not explicitly passed—likely consumed inside the spawn routine via the
+  script pointer). Calls SpawnOverworldMapObject (r0=type, r1=x, r2=y, r3=z, r6=slot_ptr); the new object
+  handle comes back in r5, which is stored into the CutsceneState slot. Script pointer r7 is advanced
+  by 0xD (the command''s total size) and r0 is set to 1. The caller''s r5 is pushed/popped to protect
+  it across the SpawnOverworldMapObject call.
+
+
+  The summary before the check on recorded calls (2026-12-25): Map-script subcommand that spawns an overworld
+  map object at a position relative to the OW player and stores the handle in a CutsceneState slot.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -23,15 +34,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 56' --file inbox_farm_56.c
+    MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
 
     ./wf verify --function MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player --snapshots build-snapshots'
-  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261011-003940-verify-1)'
+  result: 'captured calls: 12 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-003940-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,23 +62,70 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battles1, maps, menus2, story1, story2, story4, story5, story8, story9.'
   reproduce: grep -l '^08037e96 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player
+  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == u8(r7 + 2)
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 4) == (u8(r7 + 9) | (u8(r7 + 10) << 8) | (u8(r7 + 11) << 16) |
+      (u8(r7 + 12) << 24))
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 1) == (result(ReadOWPlayerObjectCoords, 0) + ((u8(r7 + 3) | (u8(r7
+      + 4) << 8)) << 16)) % 0x100000000
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 2) == (result(ReadOWPlayerObjectCoords, 1) + ((u8(r7 + 5) | (u8(r7
+      + 6) << 8)) << 16)) % 0x100000000
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 3) == (result(ReadOWPlayerObjectCoords, 2) + ((u8(r7 + 7) | (u8(r7
+      + 8) << 8)) << 16)) % 0x100000000
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x44 + (r4 & 15) * 4)) == result(SpawnOverworldMapObject, 5)
+    round: 2
+  - when: '1'
+    then: out(r7) == r7 + 13
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/map_script_cutscene.c
   where: recomp b7f44a3
   tool: tools/wf convert (hyper/qwen3.8-flash)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/map_script_cutscene.c after review against the assembly (the lifted
-    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from
-    the original: Flags output nz (a listed output). The asm ends `add r7, #0xd; mov r0, #1; pop {pc}`, and the
-    Thumb MOV-immediate sets N and Z from 1, so the original always returns N=0, Z=0. The C ends with `SET_FLAGS_ADD(old_r7,
-    0xD)` after R0 = 1, so cpu.nz = r7+0xD. Input r7 = 0x80000000 gives N=1 in C against N=0 in the original; r7
-    = 0xFFFFFFF3 gives Z=1 against Z=0. With real script pointers (0x02/0x08.......'
+  what: 'readable C taken out of cport/src/game/map_script_cutscene.c after review against the assembly
+    (the lifted original runs again); status confirmed -> probable, as the checks that confirmed it ran
+    code that differs from the original: Flags output nz (a listed output). The asm ends `add r7, #0xd;
+    mov r0, #1; pop {pc}`, and the Thumb MOV-immediate sets N and Z from 1, so the original always returns
+    N=0, Z=0. The C ends with `SET_FLAGS_ADD(old_r7, 0xD)` after R0 = 1, so cpu.nz = r7+0xD. Input r7
+    = 0x80000000 gives N=1 in C against N=0 in the original; r7 = 0xFFFFFFF3 gives Z=1 against Z=0. With
+    real script pointers (0x02/0x08.......'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Map-script subcommand that spawns an overworld map object at a position relative to the
+    OW player and stores the handle in a CutsceneState slot.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battles1
 - maps
@@ -78,18 +137,19 @@ coverage:
 - story8
 - story9
 open_questions:
-- What does the 32-bit word read at script offset 9 represent? It is loaded into r4 but the C stub passes it through
-  SpawnOverworldMapObject; its semantic meaning (object subtype? parameters? event id?) is unclear.
-- 'Is the lsl #16 on the halfword offsets confirming a 16.16 fixed-point coordinate system for OW objects, or does
-  SpawnOverworldMapObject reinterpret the lower bits differently?'
-- Which CutsceneState field (oCutsceneState_owMapObjectPtrs_44) and how many slots does it contain—does the 0xF
-  mask limit slots to 16?
+- What does the 32-bit word read at script offset 9 represent? It is loaded into r4 but the C stub passes
+  it through SpawnOverworldMapObject; its semantic meaning (object subtype? parameters? event id?) is
+  unclear.
+- 'Is the lsl #16 on the halfword offsets confirming a 16.16 fixed-point coordinate system for OW objects,
+  or does SpawnOverworldMapObject reinterpret the lower bits differently?'
+- Which CutsceneState field (oCutsceneState_owMapObjectPtrs_44) and how many slots does it contain—does
+  the 0xF mask limit slots to 16?
 sources:
 - tools/wf run convert-20261011-003940
 - recomp b7f44a3
 signature:
-  c: void MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(CutsceneState *cutsceneState, u32 slotAndFlags,
-    const u8 *scriptPos)
+  c: void MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(CutsceneState *cutsceneState, u32
+    slotAndFlags, const u8 *scriptPos)
   params:
   - reg: r5
     type: CutsceneState *
@@ -123,6 +183,6 @@ signature:
   - 'result: contract: callers test flag:z'
   - 'model minimax/MiniMax-M3: Upper and lower bounds match exactly; all listed registers are inputs.'
   - 'disagreement: result none, contract flag:z'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

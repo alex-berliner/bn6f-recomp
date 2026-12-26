@@ -3,10 +3,10 @@ address: '0x08126818'
 kind: function
 previous_names:
 - sub_8126818
-status: probable
-summary: 'Initialises a small buffer at oToolkit_Unk200f3a0 (chip-sprite slot staging area) for an idle
-  chip-frame sprite: writes fixed tile-index/palette bytes, picks left/right slot positions from the linked
-  battle object''s Unk_3a, then writes the final frame-and-duration slots (id 0x2F, y=0x58).'
+status: confirmed
+summary: Sets up the window-effect settings (window edge positions and inside/outside layer masks) in
+  the structure at Toolkit.Unk200f3a0_Ptr and returns its pointer. The second window's edges depend on
+  whether r0 is zero and, if it is not, on whether the object's halfword at +0x3A is zero.
 interface: (r0 = stageBuffer base ptr OR 0 to default, r5 = linked BattleObject, r10 = Toolkit) -> r0
   = oToolkit_Unk200f3a0_Ptr ; no caller-visible side effects beyond the buffer and the two shared sprite
   halfword slots at offset 0x10/0x14 of that buffer.
@@ -29,6 +29,12 @@ details: '- r4 (caller''s r0) is a flag: 0 = use "no owner" branch (loc_812686A,
 
   - Return value r0 = `Toolkit->Unk200f3a0_Ptr`; all callers ignore r0 in the captured traces (always
   0200F3A0 at exit), matching the function''s role as a pure "write this staging buffer now" helper.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initialises a small buffer at oToolkit_Unk200f3a0
+  (chip-sprite slot staging area) for an idle chip-frame sprite: writes fixed tile-index/palette bytes,
+  picks left/right slot positions from the linked battle object''s Unk_3a, then writes the final frame-and-duration
+  slots (id 0x2F, y=0x58).
 
   '
 evidence:
@@ -53,6 +59,39 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initChipSpriteSlotBuffer_8126818
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initChipSpriteSlotBuffer_8126818
+  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 189 190; scn_lib_r11 2 408 409; story2 1 2 1653 1654
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 8)) == 0x3F and after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x22
+      and after(u8(Toolkit.Unk200f3a0_Ptr + 10)) == 0x32
+    round: 2
+  - when: '1'
+    then: after(u8(Toolkit.Unk200f3a0_Ptr)) == 0xF0 and after(u8(Toolkit.Unk200f3a0_Ptr + 1)) == 0x58
+      and after(u8(Toolkit.Unk200f3a0_Ptr + 4)) == 0x9A and after(u8(Toolkit.Unk200f3a0_Ptr + 5)) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 3)) == 0x0E and after(u8(Toolkit.Unk200f3a0_Ptr + 6)) == 0x12
+    round: 2
+  - when: r0 == 0
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 7)) == 0x10 and after(u8(Toolkit.Unk200f3a0_Ptr + 2)) == 0x50
+    round: 2
+  - when: r0 != 0
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 7)) == 0x11 and after(u8(Toolkit.Unk200f3a0_Ptr + 2)) == (0x47
+      if u16(r5 + 0x3A) != 0 else 0x50)
+    round: 2
+  - when: '1'
+    then: out(r0) == Toolkit.Unk200f3a0_Ptr
+    round: 2
 open_questions:
 - What exactly `Unk200f3a0` is named in the project (the struct at 0x0200F3A0 is referenced via the toolkit
   slot but no struct definition is supplied here; the function clearly writes a 0x10-byte sprite staging
@@ -73,3 +112,11 @@ changes:
   what: rename sub_8126818 -> battleObject_initChipSpriteSlotBuffer_8126818
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialises a small buffer at oToolkit_Unk200f3a0 (chip-sprite slot staging area) for
+    an idle chip-frame sprite: writes fixed tile-index/palette bytes, picks left/right slot positions
+    from the linked battle object''s Unk_3a, then writes the final frame-and-duration slots (id 0x2F,
+    y=0x58).'
+  where: recomp
+  tool: tools/func_claims.py promote

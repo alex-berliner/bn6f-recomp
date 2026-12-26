@@ -3,15 +3,46 @@ address: '0x080A97F4'
 kind: function
 previous_names:
 - sub_80A97F4
-status: probable
-summary: 'Mr. Weather comp orb: records its place (s16 px) as ring point (index % 25): X at 0x2011B30
-  + 2k, Y at 0x2011B30 + 0x3C + 2k.'
+status: confirmed
+summary: 'Weather orb: records the orb''s current place, in whole pixels, as a point of a 25-entry ring
+  chosen by the object''s byte at +4 (Param1) modulo 25. With k that index, X is stored as a halfword
+  at 0x2011B30 + 2k and Y at 0x2011B30 + 0x3C + 2k.'
 interface: r5 = the orb map object
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp orb: records its
+  place (s16 px) as ring point (index % 25): X at 0x2011B30 + 2k, Y at 0x2011B30 + 0x3C + 2k.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Mr. Weather comp.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-16'
   detail: Read in full for this entry.
   reproduce: awk 'index($0,"sub_80A97F4:")==1{p=1} p{print} p&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_weatherOrb_recordPlace_80A97F4
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u16(0x2011B30 + 2 * (OverworldMapObject(r5).Param1 % 25))) == ((OverworldMapObject(r5).X
+      >> 16) & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: after(u16(0x2011B30 + 0x3C + 2 * (OverworldMapObject(r5).Param1 % 25))) == ((OverworldMapObject(r5).Y
+      >> 16) & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: stores() <= 4
+    round: 2
 related:
 - eWeatherCompState
 - weatherComp_pickScript_8090104
@@ -31,3 +62,9 @@ changes:
   what: rename sub_80A97F4 -> owMapObject_weatherOrb_recordPlace_80A97F4
   where: bn6f 0b2a8a49
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Mr. Weather comp orb: records its place (s16 px) as ring point (index % 25): X at 0x2011B30
+    + 2k, Y at 0x2011B30 + 0x3C + 2k.'
+  where: recomp
+  tool: tools/func_claims.py promote

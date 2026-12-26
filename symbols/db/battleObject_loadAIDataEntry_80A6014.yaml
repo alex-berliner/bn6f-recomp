@@ -3,8 +3,11 @@ address: '0x080A6014'
 kind: function
 previous_names:
 - sub_80A6014
-status: probable
-summary: copies one AI data entry (HP/Element/Param1-3) from a BattleObject into an AIData scratch slot
+status: confirmed
+summary: 'Saves an object''s state into its slot of the EWRAM block at 0x2000EC0, the slot being the object''s
+  byte +4: the low byte of its word at +0x24, its byte +7 and its byte +6 go to block offsets 0xA, 0xE
+  and 0x12 plus the slot. The words at r6+0x88, +0x8C and +0x90 are copied to block offsets 0xD4, 0xD8
+  and 0xDC.'
 interface: '(r5 = BattleObject*, r6 = AI scratch buffer in EWRAM) -> no return; side effect: writes 3
   bytes + 3 dwords into the scratch buffer'
 details: "Loads the EWRAM base `byte_2000EC0` (an AIData scratch region) into r7. The BattleObject's index\
@@ -17,7 +20,8 @@ details: "Loads the EWRAM base `byte_2000EC0` (an AIData scratch region) into r7
   \ scratch\n  row used by the `PtrTable_80A6050` animation scripts that immediately follow this routine's\n\
   \  `off_80A604C` table.\n\n  Caller `sub_80A5B70` invokes this in a per-row/dust animation setup, packing\
   \ the AI/HP/Element and\n  sprite-transform words into the per-actor AI scratch slot so the script table\
-  \ can be replayed.\n"
+  \ can be replayed.\n\nThe summary before the check on recorded calls (2026-12-25): copies one AI data\
+  \ entry (HP/Element/Param1-3) from a BattleObject into an AIData scratch slot\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +47,34 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_loadAIDataEntry_80A6014
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: stores() <= 15 and calls(CopyWords) == 0 and calls(ZeroFillByWord) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000ECA + u8(r5 + 4))) == u8(r5 + 0x24)
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000ECE + u8(r5 + 4))) == u8(r5 + 7)
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000ED2 + u8(r5 + 4))) == u8(r5 + 6)
+    round: 2
+  - when: '1'
+    then: after(u32(0x2000F94)) == u32(r6 + 0x88) and after(u32(0x2000F98)) == u32(r6 + 0x8C) and after(u32(0x2000F9C))
+      == u32(r6 + 0x90)
+    round: 2
 open_questions:
 - The exact field semantics of the three dword fields (0x88/0x8c/0x90 — likely sprite X/Y/anchor or
 - ExtraVars + offset). Settling it requires identifying the producer of those fields in sub_80A5B70.
@@ -59,3 +91,9 @@ changes:
   what: rename sub_80A6014 -> battleObject_loadAIDataEntry_80A6014
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: copies one AI data entry (HP/Element/Param1-3) from a BattleObject into an AIData scratch
+    slot'
+  where: recomp
+  tool: tools/func_claims.py promote

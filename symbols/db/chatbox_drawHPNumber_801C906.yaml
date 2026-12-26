@@ -3,21 +3,22 @@ address: '0x0801C906'
 kind: function
 previous_names:
 - sub_801C906
-status: probable
-summary: 'Draws the battle HP box: eStruct2035280+0x24 (the shown HP) as BCD digit tiles into BG tile block 3 at
-  the box''s position, and queues the digit graphics.'
-interface: (r5 = eStruct2035280, as runFlaggedCallbacks_801BF64 passes it; r10 = Toolkit*) -> nothing meaningful;
-  called for bit 7 of eStruct2035280+0x44
-details: 'r5 is eStruct2035280, not an AIData record: runFlaggedCallbacks_801BF64 loads it into r5 and calls this
-  as entry 7 of off_801BF88 when bit 7 of +0x44 is set. It reads the u16 at +0x24 (the HP the box shows, copied
-  from MegaMan''s object HP on hits and heals), converts it with memory_bcdConvert, builds a 4x2 tile-id patch (digit
-  tiles from 0xD1A0, leading positions blank via the 0xAAAA mask and countHexDigits_8000C5C) and copies it with
-  CopyBackgroundTiles at column +1 + 1, row +2 of tile block 3; then queues 0x20 bytes of digit graphics from dword_86E1C78
-  + 0x20 * byte +3 to 0x03001B00.
+status: confirmed
+summary: 'Draws the HP box number: converts the shown HP (halfword at r5+0x24) to up to four decimal digit
+  tiles, two tiles high with leading blanks, copies them into BG tile block 3 at the box''s position (column
+  byte r5+1 plus one, row byte r5+2), and queues the box''s 0x20-byte graphics chosen by byte r5+3.'
+interface: (r5 = eStruct2035280, as runFlaggedCallbacks_801BF64 passes it; r10 = Toolkit*) -> nothing
+  meaningful; called for bit 7 of eStruct2035280+0x44
+details: 'r5 is eStruct2035280, not an AIData record: runFlaggedCallbacks_801BF64 loads it into r5 and
+  calls this as entry 7 of off_801BF88 when bit 7 of +0x44 is set. It reads the u16 at +0x24 (the HP the
+  box shows, copied from MegaMan''s object HP on hits and heals), converts it with memory_bcdConvert,
+  builds a 4x2 tile-id patch (digit tiles from 0xD1A0, leading positions blank via the 0xAAAA mask and
+  countHexDigits_8000C5C) and copies it with CopyBackgroundTiles at column +1 + 1, row +2 of tile block
+  3; then queues 0x20 bytes of digit graphics from dword_86E1C78 + 0x20 * byte +3 to 0x03001B00.
 
 
-  (Earlier reading, kept for reference:) Routine runs at 0x0801c906. r5 points at an AIData-like record (JoypadPressed
-  at +0x24 is read as u16,
+  (Earlier reading, kept for reference:) Routine runs at 0x0801c906. r5 points at an AIData-like record
+  (JoypadPressed at +0x24 is read as u16,
 
   then split into per-digit BCD nibbles via memory_bcdConvert). It reads those four digits back from
 
@@ -29,13 +30,23 @@ details: 'r5 is eStruct2035280, not an AIData record: runFlaggedCallbacks_801BF6
 
   `0xD1A0 + 2*v`, +1 = top tile).
 
-  It writes pairs into an 8-byte stack buffer at r6, then calls CopyBackgroundTiles wi'
+  It writes pairs into an 8-byte stack buffer at r6, then calls CopyBackgroundTiles wi
+
+
+  The summary before the check on recorded calls (2026-12-25): Draws the battle HP box: eStruct2035280+0x24
+  (the shown HP) as BCD digit tiles into BG tile block 3 at the box''s position, and queues the digit
+  graphics.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: battle.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-17'
-  detail: The caller is runFlaggedCallbacks_801BF64 (r5 = eStruct2035280, entry 7 of off_801BF88); +0x24 of that
-    struct is the shown HP (see eStruct2035280), so the 'JoypadPressed' reading of the earlier entry was the AIData
-    struct's field name at the same offset, not what is read.
+  detail: The caller is runFlaggedCallbacks_801BF64 (r5 = eStruct2035280, entry 7 of off_801BF88); +0x24
+    of that struct is the shown HP (see eStruct2035280), so the 'JoypadPressed' reading of the earlier
+    entry was the AIData struct's field name at the same offset, not what is read.
   refs:
   - bn6f/asm/asm00_2.s:26903
   - bn6f/asm/asm00_2.s:28284
@@ -44,29 +55,32 @@ evidence:
   result: ldr r5, off_801BFE8 // =eStruct2035280; off_801BF88 entry 7 = chatbox_drawHPNumber_801C906+1
 - method: runtime
   date: '2026-10-17'
-  detail: 'Writing eStruct2035280+0x24 and setting bit 7 of +0x44 makes this routine draw the written HP: vidsync''s
-    hp handler (try_hp, tools/vidsync/autosync.py) at run8m''s loss 615517: writing only MegaMan''s object HP (eT1BattleObject0
-    +0x24) left the HP box unchanged for every value tried over 2-24 frames (box error 20.1 for all, log 17:24:09);
-    writing eStruct2035280+0x24 too and setting bit 7 of +0x44 made the box show the written value within 6 frames:
-    of 1..820 the video''s box matched 170 (error 20.1 -> 13.4, log 17:25:44), and that write (0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4
+  detail: 'Writing eStruct2035280+0x24 and setting bit 7 of +0x44 makes this routine draw the written
+    HP: vidsync''s hp handler (try_hp, tools/vidsync/autosync.py) at run8m''s loss 615517: writing only
+    MegaMan''s object HP (eT1BattleObject0 +0x24) left the HP box unchanged for every value tried over
+    2-24 frames (box error 20.1 for all, log 17:24:09); writing eStruct2035280+0x24 too and setting bit
+    7 of +0x44 made the box show the written value within 6 frames: of 1..820 the video''s box matched
+    170 (error 20.1 -> 13.4, log 17:25:44), and that write (0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4
     at game 615427) then synced with the video (run8n fix 1).'
   refs:
   - tools/vidsync/autosync.py
   - eT1BattleObject0
-  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
-    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
-    && cd build/archive-2026-12 && grep -n 'def try_hp' -A60 tools/vidsync/autosync.py | grep -n 'hud\|0x44\|0x24'
-  result: 'run8n fix 1: write 0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4 at game 615427 (the driver''s
-    log on the driver PC, data/auto/run8n.0/auto.log)'
+  reproduce: mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive
+    archive-2026-12:tools/vidsync | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync
+    | tar -x -C build/archive-2026-12/docs/vidsync && cd build/archive-2026-12 && grep -n 'def try_hp'
+    -A60 tools/vidsync/autosync.py | grep -n 'hud\|0x44\|0x24'
+  result: 'run8n fix 1: write 0x203a9d4=0xaa/2,0x20352a4=0xaa/2,0x20352c4=0x44d7/4 at game 615427 (the
+    driver''s log on the driver PC, data/auto/run8n.0/auto.log)'
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrh r0,[r5,#0x24]` + `bl memory_bcdConvert` (JoypadPressed reinterpreted as HP/BCD source). - `bl
-    countHexDigits_8000C5C` then `lsl r1,r0` xored with `0xAAAA` per nibble pairs => 2-digit-tile packing. - Stack
-    frame `sub sp,#0x10` and the 4-pair strh loop at loc_801C92A building the u16 tile-id array. - `CopyBackgroundTiles(...
-    j:r5+1 = AIIndex+1, i:r5+2 = Unk_02, tileBlock32x32:3, j_size:4, i_size:2)` - 4x2 layout for HP readout. - Final
-    `ldr r0,[r5,#3]` (Unk_03) shifted by 5 (= *32) is the per-character offset into a 0x20-byte digit GFX blob;
-    `QueueEightWordAlignedGFXTransfer(byte_3001B00, dword_86E1C78 + offset, 0x20)` reloads digit graphics into IWRAM/VRAM
-    staging. - Caller origin `lr=0801bf7c` aligns with chatbox/battle update routines that own this AIData pointer.'
+  detail: '- `ldrh r0,[r5,#0x24]` + `bl memory_bcdConvert` (JoypadPressed reinterpreted as HP/BCD source).
+    - `bl countHexDigits_8000C5C` then `lsl r1,r0` xored with `0xAAAA` per nibble pairs => 2-digit-tile
+    packing. - Stack frame `sub sp,#0x10` and the 4-pair strh loop at loc_801C92A building the u16 tile-id
+    array. - `CopyBackgroundTiles(... j:r5+1 = AIIndex+1, i:r5+2 = Unk_02, tileBlock32x32:3, j_size:4,
+    i_size:2)` - 4x2 layout for HP readout. - Final `ldr r0,[r5,#3]` (Unk_03) shifted by 5 (= *32) is
+    the per-character offset into a 0x20-byte digit GFX blob; `QueueEightWordAlignedGFXTransfer(byte_3001B00,
+    dword_86E1C78 + offset, 0x20)` reloads digit graphics into IWRAM/VRAM staging. - Caller origin `lr=0801bf7c`
+    aligns with chatbox/battle update routines that own this AIData pointer.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801C906
@@ -76,6 +90,43 @@ evidence:
   note: 'Proposed name (pending rename): chatbox_drawHPNumber_801C906
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_drawHPNumber_801C906
+  result: 6 predictions held on every call that met their condition (9 different calls from 9 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 12470; beastsp_r2b 111031; scn_n_r11_ai3 1; scn_st2_r11_ed 645; scn_st_r11_gs 1;
+    scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: u16(r5 + 0x24) > 0 and u16(r5 + 0x24) <= 9999
+    then: after(u16(Toolkit.iBGTileIdBlocks_Ptr + 0x1800 + (u8(r5 + 2) * 32 + u8(r5 + 1) + 4) * 2)) ==
+      0xD1A0 + 2 * (u16(r5 + 0x24) % 10)
+    round: 2
+  - when: u16(r5 + 0x24) >= 10 and u16(r5 + 0x24) <= 9999
+    then: after(u16(Toolkit.iBGTileIdBlocks_Ptr + 0x1800 + (u8(r5 + 2) * 32 + u8(r5 + 1) + 3) * 2)) ==
+      0xD1A0 + 2 * ((u16(r5 + 0x24) // 10) % 10)
+    round: 2
+  - when: '1'
+    then: arg(memory_bcdConvert, 0) == u16(r5 + 0x24)
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 0) == u8(r5 + 1) + 1 and arg(CopyBackgroundTiles,
+      1) == u8(r5 + 2) and arg(CopyBackgroundTiles, 2) == 3 and arg(CopyBackgroundTiles, 4) == 4 and arg(CopyBackgroundTiles,
+      5) == 2
+    round: 2
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 0) ==
+      0x86E1C78 + u8(r5 + 3) * 32 and arg(QueueEightWordAlignedGFXTransfer, 2) == 0x20
+    round: 2
+  - when: u16(r5 + 0x24) > 0 and u16(r5 + 0x24) < 1000
+    then: after(u16(Toolkit.iBGTileIdBlocks_Ptr + 0x1800 + (u8(r5 + 2) * 32 + u8(r5 + 1) + 1) * 2)) ==
+      0xD1B4
+    round: 2
 changes:
 - date: '2026-10-14'
   what: doc comment (symdb block) at the definition
@@ -90,9 +141,15 @@ changes:
   where: bn6f 688dfc0f
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
-    from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts
+    them from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Draws the battle HP box: eStruct2035280+0x24 (the shown HP) as BCD digit tiles into BG
+    tile block 3 at the box''s position, and queues the digit graphics.'
+  where: recomp
+  tool: tools/func_claims.py promote
 related:
 - eStruct2035280
 - runFlaggedCallbacks_801BF64

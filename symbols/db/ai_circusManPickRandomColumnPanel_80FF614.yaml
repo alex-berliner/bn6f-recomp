@@ -3,9 +3,18 @@ address: '0x080FF614'
 kind: function
 previous_names:
 - sub_80FF614
-status: probable
-summary: 'Proposed name: ai_circusManPickRandomColumnPanel_80FF614. CircusMan picker (second): GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: ai_circusManPickRandomColumnPanel_80FF614. AI panel picker: picks at random a
+  panel passing the r2/r3 panel filters in column 1 (alliance 0) or column 6 (alliance 1), choosing among
+  rows other than the object''s own whenever one of those qualifies. Returns the panel column in r0 and
+  the row in r1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_circusManPickRandomColumnPanel_80FF614.
+  CircusMan picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CircusMan.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -29,6 +38,38 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF614|ai_circusManPickRandomColumnPanel_80FF614'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_circusManPickRandomColumnPanel_80FF614
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_n_r11_aie 1; scn_r4_boss2 1
+  predictions:
+  - when: '1'
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (1 if BattleObject(r5).Alliance == 0 else
+      6)
+    round: 3
+  - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) != 0
+    then: calls(GetPositiveSignedRNG) == 1 and out(r0) == (1 if BattleObject(r5).Alliance == 0 else 6)
+    round: 3
+  - when: '1'
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 2) == r2 and arg(object_getPanelsInColumnIgnoreRowFiltered,
+      3) == r3
+    round: 3
+  - when: '1'
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) != 0
+    then: out(r1) != BattleObject(r5).PanelY and calls(object_getPanelsInColumnFiltered) == 0
+    round: 3
+  - when: out(r0) != 0
+    then: out(r0) in [1, 6] and out(r1) in [1, 2, 3]
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -49,6 +90,12 @@ changes:
   what: rename sub_80FF614 -> ai_circusManPickRandomColumnPanel_80FF614
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_circusManPickRandomColumnPanel_80FF614. CircusMan picker (second):
+    GetPositiveSignedRNG % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote
 signature:
   c: U32Pair sub_80FF614(u8 r2, T1BattleObject *r5)
   params:

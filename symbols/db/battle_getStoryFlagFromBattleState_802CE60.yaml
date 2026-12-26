@@ -3,9 +3,10 @@ address: '0x0802CE60'
 kind: function
 previous_names:
 - sub_802CE60
-status: probable
-summary: Returns a packed 4-word story/turn entry indexed by (param ^ oBattleState_Unk_0d), reading r0=lo16,
-  r1=hi16, r2=upper from a global table
+status: confirmed
+summary: Looks up the 16-byte table entry numbered by the selector XOR the battle's player side, so the
+  choice follows which side the player is on. It returns the entry's first halfword in r0, its second
+  halfword in r2 and its word at offset 4 in r1, only reading memory.
 interface: (r0 = selector 0..n, r10 = toolkit) -> r0 = u16 entry[0], r2 = u16 entry[2], r1 = u32 entry[4]
   ; no side effects, returns through r0/r1/r2
 details: 'Takes a one-byte selector in r0. Loads Toolkit->BattleStatePtr via r10 (mov r1,r10; ldr r1,[r1,#oToolkit_BattleStatePtr]),
@@ -19,6 +20,10 @@ details: 'Takes a one-byte selector in r0. Loads Toolkit->BattleStatePtr via r10
 
   interface: (r0 = selector 0..n, r10 = toolkit) -> r0 = u16 entry[0], r2 = u16 entry[2], r1 = u32 entry[4]
   ; no side effects, returns through r0/r1/r2
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns a packed 4-word story/turn entry
+  indexed by (param ^ oBattleState_Unk_0d), reading r0=lo16, r1=hi16, r2=upper from a global table
 
   '
 evidence:
@@ -47,6 +52,34 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getStoryFlagFromBattleState_802CE60
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u16(u32(0x802D024) + (r0 ^ BattleState.PlayerSide) * 16) and out(r1) == u32(u32(0x802D024)
+      + (r0 ^ BattleState.PlayerSide) * 16 + 4)
+    round: 3
+  - when: '1'
+    then: out(r0) == u16(u32(0x802D024) + (r0 ^ BattleState.PlayerSide) * 16)
+    round: 3
+  - when: '1'
+    then: out(r2) == u16(u32(0x802D024) + (r0 ^ BattleState.PlayerSide) * 16 + 2)
+    round: 3
+  - when: '1'
+    then: out(r1) == u32(u32(0x802D024) + (r0 ^ BattleState.PlayerSide) * 16 + 4)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 open_questions:
 - The semantics of oBattleState_Unk_0d as an XOR key are not pinned (turn counter? scene index? faction?).
   Knowing what populates Unk_0d and what the entries of unk_2036720 represent (probably turn names / table
@@ -62,6 +95,12 @@ changes:
   what: rename sub_802CE60 -> battle_getStoryFlagFromBattleState_802CE60
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a packed 4-word story/turn entry indexed by (param ^ oBattleState_Unk_0d), reading
+    r0=lo16, r1=hi16, r2=upper from a global table'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:4a84f323fe0e7fef
   range: 0x0802CE60-0x0802CE78

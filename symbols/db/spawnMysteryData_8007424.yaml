@@ -2,21 +2,62 @@ name: spawnMysteryData_8007424
 address: '0x08007424'
 kind: function
 previous_names: []
-status: probable
-summary: 'Battle-start mystery data: spawns when GetPositiveSignedRNG % 15 < the EnemySetup byte at +2; contents
-  from rng_pickRandomHalfwordFromTableEntry_80DA9FE over the row setupByte2 >> 4 of byte_80211A0 (rows of 8 u16,
-  index RNG & 0xE); placed at the panel packed in EnemySetup byte +1 (x = low 3 bits, y = high nibble).'
-details: 'Body (asm00_1.s:9160-9185): r1 = GetPositiveSignedRNG % 0xF; spawn iff setup byte [r6+2] > r1 (ble exits).
-  Then r0 = [r6+2] >> 4 into rng_pickRandomHalfwordFromTableEntry_80DA9FE (which shifts by 4 over byte_80211A0''s
-  16-byte rows and picks with RNG masked to 0-7 -> & 0xE on the byte index), and battle_spawnTypeA9ObjectAtPanel_80DA9DC
-  with x/y from [r6+1]. Called from the spawn dispatch table (asm00_1.s:9069).'
+status: confirmed
+summary: With the EnemySetup entry in r6, spawns a type-A9 object when GetPositiveSignedRNG % 15 is below
+  the byte at +2, with random contents picked from table row (that byte >> 4). It is placed at the panel
+  packed in the byte at +1 (x = low 3 bits, y = high nibble).
+details: 'Body (asm00_1.s:9160-9185): r1 = GetPositiveSignedRNG % 0xF; spawn iff setup byte [r6+2] > r1
+  (ble exits). Then r0 = [r6+2] >> 4 into rng_pickRandomHalfwordFromTableEntry_80DA9FE (which shifts by
+  4 over byte_80211A0''s 16-byte rows and picks with RNG masked to 0-7 -> & 0xE on the byte index), and
+  battle_spawnTypeA9ObjectAtPanel_80DA9DC with x/y from [r6+1]. Called from the spawn dispatch table (asm00_1.s:9069).
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-start mystery data: spawns when
+  GetPositiveSignedRNG % 15 < the EnemySetup byte at +2; contents from rng_pickRandomHalfwordFromTableEntry_80DA9FE
+  over the row setupByte2 >> 4 of byte_80211A0 (rows of 8 u16, index RNG & 0xE); placed at the panel packed
+  in EnemySetup byte +1 (x = low 3 bits, y = high nibble).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Battle-start; mystery data
+  (as what the spawned type-A9 object is).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body re-read; the % 15 chance gate, the row shift and the panel decode are literal.
   reproduce: awk 'index($0,"spawnMysteryData_8007424:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_1.s
-  result: 'the body above (asm00_1.s:9160-9185): bl GetPositiveSignedRNG + svc 6 (r1 = 0xF) at 9164-9166, cmp r0,r1
-    / ble at 9169-9170, lsr r0,#4 into rng_pickRandomHalfwordFromTableEntry_80DA9FE, panel decode from [r6+1]'
+  result: 'the body above (asm00_1.s:9160-9185): bl GetPositiveSignedRNG + svc 6 (r1 = 0xF) at 9164-9166,
+    cmp r0,r1 / ble at 9169-9170, lsr r0,#4 into rng_pickRandomHalfwordFromTableEntry_80DA9FE, panel decode
+    from [r6+1]'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnMysteryData_8007424
+  result: 4 predictions held on every call that met their condition (7 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_r2_dust_b 1; story2 1; story9
+    1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnTypeA9ObjectAtPanel_80DA9DC) == (u8(r6 + 2) > result(GetPositiveSignedRNG,
+      0) % 15)
+    round: 2
+  - when: calls(rng_pickRandomHalfwordFromTableEntry_80DA9FE) == 1
+    then: arg(rng_pickRandomHalfwordFromTableEntry_80DA9FE, 0) == u8(r6 + 2) >> 4
+    round: 2
+  - when: calls(battle_spawnTypeA9ObjectAtPanel_80DA9DC) == 1
+    then: arg(battle_spawnTypeA9ObjectAtPanel_80DA9DC, 4) == result(rng_pickRandomHalfwordFromTableEntry_80DA9FE,
+      0)
+    round: 2
+  - when: calls(battle_spawnTypeA9ObjectAtPanel_80DA9DC) == 1
+    then: arg(battle_spawnTypeA9ObjectAtPanel_80DA9DC, 0) == u8(r6 + 1) & 7 and arg(battle_spawnTypeA9ObjectAtPanel_80DA9DC,
+      1) == u8(r6 + 1) >> 4 and arg(battle_spawnTypeA9ObjectAtPanel_80DA9DC, 2) == 0
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:
@@ -30,3 +71,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 37e480fa
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-start mystery data: spawns when GetPositiveSignedRNG % 15 < the EnemySetup byte
+    at +2; contents from rng_pickRandomHalfwordFromTableEntry_80DA9FE over the row setupByte2 >> 4 of
+    byte_80211A0 (rows of 8 u16, index RNG & 0xE); placed at the panel packed in EnemySetup byte +1 (x
+    = low 3 bits, y = high nibble).'
+  where: recomp
+  tool: tools/func_claims.py promote

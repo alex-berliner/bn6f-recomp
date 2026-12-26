@@ -3,10 +3,10 @@ address: '0x08124870'
 kind: function
 previous_names:
 - sub_8124870
-status: probable
-summary: 'Proposed name: submenu_subchip_drawNumberPair_8124870. Draws the sub-chip menu''s number pair
-  from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0, passing r3 = 0x3081E0 if the first
-  is at most a quarter (rounded down) of the second, else 0x3071E0.'
+status: confirmed
+summary: 'Proposed name: submenu_subchip_drawNumberPair_8124870. Draws a pair of numbers: passes buffer
+  0x201C4B0 and the halfwords at r5+0x18 and r5+0x1A to scoreboard_buildScoreBcdTilemap_8120900, with
+  r3 = 0x3081E0 when the first number is at most a quarter (rounded down) of the second and 0x3071E0 otherwise.'
 interface: (no args; reads r5 SubMenu and r10 Toolkit) -> r0 = 2 (work restored to r5) ; blits a tilemap
   row via CopyBackgroundTiles
 details: 'Reads the active-chip count from r5->0x18 and the current cursor/stack count from r5->0x1a
@@ -36,7 +36,17 @@ details: 'Reads the active-chip count from r5->0x18 and the current cursor/stack
   display; the precise labels aren''t recoverable from this assembly alone.
 
   Earlier reading by a model, judged not quite right: Re-renders the Sub-chip "amount" mini-tilemap row
-  on the sub-chip submenu using current cursor/stack counts.'
+  on the sub-chip submenu using current cursor/stack counts.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: submenu_subchip_drawNumberPair_8124870.
+  Draws the sub-chip menu''s number pair from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0,
+  passing r3 = 0x3081E0 if the first is at most a quarter (rounded down) of the second, else 0x3071E0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the sub-chip menu''s.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -96,6 +106,32 @@ evidence:
     context does not show that these two fields hold it.
   refs:
   - cport/src/game/asm33.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_subchip_drawNumberPair_8124870
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1 129 130; beastsp_r8 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(scoreboard_buildScoreBcdTilemap_8120900) == 1 and arg(scoreboard_buildScoreBcdTilemap_8120900,
+      0) == 0x201C4B0
+    round: 3
+  - when: '1'
+    then: arg(scoreboard_buildScoreBcdTilemap_8120900, 1) == u16(r5 + 0x18) and arg(scoreboard_buildScoreBcdTilemap_8120900,
+      2) == u16(r5 + 0x1A)
+    round: 3
+  - when: u16(r5 + 0x18) <= u16(r5 + 0x1A) // 4
+    then: arg(scoreboard_buildScoreBcdTilemap_8120900, 3) == 0x3081E0
+    round: 3
+  - when: u16(r5 + 0x18) > u16(r5 + 0x1A) // 4
+    then: arg(scoreboard_buildScoreBcdTilemap_8120900, 3) == 0x3071E0
+    round: 3
 open_questions:
 - The code here does not show what the two halfwords are. The init caller's description mentions current
   and max HP, which would fit a low HP display at a quarter or less, but the store to +0x18 and +0x1A
@@ -127,3 +163,10 @@ changes:
   what: rename sub_8124870 -> submenu_subchip_drawNumberPair_8124870
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_subchip_drawNumberPair_8124870. Draws the sub-chip menu''s number
+    pair from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0, passing r3 = 0x3081E0 if the
+    first is at most a quarter (rounded down) of the second, else 0x3071E0.'
+  where: recomp
+  tool: tools/func_claims.py promote

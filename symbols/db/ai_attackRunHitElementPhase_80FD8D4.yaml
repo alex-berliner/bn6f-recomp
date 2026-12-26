@@ -1,10 +1,20 @@
 name: ai_attackRunHitElementPhase_80FD8D4
 address: '0x080FD8D4'
 kind: function
-status: probable
-summary: 'Proposed name: ai_attackRunHitElementPhase_80FD8D4. Reads the HitElement byte from the attack
-  variables, looks up a handler address in the jump table off_80FD8E8 by that offset, and calls it. Runs
-  the current phase of an AI attack.'
+status: confirmed
+summary: 'Proposed name: ai_attackRunHitElementPhase_80FD8D4. Runs the current phase of an AI attack that
+  moves to a chosen panel, selected by HitElement in steps of 4: 0 chooses a future panel and starts the
+  move, 4 commits it, 8 runs a timer handler, 16 calls sub_80FD9CE and 24 runs a wait handler.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackRunHitElementPhase_80FD8D4.
+  Reads the HitElement byte from the attack variables, looks up a handler address in the jump table off_80FD8E8
+  by that offset, and calls it. Runs the current phase of an AI attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handlers at HitElement
+  12 and 20 (including the attack-step via ai_attackStepElement4); that the handlers are read from the
+  jump table off_80FD8E8 itself.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -40,6 +50,33 @@ evidence:
     data, which fits HitElement being the current phase index that this function reads.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackRunHitElementPhase_80FD8D4
+  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 3 5 6 9 10 30 31 160 161 170 171 211
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_chooseFuturePanelAndStartMove_80FD904) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_commitFuturePanelMove_80FD960) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackTimerExpired) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(sub_80FD9CE) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(ai_attackWaitUpdate) >= 1
+    round: 2
 open_questions:
 - The meanings of the unnamed handlers (sub_80FD960, sub_80FD9AA, sub_80FD9CE) are not known, and it is
   not clear whether the hit element value is always the attack phase or only sometimes.
@@ -63,5 +100,12 @@ changes:
   what: rename sub_80FD8D4 -> ai_attackRunHitElementPhase_80FD8D4
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackRunHitElementPhase_80FD8D4. Reads the HitElement byte from the
+    attack variables, looks up a handler address in the jump table off_80FD8E8 by that offset, and calls
+    it. Runs the current phase of an AI attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FD8D4

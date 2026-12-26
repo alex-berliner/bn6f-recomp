@@ -1,15 +1,26 @@
 name: ai_attackRecoveryTick
 address: '0x080F1F7C'
 kind: function
-status: probable
-summary: AI attack-state routine that starts a 30-frame recovery pause (setting element 4 and animation
-  0) and then returns the object to its normal state.
+status: confirmed
+summary: 'AI attack-state recovery step: on the first visit (AttackElement 0) it sets AttackElement to
+  4 as a started marker, sets animation 0 and sets StepTimer to 30. Later calls count StepTimer down,
+  and when it runs out call object_exitAttackState.'
 interface: (r7 = battle object AI vars, r5 = battle object) -> r0 = clobbered; no meaningful return
-details: On entry it reads oAIAttackVars_AttackElement; if it is still 0 (unset), it stores element 4,
+details: 'On entry it reads oAIAttackVars_AttackElement; if it is still 0 (unset), it stores element 4,
   resets oBattleObject_CurAnim to 0, and loads oAIAttackVars_StepTimer with 30 (0x1e), acting as one-shot
   initialization of a recovery/wind-down phase. On subsequent calls it decrements StepTimer each frame
   and, once it reaches zero, calls object_exitAttackState to leave the attack state. The r7/r5 base registers
-  suggest this is dispatched from the object's AI state table rather than called directly.
+  suggest this is dispatched from the object''s AI state table rather than called directly.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state routine that starts a 30-frame
+  recovery pause (setting element 4 and animation 0) and then returns the object to its normal state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the pause continues, without
+  calling object_exitAttackState, while StepTimer has not yet run out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +35,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1F7C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackRecoveryTick
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_w4b_r2_dust_b 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30 and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
 open_questions:
 - which AI attack leads into this state (no callers found), and what element value 4 denotes
 - whether the 30-frame wait is a recovery after firing or a pre-attack charge
@@ -38,5 +76,11 @@ changes:
   what: rename sub_80F1F7C -> ai_attackRecoveryTick
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state routine that starts a 30-frame recovery pause (setting element 4 and
+    animation 0) and then returns the object to its normal state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1F7C

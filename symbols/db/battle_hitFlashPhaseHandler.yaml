@@ -1,18 +1,30 @@
 name: battle_hitFlashPhaseHandler
 address: '0x080C27B4'
 kind: function
-status: probable
-summary: Battle-object phase handler that plays sound 0x94 once, then alternates oObjectHeader_Flags bit
-  2 each frame for ~16 ticks before advancing CurPhase to 4.
+status: confirmed
+summary: 'Battle-object hit-flash phase handler: on entry it plays sound 0x94 and starts a countdown;
+  each later tick it flickers header flag 0x02 (set on even Timer counts, clear on odd ones) while counting
+  the countdown down by 2.'
 interface: (r5 = battle object) -> void; sets object flags, Timer, WobbleOrEffectTimer, and advances CurPhase
   to 4
-details: On first entry (PhaseInitialized == 0) it stores 0x1F into oBattleObject_WobbleOrEffectTimer,
+details: 'On first entry (PhaseInitialized == 0) it stores 0x1F into oBattleObject_WobbleOrEffectTimer,
   plays sound effect 0x94, clears oBattleObject_Timer, and marks the phase initialized. On subsequent
   frames it increments oBattleObject_Timer, setting oObjectHeader_Flags bit 0x2 (blink/invisible flag)
   on odd frames and clearing it on even frames (Timer>>1 bcc), producing a visible flicker. It decrements
   WobbleOrEffectTimer by 2 per frame (31 -> 0, ~16 frames); when it reaches 0 it sets flag bit 0x2 once
   more, clears the timer, and writes 4 to oBattleObject_CurPhaseAndPhaseInitialized (ending the phase
   and starting phase 4 with initialized reset).
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that plays
+  sound 0x94 once, then alternates oObjectHeader_Flags bit 2 each frame for ~16 ticks before advancing
+  CurPhase to 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: then leaves the flag set and
+  moves to CurPhase 4 with PhaseInitialized cleared.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -33,6 +45,36 @@ evidence:
     proposal: it sets bit 2 first, then clears it when Timer>>1 carry (not bcc). The name fits but summary
     has the blink polarity wrong.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_hitFlashPhaseHandler
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 17; scn_n_r11_ai4 3; scn_n_r11_aie 1 2 3 17; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer > 2
+    then: after(BattleObject(r5).Flags) == ((BattleObject(r5).Flags | 2) if ((BattleObject(r5).Timer +
+      1) & 1) == 0 else (BattleObject(r5).Flags & 253))
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer + 1) & 65535)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer > 2
+    then: after(BattleObject(r5).WobbleOrEffectTimer) == BattleObject(r5).WobbleOrEffectTimer - 2 and
+      unchanged(BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: any_arg(PlaySoundEffect, 0, 0x94) and after(BattleObject(r5).WobbleOrEffectTimer) == 31 and
+      after(BattleObject(r5).Timer) == 0 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(PlaySoundEffect) == 0
+    round: 2
 open_questions:
 - Which object(s) use this phase and what phase 4 does next — no callers known, so whether this is a post-hit
   invincibility flash or another blink effect is unconfirmed
@@ -54,5 +96,11 @@ changes:
   what: rename sub_80C27B4 -> battle_hitFlashPhaseHandler
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase handler that plays sound 0x94 once, then alternates oObjectHeader_Flags
+    bit 2 each frame for ~16 ticks before advancing CurPhase to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C27B4

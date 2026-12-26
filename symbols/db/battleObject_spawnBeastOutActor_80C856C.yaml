@@ -3,10 +3,10 @@ address: '0x080C856C'
 kind: function
 previous_names:
 - sub_80C856C
-status: probable
-summary: Initializes a freshly-spawned battle object for a beast-out transformation, placing it on its
-  current panel, loading the beast sprite/animation, setting the flip, no shadow, and flipping it to the
-  CUR_STATE_UPDATE phase.
+status: confirmed
+summary: 'Initializes a newly spawned actor: places it 24 pixels in front of its current panel at height
+  16, loads sprite (0x80, 0x10, 0x23) with no shadow, sets its flag bit 0x02, starts animation 1 with
+  palette 0 and the object''s flip, and moves it to the update state.'
 interface: '(r5 = ptr to battle object whose header Flags bit 2 will be set) -> void ; side effects: writes
   CurAnim/CurAnimCopy, CurStateActionPhaseAndPhaseInitialized, Z, X, sprite slot, sprite palette, sprite
   flip bits; pushes/pops lr; trashes r0–r4'
@@ -36,6 +36,15 @@ details: '1. Recomputes pixel X/Y from the object''s panel coords via object_set
   10. Stores CUR_STATE_UPDATE (0x4) into the 32-bit CurStateActionPhaseAndPhaseInitialized field, marking
   the beast ready for normal updates.
 
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a freshly-spawned battle object
+  for a beast-out transformation, placing it on its current panel, loading the beast sprite/animation,
+  setting the flip, no shadow, and flipping it to the CUR_STATE_UPDATE phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the beast-out transformation;
+  the beast sprite (that the loaded sprite is a beast).
+
   '
 evidence:
 - method: assembly-reading
@@ -63,6 +72,47 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_spawnBeastOutActor_80C856C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnBeastOutActor_80C856C
+  result: 9 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and signed(after(BattleObject(r5).X16), 16) == 40
+      * BattleObject(r5).PanelX - 140 + 24 * signed(result(object_getFrontDirection, 0), 32)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == 0x100000
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x23
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == 1 and after(BattleObject(r5).CurAnim) == 1 and after(BattleObject(r5).CurAnimCopy)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 8)) == 4
+    round: 2
 open_questions:
 - Which exact beast sprite / chip element the constants 0x10/0x23/0x80 represent; the 0x23 in particular
   is passed as a sub-param to sprite_load and may be a frame/animation index specific to the BN6 beast
@@ -80,3 +130,10 @@ changes:
   what: rename sub_80C856C -> battleObject_spawnBeastOutActor_80C856C
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a freshly-spawned battle object for a beast-out transformation, placing it
+    on its current panel, loading the beast sprite/animation, setting the flip, no shadow, and flipping
+    it to the CUR_STATE_UPDATE phase.'
+  where: recomp
+  tool: tools/func_claims.py promote

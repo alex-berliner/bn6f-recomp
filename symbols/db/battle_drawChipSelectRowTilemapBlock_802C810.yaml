@@ -3,9 +3,9 @@ address: '0x0802C810'
 kind: function
 previous_names:
 - sub_802C810
-status: probable
-summary: Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30's 24-wide row
-  buffer at x=2,y=0xE for the chip selection screen, picking the block by the caller's anim-state index.
+status: confirmed
+summary: 'Draws one row of 10 tilemap entries at x=2, y=0xE of the 24-wide tile buffer unk_2034B30. r0
+  picks the row: 0 gives ten copies of tile entry 0x90C4, 1 gives the consecutive entries 0x90BA to 0x90C3.'
 interface: (r0 = animStateIndex 0..1) -> side effects only (writes halfwords into the row buffer via blitTileBlockToRowBuffer_802C4B6;
   returns r0=0xA, callee-saved r5/r6/r7 clobbered across the blit)
 details: "Steps:\n    1. push {r5,lr}; r2 = off_802C82C pointer-table address (loaded via off_802C828\
@@ -21,7 +21,11 @@ details: "Steps:\n    1. push {r5,lr}; r2 = off_802C82C pointer-table address (l
   \ of tile IDs).\n  Caller (battle_pickObjectAnimState_802BF0C) hands either 0 or 1 depending on scripted\
   \ state at +0xC of the chip-select object or bit-3 of the global frame counter, matching the two-table\
   \ slot pattern.\n  Struct context: callee writes into unk_2034B30 (24-halfword-wide row buffer) used\
-  \ by the chip-select / battle row tilemap blitter pipeline.\n"
+  \ by the chip-select / battle row tilemap blitter pipeline.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30's\
+  \ 24-wide row buffer at x=2,y=0xE for the chip selection screen, picking the block by the caller's anim-state\
+  \ index.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: on the chip selection\
+  \ screen; the animation-state index (what r0 represents).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +51,35 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_drawChipSelectRowTilemapBlock_802C810
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: r0 in [0,1]
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == 1 and arg(blitTileBlockToRowBuffer_802C4B6, 0) ==
+      2 and arg(blitTileBlockToRowBuffer_802C4B6, 1) == 0xE and arg(blitTileBlockToRowBuffer_802C4B6,
+      3) == 10 and arg(blitTileBlockToRowBuffer_802C4B6, 4) == 1
+    round: 2
+  - when: r0 == 0
+    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90C4 and after(u16(unk_2034B30 + 0x2AE)) == 0x90C4 and
+      after(u16(unk_2034B30 + 0x2B6)) == 0x90C4
+    round: 2
+  - when: r0 == 1
+    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90BA and after(u16(unk_2034B30 + 0x2AE)) == 0x90BF and
+      after(u16(unk_2034B30 + 0x2B6)) == 0x90C3
+    round: 2
+  - when: r0 in [0,1]
+    then: stores() <= 20 and unchanged(u16(unk_2034B30 + 0x2A2), u16(unk_2034B30 + 0x2B8), u16(unk_2034B30
+      + 0x2D4))
+    round: 2
 open_questions:
 - The exact in-game meaning of the two tilemap blocks (icon row vs. highlight vs. animate-state glyph).
   Visual/asset-side confirmation would settle whether byte_802C834 is a "neutral"/rest sprite and byte_802C848
@@ -65,3 +98,10 @@ changes:
   what: rename sub_802C810 -> battle_drawChipSelectRowTilemapBlock_802C810
   where: bn6f 82358707
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30''s
+    24-wide row buffer at x=2,y=0xE for the chip selection screen, picking the block by the caller''s
+    anim-state index.'
+  where: recomp
+  tool: tools/func_claims.py promote

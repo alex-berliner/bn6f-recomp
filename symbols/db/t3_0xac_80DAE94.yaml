@@ -1,24 +1,60 @@
 name: t3_0xac_80DAE94
 address: '0x080DAE94'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for a battle object that waits on a related action, then steps its sprite either
-  paused or time-stop aware depending on Param1.
+status: confirmed
+summary: 'Per-frame update of a battle effect object with an emerging sprite: state 0 sets up the sprite
+  and moves to state 4, which waits on a related object''s action, and state 8 destroys the object. After
+  the state step, if Param1 is nonzero, it advances the sprite with the time-stop aware update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object that waits on a related action, then steps its sprite either paused or time-stop aware
+  depending on Param1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with the paused-sprite update
+  if Param1 is zero.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80DAEC4, battle_objStepWaitForRelatedAction,
-    and object_genericDestroy. It then branches on oBattleObject_Param1, calling object_updateSpritePaused when
-    it is zero and object_updateSpriteTimestop otherwise.'
+  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80DAEC4,
+    battle_objStepWaitForRelatedAction, and object_genericDestroy. It then branches on oBattleObject_Param1,
+    calling object_updateSpritePaused when it is zero and object_updateSpriteTimestop otherwise.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The wait state uses battle_objStepWaitForRelatedAction,
-    which ends the object when the related action is gone, and the destroy state uses object_genericDestroy.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The wait state uses
+    battle_objStepWaitForRelatedAction, which ends the object when the related action is gone, and the
+    destroy state uses object_genericDestroy.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xac_80DAE94' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xac_80DAE94
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 168; scn_w4b_r9_c121 1 2 3 4 158
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initEmergeSprite_80DAEC4) == 1 and after(BattleObject(r5).CurState) == 4
+    round: 3
+  - when: '1'
+    then: calls(battle_objStepWaitForRelatedAction) == (BattleObject(r5).CurState == 4)
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1
+    round: 3
+  - when: BattleObject(r5).Param1 != 0
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 3
 open_questions:
-- What sub_80DAEC4 does is not described in the context. The meaning of Param1 as a time-stop switch is inferred
-  only from the two sprite-step callees. The caller's palette description does not match its role here.
+- What sub_80DAEC4 does is not described in the context. The meaning of Param1 as a time-stop switch is
+  inferred only from the two sprite-step callees. The caller's palette description does not match its
+  role here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object that waits on a related action, then steps
+    its sprite either paused or time-stop aware depending on Param1.'
+  where: recomp
+  tool: tools/func_claims.py promote

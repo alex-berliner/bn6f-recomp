@@ -1,16 +1,26 @@
 name: ai_idleWaitIntervalThenSwitchScript4_810E1BC
 address: '0x0810E1BC'
 kind: function
-status: probable
-summary: 'AI script 0 step: counts the step timer up to the interval at [r5+0x7C]; when it elapses and
-  no battle actors match the FindBattleActorsWithNonzeroParam(0x60, 0x43, 0x48) test, sets ExtraVars to
-  1 and switches the AI script id to 4.'
+status: confirmed
+summary: 'AI script idle step: while the byte at r5+0x66 is zero, it counts the step timer up to the halfword
+  interval at r5+0x7C, then resets the timer and runs FindBattleActorsWithNonzeroParam(0x60, 0x43, 0x48).
+  If that finds no actors, it sets the word at r5+0x60 to 1 and switches the AI script id to 4.'
 interface: (r5 = battle object, r6 = AI state block, r7 = attack vars) -> void; r0-r2 clobbered
-details: Does nothing while byte [r5+0x66] is nonzero. Otherwise it increments oAIAttackVars_StepTimer
+details: 'Does nothing while byte [r5+0x66] is nonzero. Otherwise it increments oAIAttackVars_StepTimer
   (halfword) and returns while it is below the halfword at [r5+0x7C]. When it reaches it, the timer is
   reset to 0 and FindBattleActorsWithNonzeroParam_ReturnCountAndSum(0x60, 0x43, 0x48) is called; with
   a nonzero count it returns, with zero it stores 1 in oBattleObject_ExtraVars and 4 in oAIState_ScriptId.
   It is entry 0 of the AI script table off_810E1B0 that ai_updateBehavior indexes with oAIState_ScriptId.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI script 0 step: counts the step timer
+  up to the interval at [r5+0x7C]; when it elapses and no battle actors match the FindBattleActorsWithNonzeroParam(0x60,
+  0x43, 0x48) test, sets ExtraVars to 1 and switches the AI script id to 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: AI script 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
@@ -31,17 +41,57 @@ evidence:
   result: 0810e1bc 53566
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame
-    10776 (window 120 frames); null shows 0 differences. skip 658, return:0 714, return:1 714
-    differing frames. Only display_io and sound_io differ (first at the frame after the call);
-    OAM, VRAM, palette and the screen are unchanged within the window. The function changes the
-    AI script id, a RAM-only effect whose hardware consequences come later, so the entry stays
-    probable. Screenshots were not available in the run directory; the verdict rests on the
-    anchor diffs.'
+  detail: Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame
+    10776 (window 120 frames); null shows 0 differences. skip 658, return:0 714, return:1 714 differing
+    frames. Only display_io and sound_io differ (first at the frame after the call); OAM, VRAM, palette
+    and the screen are unchanged within the window. The function changes the AI script id, a RAM-only
+    effect whose hardware consequences come later, so the entry stays probable. Screenshots were not available
+    in the run directory; the verdict rests on the anchor diffs.
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function ai_idleWaitIntervalThenSwitchScript4_810E1BC --intervention skip --route beastsp_r8
+  reproduce: ./wf intervene --function ai_idleWaitIntervalThenSwitchScript4_810E1BC --intervention skip
+    --route beastsp_r8
   result: 'skip: 658 differing frames, first display_io at 10777; return:0 714; return:1 714'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_idleWaitIntervalThenSwitchScript4_810E1BC
+  result: 7 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 120; beastsp_r4 1; beastsp_r6 1 2921; beastsp_r7 205; beastsp_r8 1 205
+  predictions:
+  - when: u8(r5 + 0x66) == 0 and AIAttackVars(r7).StepTimer + 1 < u16(r5 + 0x7c)
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer + 1 and calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum)
+      == 0 and unchanged(u32(r5 + 0x60))
+    round: 2
+  - when: u8(r5 + 0x66) == 0 and AIAttackVars(r7).StepTimer + 1 >= u16(r5 + 0x7c)
+    then: after(AIAttackVars(r7).StepTimer) == 0 and calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum)
+      == 1
+    round: 2
+  - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) >= 1
+    then: arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 0) == 0x60 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      1) == 0x43 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 2) == 0x48
+    round: 2
+  - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0
+    then: after(u32(r5 + 0x60)) == 1
+    round: 2
+  - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0 and AIAttackVars(r7).StepTimer > 0 and u32(r5 + 0x60) == 0
+    then: stores() >= 3
+    round: 2
+  - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0
+    then: 4 in [after(u8(r6)), after(u8(r6 + 1)), after(u8(r6 + 2)), after(u8(r6 + 3))]
+    round: 2
+  - when: u8(r5 + 0x66) != 0
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 0 and unchanged(AIAttackVars(r7).StepTimer,
+      u32(r5 + 0x60))
+    round: 2
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -51,5 +101,12 @@ changes:
   what: rename sub_810E1BC -> ai_idleWaitIntervalThenSwitchScript4_810E1BC
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI script 0 step: counts the step timer up to the interval at [r5+0x7C]; when it elapses
+    and no battle actors match the FindBattleActorsWithNonzeroParam(0x60, 0x43, 0x48) test, sets ExtraVars
+    to 1 and switches the AI script id to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E1BC

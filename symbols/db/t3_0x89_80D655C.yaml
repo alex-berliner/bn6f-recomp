@@ -1,9 +1,17 @@
 name: t3_0x89_80D655C
 address: '0x080D655C'
 kind: function
-status: probable
-summary: Per-frame state handler for a battle object. It runs a drift init on state 0, the current action update
-  on state 1, and the destructor on state 2, then advances the sprite with time stop respected.
+status: confirmed
+summary: 'Per-frame handler of a type 3 battle object: depending on CurState it starts with the drift
+  init (0) or the current action update (4). It then updates the sprite, respecting time stop.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
+  object. It runs a drift init on state 0, the current action update on state 1, and the destructor on
+  state 2, then advances the sprite with time stop respected.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the generic destructor (8).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,21 +19,45 @@ evidence:
     state 1 to object_runCurActionUpdate, and state 2 to object_genericDestroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_updateSpriteTimestop after the state handler, which is the time stop aware sprite step.
-    The sibling 0x88 handler uses the paused variant instead.
+  detail: It calls object_updateSpriteTimestop after the state handler, which is the time stop aware sprite
+    step. The sibling 0x88 handler uses the paused variant instead.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, a per-frame routine, so this is a per-frame
-    object tick.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, a per-frame routine, so this
+    is a per-frame object tick.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x89_80D655C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_runCurActionUpdate dispatches the CurAction handler, so state 1 is the main action state that runs
-    the object's behavior.
+  detail: object_runCurActionUpdate dispatches the CurAction handler, so state 1 is the main action state
+    that runs the object's behavior.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x89_80D655C
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 414
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_initObjectDrift) == 1
+    round: 3
+  - when: BattleObject(r5).CurState != 0
+    then: calls(battle_initObjectDrift) == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_runCurActionUpdate) >= 1
+    round: 3
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) >= 1
+    round: 3
 open_questions:
-- Whether this object is a drifting effect or a moving attack. battle_initObjectDrift suggests drift movement, but
-  the full init and the action table entries are not in the context.
+- Whether this object is a drifting effect or a moving attack. battle_initObjectDrift suggests drift movement,
+  but the full init and the action table entries are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +65,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state handler for a battle object. It runs a drift init on state 0, the current
+    action update on state 1, and the destructor on state 2, then advances the sprite with time stop respected.'
+  where: recomp
+  tool: tools/func_claims.py promote

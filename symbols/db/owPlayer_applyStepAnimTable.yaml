@@ -1,10 +1,11 @@
 name: owPlayer_applyStepAnimTable
 address: '0x0809B7A4'
 kind: function
-status: probable
-summary: Indexes a 4-byte table via a byte from [r10+0x3c]+4, writes entry[0..1] into r5+4/+5, sets the
-  overworld player facing via entry[0], stores entry[2] as a fixed animation id via owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
-  then clears byte [r10+0x14]+0x10 and returns 0.
+status: confirmed
+summary: 'Sets up the overworld player''s pose for the current map group: it takes the 4-byte entry indexed
+  by GameState.MapGroup from the ROM table at 0x809B7D4, stores its first two bytes at r5+4 and r5+5,
+  faces the player in the direction given by the second byte and gives the third byte to the player''s
+  fixed-animation selector. It then clears byte 0x10 of the structure at Toolkit+0x14 and returns 0.'
 interface: (r0 unused; r10 struct supplies index and state pointer, r5 = target struct) -> r0 = 0
 details: 'Reads a byte at +4 of the struct at [r10+0x3c], multiplies by 4, and indexes table byte_809B7D4
   (entries: {0x32,5,1,0xFF}, {0xA,5,1,0xFF}, {0xFF...}, {0x14,5,1,0xFF}, {0x1E,3,7,0xFF}, {0x28,3,7,0xFF}).
@@ -12,7 +13,15 @@ details: 'Reads a byte at +4 of the struct at [r10+0x3c], multiplies by 4, and i
   entry byte 2 to owPlayer_setS200ace0_fixedAnimationSelect_809e13c, which stores the animation id into
   eStruct200ace0 and raises EVENT_1719. Finally zeroes byte +0x10 of the struct at [r10+0x14] (likely
   a step/progress counter) and returns 0. The 0xFF-filled third table slot looks like a terminator/no-op
-  entry. Fits a cutscene/script-driven player pose change, matching the beastsp recorded route.'
+  entry. Fits a cutscene/script-driven player pose change, matching the beastsp recorded route.
+
+
+  The summary before the check on recorded calls (2026-12-25): Indexes a 4-byte table via a byte from
+  [r10+0x3c]+4, writes entry[0..1] into r5+4/+5, sets the overworld player facing via entry[0], stores
+  entry[2] as a fixed animation id via owPlayer_setS200ace0_fixedAnimationSelect_809e13c, then clears
+  byte [r10+0x14]+0x10 and returns 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +44,42 @@ evidence:
     animation table entry (facing+anim) is appropriate.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_applyStepAnimTable
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 4)) == u8(0x809B7D4 + 4 * GameState.MapGroup)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 4)) == u8(0x809B7D4 + 4 * u8(u32(r10 + 0x3c) + 4)) and after(u8(r5 + 5)) == u8(0x809B7D4
+      + 4 * u8(u32(r10 + 0x3c) + 4) + 1)
+    round: 2
+  - when: '1'
+    then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == u8(0x809B7D4
+      + 4 * GameState.MapGroup + 1)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject.FacingDirection) == u8(0x809B7D4 + 4 * GameState.MapGroup + 1)
+    round: 2
+  - when: '1'
+    then: calls(owPlayer_setS200ace0_fixedAnimationSelect_809e13c) == 1 and arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+      0) == u8(0x809B7D4 + 4 * GameState.MapGroup + 2)
+    round: 2
+  - when: '1'
+    then: after(u8(u32(r10 + 0x14) + 0x10)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +102,12 @@ changes:
   what: rename sub_809B7A4 -> owPlayer_applyStepAnimTable
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Indexes a 4-byte table via a byte from [r10+0x3c]+4, writes entry[0..1] into r5+4/+5,
+    sets the overworld player facing via entry[0], stores entry[2] as a fixed animation id via owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+    then clears byte [r10+0x14]+0x10 and returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809B7A4

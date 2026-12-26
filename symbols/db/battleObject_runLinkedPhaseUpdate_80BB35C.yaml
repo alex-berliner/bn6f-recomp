@@ -1,9 +1,20 @@
 name: battleObject_runLinkedPhaseUpdate_80BB35C
 address: '0x080BB35C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a linked battle
-  object: shows it only while its side''s player exists, then runs the handler for its current phase.'
+status: confirmed
+summary: 'Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a battle object
+  tied to its side''s player: it looks up the player of its alliance, sets its visible flag when one is
+  found, and runs the handler for its CurPhase (including panel-attack wait, field-break windup and timed
+  despawn).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C.
+  Per-frame update of a linked battle object: shows it only while its side''s player exists, then runs
+  the handler for its current phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the visible flag is taken
+  away again if no player of its alliance is found; the periodic-sound wait handler runs for its CurPhase.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -36,6 +47,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB35C|battleObject_runLinkedPhaseUpdate_80BB35C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runLinkedPhaseUpdate_80BB35C
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 18 19 35 36
+  predictions:
+  - when: '1'
+    then: calls(battle_findPlayerByAlliance_800EB6C) == 1 and arg(battle_findPlayerByAlliance_800EB6C,
+      0) == BattleObject(r5).Alliance
+    round: 2
+  - when: result(battle_findPlayerByAlliance_800EB6C, 0) != 0 and BattleObject(r5).CurPhase in [4, 8]
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: BattleObject(r5).CurPhase == 8
+    then: calls(battleObject_tickFieldBreakWindup_80BB42E) == 1 and calls(battle_phasePeriodicSoundWait)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0xc
+    then: calls(battle_decrementAndDespawnObjectOnTimerExpiry) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battleObject_beginPanelAttackWait_80BB398) == 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The handler table has four entries. Only the first and the last are fully described in the context.
@@ -51,5 +91,12 @@ changes:
   what: rename sub_80BB35C -> battleObject_runLinkedPhaseUpdate_80BB35C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a linked
+    battle object: shows it only while its side''s player exists, then runs the handler for its current
+    phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB35C

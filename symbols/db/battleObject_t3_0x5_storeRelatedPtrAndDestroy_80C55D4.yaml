@@ -1,10 +1,18 @@
 name: battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4
 address: '0x080C55D4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4. Reads the first word of
-  the target in RelatedObject1Ptr, stores that target pointer at the address (word - 1), then destroys
-  the current object.'
+status: confirmed
+summary: 'Proposed name: battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4. Destroys the current battle
+  object (the one in r5) through object_genericDestroy, releasing it at the end of its life.'
+details: 'Earlier reading by a model, judged not quite right: Destroys a Beast Out battle object by freeing
+  its linked object and calling the generic destructor.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4.
+  Reads the first word of the target in RelatedObject1Ptr, stores that target pointer at the address (word
+  - 1), then destroys the current object.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -41,6 +49,24 @@ evidence:
     related pointer there, not zero. The purpose of that write is not shown.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_sw 1
+  predictions:
+  - when: '1'
+    then: calls(object_genericDestroy) == 1
+    round: 3
+  - when: '1'
+    then: changed(BattleObject(r5).Flags)
+    round: 3
 open_questions:
 - The context does not show what the word at the header offset points to, or why the related pointer is
   written one byte before it.
@@ -67,7 +93,12 @@ changes:
   what: rename sub_80C55D4 -> battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Destroys a Beast Out battle object by freeing
-  its linked object and calling the generic destructor.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_t3_0x5_storeRelatedPtrAndDestroy_80C55D4. Reads the first
+    word of the target in RelatedObject1Ptr, stores that target pointer at the address (word - 1), then
+    destroys the current object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C55D4

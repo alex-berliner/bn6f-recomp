@@ -1,9 +1,9 @@
 name: ai_actorStepTryAttackOrScript
 address: '0x0810A5EA'
 kind: function
-status: probable
-summary: 'Per-frame AI actor step: fire the actor''s selected chip if ready, otherwise dispatch a scripted
-  behavior from a jump table indexed by the actor''s script id.'
+status: confirmed
+summary: 'AI actor step: tries to use the actor''s selected chip, and when that returns 0 calls the scripted
+  behaviour chosen by the actor''s script id (0: sub_810A610, 4: battle_aiAttackCycle_810A648, 8: ai_setVersionedAttack).'
 interface: (r6 = actor/object struct with oAIState_ScriptId) -> r0 = nonzero if the chip fired (returned
   from callee); otherwise jumps to a per-script handler and does not return to the caller here
 details: 'Calls battle_useSelectedChipIfReady_810A6F4; if it returns nonzero the chip fired and the routine
@@ -12,7 +12,18 @@ details: 'Calls battle_useSelectedChipIfReady_810A6F4; if it returns nonzero the
   sub_810A648, sub_810A6C0), tail-called via ''mov lr, pc; bx r1'' so the handler returns straight to
   this function''s caller. The actor pointer lives in r6, preserved across the callee call by push {r4,r6,lr}.
   Quirk: r0 is the callee''s boolean on the early-return path but is repurposed as the script id for the
-  table lookup.'
+  table lookup.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI actor step: fire the actor''s
+  selected chip if ready, otherwise dispatch a scripted behavior from a jump table indexed by the actor''s
+  script id.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns if using the selected
+  chip succeeds.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +39,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810A5EA
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_actorStepTryAttackOrScript
+  result: 5 predictions held on every call that met their condition (18 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3; beastsp_r2a 1 3 5; beastsp_r2b 1 3 5; beastsp_r6 1 2 3 4 5 6; scn_battles1_virus3
+    1 3 5
+  predictions:
+  - when: '1'
+    then: calls(battle_useSelectedChipIfReady_810A6F4) >= 1
+    round: 2
+  - when: result(battle_useSelectedChipIfReady_810A6F4, 0) == 0
+    then: calls(sub_810A610) + calls(battle_aiAttackCycle_810A648) + calls(ai_setVersionedAttack) >= 1
+    round: 2
+  - when: calls(sub_810A610) >= 1
+    then: arg(sub_810A610, 0) == 0
+    round: 2
+  - when: calls(battle_aiAttackCycle_810A648) >= 1 and calls(sub_810A610) == 0
+    then: arg(battle_aiAttackCycle_810A648, 0) == 4
+    round: 2
+  - when: calls(ai_setVersionedAttack) >= 1 and calls(sub_810A610) == 0 and calls(battle_aiAttackCycle_810A648)
+      == 0
+    then: arg(ai_setVersionedAttack, 0) == 8
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -47,5 +87,11 @@ changes:
   what: rename sub_810A5EA -> ai_actorStepTryAttackOrScript
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI actor step: fire the actor''s selected chip if ready, otherwise dispatch
+    a scripted behavior from a jump table indexed by the actor''s script id.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810A5EA

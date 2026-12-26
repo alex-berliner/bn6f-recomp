@@ -3,9 +3,19 @@ address: '0x0810102A'
 kind: function
 previous_names:
 - sub_810102A
-status: probable
-summary: 'Proposed name: aiAttack_pickReservedColumnPanel_810102A. ElementMan picker (third): GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickReservedColumnPanel_810102A. Attack panel picker: with its own panel
+  reserved for the duration, it lists the panels in its side''s back column (1 for alliance 0, else 6)
+  that pass the filters in r2 and r3, and returns a randomly drawn one as r0 = column, r1 = row.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickReservedColumnPanel_810102A.
+  ElementMan picker (third): GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ElementMan''s third attack;
+  GetPositiveSignedRNG % count selects the panel; With no candidate, r1 is its own row and r0 its own
+  column if it stands in the back column, else 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -29,6 +39,36 @@ evidence:
     it lies in that column.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickReservedColumnPanel_810102A
+  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: result(object_getPanelsInColumnFiltered, 0) != 0
+    then: out(r0) == (6 if BattleObject(r5).Alliance else 1) and out(r1) in [1, 2, 3]
+    round: 2
+  - when: '1'
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
+      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(object_getPanelsInColumnFiltered, 0) == (6 if BattleObject(r5).Alliance else 1) and arg(object_getPanelsInColumnFiltered,
+      2) == r2 and arg(object_getPanelsInColumnFiltered, 3) == r3
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == (result(object_getPanelsInColumnFiltered, 0) != 0)
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -49,3 +89,9 @@ changes:
   what: rename sub_810102A -> aiAttack_pickReservedColumnPanel_810102A
   where: bn6f 60ce20f0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickReservedColumnPanel_810102A. ElementMan picker (third): GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

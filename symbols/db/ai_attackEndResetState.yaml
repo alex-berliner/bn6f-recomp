@@ -1,17 +1,26 @@
 name: ai_attackEndResetState
 address: '0x0810A9AE'
 kind: function
-status: probable
-summary: 'AI attack-state cleanup: resets the battle object''s animation, step timer, collision region,
-  panel reservation and hit element so it returns to its neutral AI state.'
+status: confirmed
+summary: 'AI attack step that winds down an attack once the object''s extra-variable word at offset 0x60
+  is zero: it sets the ending animation from a table indexed by the halfword at 0x7C, loads the step timer
+  with the attack duration, sets collision region 1, releases the panel reservation, clears object flag
+  0x40 and moves the attack to step 8.'
 interface: (r5 = battle object ptr, r7 = AI attack vars ptr) -> r0 = clobbered; no return value
-details: If the object's ExtraVars (oBattleObject_ExtraVars) is nonzero the whole body is skipped, letting
+details: 'If the object''s ExtraVars (oBattleObject_ExtraVars) is nonzero the whole body is skipped, letting
   a special state persist. Otherwise it reads a halfword at r5+0x7C, doubles it (<<2) as an index into
   the table at byte_810A9E4, and stores the fetched byte into oBattleObject_CurAnim, selecting the idle/post-attack
   animation per AI variant. It copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer to restart
-  the step timer, calls object_setCollisionRegion with region 1, releases the object's reserved panel
+  the step timer, calls object_setCollisionRegion with region 1, releases the object''s reserved panel
   at PanelX/PanelY via object_removePanelReserve, clears bit 0x40 of ObjectFlags1 with object_clearFlag,
   and stores 8 into oAIAttackVars_HitElement, wiping any attack-specific element.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state cleanup: resets the battle
+  object''s animation, step timer, collision region, panel reservation and hit element so it returns to
+  its neutral AI state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +37,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810A9AE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackEndResetState
+  result: 8 predictions held on every call that met their condition (7 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 125 150; beastsp_r6 1; scn_battles1_virus2 2 75 150
+  predictions:
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: stores() == 0 and calls(object_removePanelReserve) == 0
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: calls(object_removePanelReserve) == 1
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: after(BattleObject(r5).CurAnim) == u8(byte_810A9E4 + 4 * u16(r5 + 0x7c))
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: arg(object_setCollisionRegion, 0) == 1
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX and arg(object_removePanelReserve,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: any_arg(object_clearFlag, 0, 0x40)
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +91,11 @@ changes:
   what: rename sub_810A9AE -> ai_attackEndResetState
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state cleanup: resets the battle object''s animation, step timer, collision
+    region, panel reservation and hit element so it returns to its neutral AI state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810A9AE

@@ -1,18 +1,30 @@
 name: chatbox_stepScriptAdvance
 address: '0x0809AADC'
 kind: function
-status: probable
-summary: Cutscene step that checks the chatbox-active flag and either queues follow-up script 0xC from
-  the 0x2033404 archive (advancing a controller state) or re-queues script 0xB while the chatbox is busy.
+status: confirmed
+summary: 'Cutscene step that waits for chatbox flag bit 8, returning 1 while it is clear. Once it is set,
+  it returns 0 and runs a follow-up text script: when the chatbox state is 0 this is script 0xC, and it
+  also sets byte r5+8 to 1, clears event flag EVENT_1725 and stores 8 in word r5+0x84.'
 interface: (r0 unused, r5 = controller/task struct) -> r0 = 0 when a script was run, 1 when the chatbox
   flag bit was clear; writes byte [r5+8], word [r5+0x84], event flag EVENT_1725
-details: First it tests bit 3 of the chatbox flag word eFlags2009F38 via chatbox_mask_eFlags2009F38(8);
+details: 'First it tests bit 3 of the chatbox flag word eFlags2009F38 via chatbox_mask_eFlags2009F38(8);
   if clear it does nothing and returns 1. If the chatbox state (low 3 bits of the same word, chatbox_GetState_8045F4C)
   is nonzero it runs script index 0xB from the TextScriptArchive at 0x2033404, stores 0 into byte r5+8,
   and returns 0. If the state is 0 (chatbox idle) it instead runs script index 0xC, stores 1 into byte
-  r5+8, stores 8 into the word at r5+0x84 (likely the owning state machine's next state/mode), clears
+  r5+8, stores 8 into the word at r5+0x84 (likely the owning state machine''s next state/mode), clears
   story flag EVENT_1725, and returns 0. r5 appears to be a cutscene/step-controller struct set up by the
   caller; the byte at +8 looks like a done/waiting flag and +0x84 a next-state field.
+
+
+  The summary before the check on recorded calls (2026-12-25): Cutscene step that checks the chatbox-active
+  flag and either queues follow-up script 0xC from the 0x2033404 archive (advancing a controller state)
+  or re-queues script 0xB while the chatbox is busy.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise 0xB; setting byte
+  r5+8 to 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +40,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809AADC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_stepScriptAdvance
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 27 48
+  predictions:
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 8 and out(r0) == (1 if result(chatbox_mask_eFlags2009F38,
+      0) == 0 else 0)
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: out(r0) == 1 and calls(chatbox_runScript) == 0 and calls(ClearEventFlagFromImmediate) == 0 and
+      stores() == 0
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: out(r0) == 0 and calls(chatbox_runScript) == 1
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: arg(chatbox_runScript, 1) == (0xC if result(chatbox_GetState_8045F4C, 0) == 0 else 0xB)
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: after(u8(r5 + 8)) == (1 if result(chatbox_GetState_8045F4C, 0) == 0 else 0)
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0 and result(chatbox_GetState_8045F4C, 0) == 0
+    then: arg(ClearEventFlagFromImmediate, 0) == 0x17 and arg(ClearEventFlagFromImmediate, 1) == 0x25
+      and after(event_flag(0x1725)) == 0
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0 and result(chatbox_GetState_8045F4C, 0) == 0
+    then: after(u32(r5 + 0x84)) == 8
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -45,5 +93,12 @@ changes:
   what: rename sub_809AADC -> chatbox_stepScriptAdvance
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Cutscene step that checks the chatbox-active flag and either queues follow-up script
+    0xC from the 0x2033404 archive (advancing a controller state) or re-queues script 0xB while the chatbox
+    is busy.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809AADC

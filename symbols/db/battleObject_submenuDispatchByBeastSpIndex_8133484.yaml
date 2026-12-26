@@ -3,9 +3,11 @@ address: '0x08133484'
 kind: function
 previous_names:
 - sub_8133484
-status: probable
-summary: 'Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the AIData''s Beast-SP
-  index, then chains submenu/folder/AI init and runs the turn handler.'
+status: confirmed
+summary: 'Per-frame handler of the Beast-SP submenu: byte 3 of the submenu state at r5 chooses a step
+  handler (0: input and scripts, 4: mode handler, 8: state dispatch). It then redraws the folder and chips,
+  calls the helper that clears the background if the menu is closed, and runs the helper at 81353F0 twice,
+  with (5, 0) and with first argument 6.'
 interface: '(r0 = BattleObject self ptr, r1 = AIData ptr, r2 = index/state word, r5 = Toolkit ptr (r10
   convention), lr = return) -> r0 = Beast-SP index (0x40) ; side effects: calls submenu/folder render,
   calls sub_81353F0 twice with handler indices 5 and 6'
@@ -23,7 +25,11 @@ details: "- Tail of caller (lr=0x081333ac) suggests this is called from the per-
   \ - The exit r0==0x40 (= Beast-SP \"beast out\" code) is the canonical return value when a Beast-SP\
   \ card is held; the callers test for it. So this function returns whether the Beast-SP is currently\
   \ active.\n  - epilogue uses `pop {pc}` (not lr), so this is a `void`/caller-restore function from the\
-  \ toolchain's POV: it really returns via POP, not a `bx lr`.\n"
+  \ toolchain's POV: it really returns via POP, not a `bx lr`.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the\
+  \ AIData's Beast-SP index, then chains submenu/folder/AI init and runs the turn handler.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: the fourth step handler (Beast-SP\
+  \ text, byte value 12); the second argument 1 in the (6, 1) call of the helper at 81353F0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +56,38 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_submenuDispatchByBeastSpIndex_8133484
+  result: 6 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 20 21; beastsp_r2b 1 2 21 22; beastsp_r6 1 2 37 38 165 166
+  predictions:
+  - when: u8(r5 + 3) == 0
+    then: calls(beastsp_handleInputAndScripts) >= 1 and calls(battle_dispatchModeHandler_8133540) == 0
+    round: 2
+  - when: u8(r5 + 3) == 4
+    then: calls(battle_dispatchModeHandler_8133540) >= 1 and calls(beastsp_handleInputAndScripts) == 0
+    round: 2
+  - when: u8(r5 + 3) == 8
+    then: calls(object_dispatchState) >= 1 and calls(beastsp_handleInputAndScripts) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_submenuRenderFolderAndChips_81341A0) == 1
+    round: 2
+  - when: '1'
+    then: calls(submenu_clearBgIfClosed_8134594) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_aiRunTurnHandler_81353F0) == 2 and arg(battle_aiRunTurnHandler_81353F0, 0) == 5
+      and arg(battle_aiRunTurnHandler_81353F0, 1) == 0 and any_arg(battle_aiRunTurnHandler_81353F0, 0,
+      6)
+    round: 2
 open_questions:
 - The exact role of each of the four dispatched handlers (sub_81334C8 / 8133540 / 81335EC / 8133770) —
   they probably correspond to Mega/Heat/Aqua/Elec/Beast-SP cards, but we only have 4 slots and Beast-SP
@@ -66,3 +104,9 @@ changes:
   what: rename sub_8133484 -> battleObject_submenuDispatchByBeastSpIndex_8133484
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the AIData''s
+    Beast-SP index, then chains submenu/folder/AI init and runs the turn handler.'
+  where: recomp
+  tool: tools/func_claims.py promote

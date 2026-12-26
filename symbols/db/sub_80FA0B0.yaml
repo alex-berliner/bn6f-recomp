@@ -1,40 +1,75 @@
 name: sub_80FA0B0
 address: '0x080FA0B0'
 kind: function
-status: probable
-summary: 'Proposed name: ai_lungeAttackDispatchStep_80FA0B0. Runs the current lunge attack step, picking one of
-  three step handlers by the object''s hit element index.'
+status: confirmed
+summary: 'Proposed name: ai_lungeAttackDispatchStep_80FA0B0. Runs the current step of a lunge attack,
+  chosen by the attack''s step byte (the HitElement field of its attack variables): 0 runs ai_lungeAttackStep,
+  4 runs ai_attackStepAdvance and 8 runs ai_waitAttackDuration.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_lungeAttackDispatchStep_80FA0B0.
+  Runs the current lunge attack step, picking one of three step handlers by the object''s hit element
+  index.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads a jump table keyed by the byte at oAIAttackVars_HitElement and calls the selected handler through
-    bx r1. The three table entries are ai_lungeAttackStep, ai_attackStepAdvance and ai_waitAttackDuration.
+  detail: Loads a jump table keyed by the byte at oAIAttackVars_HitElement and calls the selected handler
+    through bx r1. The three table entries are ai_lungeAttackStep, ai_attackStepAdvance and ai_waitAttackDuration.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_illusionObject forwards to spawnIllusionObject_80E33FA and is listed as referring to this function.
-    The callees are all lunge-phase attack steps, so this is a per-element dispatcher for that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA0B0|ai_lungeAttackDispatchStep_80FA0B0' bn6f
-    | grep -v '// symdb:'
+  detail: spawn_illusionObject forwards to spawnIllusionObject_80E33FA and is listed as referring to this
+    function. The callees are all lunge-phase attack steps, so this is a per-element dispatcher for that
+    attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA0B0|ai_lungeAttackDispatchStep_80FA0B0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11409; null deterministic): return:0:
-    oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11410 x900, sound_io@11410
-    x180, screen@20 x59; return:1: oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111,
-    display_io@11410 x900, sound_io@11410 x180, screen@20 x59; skip: oam@11412 x117, palette@11414 x106, vram_bg@11414
-    x111, vram_obj@11414 x111, display_io@11412 x900, sound_io@11412 x180, screen@20 x59. Screenshots: Baseline
-    and patched frames both show the boss in the field, and the patched frames show the boss sprite in a different
-    pose or position, with the diff concentrated on the boss at frames 20, 50 and 80. Verdict probable: A lunge
-    attack step would move the boss sprite as seen, but any boss attack or movement step would produce the same
-    kind of change, so it does not single out a lunge.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11409; null deterministic):
+    return:0: oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11410
+    x900, sound_io@11410 x180, screen@20 x59; return:1: oam@11412 x117, palette@11414 x106, vram_bg@11414
+    x111, vram_obj@11414 x111, display_io@11410 x900, sound_io@11410 x180, screen@20 x59; skip: oam@11412
+    x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11412 x900, sound_io@11412
+    x180, screen@20 x59. Screenshots: Baseline and patched frames both show the boss in the field, and
+    the patched frames show the boss sprite in a different pose or position, with the diff concentrated
+    on the boss at frames 20, 50 and 80. Verdict probable: A lunge attack step would move the boss sprite
+    as seen, but any boss attack or movement step would produce the same kind of change, so it does not
+    single out a lunge.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_80FA0B0 --intervention return:0 --route scn_battles1_virus --frames 120
+  reproduce: ./wf intervene --function sub_80FA0B0 --intervention return:0 --route scn_battles1_virus
+    --frames 120
   result: 'return:0: oam@11412 x117, palette@11414 x106, vram_bg@11414 x111, vram_obj@11414 x111, display_io@11410
     x900, sound_io@11410 x180, screen@20 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FA0B0
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 16 17; scn_battles1_virus 1 2 6 7 16 17
+  predictions:
+  - when: AIAttackVars(r7).HitElement in [0, 8]
+    then: calls(ai_lungeAttackStep) == (AIAttackVars(r7).HitElement == 0) and calls(ai_waitAttackDuration)
+      == (AIAttackVars(r7).HitElement == 8)
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_lungeAttackStep) == 1 and arg(ai_lungeAttackStep, 5) == r5 and arg(ai_lungeAttackStep,
+      7) == r7
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackStepAdvance) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_waitAttackDuration) == 1 and arg(ai_waitAttackDuration, 7) == r7
+    round: 2
 open_questions:
-- The exact meaning of each hit element index is not given in the context, so the lunge label for the whole table
-  is inferred from the callee names.
+- The exact meaning of each hit element index is not given in the context, so the lunge label for the
+  whole table is inferred from the callee names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -48,3 +83,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_lungeAttackDispatchStep_80FA0B0. Runs the current lunge attack step,
+    picking one of three step handlers by the object''s hit element index.'
+  where: recomp
+  tool: tools/func_claims.py promote

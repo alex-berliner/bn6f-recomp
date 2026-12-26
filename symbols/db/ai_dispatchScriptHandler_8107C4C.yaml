@@ -1,9 +1,22 @@
 name: ai_dispatchScriptHandler_8107C4C
 address: '0x08107C4C'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchScriptHandler_8107C4C. Calls one of five AI handlers from off_8107C68,
-  using the AI state''s ScriptId byte as a byte offset, with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchScriptHandler_8107C4C. AI script dispatcher: it calls one of five
+  AI handlers. The handler receives the AI state (AIData+0x80) in r6 and AIData+0xA0 in r7.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current AI script state''s tick
+  handler by indexing a five-entry table with the AI script ID.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchScriptHandler_8107C4C.
+  Calls one of five AI handlers from off_8107C68, using the AI state''s ScriptId byte as a byte offset,
+  with r6 = AIData+0x80 and r7 = AIData+0xA0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: using the ScriptId byte of
+  the AI state at AIData+0x80 as a byte offset (0, 4, 8, 0xC, 0x10) into a table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -43,6 +56,35 @@ evidence:
     would fall outside this five-entry table. That note is worth checking.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchScriptHandler_8107C4C
+  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 3; beastsp_r2b 2 3; scn_n_r11_ai18 1 2 3 33 34; scn_n_r4_ai18 1 2 3; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: calls(battle_setAiScriptIdByDifficultyTier) + calls(ai_runTurnCycleAttackTick_8107C94) + calls(ai_tickAttackPattern)
+      + calls(ai_runStepCycleTargetedAttackTick_8107D62) + calls(ai_cycleAttackPatterns) == 1
+    round: 2
+  - when: calls(ai_runTurnCycleAttackTick_8107C94) == 1
+    then: arg(ai_runTurnCycleAttackTick_8107C94, 6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 2
+  - when: calls(ai_runTurnCycleAttackTick_8107C94) == 1
+    then: arg(ai_runTurnCycleAttackTick_8107C94, 7) == BattleObject(r5).AIDataPtr + 0xa0
+    round: 2
+  - when: calls(ai_runTurnCycleAttackTick_8107C94) >= 1
+    then: arg(ai_runTurnCycleAttackTick_8107C94, 0) == 4
+    round: 2
+  - when: calls(ai_runStepCycleTargetedAttackTick_8107D62) >= 1
+    then: arg(ai_runStepCycleTargetedAttackTick_8107D62, 0) == 0xc
+    round: 2
 open_questions:
 - The code does not show what keeps ScriptId within the five entries. The listed meaning of the first
   handler mentions script 0xC0, which would be outside this table.
@@ -69,7 +111,11 @@ changes:
   what: rename sub_8107C4C -> ai_dispatchScriptHandler_8107C4C
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the current AI script state''s tick
-  handler by indexing a five-entry table with the AI script ID.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchScriptHandler_8107C4C. Calls one of five AI handlers from off_8107C68,
+    using the AI state''s ScriptId byte as a byte offset, with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8107C4C

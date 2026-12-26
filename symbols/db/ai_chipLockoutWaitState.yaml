@@ -1,17 +1,25 @@
 name: ai_chipLockoutWaitState
 address: '0x08089ACA'
 kind: function
-status: probable
-summary: AI state handler that idles while the chip lockout timer runs, then on expiry performs an action,
-  restarts the 30-frame lockout, and switches the AI state to 0x68.
+status: confirmed
+summary: AI state handler that waits while the chip lockout timer runs. When the timer expires it runs
+  chat script 0xC, restarts the lockout at 30 frames and switches the AI state byte to 0x68; it always
+  returns 1.
 interface: (r5 = AIData struct pointer, r0 unused on entry) -> r0 = 1 always; flags from battle_tickChipLockout
   used internally
-details: Per-frame AI step returning 1 (continue/handled). Calls battle_tickChipLockout, which decrements
+details: 'Per-frame AI step returning 1 (continue/handled). Calls battle_tickChipLockout, which decrements
   AIData+0x18 and reports whether it reached zero; if not, the function does nothing else and returns
   1. When the lockout expires it calls sub_8089CA4 with r0=0xC (unknown — likely queues an AI action/command),
   writes 0x1E back to AIData+0x18 so the 30-frame lockout restarts, and stores byte 0x68 to AIData+0x00
   to select the next AI state. The r4-r7 push/pop is vestigial. Runs on the beastsp recorded route, i.e.
   during battle AI updates.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI state handler that idles while the chip
+  lockout timer runs, then on expiry performs an action, restarts the 30-frame lockout, and switches the
+  AI state to 0x68.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +36,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08089ACA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chipLockoutWaitState
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 31 62; beastsp_r2b 1 2 31 62
+  predictions:
+  - when: result(battle_tickChipLockout_8089CB4, 0) != 0
+    then: calls(ai_runChatScript) == 1 and arg(ai_runChatScript, 0) == 0xC
+    round: 2
+  - when: '1'
+    then: calls(battle_tickChipLockout_8089CB4) == 1
+    round: 2
+  - when: result(battle_tickChipLockout_8089CB4, 0) == 0
+    then: unchanged(u8(r5)) and calls(ai_runChatScript) == 0 and calls(ai_setAIDataUnk18_8089CB0) == 0
+    round: 2
+  - when: result(battle_tickChipLockout_8089CB4, 0) != 0
+    then: arg(ai_setAIDataUnk18_8089CB0, 0) == 30 and after(u8(r5 + 0x18)) == 30
+    round: 2
+  - when: result(battle_tickChipLockout_8089CB4, 0) != 0
+    then: after(u8(r5)) == 0x68
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -45,5 +83,11 @@ changes:
   what: rename sub_8089ACA -> ai_chipLockoutWaitState
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI state handler that idles while the chip lockout timer runs, then on expiry performs
+    an action, restarts the 30-frame lockout, and switches the AI state to 0x68.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8089ACA

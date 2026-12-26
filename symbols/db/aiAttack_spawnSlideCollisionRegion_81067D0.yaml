@@ -1,10 +1,16 @@
 name: aiAttack_spawnSlideCollisionRegion_81067D0
 address: '0x081067D0'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region one panel
-  ahead of the attacker in the direction of its X velocity (right if velocity is above 0, otherwise left),
-  on the same row, using the attack''s init flag as element and its damage.'
+status: confirmed
+summary: 'Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region on the
+  attacker''s row, one panel ahead in the direction of its X velocity (right if the velocity is above
+  0, otherwise left), giving it the attack''s hit element flags byte and damage.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0.
+  Spawns a collision region one panel ahead of the attacker in the direction of its X velocity (right
+  if velocity is above 0, otherwise left), on the same row, using the attack''s init flag as element and
+  its damage.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +50,36 @@ evidence:
     the spawned region being the hit area of the slide.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnSlideCollisionRegion_81067D0
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_hp_r11_falzar 1 2 9 10
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 2
+  - when: signed(BattleObject(r5).XVelocity, 32) > 0
+    then: (arg(object_spawnCollisionRegion, 0) & 0xFF) == BattleObject(r5).PanelX + 1
+    round: 2
+  - when: signed(BattleObject(r5).XVelocity, 32) <= 0
+    then: (arg(object_spawnCollisionRegion, 0) & 0xFF) == BattleObject(r5).PanelX - 1
+    round: 2
+  - when: '1'
+    then: (arg(object_spawnCollisionRegion, 1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: (arg(object_spawnCollisionRegion, 2) & 0xFF) == AIAttackVars(r7).HitElementFlags
+    round: 2
+  - when: '1'
+    then: (arg(object_spawnCollisionRegion, 6) & 0xFFFF) == AIAttackVars(r7).Damage
+    round: 2
 open_questions:
 - The meaning of the constant 0x57050618 and the byte tables after the function is not established here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -66,5 +102,12 @@ changes:
   what: rename sub_81067D0 -> aiAttack_spawnSlideCollisionRegion_81067D0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region
+    one panel ahead of the attacker in the direction of its X velocity (right if velocity is above 0,
+    otherwise left), on the same row, using the attack''s init flag as element and its damage.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81067D0

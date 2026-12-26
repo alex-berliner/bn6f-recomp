@@ -1,11 +1,21 @@
 name: aiAttack_tickTimerThenExit_8102772
 address: '0x08102772'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_tickTimerThenExit_8102772. On first entry loads the step timer from
-  TimerOrCycles and sets the phase to 4. Each frame it counts the timer down and, once it goes below zero,
-  clears the related object and temp attack pointers, resets the animation to 0 and calls object_exitAttackState
-  to end the attack.'
+status: confirmed
+summary: 'Proposed name: aiAttack_tickTimerThenExit_8102772. Timed closing step of an AI attack: on its
+  first run it loads the step timer from TimerOrCycles and counts it once. When the timer expires it clears
+  the object''s related-object and temporary-attack pointers, resets its animation to 0 and ends the attack
+  through object_exitAttackState.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickTimerThenExit_8102772.
+  On first entry loads the step timer from TimerOrCycles and sets the phase to 4. Each frame it counts
+  the timer down and, once it goes below zero, clears the related object and temp attack pointers, resets
+  the animation to 0 and calls object_exitAttackState to end the attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each later frame counts the
+  step timer down (the running-timer branch was never tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -35,6 +45,32 @@ evidence:
   detail: The caller ai_dispatchAttackByElement is an attack dispatcher, and object_exitAttackState is
     described as ending the current AI attack and resetting the animation, which is consistent with this
     routine's exit path.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_tickTimerThenExit_8102772
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_r4_boss1 1 2 3 19
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).TimerOrCycles > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles - 1 and after(AIAttackVars(r7).AttackElement)
+      == 4 and calls(object_exitAttackState) == 0
+    round: 3
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0 and after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr)
+      == 0
+    round: 3
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 3
 open_questions:
 - The exact meaning of attack element value 4 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +93,13 @@ changes:
   what: rename sub_8102772 -> aiAttack_tickTimerThenExit_8102772
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_tickTimerThenExit_8102772. On first entry loads the step timer
+    from TimerOrCycles and sets the phase to 4. Each frame it counts the timer down and, once it goes
+    below zero, clears the related object and temp attack pointers, resets the animation to 0 and calls
+    object_exitAttackState to end the attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102772

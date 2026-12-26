@@ -1,10 +1,15 @@
 name: aiAttack_pickRandomPanelByAlliance_810AD9E
 address: '0x0810AD9E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_pickRandomPanelByAlliance_810AD9E. Loads the alliance-dependent panel
-  parameters for the battle object and calls the random panel picker with them. It passes no filter callback
-  and returns the picker''s registers and flags.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickRandomPanelByAlliance_810AD9E. Picks a random panel for an AI attack:
+  loads the panel parameters for the battle object''s alliance from a table with GetAllianceDependentPanelParamArgs,
+  passes them to the random panel picker sub_8015C94, and returns the picker''s result.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickRandomPanelByAlliance_810AD9E.
+  Loads the alliance-dependent panel parameters for the battle object and calls the random panel picker
+  with them. It passes no filter callback and returns the picker''s registers and flags.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +44,33 @@ evidence:
     status is probable, so that part depends on the neighbour's description.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickRandomPanelByAlliance_810AD9E
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r4 1 2; scn_battles1_virus2 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_8015C94) == 1
+    round: 2
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 5)
+      == r5 and arg(GetAllianceDependentPanelParamArgs, 3) >= 0x8000000
+    round: 2
+  - when: '1'
+    then: arg(sub_8015C94, 0) == result(GetAllianceDependentPanelParamArgs, 0) and arg(sub_8015C94, 1)
+      == result(GetAllianceDependentPanelParamArgs, 1) and arg(sub_8015C94, 2) == result(GetAllianceDependentPanelParamArgs,
+      2) and arg(sub_8015C94, 3) == result(GetAllianceDependentPanelParamArgs, 3)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sub_8015C94, 0) and out(r1) == result(sub_8015C94, 1)
+    round: 2
 open_questions:
 - The contents of byte_810AE08 and the exact effect of the panel pick are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +93,12 @@ changes:
   what: rename sub_810AD9E -> aiAttack_pickRandomPanelByAlliance_810AD9E
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickRandomPanelByAlliance_810AD9E. Loads the alliance-dependent
+    panel parameters for the battle object and calls the random panel picker with them. It passes no filter
+    callback and returns the picker''s registers and flags.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810AD9E

@@ -1,16 +1,29 @@
 name: battle_objectRunActionHandler
 address: '0x080DEEE8'
 kind: function
-status: probable
-summary: 'Per-frame battle-object action dispatcher: skips during time-stop, destroys the object when
-  the battle is over, otherwise jumps to the handler for the object''s current action.'
+status: confirmed
+summary: 'Per-frame action dispatcher of a battle object: after checking whether the battle is over and
+  whether time is stopped, it runs the handler for CurAction: 0 the object timer countdown, 4 the spin-jump
+  update, 8 sub_80DEFC6.'
 interface: (r5 = battle object pointer, no args) -> r0 = handler-dependent; sets object state to CUR_STATE_DESTROY
   if battle is over
 details: 'Calls battle_isBattleOver; if true it writes CUR_STATE_DESTROY into the combined CurState/ActionPhase/PhaseInitialized
   field of the battle object at r5 and returns, tearing the object down. Otherwise calls battle_isTimeStop
   and returns without doing anything while a time-stop is freezing the battle. Otherwise it loads oBattleObject_CurAction
   from the object and indexes off_80DEF10 (three handler pointers: sub_80DEF1C, sub_80DEF3C, sub_80DEFC6),
-  dispatching with mov lr, pc / bx r1 so the chosen handler runs with r5 still pointing at the same object.'
+  dispatching with mov lr, pc / bx r1 so the chosen handler runs with r5 still pointing at the same object.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object action dispatcher:
+  skips during time-stop, destroys the object when the battle is over, otherwise jumps to the handler
+  for the object''s current action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over it sets
+  the object''s state to destroy (CurState 8, action and phase cleared); unless time is stopped (the handlers
+  are skipped).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +40,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DEEE8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectRunActionHandler
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 40 135; scn_c11_5 2 35 115; scn_c11_6 1 2 35 40 115 135
+  predictions:
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(battle_countdownObjectTimer) == 1 and calls(battle_spinJumpUpdate) == 0 and calls(sub_80DEFC6)
+      == 0
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and BattleObject(r5).CurAction
+      == 4
+    then: calls(battle_spinJumpUpdate) == 1 and calls(sub_80DEFC6) == 0
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and BattleObject(r5).CurAction
+      == 8
+    then: calls(sub_80DEFC6) == 1 and calls(battle_spinJumpUpdate) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_isBattleOver) >= 1 and calls(battle_isTimeStop) >= (result(battle_isBattleOver,0)
+      == 0)
+    round: 2
 open_questions:
 - What the three action handlers (sub_80DEF1C/DEF3C/DEFC6) do, i.e. which action values 0-2 mean, would
   confirm the semantic name of the dispatch
@@ -41,5 +83,11 @@ changes:
   what: rename sub_80DEEE8 -> battle_objectRunActionHandler
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle-object action dispatcher: skips during time-stop, destroys the object
+    when the battle is over, otherwise jumps to the handler for the object''s current action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DEEE8

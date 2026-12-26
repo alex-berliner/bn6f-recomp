@@ -1,18 +1,26 @@
 name: sprite_advanceAnimFrame
 address: '0x08138478'
 kind: function
-status: probable
-summary: 'Processes the next animation frame of an object: copies the frame''s parameters into the object''s
-  0x200a220 struct, queues its tile/sheet upload to VRAM, and advances the animation pointer and frame
-  counter.'
+status: confirmed
+summary: 'Processes the next animation frame of an object: renders the graphics chosen by byte 1 of the
+  frame entry (using the 0x200a220 work struct), queues the sheet upload to VRAM and copies a tileset
+  strip to the background. It then saves the frame pointer advanced by 4, increments the object''s 4-bit
+  frame counter and returns 0.'
 interface: (r3 = ptr to current animation frame entry, r5 = object struct) -> r0 = 0; r5+0xd = (frame
   counter + 1) & 0xF, r5+0x18 = frame ptr + 4
-details: Reads byte [r3,#1] (likely a frame/sheet id) and calls sub_8045FC6 with r4=0xC, r5=1, r6=byte_86ACD60
+details: 'Reads byte [r3,#1] (likely a frame/sheet id) and calls sub_8045FC6 with r4=0xC, r5=1, r6=byte_86ACD60
   (constant table) and r7=unk_2014000 (work buffer), sourcing data from the two decomp buffers 2013A00/2014A00.
   It then queues a VRAM graphics upload via sprite_queueSheetGfxUpload and runs sub_8138890. Finally it
   wraps a frame counter at r5+0xD modulo 16 and advances the frame-entry pointer at r5+0x18 by 4 bytes,
   matching 4-byte animation frame entries. Callers copy fields of the frame entry (r5+0xA, +0xB, +0xE,
   +0x10) into the per-object struct at [0x200a220]+8 and +0xC before calling it.
+
+
+  The summary before the check on recorded calls (2026-12-25): Processes the next animation frame of an
+  object: copies the frame''s parameters into the object''s 0x200a220 struct, queues its tile/sheet upload
+  to VRAM, and advances the animation pointer and frame counter.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -34,6 +42,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08138478
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_advanceAnimFrame
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_8045FC6) == 1 and arg(sub_8045FC6, 1) == u8(r3 + 1)
+    round: 2
+  - when: '1'
+    then: changed(S200A220.TextPixelWidth)
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueSheetGfxUpload) == 1 and arg(sprite_queueSheetGfxUpload, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(bg_copyTilesetStrip) == 1
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x18)) == r3 + 4
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0xd)) == (u8(r5 + 0xd) + 1) & 0xF
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - exact meaning of byte [r3,#1] passed to sub_8045FC6 and the layout of the 4-byte frame entry
 - role of sub_8138890 after the graphics upload
@@ -48,5 +89,12 @@ changes:
   what: rename sub_8138478 -> sprite_advanceAnimFrame
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Processes the next animation frame of an object: copies the frame''s parameters into
+    the object''s 0x200a220 struct, queues its tile/sheet upload to VRAM, and advances the animation pointer
+    and frame counter.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8138478

@@ -1,10 +1,19 @@
 name: ai_guardStateDispatchSubState_8110EB8
 address: '0x08110EB8'
 kind: function
-status: probable
-summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state: clears a counter
-  in ExtraVars, sets the guard flag on the object, then calls the handler selected by the AI sub-state
-  byte.'
+status: confirmed
+summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. AI guard state: clears the object''s ExtraVars
+  word at offset 0x6c, sets the guard flag (object flag 0x1) on the object so that it is guarding, then
+  runs the handler ai_chooseSpecialOrAttack9.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_guardStateDispatchSubState_8110EB8.
+  Enters the guard state: clears a counter in ExtraVars, sets the guard flag on the object, then calls
+  the handler selected by the AI sub-state byte.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handler is selected by
+  the AI sub-state byte.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +41,30 @@ evidence:
   detail: The handler is picked with ldrb of oAIState_SubState used as an index into a pointer table,
     then called via mov lr, pc and bx r1. Only one table entry is visible (ai_chooseSpecialOrAttack9),
     so index 0 is the only case shown in the context.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_guardStateDispatchSubState_8110EB8
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(object_setFlag1, 0, 1)
+    round: 3
+  - when: '1'
+    then: (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & 1) == 1
+    round: 3
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord6c) == 0
+    round: 3
+  - when: '1'
+    then: calls(ai_chooseSpecialOrAttack9) == 1
+    round: 3
 open_questions:
 - The table has only one entry, so the other sub-states that could use it are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -54,5 +87,12 @@ changes:
   what: rename sub_8110EB8 -> ai_guardStateDispatchSubState_8110EB8
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state: clears
+    a counter in ExtraVars, sets the guard flag on the object, then calls the handler selected by the
+    AI sub-state byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8110EB8

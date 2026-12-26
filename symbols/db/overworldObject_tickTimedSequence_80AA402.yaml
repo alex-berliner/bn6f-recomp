@@ -1,10 +1,17 @@
 name: overworldObject_tickTimedSequence_80AA402
 address: '0x080AA402'
 kind: function
-status: probable
-summary: 'Proposed name: overworldObject_tickTimedSequence_80AA402. Counts down the timer of an object''s
-  timed sequence, advances to the next step and plays a sound when the timer runs out, then updates the
-  sprite every frame.'
+status: confirmed
+summary: 'Proposed name: overworldObject_tickTimedSequence_80AA402. Runs one frame of an overworld object''s
+  timed sequence: it counts down the timer and, when the timer goes below zero, loads the sprite for the
+  current step, then plays sound 0x1CE, advances the step and reloads the timer with the returned duration
+  (if the duration is the end marker 0xFF, the timer is just set to 0xFF). The object''s sprite is updated
+  every frame.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: overworldObject_tickTimedSequence_80AA402.
+  Counts down the timer of an object''s timed sequence, advances to the next step and plays a sound when
+  the timer runs out, then updates the sprite every frame.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -30,6 +37,43 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA402|overworldObject_tickTimedSequence_80AA402'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check overworldObject_tickTimedSequence_80AA402
+  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 91 102 196 608; beastsp_r2a 1 2 91 102 196; story5 2 91 102 196
+  predictions:
+  - when: signed(OverworldMapObject(r5).Timer, 32) > 0
+    then: after(OverworldMapObject(r5).Timer) == OverworldMapObject(r5).Timer - 1 and calls(PlaySoundEffect)
+      == 0 and unchanged(OverworldMapObject(r5).ExtraWord28)
+    round: 2
+  - when: '1'
+    then: calls(overworldObject_loadSprite_80AA3C2) == (signed(OverworldMapObject(r5).Timer, 32) <= 0)
+    round: 2
+  - when: calls(overworldObject_loadSprite_80AA3C2) > 0
+    then: arg(overworldObject_loadSprite_80AA3C2, 0) == OverworldMapObject(r5).ExtraWord28
+    round: 2
+  - when: calls(overworldObject_loadSprite_80AA3C2) > 0 and result(overworldObject_loadSprite_80AA3C2,
+      1) != 0xFF
+    then: any_arg(PlaySoundEffect, 0, 0x1CE) and after(OverworldMapObject(r5).ExtraWord28) == OverworldMapObject(r5).ExtraWord28
+      + 1
+    round: 2
+  - when: calls(overworldObject_loadSprite_80AA3C2) > 0 and result(overworldObject_loadSprite_80AA3C2,
+      1) == 0xFF
+    then: calls(PlaySoundEffect) == 0 and unchanged(OverworldMapObject(r5).ExtraWord28)
+    round: 2
+  - when: calls(overworldObject_loadSprite_80AA3C2) > 0
+    then: after(OverworldMapObject(r5).Timer) == result(overworldObject_loadSprite_80AA3C2, 1)
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
 readable_c: cport/src/game/asm29.c
 open_questions:
 - The meaning of the sound effect ID 0xCF+0xFF and of the step table returned by sub_80AA3C2 is not given.
@@ -47,5 +91,12 @@ changes:
   what: rename sub_80AA402 -> overworldObject_tickTimedSequence_80AA402
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: overworldObject_tickTimedSequence_80AA402. Counts down the timer of an
+    object''s timed sequence, advances to the next step and plays a sound when the timer runs out, then
+    updates the sprite every frame.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80AA402

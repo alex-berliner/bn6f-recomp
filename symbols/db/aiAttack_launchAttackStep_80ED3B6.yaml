@@ -1,10 +1,12 @@
 name: aiAttack_launchAttackStep_80ED3B6
 address: '0x080ED3B6'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_launchAttackStep_80ED3B6. AI attack state-machine step: on first entry
-  spawns the attack object and starts the attack sound, then counts the step timer down and sets the hit
-  element when it expires.'
+status: confirmed
+summary: 'Proposed name: aiAttack_launchAttackStep_80ED3B6. AI attack step that launches an attack: on
+  its first call (AttackElement 0) it sets object flag 0x400000 and animation 0xA, spawns the attack objects,
+  sets the default counter time, loads StepTimer with TimerOrCycles + 10, plays sound 0xF0 and sets AttackElement
+  to 4. Every call, including the first, counts StepTimer down, and when it runs out moves the attack
+  to step 8 (HitElement = 8, AttackElement = 0).'
 interface: (r5 = battle object, r7 = its oAIAttackVars AIData) -> void; writes flags/animation/timer state
   on the object
 details: 'When oAIAttackVars_AttackElement is 0 it performs the attack launch: sets ObjectFlags1 bit 22,
@@ -13,7 +15,14 @@ details: 'When oAIAttackVars_AttackElement is 0 it performs the attack launch: s
   to sub_80D2B8E via the object at r5+0x4C, resets the counter timer to default, sets StepTimer = TimerOrCycles+0xA,
   plays sound effect 0xF0, and marks AttackElement = 4 so the launch only happens once. On every call
   (including after launch) it decrements StepTimer and, when it reaches 0, writes 8 into HitElement, presumably
-  triggering the attack''s hit phase.'
+  triggering the attack''s hit phase.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_launchAttackStep_80ED3B6.
+  AI attack state-machine step: on first entry spawns the attack object and starts the attack sound, then
+  counts the step timer down and sets the hit element when it expires.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -53,6 +62,44 @@ evidence:
   detail: Every later tick decrements StepTimer, and when it is no longer positive it writes 8 to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_launchAttackStep_80ED3B6
+  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 34; beastsp_r2a 1 2 3 34 35; beastsp_r2b 1 2 3 31 32 65
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (AIAttackVars(r7).AttackElement == 0) and calls(battle_spawnLinkedType71Object_80D2B8E)
+      == (AIAttackVars(r7).AttackElement == 0) and any_arg(PlaySoundEffect, 0, 0xF0) == (AIAttackVars(r7).AttackElement
+      == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_setFlag1, 0) == 0x400000 and arg(object_setAnimation, 0) == 0xA
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 0) == AIAttackVars(r7).AttackVariant and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) == 0x120
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setDefaultCounterTime) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles + 9 and after(AIAttackVars(r7).AttackElement)
+      == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -75,5 +122,12 @@ changes:
   what: rename sub_80ED3B6 -> aiAttack_launchAttackStep_80ED3B6
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_launchAttackStep_80ED3B6. AI attack state-machine step: on first
+    entry spawns the attack object and starts the attack sound, then counts the step timer down and sets
+    the hit element when it expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED3B6

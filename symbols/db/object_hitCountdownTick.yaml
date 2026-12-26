@@ -1,9 +1,11 @@
 name: object_hitCountdownTick
 address: '0x080D69B8'
 kind: function
-status: probable
-summary: 'Per-frame update for a hit battle object: spawns its hit effect, counts down its timer, and
-  destroys it (state DESTROY) when the timer runs out or collision flags demand it.'
+status: confirmed
+summary: 'Per-frame update of a short-lived hit object: it removes its collision data and spawns its collision
+  effect, then, if the collision data now shows a hit (FlagsFromCollision nonzero) or its countdown Timer
+  runs out, clears its collision region and enters the destroy state. Otherwise it has counted Timer down
+  and presents its collision data again for the next frame.'
 interface: (r5 = battle object) -> r0 = 0 or ...; sets object state to CUR_STATE_DESTROY on expiry
 details: 'This is the ''dying/hit'' state handler for a battle object kept in r5. It first tears down
   the object''s collision data (object_removeCollisionData) and spawns the jittered hit-effect object
@@ -12,7 +14,14 @@ details: 'This is the ''dying/hit'' state handler for a battle object kept in r5
   oBattleObject_Timer; while still positive it refreshes the object''s per-frame collision state via object_presentCollisionData
   and returns. When the timer expires (or flags were set), it clears the object''s collision region and
   writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized, removing the object
-  from the battle.'
+  from the battle.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a hit battle object:
+  spawns its hit effect, counts down its timer, and destroys it (state DESTROY) when the timer runs out
+  or collision flags demand it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +39,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D69B8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_hitCountdownTick
+  result: 6 predictions held on every call that met their condition (18 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 70; scn_c11_2 1 2 4 23; scn_c11_3 3; scn_c11_4 1 71; scn_c11_7 1 57 138; scn_st_r11_ed
+    1 2 3 31; scn_st_r11_gs 1 43
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) == 1
+    round: 3
+  - when: BattleObject(r5).Timer <= 1
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_clearCollisionRegion) == 1 and calls(object_presentCollisionData)
+      == 0
+    round: 3
+  - when: after(CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision) != 0
+    then: unchanged(BattleObject(r5).Timer) and after(BattleObject(r5).CurState) == 8 and calls(object_presentCollisionData)
+      == 0
+    round: 3
+  - when: calls(object_presentCollisionData) == 1
+    then: BattleObject(r5).Timer > 1 and after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and
+      unchanged(BattleObject(r5).CurState)
+    round: 3
+  - when: BattleObject(r5).Timer > 1 and after(BattleObject(r5).Timer) != BattleObject(r5).Timer
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_presentCollisionData)
+      == 1 and calls(object_clearCollisionRegion) == 0
+    round: 3
+  - when: calls(object_presentCollisionData) == 0
+    then: calls(object_clearCollisionRegion) == 1 and after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction)
+      == 0 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +90,11 @@ changes:
   what: rename sub_80D69B8 -> object_hitCountdownTick
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a hit battle object: spawns its hit effect, counts down its timer,
+    and destroys it (state DESTROY) when the timer runs out or collision flags demand it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D69B8

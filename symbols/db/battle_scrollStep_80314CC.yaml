@@ -3,9 +3,11 @@ address: '0x080314CC'
 kind: function
 previous_names:
 - sub_80314CC
-status: probable
-summary: Applies a battle camera scroll step, blending a line-vs-point shake/projection check and a line-vs-wedge
-  secondary test, accumulating results into r12.
+status: confirmed
+summary: 'Collision-corrected movement step for the object in r5 (the overworld player): applies the offset
+  and projection, hit-tests it and moves it by the first correction (first delta only), then, unless the
+  flag left in r3 by that move is 1, runs a second line-vs-wedge test and makes a further move. The resulting
+  flags are ORed into r12, and r0 is preserved.'
 interface: '(r0 = BattleObjectPtr, r1 = ?, r2 = ?, r5 = ?, r12 = accumulator) -> r0 = BattleObjectPtr
   ; side effects: camera X/Y may move, r12 accumulates hit bits'
 details: "Pushes lr plus the working triple (r0, r1, r2) and r5 onto the stack so it survives the helper\
@@ -23,7 +25,11 @@ details: "Pushes lr plus the working triple (r0, r1, r2) and r5 onto the stack s
   \ — the first 16 bytes (packed 16.16 fixed coords) change between snapshots consistent with camera/scroll\
   \ accumulation.\n  Combined effect: a two-phase camera/scroll step where r12 collects bit0 from the\
   \ line-vs-point test and bit1 from the line-vs-wedge test, used by callers to know which scroll conditions\
-  \ fired this frame.\n"
+  \ fired this frame.\n\nThe summary before the check on recorded calls (2026-12-25): Applies a battle\
+  \ camera scroll step, blending a line-vs-point shake/projection check and a line-vs-wedge secondary\
+  \ test, accumulating results into r12.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: moves by the second test's correction (second delta); the second flag is shifted left\
+  \ by 1 (only that bit 1 may be added).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +59,44 @@ evidence:
     '
   result: battle, battles1, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6,
     story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scrollStep_80314CC
+  result: 7 predictions held on every call that met their condition (12 different calls from 9 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 9; beastsp_r5 9; beastsp_r6 1 9; beastsp_r8 1; scn_w4b_bxa_dustf3
+    1; scn_w4m_bc 1; scn_w4m_unl 1; story8 1 5
+  predictions:
+  - when: '1'
+    then: arg(camera_moveByDelta_80310B0, 0) == result(battleObject_segmentHitTestOffset_8030E14, 0) and
+      arg(camera_moveByDelta_80310B0, 1) == 0
+    round: 3
+  - when: '1'
+    then: calls(battleObject_applyShakeOffsetAndProject_8031136) >= 1 and arg(battleObject_applyShakeOffsetAndProject_8031136,
+      5) == r5
+    round: 3
+  - when: '1'
+    then: calls(battle_scrollHitTestLineVsWedge_8030F7C) == (result(camera_moveByDelta_80310B0, 3) !=
+      1)
+    round: 3
+  - when: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 0
+    then: out(r12) == (r12 | result(camera_moveByDelta_80310B0, 3))
+    round: 3
+  - when: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1
+    then: out(r12) in [r12 | result(camera_moveByDelta_80310B0, 3), r12 | result(camera_moveByDelta_80310B0,
+      3) | 2]
+    round: 3
+  - when: '1'
+    then: out(r0) == r0
+    round: 3
+  - when: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1
+    then: calls(camera_moveByDelta_80310B0) == 2 and any_arg(camera_moveByDelta_80310B0, 0, 0)
+    round: 3
 open_questions:
 - The exact meaning of r12's accumulated bits (probably scroll-trigger flags consumed by the caller),
   and what value of r3 == 1 means in sub_8030E14's return convention — settling this needs reading the
@@ -68,3 +112,9 @@ changes:
   what: rename sub_80314CC -> battle_scrollStep_80314CC
   where: bn6f 57a30947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Applies a battle camera scroll step, blending a line-vs-point shake/projection check
+    and a line-vs-wedge secondary test, accumulating results into r12.'
+  where: recomp
+  tool: tools/func_claims.py promote

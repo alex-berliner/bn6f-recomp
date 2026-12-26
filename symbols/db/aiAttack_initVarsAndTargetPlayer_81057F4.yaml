@@ -1,36 +1,89 @@
 name: aiAttack_initVarsAndTargetPlayer_81057F4
 address: '0x081057F4'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4. Sets up the Falzar attack variables (live difficulty
-  tier, init flag, panel callback sub_810649E, two attack parameters, attack duration, boost and timer values, and
-  the opposing side''s player object as target), then starts attack 0x0C with object_setAttack0.'
+status: confirmed
+summary: 'Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4. Sets up the AI attack variables at
+  r7: the live AI difficulty tier as attack variant, an init flag of 1, panel-choose callback sub_810649E,
+  attack parameter set 2, the attack duration, boost and timer values from the AI attack stats, and the
+  opposing side''s player object as target. It then starts attack 0x0C with object_setAttack0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4.
+  Sets up the Falzar attack variables (live difficulty tier, init flag, panel callback sub_810649E, two
+  attack parameters, attack duration, boost and timer values, and the opposing side''s player object as
+  target), then starts attack 0x0C with object_setAttack0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar (the attack variables
+  are Falzar''s).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_81054D8 is the Falzar AI step that gates the attack, and this function is the setup that runs when
-    an attack begins.
+  detail: sub_81054D8 is the Falzar AI step that gates the attack, and this function is the setup that
+    runs when an attack begins.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057F4|aiAttack_initVarsAndTargetPlayer_81057F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It stores the difficulty tier, sets the init flag, installs a panel choose callback, loads attack stats,
-    finds the opposing player with battle_findPlayer, and then calls object_setAttack0 with state 0xC.
+  detail: It stores the difficulty tier, sets the init flag, installs a panel choose callback, loads attack
+    stats, finds the opposing player with battle_findPlayer, and then calls object_setAttack0 with state
+    0xC.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The function calls battle_getAiDifficultyTier_800FE36 and stores the result in oAIAttackVars_AttackVariant.
-    That callee is confirmed to read the enemy's AI data difficulty byte, which supports the difficulty tier part.
+    That callee is confirmed to read the enemy's AI data difficulty byte, which supports the difficulty
+    tier part.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81057F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: It stores 1 into the init flag and sub_810649E+1 into the panel callback. It then calls battle_aiLoadAttackParams
-    with 2 and battle_getAiAttackStats, storing the duration, boost and timer/cycle values into the attack var block.
+    with 2 and battle_getAiAttackStats, storing the duration, boost and timer/cycle values into the attack
+    var block.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The target is found with battle_findPlayer, passing the object's alliance XOR 1, so it looks for the opposing
-    side's player. The function ends by calling object_setAttack0 with 0x0C, which the summary leaves out.
+  detail: The target is found with battle_findPlayer, passing the object's alliance XOR 1, so it looks
+    for the opposing side's player. The function ends by calling object_setAttack0 with 0x0C, which the
+    summary leaves out.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_initVarsAndTargetPlayer_81057F4
+  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xC
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackVariant) == result(battle_getAiDifficultyTier_800FE36, 0) & 0xFF
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElementFlags) == 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) & ~1 == sub_810649E & ~1
+    round: 2
+  - when: '1'
+    then: calls(battle_aiLoadAttackParams) == 1 and arg(battle_aiLoadAttackParams, 0) == 2
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackDuration) == result(battle_getAiAttackStats, 0) & 0xFFFF
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackBoost2) == result(battle_getAiAttackStats, 1) & 0xFF and after(AIAttackVars(r7).TimerOrCycles)
+      == result(battle_getAiAttackStats, 2) & 0xFF
+    round: 2
+  - when: '1'
+    then: arg(battle_findPlayer, 0) == BattleObject(r5).Alliance ^ 1 and after(AIAttackVars(r7).TargetObjectPtr)
+      == result(battle_findPlayer, 0)
+    round: 2
 open_questions:
 - The exact meaning of state 0xC and of the panel callback is not visible in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -57,5 +110,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_initVarsAndTargetPlayer_81057F4. Sets up the Falzar attack variables
+    (live difficulty tier, init flag, panel callback sub_810649E, two attack parameters, attack duration,
+    boost and timer values, and the opposing side''s player object as target), then starts attack 0x0C
+    with object_setAttack0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81057F4

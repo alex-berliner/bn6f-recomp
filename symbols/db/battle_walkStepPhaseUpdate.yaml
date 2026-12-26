@@ -1,9 +1,10 @@
 name: battle_walkStepPhaseUpdate
 address: '0x080CB628'
 kind: function
-status: probable
-summary: Per-frame phase handler for a battle object that steps one panel toward its facing side, then
-  either pauses 15 frames per step or switches to continuous X-velocity movement.
+status: confirmed
+summary: 'Per-frame phase handler for a walking battle object: when its animation frame is flagged 0x80
+  it steps one panel toward its facing side, then glides on by its X velocity, updating its panels from
+  its position.'
 interface: (r5 = battle object pointer; no args in r0-r3) -> r0 = clobbered; updates object fields, no
   return value
 details: 'Uses r5 as the battle object, so the caller must set it up (common pattern for shared object
@@ -14,7 +15,18 @@ details: 'Uses r5 as the battle object, so the caller must set it up (common pat
   down to 0 and moves to phase 2. Phase 2 adds XVelocity to X each frame and converts the position back
   to panel coordinates via object_setPanelsFromCoordinates. Every non-early-exit path ends by syncing
   the collision record with object_updateCollisionPanels. Param1 appears to control the movement style
-  (stepped vs. continuous), and XVelocity must be initialized elsewhere.'
+  (stepped vs. continuous), and XVelocity must be initialized elsewhere.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object
+  that steps one panel toward its facing side, then either pauses 15 frames per step or switches to continuous
+  X-velocity movement.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: With Param1 below 3 it first
+  pauses 15 frames after the step.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +43,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CB628
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_walkStepPhaseUpdate
+  result: 5 predictions held on every call that met their condition (16 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1 10 11; scn_c11_6 10 11 33; scn_c12_2 1 10 11; scn_w4b_r9_c122 1 2 10 11 12; scn_x_r11_2
+    10 11
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0 and result(sprite_getFrameParameters, 0) & 0x80 != 0
+    then: after(BattleObject(r5).CurAnim) == 1 and after(BattleObject(r5).PanelX) == (BattleObject(r5).PanelX
+      + result(object_getFrontDirection, 0)) & 0xff and calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and result(sprite_getFrameParameters, 0) & 0x80 != 0
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and result(sprite_getFrameParameters, 0) & 0x80 != 0
+      and BattleObject(r5).Param1 >= 3
+    then: after(BattleObject(r5).PhaseInitialized) == 2 and unchanged(BattleObject(r5).Timer)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 2
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+      and calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and result(sprite_getFrameParameters, 0) & 0x80 == 0
+    then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).CurAnim, BattleObject(r5).PhaseInitialized)
+      and calls(object_updateCollisionPanels) == 0
+    round: 2
 open_questions:
 - no known caller, so who sets XVelocity and what object/attack uses this routine is unknown
 - exact meaning of Param1 thresholds (<3 vs >=3) and which entity's behavior this implements
@@ -45,5 +89,11 @@ changes:
   what: rename sub_80CB628 -> battle_walkStepPhaseUpdate
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame phase handler for a battle object that steps one panel toward its facing side,
+    then either pauses 15 frames per step or switches to continuous X-velocity movement.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB628

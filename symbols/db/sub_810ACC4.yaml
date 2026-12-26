@@ -1,41 +1,97 @@
 name: sub_810ACC4
 address: '0x0810ACC4'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Chooses a target panel for an attack and returns
-  its X and Y panel coordinates, falling back to a safe random panel when no choice is valid.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Picks the target panel for an AI attack
+  and returns its panel X and Y. It aims three panels ahead of the closest enemy when object byte 0x6B
+  is 4 or more, and otherwise randomly uses a safe panel near the enemy or an effect-parameter panel pick.
+  If the safe-panel pick fails, it falls back to a random panel by alliance.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickTargetPanelCoords_810ACC4.
+  Chooses a target panel for an attack and returns its X and Y panel coordinates, falling back to a safe
+  random panel when no choice is valid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless a flag in the object''s
+  collision flags forbids it; if the flag is set it takes a random panel by alliance; failing that the
+  object''s own panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine tests object flag 0xa000. If that flag is clear and the counter at 0x6b is 4 or more, it calls
-    ai_pickPanelThreeAheadOfClosestEnemy. Otherwise it picks one of two random panel pickers at random. If the result
-    is zero, it calls sub_810AD9E and then returns the object's PanelX and PanelY.
+  detail: The routine tests object flag 0xa000. If that flag is clear and the counter at 0x6b is 4 or
+    more, it calls ai_pickPanelThreeAheadOfClosestEnemy. Otherwise it picks one of two random panel pickers
+    at random. If the result is zero, it calls sub_810AD9E and then returns the object's PanelX and PanelY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810AB40 refers to this function. The callees are all panel-selection helpers, which points to target
-    panel choice for an AI attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810ACC4|aiAttack_pickTargetPanelCoords_810ACC4' bn6f
-    | grep -v '// symdb:'
+  detail: sub_810AB40 refers to this function. The callees are all panel-selection helpers, which points
+    to target panel choice for an AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810ACC4|aiAttack_pickTargetPanelCoords_810ACC4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4834; null deterministic): return:0:
-    oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x876, sound_io@4835
-    x263, screen@38 x59; return:1: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835
-    x900, sound_io@4835 x207, screen@38 x59; skip: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837
-    x117, display_io@4835 x912, sound_io@4835 x209, screen@38 x59. Screenshots: Baseline and patched match at frame
-    38; by frame 98 the virus sits on a different panel in the return:0 and return:1 runs than in the baseline,
-    and the diff panels show the enemy and panel area changed. Verdict probable: A different enemy panel after the
-    function is replaced fits choosing a target panel, but any movement or target logic would produce the same kind
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4834; null deterministic):
+    return:0: oam@4837 x117, palette@4837 x45, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835
+    x876, sound_io@4835 x263, screen@38 x59; return:1: oam@4837 x117, palette@4837 x117, vram_bg@4837
+    x117, vram_obj@4837 x117, display_io@4835 x900, sound_io@4835 x207, screen@38 x59; skip: oam@4837
+    x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x912, sound_io@4835
+    x209, screen@38 x59. Screenshots: Baseline and patched match at frame 38; by frame 98 the virus sits
+    on a different panel in the return:0 and return:1 runs than in the baseline, and the diff panels show
+    the enemy and panel area changed. Verdict probable: A different enemy panel after the function is
+    replaced fits choosing a target panel, but any movement or target logic would produce the same kind
     of change, so the screens do not single out this meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152641 (spare)
-  reproduce: ./wf intervene --function sub_810ACC4 --intervention skip --route scn_battles1_virus2 --frames 120
-  result: 'skip: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835 x912,
-    sound_io@4835 x209, screen@38 x59'
+  reproduce: ./wf intervene --function sub_810ACC4 --intervention skip --route scn_battles1_virus2 --frames
+    120
+  result: 'skip: oam@4837 x117, palette@4837 x117, vram_bg@4837 x117, vram_obj@4837 x117, display_io@4835
+    x912, sound_io@4835 x209, screen@38 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810ACC4
+  result: 7 predictions held on every call that met their condition (22 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 3 4 5 7 9 12 13 25 28 29; beastsp_r6 1 2 3; scn_battles1_virus2 1 2 3 4 5 6 8
+  predictions:
+  - when: '1'
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 2
+  - when: result(object_getFlag, 0) & u32(dword_810AE2C) == 0 and u8(r5 + 0x6B) >= 4
+    then: calls(ai_pickPanelThreeAheadOfClosestEnemy) == 1 and calls(battle_getRandomPanelNearEnemySafe)
+      + calls(battle_pickRandomPanelFromEffectParam) == 0
+    round: 2
+  - when: result(object_getFlag, 0) & u32(dword_810AE2C) == 0 and u8(r5 + 0x6B) < 4
+    then: calls(battle_getRandomPanelNearEnemySafe) == ((result(GetPositiveSignedRNG, 0) & 1) == 0) and
+      calls(battle_pickRandomPanelFromEffectParam) == (result(GetPositiveSignedRNG, 0) & 1) and calls(ai_pickPanelThreeAheadOfClosestEnemy)
+      == 0
+    round: 2
+  - when: calls(battle_getRandomPanelNearEnemySafe) >= 1 and result(battle_getRandomPanelNearEnemySafe,
+      0) != 0
+    then: out(r0) == result(battle_getRandomPanelNearEnemySafe, 0) and out(r1) == result(battle_getRandomPanelNearEnemySafe,
+      1) and calls(aiAttack_pickRandomPanelByAlliance_810AD9E) == 0
+    round: 2
+  - when: calls(ai_pickPanelThreeAheadOfClosestEnemy) >= 1 and result(ai_pickPanelThreeAheadOfClosestEnemy,
+      0) != 0
+    then: out(r0) == result(ai_pickPanelThreeAheadOfClosestEnemy, 0) and out(r1) == result(ai_pickPanelThreeAheadOfClosestEnemy,
+      1)
+    round: 2
+  - when: calls(battle_getRandomPanelNearEnemySafe) >= 1 and result(battle_getRandomPanelNearEnemySafe,
+      0) == 0
+    then: calls(aiAttack_pickRandomPanelByAlliance_810AD9E) == 1
+    round: 2
+  - when: calls(aiAttack_pickRandomPanelByAlliance_810AD9E) >= 1
+    then: (out(r0) == result(aiAttack_pickRandomPanelByAlliance_810AD9E, 0) and out(r1) == result(aiAttack_pickRandomPanelByAlliance_810AD9E,
+      1)) or (out(r0) == BattleObject(r5).PanelX and out(r1) == BattleObject(r5).PanelY)
+    round: 2
 open_questions:
-- The exact flag meaning of 0xa000 and the role of sub_810AB40 are unknown. It is unclear whether the function picks
-  an attack target or a movement destination.
+- The exact flag meaning of 0xa000 and the role of sub_810AB40 are unknown. It is unclear whether the
+  function picks an attack target or a movement destination.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -49,3 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Chooses a target panel for an
+    attack and returns its X and Y panel coordinates, falling back to a safe random panel when no choice
+    is valid.'
+  where: recomp
+  tool: tools/func_claims.py promote

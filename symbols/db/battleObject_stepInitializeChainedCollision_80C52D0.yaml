@@ -3,9 +3,10 @@ address: '0x080C52D0'
 kind: function
 previous_names:
 - sub_80C52D0
-status: probable
-summary: Per-frame init/update handler for a battle object that owns a chained child collision-data block,
-  syncing its panel coordinates then transitioning to UPDATE.
+status: confirmed
+summary: 'Init handler for a battle object with its own collision data: on a valid panel it sets its coordinates
+  from the panel, creates the collision data and configures it from the object''s parameters, moves to
+  UPDATE and runs the lifetime/hit step at once. On an invalid panel it frees the object.'
 interface: (r5 = battleObj, r10 = toolkit, r4/r8 preserved) -> void ; reads/writes r5-battleObj and its
   CollisionData; pres r4/r8 for caller
 details: "1. Calls object_isCurrentPanelValid(r5); if the object's current panel is invalid, branch to\
@@ -28,7 +29,10 @@ details: "1. Calls object_isCurrentPanelValid(r5); if the object's current panel
   \ across the call (caller-callee contract preserves r5). The function behaves as the \"chained-collision\"\
   \ flavor of the standard battle-object init step (a sibling to other 80C52D0-style handlers); the parent\
   \ uses Param1=region, Param2=hit effect, Param3/Param4=type tables, ExtraVars[0..0xC]=three extra collision-arg\
-  \ words used to set status effect and to invoke sub_801A4D0.\n"
+  \ words used to set status effect and to invoke sub_801A4D0.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Per-frame init/update handler for a battle object that owns a chained child collision-data\
+  \ block, syncing its panel coordinates then transitioning to UPDATE.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: frees the object if no collision data can be created.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +59,56 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_stepInitializeChainedCollision_80C52D0
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepInitializeChainedCollision_80C52D0
+  result: 9 predictions held on every call that met their condition (24 different calls from 17 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 95; beastsp_r2b 73 151; beastsp_r6 1; scn_bl_tom 4 89; scn_bo_r9_1 6 7 10; scn_c11_3
+    26; scn_hp_r11_falzar 75; scn_n_r11_ai3 1 5; scn_n_r11_ai5 4; scn_pa_r9_2 4; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c113 24 25 30; scn_w4b_r9_c121 20; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1 and calls(object_presentCollisionData)
+      >= 1
+    round: 3
+  - when: result(object_isCurrentPanelValid, 0) != 0
+    then: arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels,
+      1) == BattleObject(r5).PanelY and after(BattleObject(r5).XCoord) == result(object_getCoordinatesForPanels,
+      0) and after(BattleObject(r5).YCoord) == result(object_getCoordinatesForPanels, 1)
+    round: 3
+  - when: calls(object_setupCollisionData) == 1
+    then: arg(object_setupCollisionData, 1) == BattleObject(r5).Param4 and arg(object_setupCollisionData,
+      2) == BattleObject(r5).Param3 and arg(object_setupCollisionData, 3) == BattleObject(r5).ExtraWord60
+    round: 3
+  - when: calls(object_setupCollisionData) == 1
+    then: arg(object_setCollisionHitEffect, 1) == BattleObject(r5).Param1 and arg(object_setCollisionHitEffect,
+      0) == BattleObject(r5).Param2
+    round: 3
+  - when: calls(object_setupCollisionData) == 1
+    then: (calls(object_setCollisionStatusEffect1) >= 1) == (BattleObject(r5).ExtraWord64 != 0) and (calls(battle_collisionSetPackedParam)
+      >= 1) == (BattleObject(r5).ExtraWord68 != 0)
+    round: 3
+  - when: calls(battle_collisionSetPackedParam) == 1
+    then: arg(battle_collisionSetPackedParam, 0) == BattleObject(r5).ExtraWord68 and arg(battle_collisionSetPackedParam,
+      1) == BattleObject(r5).ExtraWord6c
+    round: 3
+  - when: calls(battle_object_stepLifetimeDestroyOnHit_80C532E) == 1
+    then: arg(battle_object_stepLifetimeDestroyOnHit_80C532E, 0) == 4 and after(BattleObject(r5).CurState)
+      in [4, 8]
+    round: 3
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: calls(battle_object_stepLifetimeDestroyOnHit_80C532E) == 1
+    round: 3
+  - when: result(object_isCurrentPanelValid, 0) == 0
+    then: calls(object_freeMemory) == 1 and calls(object_createCollisionData) == 0 and calls(battle_object_stepLifetimeDestroyOnHit_80C532E)
+      == 0
+    round: 3
 open_questions:
 - Which exact battle object type this is (chained-collision object). The captured snap_story2 calls all
   enter from a single caller at 0x080c52bc with r5 preserved; the parent caller and which chip/feature
@@ -70,3 +124,9 @@ changes:
   what: rename sub_80C52D0 -> battleObject_stepInitializeChainedCollision_80C52D0
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame init/update handler for a battle object that owns a chained child collision-data
+    block, syncing its panel coordinates then transitioning to UPDATE.'
+  where: recomp
+  tool: tools/func_claims.py promote

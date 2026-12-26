@@ -1,9 +1,15 @@
 name: t4_0x76_80E8B00
 address: '0x080E8B00'
 kind: function
-status: probable
-summary: Per-state controller for a second type 4 battle object (subtype 0x76). It runs the time-freeze
-  begin, middle or end step based on the object's current state, the same way as the sun/moon controller.
+status: confirmed
+summary: 'Per-state controller for the type 4 battle object of subtype 0x76, driving its time-freeze attack:
+  state 0 begins the time freeze, state 4 runs the object''s own time-freeze action, and state 8 ends
+  the freeze.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-state controller for a second
+  type 4 battle object (subtype 0x76). It runs the time-freeze begin, middle or end step based on the
+  object''s current state, the same way as the sun/moon controller.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +21,30 @@ evidence:
     functions. This suggests the two objects share the same time-freeze behaviour.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x76_80E8B00' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x76_80E8B00
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 237; scn_c12_1 2; scn_w4b_r9_c121 1 3 237
+  predictions:
+  - when: '1'
+    then: calls(battleObject_dispatchTimeFreezeAction_80E8B20) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).Index == 0x76
+    round: 2
 open_questions:
 - What sub_80E8B20 does, and which object subtype 0x76 represents in the game, are not in the context.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says
@@ -27,3 +57,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-state controller for a second type 4 battle object (subtype 0x76). It runs the time-freeze
+    begin, middle or end step based on the object''s current state, the same way as the sun/moon controller.'
+  where: recomp
+  tool: tools/func_claims.py promote

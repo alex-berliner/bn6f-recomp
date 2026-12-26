@@ -1,11 +1,20 @@
 name: battleObject_initCollisionAndStatusSlot_80F9088
 address: '0x080F9088'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initCollisionAndStatusSlot_80F9088. Initializes a battle object''s
-  collision and status state: clears flag 0x40, claims a status list slot, sets up collision data and
-  region, then copies the damage counter disabler''s low halfword into SelfDamage and its low byte into
-  StaminaDamageCounterDisabler.'
+  collision and status state: clears object flag 0x40, claims a status list slot, updates the collision
+  data with that slot (arguments 0x10, 2, 3) and sets collision region 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initCollisionAndStatusSlot_80F9088.
+  Initializes a battle object''s collision and status state: clears flag 0x40, claims a status list slot,
+  sets up collision data and region, then copies the damage counter disabler''s low halfword into SelfDamage
+  and its low byte into StaminaDamageCounterDisabler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: copies the object''s Damage
+  into the collision data''s SelfDamage.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -41,6 +50,40 @@ evidence:
     match their names.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initCollisionAndStatusSlot_80F9088
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
+  predictions:
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == BattleObject(r5).Damage
+    round: 2
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler) == (BattleObject(r5).StaminaDamageCounterDisabler
+      & 0xff)
+    round: 2
+  - when: '1'
+    then: arg(object_clearFlag, 0) == 0x40
+    round: 2
+  - when: '1'
+    then: calls(battle_statusListClaimSlot_801DC7C) == 1 and arg(battle_statusListClaimSlot_801DC7C, 0)
+      == 0 and arg(battle_statusListClaimSlot_801DC7C, 1) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData, 0) == result(battle_statusListClaimSlot_801DC7C,
+      0) and arg(object_updateCollisionData, 1) == 0x10 and arg(object_updateCollisionData, 2) == 2 and
+      arg(object_updateCollisionData, 3) == 3
+    round: 2
+  - when: '1'
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1
+    round: 2
 open_questions:
 - It is not clear whether this runs only at object spawn or on every AI tick.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -63,5 +106,15 @@ changes:
   what: rename sub_80F9088 -> battleObject_initCollisionAndStatusSlot_80F9088
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initCollisionAndStatusSlot_80F9088. Initializes a battle
+    object''s collision and status state: clears flag 0x40, claims a status list slot, sets up collision
+    data and region, then copies the damage counter disabler''s low halfword into SelfDamage and its low
+    byte into StaminaDamageCounterDisabler.; taken out as wrong against the assembly: copies the low byte
+    of StaminaDamageCounterDisabler into the collision field of the same name (no byte changed on any
+    call, so neither copy could have failed)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9088

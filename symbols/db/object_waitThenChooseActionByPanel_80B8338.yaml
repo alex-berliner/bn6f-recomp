@@ -1,9 +1,19 @@
 name: object_waitThenChooseActionByPanel_80B8338
 address: '0x080B8338'
 kind: function
-status: probable
-summary: 'Proposed name: object_waitThenChooseActionByPanel_80B8338. Waits 30 frames, then picks the object''s
-  next action based on whether the panel it stands on passes the panel check.'
+status: confirmed
+summary: 'Proposed name: object_waitThenChooseActionByPanel_80B8338. Counts down the object''s timer,
+  then chooses its next action from the panel it stands on: action 4 if the panel passes a check requiring
+  flag 0x10, otherwise action 8, restarting the phase.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: object_waitThenChooseActionByPanel_80B8338.
+  Waits 30 frames, then picks the object''s next action based on whether the panel it stands on passes
+  the panel check.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Waits 30 frames (the initialisation
+  of the timer was never run).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,6 +45,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8338|object_waitThenChooseActionByPanel_80B8338'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_waitThenChooseActionByPanel_80B8338
+  result: 4 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 2 31; scn_c11_4 1 3 31; scn_c11_6 31; scn_w4b_r9_c113 1 2 3 31
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_checkPanelParameters)
+      == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_checkPanelParameters,
+      1) == BattleObject(r5).PanelY and arg(object_checkPanelParameters, 2) == 0x10 and arg(object_checkPanelParameters,
+      3) == 0
+    round: 2
+  - when: calls(object_checkPanelParameters) > 0
+    then: after(BattleObject(r5).CurAction) == (4 if result(object_checkPanelParameters, 0) != 0 else
+      8)
+    round: 2
+  - when: calls(object_checkPanelParameters) > 0
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the 0x10 panel flag and of the two action numbers 4 and 8 is not stated in the context.
@@ -49,5 +87,11 @@ changes:
   what: rename sub_80B8338 -> object_waitThenChooseActionByPanel_80B8338
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_waitThenChooseActionByPanel_80B8338. Waits 30 frames, then picks
+    the object''s next action based on whether the panel it stands on passes the panel check.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B8338

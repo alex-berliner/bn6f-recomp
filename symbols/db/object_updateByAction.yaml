@@ -1,16 +1,26 @@
 name: object_updateByAction
 address: '0x080C2770'
 kind: function
-status: probable
-summary: 'Per-frame battle object update: dispatches to one of three handlers based on the object''s current
-  action, then advances its sprite animation.'
+status: confirmed
+summary: 'Per-frame battle object update: runs a handler chosen by the object''s current action (4: attack
+  phase dispatch, 8: timed effect countdown), then updates its sprite (respecting time stop) and applies
+  its color shader.'
 interface: (r5 = battle object) -> r0 = clobbered by callees; no meaningful return
-details: Reads the object's oBattleObject_CurAction byte from the battle object struct in r5 and uses
+details: 'Reads the object''s oBattleObject_CurAction byte from the battle object struct in r5 and uses
   it to index a 3-entry thumb jump table (actions 0-2) at off_80C2788, branching to the matching handler
   with lr set to pc so handlers can return directly. After the handler returns it unconditionally calls
-  object_updateSpriteTimestop to advance the object's sprite animation (respecting pause/time-stop) and
+  object_updateSpriteTimestop to advance the object''s sprite animation (respecting pause/time-stop) and
   then sub_80C2A3A. r5 holding the object pointer implies the caller iterates over battle objects; the
   action handlers at 0x080C2798/0x080C2854/0x080C29FC likely correspond to idle/acting states.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle object update: dispatches
+  to one of three handlers based on the object''s current action, then advances its sprite animation.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: action 0 runs its own handler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +36,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C2770
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateByAction
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 49; scn_n_r11_ai4 49; scn_n_r11_ai5 49 80; scn_n_r11_aib 49; scn_n_r11_aie 1 49
+    80; scn_w4b_r9_c113 1 49
+  predictions:
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(battleObject_dispatchAttackPhase_80C2854) == 1 and calls(battleObject_runCurPhaseHandler_80C2798)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battleObject_countDownTimedEffect_80C29FC) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_applyObjectColorShader) == 1
+    round: 2
 open_questions:
 - exact semantics of the three action handlers (0x080C2798/0x080C2854/0x080C29FC) and what sub_80C2A3A
   does
@@ -41,5 +77,11 @@ changes:
   what: rename sub_80C2770 -> object_updateByAction
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle object update: dispatches to one of three handlers based on the object''s
+    current action, then advances its sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2770

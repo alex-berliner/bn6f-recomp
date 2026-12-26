@@ -1,12 +1,12 @@
 name: spawn_updateGuiSpriteEntry
 address: '0x08118DE0'
 kind: function
-status: probable
-summary: 'Per-frame update for a spawned type-0x23 GUI sprite object: dispatches the object''s state handler
-  from a small jump table indexed by a byte field, then runs the sprite updater.'
+status: confirmed
+summary: 'Steps the sprite object at r5: for state 0 (the byte at offset 9, looked up in a jump table)
+  it runs the handler sub_8118DFC, and it updates the sprite.'
 interface: '(r0 = object struct, object byte #9 = state index) -> void; r0 clobbered, handler also entered
   with r0 = its own Thumb pointer'
-details: The object's update routine reads the byte at offset 9 of the object (r5 in the caller's frame)
+details: 'The object''s update routine reads the byte at offset 9 of the object (r5 in the caller''s frame)
   and uses it as an index into table off_8118DF8, then tail-dispatches to the selected Thumb handler via
   mov lr,pc/bx r0 (so the handler receives its own address in r0 and presumably accesses the object via
   a preserved register like r5). After the handler returns, it calls sprite_update on the object so the
@@ -14,6 +14,17 @@ details: The object's update routine reads the byte at offset 9 of the object (r
   GUI sprite objects share one state routine so far. The caller spawn_initGuiSpriteEntry sets up such
   an object from the GUI resource at unk_20222F0 (animation, priority, palette, list-row position) before
   this update routine is used.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a spawned type-0x23
+  GUI sprite object: dispatches the object''s state handler from a small jump table indexed by a byte
+  field, then runs the sprite updater.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame; then updates its
+  sprite (the order after the handler); GUI sprite object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +40,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08118DE0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawn_updateGuiSpriteEntry
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(sub_8118DFC) == 1 and calls(sprite_update) == 1
+    round: 3
+  - when: u8(r5 + 9) == 0
+    then: calls(sub_8118DFC) == 1
+    round: 3
+  - when: u8(r5 + 9) == 0
+    then: arg(sub_8118DFC, 0) == u32(off_8118DF8)
+    round: 3
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 3
 open_questions:
 - what sub_8118DFC (the sole handler) does, and whether more states are appended to off_8118DF8 elsewhere
 - 'exact layout of the object struct beyond byte #9 and which register the dispatched handler uses to
@@ -44,5 +79,11 @@ changes:
   what: rename sub_8118DE0 -> spawn_updateGuiSpriteEntry
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a spawned type-0x23 GUI sprite object: dispatches the object''s
+    state handler from a small jump table indexed by a byte field, then runs the sprite updater.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118DE0

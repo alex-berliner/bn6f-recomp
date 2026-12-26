@@ -1,16 +1,27 @@
 name: battle_objectWaitPhase
 address: '0x080D2750'
 kind: function
-status: probable
-summary: Battle-object phase handler that waits a table-driven number of frames, then advances the object
-  to CurAction 8.
+status: confirmed
+summary: 'Battle-object phase handler that makes the object wait: on its first frame it sets PhaseInitialized
+  to 4 and loads Timer with a duration chosen by Param1. Each later frame it counts Timer down, and when
+  it expires it sets CurAction to 8 and clears PhaseInitialized so the next action starts fresh.'
 interface: (r5 = battle object ptr) -> none; on expiry sets oBattleObject_CurAction = 8 and clears oBattleObject_PhaseInitialized
-details: On first invocation (oBattleObject_PhaseInitialized == 0) it marks the phase initialized with
+details: 'On first invocation (oBattleObject_PhaseInitialized == 0) it marks the phase initialized with
   state 4, reads oBattleObject_Param1 as an index into the 4-byte table dword_80D277C {0x12,0x12,0x18,0x18},
   and stores the fetched byte into oBattleObject_Timer as the wait length. On subsequent invocations it
   decrements the Timer; once it reaches zero it sets oBattleObject_CurAction = 8 (move to the next action)
   and clears PhaseInitialized so the phase can restart. No other structures or globals are touched; r0-r1
   only.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that waits
+  a table-driven number of frames, then advances the object to CurAction 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 24 for 0 or 1, 18 for 2 or
+  3 (only one first-frame call, so only one of these cases was exercised).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +35,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D2750
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectWaitPhase
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r3 2 3 20 38; beastsp_r4 1 2 3 19
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).CurAction) == (8 if BattleObject(r5).Timer <= 1 else BattleObject(r5).CurAction)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4 and unchanged(BattleObject(r5).CurAction)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param1 < 4
+    then: after(BattleObject(r5).Timer) == (24 if BattleObject(r5).Param1 < 2 else 18)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).PhaseInitialized) == (0 if BattleObject(r5).Timer <= 1 else BattleObject(r5).PhaseInitialized)
+    round: 3
 open_questions:
 - No callers known, so the object type and meaning of CurAction 8 and Param1 indices are unconfirmed
 - Which battle objects use this handler and how PhaseInitialized state 4 fits the shared state machine
@@ -38,5 +76,11 @@ changes:
   what: rename sub_80D2750 -> battle_objectWaitPhase
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase handler that waits a table-driven number of frames, then advances
+    the object to CurAction 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2750

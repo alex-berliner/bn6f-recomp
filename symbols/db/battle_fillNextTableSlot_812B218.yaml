@@ -1,11 +1,13 @@
 name: battle_fillNextTableSlot_812B218
 address: '0x0812B218'
 kind: function
-status: probable
-summary: 'Proposed name: battle_fillNextTableSlot_812B218. If the word in unk_20251A0 at the index held in byte
-  r5+0x1E is 0, calls battle_initEmotionTableEntry_8046670(0x1C, index+1, 0x01000001|(index<<16), 1), stores the
-  result with bit 31 set in that word and adds 1 to r5+0x1E; otherwise changes no game data.'
-interface: void sub_812B218(struct Record* r5 /* +0x1E = slot index */) /* preserves r4-r7; clobbers nz c v */
+status: confirmed
+summary: 'Proposed name: battle_fillNextTableSlot_812B218. Fills the next empty table slot: if the word
+  of unk_20251A0 at the index in byte r5+0x1E is 0, it calls battle_initEmotionTableEntry_8046670(0x1C,
+  index+1, 0x01000001|(index<<16), 1), stores the returned r0 with bit 31 set in that word and advances
+  the index by 1. If the word is already filled, it changes nothing.'
+interface: void sub_812B218(struct Record* r5 /* +0x1E = slot index */) /* preserves r4-r7; clobbers nz
+  c v */
 details: 'Walks the slot index from byte +0x1E of the record at r5, scales it into
 
   a u32 offset into the global table at unk_20251A0. If that slot is still
@@ -25,15 +27,24 @@ details: 'Walks the slot index from byte +0x1E of the record at r5, scales it in
   a "parent id 0x1C, child id 0x01000001" pool allocation tag.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Allocates a fresh entry from the resource pool into the per-record
-  slot at unk_20251A0[record->slot], tagging it 0x80000000, the first time that slot is empty, and increments the
-  slot counter byte on the record.
+  Earlier reading by a model, judged not quite right: Allocates a fresh entry from the resource pool into
+  the per-record slot at unk_20251A0[record->slot], tagging it 0x80000000, the first time that slot is
+  empty, and increments the slot counter byte on the record.
 
-  Earlier reading by a model, judged not quite right: If the word at unk_20251A0[byte r5+0x1E] is 0, calls battle_initEmotionTableEntry_8046670
-  (r0=0x1C, r1=index+1, r2=0x01000001|(index<<16), r3=1), stores the result OR 0x80000000 in that word and adds
-  1 to byte r5+0x1E; otherwise changes no memory.'
+  Earlier reading by a model, judged not quite right: If the word at unk_20251A0[byte r5+0x1E] is 0, calls
+  battle_initEmotionTableEntry_8046670 (r0=0x1C, r1=index+1, r2=0x01000001|(index<<16), r3=1), stores
+  the result OR 0x80000000 in that word and adds 1 to byte r5+0x1E; otherwise changes no memory.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_fillNextTableSlot_812B218.
+  If the word in unk_20251A0 at the index held in byte r5+0x1E is 0, calls battle_initEmotionTableEntry_8046670(0x1C,
+  index+1, 0x01000001|(index<<16), 1), stores the result with bit 31 set in that word and adds 1 to r5+0x1E;
+  otherwise changes no game data.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -49,8 +60,8 @@ evidence:
   reproduce: './wf capture --function sub_812B218
 
     ./wf verify --function sub_812B218 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
-    of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    177 out of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -71,9 +82,9 @@ evidence:
   reproduce: grep -l '^0812b218 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads the slot index at +0x1E, loads the matching word from unk_20251A0, and returns early
-    if it is already nonzero. Otherwise it calls battle_initEmotionTableEntry_8046670, ORs the returned handle with
-    0x80000000, stores it in the slot, and increments the index byte.
+  detail: The routine reads the slot index at +0x1E, loads the matching word from unk_20251A0, and returns
+    early if it is already nonzero. Otherwise it calls battle_initEmotionTableEntry_8046670, ORs the returned
+    handle with 0x80000000, stores it in the slot, and increments the index byte.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -82,58 +93,86 @@ evidence:
     loops calling this routine once per slot. Both match a per-slot allocation step.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218|battle_allocNextEmotionSlot_812B218'
+    bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 8815; null deterministic): return:0: oam@8817 x118,
-    vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817 x156, screen@50 x59; return:1: oam@8817
-    x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817 x156, screen@50 x59; skip:
-    oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840, sound_io@8816 x162, screen@50 x59.
-    Screenshots: In the patched runs the NetBattle submenu entries (SnglBatt, TrplBatt, RandBatt) are missing or
-    replaced by an empty MENU list at frames 50, 60, 80 and 110, while the baseline shows them. Verdict hypothesis:
-    The effect is on the menu entry list, which does not relate to allocating an emotion slot for a battle record.'
+  detail: 'interventions on menus3 (first executed at game frame 8815; null deterministic): return:0:
+    oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817 x156, screen@50
+    x59; return:1: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8817 x804, sound_io@8817
+    x156, screen@50 x59; skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840,
+    sound_io@8816 x162, screen@50 x59. Screenshots: In the patched runs the NetBattle submenu entries
+    (SnglBatt, TrplBatt, RandBatt) are missing or replaced by an empty MENU list at frames 50, 60, 80
+    and 110, while the baseline shows them. Verdict hypothesis: The effect is on the menu entry list,
+    which does not relate to allocating an emotion slot for a battle record.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_812B218 --intervention skip --route menus3 --frames 120
-  result: 'skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840, sound_io@8816 x162,
-    screen@50 x59'
+  result: 'skip: oam@8817 x118, vram_bg@8817 x118, vram_obj@8817 x118, display_io@8816 x840, sound_io@8816
+    x162, screen@50 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r4,[r5,#0x1e], then ldr r0,[r6,r4] with r6=unk_20251A0 and r4=index*4. tst r0,r0 and bne skip to
-    the return. r2 is built from index<<16, 1<<24 and 1 before the bl. After it, r0 is ORed with 0x80000000, stored
-    to unk_20251A0[index], and byte +0x1E is incremented. The caller object_allocResourcesStepStateFade is described
-    as calling this in a loop, [r5+0x20] times.
+  detail: ldrb r4,[r5,#0x1e], then ldr r0,[r6,r4] with r6=unk_20251A0 and r4=index*4. tst r0,r0 and bne
+    skip to the return. r2 is built from index<<16, 1<<24 and 1 before the bl. After it, r0 is ORed with
+    0x80000000, stored to unk_20251A0[index], and byte +0x1E is incremented. The caller object_allocResourcesStepStateFade
+    is described as calling this in a loop, [r5+0x20] times.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r4,[r5,#0x1e], lsl #2, then ldr r0,[r6,r4] with r6=unk_20251A0; tst r0,r0 and bne skip everything
-    when the word is nonzero. r0=0x1C, r1=index+1, r2 is built from index<<16, 1<<24 and 1, and r3=1 before the
-    bl. The result is ORed with 1<<31 and stored to unk_20251A0[index], then byte r5+0x1E is incremented.'
+  detail: 'ldrb r4,[r5,#0x1e], lsl #2, then ldr r0,[r6,r4] with r6=unk_20251A0; tst r0,r0 and bne skip
+    everything when the word is nonzero. r0=0x1C, r1=index+1, r2 is built from index<<16, 1<<24 and 1,
+    and r3=1 before the bl. The result is ORed with 1<<31 and stored to unk_20251A0[index], then byte
+    r5+0x1E is incremented.'
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads unk_20251A0[[r5+0x1E]] and returns at once if it is nonzero. Otherwise it builds r2
-    from the index, 1<<24 and 1, with r0=0x1C, r1=index+1 and r3=1.
+  detail: The assembly loads unk_20251A0[[r5+0x1E]] and returns at once if it is nonzero. Otherwise it
+    builds r2 from the index, 1<<24 and 1, with r0=0x1C, r1=index+1 and r3=1.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218' bn6f | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The returned r0 is ORed with 0x80000000, stored in the same slot, and the index byte is incremented. The
-    readable C does the same.
+  detail: The returned r0 is ORed with 0x80000000, stored in the same slot, and the index byte is incremented.
+    The readable C does the same.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Callers such as battle_dealChipsOnFadeIn and object_allocResourcesStepStateFade use it to fill slots one
-    at a time.
+  detail: Callers such as battle_dealChipsOnFadeIn and object_allocResourcesStepStateFade use it to fill
+    slots one at a time.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fillNextTableSlot_812B218
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 7 13
+  predictions:
+  - when: u32(unk_20251A0+4*u8(r5+0x1e))==0
+    then: calls(battle_initEmotionTableEntry_8046670)==1 and arg(battle_initEmotionTableEntry_8046670,0)==0x1C
+      and arg(battle_initEmotionTableEntry_8046670,1)==u8(r5+0x1e)+1 and arg(battle_initEmotionTableEntry_8046670,2)==(0x01000001|(u8(r5+0x1e)<<16))
+      and arg(battle_initEmotionTableEntry_8046670,3)==1
+    round: 2
+  - when: u32(unk_20251A0+4*u8(r5+0x1e))==0
+    then: after(u32(unk_20251A0+4*((u8(r5+0x1e)-1)&0xff)))==(result(battle_initEmotionTableEntry_8046670,0)|0x80000000)
+    round: 2
+  - when: u32(unk_20251A0+4*u8(r5+0x1e))==0
+    then: after(u8(r5+0x1e))==(u8(r5+0x1e)+1)&0xff
+    round: 2
+  - when: u32(unk_20251A0+4*u8(r5+0x1e))!=0
+    then: stores()==0 and calls(battle_initEmotionTableEntry_8046670)==0
+    round: 2
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -171,6 +210,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_fillNextTableSlot_812B218. If the word in unk_20251A0 at the index
+    held in byte r5+0x1E is 0, calls battle_initEmotionTableEntry_8046670(0x1C, index+1, 0x01000001|(index<<16),
+    1), stores the result with bit 31 set in that word and adds 1 to r5+0x1E; otherwise changes no game
+    data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -201,8 +248,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'result: captures at exit: r0 mixed 0x1, 0x2, 0x3, 0x2008500'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b2495826ce5f60f8

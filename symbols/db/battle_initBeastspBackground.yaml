@@ -1,9 +1,10 @@
 name: battle_initBeastspBackground
 address: '0x0804CD5C'
 kind: function
-status: probable
-summary: 'Initializes a static battle background: uploads its tiles and palette, resets scroll/render
-  state, and renders the BG layer-3 tile map.'
+status: confirmed
+summary: 'Sets up the Beast SP battle background: queues its tiles (0xA0 bytes to 0x600CC00) and its 32-byte
+  palette for upload, sets BG3 control to 0x1F09 and sets the blend settings. It then installs dummy BG
+  scroll callbacks and draws the BG layer 3 tile map.'
 interface: () -> void; no meaningful return, clobbers r4-r7
 details: 'Queues a 160-byte (20-tile) transfer from ROM byte_86A3EA0 into VRAM at 0x600CC00 (a BG tile
   block) and a 32-byte (one 16-color palette) transfer into byte_3001B00, the BG palette staging buffer.
@@ -13,7 +14,13 @@ details: 'Queues a 160-byte (20-tile) transfer from ROM byte_86A3EA0 into VRAM a
   is finally set to 4, an init-state/phase marker for a state machine. SetDummyBGScrollCallbacks makes
   the background non-scrolling, and battle_renderBgLayer3TilesAndHandleEvent_804CDD4 fills the layer-3
   map, branching on the story flag EVENT_BF0 for which layout to copy. Recorded only from the beastsp
-  route, suggesting a scenario-specific battle backdrop.'
+  route, suggesting a scenario-specific battle backdrop.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a static battle background:
+  uploads its tiles and palette, resets scroll/render state, and renders the BG layer-3 tile map.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +38,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0804CD5C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBeastspBackground
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(QueueEightWordAlignedGFXTransfer, 1, 0x600CC00) and any_arg(QueueEightWordAlignedGFXTransfer,
+      2, 0xA0)
+    round: 3
+  - when: '1'
+    then: any_arg(QueueEightWordAlignedGFXTransfer, 1, 0x3001B00) and any_arg(QueueEightWordAlignedGFXTransfer,
+      2, 0x20)
+    round: 3
+  - when: '1'
+    then: after(RenderInfo.BG3Control) == 0x1F09
+    round: 3
+  - when: '1'
+    then: after(u8(Toolkit.Unk2009740_Ptr)) == 0x48 and after(u8(Toolkit.Unk2009740_Ptr + 1)) == 0x37
+      and after(u8(Toolkit.Unk2009740_Ptr + 2)) == 0x10 and after(u8(Toolkit.Unk2009740_Ptr + 3)) == 0
+    round: 3
+  - when: '1'
+    then: calls(SetDummyBGScrollCallbacks) == 1
+    round: 3
+  - when: '1'
+    then: calls(battle_initBeastspBgRenderLayer3) == 1 and calls(battle_renderBgLayer3TilesAndHandleEvent_804CDD4)
+      >= 1
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -51,5 +92,11 @@ changes:
   what: rename sub_804CD5C -> battle_initBeastspBackground
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a static battle background: uploads its tiles and palette, resets scroll/render
+    state, and renders the BG layer-3 tile map.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804CD5C

@@ -1,23 +1,37 @@
 name: battle_updateSlideAttackObject
 address: '0x080E4F18'
 kind: function
-status: probable
-summary: 'Per-frame battle object update: slides the object using X/Z velocities, decrements its timer,
-  and on timeout either spawns a collision hit and an effect (CUR_STATE_DESTROY) on a normal panel, or
-  triggers a camera shake, plays sounds 0xC0/0x10D, cracks the current panel (and adjacent rows when Param4==1)
-  on flagged panels, then sets Timer=0x2d, CurAction=0xC.'
+status: confirmed
+summary: 'Per-frame update of a sliding attack object: adds XVelocity to X, subtracts ZVelocity from Z
+  and highlights the facing panels. When Timer reaches 0 on a panel with parameter flag 0x10 it spawns
+  hits on the panel and its neighbours, shakes the camera, plays sounds 0xC0 and 0x10D, cracks the current
+  panel if Param3 is nonzero, and sets Timer to 0x2D and CurAction to 0xC.'
 interface: (r5 = battle object pointer, uses oBattleObject fields) -> void; object state set to CUR_STATE_DESTROY
   or CurAction=12 with Timer=0x2d
-details: Each frame the object moves by adding XVelocity to X and subtracting ZVelocity from Z, then decrements
-  Timer; while Timer is nonzero it just calls sub_80E4FE8 and returns. On timeout it reads the panel status
-  flags at (PanelX,PanelY) via object_getPanelParameters and tests bit 0x10. If the bit is clear it builds
-  an attack from the object's own fields — passing PanelX/Y, Element, the dword_80E50BC damage/flags word
-  (0x1505ff01), the DamageAndStaminaDamageCounterDisabler field, and r7=3 to object_spawnCollisionRegion
-  — copies three words from object+0x34 into a spawned type-0 effect object, and sets the object's state
+details: 'Each frame the object moves by adding XVelocity to X and subtracting ZVelocity from Z, then
+  decrements Timer; while Timer is nonzero it just calls sub_80E4FE8 and returns. On timeout it reads
+  the panel status flags at (PanelX,PanelY) via object_getPanelParameters and tests bit 0x10. If the bit
+  is clear it builds an attack from the object''s own fields — passing PanelX/Y, Element, the dword_80E50BC
+  damage/flags word (0x1505ff01), the DamageAndStaminaDamageCounterDisabler field, and r7=3 to object_spawnCollisionRegion
+  — copies three words from object+0x34 into a spawned type-0 effect object, and sets the object''s state
   to CUR_STATE_DESTROY. If the bit is set it instead calls sub_80E5050, shakes the camera (magnitude 2,
   duration 0x1e), plays sound effects 0xC0 and 0x10D, and cracks the current panel via object_crackPanelDup1,
   plus the panels one row above and below when Param4==1; it then sets Timer=0x2d and CurAction=0xC to
   continue in a later phase.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle object update: slides
+  the object using X/Z velocities, decrements its timer, and on timeout either spawns a collision hit
+  and an effect (CUR_STATE_DESTROY) on a normal panel, or triggers a camera shake, plays sounds 0xC0/0x10D,
+  cracks the current panel (and adjacent rows when Param4==1) on flagged panels, then sets Timer=0x2d,
+  CurAction=0xC.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts down Timer on ordinary
+  frames; on a panel without parameter flag 0x10 it spawns a collision region and an effect and goes to
+  the destroy state; also the rows above and below if Param4 is 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -47,6 +61,40 @@ evidence:
     is acceptable; ''battle_updateSlideAttackObject'' is more descriptive and conventional.; run wf investigate
     investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateSlideAttackObject
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 2; beastsp_r4 1 2; beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(battleObject_highlightFacingPanels_80E4FE8) == 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1 and result(object_getPanelParameters, 0) & 0x10 != 0
+    then: calls(battle_spawnHitsOnPanelAndNeighbors_80E5050) == 1 and calls(camera_initShakeEffect_80302a8)
+      == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and arg(camera_initShakeEffect_80302a8, 1)
+      == 0x1E
+    round: 2
+  - when: calls(camera_initShakeEffect_80302a8) >= 1
+    then: any_arg(PlaySoundEffect, 0, 0xC0) and any_arg(PlaySoundEffect, 0, 0x10D)
+    round: 2
+  - when: calls(camera_initShakeEffect_80302a8) >= 1
+    then: calls(object_crackPanelDup1) == (0 if BattleObject(r5).Param3 == 0 else (3 if BattleObject(r5).Param4
+      == 1 else 1))
+    round: 2
+  - when: calls(camera_initShakeEffect_80302a8) >= 1
+    then: after(BattleObject(r5).Timer) == 0x2D and after(BattleObject(r5).CurAction) == 0xC
+    round: 2
 open_questions:
 - meaning of panel status bit 0x10 (hole vs cracked vs other) decides which branch is the 'exception'
   case
@@ -74,5 +122,13 @@ changes:
   what: rename sub_80E4F18 -> battle_updateSlideAttackObject
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle object update: slides the object using X/Z velocities, decrements its
+    timer, and on timeout either spawns a collision hit and an effect (CUR_STATE_DESTROY) on a normal
+    panel, or triggers a camera shake, plays sounds 0xC0/0x10D, cracks the current panel (and adjacent
+    rows when Param4==1) on flagged panels, then sets Timer=0x2d, CurAction=0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E4F18

@@ -3,9 +3,10 @@ address: '0x081235A4'
 kind: function
 previous_names:
 - sub_81235A4
-status: probable
-summary: Handles Start/B to exit and A to confirm in a battle chip-use submenu, then refreshes chip-use
-  stats and steps the battle-object update phases.
+status: confirmed
+summary: 'Per-frame input handler of a battle chip-use submenu: Start or B exits with a fade, A confirms
+  and moves the menu to state 0xC, and otherwise the held D-pad is used to move the menu cursor. It also
+  redraws the battle background and updates the battle objects behind the menu.'
 interface: 'void (r5 = navi/battle use-context struct, r10 = Toolkit); side effects: exits submenu on
   Start/B, plays SFX, mutates r5 fields (+2=anim, +3, +0xc cursor, +0x1e/+0x20/+0x28/+0x32 AIData counters,
   +0x32 again), refreshes chip-use stats; then calls drawBattleBackground + AI/attack-table apply phases.'
@@ -26,7 +27,9 @@ details: "- Entry is `push {lr}` and the function `pop {pc}` at the end (no `pus
   \ range).\n  - Tail calls `drawBattleBackground_8123AB8`, `battleObject_applyAIDataToAttackTable_8123BC0`,\
   \ `battleObject_runAttackTableApply_8123BE0`, `battleObject_runAITurnPhase_8123C00` (last three named\
   \ here as suggestions since the assembly calls only show the unnamed subs; their confirmed summaries\
-  \ in callees show the AI/attack pipeline).\n"
+  \ in callees show the AI/attack pipeline).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Handles Start/B to exit and A to confirm in a battle chip-use submenu, then refreshes chip-use stats\
+  \ and steps the battle-object update phases.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -54,6 +57,44 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_handleChipUseSubmenuInput_81235A4
+  result: 6 predictions held on every call that met their condition (20 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 7 77; beastsp_r11 7; beastsp_r2b 1 4 7 42; beastsp_r6 1 10 11 25 98; beastsp_r8 4;
+    beastsp_r9 21; scn_n_r11_ai3 1 18; story8 1 31 43; story9 28
+  predictions:
+  - when: Joypad.Pressed & 0xA
+    then: calls(submenu_ConfirmExitAndFade_811FB64) == 1 and arg(submenu_ConfirmExitAndFade_811FB64, 0)
+      == 8 and calls(PlaySoundEffect) >= 1 and calls(submenu_moveGridCursor) == 0
+    round: 3
+  - when: (Joypad.Pressed & 0xB) == 1
+    then: after(u8(r5 + 2)) == 0xC and after(u8(r5 + 3)) == 0 and after(u16(r5 + 0x20)) == 0
+    round: 3
+  - when: (Joypad.Pressed & 0xB) == 1
+    then: calls(sprite_startAnimNoShadow_811B314) == 1 and arg(sprite_startAnimNoShadow_811B314, 0) ==
+      1 and arg(sprite_startAnimNoShadow_811B314, 1) == 3 and calls(PlaySoundEffect) >= 1 and calls(submenu_ConfirmExitAndFade_811FB64)
+      == 0
+    round: 3
+  - when: (Joypad.Pressed & 0xB) == 0
+    then: calls(submenu_moveGridCursor) == 1 and arg(submenu_moveGridCursor, 0) == Joypad.LowSensitivityHeld
+      and calls(submenu_ConfirmExitAndFade_811FB64) == 0
+    round: 3
+  - when: (Joypad.Pressed & 0xB) == 0
+    then: after(u16(r5 + 0x1e)) == 0x1A and after(u16(r5 + 0x28)) == 0x1A and after(u16(r5 + 0x32)) ==
+      0x1A
+    round: 3
+  - when: Joypad.Pressed & 0xB
+    then: calls(drawBattleBackground_8123AB8) >= 1 and calls(battleObject_applyAIDataToAttackTable_8123BC0)
+      >= 1 and calls(battleObject_runAttackTableApply_8123BE0) >= 1 and calls(battleObject_runAITurnPhase_8123C00)
+      >= 1
+    round: 3
 open_questions:
 - What the `r5` struct actually is — likely a battle chip-use submenu context whose +0x1e/+0x20/+0x28/+0x32
   offsets alias an embedded AIData; need a struct definition for the submenu state to confirm.
@@ -72,3 +113,9 @@ changes:
   what: rename sub_81235A4 -> battle_handleChipUseSubmenuInput_81235A4
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handles Start/B to exit and A to confirm in a battle chip-use submenu, then refreshes
+    chip-use stats and steps the battle-object update phases.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,29 +1,62 @@
 name: RunCutscene
 address: '0x0803851C'
 kind: function
-status: probable
-summary: 'Runs one frame of the cutscene system: it steps the active cutscene scripts, runs the camera script, and
-  handles the SELECT skip that can switch to a follow-up script.'
+status: confirmed
+summary: Runs one frame of the cutscene system over the four cutscene script slots and then checks once
+  for a cutscene skip. A command that ends the cutscene for a map reload leaves the frame before the skip
+  check.
+details: 'The summary before the check on recorded calls (2026-12-25): Runs one frame of the cutscene
+  system: it steps the active cutscene scripts, runs the camera script, and handles the SELECT skip that
+  can switch to a follow-up script.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: executes the commands of the
+  slots in turn (the order and command execution are not predicted).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscene_8034BB8 is a thin entry point that calls RunCutscene, so it is run as a per-frame cutscene step
-    from the caller side.
+  detail: cutscene_8034BB8 is a thin entry point that calls RunCutscene, so it is run as a per-frame cutscene
+    step from the caller side.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RunCutscene' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loops over four script slots (CutsceneScriptPos to CutsceneScriptPos4), calling each command
-    through a jumptable until a return signal. It then calls RunCutsceneCameraCommand when a camera script pointer
-    is set.
+  detail: The function loops over four script slots (CutsceneScriptPos to CutsceneScriptPos4), calling
+    each command through a jumptable until a return signal. It then calls RunCutsceneCameraCommand when
+    a camera script pointer is set.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls TryCutsceneSkip. If a skip is taken and an after-skip script pointer is set, it switches to that
-    script and clears the four paused flags and their long variants with ClearCutsceneFlag.
+  detail: It calls TryCutsceneSkip. If a skip is taken and an after-skip script pointer is set, it switches
+    to that script and clears the four paused flags and their long variants with ClearCutsceneFlag.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check RunCutscene
+  result: 3 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 255; beastsp_r2b 104 232; beastsp_r6 152; scn_r4_boss1 23; scn_w4b_bxa_dustf3 211
+    227 228 235; scn_w4b_r2_m7_idle 116; scn_w4b_r9_c122 2 63; scn_w4m_bc 1 21; scn_w4m_unl 1 35; story4
+    376; story5 439 502 600 662; story8 978 979 1095
+  predictions:
+  - when: calls(CutsceneCmd_end_for_map_reload_maybe_8037c64) == 0
+    then: after(u8(u32(r10 + 0x10) + 0x12)) == 4
+    round: 2
+  - when: calls(CutsceneCmd_end_for_map_reload_maybe_8037c64) == 0
+    then: calls(TryCutsceneSkip) == 1
+    round: 2
+  - when: calls(CutsceneCmd_end_for_map_reload_maybe_8037c64) > 0
+    then: calls(TryCutsceneSkip) == 0
+    round: 2
 open_questions:
-- The code loads DummyCutsceneScript into r0 and then overwrites r0 with NULL before storing the after-skip pointer.
-  Whether that is intended or a leftover is unclear. The meaning of the magic value 0x1 in the script slot check
-  is also unknown.
+- The code loads DummyCutsceneScript into r0 and then overwrites r0 with NULL before storing the after-skip
+  pointer. Whether that is intended or a leftover is unclear. The meaning of the magic value 0x1 in the
+  script slot check is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +64,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs one frame of the cutscene system: it steps the active cutscene scripts, runs the
+    camera script, and handles the SELECT skip that can switch to a follow-up script.'
+  where: recomp
+  tool: tools/func_claims.py promote

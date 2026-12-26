@@ -3,9 +3,10 @@ address: '0x080007BE'
 kind: function
 previous_names:
 - sub_80007BE
-status: probable
-summary: Drains the battle tick jump-table queue at dword_200A490, calling each pending function pointer
-  with its parameters, then plays any queued sound request via sound_8000808.
+status: confirmed
+summary: Runs the deferred requests queued at 0x200A490, calling each entry's fourth word as a function
+  with its first three words as arguments, then empties the queue. A non-empty queue also advances a counter
+  at offset 4 (wrapping to 0 at 0x1A) and clears the old request pointer at offset 8.
 interface: '() -> void ; side effects: clobbers dword_200A490 (the pending-request queue), calls each
   queued function pointer, may push to sound_8000808''s pending SSEQ queue (dword_200A490 / sound queue).'
 details: "- Loads r5 = dword_200A490 (pending-request queue state). Reads r7 = [r5] (a count or flag).\n\
@@ -19,7 +20,12 @@ details: "- Loads r5 = dword_200A490 (pending-request queue state). Reads r7 = [
   \ functions inside the loop are not seen as direct `bl` targets, so this dispatcher is a fan-in for\
   \ several sub-frame callbacks set up by battle code.\n  - Called once per main loop tick (from main_,\
   \ 0x080002bc) and consistent across 40 captures with r0=0200a870 (BattleState / BattleObject-related),\
-  \ r1=0; r2 toggles 6 vs 1 between captures (likely a frame/tick argument).\n"
+  \ r1=0; r2 toggles 6 vs 1 between captures (likely a frame/tick argument).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Drains the battle tick jump-table queue at dword_200A490, calling\
+  \ each pending function pointer with its parameters, then plays any queued sound request via sound_8000808.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: a pending sound request\
+  \ pointer at offset 8 has its four words passed to sound_8000808; entries are 16 bytes apart (only the\
+  \ first entry's words were checked).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +51,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check main_drainPendingRequestQueueAndForwardSoundReq_80007BE
+  result: 5 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 105398 105413 105439 105457 125688; beastsp_r2a 752; beastsp_r2b 120325 123562 129797
+    130481 455628; beastsp_r6 57423 109773; scn_n_r11_ai3 1 21 226 325 587 675 3113 3566; scn_r4_boss1
+    24; scn_st_r11_gs 6283; scn_w4b_bxa_dustf3 20
+  predictions:
+  - when: u32(0x200A490) != 0 and (u32(0x200A4A8) & ~1) == m4a_SongNumStart
+    then: calls(m4a_SongNumStart) >= 1 and any_arg(m4a_SongNumStart, 0, u32(0x200A49C))
+    round: 3
+  - when: calls(sound_8000808) == 0
+    then: after(u32(0x200A490)) == 0
+    round: 3
+  - when: u32(0x200A490) != 0
+    then: after(u8(0x200A494)) == (u8(0x200A494) + 1 if u8(0x200A494) + 1 < 0x1a else 0)
+    round: 3
+  - when: u32(0x200A490) != 0 and calls(sound_8000808) == 0
+    then: after(u32(0x200A498)) == 0
+    round: 3
+  - when: u32(0x200A490) != 0 and (u32(0x200A4A8) & ~1) == m4a_SongNumStart
+    then: any_arg(m4a_SongNumStart, 1, u32(0x200A4A0)) and any_arg(m4a_SongNumStart, 2, u32(0x200A4A4))
+    round: 3
 open_questions:
 - Exact semantic of dword_200A498 (pointer to a 16-byte pre-built sound request) and what field of byte_200A494
   is being indexed; the `0x1a` cap is opaque without more callers.
@@ -62,3 +97,9 @@ changes:
   what: rename sub_80007BE -> main_drainPendingRequestQueueAndForwardSoundReq_80007BE
   where: bn6f 4ab63ce3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drains the battle tick jump-table queue at dword_200A490, calling each pending function
+    pointer with its parameters, then plays any queued sound request via sound_8000808.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,20 @@
 name: battleObject_runCollisionGatedAction_80D0868
 address: '0x080D0868'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runCollisionGatedAction_80D0868. Per-frame step for a battle object:
-  clears it on a collision or battle end, otherwise runs its current action handler and presents its collision
-  data.'
+status: confirmed
+summary: 'Proposed name: battleObject_runCollisionGatedAction_80D0868. Per-frame step of a battle object:
+  it refreshes collision (removes the collision data, spawns collision effects), checks whether the battle
+  is over and, in normal play, runs the handler for CurAction and presents its collision data.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runCollisionGatedAction_80D0868.
+  Per-frame step for a battle object: clears it on a collision or battle end, otherwise runs its current
+  action handler and presents its collision data.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over or the
+  opposing side hit it, clears its collision region and sets it to be destroyed (CurState 8); waiting
+  during time stop when Param1 is 0.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -39,6 +49,36 @@ evidence:
     stop.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runCollisionGatedAction_80D0868
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 124 125 175 176
+  predictions:
+  - when: calls(object_presentCollisionData) == 1 and BattleObject(r5).CurAction == 0
+    then: calls(battle_countdownPhaseHandler) == 1
+    round: 2
+  - when: calls(object_presentCollisionData) == 1 and BattleObject(r5).CurAction == 4
+    then: calls(battle_delayPhaseWait) == 1
+    round: 2
+  - when: calls(object_presentCollisionData) == 1 and BattleObject(r5).CurAction == 8
+    then: calls(object_flyOffFieldStep) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1 and calls(battle_isBattleOver)
+      >= 1
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      & (0x0A800000 if BattleObject(r5).Alliance else 0x05800000)) == 0 and BattleObject(r5).Param1 !=
+      0
+    then: calls(object_presentCollisionData) == 1 and calls(object_clearCollisionRegion) == 0
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact meaning of the collision flag mask at the table entry indexed by Alliance is not clear from
@@ -54,5 +94,12 @@ changes:
   what: rename sub_80D0868 -> battleObject_runCollisionGatedAction_80D0868
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runCollisionGatedAction_80D0868. Per-frame step for a battle
+    object: clears it on a collision or battle end, otherwise runs its current action handler and presents
+    its collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D0868

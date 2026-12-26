@@ -3,10 +3,10 @@ address: '0x0811E384'
 kind: function
 previous_names:
 - sub_811E384
-status: probable
-summary: Initialises the GUI sprite attached to a battle object (slot type 0x23, sprite 0x36) — sets animation
-  0, palette 0, OAM priority 0, no shadow, palette bank 0xA, OAM slot table entry 0x280, and coordinates
-  taken from the active cutscene script slot 0.
+status: confirmed
+summary: 'Sets up the GUI sprite of a cutscene object at r5: marks it with 0x23, loads sprite 0x36 with
+  animation 0, palette 0, priority 0, no shadow, palette bank 0xA and slot value 0x280, sets its state
+  to 4 and places it at the coordinates taken from the cutscene script.'
 interface: '(r5 = BattleObject*, r6 = ?, r10 = Toolkit*) -> void ; side effects: writes many sprite/state
   fields on the object at r5 plus performs a cutscene-script coordinate lookup'
 details: "1. Stores 0x23 into the object's CurAction byte at [r5] (`strb r0, [r5]` then `mov r0, #0x23`),\
@@ -25,7 +25,11 @@ details: "1. Stores 0x23 into the object's CurAction byte at [r5] (`strb r0, [r5
   \ the position of cutscene script slot 0 (subtracting 0x14/0x10 + 8 per the callee's contract), letting\
   \ a battle object inherit a cutscene actor's X/Y for gui overlay purposes.\n  8. The contract is genuinely\
   \ void: r0 is set to scratch values throughout (e.g. 0x1AC on exit) but never returned meaningfully;\
-  \ callees all clobber r0/r2/r3 freely and r4-r7/lr are not saved — the body is a leaf-ish setup sequence.\n"
+  \ callees all clobber r0/r2/r3 freely and r4-r7/lr are not saved — the body is a leaf-ish setup sequence.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Initialises the GUI sprite attached to\
+  \ a battle object (slot type 0x23, sprite 0x36) — sets animation 0, palette 0, OAM priority 0, no shadow,\
+  \ palette bank 0xA, OAM slot table entry 0x280, and coordinates taken from the active cutscene script\
+  \ slot 0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +51,48 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initCutsceneSprite_811E384
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initCutsceneSprite_811E384
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(initGuiSprite_8002770) == 1 and arg(initGuiSprite_8002770, 0) == 0x36 and after(u8(r5))
+      == 0x23
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1 and arg(sprite_setAnimation, 0) == 0 and calls(sprite_loadAnimationData)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) >= 1 and arg(sprite_setPriority_8002E14, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) >= 1
+    round: 2
+  - when: '1'
+    then: any_arg(sprite_setSubEntryPaletteBank_800304A, 0, 0xA)
+    round: 2
+  - when: '1'
+    then: any_arg(slotList_storeHalfwordAndClearField_800306C, 0, 0x280)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setCoordsFromCutsceneScript_811E3CC) == 1 and calls(sprite_setCoordinates)
+      >= 1
+    round: 2
 open_questions:
 - 'The exact purpose of value 4 at [r5,#8]: it lands in the CurState/CurAction union (offset 8) but whether
   it is CurState''s "update" (0x04) or some local flag cannot be settled without seeing callers.'
@@ -65,3 +111,10 @@ changes:
   what: rename sub_811E384 -> battleObject_initCutsceneSprite_811E384
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialises the GUI sprite attached to a battle object (slot type 0x23, sprite 0x36)
+    — sets animation 0, palette 0, OAM priority 0, no shadow, palette bank 0xA, OAM slot table entry 0x280,
+    and coordinates taken from the active cutscene script slot 0.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,10 @@
 name: ai_attackStepMeleeWindup
 address: '0x080FC26A'
 kind: function
-status: probable
-summary: 'AI attack step handler: winds up for 30 frames, marks the panel in front as the hit area at
-  frame 20, spawns its effect sprite, and resolves the attack when the timer expires.'
+status: confirmed
+summary: 'AI melee attack wind-up step: its first call starts the attack animation, sound and counter
+  window and sets a 30-frame timer, and later calls count the timer down. When the timer reaches 20 it
+  places the attack''s hit area on the panel in front and spawns an effect there.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = clobbered; updates oAIAttackVars_AttackElement,
   CurAnim, StepTimer, HitElement
 details: 'A per-frame AI attack state machine keyed off oAIAttackVars_AttackElement: on entry (element
@@ -13,7 +14,14 @@ details: 'A per-frame AI attack state machine keyed off oAIAttackVars_AttackElem
   in front of the object, then calls object_getFrontDirection/object_getFlip and object_getCoordinatesForPanels
   to spawn effect object 0x25 (+0x100*flip) at that panel''s pixel position. When the timer hits 0 it
   writes 0x14 into oAIAttackVars_HitElement and returns, leaving the attack armed for the damage-resolution
-  path.'
+  path.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step handler: winds up for 30
+  frames, marks the panel in front as the hit area at frame 20, spawns its effect sprite, and resolves
+  the attack when the timer expires.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +39,43 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepMeleeWindup
+  result: 6 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1 11; scn_pa_r9_2 31; scn_w4b_r9_c111 1 2 11 31; scn_w4b_r9_c121 1 2 11 31; scn_w4b_r9_c122
+    1 2 11; scn_w4b_r9_tier 1 2 11 31
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 5 and after(AIAttackVars(r7).StepTimer)
+      == 30
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_spawnTempAttackB11) == 1 and arg(battle_spawnTempAttackB11, 0) == u32(r7 + 0x30)
+      and any_arg(PlaySoundEffect, 0, 0xB0) and arg(object_setCounterTime, 0) == 0xC
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 21
+    then: calls(ai_spawnAttackCollision) == 1 and (arg(ai_spawnAttackCollision, 0) & 0xFF) == ((BattleObject(r5).PanelX
+      + signed(result(object_getFrontDirection, 0), 32)) & 0xFF) and (arg(ai_spawnAttackCollision, 1)
+      & 0xFF) == BattleObject(r5).PanelY and arg(ai_spawnAttackCollision, 2) == 6
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 21
+    then: calls(ai_spawnAttackCollision) == 0 and calls(spawn_t1_0x0_EffectObject) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 21
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == (result(object_getFlip,
+      0) << 8) + 0x25 and arg(spawn_t1_0x0_EffectObject, 3) == 0x100000 and (arg(object_getCoordinatesForPanels,
+      0) & 0xFF) == ((BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0), 32)) & 0xFF)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -51,5 +96,11 @@ changes:
   what: rename sub_80FC26A -> ai_attackStepMeleeWindup
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step handler: winds up for 30 frames, marks the panel in front as the hit area
+    at frame 20, spawns its effect sprite, and resolves the attack when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC26A

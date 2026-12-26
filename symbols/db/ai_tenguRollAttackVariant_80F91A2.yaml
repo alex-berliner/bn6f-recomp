@@ -3,9 +3,17 @@ address: '0x080F91A2'
 kind: function
 previous_names:
 - sub_80F91A2
-status: probable
-summary: 'Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step: GetPositiveSignedRNG & 3
-  compared against ExtraVars (a 0-3 rotating pick , equal means advance: +1 & 3).'
+status: confirmed
+summary: 'Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step that starts his next attack:
+  picks GetPositiveSignedRNG & 3, bumped by one (& 3) if it equals the previous pick (the word at object
+  offset 0x60), stores it there, puts it (plus 4 above difficulty tier 0) in TimerOrCycles and puts the
+  difficulty tier in AttackVariant. It then sets HitElementFlags to 0x20, loads the attack damage, rolls
+  the attack boost, targets the opposing player and enters action 0xB with object_setAttack0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguRollAttackVariant_80F91A2.
+  TenguMan AI step: GetPositiveSignedRNG & 3 compared against ExtraVars (a 0-3 rotating pick , equal means
+  advance: +1 & 3).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -35,6 +43,46 @@ evidence:
     object_setAttack0 with 0xB, the same attack state number used by the SpoutMan attack setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tenguRollAttackVariant_80F91A2
+  result: 8 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2 4
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord60) == (((result(GetPositiveSignedRNG, 0) & 3) + 1) & 3 if (result(GetPositiveSignedRNG,
+      0) & 3) == BattleObject(r5).ExtraWord60 else result(GetPositiveSignedRNG, 0) & 3)
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).TimerOrCycles) == after(BattleObject(r5).ExtraWord60) + (4 if result(battle_getAiDifficultyTier_800FE36,
+      0) != 0 else 0)
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackVariant) == (result(battle_getAiDifficultyTier_800FE36, 0) & 0xFF)
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElementFlags) == 0x20
+    round: 3
+  - when: '1'
+    then: calls(ai_tenguLoadAttackDamage) == 1 and arg(ai_tenguLoadAttackDamage, 0) == 1
+    round: 3
+  - when: '1'
+    then: calls(ai_tenguRollAttackBoost) == 1 and after(AIAttackVars(r7).AttackBoost2) == (result(ai_tenguRollAttackBoost,
+      0) & 0xFF)
+    round: 3
+  - when: '1'
+    then: arg(battle_findPlayer, 0) == BattleObject(r5).Alliance ^ 1 and after(AIAttackVars(r7).TargetObjectPtr)
+      == result(battle_findPlayer, 0)
+    round: 3
+  - when: '1'
+    then: arg(object_setAttack0, 0) == 0xB and after(BattleObject(r5).CurAction) == 0xB
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -55,3 +103,9 @@ changes:
   what: rename sub_80F91A2 -> ai_tenguRollAttackVariant_80F91A2
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step: GetPositiveSignedRNG
+    & 3 compared against ExtraVars (a 0-3 rotating pick , equal means advance: +1 & 3).'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,10 @@ address: '0x0811A29C'
 kind: function
 previous_names:
 - sub_811A29C
-status: probable
-summary: Per-frame object update pass that adjusts the object's sprite 0x2c flag bits from the active
-  menu state and a per-index byte in byte_8124B1C.
+status: confirmed
+summary: 'Updates a menu object''s sprite word at 0x2C according to the table entry for the current menu
+  state: with a usable entry it sets bits 0x7E and then clears the one bit 0x40 >> byte_8124B1C[entry
+  index], otherwise it sets bits 0x3E and clears bit 0x40. The other bits of the word are kept.'
 interface: (r5 = Toolkit* or Object-like record) -> void ; may write r0..r7 (r0 contains intermediate
   flag word reused by callees)
 details: "The function is called from object_runUpdateDispatch_811A190 as one of the shared update passes\
@@ -20,7 +21,9 @@ details: "The function is called from object_runUpdateDispatch_811A190 as one of
   \ 0x7E, sets 0x3E, and writes back via sprite_setUnk0x2c — i.e. \"no menu: clear bits 1..6 of the flag\
   \ byte, set bits 1..5\".\n  Net effect: this function maintains the bits 0x3E/0x7E of an object's sprite\
   \ state word based on the active menu state — used to drive a frame-level sprite flag (likely visibility/animation\
-  \ flag for menu-affected objects during battle/custom screens).\n"
+  \ flag for menu-affected objects during battle/custom screens).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Per-frame object update pass that adjusts the object's sprite 0x2c flag bits from\
+  \ the active menu state and a per-index byte in byte_8124B1C.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +44,34 @@ evidence:
   note: 'Proposed name (pending rename): object_updateSpriteUnk0x2cFromMenuState_811A29C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateSpriteUnk0x2cFromMenuState_811A29C
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_lib_r11 1 2; story2 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_getUnk0x2c) == 1 and calls(sprite_setUnk0x2c) == 1 and (arg(sprite_setUnk0x2c,
+      0) & 0xFFFFFF81) == (result(sprite_getUnk0x2c, 0) & 0xFFFFFF81)
+    round: 3
+  - when: '1'
+    then: calls(menu_getTableEntryForStateIndex_811A268) == 1
+    round: 3
+  - when: result(menu_getTableEntryForStateIndex_811A268, 0) != 0 and (result(menu_getTableEntryForStateIndex_811A268,
+      2) != 0 or result(menu_getTableEntryForStateIndex_811A268, 1) == 0)
+    then: (arg(sprite_setUnk0x2c, 0) & 0x7E) == (0x7E & ~(0x40 >> u8(byte_8124B1C + result(menu_getTableEntryForStateIndex_811A268,
+      0) - u32(off_811A334))))
+    round: 3
+  - when: result(menu_getTableEntryForStateIndex_811A268, 0) == 0 or (result(menu_getTableEntryForStateIndex_811A268,
+      2) == 0 and result(menu_getTableEntryForStateIndex_811A268, 1) != 0)
+    then: (arg(sprite_setUnk0x2c, 0) & 0x7E) == 0x3E
+    round: 3
 open_questions:
 - Which object+state combination this is actually meant for (custom-screen related; the `byte_8124B1C`
   table isn't documented in the struct dump).
@@ -58,6 +89,12 @@ changes:
   what: rename sub_811A29C -> object_updateSpriteUnk0x2cFromMenuState_811A29C
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame object update pass that adjusts the object''s sprite 0x2c flag bits from the
+    active menu state and a per-index byte in byte_8124B1C.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:d21a4649e91a63d6
   range: 0x0811A29C-0x0811A2EC

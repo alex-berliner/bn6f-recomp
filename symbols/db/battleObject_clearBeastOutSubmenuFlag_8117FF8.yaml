@@ -3,9 +3,10 @@ address: '0x08117FF8'
 kind: function
 previous_names:
 - sub_8117FF8
-status: probable
-summary: After setting a BattleObject's beast-out phase/sprite, clears the Submenu's unk_0D byte when
-  the phase is zero (i.e. when not actually beast-out)
+status: confirmed
+summary: Runs battleObject_setBeastOutPhaseAndSprite_81182A4 on the object in r5, then, if the object's
+  phase byte (+0xA) is zero, clears byte +0xD of the Submenu and returns the Submenu address in r0. Otherwise
+  it returns the phase byte.
 interface: '(r5 = ptr to some BattleObject context) -> r0 = ptr to sSubmenu ; side effect: may clear sSubmenu.unk_0D'
 details: "1. Tail-calls sub_81182A4 (battleObject_setBeastOutPhaseAndSprite_81182A4) which reads/writes\
   \ r5 and updates the beast-out phase + sprite on the object.\n  2. Loads r5's byte at +0xa, which in\
@@ -15,7 +16,9 @@ details: "1. Tail-calls sub_81182A4 (battleObject_setBeastOutPhaseAndSprite_8118
   \ Submenu pointer (0x02009a30) on the CurPhase==0 path, which matches the captured exit r0=0x02009a30.\n\
   \  6. The condition is gated on CurPhase being exactly zero; the written byte at sSubmenu+0xd is presumably\
   \ some \"beast-out submenu active\" flag that needs clearing when no beast-out phase is currently set\
-  \ on the object in r5.\n"
+  \ on the object in r5.\n\nThe summary before the check on recorded calls (2026-12-25): After setting\
+  \ a BattleObject's beast-out phase/sprite, clears the Submenu's unk_0D byte when the phase is zero (i.e.\
+  \ when not actually beast-out)\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +44,33 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_clearBeastOutSubmenuFlag_8117FF8
+  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3004; beastsp_r2a 2185; beastsp_r2b 659 32021; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_setBeastOutPhaseAndSprite_81182A4) == 1
+    round: 2
+  - when: after(u8(r5 + 0xa)) == 0
+    then: after(u8(Toolkit.SubmenuPtr + 0xd)) == 0
+    round: 2
+  - when: after(u8(r5 + 0xa)) == 0
+    then: out(r0) == Toolkit.SubmenuPtr
+    round: 2
+  - when: after(u8(r5 + 0xa)) != 0
+    then: out(r0) == after(u8(r5 + 0xa))
+    round: 2
+  - when: after(u8(r5 + 0xa)) != 0
+    then: unchanged(u8(Toolkit.SubmenuPtr + 0xd))
+    round: 2
 open_questions:
 - The exact meaning of sSubmenu.unk_0D (no field name exists yet) — likely a "beast-out submenu in use"
   or "selected transform navi" flag, but only field-write semantics are visible here.
@@ -57,3 +87,9 @@ changes:
   what: rename sub_8117FF8 -> battleObject_clearBeastOutSubmenuFlag_8117FF8
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: After setting a BattleObject''s beast-out phase/sprite, clears the Submenu''s unk_0D
+    byte when the phase is zero (i.e. when not actually beast-out)'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,11 @@ address: '0x0808985A'
 kind: function
 previous_names:
 - sub_808985A
-status: probable
-summary: Per-frame BeastOut/SP-cust cursor lockout/orchestration step for a battle actor; sets sub-action
-  byte and returns 1
+status: confirmed
+summary: 'Per-frame step of a battle sequence: once the value from battleScenarioEffect_isActive_814216E
+  equals the number of alive actors on team 0 and the chip lockout tick reports done, it sets the next
+  state byte at [r5]: 0x34 if that value differs from the word at r7+0xC, otherwise, when no entries are
+  adjacent to the player, 0x18 after starting a camera cutscene script. Always returns 1.'
 interface: '(r5 = AIData-like struct, r7 = battle state?, r10 = Toolkit) -> r0 = 1 ; side effects: writes
   sub-action byte at [r5]'
 details: "Saves r4-r7,lr. Calls sub_8142C20(r0=0) -> r4 (a lockout-start index or similar),\n  then sub_814216E\
@@ -20,7 +22,10 @@ details: "Saves r4-r7,lr. Calls sub_8142C20(r0=0) -> r4 (a lockout-start index o
   \ in offset 0x0 of the AIData-ish struct r5 (AIData+0x0 is\n  ActorType; here r5 likely points at a\
   \ beast-sp scratch record, not AIData\n  itself, since captures consistently show lr=080895b8 from beastsp).\n\
   \n  The function is the \"do something each vblank until the beast-sp window\n  closes\" driver for\
-  \ the Beast Out / Soul Pressure custom gauge.\n"
+  \ the Beast Out / Soul Pressure custom gauge.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Per-frame BeastOut/SP-cust cursor lockout/orchestration step for a battle actor; sets sub-action byte\
+  \ and returns 1\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: otherwise\
+  \ 0x3C if entries are adjacent to the player.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +51,40 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickBeastSp_808985A
+  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 73 74 103 154 257 825; beastsp_r2b 1 21 22 51 154 257 308
+  predictions:
+  - when: '1'
+    then: arg(battle_countAliveActorsOnTeam_8142C20, 0) == 0 and calls(battle_tickChipLockout_8089CB4)
+      == (result(battleScenarioEffect_isActive_814216E, 0) == result(battle_countAliveActorsOnTeam_8142C20,
+      0))
+    round: 2
+  - when: calls(camera_startCutsceneScript) >= 1
+    then: after(u8(r5)) == 0x18 and result(battleScenarioEffect_isActive_814216E, 0) == u32(r7 + 0xc)
+    round: 2
+  - when: calls(ow_countEntriesAdjacentToPlayer_8142ADA) == 1
+    then: calls(camera_startCutsceneScript) == (result(ow_countEntriesAdjacentToPlayer_8142ADA, 0) ==
+      0)
+    round: 2
+  - when: calls(battleScenarioEffect_isActive_814216E) == 2 and result(battleScenarioEffect_isActive_814216E,
+      0) != u32(r7 + 0xc)
+    then: after(u8(r5)) == 0x34 and calls(ow_countEntriesAdjacentToPlayer_8142ADA) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
+  - when: calls(battle_tickChipLockout_8089CB4) == 1
+    then: changed(u8(r5)) == (result(battle_tickChipLockout_8089CB4, 0) != 0)
+    round: 2
 open_questions:
 - The exact semantic of the three sub-action bytes (0x34/0x18/0x3c) - whether
 - 0x34 truly means "chip-locked", 0x18 means "charging", 0x3c means "BeastOut
@@ -64,3 +103,9 @@ changes:
   what: rename sub_808985A -> battle_tickBeastSp_808985A
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame BeastOut/SP-cust cursor lockout/orchestration step for a battle actor; sets
+    sub-action byte and returns 1'
+  where: recomp
+  tool: tools/func_claims.py promote

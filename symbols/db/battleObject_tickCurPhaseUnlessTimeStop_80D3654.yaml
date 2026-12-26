@@ -1,9 +1,18 @@
 name: battleObject_tickCurPhaseUnlessTimeStop_80D3654
 address: '0x080D3654'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Runs the battle object''s current
-  phase handler each frame, but skips it while time is stopped.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Per-frame update of a battle
+  object that checks for time stop and runs the handler for its current phase (phase 0 runs sub_80D3678,
+  phase 4 the panel spawner tick).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654.
+  Runs the battle object''s current phase handler each frame, but skips it while time is stopped.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: does nothing while time is
+  stopped.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -34,6 +43,29 @@ evidence:
     handlers for a timed phase and a spawner.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickCurPhaseUnlessTimeStop_80D3654
+  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_3 1 2 3; scn_c11_4 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(battleObject_tickPanelSpawner_80D369E) == (1 if result(battle_isTimeStop, 0) == 0 and
+      BattleObject(r5).CurPhase == 4 else 0)
+    round: 3
+  - when: '1'
+    then: calls(sub_80D3678) == (1 if result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase
+      == 0 else 0)
+    round: 3
+  - when: '1'
+    then: calls(battle_isTimeStop) >= 1
+    round: 3
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact set of phase handlers in the table beyond the two listed is not shown.
@@ -48,5 +80,11 @@ changes:
   what: rename sub_80D3654 -> battleObject_tickCurPhaseUnlessTimeStop_80D3654
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Runs the battle object''s
+    current phase handler each frame, but skips it while time is stopped.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D3654

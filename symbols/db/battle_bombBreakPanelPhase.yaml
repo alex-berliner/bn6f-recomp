@@ -1,9 +1,11 @@
 name: battle_bombBreakPanelPhase
 address: '0x080C6698'
 kind: function
-status: probable
-summary: 'Battle-object attack phase: turns the cracked panel under the object into a broken panel, spawns
-  an explosion effect with bomb hit sound, then waits in a new phase.'
+status: confirmed
+summary: 'Battle-object attack phase: it reapplies the collision element, sets collision region 1, spawns
+  explosion effect 0x23 at the object''s position, plays a sound, and moves the object to phase 4 with
+  a 12-frame timer. Once per object (flag word 0x6c), it first sets the panel under the object to type
+  6 if that panel has parameter flag 0x10.'
 interface: (r0/r1 unused at entry; r5 = battle object) -> sets object phase to 4 and timer to 12; returns
   nothing meaningful
 details: 'Runs once per activation, guarded by a done-flag at oBattleObject_ExtraVars+0xc: it reads the
@@ -13,7 +15,18 @@ details: 'Runs once per activation, guarded by a done-flag at oBattleObject_Extr
   1 via object_setCollisionRegion. It spawns a type-4 effect object (effect id 0x23, the bomb/explosion
   effect) at the object''s coords, plays SOUND_HIT_BOMB_1, sets oBattleObject_Timer to 12 frames and oBattleObject_CurPhaseAndPhaseInitialized
   to 4, advancing the state machine. The r4 load before spawn_t1_0x0_EffectObject (0x23) appears to be
-  an artifact; r4 is never used otherwise.'
+  an artifact; r4 is never used otherwise.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object attack phase: turns the cracked
+  panel under the object into a broken panel, spawns an explosion effect with bomb hit sound, then waits
+  in a new phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a bomb going off; the
+  sound is the bomb hit sound (only that a sound plays).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +43,49 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C6698
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_bombBreakPanelPhase
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3 5 8 10; scn_w4b_r9_c121 1 2 3 5
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x23 and arg(spawn_t1_0x0_EffectObject,
+      1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and
+      arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
+    round: 3
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 3
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and
+      after(BattleObject(r5).Timer) == 12
+    round: 3
+  - when: '1'
+    then: calls(battle_refreshCollisionReapplyElement) == 1 and calls(object_setCollisionRegion) == 1
+      and arg(object_setCollisionRegion, 0) == 1
+    round: 3
+  - when: BattleObject(r5).ExtraWord6c == 0
+    then: calls(object_getPanelParameters) == 1 and arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX
+      and arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY and after(BattleObject(r5).ExtraWord6c)
+      == 1
+    round: 3
+  - when: BattleObject(r5).ExtraWord6c != 0
+    then: calls(object_getPanelParameters) == 0 and calls(object_setPanelType) == 0
+    round: 3
+  - when: BattleObject(r5).ExtraWord6c == 0
+    then: calls(object_setPanelType) == ((result(object_getPanelParameters, 0) & 0x10) != 0)
+    round: 3
+  - when: calls(object_setPanelType) >= 1
+    then: arg(object_setPanelType, 0) == BattleObject(r5).PanelX and arg(object_setPanelType, 1) == BattleObject(r5).PanelY
+      and arg(object_setPanelType, 2) == 6
+    round: 3
 open_questions:
 - exact panel type 6 semantics (broken vs hole) and meaning of status bit 0x10
 - what sub_80C6726 does to the collision data
@@ -45,5 +101,11 @@ changes:
   what: rename sub_80C6698 -> battle_bombBreakPanelPhase
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object attack phase: turns the cracked panel under the object into a broken panel,
+    spawns an explosion effect with bomb hit sound, then waits in a new phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C6698

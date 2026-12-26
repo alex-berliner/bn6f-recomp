@@ -1,10 +1,11 @@
 name: battle_hopBetweenPanelsUpdate
 address: '0x080C8B80'
 kind: function
-status: probable
-summary: 'State handler for a battle object that periodically hops one panel sideways: sits grounded for
-  Param2 frames, lifts off the field for Param3 frames, then lands on the adjacent panel, dying or bouncing
-  back at the field edge.'
+status: confirmed
+summary: 'State handler for a battle object that periodically hops sideways by the signed Param4 panels:
+  it stays grounded for Param2 frames, lifts off (Z16 = 0xF0, collision region cleared) for Param3 frames,
+  then lands on the next panel with Z16 = 0, collision region 1 and sound 0x106. It is destroyed when
+  the hop would leave the field (with Param1 zero).'
 interface: (r5 = battle object, no args) -> void; mutates oBattleObject_Timer, PanelX, Z16, collision
   region, sprite flip, CurStateActionPhaseAndPhaseInitialized
 details: 'On phase 0 it initializes Timer = Param2 + Param3 and sets CurPhase = 4, so each cycle is Param2
@@ -17,7 +18,18 @@ details: 'On phase 0 it initializes Timer = Param2 + Param3 and sets CurPhase = 
   + CUR_STATE_DESTROY); if PhaseInitialized is already set, an alliance-indexed word in byte_80C8C3C (word
   2 = 0x20) is ANDed with the flags and a match also destroys it. A successful landing recomputes pixel
   coords, updates collision panels, sets collision region 1, zeroes Z16, plays sound 0x106, and reloads
-  Timer = Param2 + Param3 to loop the hop.'
+  Timer = Param2 + Param3 to loop the hop.
+
+
+  The summary before the check on recorded calls (2026-12-25): State handler for a battle object that
+  periodically hops one panel sideways: sits grounded for Param2 frames, lifts off the field for Param3
+  frames, then lands on the adjacent panel, dying or bouncing back at the field edge.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: destroyed when the target
+  panel lacks flag 0x10.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +48,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C8B80
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_hopBetweenPanelsUpdate
+  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 4 5 37 38 91 92 392 393 1057 1058
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param3 !=
+      0 and BattleObject(r5).Param1 == 0 and after(BattleObject(r5).CurState) != 8
+    then: after(BattleObject(r5).PanelX) == ((BattleObject(r5).PanelX + signed(BattleObject(r5).Param4,
+      8)) & 0xFF) and unchanged(BattleObject(r5).PanelY)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).Timer) == BattleObject(r5).Param2
+      + BattleObject(r5).Param3
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == BattleObject(r5).Param3 + 1
+    then: calls(object_clearCollisionRegion) == 1 and after(BattleObject(r5).Z16) == 0xF0 and unchanged(BattleObject(r5).PanelX)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param3 !=
+      0 and after(BattleObject(r5).CurState) != 8
+    then: after(BattleObject(r5).Z16) == 0 and any_arg(object_setCollisionRegion, 0, 1) and any_arg(PlaySoundEffect,
+      0, 0x106) and after(BattleObject(r5).Timer) == BattleObject(r5).Param2 + BattleObject(r5).Param3
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param3 !=
+      0 and BattleObject(r5).Param1 == 0 and not (BattleObject(r5).PanelX + signed(BattleObject(r5).Param4,
+      8) in [1, 2, 3, 4, 5, 6])
+    then: after(BattleObject(r5).CurState) == 8 and unchanged(BattleObject(r5).PanelX)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer !=
+      BattleObject(r5).Param3 + 1
+    then: unchanged(BattleObject(r5).Z16, BattleObject(r5).PanelX) and calls(object_clearCollisionRegion)
+      == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -54,5 +108,12 @@ changes:
   what: rename sub_80C8B80 -> battle_hopBetweenPanelsUpdate
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State handler for a battle object that periodically hops one panel sideways: sits grounded
+    for Param2 frames, lifts off the field for Param3 frames, then lands on the adjacent panel, dying
+    or bouncing back at the field edge.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C8B80

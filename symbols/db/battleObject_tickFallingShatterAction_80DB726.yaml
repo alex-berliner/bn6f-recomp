@@ -1,10 +1,20 @@
 name: battleObject_tickFallingShatterAction_80DB726
 address: '0x080DB726'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickFallingShatterAction_80DB726. Per-frame update for a falling
-  battle object that steps to a panel and then falls and shatters. It destroys the object when the battle
-  is over and holds it during time stop unless Param1 is set.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickFallingShatterAction_80DB726. Per-frame update for a falling,
+  shattering battle object: it checks whether the battle is over and runs the step chosen by CurAction,
+  0 to move to a panel or 4 to fall and shatter. Only objects with Param1 equal to 0 check for time stop
+  first.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickFallingShatterAction_80DB726.
+  Per-frame update for a falling battle object that steps to a panel and then falls and shatters. It destroys
+  the object when the battle is over and holds it during time stop unless Param1 is set.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the step is run only
+  when the battle is not over (the skip when it is over).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -30,6 +40,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB726|battleObject_tickFallingShatterAction_80DB726'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickFallingShatterAction_80DB726
+  result: 4 predictions held on every call that met their condition (20 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 258; beastsp_r2b 1 18; beastsp_r6 1; scn_bx_dust 1 12; scn_c11_3 1 18; scn_c11_6
+    1 31; scn_c12_1 1 31; scn_dc_5 1 18; scn_w4b_r2_dust_b 1 18 276; scn_w4b_r9_c113 1 18; scn_w4b_r9_c121
+    1
+  predictions:
+  - when: result(battle_isBattleOver, 0) == 0 and (BattleObject(r5).Param1 != 0 or result(battle_isTimeStop,
+      0) == 0)
+    then: calls(battle_stepMoveToPanel) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0 and (BattleObject(r5).Param1 != 0 or result(battle_isTimeStop,
+      0) == 0)
+    then: calls(battle_objFallAndShatter) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_isBattleOver) == 1
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0
+    then: calls(battle_isTimeStop) == (BattleObject(r5).Param1 == 0)
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The name reflects the two actions reached in the table. The exact meaning of Param1 is not in the context.
@@ -44,5 +82,12 @@ changes:
   what: rename sub_80DB726 -> battleObject_tickFallingShatterAction_80DB726
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickFallingShatterAction_80DB726. Per-frame update for a
+    falling battle object that steps to a panel and then falls and shatters. It destroys the object when
+    the battle is over and holds it during time stop unless Param1 is set.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DB726

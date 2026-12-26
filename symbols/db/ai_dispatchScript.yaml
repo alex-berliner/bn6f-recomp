@@ -1,16 +1,26 @@
 name: ai_dispatchScript
 address: '0x081002E8'
 kind: function
-status: probable
-summary: 'Runs the battle AI''s script-id handler: reads the object''s AI data, picks a function from
-  a script-id table, and calls it.'
+status: confirmed
+summary: 'Runs the battle AI script of the object in r5: with script id 0 at AIData+0x80 it calls ai_bossTurnThink,
+  passing AIData+0x80 in r6 and AIData+0xA0 in r7, and returns its result.'
 interface: (r5 = battle object) -> r0 = handler return; r6 = aiData+0x80, r7 = aiData+0xA0 passed through
   to the handler
 details: 'Loads the battle object''s AI data pointer (oBattleObject_AIDataPtr), sets r6 = aiData+0x80
   and r7 = aiData+0xA0, then reads the script id byte at aiData+0x80+oAIState_ScriptId. It indexes a table
   of handler pointers (currently one entry, sub_8100308) with that id and performs a BL-style long call
   via ''mov lr, pc; bx r1''. The script table is extensible: more .word entries after sub_8100308 would
-  add script ids. This is the classic BN enemy-AI custom-script dispatcher pattern.'
+  add script ids. This is the classic BN enemy-AI custom-script dispatcher pattern.
+
+
+  The summary before the check on recorded calls (2026-12-25): Runs the battle AI''s script-id handler:
+  reads the object''s AI data, picks a function from a script-id table, and calls it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the script id byte at AIData+0x80
+  selects a handler from a table (only id 0 was ever seen, so selection by id was not exercised).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +34,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081002E8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchScript
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: u8(BattleObject(r5).AIDataPtr + 0x80) == 0 and calls(ai_bossTurnThink) == 1
+    round: 3
+  - when: '1'
+    then: arg(ai_bossTurnThink, 0) == u8(BattleObject(r5).AIDataPtr + 0x80) and arg(ai_bossTurnThink,
+      5) == r5
+    round: 3
+  - when: '1'
+    then: arg(ai_bossTurnThink, 6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 3
+  - when: '1'
+    then: arg(ai_bossTurnThink, 7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 3
+  - when: '1'
+    then: out(r0) == result(ai_bossTurnThink, 0)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -41,5 +79,11 @@ changes:
   what: rename sub_81002E8 -> ai_dispatchScript
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs the battle AI''s script-id handler: reads the object''s AI data, picks a function
+    from a script-id table, and calls it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81002E8

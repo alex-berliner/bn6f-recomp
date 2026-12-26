@@ -1,11 +1,28 @@
 name: battle_aiAttackDashForwardStep_80FA81E
 address: '0x080FA81E'
 kind: function
-status: probable
-summary: 'Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash: the
-  first tick sets up collision, damage, X velocity and two spawned objects, and times the run by the columns
-  left. Later ticks move the object and update its panels until the timer ends, then write 0x14 to the
-  step halfword of the attack vars.'
+status: confirmed
+summary: 'Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash. The
+  first tick plays sound 0x1C1, updates the collision data and its self damage from the attack''s damage,
+  sets a forward X velocity, spawns two linked objects and sets the run timer (for Alliance 1, from the
+  columns left). Later ticks move the object, update its panels, re-arm its collision region on each new
+  panel and count the timer down.'
+details: 'Earlier reading by a model, judged not quite right: Launches the object forward in its facing
+  direction with a set velocity, then keeps moving it and updating its panel position until a timer runs
+  out.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiAttackDashForwardStep_80FA81E.
+  AI attack step for a forward dash: the first tick sets up collision, damage, X velocity and two spawned
+  objects, and times the run by the columns left. Later ticks move the object and update its panels until
+  the timer ends, then write 0x14 to the step halfword of the attack vars.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes 0x14 to the step halfword
+  of the attack vars when the timer ends; run time by columns left for Alliance 0 (only Alliance 1 was
+  tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -52,6 +69,47 @@ evidence:
     The write of 0x18 after the branch is never reached.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiAttackDashForwardStep_80FA81E
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 5 12 13 24
+  predictions:
+  - when: u8(r7 + 1) == 0
+    then: any_arg(PlaySoundEffect, 0, 0x1C1) and calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData,
+      1) == 0x35 and arg(object_updateCollisionData, 2) == 2 and arg(object_updateCollisionData, 3) ==
+      3 and after(u8(r7 + 1)) == 4
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == AIAttackVars(r7).Damage
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: after(BattleObject(r5).XVelocity) == ((result(object_getFrontDirection, 0) * 0x120000) & 0xffffffff)
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: calls(aiAttack_spawnLinkedHitObject_80D4C0A) == 1 and calls(battleObject_spawnLinkedChildObject_80E7896)
+      == 1
+    round: 3
+  - when: u8(r7 + 1) == 0 and BattleObject(r5).Alliance == 1 and BattleObject(r5).PanelX >= 1
+    then: after(AIAttackVars(r7).StepTimer) == (BattleObject(r5).PanelX - 1) * 0x280000 // 0x120000
+    round: 3
+  - when: u8(r7 + 1) != 0
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff) and calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels)
+      == 1
+    round: 3
+  - when: u8(r7 + 1) != 0
+    then: calls(object_setCollisionRegion) == (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX)
+    round: 3
+  - when: u8(r7 + 1) != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(u16(r7)) and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 3
 open_questions:
 - The mask values in byte_80FA960 and the meaning of step value 0x14 are not shown.
 sources:
@@ -77,8 +135,13 @@ changes:
   what: rename sub_80FA81E -> battle_aiAttackDashForwardStep_80FA81E
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Launches the object forward in its facing
-  direction with a set velocity, then keeps moving it and updating its panel position until a timer runs
-  out.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash:
+    the first tick sets up collision, damage, X velocity and two spawned objects, and times the run by
+    the columns left. Later ticks move the object and update its panels until the timer ends, then write
+    0x14 to the step halfword of the attack vars.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FA81E

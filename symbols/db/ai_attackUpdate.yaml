@@ -1,9 +1,10 @@
 name: ai_attackUpdate
 address: '0x0810DE96'
 kind: function
-status: probable
-summary: 'Per-frame update for an enemy AI attack action: initializes the attack element and sound once,
-  then counts a timer down and ends the attack state when it expires.'
+status: confirmed
+summary: 'Per-frame update of an enemy AI attack: the first call (AttackElement 0) sets AttackElement
+  to 1, runs the setup routine sub_810DF2E and plays sound 0xF7. Later calls count StepTimer down, and
+  when it reaches zero the attack ends: animation 0, AI attack state reset and attack state exited.'
 interface: (r0 = battle object?, r5 = object base, r7 = AI attack vars struct) -> r0 = PlaySoundEffect
   result / clobbered; flags from timer test
 details: 'Reads oAIAttackVars_AttackElement from the r7 struct; if it is still 0, sets it to 1, calls
@@ -11,7 +12,18 @@ details: 'Reads oAIAttackVars_AttackElement from the r7 struct; if it is still 0
   oAIAttackVars_StepTimer; while it is nonzero the function returns immediately. When the timer hits 0
   it clears the object''s current animation (r5+oBattleObject_CurAnim), calls sub_810DEC4 (cleanup/finish),
   and calls object_exitAttackState to hand control back. So it is the tick handler of a one-shot AI attack:
-  one-time setup on entry, timed duration, then exit.'
+  one-time setup on entry, timed duration, then exit.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for an enemy AI attack
+  action: initializes the attack element and sound once, then counts a timer down and ends the attack
+  state when it expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call also counts
+  StepTimer down.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +41,45 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810DE96
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackUpdate
+  result: 9 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2 3 45 164 284; beastsp_r7 221; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == (after(AIAttackVars(r7).StepTimer) == 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 1
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 1)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).AttackElement) == 1
+    round: 3
+  - when: '1'
+    then: calls(sub_810DF2E) == (AIAttackVars(r7).AttackElement == 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0xF7)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(PlaySoundEffect) == 0
+    round: 3
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 3
+  - when: '1'
+    then: calls(ai_attackResetState) == calls(object_exitAttackState)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +97,11 @@ changes:
   what: rename sub_810DE96 -> ai_attackUpdate
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for an enemy AI attack action: initializes the attack element and sound
+    once, then counts a timer down and ends the attack state when it expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810DE96

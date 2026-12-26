@@ -1,23 +1,35 @@
 name: ai_strikeTwoFrontPanels
 address: '0x080ED470'
 kind: function
-status: probable
-summary: AI attack state that spawns a t1 subtype-5 temp attack object on first entry, then every step
-  when StepTimer==0x20 strikes the panel two tiles in front of the attacker using one of three per-tier
-  helpers, counting them on the spawned object, and finishes by writing HitElement=4 when the step timer
-  elapses.
+status: confirmed
+summary: 'AI attack state: on first entry it sets animation 10 and the default counter time, spawns a
+  temporary attack object with a parameter depending on the attack variant and starts a 42-frame timer.
+  When the timer reads 0x20 it strikes, targeting the panel two tiles in front of the attacker (with a
+  separate area-panel helper for variant 2), and counts the strike on the spawned object.'
 interface: (r5 = battle object, r7 = its oAIAttackVars) -> void; no return value
 details: 'On first entry (oAIAttackVars_AttackElement == 0) it starts animation 0xA via object_setAnimation,
   resets the counter timer to default, spawns a t1 subtype-5 temp attack object (spawn_t1_0x5_tempAttackObject)
-  with subtype varying by oAIAttackVars_AttackVariant (base 0x21, or 0x22 for tiers 2+), sets object
-  flag bit 22, and initializes AttackElement = 4 and StepTimer = 0x2A. Each tick thereafter, when StepTimer
+  with subtype varying by oAIAttackVars_AttackVariant (base 0x21, or 0x22 for tiers 2+), sets object flag
+  bit 22, and initializes AttackElement = 4 and StepTimer = 0x2A. Each tick thereafter, when StepTimer
   == 0x20 it targets the panel frontDirection*2 + PanelX, PanelY, computes damage = oAIAttackVars_Damage
   + AttackBoost, and calls one of three per-tier strike helpers: sub_80CA0E2 (tiers 0-1), sub_80CA104
   (tier 2, scaling with countActiveNaviBonuses of the object''s alliance), or sub_80CA19E (tier 3, reading
   a byte-table row via table_GetByte16Row_203EAE0_800AB3A). After each strike it increments byte 0x10
   of the spawned temp attack object, counting hits. StepTimer counts down each frame; when it reaches
   0 the routine stores HitElement = 4, which likely signals the state machine to move on. The AttackElement/HitElement
-  value 4 and the exact visual of the strike are not identified here.'
+  value 4 and the exact visual of the strike are not identified here.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state that spawns a t1 subtype-5
+  temp attack object on first entry, then every step when StepTimer==0x20 strikes the panel two tiles
+  in front of the attacker using one of three per-tier helpers, counting them on the spawned object, and
+  finishes by writing HitElement=4 when the step timer elapses.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a different helper for variant
+  3; when the timer runs out it advances to the next attack step.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +54,45 @@ evidence:
     the attacker, not the enemy''s front. The ''ai_'' prefix is appropriate.; run wf investigate investigate-20261018-223614;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_strikeTwoFrontPanels
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 11; scn_w4b_r9_c113 1 2 3 11 42
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0x20 and AIAttackVars(r7).AttackVariant
+      not in [2, 3]
+    then: calls(battle_spawnObject31) == 1 and ((arg(battle_spawnObject31, 0) - BattleObject(r5).PanelX
+      - 2 * result(object_getFrontDirection, 0)) & 0xFFFFFFFF) == 0 and arg(battle_spawnObject31, 1) ==
+      BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setAnimation, 0, 10) and calls(object_setDefaultCounterTime) == 1 and after(AIAttackVars(r7).AttackElement)
+      == 4 and after(AIAttackVars(r7).StepTimer) == 0x29
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) == (0x01000022 if AIAttackVars(r7).AttackVariant == 3 else (0x22 if AIAttackVars(r7).AttackVariant
+      == 2 else 0x21))
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0x20
+    then: calls(battle_spawnAreaPanels) == (AIAttackVars(r7).AttackVariant == 2) and calls(battle_spawnEffectPattern)
+      == (AIAttackVars(r7).AttackVariant == 3)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0x20
+    then: after(u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr + 0x10)) == (u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr
+      + 0x10) + 1) % 256
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).HitElement)
+      == AIAttackVars(r7).HitElement
+    round: 2
 open_questions:
 - What sub_80CA0E2/sub_80CA104/sub_80CA19E actually spawn or do at the target panel (hit effect vs damage
   application)
@@ -64,5 +115,13 @@ changes:
   what: rename sub_80ED470 -> ai_strikeTwoFrontPanels
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state that spawns a t1 subtype-5 temp attack object on first entry, then every
+    step when StepTimer==0x20 strikes the panel two tiles in front of the attacker using one of three
+    per-tier helpers, counting them on the spawned object, and finishes by writing HitElement=4 when the
+    step timer elapses.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED470

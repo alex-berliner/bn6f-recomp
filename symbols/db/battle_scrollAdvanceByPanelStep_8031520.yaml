@@ -3,9 +3,10 @@ address: '0x08031520'
 kind: function
 previous_names:
 - sub_8031520
-status: probable
-summary: Performs one incremental scroll step (and optional collision-test second half) during battle
-  panel-by-panel scrolling
+status: confirmed
+summary: 'Advances the player''s movement and the scroll by one step against collision: it accumulates
+  the step, computes a collision-adjusted delta, applies it and records the hit result in the bitmask
+  in r12. It may then do a second half: another accumulate, a line-versus-wedge hit test and apply.'
 interface: (r0 = BattleState ptr, r1 = scroll counter/state, r2 = ???, r12 = accumulated result bitmask,
   r5 = ???) -> r0 = BattleState ptr, r12 = updated bitmask ; mutates camera scroll via camera_moveByDelta_80310B0
 details: "Pushes {lr} and a caller-preserved copy of {r0,r1,r2,r5}, then calls\n  battle_scrollAccumulateStep_8031176\
@@ -25,19 +26,23 @@ details: "Pushes {lr} and a caller-preserved copy of {r0,r1,r2,r5}, then calls\n
   \ pointer),\n  r1=0x00009533, r2=02029200, r3=0, lr=0x08030bfc — i.e. consistently a single\n  caller\
   \ from the battle scroll subsystem (sub_8030BFC, which itself lives next\n  door in the same scroll\
   \ module). Memory at r0 shows a Camera-ish layout\n  (0xff_06_4000 fields plus 0xff_08_4000 sibling),\
-  \ consistent with a scroll\n  state descriptor.\n"
+  \ consistent with a scroll\n  state descriptor.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Performs one incremental scroll step (and optional collision-test second half) during battle panel-by-panel\
+  \ scrolling\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: ORing the second\
+  \ result shifted left by one into r12; the second half is skipped exactly when the first result is 1\
+  \ (only partly tested); ORing a first hit result other than 1 into r12.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl battle_scrollAccumulateStep_8031176` at battle_scrollAdvanceByPanelStep_8031520+6 advances the scroll counter each
-    call. - The (r2=0x20, r3=0x20, r4=0, r5=0x20, r6=0) initialization then `bl camera_computeScrollDelta_8030E8C`
-    matches the first block of sub_8030E8C (line-segment vs wedge compute). - `bl camera_moveByDelta_80310B0`
-    applies the delta; its own description says it skips when delta is zero. - `cmp r3, #1 / beq locret_803156E`
-    short-circuits the second half when the first probe already saturated. - The second `mov r2, #0 ;
-    mov r3, #0x20 ; mov r4, #0x20 ; mov r5, #0x20 ; mov r6, #0` + `bl sub_8030F7C` mirrors the wedge-test
-    contract (two-edge wedge intersection). - OR-ing `(r3 << 0)` then `(r3 << 1)` into r12 accumulates
-    two independent 1-bit results from r3. - All 40 captured call entries have lr=0x08030bfc and identical
-    r1/r2/r3, indicating a single battle-scroll caller.'
+  detail: '- `bl battle_scrollAccumulateStep_8031176` at battle_scrollAdvanceByPanelStep_8031520+6 advances
+    the scroll counter each call. - The (r2=0x20, r3=0x20, r4=0, r5=0x20, r6=0) initialization then `bl
+    camera_computeScrollDelta_8030E8C` matches the first block of sub_8030E8C (line-segment vs wedge compute).
+    - `bl camera_moveByDelta_80310B0` applies the delta; its own description says it skips when delta
+    is zero. - `cmp r3, #1 / beq locret_803156E` short-circuits the second half when the first probe already
+    saturated. - The second `mov r2, #0 ; mov r3, #0x20 ; mov r4, #0x20 ; mov r5, #0x20 ; mov r6, #0`
+    + `bl sub_8030F7C` mirrors the wedge-test contract (two-edge wedge intersection). - OR-ing `(r3 <<
+    0)` then `(r3 << 1)` into r12 accumulates two independent 1-bit results from r3. - All 40 captured
+    call entries have lr=0x08030bfc and identical r1/r2/r3, indicating a single battle-scroll caller.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08031520
@@ -53,6 +58,45 @@ evidence:
     '
   result: battle, battles1, battles2, beastsp, fuzz, maps, menus2, story2, story3, story4, story5, story6,
     story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scrollAdvanceByPanelStep_8031520
+  result: 7 predictions held on every call that met their condition (12 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 9; beastsp_r5 1; beastsp_r6 1 9; beastsp_r8 1 5; scn_r4_boss4 1; scn_w4b_bxa_dustf3
+    1; scn_w4m_unl 1; story8 1 131
+  predictions:
+  - when: '1'
+    then: calls(camera_computeScrollDelta_8030E8C) == 1 and calls(camera_moveByDelta_80310B0) == calls(battle_scrollAccumulateStep_8031176)
+    round: 2
+  - when: '1'
+    then: calls(battle_scrollAccumulateStep_8031176) == 1 + calls(battle_scrollHitTestLineVsWedge_8030F7C)
+      and calls(battle_scrollHitTestLineVsWedge_8030F7C) <= 1
+    round: 2
+  - when: '1'
+    then: (out(r12) & r12) == r12
+    round: 2
+  - when: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 0
+    then: out(r12) == (r12 | 1)
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
+  - when: '1'
+    then: arg(camera_computeScrollDelta_8030E8C, 2) == 0x20 and arg(camera_computeScrollDelta_8030E8C,
+      3) == 0x20 and arg(camera_computeScrollDelta_8030E8C, 4) == 0 and arg(camera_computeScrollDelta_8030E8C,
+      5) == 0x20 and arg(camera_computeScrollDelta_8030E8C, 6) == 0
+    round: 2
+  - when: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1
+    then: arg(battle_scrollHitTestLineVsWedge_8030F7C, 2) == 0 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
+      3) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 4) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
+      5) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 6) == 0
+    round: 2
 open_questions:
 - The exact meaning of r12's two bits (panel-reached vs wedge-crossed) is inferred from the callee descriptions;
   confirming the bit usage would require seeing how sub_8030BFC consumes r12.
@@ -69,3 +113,9 @@ changes:
   what: rename sub_8031520 -> battle_scrollAdvanceByPanelStep_8031520
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Performs one incremental scroll step (and optional collision-test second half) during
+    battle panel-by-panel scrolling'
+  where: recomp
+  tool: tools/func_claims.py promote

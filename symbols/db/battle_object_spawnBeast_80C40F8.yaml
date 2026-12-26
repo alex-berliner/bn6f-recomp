@@ -3,9 +3,10 @@ address: '0x080C40F8'
 kind: function
 previous_names:
 - sub_80C40F8
-status: probable
-summary: Initializes a beast-spawned megaman's sprite state, palette, flip and panel position from Param1,
-  then queues the UPDATE phase.
+status: confirmed
+summary: 'Initializes a battle object: derives its panel position from its coordinates, loads its sprite
+  (category 0x80) with no shadow, sets object flag 0x2, starts animation 0, copies the palette of its
+  first related object, applies the object''s flip, and moves it to the UPDATE state.'
 interface: '(r5 = BattleObject*) -> void ; side effects: writes object state/sprite/header fields, queues
   CUR_STATE_UPDATE'
 details: 'Recomputes PanelX/PanelY from current world coordinates via object_setPanelsFromCoordinates.
@@ -23,6 +24,14 @@ details: 'Recomputes PanelX/PanelY from current world coordinates via object_set
   CurStateActionPhaseAndPhaseInitialized word, then `pop {pc}` (tail-call idiom of the routine).
 
   Snapshots show r0=0 / r1=this/2+1 (lr) at entry, exit r0=4.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a beast-spawned megaman''s
+  sprite state, palette, flip and panel position from Param1, then queues the UPDATE phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the object is a beast-spawned
+  Mega Man object.
 
   '
 evidence:
@@ -48,6 +57,45 @@ evidence:
   note: 'Proposed name (pending rename): battle_object_spawnBeast_80C40F8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_object_spawnBeast_80C40F8
+  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_c12_1 1; scn_r4_boss1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and unchanged(BattleObject(r5).XCoord, BattleObject(r5).YCoord)
+    round: 3
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80
+    round: 3
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 3
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 3
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == 0 and after(BattleObject(r5).CurAnim)
+      == 0 and after(BattleObject(r5).CurAnimCopy) == 0
+    round: 3
+  - when: '1'
+    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0)
+      == result(sprite_getPalette, 0)
+    round: 3
+  - when: '1'
+    then: calls(object_getFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 3
 sources:
 - discovery session 2026-10-14 batch 42 (outside model minimax/MiniMax-M3)
 changes:
@@ -59,3 +107,9 @@ changes:
   what: rename sub_80C40F8 -> battle_object_spawnBeast_80C40F8
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a beast-spawned megaman''s sprite state, palette, flip and panel position
+    from Param1, then queues the UPDATE phase.'
+  where: recomp
+  tool: tools/func_claims.py promote

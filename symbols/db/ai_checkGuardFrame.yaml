@@ -1,17 +1,29 @@
 name: ai_checkGuardFrame
 address: '0x08110B50'
 kind: function
-status: probable
-summary: Checks the object's current sprite frame for a guard attribute and, if present, resets the animation,
-  sets the GUARD object flag, and re-tags the AI attack as a guard hit.
+status: confirmed
+summary: If the object's current sprite frame has attribute bit 0x80 from sprite_getFrameParameters, resets
+  its animation to 0, sets an object flag and sets the AI attack's HitElement to 0x20 and AttackElement
+  to 0. Otherwise it leaves everything as it is.
 interface: (r4 = battle object ptr, r5 = battle object ptr (CurAnim), r7 = AI attack vars ptr) -> r0 =
   sprite_getFrameParameters result; no meaningful return, flags clobbered
-details: Calls sprite_getFrameParameters (r4 as object) and tests bit 0x80 of the returned attribute byte;
-  if clear, nothing happens. When the bit is set, it zeroes oBattleObject_CurAnim (restart animation),
-  ORs OBJECT_FLAGS_GUARD into the object's CollisionData ObjectFlags1 via object_setFlag1, then writes
+details: 'Calls sprite_getFrameParameters (r4 as object) and tests bit 0x80 of the returned attribute
+  byte; if clear, nothing happens. When the bit is set, it zeroes oBattleObject_CurAnim (restart animation),
+  ORs OBJECT_FLAGS_GUARD into the object''s CollisionData ObjectFlags1 via object_setFlag1, then writes
   0x20 to oAIAttackVars_HitElement and 0 to oAIAttackVars_AttackElement, effectively turning the attack
   into a guard-type hit. Uses r5 and r7 as object/attack-var pointers, so callers must have those set
   up (typical AI-attack handler convention).
+
+
+  The summary before the check on recorded calls (2026-12-25): Checks the object''s current sprite frame
+  for a guard attribute and, if present, resets the animation, sets the GUARD object flag, and re-tags
+  the AI attack as a guard hit.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object flag it sets is
+  the GUARD flag; the re-tagged attack is a guard hit.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +38,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08110B50
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_checkGuardFrame
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 10; beastsp_r6 1 10
+  predictions:
+  - when: '1'
+    then: calls(sprite_getFrameParameters) == 1 and calls(object_setFlag1) == ((result(sprite_getFrameParameters,
+      0) & 0x80) != 0)
+    round: 2
+  - when: calls(object_setFlag1) > 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: calls(object_setFlag1) > 0
+    then: arg(object_setFlag1, 0) != 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & arg(object_setFlag1, 0)) == arg(object_setFlag1, 0)
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(AIAttackVars(r7).HitElement) == 0x20 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: stores() == 0 and out(r0) == result(sprite_getFrameParameters, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +84,11 @@ changes:
   what: rename sub_8110B50 -> ai_checkGuardFrame
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks the object''s current sprite frame for a guard attribute and, if present, resets
+    the animation, sets the GUARD object flag, and re-tags the AI attack as a guard hit.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8110B50

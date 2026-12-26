@@ -1,9 +1,18 @@
 name: battle_setWindowStateIfInUse_811BC00
 address: '0x0811BC00'
 kind: function
-status: probable
-summary: 'Proposed name: battle_setWindowStateIfInUse_811BC00. Writes three window fields (a halfword
-  at +0xE, a halfword at +0x18 and a byte at +9) only when the record selected by the index is in use.'
+status: confirmed
+summary: 'Proposed name: battle_setWindowStateIfInUse_811BC00. Looks up the record for the index given
+  in r2 and stores r0 in its halfword at +0xE, r3 in its halfword at +0x18 and r1 in its byte at +9.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_setWindowStateIfInUse_811BC00.
+  Writes three window fields (a halfword at +0xE, a halfword at +0x18 and a byte at +9) only when the
+  record selected by the index is in use.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that record is in
+  use; that the fields are a window state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,6 +39,33 @@ evidence:
   date: '2026-12-15'
   detail: After the call the code uses r1 as the record base pointer, so getStructFrom2008450 must also
     return the pointer in r1. Its description mentions only the flag byte, which is incomplete.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setWindowStateIfInUse_811BC00
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_program.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: out(Z) == 0
+    then: after(u16(result(getStructFrom2008450, 1) + 0xE)) == r0 & 0xFFFF
+    round: 2
+  - when: out(Z) == 0
+    then: after(u16(result(getStructFrom2008450, 1) + 0x18)) == r3 & 0xFFFF
+    round: 2
+  - when: out(Z) == 0
+    then: after(u8(result(getStructFrom2008450, 1) + 9)) == r1 & 0xFF
+    round: 2
+  - when: '1'
+    then: calls(getStructFrom2008450) == 1 and arg(getStructFrom2008450, 0) == r2
+    round: 2
+  - when: '1'
+    then: stores() <= 5
+    round: 2
 open_questions:
 - The exact meaning of the record fields at +0x09, +0x0E and +0x18 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,5 +88,11 @@ changes:
   what: rename sub_811BC00 -> battle_setWindowStateIfInUse_811BC00
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_setWindowStateIfInUse_811BC00. Writes three window fields (a halfword
+    at +0xE, a halfword at +0x18 and a byte at +9) only when the record selected by the index is in use.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811BC00

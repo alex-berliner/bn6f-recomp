@@ -1,9 +1,21 @@
 name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC
 address: '0x080D41FC'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC. Runs the battle object''s phase
-  handler for its current phase each frame, but skips it while battle_isTimeStop reports a time stop.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC. Each frame, after battle_isTimeStop
+  reports no time stop, runs the battle object''s handler for CurPhase. Phase 0 starts a timed phase,
+  4 ticks a timed hit sequence, and 12 runs the handler that checks for the battle being over before advancing
+  the action.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC.
+  Runs the battle object''s phase handler for its current phase each frame, but skips it while battle_isTimeStop
+  reports a time stop.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a time stop freezes the object
+  (no time stop was observed); 8 sets a timer from a parameter table; waits for the battle to be over
+  and then advances the action (only the call and the battle-over check are tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -41,6 +53,32 @@ evidence:
     is the caller that runs this function each frame, which fits the per-frame dispatch.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchPhaseUnlessTimeStop_80D41FC
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 2 3 122 123 124
+  predictions:
+  - when: '1'
+    then: calls(battle_isTimeStop) >= 1 and calls(battleObject_startTimedPhase_80D4228) + calls(battleObject_tickTimedHitSequence_80D4242)
+      + calls(battleObject_setTimerFromParamTable_80D42B0) + calls(battle_waitBattleOverThenAdvanceAction)
+      == (1 if result(battle_isTimeStop, 0) == 0 else 0)
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase == 0
+    then: calls(battleObject_startTimedPhase_80D4228) == 1
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase == 4
+    then: calls(battleObject_tickTimedHitSequence_80D4242) == 1
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase == 12
+    then: calls(battle_waitBattleOverThenAdvanceAction) == 1 and calls(battle_isBattleOver) == 1
+    round: 3
 open_questions:
 - The game-level meaning of the individual phases 0 to 3 is only partly known, and sub_80D42B0 is not
   read here.
@@ -64,5 +102,12 @@ changes:
   what: rename sub_80D41FC -> battleObject_dispatchPhaseUnlessTimeStop_80D41FC
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchPhaseUnlessTimeStop_80D41FC. Runs the battle object''s
+    phase handler for its current phase each frame, but skips it while battle_isTimeStop reports a time
+    stop.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D41FC

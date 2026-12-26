@@ -1,15 +1,23 @@
 name: ai_attackChargeElem4
 address: '0x08100870'
 kind: function
-status: probable
-summary: 'AI attack state: on first run picks element 4, plays anim 5 and starts a 19-frame timer; when
-  the timer runs out the hit is tagged with element 4.'
+status: confirmed
+summary: 'Wind-up step of an AI attack: on its first run (byte 1 of the attack variables is 0) it sets
+  that byte to 4, sets animation 5 and starts a 19-frame step timer. On later runs it counts the timer
+  down and, when it runs out, advances the attack to step 4 (byte 0 = 4, byte 1 = 0).'
 interface: (r7 = battle object AI vars, r5 = battle object) -> r0 = scratch; no meaningful return
-details: Acts as an AI attack sub-state on oAIAttackVars. If AttackElement is still 0 (unset), it writes
-  element 4 into AttackElement, sets the object's CurAnim to 5 (attack wind-up/charge anim) and loads
+details: 'Acts as an AI attack sub-state on oAIAttackVars. If AttackElement is still 0 (unset), it writes
+  element 4 into AttackElement, sets the object''s CurAnim to 5 (attack wind-up/charge anim) and loads
   StepTimer with 0x13. On subsequent calls it decrements StepTimer each frame; once it reaches zero it
   writes element 4 into HitElement, marking the attack as ready to connect. The element is hardcoded (4)
-  rather than derived from the enemy's data, so this routine belongs to one specific enemy attack.
+  rather than derived from the enemy''s data, so this routine belongs to one specific enemy attack.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state: on first run picks element
+  4, plays anim 5 and starts a 19-frame timer; when the timer runs out the hit is tagged with element
+  4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -23,6 +31,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08100870
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeElem4
+  result: 6 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2 3 20; beastsp_r2b 1 2 3 20 21 40; beastsp_r6 1 2 3 20 21 40
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 5
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 19
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536 and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -39,5 +77,11 @@ changes:
   what: rename sub_8100870 -> ai_attackChargeElem4
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state: on first run picks element 4, plays anim 5 and starts a 19-frame timer;
+    when the timer runs out the hit is tagged with element 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100870

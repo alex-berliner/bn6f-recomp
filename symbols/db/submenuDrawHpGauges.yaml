@@ -1,10 +1,11 @@
 name: submenuDrawHpGauges
 address: '0x0801E4F4'
 kind: function
-status: probable
-summary: Helper that copies up to four 2-wide vertical HP/meter tile bars (heights from a 0xFF-terminated
-  u16 table at r5+0x28) into background tile block 3, then sets bit 0x2000 in eStruct2035280+0x44 via
-  flagSetBits_eStruct2035280.
+status: confirmed
+summary: 'Draws up to four gauges into background tile block 3 from the halfword list at r5+0x28, which
+  ends early at 0xFF: each non-zero value gives a bar 2 tiles high and min(value, 8)+1 tiles wide, ending
+  at a fixed right edge, with the first entry at row 0 and the second at row 2. It then sets bit 0x2000
+  in eStruct2035280+0x44 and returns 0x2000.'
 interface: (r0-r3 ignored; r5 = pointer to struct whose +0x28 holds a 0xFF-terminated halfword table of
   bar heights) -> r0 = updated flag word from flagSetBits; sets bit 0x2000 in eStruct2035280+0x44
 details: 'Reads successive halfwords at r5+0x28 (r4 stepping 0,2,4,6); 0xFF ends the routine, 0 skips
@@ -15,7 +16,18 @@ details: 'Reads successive halfwords at r5+0x28 (r4 stepping 0,2,4,6); 0xFF ends
   row, bottom row 29), i = 0/2/4/6 (column), tile block 3, tile_ids = the stack buffer, and j_size = min(byte,8)+1
   pushed as the 5th argument (only one word is pushed, so the callee''s i_size is presumably fixed at
   2). Finally flagSetBits_eStruct2035280 sets bit 0x2000 (1<<13) in eStruct2035280+0x44. The caller-supplied
-  r5 struct and the meaning of the flag bit are unknown since no caller was captured.'
+  r5 struct and the meaning of the flag bit are unknown since no caller was captured.
+
+
+  The summary before the check on recorded calls (2026-12-25): Helper that copies up to four 2-wide vertical
+  HP/meter tile bars (heights from a 0xFF-terminated u16 table at r5+0x28) into background tile block
+  3, then sets bit 0x2000 in eStruct2035280+0x44 via flagSetBits_eStruct2035280.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the gauges show HP; entry
+  n placed at row 2n, for the third and fourth entries.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +50,50 @@ evidence:
     path omits caps and uses 9+9 fill tiles, so ''Bars'' is fine but a ''battle''/''submenu'' context
     prefix is preferable.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenuDrawHpGauges
+  result: 9 predictions held on every call that met their condition (7 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 100; beastsp_r8 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == (u16(r5 + 0x28) not in [0, 0xFF]) + (u16(r5 + 0x28) != 0xFF and
+      u16(r5 + 0x2A) not in [0, 0xFF]) + (u16(r5 + 0x28) != 0xFF and u16(r5 + 0x2A) != 0xFF and u16(r5
+      + 0x2C) not in [0, 0xFF]) + (u16(r5 + 0x28) != 0xFF and u16(r5 + 0x2A) != 0xFF and u16(r5 + 0x2C)
+      != 0xFF and u16(r5 + 0x2E) not in [0, 0xFF])
+    round: 3
+  - when: u16(r5 + 0x28) not in [0, 0xFF]
+    then: arg(CopyBackgroundTiles, 4) == min(u16(r5 + 0x28), 8) + 1
+    round: 3
+  - when: u16(r5 + 0x28) not in [0, 0xFF]
+    then: arg(CopyBackgroundTiles, 0) + arg(CopyBackgroundTiles, 4) == 0x1E
+    round: 3
+  - when: calls(CopyBackgroundTiles) > 0
+    then: arg(CopyBackgroundTiles, 5) == 2
+    round: 3
+  - when: calls(CopyBackgroundTiles) > 0
+    then: arg(CopyBackgroundTiles, 2) == 3
+    round: 3
+  - when: u16(r5 + 0x28) not in [0, 0xFF]
+    then: arg(CopyBackgroundTiles, 1) == 0
+    round: 3
+  - when: u16(r5 + 0x28) != 0xFF and u16(r5 + 0x2A) not in [0, 0xFF]
+    then: any_arg(CopyBackgroundTiles, 1, 2)
+    round: 3
+  - when: '1'
+    then: any_arg(flagSetBits_eStruct2035280_801BEB8, 0, 0x2000) and (after(u32(eStruct2035280 + 0x44))
+      & 0x2000) != 0
+    round: 3
+  - when: '1'
+    then: out(r0) == 0x2000
+    round: 3
 coverage:
 - battle
 - battles1
@@ -78,5 +134,12 @@ changes:
   what: rename sub_801E4F4 -> submenuDrawHpGauges
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Helper that copies up to four 2-wide vertical HP/meter tile bars (heights from a 0xFF-terminated
+    u16 table at r5+0x28) into background tile block 3, then sets bit 0x2000 in eStruct2035280+0x44 via
+    flagSetBits_eStruct2035280.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801E4F4

@@ -1,30 +1,70 @@
 name: reqBBS_addRequest_813F9A0
 address: '0x0813F9A0'
 kind: function
-status: probable
-summary: 'Registers one BBS request: it sets event flags for the request and appends its slot number to the matching
-  64-slot block, bumping that block''s counter.'
+status: confirmed
+summary: 'Registers one BBS request, given by its event flag number: it sets that flag and a second flag,
+  then appends an entry (0-63) to the request list and increments the request counter.'
+details: 'The summary before the check on recorded calls (2026-12-25): Registers one BBS request: it sets
+  event flags for the request and appends its slot number to the matching 64-slot block, bumping that
+  block''s counter.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: paired (which second flag
+  is set); the request''s slot number (only shown to be below 64); of its 64-slot block / that block''s
+  counter (block selection).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_addRangeRequests calls it once for each id in a range, registering 96 requests in total. Script
-    commands and chat code also call it, which fits adding requests from game events.
+  detail: reqBBS_addRangeRequests calls it once for each id in a range, registering 96 requests in total.
+    Script commands and chat code also call it, which fits adding requests from game events.
   refs:
   - cport/src/game/reqBBS.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_addRequest_813F9A0' bn6f | grep -v '// symdb:'
-  result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s, bn6f/asm/reqBBS.s'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_addRequest_813F9A0' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm00_0.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It calls SetEventFlag twice: once with the request pointer and once with the slot index plus 0x1ba0.
-    It then subtracts 0x1b60 from the request pointer to get the slot index, rounds it down to a 64-slot block,
-    and stores the low 6 bits of the slot index at the block''s current fill count. The per-block u32 counter at
-    reqBBS_numRequestsSent + block*4 is then incremented.'
+  detail: 'It calls SetEventFlag twice: once with the request pointer and once with the slot index plus
+    0x1ba0. It then subtracts 0x1b60 from the request pointer to get the slot index, rounds it down to
+    a 64-slot block, and stores the low 6 bits of the slot index at the block''s current fill count. The
+    per-block u32 counter at reqBBS_numRequestsSent + block*4 is then incremented.'
   refs:
   - cport/src/game/reqBBS.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_addRequest_813F9A0
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: changed(u32(reqBBS_numRequestsSent)) or changed(u32(reqBBS_numRequestsSent + 4)) or changed(u32(reqBBS_numRequestsSent
+      + 8)) or changed(u32(reqBBS_numRequestsSent + 12))
+    round: 2
+  - when: after(u32(reqBBS_numRequestsSent)) != u32(reqBBS_numRequestsSent)
+    then: after(u32(reqBBS_numRequestsSent)) == u32(reqBBS_numRequestsSent) + 1
+    round: 2
+  - when: '1'
+    then: arg(SetEventFlag, 0) == r0
+    round: 2
+  - when: '1'
+    then: calls(SetEventFlag) == 2
+    round: 2
+  - when: after(u32(reqBBS_numRequestsSent)) != u32(reqBBS_numRequestsSent)
+    then: after(u8(reqBBS_requestEntriesList + u32(reqBBS_numRequestsSent) - 1)) < 64
+    round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- The assembly sets r1=2 before the first SetEventFlag call, but the readable wrapper only passes r0, so the meaning
-  of that second argument is not shown. The meaning of the two flag ranges is also unknown.
+- The assembly sets r1=2 before the first SetEventFlag call, but the readable wrapper only passes r0,
+  so the meaning of that second argument is not shown. The meaning of the two flag ranges is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +72,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Registers one BBS request: it sets event flags for the request and appends its slot number
+    to the matching 64-slot block, bumping that block''s counter.'
+  where: recomp
+  tool: tools/func_claims.py promote

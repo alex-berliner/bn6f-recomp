@@ -1,28 +1,63 @@
 name: ho_8034218
 address: '0x08034218'
 kind: function
-status: probable
-summary: Per-object tick that runs the handler picked by the object's state byte from a small jump table, then adds
-  one to the object's tick counter.
+status: confirmed
+summary: 'Per-frame tick of an object that drives a transition or map screen: the state byte at offset
+  1 of the object in r5 picks the handler (0: set up the jack-in animation screen, 4: fade timer tick,
+  8: world map tick). After the handler, in every state, it adds one to the object''s tick counter, the
+  word at offset 8.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-object tick that runs the handler
+  picked by the object''s state byte from a small jump table, then adds one to the object''s tick counter.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at object offset +1, loads a word from jt_8034230 at that offset, and calls
-    it with blx style call via lr. After the call it increments the word at object offset +8.
+  detail: The function reads the byte at object offset +1, loads a word from jt_8034230 at that offset,
+    and calls it with blx style call via lr. After the call it increments the word at object offset +8.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The jump table points to initJackInAnimationScreen, fadeTimerTick_80342A4 and ow_worldMapTick. These are
-    all jack-in screen steps, and the caller ho_jackIn_80341B6 is the jack-in cutscene dispatcher.
+  detail: The jump table points to initJackInAnimationScreen, fadeTimerTick_80342A4 and ow_worldMapTick.
+    These are all jack-in screen steps, and the caller ho_jackIn_80341B6 is the jack-in cutscene dispatcher.
   refs:
   - cport/src/game/asm03_1_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ho_8034218' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ho_8034218
+  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 2 146; beastsp_r8 1 146; scn_w4b_bxa_dustf3 1 2 143; scn_w4m_bc 1
+    2; story8 1 2 146
+  predictions:
+  - when: '1'
+    then: calls(initJackInAnimationScreen) + calls(fadeTimerTick_80342A4) + calls(ow_worldMapTick) ==
+      1
+    round: 3
+  - when: '1'
+    then: calls(initJackInAnimationScreen) == (u8(r5 + 1) == 0)
+    round: 3
+  - when: '1'
+    then: calls(fadeTimerTick_80342A4) == (u8(r5 + 1) == 4)
+    round: 3
+  - when: '1'
+    then: calls(ow_worldMapTick) == (u8(r5 + 1) == 8)
+    round: 3
+  - when: '1'
+    then: after(u32(r5 + 8)) == ((u32(r5 + 8) + 1) & 0xFFFFFFFF)
+    round: 3
 readable_c: cport/src/game/asm03_1_0.c
 open_questions:
-- The index is used without scaling, so it only lands on the three table words for specific byte values. The exact
-  object type that owns this state byte is not known from this context.
+- The index is used without scaling, so it only lands on the three table words for specific byte values.
+  The exact object type that owns this state byte is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +65,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-object tick that runs the handler picked by the object''s state byte from a small
+    jump table, then adds one to the object''s tick counter.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,43 +1,96 @@
 name: panel_800BFC4
 address: '0x0800BFC4'
 kind: function
-status: probable
-summary: Per-frame update of the battle field panels. It does nothing while the battle is paused or time is stopped.
-  Otherwise it updates the panel grid, ticks a shared panel timer, and refreshes stored parameters for each panel
-  in the 3 by 6 grid.
+status: confirmed
+summary: Per-frame update of the battle field panels, skipped while the battle is paused or time is stopped.
+  It updates the panel grid and each of the 3 by 6 panels, counts down a shared panel timer (restarting
+  it at 0x8C when it reaches zero), and sets each panel's CrackedPanelFlags word to 0 unless its type
+  is 3, in which case it gets a nonzero value after a panel-parameter lookup.
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update of the battle
+  field panels. It does nothing while the battle is paused or time is stopped. Otherwise it updates the
+  panel grid, ticks a shared panel timer, and refreshes stored parameters for each panel in the 3 by 6
+  grid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the value stored in CrackedPanelFlags
+  for type 3 panels is the panel''s parameters (only nonzero and a helper call were tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls battle_isPaused and battle_isTimeStop and returns early if either one signals
-    a stop. It then calls battle_updatePanels_800C746, decrements the word at byte_203CB04, and reloads it with
-    0x8C when it reaches zero. This matches the C header comment about the shared panel timer.
+  detail: The function first calls battle_isPaused and battle_isTimeStop and returns early if either one
+    signals a stop. It then calls battle_updatePanels_800C746, decrements the word at byte_203CB04, and
+    reloads it with 0x8C when it reaches zero. This matches the C header comment about the shared panel
+    timer.
   refs:
   - cport/src/game/object.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A nested loop runs rows 1 to 3 and columns 1 to 6. Each cell calls panelObject_update_800C380. Panels
-    of type 3 also get their parameters from object_getPanelParameters, and all other panels store 0.
+  detail: A nested loop runs rows 1 to 3 and columns 1 to 6. Each cell calls panelObject_update_800C380.
+    Panels of type 3 also get their parameters from object_getPanelParameters, and all other panels store
+    0.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runFrame_8007B9C is the per-frame battle driver and lists this function among its calls. That fits
-    a once-per-frame panel update. battle_initEntry_8007A0C also calls it, which fits setup code running during
-    battle start.
+  detail: battle_runFrame_8007B9C is the per-frame battle driver and lists this function among its calls.
+    That fits a once-per-frame panel update. battle_initEntry_8007A0C also calls it, which fits setup
+    code running during battle start.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'panel_800BFC4' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee panelObject_update_800C380 is described as a battle panel tile state machine (animating in,
-    settling, activating, timed trigger). This supports reading the loop as updating each tile's state.
+  detail: The callee panelObject_update_800C380 is described as a battle panel tile state machine (animating
+    in, settling, activating, timed trigger). This supports reading the loop as updating each tile's state.
   refs:
   - cport/src/game/object.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check panel_800BFC4
+  result: 8 predictions held on every call that met their condition (20 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 10954; beastsp_r6 898 5229 5270; scn_n_r11_ai3 1 2 1024; scn_st_r11_gs 1 452 534;
+    scn_vm_1 1 1275; scn_w4b_bxa_dustf3 1 470; scn_w4b_r9_c122 1 2 470 596 2655 2666
+  predictions:
+  - when: result(battle_isPaused, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: calls(battle_updatePanels_800C746) == 1 and calls(panelObject_update_800C380) == 18
+    round: 2
+  - when: calls(panelObject_update_800C380) > 0
+    then: arg(panelObject_update_800C380, 0) == 1 and arg(panelObject_update_800C380, 1) == 1 and any_arg(panelObject_update_800C380,
+      0, 6) and any_arg(panelObject_update_800C380, 1, 3)
+    round: 2
+  - when: result(battle_isPaused, 0) != 0
+    then: stores() == 0 and calls(battle_updatePanels_800C746) == 0 and calls(panelObject_update_800C380)
+      == 0
+    round: 2
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) != 0
+    then: stores() == 0 and calls(panelObject_update_800C380) == 0
+    round: 2
+  - when: result(battle_isPaused, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: after(u32(byte_203CB04)) == (0x8C if u32(byte_203CB04) == 1 else (u32(byte_203CB04) - 1) & 0xffffffff)
+    round: 2
+  - when: calls(panelObject_update_800C380) > 0 and after(PanelData(ePanelData1_1).Type) != 3
+    then: after(PanelData(ePanelData1_1).CrackedPanelFlags) == 0
+    round: 2
+  - when: calls(panelObject_update_800C380) > 0 and after(PanelData(ePanelData1_1 + 0x2a0).Type) != 3
+    then: after(PanelData(ePanelData1_1 + 0x2a0).CrackedPanelFlags) == 0
+    round: 2
+  - when: calls(panelObject_update_800C380) > 0 and after(PanelData(ePanelData1_1).Type) == 3
+    then: calls(object_getPanelParameters) >= 1 and after(PanelData(ePanelData1_1).CrackedPanelFlags)
+      != 0
+    round: 2
 readable_c: cport/src/game/object.c
 open_questions:
-- The exact meaning of the shared timer at byte_203CB04 is not known from this context. The name panel_800BFC4 is
-  only a placeholder address label and does not describe the function.
+- The exact meaning of the shared timer at byte_203CB04 is not known from this context. The name panel_800BFC4
+  is only a placeholder address label and does not describe the function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -45,3 +98,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update of the battle field panels. It does nothing while the battle is paused
+    or time is stopped. Otherwise it updates the panel grid, ticks a shared panel timer, and refreshes
+    stored parameters for each panel in the 3 by 6 grid.'
+  where: recomp
+  tool: tools/func_claims.py promote

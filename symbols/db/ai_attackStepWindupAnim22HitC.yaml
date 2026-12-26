@@ -1,18 +1,29 @@
 name: ai_attackStepWindupAnim22HitC
 address: '0x08105D5C'
 kind: function
-status: probable
-summary: 'State-machine step for an AI enemy''s melee attack: on first tick it commits to the target panel
-  (anim 0x16, move + collision setup) and starts a 4-frame timer; on later ticks it counts down and registers
-  hit element 0xC when the timer expires.'
+status: confirmed
+summary: 'Windup step of an AI attack: on the first tick it sets AttackElement to 4 and animation 0x16,
+  moves the object onto its future (target) panel, releases the panel reservation, updates coordinates,
+  collision panels and object flags, and starts a 4-tick StepTimer. Later ticks count the timer down,
+  and when it runs out the step advances by writing HitElement = 0xC and AttackElement = 0.'
 interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value
-details: Runs on a battle object's AI attack variables. If oAIAttackVars_AttackElement is still 0, it
+details: 'Runs on a battle object''s AI attack variables. If oAIAttackVars_AttackElement is still 0, it
   sets AttackElement = 4, plays anim 0x16, copies FuturePanelX/Y into PanelX/Y, releases the panel reservation,
   recomputes pixel coordinates from the panels, syncs the collision panels/facing, clears ObjectFlags1
   bit 0x40, sets the CURRENTLY_MOVING_1 flag, and loads StepTimer = 4. On subsequent calls it decrements
   StepTimer; when it hits 0 it stores HitElement = 0xC, which presumably triggers the actual damage application
   elsewhere. The two-phase structure (init once, then count down) is a typical per-frame attack state
   handler.
+
+
+  The summary before the check on recorded calls (2026-12-25): State-machine step for an AI enemy''s melee
+  attack: on first tick it commits to the target panel (anim 0x16, move + collision setup) and starts
+  a 4-frame timer; on later ticks it counts down and registers hit element 0xC when the timer expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: AI enemy''s; melee.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +44,45 @@ evidence:
     run wf investigate investigate-20261018-155607; the run''s proposed name ai_attackStepTick was contested;
     tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
     agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepWindupAnim22HitC
+  result: 7 predictions held on every call that met their condition (13 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 5; scn_bx_dust 5; scn_c11_1 1; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 2 5; scn_w4p_cs5
+    1 2 5
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0 and
+      after(AIAttackVars(r7).StepTimer) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x16
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_removePanelReserve) == 1 and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_clearFlag) == 1 and arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement) and calls(object_setCoordinatesFromPanels) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -49,5 +99,12 @@ changes:
   what: rename sub_8105D5C -> ai_attackStepWindupAnim22HitC
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State-machine step for an AI enemy''s melee attack: on first tick it commits to the target
+    panel (anim 0x16, move + collision setup) and starts a 4-frame timer; on later ticks it counts down
+    and registers hit element 0xC when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105D5C

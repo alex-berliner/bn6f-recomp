@@ -1,19 +1,32 @@
 name: link_syncInputs
 address: '0x0803EE98'
 kind: function
-status: probable
-summary: Each frame, scans four 2-byte slots of unk_2009480 to find two active link players, copies their
-  columns into eLinkState.unk_88 and unk_88C for unk_70 halfwords, dispatches sub_803E828/850 on 0xFC
-  control markers, and writes the held L/R joypad byte plus an incremented counter into eLinkState.unk_84.
+status: confirmed
+summary: 'Per-frame link-battle input exchange: it queries link slots 1 to 4, copies a halfword column
+  of the 8-byte rows at unk_2009480 into the buffers pointed to by eLinkState+0x38 and +0x3C, and handles
+  a 0xFC control marker at the start of either buffer. It then fills the outgoing record returned by sub_803EF7C
+  with the held L/R joypad bits (high byte of Held) and an incremented frame counter kept at eStruct200BC30+7.'
 interface: () -> void; writes eCamera.unk_88/8C row buffers, eCamera.unk_84 entry fields, eStruct200BC30+7
   counter
-details: It scans four 2-byte slots (r1 = 0,2,4,6) calling sub_803E78C per slot to detect which link players
-  are present, saving the first two found slot indices. It then walks unk_2009480 as rows of 4 halfwords
-  (stride 8 bytes), copying the halfword column of each active slot into eCamera.unk_88 and unk_8C for
-  unk_70/2 rows. If a copied buffer starts with 0xFC (a control/disconnect marker), sub_803E828 or sub_803E850
-  is called on that buffer. Finally it takes eCamera.unk_84 (an 'end' record pointer), stores sub_8144D18/8144D24
-  results at +0xE/+0xF, stores the held joypad byte shifted right by 8 (only L/R bits) at +0, mirrors
-  eStruct200BC30+7's incremented counter into +1, and advances the counter.
+details: 'It scans four 2-byte slots (r1 = 0,2,4,6) calling sub_803E78C per slot to detect which link
+  players are present, saving the first two found slot indices. It then walks unk_2009480 as rows of 4
+  halfwords (stride 8 bytes), copying the halfword column of each active slot into eCamera.unk_88 and
+  unk_8C for unk_70/2 rows. If a copied buffer starts with 0xFC (a control/disconnect marker), sub_803E828
+  or sub_803E850 is called on that buffer. Finally it takes eCamera.unk_84 (an ''end'' record pointer),
+  stores sub_8144D18/8144D24 results at +0xE/+0xF, stores the held joypad byte shifted right by 8 (only
+  L/R bits) at +0, mirrors eStruct200BC30+7''s incremented counter into +1, and advances the counter.
+
+
+  The summary before the check on recorded calls (2026-12-25): Each frame, scans four 2-byte slots of
+  unk_2009480 to find two active link players, copies their columns into eLinkState.unk_88 and unk_88C
+  for unk_70 halfwords, dispatches sub_803E828/850 on 0xFC control markers, and writes the held L/R joypad
+  byte plus an incremented counter into eLinkState.unk_84.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: byte length of the copy at
+  eLinkState+0x20; checks the link slots for active players (only the slot-timer query calls were tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +50,47 @@ evidence:
     claims ''() -> void'' but the code is correct there. The function is link-cable input synchronization,
     so a clearer name is link_syncInputs.; run wf investigate investigate-20261019-010606; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check link_syncInputs
+  result: 7 predictions held on every call that met their condition (9 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 2; link_battle.b 1; link_compare.a 0 2 3; link_trade.a 0 2
+  predictions:
+  - when: '1'
+    then: calls(link_isSlotTimerEnabled_803E78C) == 4 and arg(link_isSlotTimerEnabled_803E78C, 0) == 1
+      and any_arg(link_isSlotTimerEnabled_803E78C, 0, 4)
+    round: 3
+  - when: s32(eLinkState + 0x20) >= 4
+    then: (after(u16(u32(eLinkState + 0x38))) == u16(unk_2009480) and after(u16(u32(eLinkState + 0x38)
+      + 2)) == u16(unk_2009480 + 8)) or (after(u16(u32(eLinkState + 0x38))) == u16(unk_2009480 + 2) and
+      after(u16(u32(eLinkState + 0x38) + 2)) == u16(unk_2009480 + 10)) or (after(u16(u32(eLinkState +
+      0x38))) == u16(unk_2009480 + 4) and after(u16(u32(eLinkState + 0x38) + 2)) == u16(unk_2009480 +
+      12)) or (after(u16(u32(eLinkState + 0x38))) == u16(unk_2009480 + 6) and after(u16(u32(eLinkState
+      + 0x38) + 2)) == u16(unk_2009480 + 14))
+    round: 3
+  - when: s32(eLinkState + 0x20) >= 2
+    then: after(u16(u32(eLinkState + 0x3c))) in [u16(unk_2009480), u16(unk_2009480 + 2), u16(unk_2009480
+      + 4), u16(unk_2009480 + 6)]
+    round: 3
+  - when: '1'
+    then: calls(link_setStateFromObjectCoords) == ((after(u8(u32(eLinkState + 0x38))) & 0xFC) == 0xFC)
+    round: 3
+  - when: '1'
+    then: calls(eLinkState_setWaitTimeout) == ((after(u8(u32(eLinkState + 0x3c))) & 0xFC) == 0xFC)
+    round: 3
+  - when: '1'
+    then: after(u8(result(sub_803EF7C, 0))) == ((Joypad.Held >> 8) & 0xFF)
+    round: 3
+  - when: '1'
+    then: after(u8(eStruct200BC30 + 7)) == (u8(eStruct200BC30 + 7) + 1) & 0xFF and after(u8(result(sub_803EF7C,
+      0) + 1)) == after(u8(eStruct200BC30 + 7))
+    round: 3
 open_questions:
 - What sub_803E78C tests exactly (active vs connected link slot)
 - Meaning of the 0xFC marker and what sub_803E828/803E850 do with it
@@ -58,5 +112,12 @@ changes:
   what: rename sub_803EE98 -> link_syncInputs
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Each frame, scans four 2-byte slots of unk_2009480 to find two active link players, copies
+    their columns into eLinkState.unk_88 and unk_88C for unk_70 halfwords, dispatches sub_803E828/850
+    on 0xFC control markers, and writes the held L/R joypad byte plus an incremented counter into eLinkState.unk_84.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803EE98

@@ -3,9 +3,11 @@ address: '0x080898B2'
 kind: function
 previous_names:
 - sub_80898B2
-status: probable
-summary: Picks the next AI sub-phase for a Beast-mode battle object by picking one of three PwrAtk phase
-  IDs (0x5C / 0x18 / 0x3C) into the AI's Unk_18 state byte.
+status: confirmed
+summary: A step of an event sequence that waits while chatbox flag 0x80 is set; otherwise it sets the
+  state byte at r5 to 0x5C with a 0x1E pause at r5+0x18 if no scenario effect is active, or, if one is
+  active and no entries are adjacent to the player, starts a camera cutscene script and sets the state
+  to 0x18. It returns 1.
 interface: '(r5 = ...AIData) -> r0 = 1 ; side effect: stores a u8 to [r5+0x18], possibly calls init helpers'
 details: "Entry r5 is a pointer to an AIData struct (AIDataPtr at +0x58 of a BattleObject, see struct_inc),\
   \ and the `mov r0, #0x80 ; bl chatbox_mask_eFlags2009F38` tests bit 0x80 of the chatbox event flag word.\n\
@@ -21,7 +23,11 @@ details: "Entry r5 is a pointer to an AIData struct (AIDataPtr at +0x58 of a Bat
   \ looks like \"set the PwrAtk button\" given the constant 0x1e matches PwrAtkButton's offset. Always\
   \ returns 1 at the end.\n  Note that r10 (ToolkitPtr) and r7 (BattleObjectPtr, presumably) are saved\
   \ across the call, used by callees that touch Toolkit/BattleState. The exact BattleObject field(s) used\
-  \ by `sub_8142ADA`/`sub_8089CB0`/`sub_8089CDC` are out of scope here.\n"
+  \ by `sub_8142ADA`/`sub_8089CB0`/`sub_8089CDC` are out of scope here.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Picks the next AI sub-phase for a Beast-mode battle object by picking\
+  \ one of three PwrAtk phase IDs (0x5C / 0x18 / 0x3C) into the AI's Unk_18 state byte.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: Beast-mode; to 0x3C if some entries are\
+  \ adjacent.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +54,45 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastModeAiPhaseInit_80898B2
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 32 33 35; beastsp_r2b 1 36 37 87
+  predictions:
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: calls(battleScenarioEffect_isActive_814216E) == 0 and unchanged(u8(r5))
+    round: 2
+  - when: calls(battleScenarioEffect_isActive_814216E) == 1
+    then: calls(ow_countEntriesAdjacentToPlayer_8142ADA) + calls(ai_setAIDataUnk18_8089CB0) == 1
+    round: 2
+  - when: calls(ai_setAIDataUnk18_8089CB0) == 1
+    then: arg(ai_setAIDataUnk18_8089CB0, 0) == 0x1E and after(u8(r5 + 0x18)) == 0x1E and after(u8(r5))
+      == 0x5C
+    round: 2
+  - when: calls(camera_startCutsceneScript) == 1
+    then: after(u8(r5)) == 0x18 and calls(ow_countEntriesAdjacentToPlayer_8142ADA) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38,0) == 0 and result(battleScenarioEffect_isActive_814216E,0)
+      == 0
+    then: after(u8(r5)) == 0x5C and after(u8(r5+0x18)) == 0x1E
+    round: 2
+  - when: calls(ow_countEntriesAdjacentToPlayer_8142ADA) == 1 and result(ow_countEntriesAdjacentToPlayer_8142ADA,0)
+      == 0
+    then: after(u8(r5)) == 0x18 and calls(camera_startCutsceneScript) == 1
+    round: 2
 open_questions:
 - What offset [r5] refers to (likely AIData.Unk_18 = 0x18, but could be BattleObject.Timer if r5 isn't
   AIData).
@@ -65,3 +110,9 @@ changes:
   what: rename sub_80898B2 -> battleObject_beastModeAiPhaseInit_80898B2
   where: bn6f f043a75e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks the next AI sub-phase for a Beast-mode battle object by picking one of three PwrAtk
+    phase IDs (0x5C / 0x18 / 0x3C) into the AI''s Unk_18 state byte.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,11 @@ address: '0x08016B02'
 kind: function
 previous_names:
 - sub_8016B02
-status: probable
-summary: Battle object per-frame handler that initializes an object's AI on first call, dispatches its
-  AI handler, then commits a pending state transition if one was staged in Unk_5c
+status: confirmed
+summary: 'Battle object per-frame handler: while PhaseInitialized is 0 it clears the invulnerable flag,
+  runs the object''s AI, resets its collision state and sets PhaseInitialized to 4. Then, unless object
+  flag 0x800 is set, it moves the staged PendingStateAction word into CurState, CurAction, CurPhase and
+  PhaseInitialized and clears the staged value.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: clears OBJECT_FLAGS_INVULNERABLE
   in the collision data, dispatches AI, resets collision state, mutates object fields'
 details: "1. Reads the byte at r5+0xb (CurPhaseAndPhaseInitialized, low byte = PhaseInitialized) and branches\n\
@@ -22,7 +24,11 @@ details: "1. Reads the byte at r5+0xb (CurPhaseAndPhaseInitialized, low byte = P
   \ there. Return path uses `pop {pc}` (thumb_func_end style), confirming leaf behavior.\n  6. Callers\
   \ (sub_8109F7E, sub_810A5D6, sub_810BBF6, sub_810D5A6, sub_810FD70, sub_81130E4) are\n     themselves\
   \ the per-actor-type update routines that get invoked from the per-actor loop in the\n     battle subsystem;\
-  \ each loads the current actor into r5 and calls this.\n"
+  \ each loads the current actor into r5 and calls this.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Battle object per-frame handler that initializes an object's AI on first call, dispatches\
+  \ its AI handler, then commits a pending state transition if one was staged in Unk_5c\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: clears RelatedObject1Ptr (the field is\
+  \ never seen to change).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +56,50 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, story2, story5, story6, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initAndRunAI_8016B02
+  result: 8 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 270; beastsp_r6 1 2 90; beastsp_r8 1 2 150; scn_st2_r11_gn 1 2 90; scn_st_r11_ed
+    1 2 90; scn_st_r11_gs 1 2 90
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x800) == 0
+    then: after(u32(r5 + 8)) == BattleObject(r5).PendingStateAction and after(BattleObject(r5).PendingStateAction)
+      == 0
+    round: 2
+  - when: (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & 0x800) == 0
+    then: after(BattleObject(r5).PendingStateAction) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_dispatchActorAIByTypeAndAIIdx_800F394) == (1 if BattleObject(r5).PhaseInitialized
+      == 0 else 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: arg(object_clearFlag, 0) == u32(dword_8016BD4)
+    round: 2
+  - when: '1'
+    then: calls(battle_resetCollisionState_80101C4) == (1 if BattleObject(r5).PhaseInitialized == 0 else
+      0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & 0x800) != 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x800) != 0
+    then: unchanged(BattleObject(r5).PendingStateAction, BattleObject(r5).CurState, BattleObject(r5).CurAction,
+      BattleObject(r5).PhaseInitialized)
+    round: 2
 open_questions:
 - The exact semantics of Unk_5c and what writes to it (which AI handler stages the transition) are
 - not visible in this function. Tracing the dispatcher to find which sub-AI writes 0x5c would settle it.
@@ -67,3 +117,9 @@ changes:
   what: rename sub_8016B02 -> battleObject_initAndRunAI_8016B02
   where: bn6f 25419b15
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object per-frame handler that initializes an object''s AI on first call, dispatches
+    its AI handler, then commits a pending state transition if one was staged in Unk_5c'
+  where: recomp
+  tool: tools/func_claims.py promote

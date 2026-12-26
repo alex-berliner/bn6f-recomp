@@ -1,18 +1,25 @@
 name: battle_animEvent
 address: '0x08115EBC'
 kind: function
-status: probable
-summary: Per-frame sprite/anim event callback that clears the battle object's collision region, and if
-  the current frame's attribute bit 0x80 is set, switches it to animation 4, re-registers collision region
-  1, and writes 8 to ExtraVars.
+status: confirmed
+summary: 'Animation event handler that lets a battle object''s sprite frames trigger its hit: each call
+  clears the collision region, and when the current frame''s attributes have bit 0x80 set, it switches
+  to animation 4, turns on collision region 1 and writes the word 8 to offset 0x60 of the object.'
 interface: (r0 = battle object? uses r5 internally) -> void; no meaningful return, flags clobbered
-details: The routine first clears the object's collision region (removing it from hit/hurt detection),
-  then reads the current animation frame's attribute byte via sprite_getFrameParameters. If attribute
+details: 'The routine first clears the object''s collision region (removing it from hit/hurt detection),
+  then reads the current animation frame''s attribute byte via sprite_getFrameParameters. If attribute
   bit 0x80 is set, it writes 4 to oBattleObject_CurAnim (switching to another animation), sets collision
   region index 1 via object_setCollisionRegion (re-registering the object in the battle collision grid),
   and stores 8 into oBattleObject_ExtraVars. r5 holds the battle object pointer, suggesting this runs
   as an animation/frame event where r5 is already bound to the active object. The clear-then-conditionally-set
   pattern implies the object only becomes collidable on specific attack frames.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame sprite/anim event callback that
+  clears the battle object''s collision region, and if the current frame''s attribute bit 0x80 is set,
+  switches it to animation 4, re-registers collision region 1, and writes 8 to ExtraVars.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +43,35 @@ evidence:
     and only conditionally enter the attack state — the name should reflect the per-frame animation event
     role.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by
     MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_animEvent
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 35; beastsp_r6 70
+  predictions:
+  - when: '1'
+    then: (after(BattleObject(r5).CurAnim) == 4 and after(BattleObject(r5).ExtraWord60) == 8 and any_arg(object_setCollisionRegion,
+      0, 1)) if (result(sprite_getFrameParameters, 0) & 0x80) != 0 else (calls(object_setCollisionRegion)
+      == 0 and unchanged(BattleObject(r5).CurAnim, BattleObject(r5).ExtraWord60))
+    round: 3
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1 and calls(sprite_getFrameParameters) == 1
+    round: 3
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 3
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1
+    round: 3
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(BattleObject(r5).ExtraWord60) == 8
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -61,5 +97,12 @@ changes:
   what: rename sub_8115EBC -> battle_animEvent
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame sprite/anim event callback that clears the battle object''s collision region,
+    and if the current frame''s attribute bit 0x80 is set, switches it to animation 4, re-registers collision
+    region 1, and writes 8 to ExtraVars.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8115EBC

@@ -1,9 +1,19 @@
 name: chip_drawNameGlyphStrip_802B8B0
 address: '0x0802B8B0'
 kind: function
-status: probable
-summary: 'Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of chip name glyphs
-  on BG2 at the current scroll column, on the row set by a slot number.'
+status: confirmed
+summary: 'Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of consecutive tiles,
+  starting at tile id r0, into background tile block 3. The column follows BG2''s horizontal scroll and
+  the row is 5 + 3 * r1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chip_drawNameGlyphStrip_802B8B0.
+  Draws a 9 by 2 tile strip of chip name glyphs on BG2 at the current scroll column, on the row set by
+  a slot number.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the strip is a chip name;
+  glyph tiles; r1 is a slot number.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -35,6 +45,40 @@ evidence:
     on the chip screen background.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chip_drawNameGlyphStrip_802B8B0
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1
+  predictions:
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) == 3 and arg(CopyBackgroundTiles, 4) == 9 and arg(CopyBackgroundTiles,
+      5) == 2
+    round: 2
+  - when: '1'
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2))
+      == (r0 & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 6) * 64 + result(get_bg2ScrollXTile, 0) * 2))
+      == ((r0 + 1) & 0xFFFF)
+    round: 2
+  - when: result(get_bg2ScrollXTile, 0) < 31
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2 +
+      2)) == ((r0 + 2) & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 0) == result(get_bg2ScrollXTile, 0)
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 1) == r1 * 3 + 5
+    round: 2
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
 - The exact content of the 9 by 2 tile block is inferred from the caller descriptions, not from the data
@@ -50,5 +94,11 @@ changes:
   what: rename sub_802B8B0 -> chip_drawNameGlyphStrip_802B8B0
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of chip name
+    glyphs on BG2 at the current scroll column, on the row set by a slot number.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802B8B0

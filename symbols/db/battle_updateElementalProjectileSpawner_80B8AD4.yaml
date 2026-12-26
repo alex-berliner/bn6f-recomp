@@ -1,10 +1,19 @@
 name: battle_updateElementalProjectileSpawner_80B8AD4
 address: '0x080B8AD4'
 kind: function
-status: probable
-summary: 'Proposed name: battle_updateElementalProjectileSpawner_80B8AD4. Per-frame update for an elemental
-  projectile spawner: keeps its alive flag set only while a player of its alliance exists, then runs its
-  current phase (fire projectile forward or expire).'
+status: confirmed
+summary: 'Proposed name: battle_updateElementalProjectileSpawner_80B8AD4. Per-frame update of an elemental
+  projectile spawner: it looks for a player of its alliance and runs the handler for CurPhase: 0 fires
+  the projectile forward, 4 runs the timer that expires the spawner and its related object.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_updateElementalProjectileSpawner_80B8AD4.
+  Per-frame update for an elemental projectile spawner: keeps its alive flag set only while a player of
+  its alliance exists, then runs its current phase (fire projectile forward or expire).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: keeping itself visible (Flags
+  bit 0x02) when a player is found.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -38,6 +47,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8AD4|battle_updateElementalProjectileSpawner_80B8AD4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateElementalProjectileSpawner_80B8AD4
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1 2 36 37
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnElementalProjectileForward) == (BattleObject(r5).CurPhase == 0)
+    round: 3
+  - when: '1'
+    then: calls(battle_timerExpireKillSelfAndRelated) == (BattleObject(r5).CurPhase == 4)
+    round: 3
+  - when: '1'
+    then: calls(battle_findPlayerByAlliance_800EB6C) >= 1 and arg(battle_findPlayerByAlliance_800EB6C,
+      0) == BattleObject(r5).Alliance
+    round: 3
+  - when: result(battle_findPlayerByAlliance_800EB6C, 0) != 0 and BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 3
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of header flag 0x02 is not established here. It may mark the object as active or as
@@ -53,5 +87,12 @@ changes:
   what: rename sub_80B8AD4 -> battle_updateElementalProjectileSpawner_80B8AD4
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_updateElementalProjectileSpawner_80B8AD4. Per-frame update for
+    an elemental projectile spawner: keeps its alive flag set only while a player of its alliance exists,
+    then runs its current phase (fire projectile forward or expire).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B8AD4

@@ -3,10 +3,12 @@ address: '0x080099E0'
 kind: function
 previous_names:
 - sub_80099E0
-status: probable
-summary: Battle state step that, after a battle is paused mid-introduction, finishes the intro by spawning
-  the type-4 enemy object and enemy objects, plays battle music, then advances BattleState Index_00 from
-  pause intro (4) to either the next state or returns to the chip-select dispatch.
+status: confirmed
+summary: 'Battle state step for the paused battle introduction: the first visit spawns the type-4 object
+  and the enemies, pauses the battle, starts the battle music (song 0x15 if battle effect 8 is set, else
+  the battle settings'' song) and sets SubPhaseInitFlag to 4. Later visits run a resume step once (marking
+  StatePhase) and wait until bit 1 of the battle state''s wait flags is set, then move to PhaseIndex 4,
+  or 0x24 if event flag 0x1735 is set, and clear StatePhase and SubPhaseInitFlag.'
 interface: '(r5 = BattleStatePtr) -> void ; side effects: writes to BattleState Unk_03/Unk_02/Index_01/Unk_02_03/Unk_1a,
   may play music, pause battle, set event flag 0x1735, set request bits at dword_20352C0'
 details: "- On entry, reads BattleState_Unk_03 (r5+0x03). If zero (first entry), increments Unk_1a or\
@@ -19,7 +21,12 @@ details: "- On entry, reads BattleState_Unk_03 (r5+0x03). If zero (first entry),
   \ set (with r4=0x24 if event already set, else r4=4), writes r4 to BattleState Index_01, zeros BattleState\
   \ Unk_02_03 (halfword at r5+2).\n  - r10 is Toolkit (per callees reading r10); r5 holds BattleStatePtr.\n\
   \  - The \"intro\" framing matches typical BN6 patterns: state=0->4 spawns/setup; state=4->idle pauses\
-  \ then dispatches the next BattleController tick.\n"
+  \ then dispatches the next BattleController tick.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Battle state step that, after a battle is paused mid-introduction, finishes the intro\
+  \ by spawning the type-4 enemy object and enemy objects, plays battle music, then advances BattleState\
+  \ Index_00 from pause intro (4) to either the next state or returns to the chip-select dispatch.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x63 means none; setting StatePhase\
+  \ to 4 (only nonzero was tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +47,47 @@ evidence:
   note: 'Proposed name (pending rename): battle_advanceIndexFromPauseIntro_80099E0
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_advanceIndexFromPauseIntro_80099E0
+  result: 8 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 4 21 22 40; scn_w4b_r2_m7_idle 1 20
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnType4ObjectWithActiveFlag_80E06F8) == (BattleState(r5).SubPhaseInitFlag ==
+      0) and calls(battle_SpawnEnemyObjects_8007358) == (BattleState(r5).SubPhaseInitFlag == 0)
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and (result(battle_getStateUnk5c_800139A, 0) & 2) != 0
+    then: after(BattleState(r5).PhaseIndex) == (0x24 if event_flag(0x1735) else 4) and after(BattleState(r5).StatePhase)
+      == 0 and after(BattleState(r5).SubPhaseInitFlag) == 0
+    round: 3
+  - when: '1'
+    then: calls(PauseBattle) == (BattleState(r5).SubPhaseInitFlag == 0)
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: calls(PlayMusic) == ((0x15 if result(GetBattleEffects, 0) & 8 else u8(BattleState(r5).BattleSettings
+      + 2)) != 0x63)
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag == 0 and calls(PlayMusic) == 1
+    then: arg(PlayMusic, 0) == (0x15 if result(GetBattleEffects, 0) & 8 else u8(BattleState(r5).BattleSettings
+      + 2))
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: after(BattleState(r5).SubPhaseInitFlag) == 4 and unchanged(BattleState(r5).PhaseIndex)
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag != 0
+    then: calls(battle_pauseIntroResumeStateStep) == (BattleState(r5).StatePhase == 0)
+    round: 3
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and (result(battle_getStateUnk5c_800139A, 0) & 2) == 0
+    then: unchanged(BattleState(r5).PhaseIndex, BattleState(r5).SubPhaseInitFlag) and after(BattleState(r5).StatePhase)
+      != 0
+    round: 3
 open_questions:
 - Exact semantic of EVENT_1735 branching (why 0x24 vs 4 for Index_01) — would need an external symbol
   map for EVENT_1735 to settle.
@@ -54,3 +102,10 @@ changes:
   what: rename sub_80099E0 -> battle_advanceIndexFromPauseIntro_80099E0
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle state step that, after a battle is paused mid-introduction, finishes the intro
+    by spawning the type-4 enemy object and enemy objects, plays battle music, then advances BattleState
+    Index_00 from pause intro (4) to either the next state or returns to the chip-select dispatch.'
+  where: recomp
+  tool: tools/func_claims.py promote

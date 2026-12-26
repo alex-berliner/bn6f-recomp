@@ -1,17 +1,28 @@
 name: navicust_exitBoardScreen
 address: '0x081360DC'
 kind: function
-status: probable
-summary: 'Exit routine for the Navi Customizer board screen: resets state, unhighlights the cursor cell,
-  redraws the board, and plays the exit sound.'
+status: confirmed
+summary: 'Exit routine for the Navi Customizer board screen: sets the submenu''s step (JumpOffset02) to
+  0xC, sets an object pose, looks up a cell''s program ID, redraws the board and plays a sound.'
 interface: () -> void; r0 and r5 clobbered via calls
-details: Writes 0xC to byte [r5,#2], which is the screen/task state or mode field of the Navi Cust context
+details: 'Writes 0xC to byte [r5,#2], which is the screen/task state or mode field of the Navi Cust context
   object, then calls sub_81362F8 (likely a state/fade handler). It calls navicust_getCellProgramId so
   the handler for the currently hovered cell sees the cursor leaving, then calls sub_813660C with r0=0
   (likely clearing a selection/position) and redraws the whole 49-cell board via navicust_drawBoardTilemap.
-  Finally it plays SOUND_EXIT_SUBMENU, matching a 'leaving the submenu' transition. The padding after
+  Finally it plays SOUND_EXIT_SUBMENU, matching a ''leaving the submenu'' transition. The padding after
   the epilogue shows it is a leaf-like state handler invoked from the Navi Cust input/state dispatcher
   sub_8135FDC.
+
+
+  The summary before the check on recorded calls (2026-12-25): Exit routine for the Navi Customizer board
+  screen: resets state, unhighlights the cursor cell, redraws the board, and plays the exit sound.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: updates the program ID of
+  the cursor''s cell (only a lookup call is shown); the pose set is the cursor''s; the sound played is
+  the exit sound.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +39,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081360DC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_exitBoardScreen
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: after(SubMenu(r5).JumpOffset02) == 0xC
+    round: 2
+  - when: '1'
+    then: calls(navicust_setObjPoseFromTable_81362F8) == 1 and calls(navicust_getCellProgramId) >= 1
+    round: 2
+  - when: '1'
+    then: calls(navicust_drawBoardTilemap) == 1 and arg(navicust_drawBoardTilemap, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 2
 open_questions:
 - Exact meaning of state 0xC and what sub_81362F8/sub_813660C do (fade-out vs. cursor reset) would confirm
   the transition target screen
@@ -42,5 +77,11 @@ changes:
   what: rename sub_81360DC -> navicust_exitBoardScreen
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Exit routine for the Navi Customizer board screen: resets state, unhighlights the cursor
+    cell, redraws the board, and plays the exit sound.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81360DC

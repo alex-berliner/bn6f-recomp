@@ -1,17 +1,29 @@
 name: battle_drawFolderScreen
 address: '0x081304EC'
 kind: function
-status: probable
-summary: Renders the in-battle chip-select folder panel (chip name, chip gfx, OAM pack, icon slots, chip-pack
-  entries) into background tile block 2 from the current state struct fetched via sub_8130404.
+status: confirmed
+summary: While the work byte at offset 0xC (from t4_getWork) is zero, blanks a 15 by 10 tile rectangle
+  at column 8, row 8 of background tile block 2 by passing tile 0 to call_sub_3005EBA.
 interface: () -> r0 = destroyed; renders tiles into background tile block 2; uses global state from sub_8130404
-details: Fetches a state struct via sub_8130404; if byte +0xC is 0 it only calls call_sub_3005EBA(8,8,2,0,0xF,0xA)
+details: 'Fetches a state struct via sub_8130404; if byte +0xC is 0 it only calls call_sub_3005EBA(8,8,2,0,0xF,0xA)
   (likely blanking that screen area). Otherwise it indexes a table at dword_8130618 by (byte[+0xC]-1)
   to pick a halfword field of the struct (offsets like 0x24) — evidently a chip/folder id — and drives
   five battle_* renderers in sequence into work buffers unk_2023FB0/20243E8/20244C8/2024500/2024538/2024554,
   copying each result into tile block 2 at fixed positions (name row at 10,8; chip gfx at 8,8; OAM pack
   at 0x12,8; icon slots at 0x14,8 with 1-wide copy; pack entries at 0x15,8). The VRAM base constants 0x6007200/0x6006B80
   and tile ids 0x35C/0x216/0x34F are passed as gfx destinations.
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders the in-battle chip-select folder
+  panel (chip name, chip gfx, OAM pack, icon slots, chip-pack entries) into background tile block 2 from
+  the current state struct fetched via sub_8130404.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame draw step of the
+  in-battle folder screen; that the blanking happens only while the work byte is zero (no call with it
+  nonzero).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +52,32 @@ evidence:
     more useful is that r0 actually returns the state pointer. The summary''s overall direction is correct
     but the blanking detail is wrong.; run wf investigate investigate-20261018-223614; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_drawFolderScreen
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_folder.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: u8(result(t4_getWork, 0) + 0xc) == 0
+    then: calls(call_sub_3005EBA) == 1 and arg(call_sub_3005EBA, 3) == 0 and calls(CopyBackgroundTiles)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(t4_getWork) == 1
+    round: 2
+  - when: u8(result(t4_getWork, 0) + 0xc) == 0
+    then: arg(call_sub_3005EBA, 0) == 8 and arg(call_sub_3005EBA, 1) == 8 and arg(call_sub_3005EBA, 2)
+      == 2
+    round: 2
+  - when: u8(result(t4_getWork, 0) + 0xc) == 0
+    then: arg(call_sub_3005EBA, 4) == 15 and arg(call_sub_3005EBA, 5) == 10
+    round: 2
 open_questions:
 - exact layout meaning of sub_8130404's returned struct (folder list vs. cursor state)
 - what call_sub_3005EBA does in the byte==0 branch (blank vs. fade)
@@ -62,5 +100,11 @@ changes:
   what: rename sub_81304EC -> battle_drawFolderScreen
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders the in-battle chip-select folder panel (chip name, chip gfx, OAM pack, icon slots,
+    chip-pack entries) into background tile block 2 from the current state struct fetched via sub_8130404.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81304EC

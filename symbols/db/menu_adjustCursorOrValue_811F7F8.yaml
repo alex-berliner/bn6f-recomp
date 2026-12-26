@@ -3,9 +3,12 @@ address: '0x0811F7F8'
 kind: function
 previous_names:
 - sub_811F7F8
-status: probable
-summary: Adjusts a cursor/selection index by ±1 on D-pad/shoulder input, clamps to a min/max range, writes
-  the new index back into a slot state word, and returns whether the value changed.
+status: confirmed
+summary: 'Scrolling-list input handler: Up scrolls the list top (r5+r3+0x24) at the top edge, Down moves
+  the cursor row (u16 at r5+r3+0x20) and scrolls the list top at the window edge, wrapping around at the
+  end if r2 has any bit besides bit 1 set, and L pages the list top up by the visible row count in r1.
+  Returns 0xFF if the cursor or list top changed, else 0, and plays the cursor sound on a change unless
+  bit 1 of r2 is set.'
 interface: (r0 = joypad-held flags, r1 = joypad struct ptr, r2 = flags/mask, r3 = caller scratch, r5 =
   toolkit ptr) -> r0 = 0xff if value changed, 0x00 if unchanged ; also writes the new halfword back to
   [r5 + r3 + 0x20] and [r5 + r3 + 0x24]
@@ -22,7 +25,11 @@ details: "Operates on a pair of halfword \"cursor\" fields in a slot/object stat
   \ the SE). The function returns 0xff on change, 0x00 on no-op.\n\n  Heavy use of r5 (toolkit base) and\
   \ indirect r3 offset suggests this is the\n  shared \"nudge a selection index\" helper used by every\
   \ menu/folder/submenu screen,\n  which matches the long caller list (folderEdit, submenu, reqBBS, BBS\
-  \ static,\n  generic battle-screen state objects).\n"
+  \ static,\n  generic battle-screen state objects).\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Adjusts a cursor/selection index by ±1 on D-pad/shoulder input, clamps to a min/max\
+  \ range, writes the new index back into a slot state word, and returns whether the value changed.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Up moves the cursor row within\
+  \ the window; R pages the list top; wrapping around on Up.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +56,44 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, maps, menus3, story1, story2, story4, story6, story8,
     story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check menu_adjustCursorOrValue_811F7F8
+  result: 7 predictions held on every call that met their condition (23 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 182; beastsp_r1 2420; beastsp_r2b 1096; beastsp_r6 560 625 1452 4050 4072 4310 12991;
+    scn_n_r11_ai3 1 10 73; scn_w4m_bc 258; story2 1; story8 14 613 738 1964 1999 2057 2363 2368
+  predictions:
+  - when: '1'
+    then: out(r0) == (0xff if (after(u16(r5 + r3 + 0x20)) != u16(r5 + r3 + 0x20) or after(u16(r5 + r3
+      + 0x24)) != u16(r5 + r3 + 0x24)) else 0)
+    round: 3
+  - when: '1'
+    then: calls(PlaySoundEffect) == (1 if (out(r0) == 0xff and (r2 & 2) == 0) else 0)
+    round: 3
+  - when: (r0 & 0x3c0) == 0x40 and r1 < 0x40 and u16(r5 + r3 + 0x20) == 0 and u16(r5 + r3 + 0x24) > 0
+    then: after(u16(r5 + r3 + 0x24)) == u16(r5 + r3 + 0x24) - 1 and after(u16(r5 + r3 + 0x20)) == 0
+    round: 3
+  - when: (r0 & 0x3c0) == 0x80 and r1 < 0x40 and u16(r5 + r3 + 0x20) + 1 < min(r1, u16(r5 + r3 + 0x1e))
+    then: after(u16(r5 + r3 + 0x20)) == u16(r5 + r3 + 0x20) + 1 and unchanged(u16(r5 + r3 + 0x24))
+    round: 3
+  - when: (r0 & 0x3c0) == 0x80 and r1 > 0 and r1 < 0x40 and u16(r5 + r3 + 0x20) == r1 - 1 and u16(r5 +
+      r3 + 0x24) + r1 < u16(r5 + r3 + 0x1e)
+    then: after(u16(r5 + r3 + 0x24)) == u16(r5 + r3 + 0x24) + 1 and unchanged(u16(r5 + r3 + 0x20))
+    round: 3
+  - when: (r0 & 0x200) != 0 and r1 < 0x40
+    then: after(u16(r5 + r3 + 0x24)) == max(u16(r5 + r3 + 0x24) - r1, 0) and unchanged(u16(r5 + r3 + 0x20))
+    round: 3
+  - when: (r0 & 0x3c0) == 0x80 and r1 > 0 and r1 < 0x40 and u16(r5 + r3 + 0x20) == r1 - 1 and u16(r5 +
+      r3 + 0x24) + r1 == u16(r5 + r3 + 0x1e)
+    then: (after(u16(r5 + r3 + 0x20)) == 0 and after(u16(r5 + r3 + 0x24)) == 0) if (r2 & ~2) != 0 else
+      unchanged(u16(r5 + r3 + 0x20), u16(r5 + r3 + 0x24))
+    round: 3
 open_questions:
 - Which field pair (0x20/0x24) actually is — the most likely interpretation is
 - a cursor index + a sub-index/secondary cursor, but the exact struct is not in
@@ -65,3 +110,9 @@ changes:
   what: rename sub_811F7F8 -> menu_adjustCursorOrValue_811F7F8
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Adjusts a cursor/selection index by ±1 on D-pad/shoulder input, clamps to a min/max range,
+    writes the new index back into a slot state word, and returns whether the value changed.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,25 +1,38 @@
 name: custMenuSomeHandler_8028B74
 address: '0x08028B74'
 kind: function
-status: probable
-summary: 'Handles button input on the custom screen chip picker: moves the cursor, confirms a chip, and starts the
-  chip info, tutorial, or exit actions.'
+status: confirmed
+summary: 'Handles input on the custom screen chip picker: D-pad Right and Down move the cursor to the
+  neighbor listed for the current slot, a cursor move by the D-pad plays a sound, and A without the D-pad
+  runs the confirm handling.'
+details: 'The summary before the check on recorded calls (2026-12-25): Handles button input on the custom
+  screen chip picker: moves the cursor, confirms a chip, and starts the chip info, tutorial, or exit actions.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: D-pad Left and Up cursor moves;
+  Up from slots 0-4 or 10 can open the cross selection (menu state 0x4C); B runs the cancel/exit action;
+  Start jumps to slot 10; Select, R (chip description) and L switch to their own menu states (0xC, 0x18,
+  0x1C).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: custMenuUpdateWaitSelectionState_8026CCC runs while the player has not yet confirmed a selection. This
-    handler is one of the input paths that selection state uses.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'custMenuSomeHandler_8028B74' bn6f | grep -v '// symdb:'
+  detail: custMenuUpdateWaitSelectionState_8026CCC runs while the player has not yet confirmed a selection.
+    This handler is one of the input paths that selection state uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'custMenuSomeHandler_8028B74' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the cursor-position chip entry through getLocOfActiveChips_8027E1C. Held direction-style bits
-    move the cursor to a new index and play a menu cursor sound through PlaySoundEffect. Other bits call battleObject_runCustomScreenChipPickerEffect_8028476.
+  detail: It reads the cursor-position chip entry through getLocOfActiveChips_8027E1C. Held direction-style
+    bits move the cursor to a new index and play a menu cursor sound through PlaySoundEffect. Other bits
+    call battleObject_runCustomScreenChipPickerEffect_8028476.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On a press it calls custMenu_80298F4, then dispatches through a jump table (off_8028C9C) indexed by the
-    chip entry kind. The table includes customScreen_confirmPlaceChip and custMenuPressOK_8028D3A. If nothing handles
-    it, it may call firstBattleTutorial_step_8029A56.
+  detail: On a press it calls custMenu_80298F4, then dispatches through a jump table (off_8028C9C) indexed
+    by the chip entry kind. The table includes customScreen_confirmPlaceChip and custMenuPressOK_8028D3A.
+    If nothing handles it, it may call firstBattleTutorial_step_8029A56.
 - method: assembly-reading
   date: '2026-12-09'
   detail: Another press path calls battleTutorial_first_checkTextStep_8029B1C and then customScreen_ExitAction_8029032
@@ -27,15 +40,43 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: One branch fetches the chip ID through getChipID_802A54E and its script through chip_getScript_8027D34
-    and then shows it as chat text. The code also writes jump-offset values into the menu state so that custMenuMainMaybe
-    picks the next state.
+    and then shows it as chat text. The code also writes jump-offset values into the menu state so that
+    custMenuMainMaybe picks the next state.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Several branches check the battle mode through GetBattleMode and skip some actions when the mode equals
-    1.
+  detail: Several branches check the battle mode through GetBattleMode and skip some actions when the
+    mode equals 1.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check custMenuSomeHandler_8028B74
+  result: 4 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 7 41 2804; beastsp_r2b 1339 13948; beastsp_r6 96 7258; scn_battles1_virus 30; scn_n_r11_ai3
+    1 5 18 77 125 139; scn_st_r11_gs 141 229; scn_w4b_bxa_dustf3 396 401 471 667 854 913 937; story8 91
+  predictions:
+  - when: (Joypad.LowSensitivityHeld & 0xF0) == 0x10 and u8(result(getLocOfActiveChips_8027E1C, 0) + 3)
+      != 0xFF
+    then: after(S20364C0.ChipSelectCursorPos) == u8(result(getLocOfActiveChips_8027E1C, 0) + 3)
+    round: 2
+  - when: (Joypad.LowSensitivityHeld & 0xC0) == 0x80 and u8(result(getLocOfActiveChips_8027E1C, 0) + 1)
+      != 0xFF
+    then: after(S20364C0.ChipSelectCursorPos) == u8(result(getLocOfActiveChips_8027E1C, 0) + 1)
+    round: 2
+  - when: (Joypad.LowSensitivityHeld & 0xF0) != 0 and changed(S20364C0.ChipSelectCursorPos)
+    then: calls(PlaySoundEffect) == 1
+    round: 2
+  - when: '1'
+    then: calls(custMenu_80298F4) == ((Joypad.LowSensitivityHeld & 0xF0) == 0 and (Joypad.Pressed & 1)
+      != 0)
+    round: 2
 open_questions:
-- The exact button names for each bit mask, and what the table entries after customScreen_confirmPlaceChip do, are
-  not in the context. The disassembly is also cut off before the end of the jump table.
+- The exact button names for each bit mask, and what the table entries after customScreen_confirmPlaceChip
+  do, are not in the context. The disassembly is also cut off before the end of the jump table.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -43,3 +84,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handles button input on the custom screen chip picker: moves the cursor, confirms a chip,
+    and starts the chip info, tutorial, or exit actions.'
+  where: recomp
+  tool: tools/func_claims.py promote

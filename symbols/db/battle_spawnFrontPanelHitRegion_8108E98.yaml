@@ -1,9 +1,15 @@
 name: battle_spawnFrontPanelHitRegion_8108E98
 address: '0x08108E98'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnFrontPanelHitRegion_8108E98. Spawns a damage hit region on the panel
-  one step in front of the object, using the object''s element and damage values.'
+  one step in front of the object, using the hit element and damage of the current attack (the attack
+  variables in r7).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnFrontPanelHitRegion_8108E98.
+  Spawns a damage hit region on the panel one step in front of the object, using the object''s element
+  and damage values.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -24,9 +30,42 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Passes the element (a byte read from oAIAttackVars_HitElementFlags, an odd field name) and the damage
-    (oAIAttackVars_Damage) to object_spawnCollisionRegion, which is described as setting the panel position,
-    element and damage on the spawned region.
+  detail: Passes the element (a byte read from oAIAttackVars_HitElementFlags, an odd field name) and the
+    damage (oAIAttackVars_Damage) to object_spawnCollisionRegion, which is described as setting the panel
+    position, element and damage on the spawned region.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnFrontPanelHitRegion_8108E98
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r9 1 2; scn_n_r11_ai18 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1 and arg(object_spawnCollisionRegion, 3) == 0 and arg(object_spawnCollisionRegion,
+      4) == 0x405FF02 and arg(object_spawnCollisionRegion, 7) == 0x1001
+    round: 3
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: result(object_spawnCollisionRegion, 0) != 0
+    then: after(BattleObject(result(object_spawnCollisionRegion, 0)).PanelX) == arg(object_spawnCollisionRegion,
+      0) & 0xFF and after(BattleObject(result(object_spawnCollisionRegion, 0)).PanelY) == BattleObject(r5).PanelY
+    round: 3
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 2) == AIAttackVars(r7).HitElementFlags
+    round: 3
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 6) == u32(r7 + 8)
+    round: 3
+  - when: result(object_spawnCollisionRegion, 0) != 0
+    then: after(BattleObject(result(object_spawnCollisionRegion, 0)).Damage) == AIAttackVars(r7).Damage
+    round: 3
 open_questions:
 - The exact meaning of the constant 0x405ff02 and the 0x1001 flag word is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -49,5 +88,11 @@ changes:
   what: rename sub_8108E98 -> battle_spawnFrontPanelHitRegion_8108E98
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnFrontPanelHitRegion_8108E98. Spawns a damage hit region on
+    the panel one step in front of the object, using the object''s element and damage values.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108E98

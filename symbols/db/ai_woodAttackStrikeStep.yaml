@@ -1,10 +1,13 @@
 name: ai_woodAttackStrikeStep
 address: '0x080F961A'
 kind: function
-status: probable
-summary: 'AI attack state handler for a wood-element (element 4) boss attack: charges with a wind-up anim
-  and per-difficulty sub-step count, then on timeout strikes — sound effect, effect object at the boss''s
-  panel, and sets the hit element.'
+status: confirmed
+summary: 'AI attack step for a delayed panel strike. On the first visit (AttackElement 0, used as the
+  step flag, set to 4) it starts wind-up animation 15, loads StepTimer from AttackBoost2, computes SubStepIndex
+  as 0x300000 (0x500000 if TimerOrCycles is 6 or more) divided by the AttackVariant entry of byte_80F9690
+  and calls ai_spawnStrikePanelPattern(TimerOrCycles). Later visits count StepTimer down and at zero strike:
+  counter time 12, animation 16, sound 0xB8, an effect object at the object''s panel, and the halfword
+  at HitElement set to 12 (which clears AttackElement).'
 interface: (r5 = battle object, r7 = oAIAttackVars state) -> r0 = 0/1 whether still running; writes oAIAttackVars
   fields, oBattleObject_CurAnim, spawns an effect object
 details: 'On entry with oAIAttackVars_AttackElement == 0 it ''begins'' the attack: sets AttackElement
@@ -15,7 +18,17 @@ details: 'On entry with oAIAttackVars_AttackElement == 0 it ''begins'' the attac
   it expires it sets counter time 0xc via object_setCounterTime, plays anim 0x10, plays sound effect 0xb8,
   and spawns a type-1/0 effect object at object_getCoordinatesForPanels(PanelX, PanelY), passing r4 =
   (object_getFlip() << 8) + 0x41 (x offset 0x41 adjusted for facing) and r3 = 0x20<<16 to the spawn wrapper.
-  Finally sets oAIAttackVars_HitElement = 0xc.'
+  Finally sets oAIAttackVars_HitElement = 0xc.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state handler for a wood-element
+  (element 4) boss attack: charges with a wind-up anim and per-difficulty sub-step count, then on timeout
+  strikes — sound effect, effect object at the boss''s panel, and sets the hit element.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a boss''s wood attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +46,49 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F961A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_woodAttackStrikeStep
+  result: 9 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 23 24 46; scn_n_r11_ai8 1 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 15
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).SubStepIndex) == ((0x500000 if AIAttackVars(r7).TimerOrCycles >= 6 else
+      0x300000) // u32(byte_80F9690 + AIAttackVars(r7).AttackVariant * 4)) & 0xFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(ai_spawnStrikePanelPattern) == 1 and arg(ai_spawnStrikePanelPattern, 0) == AIAttackVars(r7).TimerOrCycles
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(PlaySoundEffect)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: arg(object_setCounterTime, 0) == 12 and after(BattleObject(r5).CurAnim) == 16
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: any_arg(PlaySoundEffect, 0, 0xB8)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).PanelX
+      and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY and arg(spawn_t1_0x0_EffectObject,
+      1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject, 3) == 0x200000
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 12 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +106,12 @@ changes:
   what: rename sub_80F961A -> ai_woodAttackStrikeStep
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state handler for a wood-element (element 4) boss attack: charges with a wind-up
+    anim and per-difficulty sub-step count, then on timeout strikes — sound effect, effect object at the
+    boss''s panel, and sets the hit element.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F961A

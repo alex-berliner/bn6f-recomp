@@ -3,9 +3,9 @@ address: '0x08033BE8'
 kind: function
 previous_names:
 - sub_8033BE8
-status: probable
-summary: Battle-context helper that swaps in the correct "real-world navi" OAM tile/palette for the current
-  PET navi and queues one GFX sprite transfer.
+status: confirmed
+summary: 'Draws the real-world navi icon: it picks the icon tiles for the current PET navi from a table,
+  queues their 0x80-byte transfer to VRAM at 0x06017380 and queues the sprite that shows them.'
 interface: '(r10 = toolkit) -> r0 = 0xff ; side effects: QueueWordAlignedGFXTransfer (0x80-byte src ->
   0x06017380), sprite_queueOamEntryThunk(0x40120006, 0xC79C, 1)'
 details: "Walked-through callsite (snap_story2_*.bin) shows r0=0, r1=0200ad04, r2=1, r3=0 and an exit\
@@ -28,7 +28,11 @@ details: "Walked-through callsite (snap_story2_*.bin) shows r0=0, r1=0200ad04, r
   \ {pc}; preserves no callee-saved registers per contract.\n\n  Callers: battle_resetState_8033AC4 (re-initializes\
   \ the four per-frame battle draw helpers), onUpdateInRealWorld_8033AF0's caller onUpdateInRealWorld_8033A96\
   \ (per-frame: queueRealWorld draw call), sub_8033AF0 (intermediate). These are the standard \"draw the\
-  \ real-world navi standing in the field\" helpers in battle mode.\n"
+  \ real-world navi standing in the field\" helpers in battle mode.\n\nThe summary before the check on\
+  \ recorded calls (2026-12-25): Battle-context helper that swaps in the correct \"real-world navi\" OAM\
+  \ tile/palette for the current PET navi and queues one GFX sprite transfer.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: or a special set, under event flag 0x163 and a further\
+  \ check.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +55,30 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_queueRealWorldNaviIconOAM_8033BE8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_queueRealWorldNaviIconOAM_8033BE8
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: not event_flag(0x163)
+    then: arg(QueueWordAlignedGFXTransfer, 0) == u32(0x8033C24 + 4 * result(GetCurPETNavi, 0))
+    round: 2
+  - when: '1'
+    then: calls(QueueWordAlignedGFXTransfer) == 1 and arg(QueueWordAlignedGFXTransfer, 1) == 0x06017380
+      and arg(QueueWordAlignedGFXTransfer, 2) == 0x80
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0)
+      == 0x40120006 and arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC79C and arg(sprite_queueOamEntryThunk_802FE28,
+      2) == 1
+    round: 2
 open_questions:
 - Exact OAM slot (tile-id 0xC79C -> needs the local OAM layout table).
 - Whether EVENT_163 corresponds to "intro/dream-cutscene story flag" and what semantics flipping it has
@@ -68,6 +96,12 @@ changes:
   what: rename sub_8033BE8 -> battleObject_queueRealWorldNaviIconOAM_8033BE8
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-context helper that swaps in the correct "real-world navi" OAM tile/palette for
+    the current PET navi and queues one GFX sprite transfer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:368d2446b641b846
   range: 0x08033BE8-0x08033C68

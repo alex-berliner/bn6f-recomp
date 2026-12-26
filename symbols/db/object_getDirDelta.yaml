@@ -1,9 +1,10 @@
 name: object_getDirDelta
 address: '0x0800E4C8'
 kind: function
-status: probable
-summary: Returns a battle object's per-facing movement/delta triple looked up from a 2-entry table indexed
-  by its alliance-based direction.
+status: confirmed
+summary: 'Returns the movement entry number r0 from a table of 4-byte entries, turned toward the enemy:
+  r0 = the entry''s signed first byte times the enemy direction of the object in r5, r1 = its signed second
+  byte, r2 = its third byte.'
 interface: (r0 = battle object ptr) -> r0 = dir * table[0], r1 = table[1], r2 = table[2]; r3 clobbered
 details: 'Calls object_getEnemyDirection to get the object''s ±1 facing step (player side +1, enemy side
   -1), then uses it as a 4-byte-stride index into byte_800E4E8 (two entries, one per direction). From
@@ -11,7 +12,13 @@ details: 'Calls object_getEnemyDirection to get the object''s ±1 facing step (p
   r0 (effectively a signed X delta), a signed byte at offset 1 into r1 (likely Y delta), and an unsigned
   byte at offset 2 into r2. So it converts an object''s facing into a concrete (dx, dy, extra) triple
   without touching the object itself beyond the direction query. The multiply makes the table direction-agnostic:
-  entry bytes can be written for +1 facing and mirrored automatically for -1.'
+  entry bytes can be written for +1 facing and mirrored automatically for -1.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns a battle object''s per-facing movement/delta
+  triple looked up from a 2-entry table indexed by its alliance-based direction.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +33,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0800E4C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_getDirDelta
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_ed 1; scn_st_r11_ed 1; scn_st_r11_gs 1
+  predictions:
+  - when: '1'
+    then: signed(out(r0), 32) == signed(result(object_getEnemyDirection, 0), 32) * s8(u32(off_800E4E4)
+      + 4 * r0)
+    round: 2
+  - when: '1'
+    then: calls(object_getEnemyDirection) == 1
+    round: 2
+  - when: '1'
+    then: signed(out(r1), 32) == s8(u32(off_800E4E4) + 4 * r0 + 1)
+    round: 2
+  - when: '1'
+    then: out(r2) == u8(u32(off_800E4E4) + 4 * r0 + 2)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -42,5 +77,11 @@ changes:
   what: rename sub_800E4C8 -> object_getDirDelta
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a battle object''s per-facing movement/delta triple looked up from a 2-entry
+    table indexed by its alliance-based direction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800E4C8

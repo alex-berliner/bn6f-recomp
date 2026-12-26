@@ -1,18 +1,27 @@
 name: battle_objectUpdateFreeOwnedPtrs
 address: '0x0810F402'
 kind: function
-status: probable
-summary: Per-frame battle-object handler that, on phase 0, frees three owned pointers and passes a fourth
-  to a cleanup routine before running the normal phase dispatcher.
+status: confirmed
+summary: 'Per-frame battle-object handler: while CurPhase is 0 it releases what the object (r5) owns,
+  passing each nonzero pointer in ExtraWord6c, ExtraWord70 and ExtraWord74 to battle_clearObjectTimer24_80CBAF2
+  and the pointer in ExtraWord68 to battleObject_freeSlotIfZeroFlag_80E5B6E. In every phase it then runs
+  battle_objectUpdateDispatchPhase_80165C2 and returns that result.'
 interface: (r5 = battle object, uses r5 implicitly) -> tail-calls battle_objectUpdateDispatchPhase_80165C2;
   r0 = result of that dispatch
-details: Takes the battle object in r5 (no r0 use, so r5-based like other phase handlers). If oBattleObject_CurPhase
+details: 'Takes the battle object in r5 (no r0 use, so r5-based like other phase handlers). If oBattleObject_CurPhase
   is 0, it walks three pointer fields at oBattleObject_ExtraVars+0xc, +0x10 and +0x14, and for each non-NULL
   one calls sub_80CBAF2 — the null-check-then-call pattern of a free/destructor. It then loads oBattleObject_ExtraVars+8
   unconditionally into r0 and calls sub_80E5B6E, presumably a fourth free or an owned-resource teardown.
   Finally it tail-jumps to the standard per-object phase dispatcher, so this is a wrapper update handler
   adding one-time (phase-0) resource cleanup on top of normal phase logic. The ExtraVars block of pointers
   suggests an object that owns several dynamically allocated sub-resources (e.g. sprites/effects).
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object handler that, on
+  phase 0, frees three owned pointers and passes a fourth to a cleanup routine before running the normal
+  phase dispatcher.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +38,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810F402
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectUpdateFreeOwnedPtrs
+  result: 7 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2 3 69 103 169; beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r6 1 2
+    3 35 137
+  predictions:
+  - when: '1'
+    then: calls(battleObject_freeSlotIfZeroFlag_80E5B6E) == (BattleObject(r5).CurPhase == 0) and calls(battle_objectUpdateDispatchPhase_80165C2)
+      == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_clearObjectTimer24_80CBAF2) == (BattleObject(r5).ExtraWord6c != 0) + (BattleObject(r5).ExtraWord70
+      != 0) + (BattleObject(r5).ExtraWord74 != 0)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).ExtraWord6c != 0
+    then: any_arg(battle_clearObjectTimer24_80CBAF2, 0, BattleObject(r5).ExtraWord6c)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).ExtraWord70 != 0
+    then: any_arg(battle_clearObjectTimer24_80CBAF2, 0, BattleObject(r5).ExtraWord70)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).ExtraWord74 != 0
+    then: any_arg(battle_clearObjectTimer24_80CBAF2, 0, BattleObject(r5).ExtraWord74)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: arg(battleObject_freeSlotIfZeroFlag_80E5B6E, 0) == BattleObject(r5).ExtraWord68
+    round: 2
+  - when: '1'
+    then: out(r0) == result(battle_objectUpdateDispatchPhase_80165C2, 0)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -47,5 +92,11 @@ changes:
   what: rename sub_810F402 -> battle_objectUpdateFreeOwnedPtrs
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle-object handler that, on phase 0, frees three owned pointers and passes
+    a fourth to a cleanup routine before running the normal phase dispatcher.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810F402

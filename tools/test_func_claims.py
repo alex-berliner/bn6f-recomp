@@ -119,3 +119,9 @@ def test_made_up_calls_are_not_play(tmp_path, monkeypatch):
     for n in ("snap_synth_0.bin", "snap_fill_1.bin", "snap_story2_0.bin", "snap_story2_0.exit.bin", "snap_menus3_4.bin"):
         (tmp_path / "f" / n).write_bytes(b"")
     assert [p.name for p in fc.captured("f")] == ["snap_menus3_4.bin", "snap_story2_0.bin"]
+
+
+def test_the_fourth_round_splits_the_calls_anew():
+    old_b = {k for k in range(40) if not fc.in_a(k, 2)}
+    new_b = {k for k in range(40) if not fc.in_a(k, 3)}
+    assert len(new_b) == len(old_b) == 20 and len(new_b & old_b) == 10

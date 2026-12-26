@@ -3,9 +3,11 @@ address: '0x080E1566'
 kind: function
 previous_names:
 - sub_80E1566
-status: probable
-summary: 'Per-tick update for a SnakeArm-style extra battle object: toggles its pause flag, copies arm
-  world coords from a partner Navi, and frees the object if the battle ends or its targets are gone.'
+status: confirmed
+summary: 'Per-tick update of a SnakeArm battle object: it updates its visibility according to side (network
+  inversion) and, outside time stop, moves to the arm position of a found enemy target and updates its
+  panel. It frees itself when the battle is over, clearing its owner''s reference, or when that reference
+  is already zero.'
 interface: (r5 = battle object) -> void ; may clear OBJECT_FLAG_PAUSE_UPDATE on the object and free it
 details: "- Clears bit 1 (OBJECT_FLAG_PAUSE_UPDATE) of the object's header flags up front, then re-asserts\
   \ it only if its alliance is the local side AND its NaviStats Mood (0x29) is in the 0x0b..0x18 range\
@@ -18,15 +20,19 @@ details: "- Clears bit 1 (OBJECT_FLAG_PAUSE_UPDATE) of the object's header flags
   \ +0x80000.\n  - Then `object_setPanelsFromCoordinates`/`object_isCurrentPanelValid`; if the panel is\
   \ invalid it clears the pause-update flag again.\n  - If `[ExtraVars]==0` (no live target) or the battle\
   \ is over, the object's state word is zeroed and `object_freeMemory` is called; otherwise `object_updateSpriteTimestop`\
-  \ runs the sprite tick.\n"
+  \ runs the sprite tick.\n\nThe summary before the check on recorded calls (2026-12-25): Per-tick update\
+  \ for a SnakeArm-style extra battle object: toggles its pause flag, copies arm world coords from a partner\
+  \ Navi, and frees the object if the battle ends or its targets are gone.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: sets its visibility from the owning Navi's stats;\
+  \ unless ExtraWord64 holds it in place.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `battleObject_snakeArmTick_80E1566` first does `ldrb r0,[r5,#oObjectHeader_Flags]; mov r1,#2; bic r0,r1; strb r0,...`
-    (clear bit 1) and re-`orr` only after the alliance+mood check at 0x80E159A — implements the conditional
-    pause. - The range check `cmp r0,#0xb / cmp r0,#0x18` on the byte fetched at NaviStats offset 0x29
-    (Mood) per the NaviStats struct definition, and the `battle_networkInvert(Alliance)` gate, identify
-    this as a player-side controlled "snake arm" extra. - The `NameID` 0x173..0x178 + `CurAnim==0x4f`
+  detail: '- `battleObject_snakeArmTick_80E1566` first does `ldrb r0,[r5,#oObjectHeader_Flags]; mov r1,#2;
+    bic r0,r1; strb r0,...` (clear bit 1) and re-`orr` only after the alliance+mood check at 0x80E159A
+    — implements the conditional pause. - The range check `cmp r0,#0xb / cmp r0,#0x18` on the byte fetched
+    at NaviStats offset 0x29 (Mood) per the NaviStats struct definition, and the `battle_networkInvert(Alliance)`
+    gate, identify this as a player-side controlled "snake arm" extra. - The `NameID` 0x173..0x178 + `CurAnim==0x4f`
     branch forces a zero (x,y) offset — the 0x4f anim is the catch/swing pose, so the arm anchors to the
     Navi. - `getBattleArmPositionMaybe_8018810(r1=0x11, Alliance, DirectionFlip)` is exactly the call
     shape for slot 0x11 of a Navi, and the +/-0x80000 Z tweak aligns the arm above the Navi. - Copying
@@ -45,6 +51,44 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_snakeArmTick_80E1566
+  result: 6 predictions held on every call that met their condition (23 different calls from 11 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 110; beastsp_r2b 1 154 2030 10126 34712; beastsp_r4 1849; beastsp_r5 1 889; beastsp_r6
+    1 756 896 1251; scn_bl_tom 2337; scn_bx_dust 1; scn_bx_tom 453; scn_nc_1 2017; scn_w4b_bxa_dustf3
+    1 2345; scn_w4b_bxa_tengu 1 1059 2265
+  predictions:
+  - when: calls(getBattleArmPositionMaybe_8018810) == 1 and calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(result(battle_ai_findEnemyTargets_80E1670,0)).XCoord
+      + (result(getBattleArmPositionMaybe_8018810,0) << 16)) & 0xffffffff) and after(BattleObject(r5).YCoord)
+      == ((BattleObject(result(battle_ai_findEnemyTargets_80E1670,0)).YCoord + 0x80000) & 0xffffffff)
+      and after(BattleObject(r5).ZCoord) == ((BattleObject(result(battle_ai_findEnemyTargets_80E1670,0)).ZCoord
+      + (result(getBattleArmPositionMaybe_8018810,1) << 16) + 0x80000) & 0xffffffff)
+    round: 2
+  - when: result(battle_isTimeStop,0) != 0
+    then: calls(object_freeMemory) == 0 and calls(object_setPanelsFromCoordinates) == 0 and calls(object_updateSpriteTimestop)
+      == 0
+    round: 2
+  - when: result(battle_isTimeStop,0) == 0 and result(battle_isBattleOver,0) == 0
+    then: calls(object_setPanelsFromCoordinates) >= 1
+    round: 2
+  - when: result(battle_isTimeStop,0) == 0 and result(battle_isBattleOver,0) != 0
+    then: calls(object_freeMemory) == 1 and after(u32(BattleObject(r5).ExtraWord60)) == 0
+    round: 2
+  - when: result(battle_isTimeStop,0) == 0 and result(battle_isBattleOver,0) == 0
+    then: calls(object_freeMemory) == (u32(BattleObject(r5).ExtraWord60) == 0) and calls(object_updateSpriteTimestop)
+      == (u32(BattleObject(r5).ExtraWord60) != 0)
+    round: 2
+  - when: result(battle_isTimeStop,0) != 0 and calls(battle_networkInvert) >= 1
+    then: ((after(BattleObject(r5).Flags) & 2) != 0) == (result(battle_networkInvert,0) == 0)
+    round: 2
 open_questions:
 - What `[ExtraVars+0]` / `[ExtraVars+4]` actually encode; only `sub_80E1540`'s producer knows. Following
   the producer would let me drop the "SnakeArm" label and name the exact chip/object.
@@ -59,3 +103,9 @@ changes:
   what: rename sub_80E1566 -> battleObject_snakeArmTick_80E1566
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-tick update for a SnakeArm-style extra battle object: toggles its pause flag, copies
+    arm world coords from a partner Navi, and frees the object if the battle ends or its targets are gone.'
+  where: recomp
+  tool: tools/func_claims.py promote

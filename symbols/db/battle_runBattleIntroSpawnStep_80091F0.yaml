@@ -3,10 +3,11 @@ address: '0x080091F0'
 kind: function
 previous_names:
 - sub_80091F0
-status: probable
-summary: 'Battle-intro step of the battle-start state machine: spawns the field/enemy actors, applies
-  navi stats, starts the battle BGM, then polls the intro task and hands off to the battle-flow index
-  (0x04, or 0x24 when EVENT_1735 is set).'
+status: confirmed
+summary: Battle-intro step of the battle-start state machine. On its first visit it spawns the field and
+  enemy actors, pauses the battle, applies navi stats and starts the battle music; on later visits it
+  runs the intro task once, then polls until it is done and moves to battle phase 4, or 0x24 when event
+  flag 0x1735 is set.
 details: 'Two phases keyed on oBattleState_Unk_03. Phase 0: GetBattleEffects - when bit 0x400 is clear
   copies BattleSettings+5 into Unk_1a, else increments it; battle_spawnType4ObjectWithActiveFlag_80E06F8,
   battle_SpawnEnemyObjects_8007358 (spawns viruses/navi/mystery data from the EnemySetup data), PauseBattle,
@@ -15,6 +16,11 @@ details: 'Two phases keyed on oBattleState_Unk_03. Phase 0: GetBattleEffects - w
   and marks Unk_02 = 4; polls battle_getStateUnk5c_800139A bit 2 (lsr #2, bcc); once set: dispatch_801DA48(1),
   eStruct2035280_SetRequestBits_801BECC(1), Index_01 = 4 (0x24 when TestEventFlagFromImmediate(EVENT_1735)),
   and clears Unk_02_03 as a halfword.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-intro step of the battle-start state
+  machine: spawns the field/enemy actors, applies navi stats, starts the battle BGM, then polls the intro
+  task and hands off to the battle-flow index (0x04, or 0x24 when EVENT_1735 is set).
 
   '
 evidence:
@@ -38,6 +44,43 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runBattleIntroSpawnStep_80091F0
+  result: 7 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 52; scn_st_r11_gs 1 2 3 116; scn_w4b_bxa_dustf3 1 2 52; scn_w4b_r9_c122 1 2
+    3 52; scn_w4m_cs_ug 1 2 3 52; story8 1 2 3 84
+  predictions:
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: calls(battle_spawnType4ObjectWithActiveFlag_80E06F8) == 1 and calls(battle_SpawnEnemyObjects_8007358)
+      == 1 and after(BattleState(r5).SubPhaseInitFlag) == 4
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: calls(PauseBattle) == 1 and calls(battle_applyNaviStatTableEntry_8014178) == 1
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag == 0 and result(GetBattleEffects, 0) & 8 == 0 and u8(BattleState(r5).BattleSettings
+      + 2) != 0x63
+    then: arg(PlayMusic, 0) == u8(BattleState(r5).BattleSettings + 2)
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0
+    then: calls(task484_RunFrame_800927C) == (1 if BattleState(r5).StatePhase == 0 else 0) and calls(battle_SpawnEnemyObjects_8007358)
+      == 0
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and result(battle_getStateUnk5c_800139A, 0) & 2 != 0
+    then: after(BattleState(r5).PhaseIndex) == (0x24 if event_flag(0x1735) else 4)
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and result(battle_getStateUnk5c_800139A, 0) & 2 != 0
+    then: after(BattleState(r5).StatePhase) == 0 and after(BattleState(r5).SubPhaseInitFlag) == 0
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and result(battle_getStateUnk5c_800139A, 0) & 2 == 0
+    then: unchanged(BattleState(r5).PhaseIndex) and after(BattleState(r5).StatePhase) != 0
+    round: 2
 related:
 - battle_SpawnEnemyObjects_8007358
 - battle_spawnType4ObjectWithActiveFlag_80E06F8
@@ -54,3 +97,10 @@ changes:
   what: rename sub_80091F0 -> battle_runBattleIntroSpawnStep_80091F0
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-intro step of the battle-start state machine: spawns the field/enemy actors, applies
+    navi stats, starts the battle BGM, then polls the intro task and hands off to the battle-flow index
+    (0x04, or 0x24 when EVENT_1735 is set).'
+  where: recomp
+  tool: tools/func_claims.py promote

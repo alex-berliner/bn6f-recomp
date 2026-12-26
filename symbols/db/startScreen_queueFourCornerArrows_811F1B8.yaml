@@ -3,9 +3,9 @@ address: '0x0811F1B8'
 kind: function
 previous_names:
 - sub_811F1B8
-status: probable
-summary: Queues four corner-arrow OAM tiles (top-left + top-right + bottom-left + bottom-right) for the
-  PET/Navi-select screen overlay.
+status: confirmed
+summary: 'Queues four sprite pieces from fixed values: a 32x8 and a 16x8 piece side by side at (4, 17),
+  and a 32x8 and an 8x8 piece side by side at (120, 110).'
 interface: () -> void ; queues four 8x8 OAM sprites via sprite_queueOamEntryThunk_802FE28 using two paired
   descriptor tables (r0=tilePtr/u16 attr, r2=0, r3=1)
 details: "Two near-identical loops, each iterating twice over a 4-entry table of {u32 tilePtr, u16 attr}\
@@ -14,7 +14,10 @@ details: "Two near-identical loops, each iterating twice over a 4-entry table of
   \ then 0xC384/0.\n  Each call passes (tilePtr, attr, 0, 1) to sub_802FE28 (sprite_queueOamEntryThunk),\
   \ so it\n  hard-codes r3=1. The four OAM tiles correspond to the four triangular \"corner arrow\" sprites\n\
   \  used on the PET/Navi-select screen edge frame. Pure side-effect helper called from both\n  init/refresh\
-  \ paths and the per-frame tick of that screen.\n"
+  \ paths and the per-frame tick of that screen.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Queues four corner-arrow OAM tiles (top-left + top-right + bottom-left + bottom-right) for the PET/Navi-select\
+  \ screen overlay.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: that\
+  \ the sprites are arrows of the start screen.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +42,37 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check startScreen_queueFourCornerArrows_811F1B8
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 4
+    round: 3
+  - when: '1'
+    then: arg(sprite_queueOamEntryThunk_802FE28, 0) == 0x40044011 and arg(sprite_queueOamEntryThunk_802FE28,
+      1) == 0xC385
+    round: 3
+  - when: '1'
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, 0x00244011) and any_arg(sprite_queueOamEntryThunk_802FE28,
+      1, 0xC389)
+    round: 3
+  - when: '1'
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, 0x4078406E) and any_arg(sprite_queueOamEntryThunk_802FE28,
+      1, 0xC380)
+    round: 3
+  - when: '1'
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, 0x0098006E) and any_arg(sprite_queueOamEntryThunk_802FE28,
+      1, 0xC384)
+    round: 3
 open_questions:
 - Why exactly two passes (likely one for the PET half of the select screen and one for the Navi half)
   and which screen-corner each entry maps to; comparing tile gfx with the screen border would settle it.
@@ -53,6 +87,12 @@ changes:
   what: rename sub_811F1B8 -> startScreen_queueFourCornerArrows_811F1B8
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues four corner-arrow OAM tiles (top-left + top-right + bottom-left + bottom-right)
+    for the PET/Navi-select screen overlay.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:308bc993dc901f3e
   range: 0x0811F1B8-0x0811F214

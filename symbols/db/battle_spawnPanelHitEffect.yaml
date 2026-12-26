@@ -1,18 +1,25 @@
 name: battle_spawnPanelHitEffect
 address: '0x0810E746'
 kind: function
-status: probable
-summary: Spawns a battle effect (type 0x15 plus an alliance/facing variant) at the panel position of the
-  object in r5, converting the callers' panel column/row to screen pixels.
+status: confirmed
+summary: Spawns battle effect 0x15 at the panel column and row given in r0 and r1, converted to coordinates
+  at height 0, with the effect's variant chosen by the Alliance XOR DirectionFlip of the object in r5.
 interface: (r0 = panel column, r1 = panel row, r5 = battle object) -> r0 = spawned effect object pointer
   (via callee)
-details: Takes a panel column/row in r0/r1 from the caller and the battle object in r5. It computes (oBattleObject_Alliance
+details: 'Takes a panel column/row in r0/r1 from the caller and the battle object in r5. It computes (oBattleObject_Alliance
   XOR oBattleObject_DirectionFlip) << 8 and saves it, calls object_getCoordinatesForPanels to turn the
   column/row into 16.16 fixed-point pixel coordinates, then calls the type-4 effect-object spawner with
   x in r1, y in r2, r3 = 0, and the effect parameter formed as 0x15 | ((alliance^directionFlip) << 8)
   in r4/r0. Effect 0x15 with this side/direction-encoding prefix is the standard panel hit/spark effect
   used by attack code; the XOR of alliance and direction flip encodes which of the four effect variants
   to show.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns a battle effect (type 0x15 plus
+  an alliance/facing variant) at the panel position of the object in r5, converting the callers'' panel
+  column/row to screen pixels.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +37,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810E746
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnPanelHitEffect
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: '1'
+    then: (arg(spawn_t1_0x0_EffectObject, 4) & 0xff) == 0x15
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 4) == (0x15 | ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+      << 8))
+    round: 2
+  - when: '1'
+    then: (arg(object_getCoordinatesForPanels, 0) & 0xff) == (r0 & 0xff) and (arg(object_getCoordinatesForPanels,
+      1) & 0xff) == (r1 & 0xff)
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 3) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +90,11 @@ changes:
   what: rename sub_810E746 -> battle_spawnPanelHitEffect
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle effect (type 0x15 plus an alliance/facing variant) at the panel position
+    of the object in r5, converting the callers'' panel column/row to screen pixels.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E746

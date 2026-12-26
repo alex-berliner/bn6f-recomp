@@ -3,9 +3,10 @@ address: '0x0800A3E4'
 kind: function
 previous_names:
 - sub_800A3E4
-status: probable
-summary: Builds the 30-chip battle folder (eBattleFolder) from a navi stat block, applying Beast-Out/dark-chip
-  overrides from battle state and optionally shuffling it
+status: confirmed
+summary: Builds the 30-chip battle folder (eBattleFolder) from either a preset folder or the current navi's
+  equipped folder. When battle-effect bit 0x80 is set, it shuffles the folder, placing the Regular chip
+  first.
 interface: '(r0..r3 ignored on entry) -> no return value ; side effects: writes eBattleFolder (30 halfwords),
   may set BattleState.Unk_17 / Unk_44, may shuffle folder'
 details: '1. Reserves three local byte slots initialized to 0xFF (chip-position sentinels) for the "fixed"
@@ -36,6 +37,15 @@ details: '1. Reserves three local byte slots initialized to 0xFF (chip-position 
 
   8. Called from battle_RevealFieldColumnsStep_80079F0 after the field pattern is applied, between steps
   7 and 8 of the battle-intro script.
+
+
+  The summary before the check on recorded calls (2026-12-25): Builds the 30-chip battle folder (eBattleFolder)
+  from a navi stat block, applying Beast-Out/dark-chip overrides from battle state and optionally shuffling
+  it
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: preset folder chosen by the
+  battle effects or mode (what selects the source); places the Tag chips last; records them in BattleState.
 
   '
 evidence:
@@ -71,6 +81,46 @@ evidence:
   note: 'Proposed name (pending rename): battle_populateBattleFolder_800A3E4
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_populateBattleFolder_800A3E4
+  result: 8 predictions held on every call that met their condition (16 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4; beastsp_r2a 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r6 1 8; menus2 1 2; scn_n_r11_ai3
+    1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r2_dust_b 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u16(eBattleFolder)) != 0 and after(u16(eBattleFolder + 58)) != 0 and unchanged(u16(eBattleFolder
+      + 60))
+    round: 2
+  - when: '1'
+    then: calls(GetBattleEffects) >= 1
+    round: 2
+  - when: calls(encryption_decryptPackTable30_800a7ea) == 0
+    then: calls(GetCurPETNavi) >= 1 and arg(battle_getNaviStatsByte_800A540, 1) == 0x2D
+    round: 2
+  - when: calls(GetCurPETNavi) == 0
+    then: calls(encryption_decryptPackTable30_800a7ea) == 1
+    round: 2
+  - when: '1'
+    then: calls(shuffleFolder_800A570) == ((result(GetBattleEffects, 0) & 0x80) != 0)
+    round: 2
+  - when: calls(shuffleFolder_800A570) == 1
+    then: arg(shuffleFolder_800A570, 0) == eBattleFolder
+    round: 2
+  - when: calls(pet_getCurNaviChainedLookup_800A4E0) >= 1 and result(pet_getCurNaviChainedLookup_800A4E0,
+      0) != 0xFF and calls(encryption_decryptPackTable30_800a7ea) == 0
+    then: after(u16(eBattleFolder)) == u16(Toolkit.S_Chip_2002178_Ptr + 60 * result(battle_getNaviStatsByte_800A540,
+      0) + 2 * result(pet_getCurNaviChainedLookup_800A4E0, 0))
+    round: 2
+  - when: calls(shuffleFolder_800A570) == 1 and result(pet_getCurNaviChainedLookup_800A4E0, 0) != 0xFF
+    then: arg(shuffleFolder_800A570, 1) == 1
+    round: 2
 open_questions:
 - The exact semantics of BattleState+0x17 and +0x44 (passed as r1/r2 into shuffleFolder_800A570) are not
   directly visible here; their values of 1 likely mean "this slot must survive the shuffle as a Giga-paired
@@ -89,3 +139,9 @@ changes:
   what: rename sub_800A3E4 -> battle_populateBattleFolder_800A3E4
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds the 30-chip battle folder (eBattleFolder) from a navi stat block, applying Beast-Out/dark-chip
+    overrides from battle state and optionally shuffling it'
+  where: recomp
+  tool: tools/func_claims.py promote

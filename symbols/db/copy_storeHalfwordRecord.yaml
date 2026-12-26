@@ -1,9 +1,9 @@
 name: copy_storeHalfwordRecord
 address: '0x0803F618'
 kind: function
-status: probable
-summary: Writes one halfword into an 8-byte (4-halfword) record of a table, letting callers fill one record
-  a halfword at a time.
+status: confirmed
+summary: Writes the halfword in r0 into a table of 8-byte records at byte_2009940, at halfword position
+  r1 (0 to 3) of record r2, so callers can fill a record one halfword at a time. r0 to r2 are preserved.
 interface: (r0 = halfword value, r1 = halfword index 0..3 within record, r2 = record index) -> r0 = value
   stored at tableBase[r2*8 + r1*2]; no return value, flags clobbered by pop
 details: 'The function computes offset = r2*8 + r1*2 (mul by 4 then lsl #1 gives r2*8; lsl r1,#1 gives
@@ -12,7 +12,17 @@ details: 'The function computes offset = r2*8 + r1*2 (mul by 4 then lsl #1 gives
   indexed store: base[r2*8 + r1*2] = r0 (halfword). It touches no other fields and preserves all registers
   via push/pop {r0-r7,lr}. The caller builds 4 halfwords on the stack from two words of an SIO multiplayer
   data struct and stores them into record byte_200F489, i.e. it copies one 8-byte player/slot entry into
-  the table.'
+  the table.
+
+
+  The summary before the check on recorded calls (2026-12-25): Writes one halfword into an 8-byte (4-halfword)
+  record of a table, letting callers fill one record a halfword at a time.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: All registers are preserved
+  (only r0 to r2 were checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +37,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803F618
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check copy_storeHalfwordRecord
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u16(byte_2009940 + r2 * 8 + r1 * 2)) == (r0 & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: stores() <= 2
+    round: 2
+  - when: r1 < 3
+    then: unchanged(u16(byte_2009940 + r2 * 8 + r1 * 2 + 2))
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2
+    round: 2
 open_questions:
 - what structure the destination table is (the pool word at byte_803F774+4 is annotated as plain 0x40,
   so the real base address/label is unknown)
@@ -43,5 +77,11 @@ changes:
   what: rename sub_803F618 -> copy_storeHalfwordRecord
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes one halfword into an 8-byte (4-halfword) record of a table, letting callers fill
+    one record a halfword at a time.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803F618

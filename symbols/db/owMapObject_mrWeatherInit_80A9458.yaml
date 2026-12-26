@@ -3,10 +3,11 @@ address: '0x080A9458'
 kind: function
 previous_names:
 - sub_80A9458
-status: probable
-summary: 'Initialize the Mr. Weather overworld NPC object (r5): set up sprite 0x80/anim 0, compute a position
-  from sub_80A9570, clear event 0xBFC, and jump to either the "active" sub-init or the normal step fn
-  depending on event 0xBFB and the per-instance 0xBF4 flag.'
+status: confirmed
+summary: 'Initializes the Mr. Weather overworld map object: loads its sprite (category 0x1C, index 0x6B)
+  with animation 0, takes position, palette and a shadow setting from the current map''s table row, and
+  clears event flag 0xBFC. If event flag 0xBFB is set it runs a per-instance flag check, and may set state
+  0xC and free the object; when it does not free it, it sets state 4 and runs the normal step.'
 interface: (r5 = owMapObject self, r10 = ToolkitPtr, lr) -> void
 details: "Sets CurState = 3 (`strb r0,[r5]` with r0=3) — but note that r5 starts out pointing at `object_header`,\
   \ so offset 0 refers to `Flags`; combined with `owMapObject_updateLayerPriorityForPlayerZ` later this\
@@ -24,7 +25,10 @@ details: "Sets CurState = 3 (`strb r0,[r5]` with r0=3) — but note that r5 star
   \ CUR_STATE_UPDATE value) and tail-calls `object_mrWeatherStep_80A94DC`. The 0xc branch appears to be\
   \ a \"weather already triggered this visit\" branch; 0x4 enters the normal step loop. Notably 0xBF4+instance\
   \ is the per-NPC Mr.-Weather \"visited/done\" flag (same family as 0xBF4..0xBFF likely used for the\
-  \ Green Town/Cyber Town/Beach Comp weather monitors in BN6).\n"
+  \ Green Town/Cyber Town/Beach Comp weather monitors in BN6).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Initialize the Mr. Weather overworld NPC object (r5): set up sprite 0x80/anim\
+  \ 0, compute a position from sub_80A9570, clear event 0xBFC, and jump to either the \"active\" sub-init\
+  \ or the normal step fn depending on event 0xBFB and the per-instance 0xBF4 flag.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +50,54 @@ evidence:
   note: 'Proposed name (pending rename): owMapObject_mrWeatherInit_80A9458
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_mrWeatherInit_80A9458
+  result: 10 predictions held on every call that met their condition (21 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 7 8 9 10 14 29 30 33; beastsp_r2b 1 2 5 6 8 9 10 12 13 14
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 1) == 0x1C and arg(sprite_load, 2) == 0x6B
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == 0
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0xC)) == u16(result(map_getPerMapTableRowPtr_80A9570, 0)) << 16 and after(u32(r5
+      + 0x10)) == u16(result(map_getPerMapTableRowPtr_80A9570, 0) + 2) << 16 and after(u32(r5 + 0x14))
+      == u16(result(map_getPerMapTableRowPtr_80A9570, 0) + 4) << 16
+    round: 2
+  - when: '1'
+    then: arg(sprite_setPalette, 0) == u8(result(map_getPerMapTableRowPtr_80A9570, 0) + 7) and after(u8(r5
+      + 4)) == u8(result(map_getPerMapTableRowPtr_80A9570, 0) + 7)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 7)) == u8(result(map_getPerMapTableRowPtr_80A9570, 0) + 6) and calls(owMapObject_updateLayerPriorityForPlayerZ_80A95EC)
+      >= (u8(result(map_getPerMapTableRowPtr_80A9570, 0) + 6) != 0)
+    round: 2
+  - when: '1'
+    then: after(event_flag(0xBFC)) == 0
+    round: 2
+  - when: event_flag(0xBFB) == 0
+    then: calls(owMapObject_mrWeatherReadEventFlag_80A9628) == 0 and calls(object_mrWeatherStep_80A94DC)
+      == 1 and after(u8(r5 + 8)) == 4
+    round: 2
+  - when: event_flag(0xBFB) == 1
+    then: calls(owMapObject_mrWeatherReadEventFlag_80A9628) == 1
+    round: 2
+  - when: calls(owMapObject_freeThunk) == 1
+    then: event_flag(0xBFB) == 1 and calls(object_mrWeatherStep_80A94DC) == 0 and after(u8(r5 + 8)) ==
+      0xC
+    round: 2
+  - when: calls(owMapObject_freeThunk) == 0
+    then: calls(object_mrWeatherStep_80A94DC) == 1 and after(u8(r5 + 8)) == 4
+    round: 2
 open_questions:
 - What offset 0x7 of r5 is exactly (no equivalent field in `overworld_map_object_struct` between header
   end and Coords start at 0xc; OWMapObject is 0x78 with sprite data at 0x40). r5+0x24 also doesn't line
@@ -76,3 +128,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c38aec27
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialize the Mr. Weather overworld NPC object (r5): set up sprite 0x80/anim 0, compute
+    a position from sub_80A9570, clear event 0xBFC, and jump to either the "active" sub-init or the normal
+    step fn depending on event 0xBFB and the per-instance 0xBF4 flag.; taken out as wrong against the
+    assembly: that the object is freed depending on the per-instance flag check passing (its result is
+    not tied to the outcome)'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,10 +3,11 @@ address: '0x08133944'
 kind: function
 previous_names:
 - sub_8133944
-status: probable
-summary: 'Per-frame main update for a battle object''s sub-menu state (e.g. Beast/Custom-Anger confirm
-  screen): cancels on START/B, confirms on A, scrolls the cursor through up to 8 entries on d-pad, and
-  re-renders the folder-edit/submenu graphics and AI-related callbacks each tick.'
+status: confirmed
+summary: 'Per-frame update of a sub-menu screen (r5 = SubMenu): it handles confirming with A, and when
+  none of A, B or START is pressed moves the cursor at r5+0x34 through 8 entries (0-7) from the d-pad.
+  Every tick it redraws the folder and chip graphics and runs battle_aiRunTurnHandler_81353F0 with 5 and
+  then 6.'
 interface: '(r2, r4, r5, r6, r7, r8, r10, lr = various preserved live regs incl. submenu ptr in r5 and
   Toolkit ptr in r10) -> no return value (pop {pc}); side effects: writes tile-flag palette, BG tilemap,
   custom-gfx, AI turn-handler dispatch, cursor index stored back at r5+0x34'
@@ -40,6 +41,15 @@ details: '- `push {lr}` / `pop {pc}` and no callee-saved register restores => vo
   does not return a meaningful value (likely the late `battle_aiRunTurnHandler_81353F0` last call returns
   0x40). r5 is preserved across the call (it''s a callee-saved pointer to the submenu-like object).
 
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame main update for a battle object''s
+  sub-menu state (e.g. Beast/Custom-Anger confirm screen): cancels on START/B, confirms on A, scrolls
+  the cursor through up to 8 entries on d-pad, and re-renders the folder-edit/submenu graphics and AI-related
+  callbacks each tick.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it handles leaving on START/B.
+
   '
 evidence:
 - method: assembly-reading
@@ -63,6 +73,49 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_submenuLoopStep_8133944
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_submenuLoopStep_8133944
+  result: 8 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 32 42; beastsp_r6 1 37 50; scn_n_r11_ai3 1 20; scn_n_r11_ai5 62; story8 1 151 174
+  predictions:
+  - when: Joypad.Pressed & 0x0B == 0
+    then: arg(menu_moveCursorUpDown_811FA22, 0) == Joypad.LowSensitivityHeld and arg(menu_moveCursorUpDown_811FA22,
+      1) == 7 and arg(menu_moveCursorUpDown_811FA22, 2) == 1 and arg(menu_moveCursorUpDown_811FA22, 3)
+      == u16(r5 + 0x34)
+    round: 2
+  - when: calls(menu_moveCursorUpDown_811FA22) >= 1
+    then: after(u16(r5 + 0x34)) == result(menu_moveCursorUpDown_811FA22, 0) & 0xFFFF
+    round: 2
+  - when: u16(r5 + 0x34) < 8
+    then: after(u16(r5 + 0x34)) < 8
+    round: 2
+  - when: Joypad.Pressed & 0x0A != 0
+    then: calls(battleObject_selectAIDataHandler_81347A4) == 0 and calls(menu_moveCursorUpDown_811FA22)
+      == 0
+    round: 2
+  - when: Joypad.Pressed == 1
+    then: calls(battleObject_selectAIDataHandler_81347A4) == 1 and calls(menu_moveCursorUpDown_811FA22)
+      == 0 and calls(PlaySoundEffect) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_submenuRenderFolderAndChips_81341A0) == 1 and calls(battleObject_drawFolderEditScreenGfx_8134310)
+      == 1
+    round: 2
+  - when: '1'
+    then: any_arg(battle_aiRunTurnHandler_81353F0, 0, 5) and any_arg(battle_aiRunTurnHandler_81353F0,
+      0, 6)
+    round: 2
+  - when: Joypad.Pressed & 0x0A == 0
+    then: calls(copyBackgroundTiles_sub_813471C) == 1 and calls(battleObject_submenuRenderAngerGauge_8134740)
+      == 1
+    round: 2
 open_questions:
 - Whether r5 is a `struct SubMenu*` (which has `idx_00` at 0x0 and an implied size 0x80 per SubMenu.inc)
   or one of the bigger `S20364C0`/`oBattleObject` objects that also expose offset 0x34; the cursor at
@@ -82,6 +135,13 @@ changes:
   what: rename sub_8133944 -> battleObject_submenuLoopStep_8133944
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame main update for a battle object''s sub-menu state (e.g. Beast/Custom-Anger
+    confirm screen): cancels on START/B, confirms on A, scrolls the cursor through up to 8 entries on
+    d-pad, and re-renders the folder-edit/submenu graphics and AI-related callbacks each tick.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:8998ff55bf2cbdba
   range: 0x08133944-0x0813399C

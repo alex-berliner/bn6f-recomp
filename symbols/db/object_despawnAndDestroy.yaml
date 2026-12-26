@@ -1,9 +1,11 @@
 name: object_despawnAndDestroy
 address: '0x080D83CC'
 kind: function
-status: probable
-summary: Battle-object update handler that plays a brief non-hittable despawn animation, then frees the
-  object's ExtraVars and destroys it.
+status: confirmed
+summary: 'Battle-object update step that despawns an object: on its first visit it switches to animation
+  2, removes its collision region so it cannot be hit and starts a 2-frame timer. When the timer runs
+  out it puts the object in the destroy state (8), changing the word ExtraVars points to if that pointer
+  is nonzero and clearing ExtraVars itself.'
 interface: (r5 = battle object pointer, r0 = scratch) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when done
 details: 'On phase 0 it starts the despawn: sets CurPhase to 4, CurAnim to 2, clears the object''s collision
@@ -11,7 +13,17 @@ details: 'On phase 0 it starts the despawn: sets CurPhase to 4, CurAnim to 2, cl
   it decrements Timer; when it hits 0, if ExtraVars points to an allocation it zeroes the first word and
   nulls the pointer (leaked/one-word free pattern), then writes CUR_STATE_DESTROY into the combined state
   field so the object loop tears it down. The 2-frame window suggests a short flash/pop before removal,
-  with collision disabled so it can''t be hit again.'
+  with collision disabled so it can''t be hit again.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object update handler that plays
+  a brief non-hittable despawn animation, then frees the object''s ExtraVars and destroys it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the word ExtraVars points
+  to is cleared to zero (only that it changes was tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +37,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D83CC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_despawnAndDestroy
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 4 5 7 8; beastsp_r7 1 2 4 5 7 8; beastsp_r8 1 2 4 5 7 8
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
+    then: after(u32(r5 + 8)) == 8
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurAnim) == 2 and after(BattleObject(r5).Timer) == 2 and after(BattleObject(r5).CurPhase)
+      == 4
+    round: 3
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (BattleObject(r5).CurPhase == 0)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState,
+      BattleObject(r5).ExtraWord60)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1 and BattleObject(r5).ExtraWord60
+      != 0 and u32(BattleObject(r5).ExtraWord60) != 0
+    then: changed(u32(BattleObject(r5).ExtraWord60))
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
+    then: after(BattleObject(r5).ExtraWord60) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +87,11 @@ changes:
   what: rename sub_80D83CC -> object_despawnAndDestroy
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object update handler that plays a brief non-hittable despawn animation, then
+    frees the object''s ExtraVars and destroys it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D83CC

@@ -1,29 +1,39 @@
 name: panelObject_update_800C380
 address: '0x0800C380'
 kind: function
-status: probable
-summary: Battle panel tile state-machine update (animating in, settling, activating, timed trigger).
-interface: void sub_800C380(u32 r0 /*battle_obj*/, u32 r1 /*tile_data*/) panel_obj in r7 -> u16 r1 (delay) in oTimerActive,
-  byte r2 in r7->+6
-details: "Acts as the per-tick state machine for a battle field panel/grid tile object.\nDispatches on the object's\
-  \ state byte at [r7+0x2]:\n  state 0: no-op.\n  state 1: panel is animating in. Resets oTimerSettle to 0x708,\
-  \ decrements oTimerActive each\n            call; on reaching 0 transitions to state 2, refreshes panel params\
-  \ and computes a\n            new delay via sub_800C488 into oTimerActive; otherwise sets a \"blink speed\"\n\
-  \            (r7+0x6) to 1 (steady) or 2 (blink) based on whether the remaining count is\n            <= 0x3C\
-  \ and bit 1 is set.\n  state 3: panel just landed. Sets both timers, then checks flag word at [r7+0x18]; if it\n\
-  \            has any of bits 0xF800000 set but NOT bit 0x100000, queries object_getPanelParameters\n         \
-  \   and, when the result masked by 0xF880080 is zero, switches to state 1, refreshes\n            params + delay,\
-  \ and plays sound 0x97 via PlaySoundEffect.\n  state 8: timed-trigger panel. Refreshes timers, picks an expected\
-  \ delay of 0x8C (normal)\n            or 0x46 when [r7+0xa] (tileX) > 3; when the global counter at dword_203CB04\n\
-  \            matches, calls sub_80C5B76 to spawn the tile-effect/timer trigger with X=0x28\n            and speed=0x32.\n\
-  \  state 9-0xC: post-action settle. Refreshes oTimerActive via sub_800C488, decrements\n            oTimerSettle;\
-  \ on reaching 0 transitions to state 2, refreshes params and resets\n            oTimerSettle to 0x708. Otherwise\
-  \ sets [r7+0x6] to state (when remaining>0x3C)\n            or to 2 (on the quarter-tick blink); original state\
-  \ value doubles as the\n            animation speed byte.\n  default: simply refreshes both timers via sub_800C488.\n\
-  Field offsets in the tile object: state at +2, anim/refresh trigger (speed) at +6, tileX at\n+0xa, tileY at +0xb,\
-  \ oTimerActive at +0xe, oTimerSettle at +0x12, flags word at +0x18.\nsub_800C488 takes R0 and returns a u16 delay\
-  \ in R1 (used to seed oTimerActive each tick).\nobject_updatePanelParameters is called after every state transition\
-  \ to refresh the panel's\nrow/column parameters from the battle controller; object_getPanelParameters is read-only.\n"
+status: confirmed
+summary: 'Per-frame update of the battle panel in r7, a state machine on its Type: a broken panel (1)
+  counts down u16 at +0xe and returns to normal (2); a cracked panel (3) may break into type 1 with sound
+  0x97; types 9 to 12 count down TypeTimer; type 8 at times calls spawnBattleObjectType3Kind7 at the panel.
+  While a countdown runs, the cached type byte (+6) shows the panel''s type, alternating with 2 (normal)
+  during the last 60 frames to make it blink.'
+interface: void sub_800C380(u32 r0 /*battle_obj*/, u32 r1 /*tile_data*/) panel_obj in r7 -> u16 r1 (delay)
+  in oTimerActive, byte r2 in r7->+6
+details: "Acts as the per-tick state machine for a battle field panel/grid tile object.\nDispatches on\
+  \ the object's state byte at [r7+0x2]:\n  state 0: no-op.\n  state 1: panel is animating in. Resets\
+  \ oTimerSettle to 0x708, decrements oTimerActive each\n            call; on reaching 0 transitions to\
+  \ state 2, refreshes panel params and computes a\n            new delay via sub_800C488 into oTimerActive;\
+  \ otherwise sets a \"blink speed\"\n            (r7+0x6) to 1 (steady) or 2 (blink) based on whether\
+  \ the remaining count is\n            <= 0x3C and bit 1 is set.\n  state 3: panel just landed. Sets\
+  \ both timers, then checks flag word at [r7+0x18]; if it\n            has any of bits 0xF800000 set\
+  \ but NOT bit 0x100000, queries object_getPanelParameters\n            and, when the result masked by\
+  \ 0xF880080 is zero, switches to state 1, refreshes\n            params + delay, and plays sound 0x97\
+  \ via PlaySoundEffect.\n  state 8: timed-trigger panel. Refreshes timers, picks an expected delay of\
+  \ 0x8C (normal)\n            or 0x46 when [r7+0xa] (tileX) > 3; when the global counter at dword_203CB04\n\
+  \            matches, calls sub_80C5B76 to spawn the tile-effect/timer trigger with X=0x28\n       \
+  \     and speed=0x32.\n  state 9-0xC: post-action settle. Refreshes oTimerActive via sub_800C488, decrements\n\
+  \            oTimerSettle; on reaching 0 transitions to state 2, refreshes params and resets\n     \
+  \       oTimerSettle to 0x708. Otherwise sets [r7+0x6] to state (when remaining>0x3C)\n            or\
+  \ to 2 (on the quarter-tick blink); original state value doubles as the\n            animation speed\
+  \ byte.\n  default: simply refreshes both timers via sub_800C488.\nField offsets in the tile object:\
+  \ state at +2, anim/refresh trigger (speed) at +6, tileX at\n+0xa, tileY at +0xb, oTimerActive at +0xe,\
+  \ oTimerSettle at +0x12, flags word at +0x18.\nsub_800C488 takes R0 and returns a u16 delay in R1 (used\
+  \ to seed oTimerActive each tick).\nobject_updatePanelParameters is called after every state transition\
+  \ to refresh the panel's\nrow/column parameters from the battle controller; object_getPanelParameters\
+  \ is read-only.\n\nThe summary before the check on recorded calls (2026-12-25): Battle panel tile state-machine\
+  \ update (animating in, settling, activating, timed trigger).\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: types 9 to 12 revert to normal when TypeTimer runs out; once\
+  \ its flag and occupancy checks allow; type 8 spawns periodically; the spawned object is type 3.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -31,15 +41,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/object.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 57' --file inbox_farm_57.c panelObject_update_800C380
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 57' --file inbox_farm_57.c
+    panelObject_update_800C380
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function panelObject_update_800C380
 
     ./wf verify --function panelObject_update_800C380 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
-    of domain (verify run convert-20261011-003942-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261011-003942-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,21 +67,61 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-003942-verify-2)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^0800c380 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check panelObject_update_800C380
+  result: 7 predictions held on every call that met their condition (24 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 96862; beastsp_r6 124442 165440 550712 550714 551956 553214 557893; scn_n_r11_ai3
+    1 19610; scn_st_r11_gs 1040 1237 2101 2119 11821 11839 12901; scn_w4b_bxa_dustf3 4 13544 13562 14624;
+    scn_w4b_r9_c122 19948 19972 20458
+  predictions:
+  - when: PanelData(r7).Type == 1 and u16(r7 + 0xe) > 1
+    then: after(u16(r7 + 0xe)) == u16(r7 + 0xe) - 1 and after(PanelData(r7).Type) == 1
+    round: 2
+  - when: PanelData(r7).Type == 1 and u16(r7 + 0xe) == 1
+    then: after(PanelData(r7).Type) == 2 and calls(object_updatePanelParameters) == 1
+    round: 2
+  - when: PanelData(r7).Type == 1 and u16(r7 + 0xe) > 1
+    then: after(PanelData(r7).CachedType) == (2 if (u16(r7 + 0xe) - 1 <= 60 and ((u16(r7 + 0xe) - 1) &
+      2) != 0) else 1)
+    round: 2
+  - when: PanelData(r7).Type in [9, 10, 11, 12] and PanelData(r7).TypeTimer > 1
+    then: after(PanelData(r7).TypeTimer) == PanelData(r7).TypeTimer - 1 and unchanged(PanelData(r7).Type)
+    round: 2
+  - when: PanelData(r7).Type in [9, 10, 11, 12] and PanelData(r7).TypeTimer > 1
+    then: after(PanelData(r7).CachedType) == (2 if (PanelData(r7).TypeTimer - 1 <= 60 and ((PanelData(r7).TypeTimer
+      - 1) & 2) != 0) else PanelData(r7).Type)
+    round: 2
+  - when: PanelData(r7).Type == 3
+    then: after(PanelData(r7).Type) in [1, 3] and any_arg(PlaySoundEffect, 0, 0x97) == (after(PanelData(r7).Type)
+      == 1) and calls(object_updatePanelParameters) == (after(PanelData(r7).Type) == 1)
+    round: 2
+  - when: calls(spawnBattleObjectType3Kind7) >= 1
+    then: PanelData(r7).Type == 8 and arg(spawnBattleObjectType3Kind7, 0) == u8(r7 + 0xa) and arg(spawnBattleObjectType3Kind7,
+      1) == u8(r7 + 0xb)
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/object.c
   where: recomp 35dfb62
   tool: tools/wf convert (hyper/qwen3.8-flash)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/object.c after review against the assembly (the lifted original
-    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
-    State-8 path with a matching counter leaves r4/r5/r6 changed; the original restores them. asm loc_800C438: `mov
-    r2,#0; mov r3,#0; mov r4,#0x28; mov r6,#0x32; bl sub_80C5B76` then `pop {r4-r7,pc}` (entry r4-r7 restored).
-    C: spawn_tile_effect sets `R4 = TRIGGER_X; R5 = tile_data; R6 = TRIGGER_SPEED;` and neither panel_object_update
-    nor the Next adapter restores them; sub_80C5B76 preserves r4-r7, so ...'
+  what: 'readable C taken out of cport/src/game/object.c after review against the assembly (the lifted
+    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
+    differs from the original: State-8 path with a matching counter leaves r4/r5/r6 changed; the original
+    restores them. asm loc_800C438: `mov r2,#0; mov r3,#0; mov r4,#0x28; mov r6,#0x32; bl sub_80C5B76`
+    then `pop {r4-r7,pc}` (entry r4-r7 restored). C: spawn_tile_effect sets `R4 = TRIGGER_X; R5 = tile_data;
+    R6 = TRIGGER_SPEED;` and neither panel_object_update nor the Next adapter restores them; sub_80C5B76
+    preserves r4-r7, so ...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
@@ -84,6 +135,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle panel tile state-machine update (animating in, settling, activating, timed trigger).'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -140,8 +196,8 @@ signature:
   - 'r1: captures: 40 calls, int 0x1, 0x2, 0x3'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, struct ePanelData1_1, ePanelData1_2, ePanelData1_3, ePanelData2_1'
-  - 'model minimax/MiniMax-M3: All upper-bound registers (r0,r1,r6,r7) are read before being written or passed to
-    callees.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: All upper-bound registers (r0,r1,r6,r7) are read before being written or
+    passed to callees.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -1,31 +1,64 @@
 name: chatbox_8041774
 address: '0x08041774'
 kind: function
-status: probable
-summary: Conditional script step that picks one of two slot bytes from an entry by comparing a looked-up script
-  id, then starts that slot's text script or skips the 6-byte entry.
+status: confirmed
+summary: 'Chatbox script command that branches on a game value: it compares the byte found through table
+  off_8043C64 (indexed by command byte 2) with command byte 3, taking the script index in byte 4 on a
+  match and byte 5 otherwise. It jumps to that script, or, if the index is 0xFF, steps past the 6-byte
+  command; it returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Conditional script step that picks
+  one of two slot bytes from an entry by comparing a looked-up script id, then starts that slot''s text
+  script or skips the 6-byte entry.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler reads entry[2], looks up a script id byte through the table at off_8043C64, and compares it
-    with entry[3]. A match selects the byte at entry[4] and a mismatch selects entry[5]. If the chosen byte is not
-    0xFF, the handler calls chatbox_config_80408D0 with that byte and returns 1. If it is 0xFF, the handler adds
-    6 to r4 and returns 1.
+  detail: The handler reads entry[2], looks up a script id byte through the table at off_8043C64, and
+    compares it with entry[3]. A match selects the byte at entry[4] and a mismatch selects entry[5]. If
+    the chosen byte is not 0xFF, the handler calls chatbox_config_80408D0 with that byte and returns 1.
+    If it is 0xFF, the handler adds 6 to r4 and returns 1.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches this handler from the chatbox script opcode at work-area offset 1, the
-    same path as chatbox_8041670.
+  detail: chatbox_EF_checkflag dispatches this handler from the chatbox script opcode at work-area offset
+    1, the same path as chatbox_8041670.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041774' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_8041774
+  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 3 4; beastsp_r2b 2 12 23
+  predictions:
+  - when: (u8(r4 + 4) if u8(u32(off_8043C64 + 4 * u8(r4 + 2))) == u8(r4 + 3) else u8(r4 + 5)) != 0xFF
+    then: calls(chatbox_config_80408D0) == 1 and arg(chatbox_config_80408D0, 1) == (u8(r4 + 4) if u8(u32(off_8043C64
+      + 4 * u8(r4 + 2))) == u8(r4 + 3) else u8(r4 + 5))
+    round: 3
+  - when: (u8(r4 + 4) if u8(u32(off_8043C64 + 4 * u8(r4 + 2))) == u8(r4 + 3) else u8(r4 + 5)) != 0xFF
+    then: after(Chatbox.TextScriptIdx) == (u8(r4 + 4) if u8(u32(off_8043C64 + 4 * u8(r4 + 2))) == u8(r4
+      + 3) else u8(r4 + 5))
+    round: 3
+  - when: (u8(r4 + 4) if u8(u32(off_8043C64 + 4 * u8(r4 + 2))) == u8(r4 + 3) else u8(r4 + 5)) == 0xFF
+    then: out(r4) == r4 + 6 and calls(chatbox_config_80408D0) == 0 and stores() == 0
+    round: 3
+  - when: '1'
+    then: out(r0) == 1
+    round: 3
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- The C wrapper takes r4 from the callee on the play path, but the assembly leaves r4 unchanged there. How the dispatcher
-  uses the result is not shown. The contents of the off_8043C64 table and the meaning of the entry fields are not
-  confirmed.
+- The C wrapper takes r4 from the callee on the play path, but the assembly leaves r4 unchanged there.
+  How the dispatcher uses the result is not shown. The contents of the off_8043C64 table and the meaning
+  of the entry fields are not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +66,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Conditional script step that picks one of two slot bytes from an entry by comparing a
+    looked-up script id, then starts that slot''s text script or skips the 6-byte entry.'
+  where: recomp
+  tool: tools/func_claims.py promote

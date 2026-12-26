@@ -1,19 +1,29 @@
 name: object_hitStateHandler
 address: '0x080D8310'
 kind: function
-status: probable
-summary: 'Per-frame state handler for a battle object that has just been hit: spawns the hit effect, tears
-  down its collision data, and either destroys the object or dispatches to an action-specific handler
-  via CurAction.'
+status: confirmed
+summary: 'Per-frame state handler for a hittable battle object: it removes its collision data and spawns
+  any collision effect, and if the battle is over or the object has been hit, it clears its collision
+  region, zeroes its ExtraWord60 link and sends it to the destroy state (CurState 8, action and phase
+  0). Otherwise, unless time is stopped, it runs the CurAction handler (0: wait 5 frames then go to action
+  4, 4: wait then despawn, 8: despawn and destroy) and presents its collision data again.'
 interface: (r0/r5 = battle object) -> r0 = destroyed state value when destroying; flags used for battle-over/timestop
   checks
-details: Runs with the battle object in r5 (standard state-handler convention). It first removes the object's
-  collision data and spawns a hit-effect object from the last collision's position (with up to 8px jitter).
-  If the battle is over, or the collision's flags byte in the CollisionData is nonzero, it clears the
-  collision region, frees and nulls the object's ExtraVars pointer, and sets the object's state to CUR_STATE_DESTROY.
-  Otherwise, if time is not stopped, it dispatches through a 3-entry jump table indexed by oBattleObject_CurAction
-  (off_80D8370) to per-action handlers, then refreshes the object's per-frame collision state via object_presentCollisionData.
-  This reads as the shared 'object hit / dying' state used by attackable battle objects.
+details: 'Runs with the battle object in r5 (standard state-handler convention). It first removes the
+  object''s collision data and spawns a hit-effect object from the last collision''s position (with up
+  to 8px jitter). If the battle is over, or the collision''s flags byte in the CollisionData is nonzero,
+  it clears the collision region, frees and nulls the object''s ExtraVars pointer, and sets the object''s
+  state to CUR_STATE_DESTROY. Otherwise, if time is not stopped, it dispatches through a 3-entry jump
+  table indexed by oBattleObject_CurAction (off_80D8370) to per-action handlers, then refreshes the object''s
+  per-frame collision state via object_presentCollisionData. This reads as the shared ''object hit / dying''
+  state used by attackable battle objects.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object
+  that has just been hit: spawns the hit effect, tears down its collision data, and either destroys the
+  object or dispatches to an action-specific handler via CurAction.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +41,50 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D8310
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_hitStateHandler
+  result: 8 predictions held on every call that met their condition (22 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4 20 65; beastsp_r6 1 4 20 131 516 517 5723 5724; beastsp_r7 4 20 41 1017; beastsp_r8
+    1 4 20 583; beastsp_r9 4 263
+  predictions:
+  - when: result(battle_isBattleOver, 0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and calls(object_presentCollisionData) == 0 and calls(battle_isTimeStop) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1 and calls(battle_isBattleOver)
+      >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and calls(object_presentCollisionData) == 0
+    round: 3
+  - when: calls(battle_isTimeStop) == 0
+    then: calls(object_clearCollisionRegion) >= 1 and after(BattleObject(r5).ExtraWord60) == 0
+    round: 3
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(battle_objectWait5FramesThenAction4) == 1 and calls(object_presentCollisionData) == 1
+    round: 3
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 4
+    then: calls(battle_objectWaitThenDespawn) == 1 and calls(object_presentCollisionData) == 1
+    round: 3
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 8
+    then: calls(object_despawnAndDestroy) >= 1 and calls(object_presentCollisionData) == 1
+    round: 3
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) != 0
+    then: calls(object_presentCollisionData) == 0 and unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +102,12 @@ changes:
   what: rename sub_80D8310 -> object_hitStateHandler
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state handler for a battle object that has just been hit: spawns the hit effect,
+    tears down its collision data, and either destroys the object or dispatches to an action-specific
+    handler via CurAction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D8310

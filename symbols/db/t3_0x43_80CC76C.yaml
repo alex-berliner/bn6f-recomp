@@ -1,24 +1,60 @@
 name: t3_0x43_80CC76C
 address: '0x080CC76C'
 kind: function
-status: probable
-summary: 'State dispatcher for a battle enemy: spawns it, handles its collision hit, then destroys it, and advances
-  its sprite every frame even while paused.'
+status: confirmed
+summary: 'State dispatcher for the type 3 battle object 0x43: it initialises the object on spawn (spawn_initBattleEnemy)
+  and resolves its collision hits while active, then updates its sprite every frame with object_updateSpritePaused.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle enemy:
+  spawns it, handles its collision hit, then destroys it, and advances its sprite every frame even while
+  paused.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys it in the final state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState through a three-entry table, then always calls object_updateSpritePaused
-    after the handler returns. This means the sprite keeps animating in the paused state.
+  detail: The routine dispatches on oBattleObject_CurState through a three-entry table, then always calls
+    object_updateSpritePaused after the handler returns. This means the sprite keeps animating in the
+    paused state.
 - method: caller-analysis
   date: '2026-12-09'
   detail: spawn_initBattleEnemy sets up a battle enemy with its sprite, collision, and HP, and battleObject_resolveCollisionHit
-    applies damage and destroys or dispatches the object. object_updateSpritePaused is described as time-stop immune,
-    which explains the unconditional call.
+    applies damage and destroys or dispatches the object. object_updateSpritePaused is described as time-stop
+    immune, which explains the unconditional call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x43_80CC76C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x43_80CC76C
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 3 4 134 143
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(spawn_initBattleEnemy) == 1 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState != 0
+    then: calls(spawn_initBattleEnemy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_resolveCollisionHit) == 1
+    round: 2
+  - when: BattleObject(r5).CurState != 4
+    then: calls(battleObject_resolveCollisionHit) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) == 1 and arg(object_updateSpritePaused, 5) == r5
+    round: 2
 open_questions:
-- The caller does not show which enemy type uses this dispatcher, and the exact conditions for leaving the hit state
-  are not visible in this routine.
+- The caller does not show which enemy type uses this dispatcher, and the exact conditions for leaving
+  the hit state are not visible in this routine.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for a battle enemy: spawns it, handles its collision hit, then destroys
+    it, and advances its sprite every frame even while paused.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,11 @@
 name: ow_playerSetFacingAndState
 address: '0x0809D92C'
 kind: function
-status: probable
-summary: 'Overworld player object: remap direction counter (≤3→+4) to select from an 8-entry table of
-  facing byte + two word fields, apply the facing byte to AnimationSelect/FacingDirection/Unk_11, copy
-  the two words to Unk_38/Unk_3C, set ActionSubState=4, and set Unk_5C=1.'
+status: confirmed
+summary: 'Turns the overworld player to a direction and starts the matching action: it takes the halfword
+  at r5+0x64 (values 0 to 3 get 4 added), stores it at r5+0x66 and uses it to pick a 12-byte table entry.
+  The entry''s facing byte goes to AnimationSelect, FacingDirection and PrevFacingDirection and its two
+  words to Unk_38 and VelocityY; then ActionSubState is set to 4, byte r5+0x5C to 1, and 1 is returned.'
 interface: (r0 = scratch, r5 = oOWPlayerObject) -> r0 = 1; writes fields 0x0B, 0x0D, 0x11, 0x38, 0x3C,
   0x5C, 0x66 of the player object; no flags meaningful
 details: 'Reads the counter at [r5+0x64]; if it is <=3 it is remapped to 4..7 (i.e. the low half of the
@@ -14,7 +15,15 @@ details: 'Reads the counter at [r5+0x64]; if it is <=3 it is remapped to 4..7 (i
   and the two words at +4/+8 go to object fields 0x38/0x3C. It then sets ActionSubState (0x0F?) byte 4
   and stores 1 at [r5+0x5C], likely an animation-frames-left or busy flag. The 8-entry table with an anim
   byte plus two words per entry looks like per-direction animation + movement/offset data, and the 0..3
-  -> 4..7 mapping suggests a second variant (e.g. running vs walking) of the same four directions.'
+  -> 4..7 mapping suggests a second variant (e.g. running vs walking) of the same four directions.
+
+
+  The summary before the check on recorded calls (2026-12-25): Overworld player object: remap direction
+  counter (≤3→+4) to select from an 8-entry table of facing byte + two word fields, apply the facing byte
+  to AnimationSelect/FacingDirection/Unk_11, copy the two words to Unk_38/Unk_3C, set ActionSubState=4,
+  and set Unk_5C=1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +44,46 @@ evidence:
     (not returned meaningfully); the summary saying ''r0=1'' is misleading since only the byte 1 is stored
     to 0x5C.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_playerSetFacingAndState
+  result: 8 predictions held on every call that met their condition (11 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 10; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 8; beastsp_r8 1 2; beastsp_r9 4;
+    scn_w4b_r2_dust_b 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u16(r5+0x66))==(u16(r5+0x64)+4 if u16(r5+0x64)<=3 else u16(r5+0x64))
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).FacingDirection)==u8(u32(u32(0x809D9D8))+12*(u16(r5+0x64)+4 if u16(r5+0x64)<=3
+      else u16(r5+0x64)))
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).AnimationSelect)==after(OWPlayerObject(r5).FacingDirection) and after(OWPlayerObject(r5).PrevFacingDirection)==after(OWPlayerObject(r5).FacingDirection)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).Unk_38)==u32(u32(u32(0x809D9D8))+12*(u16(r5+0x64)+4 if u16(r5+0x64)<=3
+      else u16(r5+0x64))+4)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).VelocityY)==u32(u32(u32(0x809D9D8))+12*(u16(r5+0x64)+4 if u16(r5+0x64)<=3
+      else u16(r5+0x64))+8)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).ActionSubState)==4
+    round: 2
+  - when: '1'
+    then: after(u8(r5+0x5c))==1
+    round: 2
+  - when: '1'
+    then: out(r0)==1
+    round: 2
 coverage:
 - beastsp
 - maps
@@ -59,5 +108,12 @@ changes:
   what: rename sub_809D92C -> ow_playerSetFacingAndState
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld player object: remap direction counter (≤3→+4) to select from an 8-entry table
+    of facing byte + two word fields, apply the facing byte to AnimationSelect/FacingDirection/Unk_11,
+    copy the two words to Unk_38/Unk_3C, set ActionSubState=4, and set Unk_5C=1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809D92C

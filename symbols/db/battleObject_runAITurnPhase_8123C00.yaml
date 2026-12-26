@@ -3,9 +3,10 @@ address: '0x08123C00'
 kind: function
 previous_names:
 - sub_8123C00
-status: probable
-summary: 'Runs an AI/attack phase on a battle object: prepares an AI data context (0x40 bytes) from a
-  per-object state blob at 0x81233E8, then calls sub_8123C20 with 6 entries.'
+status: confirmed
+summary: 'Runs battleObject_applyAIDataToAttackTable_8123C20 once with a fixed argument set and returns
+  its result: r0 = 0x8123C1C (address of a ROM word holding 0x005B5957), r1 = 0x40, r2 = the ROM table
+  at 0x81233E8, r3 = 6, r4 = 0x60 and r6 = 1.'
 interface: '(r5 = toolkit ptr, r10 = some battle-obj ptr carried in) -> r0 = 0x40 (size hint) ; side effects:
   writes to AI scratch memory and object state via sub_8123C20'
 details: "Pushes r4-r7,lr. Loads a per-frame scratch pointer from 0x8123C1C (value 0x005B5957) into r0,\
@@ -24,7 +25,10 @@ details: "Pushes r4-r7,lr. Loads a per-frame scratch pointer from 0x8123C1C (val
   \ overwriting r1 with the size while the previous r0 (=0x20) survives until the BL; sub_8123C20 itself\
   \ rewrites r0 to 0x40 on return (mirroring its own internal size). The struct window r0..r0+0x40 lines\
   \ up with `struct AIData` whose `struct_org 0x40` is a natural boundary (JoypadHeld etc end at 0x3c).\
-  \ r4=0x60 likely is the per-actor AI block size used for the count-of-6 loop in the callee.\n"
+  \ r4=0x60 likely is the per-actor AI block size used for the count-of-6 loop in the callee.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Runs an AI/attack phase on a battle object: prepares\
+  \ an AI data context (0x40 bytes) from a per-object state blob at 0x81233E8, then calls sub_8123C20\
+  \ with 6 entries.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +54,35 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runAITurnPhase_8123C00
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_applyAIDataToAttackTable_8123C20) == 1
+    round: 3
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 0) == 0x8123C1C and u32(0x8123C1C) == 0x5B5957
+    round: 3
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 1) == 0x40 and arg(battleObject_applyAIDataToAttackTable_8123C20,
+      2) == 0x81233E8 and arg(battleObject_applyAIDataToAttackTable_8123C20, 3) == 6
+    round: 3
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 4) == 0x60 and arg(battleObject_applyAIDataToAttackTable_8123C20,
+      6) == 1
+    round: 3
+  - when: '1'
+    then: out(r0) == result(battleObject_applyAIDataToAttackTable_8123C20)
+    round: 3
 open_questions:
 - The exact semantics of the loop in sub_8123C20 (whether it copies state in or applies it) is invisible
   here; settling that would require sub_8123C20's body.
@@ -66,6 +99,12 @@ changes:
   what: rename sub_8123C00 -> battleObject_runAITurnPhase_8123C00
   where: bn6f d34dcc4e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs an AI/attack phase on a battle object: prepares an AI data context (0x40 bytes)
+    from a per-object state blob at 0x81233E8, then calls sub_8123C20 with 6 entries.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:8c2a67c122356a11
   range: 0x08123C00-0x08123C20

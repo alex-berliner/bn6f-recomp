@@ -10,7 +10,8 @@ tested on recorded calls")
         a model reads an entry's name, summary and interface alone (no C, no assembly, no value) and writes predictions
   tools/func_claims.py test [F...]         evaluate them on the calls, and on the calls of 24 other functions
   tools/func_claims.py revise              what failed goes back with the results of half A; the corrected set counts on half B
-  tools/func_claims.py third               what is still not confirmed, once more with the assembly in view; half B alone counts
+  tools/func_claims.py third [--again]     what is still not confirmed, once more with the assembly in view; half B alone counts
+                                           (--again: the fourth round, over what the third left, on another split of the calls)
   tools/func_claims.py extra               predictions for the statements the reader found untested (blind again); then test, review
   tools/func_claims.py review              a second reader: does what held cover the meaning?
   tools/func_claims.py compare             the corrected summaries against the assembly (it can only refuse)
@@ -625,8 +626,14 @@ def explain(t, c: Call) -> str:
 UNTESTABLE = (ValueError, SyntaxError, TypeError, RecursionError, IndexError, KeyError, OverflowError, MemoryError, AttributeError)
 
 
+def in_a(k: int, rnd: int) -> bool:
+    """Whether call K is in half A, the half a model may have seen. Calls 0, 2, 4, ... are; for a set of the fourth round
+    (round 3) it is 0, 3, 4, 7, ...: another split, so half of the calls that count were in no half shown before."""
+    return k % 4 in (0, 3) if rnd == 3 else k % 2 == 0
+
+
 def run(name: str, preds: list[dict]) -> list[dict]:
-    """Each prediction on the calls of one function. Calls 0, 2, 4, ... are half A and the others half B; a single call is half B."""
+    """Each prediction on the calls of one function, counted per half (in_a()); a single call is half B."""
     cs = calls_of(name)
     out = []
     for p in preds:
@@ -637,7 +644,7 @@ def run(name: str, preds: list[dict]) -> list[dict]:
                 h = holds(w, t, c)
                 if h < 0:
                     continue
-                half = "A" if k % 2 == 0 and len(cs) > 1 else "B"
+                half = "A" if in_a(k, r["round"]) and len(cs) > 1 else "B"
                 r[half][0] += 1
                 r[half][1] += h
                 if not h and half == "A" and len(r["miss"]) < 3:
@@ -721,10 +728,10 @@ def test(name: str, c: dict) -> dict:
 
 
 def verdict(r: dict) -> str:
-    """held | failed | unseen | error for one prediction. A corrected one (round 2) counts on half B alone."""
+    """held | failed | unseen | error for one prediction. A corrected one (round 2 or 3) counts on half B alone."""
     if "error" in r:
         return "error"
-    n, ok = r["B"] if r["round"] == 2 else (r["A"][0] + r["B"][0], r["A"][1] + r["B"][1])
+    n, ok = r["B"] if r["round"] >= 2 else (r["A"][0] + r["B"][0], r["A"][1] + r["B"][1])
     return "unseen" if not n else "held" if n == ok else "failed"
 
 
@@ -799,9 +806,9 @@ def where(a: int, c: Call) -> str:
     return ns_[i] if i >= 0 else hex(a)
 
 
-def effects_text(name: str, half: str = "") -> str:
+def effects_text(name: str, half: str = "", rnd: int = 1) -> str:
     """What the calls did: the functions entered directly, and the places that changed, with how many calls."""
-    cs = [c for k, c in enumerate(calls_of(name)) if not half or (k % 2 == 0) == (half == "A")]
+    cs = [c for k, c in enumerate(calls_of(name)) if not half or in_a(k, rnd) == (half == "A")]
     fn, pl = collections.Counter(), collections.Counter()
     for c in cs:
         top = [x for x in c.calls if x[2] == 0 or x[1] and x[2] <= 1]
@@ -1130,9 +1137,9 @@ THIRD_WHY = ("refuted", "vacuous", "meaning not covered", "contradicted", "text 
 
 def cmd_third(a) -> None:
     """What the first two rounds left, once: a corrected text and new predictions, written with the assembly and half A in view; half B alone counts, and
-    the reader and the comparison follow as for the others."""
-    claims = load(CLAIMS)
-    todo = [n for n, c in claims.items() if "third" not in c and c.get("test", {}).get("calls", 0) >= 2 * MIN_CALLS and decide(n, c)[1] in THIRD_WHY
+    the reader and the comparison follow as for the others. With --again the fourth round: what the third left, the same way on another split of the calls."""
+    claims, rnd = load(CLAIMS), 3 if a.again else 2
+    todo = [n for n, c in claims.items() if ("third" in c and "fourth" not in c if a.again else "third" not in c) and c.get("test", {}).get("calls", 0) >= 2 * MIN_CALLS and decide(n, c)[1] in THIRD_WHY
             and (not a.names or n in a.names) and assembly(n)]
     random.Random(12).shuffle(todo)
 
@@ -1141,17 +1148,20 @@ def cmd_third(a) -> None:
         rv = c.get("review") or {}
         found = [("Not tested yet", "; ".join(map(str, rv.get("untested") or []))), ("The calls contradict", str(rv.get("contradicted") or "")),
                  ("The assembly contradicts", "; ".join(c.get("wrong") or [])), ("Judged", decide(n, c)[1])]
-        return (shown_entry(n, c.get("new_summary")) + "\nOn half A:\n" + "\n".join(result_line(k, r, "A") for k, r in enumerate(c["test"]["predictions"]))
-                + "".join(f"\n{k}: {v}" for k, v in found if v) + f"\nWhat those calls did: {effects_text(n, 'A')}\nAssembly:\n{assembly(n, 3500)}")
+        rs = run(n, [{**p, "round": 3} for p in c["predictions"]]) if a.again else c["test"]["predictions"]
+        return (shown_entry(n, c.get("new_summary")) + "\nOn half A:\n" + "\n".join(result_line(k, r, "A") for k, r in enumerate(rs))
+                + "".join(f"\n{k}: {v}" for k, v in found if v) + f"\nWhat those calls did: {effects_text(n, 'A', rnd)}\nAssembly:\n{assembly(n, 3500)}")
 
     def take(n, x, claims):
         c = claims[n]
-        claims[n] = {**c, "second": {k: c.get(k) for k in ("predictions", "statements", "outcome", "test", "review", "new_summary", "wrong", "fault")}, "third": True,
-                     "round": 2, "fault": "summary", "new_summary": str(x.get("summary") or "").strip(), "predictions": predictions(x, 2),
+        claims[n] = {**c, ("before_fourth" if a.again else "second"): {k: c.get(k) for k in ("predictions", "statements", "outcome", "test", "review", "new_summary", "wrong", "fault")}, "third": True,
+                     "round": rnd, "fault": "summary", "new_summary": str(x.get("summary") or "").strip(), "predictions": predictions(x, rnd),
                      "statements": [str(s) for s in x.get("statements") or []] or c["statements"]}
+        if a.again:
+            claims[n]["fourth"] = True
         for k in ("test", "outcome", "review", "wrong", "wrong_remarks", "extra"):
             claims[n].pop(k, None)
-    ask_all("third", todo[:a.limit or None], prompt, take, a, system_ask(), THIRD.strip())
+    ask_all("fourth" if a.again else "third", todo[:a.limit or None], prompt, take, a, system_ask(), THIRD.strip())
 
 
 def cmd_review(a) -> None:
@@ -1163,7 +1173,7 @@ def cmd_review(a) -> None:
         t = c["test"]
         ps = [o for v in t["pass"].values() for o in v]
         return (f"## {n}\nSummary: {c.get('new_summary') or c['summary'][:900]}\nHeld:\n"
-                + "\n".join(result_line(k, r, "B" if r["round"] == 2 else "") + ("" if telling(r) else " (weak: most other functions pass it too)")
+                + "\n".join(result_line(k, r, "B" if r["round"] >= 2 else "") + ("" if telling(r) else " (weak: most other functions pass it too)")
                             for k, r in enumerate(t["predictions"]) if verdict(r) == "held")
                 + "".join(f"\nNever tested: when {r['when']} then {r['then']}" for r in t["predictions"] if verdict(r) in ("unseen", "error"))
                 + f"\nOthers: {len(ps)} pass" + (f": {', '.join(ps[:4])}" if ps else "") + f"\nDid: {effects_text(n)}")
@@ -1253,7 +1263,7 @@ def decide(n: str, c: dict) -> tuple[str, str]:
     o = c.get("outcome")
     if o != "held":
         return "probable", str(o)
-    if c["test"]["calls"] < MIN_CALLS * c.get("round", 1):
+    if c["test"]["calls"] < MIN_CALLS * min(c.get("round", 1), 2):
         return "probable", "one call"
     if c.get("new_summary") and len(ABOUT_THE_OLD_TEXT.findall(c["new_summary"])) > len(ABOUT_THE_OLD_TEXT.findall(c["summary"])):
         return "probable", "corrected text speaks of the old one"
@@ -1307,7 +1317,7 @@ def show(n: str, summary: str, res: dict) -> None:
     print(f"{n}: {summary}")
     for k, r in enumerate(res["predictions"]):
         v = verdict(r)
-        print(" ", v.upper().ljust(6), result_line(k, r, "B" if r["round"] == 2 else ""), "" if v != "held" else f"[{r['others'][1]} of {r['others'][0]} other functions pass it]")
+        print(" ", v.upper().ljust(6), result_line(k, r, "B" if r["round"] >= 2 else ""), "" if v != "held" else f"[{r['others'][1]} of {r['others'][0]} other functions pass it]")
     print(f"  {res['calls']} different calls from {res['sources']} routes and scenarios; the whole set passes on {sum(map(len, res['pass'].values()))} of {sum(res['tried'].values())} other functions")
 
 
@@ -1406,7 +1416,7 @@ def cmd_promote(a) -> None:
             how = ("A model wrote predictions from the name, the summary and the interface alone (no code, no values)"
                    + (", saw where they failed on half of the calls, corrected the " + str(c.get("fault")) + ", and the new set counts on the other half only" if c.get("round") == 2 and not c.get("third") else "")
                    + (", which failed or did not test the main point; with the assembly and half of the calls in view the model corrected the text and wrote a new set, "
-                      "which counts on the other half only" if c.get("third") else "")
+                      "which counts on the other half only" + (" (its second set of this kind, on another split of the calls)" if c.get("fourth") else "") if c.get("third") else "")
                    + ". They were run on recorded calls of the original game; a second reader checked that they cover the summary, a third compared the summary with the assembly.")
             e["evidence"] = e["evidence"] + [{"method": "runtime", "date": today, "detail": how, "reproduce": f"python3 tools/func_claims.py check {n}",
                 "result": f"{len(held)} predictions held on every call that met their condition ({res['calls']} different calls from {res['sources']} routes or scenarios); "

@@ -1,25 +1,31 @@
 name: sub_803BF70
 address: '0x0803BF70'
 kind: function
-status: probable
-summary: 'Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one 16-bit script entry to an object''s
-  animation/frame queue, looking up the entry from a double-indexed pointer table at off_803C208.'
-interface: "void sub_803BF70(u8 indexOffset, u32 baseOffset, struct* obj);\n  // r0 = byte offset within obj of\
-  \ the write-index counter (read/byte, incremented)\n  // r1 = extra base offset added to obj for the halfword\
-  \ write target\n  // r5 = obj pointer (returned untouched)\n  // clobbers r0, r1, flags (NZCV); preserves r4,\
-  \ r6, r7\n"
-details: "The function performs a two-level table lookup driven by object fields:\n  - reads obj[0x12] (a script/anim\
-  \ bank id), scales by 0x10, indexes the\n    pointer table at off_803C208 to fetch a per-bank sub-table.\n  -\
-  \ reads obj[0x8] (an animation slot id), scales by 8, indexes that\n    sub-table; the 16-bit entry to queue is\
-  \ at sub-table[+2].\nIt then writes that halfword at (obj + base) + (obj[indexOffset] << 1),\nand increments obj[indexOffset]\
-  \ by 1 (wrapping implicitly via 8-bit\nsemantics since it uses ldrb/strb + add). The \"+1\" stored back suggests\n\
-  the field doubles as a write cursor/index into the 16-bit queue.\nr0 thus encodes \"which index-counter field\
-  \ on this object to use\" and\nr1 encodes \"where in the object's memory the queue lives\" — together\nthese let\
-  \ the function push a frame/script word onto whichever of\npossibly several script buffers the object owns.\n\
-  Flag clobbers and preserved-register set match a small leaf helper that\nis safe to call repeatedly to build a\
-  \ script word-by-word. The table\noff_803C208 is likely the per-bank animation/frame data (e.g. cmd/dur\npairs)\
-  \ used by the script dispatcher.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798,\
-  \ register-form C allowed; tools/abi/retype_queue.tsv)."
+status: confirmed
+summary: 'Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one halfword to a list inside
+  the structure at r5: the value is the halfword at offset 8 * byte 8 + 2 in the table that off_803C208
+  gives for byte 0x12 (16-byte rows). It is stored at r5 + r1 + 2*count, where count is the byte at r5
+  + r0, which is then incremented.'
+interface: "void sub_803BF70(u8 indexOffset, u32 baseOffset, struct* obj);\n  // r0 = byte offset within\
+  \ obj of the write-index counter (read/byte, incremented)\n  // r1 = extra base offset added to obj\
+  \ for the halfword write target\n  // r5 = obj pointer (returned untouched)\n  // clobbers r0, r1, flags\
+  \ (NZCV); preserves r4, r6, r7\n"
+details: "The function performs a two-level table lookup driven by object fields:\n  - reads obj[0x12]\
+  \ (a script/anim bank id), scales by 0x10, indexes the\n    pointer table at off_803C208 to fetch a\
+  \ per-bank sub-table.\n  - reads obj[0x8] (an animation slot id), scales by 8, indexes that\n    sub-table;\
+  \ the 16-bit entry to queue is at sub-table[+2].\nIt then writes that halfword at (obj + base) + (obj[indexOffset]\
+  \ << 1),\nand increments obj[indexOffset] by 1 (wrapping implicitly via 8-bit\nsemantics since it uses\
+  \ ldrb/strb + add). The \"+1\" stored back suggests\nthe field doubles as a write cursor/index into\
+  \ the 16-bit queue.\nr0 thus encodes \"which index-counter field on this object to use\" and\nr1 encodes\
+  \ \"where in the object's memory the queue lives\" — together\nthese let the function push a frame/script\
+  \ word onto whichever of\npossibly several script buffers the object owns.\nFlag clobbers and preserved-register\
+  \ set match a small leaf helper that\nis safe to call repeatedly to build a script word-by-word. The\
+  \ table\noff_803C208 is likely the per-bank animation/frame data (e.g. cmd/dur\npairs) used by the script\
+  \ dispatcher.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form\
+  \ C allowed; tools/abi/retype_queue.tsv).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one 16-bit script entry to an object's\
+  \ animation/frame queue, looking up the entry from a double-indexed pointer table at off_803C208.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Menu helper.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -27,16 +33,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
-    sub_803BF70
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
+    inbox_farm_old_2.c sub_803BF70
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803BF70
 
     ./wf verify --function sub_803BF70 --snapshots build-snapshots'
-  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
-    domain (verify run convert-20261011-003240-verify-3)'
+  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    299 out of domain (verify run convert-20261011-003240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -57,35 +63,61 @@ evidence:
   reproduce: grep -l '^0803bf70 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers are menu handlers (shop buy confirm and menu list select), which suggests the function queues
-    entries into a menu or script list.
+  detail: Both callers are menu handlers (shop buy confirm and menu list select), which suggests the function
+    queues entries into a menu or script list.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BF70|menu_appendScriptHalfwordEntry_803BF70' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BF70|menu_appendScriptHalfwordEntry_803BF70'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a halfword from a two-level pointer table, stores it at base plus dest offset indexed by a byte
-    counter, then increments that counter.
+  detail: It reads a halfword from a two-level pointer table, stores it at base plus dest offset indexed
+    by a byte counter, then increments that counter.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: oam@10710
-    x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864, sound_io@10594 x168, screen@36 x59; return:1:
-    oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864, sound_io@10594 x168, screen@36
-    x59; skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x984, sound_io@10594 x188,
-    screen@36 x59. Screenshots: On the NAME EDIT screen, the patched frames (46, 66, 96) lose the letter drawn in
-    the name field (for example ABC becomes blank), while the baseline keeps it; return:0, return:1 and skip look
-    the same. Verdict probable: Letters vanishing from an animated name field fits a script entry in an object''s
-    animation queue not being appended, but the identical result for return:0 and return:1 does not single out this
-    meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0:
+    oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864, sound_io@10594 x168,
+    screen@36 x59; return:1: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x864,
+    sound_io@10594 x168, screen@36 x59; skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594
+    x984, sound_io@10594 x188, screen@36 x59. Screenshots: On the NAME EDIT screen, the patched frames
+    (46, 66, 96) lose the letter drawn in the name field (for example ABC becomes blank), while the baseline
+    keeps it; return:0, return:1 and skip look the same. Verdict probable: Letters vanishing from an animated
+    name field fits a script entry in an object''s animation queue not being appended, but the identical
+    result for return:0 and return:1 does not single out this meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_803BF70 --intervention skip --route menus3 --frames 120
-  result: 'skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x984, sound_io@10594 x188,
-    screen@36 x59'
+  result: 'skip: oam@10710 x2, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x984, sound_io@10594
+    x188, screen@36 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_803BF70
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1 2; menus3 1 2; scn_w4m_comm 2
+  predictions:
+  - when: u8(r5 + r0) < 255
+    then: after(u16(r5 + r1 + 2 * (u8(r5 + r0) - 1))) == u16(u32(off_803C208 + 16 * u8(r5 + 0x12)) + 8
+      * u8(r5 + 8) + 2)
+    round: 3
+  - when: u8(r5 + r0) < 255
+    then: after(u16(r5 + r1 + 2 * (u8(r5 + r0) - 1))) == u16(u32(off_803C208 + u8(r5 + 0x12) * 16) + u8(r5
+      + 8) * 8 + 2)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + r0)) == ((u8(r5 + r0) + 1) & 0xFF)
+    round: 3
+  - when: '1'
+    then: stores() >= 1 and stores() <= 3
+    round: 3
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -103,6 +135,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: menu_appendScriptHalfwordEntry_803BF70. Appends one 16-bit script entry
+    to an object''s animation/frame queue, looking up the entry from a double-indexed pointer table at
+    off_803C208.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
@@ -112,14 +151,14 @@ related:
 - sub_803ABB4
 - sub_803AE98
 open_questions:
-- What exactly is at obj[0x12] and obj[0x8]? Likely an anim-bank id and a frame/sequence index, but the field semantics
-  aren't confirmed.
-- Is r1 a constant per-call (queue base) or does it vary? If constant, callers feeding different r1 values would
-  target different queues on the same object.
-- What is the format of the entries at off_803C208[row*0x10]? The halfword at +2 could be a frame duration, a tile-id,
-  or a script command opcode; without the dispatcher's decode table this remains unknown.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- What exactly is at obj[0x12] and obj[0x8]? Likely an anim-bank id and a frame/sequence index, but the
+  field semantics aren't confirmed.
+- Is r1 a constant per-call (queue base) or does it vary? If constant, callers feeding different r1 values
+  would target different queues on the same object.
+- What is the format of the entries at off_803C208[row*0x10]? The halfword at +2 could be a frame duration,
+  a tile-id, or a script command opcode; without the dispatcher's decode table this remains unknown.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
@@ -147,8 +186,8 @@ signature:
   - 'r0: captures: 6 calls, int 0x10, 0x11'
   - 'r1: captures: 6 calls, int 0x30, 0x90'
   - 'r5: captures: 6 calls, ram eS200A290'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:40e32c4b2bb186c7

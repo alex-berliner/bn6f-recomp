@@ -1,32 +1,40 @@
 name: sub_80312D0
 address: '0x080312D0'
 kind: function
-status: probable
-summary: 'Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Finds the camera target, measures a fixed 32-pixel
-  probe against it, and moves the camera by half that offset.'
+status: confirmed
+summary: 'Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Nudges the camera: it updates the scroll
+  object delta, hit-tests a fixed probe reaching 32 units to either side (0, 32 and 0, -32) at the point
+  that update returns, and moves the camera by the resulting offset with each component negated, logically
+  shifted right by one and negated again (which halves a zero or negative component).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: camera_nudgeHalfOffsetToTarget_80312D0.
+  Finds the camera target, measures a fixed 32-pixel probe against it, and moves the camera by half that
+  offset.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: git log -1 --format=%h -S'Next sub_80312D0(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls sub_80311B6 to get a target, then sub_8030E14 with a fixed probe (y offset 0x20, step
-    mode 1), halves the returned x and y offsets by negate, shift, negate, and passes them to camera_moveByDelta_80310B0.
+  detail: The routine calls sub_80311B6 to get a target, then sub_8030E14 with a fixed probe (y offset
+    0x20, step mode 1), halves the returned x and y offsets by negate, shift, negate, and passes them
+    to camera_moveByDelta_80310B0.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is checkCollision_8030b6a, which also calls the sibling camera scroll routines
-    sub_8031420 and sub_8031478, so it is part of collision-driven camera handling.
+  detail: Its only listed caller is checkCollision_8030b6a, which also calls the sibling camera scroll
+    routines sub_8031420 and sub_8031478, so it is part of collision-driven camera handling.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80312D0|camera_nudgeHalfOffsetToTarget_80312D0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80312D0|camera_nudgeHalfOffsetToTarget_80312D0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -36,23 +44,61 @@ evidence:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story3 (first executed at game frame 8556; null deterministic): return:0: oam@8559 x117,
-    vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238, screen@48 x59; return:1: oam@8559
-    x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238, screen@48 x59; skip:
-    oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x840, sound_io@8557 x232, screen@48 x59.
-    Screenshots: Baseline and patched show the same room, but the patched view is shifted sideways so the diff covers
-    almost the whole frame; in the last frame the baseline text box with ''*beeep'' is missing from the patched
-    run. Verdict probable: The whole view moves, which fits a camera offset change. The missing text box is not
-    explained by the proposed meaning, and any scroll change would look similar.'
+  detail: 'interventions on story3 (first executed at game frame 8556; null deterministic): return:0:
+    oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238, screen@48
+    x59; return:1: oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557
+    x238, screen@48 x59; skip: oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x840,
+    sound_io@8557 x232, screen@48 x59. Screenshots: Baseline and patched show the same room, but the patched
+    view is shifted sideways so the diff covers almost the whole frame; in the last frame the baseline
+    text box with ''*beeep'' is missing from the patched run. Verdict probable: The whole view moves,
+    which fits a camera offset change. The missing text box is not explained by the proposed meaning,
+    and any scroll change would look similar.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_80312D0 --intervention return:0 --route story3 --frames 120
-  result: 'return:0: oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557 x238,
-    screen@48 x59'
+  result: 'return:0: oam@8559 x117, vram_bg@8561 x115, vram_obj@8561 x115, display_io@8557 x876, sound_io@8557
+    x238, screen@48 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80312D0
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; story3 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_segmentHitTestOffset_8030E14) == 1 and calls(camera_moveByDelta_80310B0)
+      == 1
+    round: 3
+  - when: '1'
+    then: calls(scroll_updateObjectDelta_80311B6) == 1
+    round: 3
+  - when: '1'
+    then: arg(battleObject_segmentHitTestOffset_8030E14, 0) == result(scroll_updateObjectDelta_80311B6,
+      0) and arg(battleObject_segmentHitTestOffset_8030E14, 1) == result(scroll_updateObjectDelta_80311B6,
+      1)
+    round: 3
+  - when: '1'
+    then: arg(battleObject_segmentHitTestOffset_8030E14, 2) == 0 and arg(battleObject_segmentHitTestOffset_8030E14,
+      3) == 0x20 and arg(battleObject_segmentHitTestOffset_8030E14, 4) == 0 and arg(battleObject_segmentHitTestOffset_8030E14,
+      5) == 0xFFFFFFE0 and arg(battleObject_segmentHitTestOffset_8030E14, 6) == 1
+    round: 3
+  - when: '1'
+    then: arg(camera_moveByDelta_80310B0, 0) == (0 - (((0 - result(battleObject_segmentHitTestOffset_8030E14,
+      0)) & 0xffffffff) >> 1)) & 0xffffffff
+    round: 3
+  - when: '1'
+    then: arg(camera_moveByDelta_80310B0, 1) == (0 - (((0 - result(battleObject_segmentHitTestOffset_8030E14,
+      1)) & 0xffffffff) >> 1)) & 0xffffffff
+    round: 3
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The exact meaning of the fixed 32-pixel probe and of the step mode 1 passed to sub_8030E14 is not clear from the
-  context.
+- The exact meaning of the fixed 32-pixel probe and of the step mode 1 passed to sub_8030E14 is not clear
+  from the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 - tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
@@ -65,3 +111,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: camera_nudgeHalfOffsetToTarget_80312D0. Finds the camera target, measures
+    a fixed 32-pixel probe against it, and moves the camera by half that offset.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,15 @@
 name: t4_0x7_80E0AD4
 address: '0x080E0AD4'
 kind: function
-status: probable
-summary: 'Per-frame state machine for a type-sprite battle object: it initializes, updates, or frees the
-  object by state, and refreshes its sprite unless the battle is paused under a flag.'
+status: confirmed
+summary: 'Per-frame state machine of a type-sprite battle object: in CurState 0 it initializes the object,
+  moves it to state 4 and runs its first update, and in state 4 it updates it. It then refreshes the object''s
+  sprite, except when bit 0 of the battle flags is set and the battle is paused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a type-sprite
+  battle object: it initializes, updates, or frees the object by state, and refreshes its sprite unless
+  the battle is paused under a flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +25,39 @@ evidence:
     shape, so this is probably one of several per-object-type update routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7_80E0AD4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x7_80E0AD4
+  result: 6 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 85; beastsp_r2b 569 1166; beastsp_r3 1354; beastsp_r6 1 513 23477; beastsp_r9 40177
+    40178; scn_w4b_r9_c111 537; scn_w4b_r9_c121 2559; scn_w4b_r9_c122 1 2 331
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_initTypeSpriteObject) == 1 and calls(battle_updateTypeSpriteObject_80E0B8C) ==
+      1 and after(BattleObject(r5).CurState) == 4
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_updateTypeSpriteObject_80E0B8C) == 1 and calls(battle_initTypeSpriteObject) ==
+      0
+    round: 3
+  - when: (result(battle_getFlags, 0) & 1) == 0
+    then: calls(UpdateBattleObjectSprite) == 1
+    round: 3
+  - when: (result(battle_getFlags, 0) & 1) != 0 and result(battle_isPaused, 0) != 0
+    then: calls(UpdateBattleObjectSprite) == 0
+    round: 3
+  - when: (result(battle_getFlags, 0) & 1) != 0 and result(battle_isPaused, 0) == 0
+    then: calls(UpdateBattleObjectSprite) == 1
+    round: 3
+  - when: '1'
+    then: calls(battle_isPaused) == (result(battle_getFlags, 0) & 1)
+    round: 3
 open_questions:
 - What the flag bit 0 means in battle_getFlags, and which object type this table belongs to. The context
   does not say.
@@ -32,3 +71,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine for a type-sprite battle object: it initializes, updates, or
+    frees the object by state, and refreshes its sprite unless the battle is paused under a flag.'
+  where: recomp
+  tool: tools/func_claims.py promote

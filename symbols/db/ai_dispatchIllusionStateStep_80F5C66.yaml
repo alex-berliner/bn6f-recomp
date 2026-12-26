@@ -1,10 +1,20 @@
 name: ai_dispatchIllusionStateStep_80F5C66
 address: '0x080F5C66'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack.
-  It loads the handler at the HitElement byte offset (0 to 0x14) from a 6-entry table, calls it, and returns
-  its R0. R7 is preserved.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack:
+  the HitElement byte of the attack variables selects a handler (0 move onto target panel, 4 commit the
+  illusion''s panel move, 8 step timer expiry, 16 spawn effect, 20 seed duration and exit); for the panel-move
+  commit, the handler''s r0 is returned.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchIllusionStateStep_80F5C66.
+  Runs the current step of an illusion attack. It loads the handler at the HitElement byte offset (0 to
+  0x14) from a 6-entry table, calls it, and returns its R0. R7 is preserved.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 charge countdown; that
+  handler''s r0 is returned, for handlers other than 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -45,6 +55,36 @@ evidence:
     dispatcher. The dispatch itself is generic: several handlers (move, charge) are not illusion-specific.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchIllusionStateStep_80F5C66
+  result: 6 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 4 5 7 8 10 11 51 52 62 63; scn_w4b_r11_erase 1 2 6 7 9 10 12 13 53 54 64 65
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_moveOntoTargetPanelStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_illusionCommitPanelMove_80F5CF0) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackStepTimerExpire) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_attackSpawnEffectStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(ai_attackStepDurationSeedExit) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: out(r0) == result(aiAttack_illusionCommitPanelMove_80F5CF0, 0)
+    round: 2
 open_questions:
 - The entry at index 1 (sub_80F5CF0) has no description, so its role is unknown. It is also unclear whether
   this table drives only the illusion or the enemy's general attack.
@@ -68,5 +108,12 @@ changes:
   what: rename sub_80F5C66 -> ai_dispatchIllusionStateStep_80F5C66
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion
+    attack. It loads the handler at the HitElement byte offset (0 to 0x14) from a 6-entry table, calls
+    it, and returns its R0. R7 is preserved.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5C66

@@ -1,38 +1,50 @@
 name: sub_8047790
 address: '0x08047790'
 kind: function
-status: probable
-summary: 'Proposed name: chipList_drawRowStrip_8047790. draws the row''s 7-tile strip and publishes the entry''s
-  value halfword'
-interface: 'static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip, u32 palette, u32 menu,
-  u32 toolkit); adapter: in r0 = slot, r1 = the entry''s value halfword, r2 = has-code, r3 = chip id, r4 = palette,
-  r5 = screen state, r7 kept, r10 = toolkit; out r0/r5/r7 restored, r2/r4 keep the render''s leftovers'
-details: 'Calls sub_8047CDC with (slot, value) and r7 = palette << 3 riding along; the result in r1 (the value times
-  100, unchanged when the view word is 1) is stored at +8 of the toolkit''s 200A220 struct (oToolkit_Unk200a220_Ptr).
-  The strip''s character in the symbol script at menu+0x24 is chosen as the original''s branch tree does: view 1
-  gives the dim variant 0x0D, otherwise 0x0F; in view 2 a chip with a nonzero palette whose chip+0x2420 event flag
-  is clear gets the blank 0x10 instead (skipping the no-code check); otherwise a chip without a code gets the no-code
-  strip 0x11. Seven tiles through the 0x2013C40 buffer into the BG map at 0x6008640.
+status: confirmed
+summary: 'Proposed name: chipList_drawRowStrip_8047790. Draws one menu row''s 7-tile text strip for the
+  menu (r5), with the strip''s buffer and VRAM destinations offset by 0x400 times the scaled row slot
+  (r0). The text variant is 0x10 for a marked entry (r4) in mode 2 whose event flag 0x2420+r3 is clear,
+  else 0x11 when r2 = 0, else 0xD in mode 1 and 0xF otherwise; r0, r5 and r7 are preserved.'
+interface: 'static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip, u32 palette,
+  u32 menu, u32 toolkit); adapter: in r0 = slot, r1 = the entry''s value halfword, r2 = has-code, r3 =
+  chip id, r4 = palette, r5 = screen state, r7 kept, r10 = toolkit; out r0/r5/r7 restored, r2/r4 keep
+  the render''s leftovers'
+details: 'Calls sub_8047CDC with (slot, value) and r7 = palette << 3 riding along; the result in r1 (the
+  value times 100, unchanged when the view word is 1) is stored at +8 of the toolkit''s 200A220 struct
+  (oToolkit_Unk200a220_Ptr). The strip''s character in the symbol script at menu+0x24 is chosen as the
+  original''s branch tree does: view 1 gives the dim variant 0x0D, otherwise 0x0F; in view 2 a chip with
+  a nonzero palette whose chip+0x2420 event flag is clear gets the blank 0x10 instead (skipping the no-code
+  check); otherwise a chip without a code gets the no-code strip 0x11. Seven tiles through the 0x2013C40
+  buffer into the BG map at 0x6008640.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: chipList_drawRowStrip_8047790.
+  draws the row''s 7-tile strip and publishes the entry''s value halfword
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: chip-list (nothing shown identifies
+  the list as a chip list or r3 as a chip).
 
   '
 evidence:
 - method: readable-c
   date: '2026-10-09'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261009-074159); reviewed
-    by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261009-074159);
+    reviewed by Claude before the commit.
   refs:
   - cport/src/game/routine_8047594.c
-  reproduce: ./wf convert --subsystem 'routine drawChipListFiveRows_8047594 (asm03_2) and the helpers only it calls'
-    --file routine_8047594.c drawChipListFiveRows_8047594 drawPlainChipRow_804760E drawCodedChipRow_8047664 drawBlankChipRow_8047760
-    sub_8047790 dimUnownedChipStrip_8047CFA
+  reproduce: ./wf convert --subsystem 'routine drawChipListFiveRows_8047594 (asm03_2) and the helpers
+    only it calls' --file routine_8047594.c drawChipListFiveRows_8047594 drawPlainChipRow_804760E drawCodedChipRow_8047664
+    drawBlankChipRow_8047760 sub_8047790 dimUnownedChipStrip_8047CFA
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8047790
 
     ./wf verify --function sub_8047790 --snapshots build-snapshots'
-  result: 'captured calls: 30 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261009-074159-verify-3)'
+  result: 'captured calls: 30 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-074159-verify-3)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,40 +65,78 @@ evidence:
   reproduce: grep -l '^08047790 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller drawChipListFiveRows_8047594 draws five rows of a chip list with name, code letter and value
-    strip, and this function is the per-row strip step.
+  detail: The caller drawChipListFiveRows_8047594 draws five rows of a chip list with name, code letter
+    and value strip, and this function is the per-row strip step.
   refs:
   - cport/src/game/routine_8047594.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047790|chipList_drawRowStrip_8047790' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8047790|chipList_drawRowStrip_8047790'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the entry value at the toolkit's +8 field after scaling it through sub_8047CDC, then selects
-    a glyph (0x0D, 0x0F, 0x10 or 0x11) by view mode and calls renderTextGfx_8045F8C to draw 7 tiles.
+  detail: It stores the entry value at the toolkit's +8 field after scaling it through sub_8047CDC, then
+    selects a glyph (0x0D, 0x0F, 0x10 or 0x11) by view mode and calls renderTextGfx_8045F8C to draw 7
+    tiles.
   refs:
   - cport/src/game/routine_8047594.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: In view 2 it tests a chip's event flag with TestEventFlag and draws a blank glyph when the flag is clear,
-    which fits a shop or list display rule for locked chips.
+  detail: In view 2 it tests a chip's event flag with TestEventFlag and draws a blank glyph when the flag
+    is clear, which fits a shop or list display rule for locked chips.
   refs:
   - cport/src/game/routine_8047594.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0: vram_bg@12860
-    x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84, screen@64 x60; return:1: vram_bg@12860
-    x119, vram_obj@12860 x119, screen@64 x60; skip: vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504,
-    sound_io@12860 x84, screen@64 x60. Screenshots: Three-row list (FullEnrg 1000z, LocEnemy 7000z, SneakRun 500z).
-    Baseline shows all rows with prices. Patched frames garble or blank the second and third rows, with red diff
-    over them; return:0 and skip lose more rows than return:1. Verdict probable: Row graphics and prices going missing
-    fit a function that draws a row strip and publishes a value. Any list-row drawing would give the same effect,
-    so the meaning is not singled out.'
+  detail: 'interventions on battles1 (first executed at game frame 12859; null deterministic): return:0:
+    vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84, screen@64 x60;
+    return:1: vram_bg@12860 x119, vram_obj@12860 x119, screen@64 x60; skip: vram_bg@12860 x119, vram_obj@12860
+    x119, display_io@12860 x504, sound_io@12860 x84, screen@64 x60. Screenshots: Three-row list (FullEnrg
+    1000z, LocEnemy 7000z, SneakRun 500z). Baseline shows all rows with prices. Patched frames garble
+    or blank the second and third rows, with red diff over them; return:0 and skip lose more rows than
+    return:1. Verdict probable: Row graphics and prices going missing fit a function that draws a row
+    strip and publishes a value. Any list-row drawing would give the same effect, so the meaning is not
+    singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8047790 --intervention return:0 --route battles1 --frames 120
-  result: 'return:0: vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84, screen@64
-    x60'
+  result: 'return:0: vram_bg@12860 x119, vram_obj@12860 x119, display_io@12860 x504, sound_io@12860 x84,
+    screen@64 x60'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8047790
+  result: 6 predictions held on every call that met their condition (16 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 193 194; beastsp_r6 1 6 118 123; beastsp_r8 1 2 16;
+    beastsp_r9 36 37 125 129; story2 1
+  predictions:
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == 1 and arg(renderTextGfx_8045F8C, 4) == 7 and arg(renderTextGfx_8045F8C,
+      5) == 1 and arg(renderTextGfx_8045F8C, 0) == u32(r5 + 0x24)
+    round: 3
+  - when: '1'
+    then: arg(menu_scaleValueUnlessModeOne_8047CDC, 0) == r0
+    round: 3
+  - when: '1'
+    then: arg(renderTextGfx_8045F8C, 2) == unk_2013C40 + result(menu_scaleValueUnlessModeOne_8047CDC,
+      0) * 0x400 and arg(renderTextGfx_8045F8C, 3) == 0x6008640 + result(menu_scaleValueUnlessModeOne_8047CDC,
+      0) * 0x400
+    round: 3
+  - when: u32(u32(r5 + 0x1c)) != 2
+    then: arg(renderTextGfx_8045F8C, 1) == (0x11 if r2 == 0 else (0xd if u32(u32(r5 + 0x1c)) == 1 else
+      0xf))
+    round: 3
+  - when: u32(u32(r5 + 0x1c)) == 2
+    then: arg(renderTextGfx_8045F8C, 1) == (0x10 if ((r4 & 0x1fffffff) != 0 and not event_flag(0x2420
+      + r3)) else (0x11 if r2 == 0 else 0xf))
+    round: 3
+  - when: '1'
+    then: out(r0) == r0 and out(r5) == r5 and out(r7) == r7
+    round: 3
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/routine_8047594.c
@@ -104,6 +154,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: chipList_drawRowStrip_8047790. draws the row''s 7-tile strip and publishes
+    the entry''s value halfword'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/routine_8047594.c
 coverage:
 - battles1
@@ -162,8 +218,8 @@ signature:
   - 'r4: captures: 30 calls, int 0x0'
   - 'r4: readable: draw_chip_row_strip(u32 palette) in cport/src/game/routine_8047594.c'
   - 'r5: captures: 30 calls, ram eCutsceneCameraInfo_Size'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:528bc631fbbfa1f8
