@@ -347,5 +347,12 @@ report is `2026-12-07-second-opinion.md`.
     symbol, and replace the local ones. Values only one function uses stay local. The proof is the same machine code
     before and after. Pilot: the `BattleObject` state and phase fields; then scale or stop. The north star does not
     measure this.
+13. **Style formatter and linter** (added 2026-12-26, approved by the user; the first step after 2026-12-29, before
+    steps 11 and 12, so that their changes are checked too). Not sooner: a reformat changes the text of almost every
+    function, and the stored rewrites are matched by that text. First a `clang-format` style and one commit that
+    reformats `cport/src/game`, proven by the same machine code before and after. Then rules for naming, function
+    length and unused code in the gate, beside `tools/abi/lint.py` (register-level code) and with a baseline like
+    its own, so that only new violations fail. After step 12, also reject a local enum that repeats a shared one.
+    On 2026-12-26, 39,119 lines are over 120 characters (`git grep -hE '.{121,}' -- 'cport/src/game/*.c' | wc -l`).
 
-Last updated: 2026-12-26 06:23 EST
+Last updated: 2026-12-26 06:28 EST
