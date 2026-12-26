@@ -2196,10 +2196,13 @@ Next jackIn_setR5ByteTo4_80342DC(void) {
 }
 
 /* ── jackIn_setR5ByteTo8_80342E4 ── */
-/* Store 8 into the byte at addr. Called with the target address in r5.
- * The original also clobbers r0 and the flags; callers do not use them. */
+enum {
+    JACK_IN_STATE_JUMP_OFFSET = 8 /* jump offset of the state that jack-in switches to */
+};
+
+/* Set the jump offset of the given record to the jack-in state. */
 void store_byte_eight_sub_80342E4(S20364C0 *addr) {
-    addr->JumpOffset00 = 8;
+    addr->JumpOffset00 = JACK_IN_STATE_JUMP_OFFSET;
 }
 
 /* jackIn_setR5ByteTo8_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */

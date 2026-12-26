@@ -29536,30 +29536,39 @@ Next battle_decrementHp(void) {
 }
 
 /* ── object_runStateHandler_8116894 ── */
-/* Offset of the object's state byte. It is already scaled by 4 (0, 4, 8),
- * so it indexes the handler table directly. */
-#define OBJECT_STATE_OFFSET 8
+void init_gui_sprite_at_pos(S2008450 *object, u32 spriteArg);
+void update_bbs_request_and_sprite(S2008450 *object);
+void clear_scale_and_return(S2008450 *sprite);
 
-/* register form: calls a state handler through its code address, with r0 = handler
- * address and r1 = state as the original leaves them */
-static void call_state_handler_sub_8116894(u32 handler, u32 state) {
-    R0 = handler;
-    R1 = state;
-    GUEST_CALL_ADDR(handler);
-}
+/* The object's state byte, already scaled by 4 as a handler table offset. */
+enum {
+    STATE_INIT_SPRITE = 0,
+    STATE_UPDATE_BBS = 4,
+    STATE_CLEAR_SCALE = 8,
+};
 
-/* Run the handler for the object's current state:
- * battleObject_initGuiSpriteAtPos_81168B4, reqBBS_runRoutineAndUpdateSprite_8116904 or sprite_clearScaleStep_811691C. */
-static void run_object_state(Rec_run_object_state_object_3 *object) {
-    u32 state = object->unk_08;
-    u32 handler = off_81168A8[state / sizeof(*off_81168A8)];
+/* Run the handler for the object's current state. */
+static void run_object_state(S2008450 *object) {
+    u32 state = object->CurState;
 
-    call_state_handler_sub_8116894(handler, state);
+    switch (state) {
+    case STATE_INIT_SPRITE:
+        init_gui_sprite_at_pos(object, state);
+        break;
+    case STATE_UPDATE_BBS:
+        update_bbs_request_and_sprite(object);
+        break;
+    case STATE_CLEAR_SCALE:
+        clear_scale_and_return(object);
+        break;
+    default:
+        break; /* no handler: the state is outside the table */
+    }
 }
 
 /* object_runStateHandler_8116894(r5 = object); r2, r3, r5, r10, r11 are whatever the handler leaves */
 Next object_runStateHandler_8116894(void) {
-    run_object_state(G(Rec_run_object_state_object_3, R5));
+    run_object_state(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -34405,13 +34414,7 @@ static inline void call_sub_8118104_submenu_entryDelayTick(S2008450 *entry) {
     update_submenu_entry_state(entry);
 }
 
-typedef struct { S2008450 *r5; u32 r10, r11; } call_submenu_renderEntryText_result_submenu_entryDelayTick;
-/* register form: generated wrapper: submenu_renderEntryText has no typed C interface yet */
-static inline call_submenu_renderEntryText_result_submenu_entryDelayTick call_submenu_renderEntryText_submenu_entryDelayTick(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderEntryText);
-    return (call_submenu_renderEntryText_result_submenu_entryDelayTick){ G(S2008450, R5), R10, R11 };
-}
+void submenu_render_entry_text(S2008450 *entry);
 
 S2008450 *submenu_applyRowSpriteParam(S2008450 *object);
 /* generated wrapper: submenu_applySpriteParamForRow calls its typed function submenu_applyRowSpriteParam directly (C values, no guest registers) */
@@ -34419,6 +34422,7 @@ static inline void call_submenu_applySpriteParamForRow_submenu_entryDelayTick(S2
     submenu_applyRowSpriteParam(object);
 }
 
+/* Count down the entry's delay; when it runs out, settle the entry and redraw its row. */
 static void tick_submenu_entry_delay(S2008450 *entry) {
     s32 remaining = entry->StepTimer - 1;
     entry->StepTimer = remaining;
@@ -34426,17 +34430,22 @@ static void tick_submenu_entry_delay(S2008450 *entry) {
         return;
 
     /* Reset the entry and refresh its text and row sprite. */
-    entry->PosY = LDS16((uintptr_t)entry + 0x10);
+    entry->PosY = entry->PosX;
     entry->CurPhase = 0;
     sSubmenu.YesNoCursor = sSubmenu.YesNoCursor >> 1;
 
     call_sub_8118104_submenu_entryDelayTick(entry);
-    entry = call_submenu_renderEntryText_submenu_entryDelayTick((uintptr_t)entry).r5;
+    submenu_render_entry_text(entry);
     call_submenu_applySpriteParamForRow_submenu_entryDelayTick(entry);
 }
 
 Next submenu_entryDelayTick(void) {
-    tick_submenu_entry_delay(G(S2008450, R5));
+    u32 entry = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    tick_submenu_entry_delay(G(S2008450, entry));
+    R4 = saved_r4;
+    R5 = entry;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

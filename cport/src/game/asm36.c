@@ -27869,37 +27869,40 @@ Next scriptCmdFadeScreen(void) {
 }
 
 /* ── game_scriptOpStartScreenFade8_8138598 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8138598;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8138598 call_SetScreenFade_sub_8138598(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8138598){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* Fade type passed to SetScreenFade by this script command. */
-#define SCRIPT_FADE_TYPE 8
+enum {
+    SCRIPT_FADE_TYPE = 8,         /* fade type this script command starts */
+    SCRIPT_CMD_LENGTH = 2,        /* bytes: opcode, fade speed */
+    FIRST_FADE_SLOT_OFFSET = 0
+};
 
-/* Offset in the script state (r5) where the script cursor is saved. */
-#define SCRIPT_CURSOR_OFFSET 0x18
-
-/* Script command, 2 bytes: [opcode, fade speed].
- * Saves the cursor past the command, then starts the screen fade.
- * Always returns 0. */
-u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state) {
+/* Saves the script cursor past the command, then starts the screen fade with the command's speed.
+ * previous_fade_params is handed on to set_screen_fade, which returns it if no fade is started. */
+static ScreenFadeResult start_script_fade(Rec_script_cmd_start_fade_cursor *cursor,
+                                          Rec_script_cmd_start_fade_script_state *script_state,
+                                          u32 previous_fade_params) {
     u8 fade_speed = cursor->unk_01;
 
-    script_state->unk_18 = (uintptr_t)cursor + 2;
-    call_SetScreenFade_sub_8138598(SCRIPT_FADE_TYPE, fade_speed);
+    script_state->unk_18 = (uintptr_t)cursor + SCRIPT_CMD_LENGTH;
+    return set_screen_fade(SCRIPT_FADE_TYPE, fade_speed, previous_fade_params, (uintptr_t)script_state,
+                           FIRST_FADE_SLOT_OFFSET);
+}
+
+/* Script command, 2 bytes: [opcode, fade speed].
+ * Starts the screen fade and always returns 0. */
+u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state) {
+    start_script_fade(cursor, script_state, 0);
     return 0;
 }
 
 /* game_scriptOpStartScreenFade8_8138598(r3 = script cursor, r5 = script state) -> r0 = 0
- * r2 and r5 are left as SetScreenFade leaves them. */
+ * r2 is left as SetScreenFade leaves it; r5 is unchanged. */
 Next game_scriptOpStartScreenFade8_8138598(void) {
-    R0 = script_cmd_start_fade(G(Rec_script_cmd_start_fade_cursor, R3), G(Rec_script_cmd_start_fade_script_state, R5));
+    ScreenFadeResult fade = start_script_fade(G(Rec_script_cmd_start_fade_cursor, R3),
+                                              G(Rec_script_cmd_start_fade_script_state, R5), R2);
+    R0 = 0;
+    R2 = fade.r2;
     RETURN_TO_CALLER();
 }
 

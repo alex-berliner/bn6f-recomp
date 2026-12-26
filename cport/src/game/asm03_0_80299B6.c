@@ -5019,25 +5019,22 @@ Next sound_playSfx66(void) {
 }
 
 /* ── chatbox_runEText2030860Script_802B5DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_802B5DC;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_802B5DC call_chatbox_runScript_sub_802B5DC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_802B5DC){ R1, R2, R3, R4, R5, R6, R7 };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+
+/* Run text script `script_idx` from the given text script archive in the chatbox. */
+void show_chatbox_script(u16 *archive, u32 script_idx) {
+    chatbox_runScript_impl(archive, script_idx);
 }
 
-/* Run text script `script_idx` from the eTextScript2030860 archive in the chatbox. */
-void show_chatbox_script(u32 script_idx) {
-    call_chatbox_runScript_sub_802B5DC(A_eTextScript2030860, script_idx);
-}
-
-/* chatbox_runEText2030860Script_802B5DC(r0 = script index): tail of the chatbox script launcher.
- * Results in r2/r5 come from chatbox_runScript and are left as the callee sets them. */
+/* chatbox_runEText2030860Script_802B5DC(r0 = script index): tail of the chatbox script launcher,
+ * running a script of the eTextScript2030860 archive. */
 Next chatbox_runEText2030860Script_802B5DC(void) {
-    show_chatbox_script(R0);
+    u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
+    show_chatbox_script(G(u16, A_eTextScript2030860), R0);
+    R4 = sr4;
+    R5 = sr5;
+    R6 = sr6;
+    R7 = sr7;
     RETURN_TO_CALLER();
 }
 

@@ -23266,13 +23266,13 @@ static inline void call_ZeroFillByWord_sub_803EF90(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Zero the 4-byte (one word) block at unk_200F380.
+/* Zero the one-word block at unk_200F380.
  * Called as a plain void routine; the caller sees no results. */
 static void clear_unk_200F380_word(void) {
-    call_ZeroFillByWord_sub_803EF90(A_unk_200F380, 4);
+    call_ZeroFillByWord_sub_803EF90(A_unk_200F380, sizeof(u32));
 }
 
-/* sub_803EF90_clearWord200F380_803EF90(void): no inputs or outputs beyond lr. */
+/* sub_803EF90_clearWord200F380_803EF90(void): no inputs or outputs beyond the return address. */
 Next sub_803EF90_clearWord200F380_803EF90(void) {
     clear_unk_200F380_word();
     RETURN_TO_CALLER();

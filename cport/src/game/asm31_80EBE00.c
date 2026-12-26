@@ -3506,7 +3506,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
  * step timer down. When it runs out, detach the attack from the object and
  * leave the attack state, returning what the exit produced. While still
  * waiting, the incoming value is handed back and everything else is kept. */
-static ExitAttackResult tick_attack_step_aiAttack_waitTimerThenExit_80ECAA4(BattleObject *object, AIAttackVars *attack_vars,
+ExitAttackResult tick_attack_step_aiAttack_waitTimerThenExit_80ECAA4(BattleObject *object, AIAttackVars *attack_vars,
                                                                            u32 incoming_value) {
     /* First frame of the attack: start the timer and set the element phase. */
     if (attack_vars->AttackElement == 0) {
@@ -4137,44 +4137,53 @@ enum {
     STEP_TICK_AND_EXIT = 4
 };
 
+/* Merge mask that leaves a step value as it is. */
+#define KEEP_ALL_BITS_aiAttack_dispatchElementHandler 0xFFFFFFFF
+
+/* What a dispatched step leaves for the caller: the step's own values, and the
+ * exit timer's result that is merged into them. */
+typedef struct {
+    AttackStepRegs_ai_attackPeriodicSpawnStep step;
+    ExitAttackResult tick;
+} ElementStepOutcome;
+
 /* Run this frame's step of the attack, chosen by the attack's hit element:
  * either the periodic spawn step or the timer that exits when done.
  * HitElement is used directly as a byte offset into the handler table.
- * The result holds, in order: the step's value, its extra value and the
- * object's address, as the chosen handler leaves them for the caller. */
-static AttackStepRegs_ai_attackPeriodicSpawnStep dispatch_element_handler(
-    AIAttackVars *attackVars, BattleObject *object, u32 objectAddr,
-    u32 attackVarsAddr, u32 auxArg, u32 carriedValue) {
+ * The step values are, in order: the handler's address, the carried value and
+ * the object's address, unless the periodic spawn step replaces them.
+ * The timer result starts as one that changes nothing when merged. */
+static ElementStepOutcome dispatch_element_handler(
+    AIAttackVars *attackVars, BattleObject *object, u32 objectAddr, u32 carriedValue) {
     u32 tableOffset = attackVars->HitElement;
     /* The table of handler code addresses has no typed declaration */
     u32 handler = off_80ECCC4[tableOffset / sizeof(*off_80ECCC4)];
-    AttackStepRegs_ai_attackPeriodicSpawnStep result = { handler, carriedValue, objectAddr };
+    ElementStepOutcome outcome = {
+        .step = { handler, carriedValue, objectAddr },
+        .tick = { .goes_on = KEEP_ALL_BITS_aiAttack_dispatchElementHandler, .keep_mask = KEEP_ALL_BITS_aiAttack_dispatchElementHandler }
+    };
 
     switch (tableOffset) {
     case STEP_PERIODIC_SPAWN:
-        result = attack_periodic_spawn_step(attackVars, object, handler, carriedValue);
+        outcome.step = attack_periodic_spawn_step(attackVars, object, handler, carriedValue);
         break;
-    case STEP_TICK_AND_EXIT: {
-        ExitAttackResult tick = aiAttack_tickTimerAndExitWhenDone(object, attackVars);
-
-        result.r1 = (handler & tick.goes_on) | tick.r1;
-        result.r3 = (carriedValue & tick.keep_mask) | tick.ai_data;
+    case STEP_TICK_AND_EXIT:
+        outcome.tick = aiAttack_tickTimerAndExitWhenDone(object, attackVars);
         break;
-    }
     default: /* past the end of the table: out of domain */
         break;
     }
-    return result;
+    return outcome;
 }
 
 /* aiAttack_dispatchElementHandler(r7 = AI attack vars); the output registers are
  * whatever the chosen handler leaves in them. */
 Next aiAttack_dispatchElementHandler(void) {
-    AttackStepRegs_ai_attackPeriodicSpawnStep out = dispatch_element_handler(
-        G(AIAttackVars, R7), G(BattleObject, R5), R5, R7, R6, R3);
-    R1 = out.r1;
-    R3 = out.r3;
-    R5 = out.r5;
+    ElementStepOutcome out = dispatch_element_handler(
+        G(AIAttackVars, R7), G(BattleObject, R5), R5, R3);
+    R1 = (out.step.r1 & out.tick.goes_on) | out.tick.r1;
+    R3 = (out.step.r3 & out.tick.keep_mask) | out.tick.ai_data;
+    R5 = out.step.r5;
     RETURN_TO_CALLER();
 }
 
@@ -5748,36 +5757,38 @@ enum {
 
 /* Working values that a step handler may replace and that the caller gets back. */
 typedef struct {
-    ColumnHitStep handler;  /* in the layout of the spawn step's result, for both steps */
+    ColumnHitStep handler;    /* in the layout of the spawn step's result, for both steps */
+    ExitAttackResult exit;    /* masks and replacement values applied on top of the handler values */
     u32 attackVarsValue;
 } ColumnHitAttackValues;
 
 /* Run the current step of this attack: spawn the column hit, then count down and leave the attack.
  * The step's table offset is stored in the byte labelled HitElement in the attack vars. */
-static ColumnHitAttackValues run_column_hit_attack_step(BattleObject *object, u32 objectAddress,
-                                                        AIAttackVars *attackVars, u32 attackVarsAddress,
-                                                        u32 handlerArg, u32 battleStateValue,
-                                                        u32 aiDataValue, u32 aiStateValue) {
+static ColumnHitAttackValues run_column_hit_attack_step(BattleObject *object, AIAttackVars *attackVars,
+                                                        u32 attackVarsAddress, u32 handlerArg,
+                                                        u32 battleStateValue, u32 aiDataValue,
+                                                        u32 aiStateValue) {
     u32 stepOffset = attackVars->HitElement;
     /* ROM table of step handler code addresses, indexed by byte offset; the handlers also receive the address. */
     u32 handlerAddress = off_80ED270[stepOffset / sizeof(*off_80ED270)];
     ColumnHitAttackValues values = {
         { 0, handlerAddress, 0, battleStateValue, aiDataValue, aiStateValue, 0, 0 },
+        { 0 },
         attackVarsAddress
     };
+
+    /* Unless the exit step runs, the handler values pass through unchanged (all mask bits set). */
+    values.exit.goes_on = -1;
+    values.exit.keep_mask = -1;
 
     switch (stepOffset) {
     case STEP_SPAWN_COLUMN_HIT:
         values.handler = attack_step_spawn_column_hit(object, attackVars, handlerAddress, handlerArg,
                                                       battleStateValue, aiDataValue, aiStateValue);
         break;
-    case STEP_WAIT_AND_EXIT: {
-        ExitAttackResult tick = aiAttack_tickTimerAndExitWhenDone(object, attackVars);
-
-        values.handler.r1 = (handlerAddress & tick.goes_on) | tick.r1;
-        values.handler.r3 = (battleStateValue & tick.keep_mask) | tick.ai_data;
+    case STEP_WAIT_AND_EXIT:
+        values.exit = aiAttack_tickTimerAndExitWhenDone(object, attackVars);
         break;
-    }
     default:
         break; /* the table has only two entries */
     }
@@ -5786,9 +5797,9 @@ static ColumnHitAttackValues run_column_hit_attack_step(BattleObject *object, u3
 
 /* aiAttack_dispatchHitElementStep_80ED25C(r5 = battle object, r7 = AI attack vars); results are those of the step handler */
 Next aiAttack_dispatchHitElementStep_80ED25C(void) {
-    ColumnHitAttackValues values = run_column_hit_attack_step(G(BattleObject, R5), R5, G(AIAttackVars, R7), R7, R2, R3, R4, R6);
-    R1 = values.handler.r1;
-    R3 = values.handler.r3;
+    ColumnHitAttackValues values = run_column_hit_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), R7, R2, R3, R4, R6);
+    R1 = (values.handler.r1 & values.exit.goes_on) | values.exit.r1;
+    R3 = (values.handler.r3 & values.exit.keep_mask) | values.exit.ai_data;
     R4 = values.handler.r4;
     R6 = values.handler.r6;
     R7 = values.attackVarsValue;
@@ -6868,7 +6879,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
  * detaches the temp attack object from the battle object and leaves the attack state.
  * Returns what leaving the attack state returns; while still waiting, a result that keeps the
  * caller's values, with the value to pass on (the temp object's new animation on the first frame). */
-static ExitAttackResult attack_wait_temp_object(u32 passedValue, BattleObject *battleObj,
+ExitAttackResult attack_wait_temp_object(u32 passedValue, BattleObject *battleObj,
                                                 AIAttackVars *attackVars) {
     /* First frame of this attack: step the temp object's animation back by one and arm the timer. */
     if (attackVars->AttackElement == 0) {
@@ -11012,7 +11023,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 
 /* Forget the temporary attack object a battle object was using, then leave the
  * attack state. Returns what leaving the attack state reports. */
-static ExitAttackResult clear_temp_attack_object(BattleObject *object) {
+ExitAttackResult clear_temp_attack_object(BattleObject *object) {
     object->RelatedObject1Ptr = NULL;
 
     AIData *ai_data = object->AIDataPtr;
@@ -16219,7 +16230,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
  * When it runs out, ends the attack: clears the two attack flags, enables
  * the collision region, moves the object onto its future panel, and exits
  * the attack state. */
-static ExitAttackResult ai_attack_step_sub_80EF1AE(BattleObject *object, AIAttackVars *attack_vars, u32 exit_value) {
+ExitAttackResult ai_attack_step_sub_80EF1AE(BattleObject *object, AIAttackVars *attack_vars, u32 exit_value) {
     /* while waiting: the exit value stays, no carry, the caller's values are all kept */
     ExitAttackResult waiting = { exit_value, 0, KEEP_ALL_BITS, 0, 0 };
 
@@ -17424,7 +17435,7 @@ Next ai_attackStepShoot(void) {
  * tick-down). Whatever the chosen handler leaves behind is the result of this
  * function. */
 
-SnakeArmResult snake_arm_attack_part(BattleObject *obj, AIAttackVars *entry_vars, u32 entry_r1, u32 entry_r4, u32 entry_r6);
+SnakeArmResult snake_arm_attack_part(BattleObject *obj, AIAttackVars *entry_vars, u32 handler, u32 carried_value, u32 obj_state);
 ExitAttackResult ai_attack_tick_down(BattleObject *object, AIAttackVars *vars);
 
 /* Byte offsets into the handler table, as the hit element holds them. */
@@ -17435,7 +17446,7 @@ enum {
 
 /* Look up the handler for the attack's hit element and run it. The handler's
  * address is also the incoming value that the handler may hand back. The tick-down step's own
- * result goes to *tick. */
+ * result goes to *tick, which the caller applies on top of the returned values. */
 static SnakeArmResult run_ai_attack_element_step(BattleObject *object, AIAttackVars *vars, u32 vars_addr,
                                                  u32 carried_value, u32 obj_state, ExitAttackResult *tick)
 {
@@ -17450,7 +17461,6 @@ static SnakeArmResult run_ai_attack_element_step(BattleObject *object, AIAttackV
         break;
     case STEP_TICK_DOWN:
         *tick = ai_attack_tick_down(object, vars);
-        result.r1 = (handler & tick->goes_on) | tick->r1;
         break;
     default:
         break; /* the table has only these two entries */
@@ -17464,7 +17474,7 @@ Next battle_aiAttackDispatchByHitElement_80EF534(void)
 {
     ExitAttackResult tick = ATTACK_GOES_ON;
     SnakeArmResult res = run_ai_attack_element_step(G(BattleObject, R5), G(AIAttackVars, R7), R7, R4, R6, &tick);
-    R1 = res.r1;
+    R1 = (res.r1 & tick.goes_on) | tick.r1;
     R3 = (R3 & tick.keep_mask) | tick.ai_data;
     R4 = res.r4;
     R6 = res.r6;
@@ -19993,6 +20003,11 @@ enum {
     STEP_WAIT_FOR_OBJECT = 8
 };
 
+/* Size of the block the reset step clears last; the step leaves it as its value. */
+enum {
+    RESET_CLEARED_BYTES = 0x10
+};
+
 /* Run the current step of this AI attack:
  *   reset the attack variables, charge the attack, or wait for the attack object.
  * The step byte (HitElement) is a byte offset into the handler table.
@@ -20012,7 +20027,7 @@ static ChargeStepResult_battle_chargeAttackStep run_attack_step_sub_80EFEE0(
     switch (step) {
     case STEP_RESET:
         reset_attack_vars(scratch_var_address, attack_vars, object_address);
-        *handler_value = 0x10; /* size of the block the reset cleared last */
+        *handler_value = RESET_CLEARED_BYTES;
         break;
     case STEP_CHARGE: {
         u32 saved_ai_data = *ai_data_value;
@@ -29105,10 +29120,6 @@ Next battleObject_aiSpawnSnakeArmAttack_80F1808(void) {
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* The two values the exit timer hands back to its caller. */
-typedef struct {
-    u32 exit_value; /* AI data pointer or flag-clear leftover once the attack is exited */
-    u32 ai_data;    /* AI data pointer once the attack is exited, unless the flags stay */
-} ExitTimerResult;
 
 /* Tick an AI attack's exit timer.
  *
@@ -29118,7 +29129,7 @@ typedef struct {
  * counts down each tick; when it expires the object leaves its attack state.
  *
  * The incoming values are returned unchanged while the attack is not exited. */
-static ExitTimerResult battleObject_attackVars_tickExitTimer(u32 previous_exit_value, u32 previous_ai_data,
+ExitTimerResult battleObject_attackVars_tickExitTimer(u32 previous_exit_value, u32 previous_ai_data,
                                                              BattleObject *object, AIAttackVars *vars) {
     ExitTimerResult result = { previous_exit_value, previous_ai_data };
 
@@ -29921,16 +29932,10 @@ enum {
     KEEP_ALL_ai_timedAttackStepUpdate = -1,          /* keep mask: every bit of the caller's value stays */
 };
 
-typedef struct {
-    u32 value;              /* frames set or left on the timer, 0 once the attack state is left */
-    bool carry;
-    bool overflow;
-    ExitAttackResult exit;  /* what leaving the attack state hands back to the caller */
-} TimedAttackStep;
 
 /* One frame of a fixed-length attack: the first call starts the animation and the
  * timer, later calls count down, and the last one leaves the attack state. */
-static TimedAttackStep timed_attack_step_update(BattleObject *object, AIAttackVars *attack_vars,
+TimedAttackStep timed_attack_step_update(BattleObject *object, AIAttackVars *attack_vars,
                                                 u32 exit_leftover, bool carry, bool overflow) {
     /* until the attack state is left, the caller's values are all kept */
     TimedAttackStep step = { 0, carry, overflow, { exit_leftover, 0, KEEP_ALL_ai_timedAttackStepUpdate, 0, 0 } };
@@ -29981,7 +29986,7 @@ static inline u32 call_object_getFrontDirection_ai_spawnFrontAttackRegions(Battl
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r1, r2, r3; BattleObject *r5; } call_object_spawnCollisionRegion_result_ai_spawnFrontAttackRegions;
+typedef struct { u32 r1, r2, r3; BattleObject *object; } call_object_spawnCollisionRegion_result_ai_spawnFrontAttackRegions;
 CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
 /* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
 static inline call_object_spawnCollisionRegion_result_ai_spawnFrontAttackRegions call_object_spawnCollisionRegion_ai_spawnFrontAttackRegions(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, CollisionRegionResult *region) {
@@ -29992,22 +29997,26 @@ static inline call_object_spawnCollisionRegion_result_ai_spawnFrontAttackRegions
 /* Spawn a collision region on each of the three panels in front of the object
  * (distance 1..3 along its facing direction). Each region takes its shape word
  * from the table at byte_80F1B18 and the attack's damage. The object pointer
- * follows the r5 that each spawn call leaves behind. */
+ * for the next panel is the one each spawn call hands back. */
 #define FRONT_REGION_FLAGS 0x0400FF01
 
+enum {
+    FRONT_REGION_COUNT = 3
+};
+
 void spawn_front_attack_regions(BattleObject *object, Rec_front_attack_step_attackVars *attack_vars, CollisionRegionResult *region) {
-    for (u32 distance = 1; distance <= 3; distance++) {
+    for (u32 distance = 1; distance <= FRONT_REGION_COUNT; distance++) {
         u32 facing = call_object_getFrontDirection_ai_spawnFrontAttackRegions(object);
-        u32 panel_x = facing * distance + (u32)object->PanelX;
+        u32 panel_x = facing * distance + object->PanelX;
         u32 panel_y = object->PanelY;
-        u32 init_flag = attack_vars->InitFlag;
+        u32 element = attack_vars->InitFlag;
         u32 damage = attack_vars->Damage;
         u32 shape = byte_80F1B18[(distance - 1)];
 
         call_object_spawnCollisionRegion_result_ai_spawnFrontAttackRegions spawned =
-            call_object_spawnCollisionRegion_ai_spawnFrontAttackRegions(panel_x, panel_y, init_flag, 0,
-                                             FRONT_REGION_FLAGS, (u32)(uintptr_t)object, damage, shape, region);
-        object = spawned.r5;
+            call_object_spawnCollisionRegion_ai_spawnFrontAttackRegions(panel_x, panel_y, element, 0,
+                                             FRONT_REGION_FLAGS, (uintptr_t)object, damage, shape, region);
+        object = spawned.object;
     }
 }
 
@@ -31360,34 +31369,84 @@ Next ai_attackRecoveryTick(void) {
 }
 
 /* ── ai_attackDispatchHitElementTick_80F1FA0 ── */
-/* register form: the handler is reached through a table of code addresses and
- * receives the table offset in r0 and its own address in r1. */
-static void call_attack_step_handler_sub_80F1FA0(u32 stepOffset, u32 handler) {
-    R0 = stepOffset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 r2);
+AttackStepResult_sub_80F2004 attack_step_sub_80F2004(u32 arg1, u32 arg2, u32 arg3, BattleObject *battle_obj, AIAttackVars *attack_vars);
+AttackStepResult_ai_attackTimedStep attack_timed_step(BattleObject *object, AIAttackVars *attackVars, u32 exitArg);
+
+/* Byte offsets into the attack step table off_80F1FB4. */
+enum {
+    STEP_WOOD_CHARGE = 0,
+    STEP_FRONT_PANEL_HIT = 4,
+    STEP_TIMED = 8
+};
+
+/* The condition flags the dispatcher hands back to its caller. */
+typedef struct {
+    u32 zeroNegativeSource; /* value whose sign and zeroness give N and Z */
+    bool carry;
+    bool overflow;
+    bool leftByHandler;     /* the step reports no flags: keep those it left behind */
+} AttackStepFlags;
 
 /* Run the handler for the attack's current step. The step is stored as a byte
  * offset into the table at off_80F1FB4 (the disassembly names the field
- * HitElement):
- *   0: battle_aiWoodChargeAttack
- *   4: aiAttack_frontPanelHitStepTick_80F2004
- *   8: ai_attackTimedStep
- * Whatever the handler leaves in the registers and flags goes back to the
- * caller. */
-static void run_attack_step_sub_80F1FA0(AIAttackVars *attackVars) {
+ * HitElement).
+ * stepValue receives the step offset, then the handler's result if it has one.
+ * handlerAddress receives the table entry of the step.
+ * The flags are the handler's. */
+static AttackStepFlags run_attack_step_sub_80F1FA0(BattleObject *object, AIAttackVars *attackVars,
+                                                   u32 *stepValue, u32 *handlerAddress,
+                                                   u32 stepArg2, u32 stepArg3, u32 exitArg) {
+    AttackStepFlags flags = { 0, false, false, false };
     u32 stepOffset = attackVars->HitElement;
     u32 handler = off_80F1FB4[stepOffset / sizeof(*off_80F1FB4)]; /* Attack step handler table in ROM */
 
-    call_attack_step_handler_sub_80F1FA0(stepOffset, handler);
+    *stepValue = stepOffset;
+    *handlerAddress = handler;
+
+    switch (stepOffset) {
+    case STEP_WOOD_CHARGE:
+        aiWoodChargeAttack(object, attackVars, stepArg2);
+        flags.leftByHandler = true;
+        break;
+    case STEP_FRONT_PANEL_HIT: {
+        AttackStepResult_sub_80F2004 result = attack_step_sub_80F2004(handler, stepArg2, stepArg3, object, attackVars);
+        u32 difference = result.cmp_a - result.cmp_b;
+
+        *stepValue = result.ret_value;
+        flags.zeroNegativeSource = result.zn_value;
+        flags.carry = result.cmp_a >= result.cmp_b;
+        flags.overflow = (((result.cmp_a ^ result.cmp_b) & (result.cmp_a ^ difference)) >> 31) != 0;
+        break;
+    }
+    case STEP_TIMED: {
+        AttackStepResult_ai_attackTimedStep result = attack_timed_step(object, attackVars, exitArg);
+        u32 sum = result.flags.lhs + result.flags.rhs;
+
+        *stepValue = result.value;
+        flags.zeroNegativeSource = sum;
+        flags.carry = sum < result.flags.lhs;
+        flags.overflow = ((~(result.flags.lhs ^ result.flags.rhs) & (result.flags.lhs ^ sum)) >> 31) != 0;
+        break;
+    }
+    default:
+        flags.leftByHandler = true; /* past the end of the table: never happens */
+        break;
+    }
+    return flags;
 }
 
-/* ai_attackDispatchHitElementTick_80F1FA0(r7 = AIAttackVars) */
+/* ai_attackDispatchHitElementTick_80F1FA0(r5 = BattleObject, r7 = AIAttackVars) */
 Next ai_attackDispatchHitElementTick_80F1FA0(void) {
-    u32 attackVars = R7;
-    run_attack_step_sub_80F1FA0(G(AIAttackVars, attackVars));
-    R7 = attackVars;    /* the caller's r7 survives whatever the handler did */
+    u32 savedR4 = R4, attackVars = R7;
+    AttackStepFlags flags = run_attack_step_sub_80F1FA0(
+        G(BattleObject, R5), G(AIAttackVars, R7), &R0, &R1, R2, R3, R6);
+    SET_FLAGS_NZ(flags.zeroNegativeSource |
+                 (-(u32)flags.leftByHandler & (((u32)NEGATIVE_FLAG() << 31) | !ZERO_FLAG())));
+    cpu.c = flags.carry | (flags.leftByHandler & CARRY_FLAG());
+    cpu.v = flags.overflow | (flags.leftByHandler & OVERFLOW_FLAG());
+    R4 = savedR4;
+    R7 = attackVars;    /* the caller's attack vars pointer survives whatever the handler did */
     RETURN_TO_CALLER();
 }
 
@@ -49493,14 +49552,10 @@ void set_carry_overflow(SetElement4WaitResult *result, bool carry, bool overflow
 }
 
 /* One frame of the step, plus what ending the attack reports to the caller. */
-typedef struct {
-    SetElement4WaitResult wait;
-    ExitAttackResult exit;      /* while waiting: keeps all of the caller's values */
-} Element4WaitStep;
 
 /* AI attack step: on the first frame, take element 4 and start a 60-frame timer;
  * afterwards count the timer down and leave the attack state once it runs out. */
-static Element4WaitStep step_set_element4_and_wait(BattleObject *attacker, AIAttackVars *attackVars,
+Element4WaitStep step_set_element4_and_wait(BattleObject *attacker, AIAttackVars *attackVars,
                                                    u32 heldExitValue, bool carry, bool overflow) {
     Element4WaitStep step;
 
@@ -53554,33 +53609,24 @@ Next ai_spawnTierScaledAttack(void) {
 }
 
 /* ── object_spawnType4Id0x64WithHighHalfParam_80F7500 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, out_b, out_c, out_d; } call_sub_80E7BD8_result;
-/* register form: generated wrapper: object_spawnType4Id0x64Child_80E7BD8 has no typed C interface yet */
-static inline call_sub_80E7BD8_result call_sub_80E7BD8(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(object_spawnType4Id0x64Child_80E7BD8);
-    return (call_sub_80E7BD8_result){ R0, R5, R6, R7 };
-}
+u32 spawn_child_object_sub_80E7BD8(BattleObject *parent, u32 r1, u32 r2, u32 r3, u32 r4);
 
-/* Spawns through object_spawnType4Id0x64Child_80E7BD8 with the low halfword of `param` moved into the upper
- * half of the callee's fourth argument; the lower half and the third argument are zero.
- * Returns the callee's result. Its other outputs are left as the callee set them. */
-u32 spawn_with_high_param(u32 param, u32 first_arg, u32 second_arg, u32 caller_object) {
+/* Spawns a type 4, id 0x64 child of `parent` with the low halfword of `param` moved into the upper
+ * half of the spawner's last argument; the lower half and the third argument are zero.
+ * Returns the spawner's result. */
+static u32 spawn_with_high_param(u32 param, u32 first_arg, u32 second_arg, BattleObject *parent) {
     u32 packed_param = param << 16;
 
-    return call_sub_80E7BD8(first_arg, second_arg, 0, packed_param, caller_object).result;
+    return spawn_child_object_sub_80E7BD8(parent, first_arg, second_arg, 0, packed_param);
 }
 
 /* object_spawnType4Id0x64WithHighHalfParam_80F7500(r0 = param, r1, r2, r5) -> r0, r5, r6, r7 */
 Next object_spawnType4Id0x64WithHighHalfParam_80F7500(void) {
-    u32 saved_r4 = R4;    /* r4 carries a callee argument but is preserved for our caller */
-    R0 = spawn_with_high_param(R0, R1, R2, R5);
+    u32 saved_r4 = R4;    /* the spawner's register code can change these; our caller keeps them */
+    u32 object = R5;
+    R0 = spawn_with_high_param(R0, R1, R2, G(BattleObject, object));
     R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -79260,7 +79306,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 
 /* Returns what leaving the attack state hands back, or `unchanged` while the attack
  * state goes on. */
-static ExitAttackResult tick_attack_timer_aiAttackState_tickTimer_sub_80FE4AC(BattleObject *object, AIAttackVars *attackVars,
+ExitAttackResult tick_attack_timer_aiAttackState_tickTimer_sub_80FE4AC(BattleObject *object, AIAttackVars *attackVars,
                                                                               ExitAttackResult unchanged) {
     u8 element = attackVars->AttackElement;
 
@@ -85397,14 +85443,6 @@ enum {
 
 /* What one tick leaves for the caller. A keep mask is all ones when the caller's
  * value (or the one a callee left) stays, and 0 when it is replaced. */
-typedef struct {
-    u32 result_keep_mask;
-    u32 address_keep_mask;
-    u32 counter_actor_type;                 /* from starting the counter */
-    u32 counter_collision_address;          /* from starting the counter, 0 if none */
-    HighlightRegionLeftovers highlight;     /* from highlighting the target panel */
-    ExitAttackResult exited;                /* from leaving the attack state */
-} ArmTickResult;
 
 /* Attack-phase AI for one battle object. The first pass arms the attack: it picks
  * the target panel and starts the counter. Later passes count down the step timer
@@ -94380,16 +94418,10 @@ Next ai_attackStepSpawnObject3C(void) {
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* What one step of the despawn state leaves for its caller. */
-typedef struct {
-    u32 value;                  /* frames left while waiting, 0 once the attack state is left */
-    ExitAttackResult leftovers; /* what leaving the attack state returns; while waiting, keeps everything as it was */
-    u32 flagLhs;                /* addition operands that reproduce the final condition flags */
-    u32 flagRhs;
-} AttackDespawnStep;
 
 /* Attack step: wait AiAttackParam frames, then drop the link to the temporary
  * attack object and leave the attack state. */
-static AttackDespawnStep step_attack_despawn(BattleObject *object, u32 priorScratch, AIAttackVars *attackVars) {
+AttackDespawnStep step_attack_despawn(BattleObject *object, u32 priorScratch, AIAttackVars *attackVars) {
     /* first frame: start the countdown (AttackElement doubles as the "started" marker) */
     if (attackVars->AttackElement == 0) {
         attackVars->StepTimer = attackVars->AiAttackParamWord;
@@ -95614,13 +95646,6 @@ enum {
 };
 
 /* Results of one tick. */
-typedef struct {
-    u32 timer_left;          /* counted-down step timer, or 0 once the attack has ended */
-    u32 variant;             /* attack variant read on the first tick, else the value passed in */
-    ExitAttackResult exit;   /* what ending the attack reported; keeps everything while it runs */
-    u32 compared;            /* compared with 1 for the carry and overflow flags */
-    u32 nz_value;            /* value for the negative and zero flags */
-} PlayAnimThenExitTickResult;
 
 PlayAnimThenExitTickResult ai_attack_tick_aiAttack_playAnimThenExitTick_8102AF2(BattleObject *battle_obj, AIAttackVars *attack_vars,
                                                                                 u32 anim_result, u32 variant) {
@@ -112077,7 +112102,7 @@ enum {
  * and leave the attack state. AttackElement doubles as the "countdown started" flag.
  * Returns the exit routine's result once the attack ends; until then, the result
  * passed in as stillHolding is handed back unchanged. */
-static ExitAttackResult update_attack_wind_down(BattleObject *object, AIAttackVars *attackVars,
+ExitAttackResult update_attack_wind_down(BattleObject *object, AIAttackVars *attackVars,
                                                 ExitAttackResult stillHolding) {
     if (attackVars->AttackElement == 0) {
         /* first frame: start the countdown */
@@ -128793,10 +128818,6 @@ enum {
 };
 
 /* Values the handler leaves behind for its caller. */
-typedef struct {
-    u32 param_sum_or_ai_data; /* sum of the actors' parameters, or what leaving the attack state returned */
-    u32 scratch;              /* left over from the actor scan or from leaving the attack state */
-} AttackAnimLeftovers;
 
 AttackAnimLeftovers update_attack_animation_ai_attackAnimUpdate(BattleObject *object, AIAttackVars *attack_vars) {
     /* Return to idle when the attack animation finishes. */
@@ -132515,12 +132536,6 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 #define COUNTDOWN_ADDEND 0xFFFFFFFF /* adding it counts down by one, with the same flags */
 
 /* What one tick of the attack step timer leaves for the caller. */
-typedef struct {
-    u32 value;              /* the counted-down timer, or 0 after leaving the attack state */
-    u32 add_a;              /* operands of the addition that gives the final condition flags */
-    u32 add_b;
-    ExitAttackResult exit;  /* leftovers of leaving the attack state; keeps everything while counting */
-} AttackStepTimerTick_genericAI_exitAttackStateOnStepTimer;
 
 /* Counts down the attack step timer. When it reaches zero, leaves the attack state.
  * The incoming scratch value is handed back unchanged while the timer is still running. */

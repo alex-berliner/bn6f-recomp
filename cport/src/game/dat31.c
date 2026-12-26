@@ -4161,48 +4161,70 @@ static inline void call_object_setAttack0_sub_810D61E(u32 attack, u32 object) {
     set_attack_zero(attack, object);
 }
 
+enum {
+    COUNTED_ATTACKS_PER_CYCLE = 3,      /* counted attacks before the cycle's special one */
+    SPECIAL_ATTACK_OBJECT_FLAGS = 0xA000, /* object flags that select the timed special attack */
+
+    ATTACK_TIMED_SPECIAL = 9,
+    ATTACK_COUNTED = 10,
+    ATTACK_PLAIN_SPECIAL = 11,
+
+    COUNTED_DIFFICULTY_TIER = 3,
+    COUNTED_ATTACK_BOOST = 0x14,
+    COUNTED_TIMER_OR_CYCLES = 0x15,
+    COUNTED_STEP_INDEX = 2,
+    COUNTED_SCRATCH_VALUE = 0xC,
+    COUNTED_ATTACK_PARAM = 0xE
+};
+
+/* AI data block with the AI state that follows the AI data header, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x80];
+    AIState State;
+} AIDataWithState;
+
 /* Panel-choose callback used by every AI attack: virusAI_choosePanel_810D69A, with the Thumb bit set. */
 static void set_panel_choose_callback(Rec_set_panel_choose_callback_attackVars *attackVars) {
     attackVars->PanelChooseCallback = A_virusAI_choosePanel_810D69A + 1;
 }
 
-/* Starts the next AI attack for a battle object. attackVars is the AI attack-vars block (r7).
- * Every path ends in an object_setAttack0 call, which leaves r1 for the caller. */
+/* Starts the next AI attack for a battle object, filling the AI attack-vars block.
+ * Every path ends by setting the object's attack. */
 static void start_ai_attack(BattleObject *battleObject, Rec_set_panel_choose_callback_attackVars *attackVars) {
     AIData *aiData = battleObject->AIDataPtr;
-    AIState *aiState = G(AIState, (uintptr_t)aiData + 0x80);
+    AIState *aiState = &((AIDataWithState *)aiData)->State;
     u8 aiVersion = aiData->Version_16;
     u8 attackCounter = aiState->AttackCounter;
 
-    if (attackCounter >= 3) {
+    if (attackCounter >= COUNTED_ATTACKS_PER_CYCLE) {
         /* Every fourth attack: reset the counter, then pick the flagged or plain variant. */
         aiState->AttackCounter = 0;
 
-        if (call_object_getFlag_sub_810D61E(battleObject) & 0xA000) {
-            /* Flagged object: short timed attack 9. */
+        if (call_object_getFlag_sub_810D61E(battleObject) & SPECIAL_ATTACK_OBJECT_FLAGS) {
+            /* Flagged object: short timed attack. */
             attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_LONG;
-            call_object_setAttack0_sub_810D61E(9, (uintptr_t)battleObject);
+            call_object_setAttack0_sub_810D61E(ATTACK_TIMED_SPECIAL, (uintptr_t)battleObject);
         } else {
-            /* Plain variant: attack 11, duration from the per-version table. */
+            /* Plain variant: duration from the per-version table. */
             set_panel_choose_callback(attackVars);
             attackVars->AiDifficultyTier = aiVersion;
             attackVars->AttackDuration = byte_810D58A[aiVersion];
-            attackVars->PanelParamFlags2 = (uintptr_t)battleObject + 0x60;
-            call_object_setAttack0_sub_810D61E(11, (uintptr_t)battleObject);
+            attackVars->PanelParamFlags2 = (uintptr_t)battleObject->ExtraVars;
+            call_object_setAttack0_sub_810D61E(ATTACK_PLAIN_SPECIAL, (uintptr_t)battleObject);
         }
     } else {
-        /* Normal attack 10: advance the counter and set up the full attack state. */
+        /* Normal attack: advance the counter and set up the full attack state. */
         aiState->AttackCounter = attackCounter + 1;
         set_panel_choose_callback(attackVars);
         attackVars->AttackDuration = aiAttackDurationByVersion_810D584[aiVersion];
-        attackVars->AiDifficultyTier = 3;
-        attackVars->AttackBoost2 = 0x14;
-        attackVars->TimerOrCycles = 0x15;
+        attackVars->AiDifficultyTier = COUNTED_DIFFICULTY_TIER;
+        attackVars->AttackBoost2 = COUNTED_ATTACK_BOOST;
+        attackVars->TimerOrCycles = COUNTED_TIMER_OR_CYCLES;
         attackVars->SubStepIndex = 1;
-        attackVars->AttackStepIndex = 2;
-        attackVars->ScratchVar = 0xC;
-        attackVars->AiAttackParam = 0xE;
-        call_object_setAttack0_sub_810D61E(10, (uintptr_t)battleObject);
+        attackVars->AttackStepIndex = COUNTED_STEP_INDEX;
+        attackVars->ScratchVar = COUNTED_SCRATCH_VALUE;
+        attackVars->AiAttackParam = COUNTED_ATTACK_PARAM;
+        call_object_setAttack0_sub_810D61E(ATTACK_COUNTED, (uintptr_t)battleObject);
     }
 }
 

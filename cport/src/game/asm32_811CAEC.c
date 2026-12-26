@@ -4109,13 +4109,17 @@ static inline call_getStructFrom2008450_result_sub_811DBF0 call_getStructFrom200
     return (call_getStructFrom2008450_result_sub_811DBF0){ G(Rec_getStructFrom2008450_result_sub_811DBF0_address, result.address), result.flagByte == 0 };
 }
 
-/* Looks up a struct by key. If the lookup finds nothing (Z set), does nothing.
- * Otherwise writes 0x0C to the byte at offset 0x0C of the found struct. */
+enum {
+    ENTRY_STATE_ON_REQUEST = 0x0C   /* written to byte 0x0C of an in-use entry */
+};
+
+/* Looks up the entry of the eStructArr2008450 array at index `key`.
+ * If the entry is not in use (Z set), does nothing; otherwise sets its byte at 0x0C. */
 void set_struct_state_if_found(u32 key) {
     call_getStructFrom2008450_result_sub_811DBF0 found = call_getStructFrom2008450_sub_811DBF0(key);
     if (found.z)
         return;
-    found.address->unk_0C = 0xC;
+    found.address->unk_0C = ENTRY_STATE_ON_REQUEST;
 }
 
 /* battle_setStruct2008450ByteCIfInUse_811DBF0(r0 = key) -> no results */

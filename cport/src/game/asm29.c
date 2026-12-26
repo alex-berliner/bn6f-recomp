@@ -10352,22 +10352,21 @@ static inline call_sprite_loadAnimationData_result_sub_80A7FD4 call_sprite_loadA
 
 #define FRAME_END_FLAG        0x80          /* bit in the frame parameters: animation frame is the last one */
 #define SFX_REPEAT            (0x2B + 0xFF) /* sound played each time the animation ends */
+#define STATE_STEP_DONE       0x10          /* next step of the caller's state */
 
-#define OBJ_ANIMATION_sub_80A7FD4         0x07          /* u8: animation id of the object */
-#define OBJ_LOADED_ANIMATION  0x09          /* u8: cleared after the animation is restarted */
-#define OBJ_REPEAT_COUNT      0x24          /* s32: animation repeats left */
-#define STATE_STEP            0x06          /* u8 in the r7 state block: next step */
-#define STATE_STEP_DONE       0x10
+/* addends used to reproduce the flags of an addition */
+#define SIGN_BIT_ONLY         0x80000000u   /* most negative word: added to itself gives zero with overflow */
+#define ALL_BITS_SET          0xFFFFFFFFu   /* minus one as a word */
 
 
 /* Operands whose addition gives Z set, N clear and the given carry/overflow.
  * (Z with V but no carry cannot come from an addition; the callees' address
  * arithmetic does not overflow.) */
-static RepeatResult zero_result(u32 r0, u32 r1, bool carry, bool overflow) {
-    RepeatResult result = { r0, r1, 0, 0 };
+static RepeatResult zero_result(u32 value, u32 detail, bool carry, bool overflow) {
+    RepeatResult result = { value, detail, 0, 0 };
     if (carry) {
-        result.flag_a = overflow ? 0x80000000u : 1u;
-        result.flag_b = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        result.flag_a = overflow ? SIGN_BIT_ONLY : 1;
+        result.flag_b = overflow ? SIGN_BIT_ONLY : ALL_BITS_SET;
     }
     return result;
 }
@@ -10376,7 +10375,7 @@ static RepeatResult zero_result(u32 r0, u32 r1, bool carry, bool overflow) {
  * Once the repeats run out, restart the animation and advance the state. */
 RepeatResult count_animation_repeats(OverworldMapObject *object_addr, Rec_count_animation_repeats_state *state) {
     OverworldMapObject *object = object_addr;
-    call_sprite_getFrameParameters_result_sub_80A7FD4 frame = call_sprite_getFrameParameters_sub_80A7FD4((u32)(uintptr_t)object_addr);
+    call_sprite_getFrameParameters_result_sub_80A7FD4 frame = call_sprite_getFrameParameters_sub_80A7FD4((uintptr_t)object_addr);
     if ((frame.attr_flags & FRAME_END_FLAG) == 0)
         return zero_result(frame.attr_flags, FRAME_END_FLAG, frame.c, frame.v);
 
@@ -10386,12 +10385,12 @@ RepeatResult count_animation_repeats(OverworldMapObject *object_addr, Rec_count_
     object->Timer = repeats - 1;
     if ((s32)repeats >= 1) {
         /* Adding -1 sets the same flags as subtracting 1. */
-        RepeatResult waiting = { repeats - 1, FRAME_END_FLAG, repeats, 0xFFFFFFFFu };
+        RepeatResult waiting = { repeats - 1, FRAME_END_FLAG, repeats, ALL_BITS_SET };
         return waiting;
     }
 
     call_sprite_setAnimation_sub_80A7FD4(object->Param4, ((ObjectHeader *)object_addr));
-    call_sprite_loadAnimationData_result_sub_80A7FD4 loaded = call_sprite_loadAnimationData_sub_80A7FD4((u32)(uintptr_t)object_addr);
+    call_sprite_loadAnimationData_result_sub_80A7FD4 loaded = call_sprite_loadAnimationData_sub_80A7FD4((uintptr_t)object_addr);
     state->unk_06 = STATE_STEP_DONE;
     object->CurAction = 0;
     return zero_result(0, loaded.palette_row, loaded.c, loaded.v);
@@ -17136,6 +17135,9 @@ enum {
     STATE_FREE = 8
 };
 
+/* Leftover mask after freeing: every bit of the leftover values is replaced. */
+#define REPLACE_ALL_BITS 0xFFFFFFFF
+
 u32 update_ow_object_sprite(OverworldMapObject *sprite_addr);
 void sprite_advanceAnimation(OverworldMapObject *sprite);
 UnscalableResult free_overworld_map_object_sub_80A9A96(OverworldMapObject *map_object);
@@ -17154,7 +17156,7 @@ static u32 dispatch_anim_state_handler(OverworldMapObject *object, u32 update_va
         break;
     case STATE_FREE:
         freed = free_overworld_map_object_sub_80A9A96(object);
-        *left = (HandlerLeftovers){ freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask, 0xFFFFFFFF };
+        *left = (HandlerLeftovers){ freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask, REPLACE_ALL_BITS };
         break;
     default:
         /* past the handler table: out of domain */
@@ -18815,20 +18817,14 @@ void free_overworld_map_object_ow_stateFreeMapObject_80AA0FC(OverworldMapObject 
 
 /* Run the handler for the object's current step: sprite initialisation,
  * approaching the target, or freeing the map object.
- * Only the approach step stores its result in approach_value. */
-static void dispatch_object_step(OverworldMapObject *object, u32 *approach_value, HandlerLeftovers *left) {
-    ApproachStepResult approach;
-
+ * Only the first two produce a new approach result; otherwise the one passed in is returned. */
+static ApproachStepResult dispatch_object_step(OverworldMapObject *object, ApproachStepResult approach) {
     switch (object->CurState) {
     case STEP_INIT_SPRITE:
         approach = init_object_sprite_object_initSprite((ObjectHeader *)object);
-        *approach_value = approach.step;
-        left->third = approach.sprite.r2;
         break;
     case STEP_APPROACH_TARGET:
         approach = step_approach_target(object);
-        *approach_value = approach.step;
-        left->third = approach.sprite.r2;
         break;
     case STEP_FREE_OBJECT:
         free_overworld_map_object_ow_stateFreeMapObject_80AA0FC(object);
@@ -18836,12 +18832,15 @@ static void dispatch_object_step(OverworldMapObject *object, u32 *approach_value
     default:
         break; /* past the handler table: never happens */
     }
+    return approach;
 }
 
 Next object_dispatchStep(void) {
     HandlerLeftovers left = { R1, R2, R3 };
-    dispatch_object_step(G(OverworldMapObject, R5), &R4, &left);
-    R1 = left.second, R2 = left.third, R3 = left.fourth;
+    ApproachStepResult entry = { .step = R4, .sprite.r2 = R2 };
+    ApproachStepResult result = dispatch_object_step(G(OverworldMapObject, R5), entry);
+    R1 = left.second, R2 = result.sprite.r2, R3 = left.fourth;
+    R4 = result.step;
     RETURN_TO_CALLER();
 }
 
@@ -19884,8 +19883,7 @@ void init_copybot_state(OverworldMapObject *state);
 void update_timed_sequence(OverworldMapObject *object);
 UnscalableResult release_overworld_object(OverworldMapObject *objectId);
 /* Jump-table dispatch: the current state byte of the object is a byte offset
- * into a table of handler code addresses. Each handler is called with the
- * handler address and that offset. */
+ * into a table of handler code addresses. */
 
 /* Selectors of off_80AA388 (a byte offset; the ROM words, in order: 0x080aa395, 0x080aa403, 0x080aa4b9). */
 enum {
@@ -19893,6 +19891,9 @@ enum {
     RUN_OVERWORLD_OBJECT_TICK_TIMED_SEQUENCE_80AA402 = 4,
     RUN_NPC_RELEASE_OVERWORLD_OBJECT_80AA4B8 = 8,
 };
+
+/* The release handler's leftover values replace the previous ones in every bit. */
+#define REPLACE_ALL_BITS 0xFFFFFFFF
 
 /* Look up the handler for the object's current state and call it. */
 static void dispatch_record_handler(BattleObject *obj, OverworldMapObject *state, HandlerLeftovers *left) {
@@ -19908,7 +19909,7 @@ static void dispatch_record_handler(BattleObject *obj, OverworldMapObject *state
         break;
     case RUN_NPC_RELEASE_OVERWORLD_OBJECT_80AA4B8:
         freed = release_overworld_object(state);
-        *left = (HandlerLeftovers){ freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask, 0xFFFFFFFF };
+        *left = (HandlerLeftovers){ freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask, REPLACE_ALL_BITS };
         break;
     default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2003b5f0) */
         break;

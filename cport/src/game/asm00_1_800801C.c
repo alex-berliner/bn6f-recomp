@@ -12129,29 +12129,37 @@ Next battle_getSideFlagBits(void) {
 /* ── battle_scanAliveActorsNoWrite_800A86E ── */
 /* battle_scanAliveActorsNoWrite_800A86E: 0800A86E-0800A892 THUMB, bn6f asm00_1.s:17389
  *
- * Walks the eight alive-actor slots of the battle state. For each slot that holds
- * an actor whose AI data has a subordinate slot other than 0xFF, the original loads
- * that actor's HP into r1. No caller reads r1, and the function writes no memory,
- * so the scan has no visible effect and the HP load is dropped here.
- *
- * The original's push/pop restores r4 and r7 on return, so this port never writes
- * them. Its only input is r10, the toolkit pointer, which is passed as a parameter.
+ * Walks the alive-actor slots of the battle state. For each slot that holds an
+ * actor whose AI data has a subordinate slot, the original also loads that
+ * actor's HP. No caller uses it, and the function writes no memory, so the scan
+ * has no visible effect and the HP load is dropped here.
  */
-void scan_alive_battle_actors(void) {
-    u32 *slot_base = G(u32, eToolkit.BattleStatePtr + oBattleState_AliveBattleActors);
+enum {
+    ALIVE_ACTOR_SLOTS = 8,
+    NO_SUBORDINATE_SLOT = 0xFF
+};
 
-    for (s32 slot = 0; slot < 8; slot++) {
-        BattleObject *actor = G(BattleObject, slot_base[slot]);
-        if (actor == 0)
+/* Battle state layout as this function uses it: only the alive-actor list is known here. */
+typedef struct {
+    u8 pad_00[oBattleState_AliveBattleActors];
+    BattleObject *AliveBattleActors[ALIVE_ACTOR_SLOTS];
+} BattleAliveActorsRecord;
+
+void scan_alive_battle_actors(void) {
+    BattleAliveActorsRecord *battle_state = (BattleAliveActorsRecord *)eToolkit.BattleStatePtr;
+
+    for (s32 slot = 0; slot < ALIVE_ACTOR_SLOTS; slot++) {
+        BattleObject *actor = battle_state->AliveBattleActors[slot];
+        if (actor == NULL)
             continue;
 
         AIData *ai_data = actor->AIDataPtr;
-        if (ai_data->AISubordinateSlot == 0xFF)
+        if (ai_data->AISubordinateSlot == NO_SUBORDINATE_SLOT)
             continue;
     }
 }
 
-/* battle_scanAliveActorsNoWrite_800A86E(r10 = toolkit) -> nothing; r4 and r7 are restored by the original's pop */
+/* battle_scanAliveActorsNoWrite_800A86E() -> nothing */
 Next battle_scanAliveActorsNoWrite_800A86E(void) {
     scan_alive_battle_actors();
     RETURN_TO_CALLER();

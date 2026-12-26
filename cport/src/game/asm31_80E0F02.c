@@ -14990,7 +14990,6 @@ Next battle_tickRepeatingPanelHighlight_80E43A8(void) {
 /* ── battleObject_spawnTypeAndCopyAlliance_80E43F6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
-typedef struct { u32 second, third, fourth; BattleObject *object; } call_object_spawnType4_result_sub_80E43F6;
 /* generated wrapper: object_spawnType4 calls its typed function spawn_type4 directly (C values, no guest registers) */
 static inline call_object_spawnType4_result_sub_80E43F6 call_object_spawnType4_sub_80E43F6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     SpawnedBattleObject spawn = spawn_type4(r0, r1, r2, r3, r4);

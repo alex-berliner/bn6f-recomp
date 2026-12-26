@@ -9939,21 +9939,19 @@ enum {
 };
 
 /* Run the handler for the object's current state: initialise the centred sprite,
- * update the sprite timer, or sprite_call8002676ThenMakeUnscalable_811C10E. The handler finds the object in the object register. */
-static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *object_2, u32 scale_counter_addr,
-                                                              HandlerLeftovers *left) {
-    SpriteUpdateResult sprite;
+ * update the sprite timer, or copy the tiles and make the sprite unscalable.
+ * The sprite handlers replace the caller's sprite result; the other paths leave it as it was. */
+static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *centeredObject,
+                                                              u32 scale_counter_addr, SpriteUpdateResult *sprite) {
     u32 stateOffset = object->CurState;
     /* State handler table, indexed by the state byte offset */
 
     switch (stateOffset) {
     case RUN_OBJECT_INIT_CENTERED_SPRITE:
-        sprite = init_centered_sprite(object_2, stateOffset);
-        left->third = sprite.r2, left->fourth = sprite.r3;
+        *sprite = init_centered_sprite(centeredObject, stateOffset);
         break;
     case RUN_OBJECT_UPDATE_SPRITE_TIMER_STATE8:
-        sprite = update_sprite_timer_state8(object);
-        left->third = sprite.r2, left->fourth = sprite.r3;
+        *sprite = update_sprite_timer_state8(object);
         break;
     case RUN_SUB_811C10E:
         copy_tiles_and_disable_scaling(scale_counter_addr);
@@ -9965,9 +9963,10 @@ static void dispatch_object_state_object_dispatchStateHandler(BattleObject *obje
 
 /* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
-    HandlerLeftovers left = { R1, R2, R3 };
-    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5, &left);
-    R1 = left.second, R2 = left.third, R3 = left.fourth;
+    u32 entryR1 = R1;
+    SpriteUpdateResult sprite = { .r2 = R2, .r3 = R3 };
+    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5, &sprite);
+    R1 = entryR1, R2 = sprite.r2, R3 = sprite.r3;
     RETURN_TO_CALLER();
 }
 

@@ -12985,4 +12985,78 @@ typedef struct {
     bool overflow;
 } SlideXStep;
 
+/* aiAttack_armTargetPanelAndTick_80FFE72 */
+typedef struct {
+    u32 result_keep_mask;
+    u32 address_keep_mask;
+    u32 counter_actor_type;                 /* from starting the counter */
+    u32 counter_collision_address;          /* from starting the counter, 0 if none */
+    HighlightRegionLeftovers highlight;     /* from highlighting the target panel */
+    ExitAttackResult exited;                /* from leaving the attack state */
+} ArmTickResult;
+
+/* aiAttack_playAnimThenExitTick_8102AF2 */
+typedef struct {
+    u32 timer_left;          /* counted-down step timer, or 0 once the attack has ended */
+    u32 variant;             /* attack variant read on the first tick, else the value passed in */
+    ExitAttackResult exit;   /* what ending the attack reported; keeps everything while it runs */
+    u32 compared;            /* compared with 1 for the carry and overflow flags */
+    u32 nz_value;            /* value for the negative and zero flags */
+} PlayAnimThenExitTickResult;
+
+/* ai_attackAnimUpdate */
+typedef struct {
+    u32 param_sum_or_ai_data; /* sum of the actors' parameters, or what leaving the attack state returned */
+    u32 scratch;              /* left over from the actor scan or from leaving the attack state */
+} AttackAnimLeftovers;
+
+/* ai_attackDespawnAndExit */
+typedef struct {
+    u32 value;                  /* frames left while waiting, 0 once the attack state is left */
+    ExitAttackResult leftovers; /* what leaving the attack state returns; while waiting, keeps everything as it was */
+    u32 flagLhs;                /* addition operands that reproduce the final condition flags */
+    u32 flagRhs;
+} AttackDespawnStep;
+
+/* ai_attackSetElement4AndWait60 */
+typedef struct {
+    SetElement4WaitResult wait;
+    ExitAttackResult exit;      /* while waiting: keeps all of the caller's values */
+} Element4WaitStep;
+
+/* ai_timedAttackStepUpdate */
+typedef struct {
+    u32 value;              /* frames set or left on the timer, 0 once the attack state is left */
+    bool carry;
+    bool overflow;
+    ExitAttackResult exit;  /* what leaving the attack state hands back to the caller */
+} TimedAttackStep;
+
+/* battleObject_attackVars_tickExitTimer_80F1888 */
+typedef struct {
+    u32 exit_value; /* AI data pointer or flag-clear leftover once the attack is exited */
+    u32 ai_data;    /* AI data pointer once the attack is exited, unless the flags stay */
+} ExitTimerResult;
+
+/* battleObject_spawnTypeAndCopyAlliance_80E43F6 */
+typedef struct { u32 second, third, fourth; BattleObject *object; } call_object_spawnType4_result_sub_80E43F6;
+
+/* genericAI_exitAttackStateOnStepTimer */
+typedef struct {
+    u32 value;              /* the counted-down timer, or 0 after leaving the attack state */
+    u32 add_a;              /* operands of the addition that gives the final condition flags */
+    u32 add_b;
+    ExitAttackResult exit;  /* leftovers of leaving the attack state; keeps everything while counting */
+} AttackStepTimerTick_genericAI_exitAttackStateOnStepTimer;
+
+/* object_updateCountedMovement */
+typedef struct {
+    u32 columnOrAction;     /* panel column while moving, the next action when the leg ends */
+    u32 rowOrFrames;        /* panel row while moving, the cleared frame count when the leg ends */
+    u32 zOrOrigin;          /* Z position while moving, the screen Y origin when the leg ends */
+    u32 flagValue;          /* value the N and Z flags describe */
+    u32 addend;             /* the C and V flags are those of addend + addedTo */
+    u32 addedTo;
+} CountedMovementStep;
+
 #endif

@@ -1962,36 +1962,41 @@ Next dead_8086CF4(void) {
 }
 
 /* ── cutscene_checkStateBytes5And7_8086D9C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; } call_sub_80871F4_result_sub_8086D9C;
-/* register form: generated wrapper: sub_80871F4 has no typed C interface yet */
-static inline call_sub_80871F4_result_sub_8086D9C call_sub_80871F4_sub_8086D9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80871F4);
-    return (call_sub_80871F4_result_sub_8086D9C){ R1, R2, R3, R4 };
+/* Cutscene state block, layout as this function uses it: two bytes that hold off the copy while non-zero. */
+typedef struct {
+    u8 pad_00[5];
+    u8 unk_05;
+    u8 pad_06[1];
+    u8 unk_07;
+} AreaStateBusyRecord;
+
+typedef struct {
+    u32 busy;
+    CutsceneCopyResult copy;
+} AreaStateUpdate;
+
+CutsceneCopyResult copy_cutscene_state(u32 record);
+
+/* If neither busy byte of the area state is set, run the cutscene state copy on it and report not busy;
+ * otherwise do nothing, hand back the previous copy values and report busy. */
+static AreaStateUpdate update_area_state_if_idle(const AreaStateBusyRecord *state, u32 record,
+                                                 CutsceneCopyResult previousCopy) {
+    if (state->unk_05 != 0 || state->unk_07 != 0)
+        return (AreaStateUpdate){ 1, previousCopy };
+
+    return (AreaStateUpdate){ 0, copy_cutscene_state(record) };
 }
 
-/* Byte fields of the area state block that hold off the update while non-zero. */
-#define AREA_STATE_BUSY_5 0x5
-#define AREA_STATE_BUSY_7 0x7
-
-/* If neither busy byte of the area state is set, run sub_80871F4 on it and return 0;
- * otherwise do nothing and return 1. */
-static u32 update_area_state_if_idle(void) {
-    u32 areaState = areaStatePointer_8086D18;
-
-    if (LD8(areaState + AREA_STATE_BUSY_5) != 0 || LD8(areaState + AREA_STATE_BUSY_7) != 0)
-        return 1;
-
-    call_sub_80871F4_sub_8086D9C(areaState);
-    return 0;
-}
-
-/* cutscene_checkStateBytes5And7_8086D9C() -> nz (Z set if the update ran); r5 is preserved */
+/* cutscene_checkStateBytes5And7_8086D9C() -> nz (Z set if the update ran), copy values; r5 is preserved */
 Next cutscene_checkStateBytes5And7_8086D9C(void) {
-    u32 savedR5 = R5;
-    R0 = update_area_state_if_idle();
-    R5 = savedR5;
+    AreaStateUpdate update = update_area_state_if_idle(G(AreaStateBusyRecord, areaStatePointer_8086D18),
+                                                       areaStatePointer_8086D18,
+                                                       (CutsceneCopyResult){ R1, R2, R3, R4 });
+    R0 = update.busy;
+    R1 = update.copy.srcOffset;
+    R2 = update.copy.dstOffset;
+    R3 = update.copy.base;
+    R4 = update.copy.wordCount;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
