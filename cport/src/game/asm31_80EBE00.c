@@ -48651,18 +48651,12 @@ static inline call_object_isValidPanel_result_ai_attackSpawnPanelLine call_objec
     return (call_object_isValidPanel_result_ai_attackSpawnPanelLine){ result.valid, (u32)result.compared >= (u32)result.limit, ((((u32)result.compared ^ (u32)result.limit) & ((u32)result.compared ^ ((u32)result.compared - (u32)result.limit))) >> 31) != 0 };
 }
 
-typedef struct { u32 first, second, third, fourth, fifth, sixth; } call_ai_spawnPanelAttackEffect_result;
-/* register form: generated wrapper: ai_spawnPanelAttackEffect has no typed C interface yet */
-static inline call_ai_spawnPanelAttackEffect_result call_ai_spawnPanelAttackEffect(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(ai_spawnPanelAttackEffect);
-    return (call_ai_spawnPanelAttackEffect_result){ R0, R1, R2, R3, R5, R7 };
+PanelAttackEffect spawn_panel_attack_effect(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, BattleObject *parent, u32 damage);
+typedef struct { u32 first; u32 second; u32 third; u32 fourth; } call_ai_spawnPanelAttackEffect_result;
+/* generated wrapper: ai_spawnPanelAttackEffect calls its typed function spawn_panel_attack_effect directly (C values, no guest registers) */
+static inline call_ai_spawnPanelAttackEffect_result call_ai_spawnPanelAttackEffect(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, u32 parent, u32 damage) {
+    PanelAttackEffect result = spawn_panel_attack_effect(panelX, panelY, element, spawnArg3, spawnArg4, G(BattleObject, parent), damage);
+    return (call_ai_spawnPanelAttackEffect_result){ result.object, result.r1, result.r2, result.r3 };
 }
 
 /* ai_attackSpawnPanelLine (0x080F6310): starting from the attacker's panel, walk up to
@@ -55502,18 +55496,12 @@ static inline void call_PlaySoundEffect_sub_80F7DBA(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_sub_80C6EE0_result;
-/* register form: generated wrapper: battle_spawnLinkedObjectOnPanel_80C6EE0 has no typed C interface yet */
-static inline call_sub_80C6EE0_result call_sub_80C6EE0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnLinkedObjectOnPanel_80C6EE0);
-    return (call_sub_80C6EE0_result){ R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+LinkedPanelSpawnOutcome spawn_linked_object_on_panel(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *source, u32 counter_disabler);
+typedef struct { u32 x_or_link_flag; u32 element_or_alliance; u32 value; } call_sub_80C6EE0_result;
+/* generated wrapper: battle_spawnLinkedObjectOnPanel_80C6EE0 calls its typed function spawn_linked_object_on_panel directly (C values, no guest registers) */
+static inline call_sub_80C6EE0_result call_sub_80C6EE0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 source, u32 counter_disabler) {
+    LinkedPanelSpawnOutcome result = spawn_linked_object_on_panel(panel_x, panel_y, element, spawn_z, spawn_params, G(BattleObject, source), counter_disabler);
+    return (call_sub_80C6EE0_result){ result.x_or_link_flag, result.element_or_alliance, (u32)(uintptr_t)result.source };
 }
 
 /* aiAttack_startOrTickStepPhase_80F7DBA: AI attack step. Runs one of two phases for the current attack:
@@ -55558,7 +55546,7 @@ static attack_step_out start_attack_sub_80F7DBA(BattleObject *obj, AIAttackVars 
     call_sub_80C6EE0_result placed = call_sub_80C6EE0(
         panel_x, panel_y, init_flag, target_panel_x_shifted, packed, (u32)(uintptr_t)obj, damage);
 
-    attack_step_out out = { placed.r1, placed.r3, placed.r5 };
+    attack_step_out out = { placed.x_or_link_flag, placed.element_or_alliance, placed.value };
     return out;
 }
 
@@ -89877,19 +89865,12 @@ static inline call_object_getFirstPanelInDirectionFiltered_result_ai_attackFirst
     return (call_object_getFirstPanelInDirectionFiltered_result_ai_attackFirstFrontPanel){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r3, r5; } call_battle_spawnObjectWithCopiedProps_result;
-/* register form: generated wrapper: battle_spawnObjectWithCopiedProps has no typed C interface yet */
-static inline call_battle_spawnObjectWithCopiedProps_result call_battle_spawnObjectWithCopiedProps(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnObjectWithCopiedProps);
-    return (call_battle_spawnObjectWithCopiedProps_result){ R1, R3, R5 };
+u32 spawn_object_with_copied_props(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *parent, u32 damage, u32 extra_vars);
+typedef struct { u32 result; u32 element; u32 parent; } call_battle_spawnObjectWithCopiedProps_result;
+/* generated wrapper: battle_spawnObjectWithCopiedProps calls its typed function spawn_object_with_copied_props directly (C values, no guest registers) */
+static inline call_battle_spawnObjectWithCopiedProps_result call_battle_spawnObjectWithCopiedProps(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 parent, u32 damage, u32 extra_vars) {
+    u32 result = spawn_object_with_copied_props(panel_x, panel_y, element, spawn_z, spawn_params, G(BattleObject, parent), damage, extra_vars);
+    return (call_battle_spawnObjectWithCopiedProps_result){ result, element, parent };
 }
 
 /* Result registers of ai_attackFirstFrontPanel. */
@@ -89936,9 +89917,9 @@ AttackFirstFrontPanelResult attack_first_front_panel(BattleObject *object, AIAtt
         spawned = call_battle_spawnObjectWithCopiedProps(
             found.r0, found.r1, initFlag, found.r3,
             attackBoost2, found.r5, damage, (u32)(uintptr_t)targetObject);
-        out.r1 = spawned.r1;
-        out.r3 = spawned.r3;
-        out.r5 = spawned.r5;
+        out.r1 = spawned.result;
+        out.r3 = spawned.element;
+        out.r5 = spawned.parent;
     }
     return out;
 }
@@ -111782,13 +111763,12 @@ Next aiAttack_chargeHighlightPanelTick_81060D8(void) {
 
 /* ── ai_attackCycleRepeatStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r5, r7; } call_sub_81065A8_result;
-/* register form: generated wrapper: aiAttack_pickPanelInPreferredColumns_81065A8 has no typed C interface yet */
-static inline call_sub_81065A8_result call_sub_81065A8(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(aiAttack_pickPanelInPreferredColumns_81065A8);
-    return (call_sub_81065A8_result){ R0, R1, R3, R5, R7 };
+PanelPick_sub_81065A8 pick_target_panel_sub_81065A8(BattleObject *object, AIAttackVars *vars, u32 entry_r7);
+typedef struct { u32 x; u32 y; u32 value; u32 object; } call_sub_81065A8_result;
+/* generated wrapper: aiAttack_pickPanelInPreferredColumns_81065A8 calls its typed function pick_target_panel_sub_81065A8 directly (C values, no guest registers) */
+static inline call_sub_81065A8_result call_sub_81065A8(u32 object, u32 r7) {
+    PanelPick_sub_81065A8 result = pick_target_panel_sub_81065A8(G(BattleObject, object), G(AIAttackVars, r7), r7);
+    return (call_sub_81065A8_result){ result.x, result.y, result.r3, object };
 }
 
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
@@ -111835,15 +111815,15 @@ AttackStepRegs_ai_attackCycleRepeatStep attack_cycle_repeat_step(AIAttackVars *a
         }
 
         panel = call_sub_81065A8((uintptr_t)battleObj, (uintptr_t)attackVars);
-        attackVars->TargetPanelX = panel.r0;
-        attackVars->TargetPanelY = panel.r1;
+        attackVars->TargetPanelX = panel.x;
+        attackVars->TargetPanelY = panel.y;
 
         call_camera_initShakeEffect_80302a8_ai_attackCycleRepeatStep(1, 5);
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
 
         out.r1 = 5;
-        out.r3 = panel.r3;
-        out.r5 = panel.r5;
+        out.r3 = panel.value;
+        out.r5 = panel.object;
         return out;
     }
 

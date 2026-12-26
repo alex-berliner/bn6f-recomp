@@ -5102,19 +5102,12 @@ static inline u32 call_object_getFrontDirection_sub_810F33C(u32 obj) {
     return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
-typedef struct { u32 r1, r3, r5; } call_spawn_battleObjectAttached_result;
-/* register form: generated wrapper: spawn_battleObjectAttached has no typed C interface yet */
-static inline call_spawn_battleObjectAttached_result call_spawn_battleObjectAttached(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawn_battleObjectAttached);
-    return (call_spawn_battleObjectAttached_result){ R1, R3, R5 };
+SpawnAttachedResult spawn_attached_object_spawn_battleObjectAttached(u32 panel_packed, u32 extra_a, u32 extra_b, u32 extra_c, u32 spawn_params, BattleObject *parent, u32 counter_disabler, u32 extra_word);
+typedef struct { u32 value; u32 value2; u32 value3; } call_spawn_battleObjectAttached_result;
+/* generated wrapper: spawn_battleObjectAttached calls its typed function spawn_attached_object_spawn_battleObjectAttached directly (C values, no guest registers) */
+static inline call_spawn_battleObjectAttached_result call_spawn_battleObjectAttached(u32 panel_packed, u32 extra_a, u32 extra_b, u32 extra_c, u32 spawn_params, u32 parent, u32 counter_disabler, u32 extra_word) {
+    SpawnAttachedResult result = spawn_attached_object_spawn_battleObjectAttached(panel_packed, extra_a, extra_b, extra_c, spawn_params, G(BattleObject, parent), counter_disabler, extra_word);
+    return (call_spawn_battleObjectAttached_result){ result.r1, result.r3, result.r5 };
 }
 
 /* aiAttack_spawnAttackObject_810F33C: reset the attack's step counters, find the first free slot in
@@ -5155,10 +5148,10 @@ spawn_attack_result spawn_attack_object_aiAttack_spawnAttackObject_810F33C(Battl
 
     /* r4, r6 and r7 come back as they went in; the spawn call may have changed them. */
     spawn_attack_result result;
-    result.r1 = spawned.r1;
-    result.r3 = spawned.r3;
+    result.r1 = spawned.value;
+    result.r3 = spawned.value2;
     result.r4 = entryR4;
-    result.r5 = spawned.r5;
+    result.r5 = spawned.value3;
     result.r6 = entryR6;
     result.r7 = (uintptr_t)attackVars;
     return result;
@@ -9989,19 +9982,10 @@ static inline u32 call_object_getFrontDirection_ai_attackFrontPanel(u32 obj) {
 }
 
 /* spawnedObject is the first result; the other three are not used by this part */
-typedef struct { u32 spawnedObject, spawnExtra1, spawnExtra2, spawnExtra3; } call_battle_spawnLinkedType3Object_result;
-/* register form: generated wrapper: battle_spawnLinkedType3Object has no typed C interface yet */
-static inline call_battle_spawnLinkedType3Object_result call_battle_spawnLinkedType3Object(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnLinkedType3Object);
-    return (call_battle_spawnLinkedType3Object_result){ R0, R1, R2, R3 };
+LinkedType3Spawn spawn_linked_type3_object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 damage, BattleObject *linked, u32 *object_slot);
+/* generated wrapper: battle_spawnLinkedType3Object calls its typed function spawn_linked_type3_object directly (C values, no guest registers) */
+static inline void call_battle_spawnLinkedType3Object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 linked, u32 damage, u32 object_slot) {
+    spawn_linked_type3_object(panel_x, panel_y, element, spawn_z, spawn_params, damage, G(BattleObject, linked), G(u32, object_slot));
 }
 
 /* Attack routine for AI enemies that strike the panel square directly in
@@ -17949,18 +17933,12 @@ Next ai_checkAttackTargetPanelState(void) {
 
 /* ── ai_DealQueuedAttackDamage_8112F34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 object, status, extra, flags; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result;
-/* register form: generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 has no typed C interface yet */
-static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84);
-    return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result){ R1, R2, R3, R5 };
+SpawnTypeD3Result spawn_typeD3_object(u32 panelX, u32 panelY, u32 element, u32 z, u32 spawnParams, BattleObject *sourceObj, u32 damage);
+typedef struct { u32 object; u32 status; u32 extra; u32 flags; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result;
+/* generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 calls its typed function spawn_typeD3_object directly (C values, no guest registers) */
+static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(u32 panelX, u32 panelY, u32 element, u32 z, u32 spawnParams, u32 sourceObj, u32 damage) {
+    SpawnTypeD3Result result = spawn_typeD3_object(panelX, panelY, element, z, spawnParams, G(BattleObject, sourceObj), damage);
+    return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result){ result.panelX, result.panelY, result.r3, result.sourceObj };
 }
 
 /* Base key of the damage object's spawn; the attack step is added to it. */
@@ -19246,18 +19224,12 @@ Next battle_beastAiChargeShotStep_81134B0(void) {
 
 /* ── ai_stepTargetPanelRepeatAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack;
-/* register form: generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 has no typed C interface yet */
-static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_ai_stepTargetPanelRepeatAttack(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84);
-    return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack){ R1, R2, R3, R5, R7 };
+SpawnTypeD3Result spawn_typeD3_object(u32 panelX, u32 panelY, u32 element, u32 z, u32 spawnParams, BattleObject *sourceObj, u32 damage);
+typedef struct { u32 panelX; u32 value; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack;
+/* generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 calls its typed function spawn_typeD3_object directly (C values, no guest registers) */
+static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_ai_stepTargetPanelRepeatAttack(u32 panelX, u32 panelY, u32 element, u32 z, u32 spawnParams, u32 sourceObj, u32 damage) {
+    SpawnTypeD3Result result = spawn_typeD3_object(panelX, panelY, element, z, spawnParams, G(BattleObject, sourceObj), damage);
+    return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack){ result.panelX, result.r3 };
 }
 
 FrontDirection front_direction_of(BattleObject *obj);
@@ -19292,8 +19264,8 @@ TargetPanelRepeatResult step_target_panel_repeat_attack(
         call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result_ai_stepTargetPanelRepeatAttack spawn =
             call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_ai_stepTargetPanelRepeatAttack(
                 x, y, 0, 0, boost << 8, (uintptr_t)attacker, damage);
-        result.r1 = spawn.r1;
-        result.r3 = spawn.r3;
+        result.r1 = spawn.panelX;
+        result.r3 = spawn.value;
 
         attack->StepTimer = attack->AttackBoost2;
     }

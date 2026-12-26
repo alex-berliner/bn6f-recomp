@@ -4350,45 +4350,51 @@ static inline u32 call_chatbox_config_80408D0(u32 script_idx, u32 chatbox) {
     return (u32)(uintptr_t)result;
 }
 
-/* Result registers of the chatbox lookup: r0, r2, r3, r4. */
+enum {
+    CHATBOX_MAP_MIN = 2,
+    CHATBOX_MAP_MAX = 3,
+    CHATBOX_SCRIPT_IN_RANGE = 4,
+    CHATBOX_SCRIPT_OUT_OF_RANGE = 5,
+    CHATBOX_MAP_ENTRY_SIZE = 6,
+    CHATBOX_EMPTY_SCRIPT = 0xFF
+};
+
 typedef struct {
-    u32 r0, r2, r3, r4;
+    u32 status;
+    u32 range_max;
+    u32 map_number;
+    u32 next_entry;
 } chatbox_result;
 
-/* Pick the script byte for the current map and, if one exists, run the chatbox config.
- * The entry record holds a map range at +2/+3 (min/max) and script IDs at +4 (in range)
- * or +5 (out of range). Each entry is 6 bytes; the caller's pointer advances past it.
- * r2 and r3 end as the range maximum and map number; when a script is present,
- * r4 comes back from the configuration call. */
-static chatbox_result chatbox_80416C4_body(u8 *entry, u32 r5) {
-    chatbox_result out;
-    u32 range_min = entry[2];
-    u32 range_max = entry[3];
+/* Select the script for the current map, skipping empty script slots. */
+static chatbox_result chatbox_80416C4_body(u8 *entry, Chatbox *chatbox) {
+    u32 range_min = entry[CHATBOX_MAP_MIN];
+    u32 range_max = entry[CHATBOX_MAP_MAX];
     u32 map_number = eToolkit.GameStatePtr->MapNumber;
 
     bool in_range = map_number >= range_min && map_number <= range_max;
-    u32 script_offset = in_range ? 4 : 5;
+    u32 script_offset = in_range ? CHATBOX_SCRIPT_IN_RANGE : CHATBOX_SCRIPT_OUT_OF_RANGE;
     u32 script_id = entry[script_offset];
 
-    out.r0 = 1;
-    out.r2 = range_max;
-    out.r3 = map_number;
-    out.r4 = (uintptr_t)entry + 6;
+    chatbox_result out;
+    out.status = 1;
+    out.range_max = range_max;
+    out.map_number = map_number;
+    out.next_entry = (uintptr_t)entry + CHATBOX_MAP_ENTRY_SIZE;
 
-    if (script_id != 0xFF) {
-        u32 cfg = call_chatbox_config_80408D0(script_id, r5);
-        out.r4 = cfg;
-    }
+    if (script_id != CHATBOX_EMPTY_SCRIPT)
+        out.next_entry = call_chatbox_config_80408D0(script_id, (u32)(uintptr_t)chatbox);
+
     return out;
 }
 
-/* chatbox_80416C4: r4 = entry, r5 = argument, r10 = toolkit -> r0, r2, r3, r4 */
+/* chatbox_80416C4: r4 = entry, r5 = chatbox -> r0, r2, r3, r4 */
 Next chatbox_80416C4(void) {
-    chatbox_result res = chatbox_80416C4_body(G(u8, R4), R5);
-    R0 = res.r0;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    chatbox_result res = chatbox_80416C4_body(G(u8, R4), G(Chatbox, R5));
+    R0 = res.status;
+    R2 = res.range_max;
+    R3 = res.map_number;
+    R4 = res.next_entry;
     RETURN_TO_CALLER();
 }
 
@@ -4402,15 +4408,13 @@ static inline u32 call_chatbox_config_80408D0_chatbox_80416F0(u32 script_idx, u3
     return (u32)(uintptr_t)result;
 }
 
-#define CHATBOX_ENTRY_SIZE_chatbox_80416F0 6
-#define CHATBOX_NO_SCRIPT_chatbox_80416F0 0xFF
-
-/* Byte offsets within a chatbox script entry. */
 enum {
     ENTRY_MAP_GROUP_FIRST = 2,
     ENTRY_MAP_GROUP_LAST = 3,
     ENTRY_SCRIPT_IN_RANGE = 4,
-    ENTRY_SCRIPT_OUT_OF_RANGE = 5
+    ENTRY_SCRIPT_OUT_OF_RANGE = 5,
+    CHATBOX_ENTRY_SIZE_chatbox_80416F0 = 6,
+    CHATBOX_NO_SCRIPT_chatbox_80416F0 = 0xFF
 };
 
 typedef struct {
@@ -4419,33 +4423,32 @@ typedef struct {
     u32 next;
 } ChatboxMapScriptResult;
 
-/* Run the chatbox script entry that depends on the current map group: one script ID
- * applies inside the entry's map group range, another outside it. If the chosen ID
- * is 0xFF there is no script, so just step to the next entry. */
-static ChatboxMapScriptResult run_map_group_script(u32 entry, u32 r5) {
-    u32 firstGroup = LD8(entry + ENTRY_MAP_GROUP_FIRST);
-    u32 lastGroup = LD8(entry + ENTRY_MAP_GROUP_LAST);
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+/* Select a script according to the current map group's inclusive range. */
+static ChatboxMapScriptResult run_map_group_script(const u8 *entry, Chatbox *chatbox) {
+    u32 firstGroup = entry[ENTRY_MAP_GROUP_FIRST];
+    u32 lastGroup = entry[ENTRY_MAP_GROUP_LAST];
+    u32 mapGroup = eToolkit.GameStatePtr->MapGroup;
 
     bool inRange = mapGroup >= firstGroup && mapGroup <= lastGroup;
-    u32 scriptId = LD8(entry + (inRange ? ENTRY_SCRIPT_IN_RANGE : ENTRY_SCRIPT_OUT_OF_RANGE));
+    u32 scriptId = entry[inRange ? ENTRY_SCRIPT_IN_RANGE : ENTRY_SCRIPT_OUT_OF_RANGE];
 
     ChatboxMapScriptResult result;
     result.lastGroup = lastGroup;
     result.mapGroup = mapGroup;
+
     if (scriptId != CHATBOX_NO_SCRIPT_chatbox_80416F0) {
-        /* The script command decides where the script pointer goes next. */
-        result.next = call_chatbox_config_80408D0_chatbox_80416F0(scriptId, r5);
+        result.next = call_chatbox_config_80408D0_chatbox_80416F0(
+            scriptId, (u32)(uintptr_t)chatbox);
     } else {
-        result.next = entry + CHATBOX_ENTRY_SIZE_chatbox_80416F0;
+        /* An empty script slot skips the entire entry. */
+        result.next = (u32)(uintptr_t)&entry[CHATBOX_ENTRY_SIZE_chatbox_80416F0];
     }
     return result;
 }
 
-/* chatbox_80416F0(r4 = chatbox script entry, r5) -> r0 = 1, r2, r3, r4 */
+/* chatbox_80416F0(r4 = chatbox script entry, r5 = chatbox) -> r0 = 1, r2, r3, r4 */
 Next chatbox_80416F0(void) {
-    ChatboxMapScriptResult result = run_map_group_script(R4, R5);
+    ChatboxMapScriptResult result = run_map_group_script(G(u8, R4), G(Chatbox, R5));
     R0 = 1;
     R2 = result.lastGroup;
     R3 = result.mapGroup;

@@ -841,7 +841,7 @@ static void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6,
 
     step = menu->JumpOffset03;
     if (step != FADE_STEP_RESTORED) {
-        restore_screen_and_fade(menu, (u32)(uintptr_t)linkState);
+        restore_screen_and_fade(menu, (uintptr_t)linkState);
         return;
     }
     menu->JumpOffset03 = FADE_STEP_DONE;

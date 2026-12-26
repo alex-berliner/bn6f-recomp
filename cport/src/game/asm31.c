@@ -5516,18 +5516,12 @@ static inline call_battle_findFilteredColumnAhead_result call_battle_findFiltere
     return (call_battle_findFilteredColumnAhead_result){ R0, G(BattleObject, R5), R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_battle_spawnLinkedObjectOnPanel_80C6EE0_result;
-/* register form: generated wrapper: battle_spawnLinkedObjectOnPanel_80C6EE0 has no typed C interface yet */
-static inline call_battle_spawnLinkedObjectOnPanel_80C6EE0_result call_battle_spawnLinkedObjectOnPanel_80C6EE0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnLinkedObjectOnPanel_80C6EE0);
-    return (call_battle_spawnLinkedObjectOnPanel_80C6EE0_result){ R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+LinkedPanelSpawnOutcome spawn_linked_object_on_panel(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *source, u32 counter_disabler);
+typedef struct { u32 object; u32 x_or_link_flag; u32 y_or_header_flags; u32 element_or_alliance; bool z; bool n; bool c; bool v; } call_battle_spawnLinkedObjectOnPanel_80C6EE0_result;
+/* generated wrapper: battle_spawnLinkedObjectOnPanel_80C6EE0 calls its typed function spawn_linked_object_on_panel directly (C values, no guest registers) */
+static inline call_battle_spawnLinkedObjectOnPanel_80C6EE0_result call_battle_spawnLinkedObjectOnPanel_80C6EE0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 source, u32 counter_disabler) {
+    LinkedPanelSpawnOutcome result = spawn_linked_object_on_panel(panel_x, panel_y, element, spawn_z, spawn_params, G(BattleObject, source), counter_disabler);
+    return (call_battle_spawnLinkedObjectOnPanel_80C6EE0_result){ result.object, result.x_or_link_flag, result.y_or_header_flags, result.element_or_alliance, result.flag_value == 0, (s32)result.flag_value < 0, false, false };
 }
 
 #define COLUMN_ATTACK_SOUND   0x189  /* sound played when the attack starts */
@@ -5569,10 +5563,10 @@ ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, BattleObject 
         call_battle_spawnLinkedObjectOnPanel_80C6EE0_result spawn =
             call_battle_spawnLinkedObjectOnPanel_80C6EE0(panelX, panelY, element, 4, params, (u32)(uintptr_t)self, damage);
 
-        out.r0 = spawn.r0;
-        out.r1 = spawn.r1;
-        out.r2 = spawn.r2;
-        out.r3 = spawn.r3;
+        out.r0 = spawn.object;
+        out.r1 = spawn.x_or_link_flag;
+        out.r2 = spawn.y_or_header_flags;
+        out.r3 = spawn.element_or_alliance;
         encode_flags(&out, spawn.n, spawn.z, spawn.c, spawn.v);
         return out;
     }
@@ -6829,18 +6823,10 @@ static inline call_object_checkPanelParameters_result_battle_divemanSpawnAttackW
     return (call_object_checkPanelParameters_result_battle_divemanSpawnAttackWaves){ R0, R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r1, r3, r5, r7; } call_spawnDivemanWaveObject_80CB1E2_result;
-/* register form: generated wrapper: spawnDivemanWaveObject_80CB1E2 has no typed C interface yet */
-static inline call_spawnDivemanWaveObject_80CB1E2_result call_spawnDivemanWaveObject_80CB1E2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawnDivemanWaveObject_80CB1E2);
-    return (call_spawnDivemanWaveObject_80CB1E2_result){ R1, R3, R5, R7 };
+DivemanSpawnRegs spawn_diverman_wave_object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *source_obj, u32 counter_disabler);
+/* generated wrapper: spawnDivemanWaveObject_80CB1E2 calls its typed function spawn_diverman_wave_object directly (C values, no guest registers) */
+static inline void call_spawnDivemanWaveObject_80CB1E2(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 source_obj, u32 counter_disabler) {
+    spawn_diverman_wave_object(panel_x, panel_y, element, spawn_z, spawn_params, G(BattleObject, source_obj), counter_disabler);
 }
 
 /* Dive Man's wave attack: for each of the three panel rows, find the closest
@@ -11670,18 +11656,10 @@ Next battle_collectPanelsByAllianceMask(void) {
 
 /* ── battle_applyCollectedPanelEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r7; } call_battle_spawnObject8dAtPanelWithDamage_result;
-/* register form: generated wrapper: battle_spawnObject8dAtPanelWithDamage has no typed C interface yet */
-static inline call_battle_spawnObject8dAtPanelWithDamage_result call_battle_spawnObject8dAtPanelWithDamage(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnObject8dAtPanelWithDamage);
-    return (call_battle_spawnObject8dAtPanelWithDamage_result){ R2, R3, R5, R7 };
+SpawnObject8dResult spawn_object_8d(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *owner, u32 damage);
+/* generated wrapper: battle_spawnObject8dAtPanelWithDamage calls its typed function spawn_object_8d directly (C values, no guest registers) */
+static inline void call_battle_spawnObject8dAtPanelWithDamage(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 owner, u32 damage) {
+    spawn_object_8d(panelX, panelY, element, spawnZ, spawnParams, G(BattleObject, owner), damage);
 }
 
 /* Offset in the battle object of the list of collected panels, one byte each:
@@ -11803,18 +11781,10 @@ static inline u32 call_object_getFrontDirection_battle_objectSpawnStepEffect(Bat
 }
 
 /* the values battleObject_spawnType3ObjectB8_80DC4B8 leaves in its return registers, in order; not read here */
-typedef struct { u32 firstReturn, secondReturn, thirdReturn, fourthReturn; } call_sub_80DC4B8_result;
-/* register form: generated wrapper: battleObject_spawnType3ObjectB8_80DC4B8 has no typed C interface yet */
-static inline call_sub_80DC4B8_result call_sub_80DC4B8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_spawnType3ObjectB8_80DC4B8);
-    return (call_sub_80DC4B8_result){ R1, R2, R3, R5 };
+void spawn_object_b8(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *parent, u32 damageWord);
+/* generated wrapper: battleObject_spawnType3ObjectB8_80DC4B8 calls its typed function spawn_object_b8 directly (C values, no guest registers) */
+static inline void call_sub_80DC4B8(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 parent, u32 damageWord) {
+    spawn_object_b8(panelX, panelY, element, spawnZ, spawnParams, G(BattleObject, parent), damageWord);
 }
 
 /* Spawn the effect an object leaves when it steps, via battleObject_spawnType3ObjectB8_80DC4B8.
@@ -14228,12 +14198,10 @@ Next battle_objectPhase4WaitStep(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
 /* The sweep result's sound_arg is the value that feeds PlaySoundEffect's second argument. */
-typedef struct { u32 out1, sound_arg, out3, out4, out5, out6, out7; } call_battle_sweepLinePanels_result;
-/* register form: generated wrapper: battle_sweepLinePanels has no typed C interface yet */
-static inline call_battle_sweepLinePanels_result call_battle_sweepLinePanels(u32 obj) {
-    R5 = obj;
-    GUEST_CALL(battle_sweepLinePanels);
-    return (call_battle_sweepLinePanels_result){ R1, R2, R3, R4, R5, R6, R7 };
+SweepResult_battle_sweepLinePanels sweep_line_panels(BattleObject *object, u32 caller_value);
+/* generated wrapper: battle_sweepLinePanels calls its typed function sweep_line_panels directly (C values, no guest registers) */
+static inline u32 call_battle_sweepLinePanels(u32 object) {
+    return sweep_line_panels(G(BattleObject, object), 0).r2;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -14265,8 +14233,8 @@ static inline void call_battle_selectNextSweepPhase(BattleObject *obj_addr) {
 /* Advance to the next sweep phase, apply it to the line of panels and play the sweep sound. */
 static void perform_line_sweep(BattleObject *obj) {
     call_battle_selectNextSweepPhase(obj);
-    call_battle_sweepLinePanels_result sweep = call_battle_sweepLinePanels((uintptr_t)obj);
-    call_PlaySoundEffect_sub_80BB710(SWEEP_SOUND_EFFECT, sweep.sound_arg);
+    u32 sweep = call_battle_sweepLinePanels((uintptr_t)obj);
+    call_PlaySoundEffect_sub_80BB710(SWEEP_SOUND_EFFECT, sweep);
 }
 
 /* Attack state of a battle object that sweeps a line of panels every Param1 frames,
@@ -15248,19 +15216,10 @@ static inline u32 call_object_checkPanelParameters_battle_attackPanelLine(u32 ob
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnLinkedChildObject_result;
-/* register form: generated wrapper: battle_spawnLinkedChildObject has no typed C interface yet */
-static inline call_battle_spawnLinkedChildObject_result call_battle_spawnLinkedChildObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnLinkedChildObject);
-    return (call_battle_spawnLinkedChildObject_result){ R1, R2, R3, R5 };
+LinkedChildResult spawn_linked_child_object(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, BattleObject *parent, u32 damageWord, u32 extraVars);
+/* generated wrapper: battle_spawnLinkedChildObject calls its typed function spawn_linked_child_object directly (C values, no guest registers) */
+static inline void call_battle_spawnLinkedChildObject(u32 panelX, u32 panelY, u32 element, u32 spawnArg3, u32 spawnArg4, u32 parent, u32 damageWord, u32 extraVars) {
+    spawn_linked_child_object(panelX, panelY, element, spawnArg3, spawnArg4, G(BattleObject, parent), damageWord, extraVars);
 }
 
 enum {
@@ -29906,18 +29865,10 @@ Next battleObject_runTwoEntryPhaseHandler_80BF324(void) {
 
 /* ── battleObject_tickRepeatingPanelEffect_80BF340 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_80DC0C0_result;
-/* register form: generated wrapper: battleObject_spawnType3ChildAtPanel_80DC0C0 has no typed C interface yet */
-static inline call_sub_80DC0C0_result call_sub_80DC0C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_spawnType3ChildAtPanel_80DC0C0);
-    return (call_sub_80DC0C0_result){ R1, R2, R3, R4, R5, R6, R7 };
+void spawn_child_object_sub_80DC0C0(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, const BattleObject *parent, u32 damage);
+/* generated wrapper: battleObject_spawnType3ChildAtPanel_80DC0C0 calls its typed function spawn_child_object_sub_80DC0C0 directly (C values, no guest registers) */
+static inline void call_sub_80DC0C0(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 parent, u32 damage) {
+    spawn_child_object_sub_80DC0C0(panelX, panelY, element, spawnZ, spawnParams, G(BattleObject, parent), damage);
 }
 
 /* Battle object phase: every 15 frames (starting on the first), call battleObject_spawnType3ChildAtPanel_80DC0C0 on the
@@ -47150,18 +47101,10 @@ static inline u32 call_object_getFrontDirection_sub_80C314E(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnObjectId91_result;
-/* register form: generated wrapper: battle_spawnObjectId91 has no typed C interface yet */
-static inline call_battle_spawnObjectId91_result call_battle_spawnObjectId91(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnObjectId91);
-    return (call_battle_spawnObjectId91_result){ R1, R2, R3, R5 };
+u32 spawn_object_91(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *parent, u32 damage);
+/* generated wrapper: battle_spawnObjectId91 calls its typed function spawn_object_91 directly (C values, no guest registers) */
+static inline void call_battle_spawnObjectId91(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 parent, u32 damage) {
+    spawn_object_91(panelX, panelY, element, spawnZ, spawnParams, G(BattleObject, parent), damage);
 }
 
 /* What battleObject_repeatSpawnObject91Ahead_80C314E leaves behind for its callers. */

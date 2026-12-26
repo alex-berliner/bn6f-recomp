@@ -13854,4 +13854,33 @@ typedef struct {
     AIAttackVars *r7;       /* entry r7 (the attack-vars block), restored by the original's pop */
 } UseChipResult;
 
+/* battle_setupCrackPanelEffect */
+typedef struct {
+    u32 allianceOrPanelX; /* the copied alliance/direction flags, or the panel column if no object was spawned */
+    u32 panelY;
+    u32 element;
+} SetupCrackPanelEffectResult;
+
+/* battle_spawnLinkedObjectOnPanel_80C6EE0 */
+typedef struct {
+    u32 object;              /* the new object's address, or 0 */
+    u32 x_or_link_flag;      /* panel x if nothing spawned, else the linked header flag */
+    u32 y_or_header_flags;   /* panel y if nothing spawned, else the new header flags */
+    u32 element_or_alliance; /* element if nothing spawned, else the copied alliance and direction */
+    BattleObject *source;    /* the object that spawned it */
+    u32 flag_value;          /* value that gives the N and Z flags */
+} LinkedPanelSpawnOutcome;
+
+/* battle_spawnLinkedType3Object */
+typedef struct {
+    u32 object;
+    u32 element_or_flip;
+} LinkedType3Spawn;
+
+/* battle_spawnPanelHitObject_80C82A8 */
+typedef struct {
+    u32 header_flags;
+    u32 alliance;
+} PanelHitSpawnResult;
+
 #endif

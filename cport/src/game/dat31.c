@@ -1684,7 +1684,7 @@ static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *att
         difficulty = attackVars->AttackVariant;
         region = (difficulty > 1) ? ATTACK_REGION_HARD : ATTACK_REGION_NORMAL;
 
-        spawn = call_aiAttack_spawnFrontPanelRegion_810CD38(region, (u32)(uintptr_t)battleObj, attackVars);
+        spawn = call_aiAttack_spawnFrontPanelRegion_810CD38(region, (uintptr_t)battleObj, attackVars);
         battleObj = spawn.r5;
         attackVars = spawn.r7;
 
@@ -1694,7 +1694,7 @@ static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *att
     }
 
     /* Wait for the animation frame flag. The original leaves r1 = 0x80 on this path. */
-    frame = call_sprite_getFrameParameters_sub_810CB2A((u32)(uintptr_t)battleObj);
+    frame = call_sprite_getFrameParameters_sub_810CB2A((uintptr_t)battleObj);
     if ((frame.r0 & FRAME_FLAG_TRIGGER) == 0)
         return FRAME_FLAG_TRIGGER;
 

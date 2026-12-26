@@ -10942,17 +10942,10 @@ Next object_execCurAction(void) {
 /* ── battleObject_runTimedFieldSpawnState_80E3470 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* spawned_object: the object the spawn returns; spawn_word2..7: returned values not yet identified. */
-typedef struct { u32 spawned_object, spawn_word2, spawn_word3, spawn_word5, spawn_word7; } call_battleObject_spawnFieldObject4c_80CDF60_result;
-/* register form: generated wrapper: battleObject_spawnFieldObject4c_80CDF60 has no typed C interface yet */
-static inline call_battleObject_spawnFieldObject4c_80CDF60_result call_battleObject_spawnFieldObject4c_80CDF60(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battleObject_spawnFieldObject4c_80CDF60);
-    return (call_battleObject_spawnFieldObject4c_80CDF60_result){ R1, R2, R3, R5, R7 };
+void spawn_field_object_4c(u32 alliance, u32 x, u32 y, u32 z, u32 params, u32 damage);
+/* generated wrapper: battleObject_spawnFieldObject4c_80CDF60 calls its typed function spawn_field_object_4c directly (C values, no guest registers) */
+static inline void call_battleObject_spawnFieldObject4c_80CDF60(u32 alliance, u32 x, u32 y, u32 z, u32 params, u32 damage) {
+    spawn_field_object_4c(alliance, x, y, z, params, damage);
 }
 
 /* Result of one tick of a timed field-spawn state. remaining: the decremented timer, which the
@@ -14333,18 +14326,10 @@ static inline u32 call_object_getFrontDirection_object_frontPanelWaitPhase(Battl
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 out_first, out_second, out_third, out_fourth; } call_spawnFieldBattleObject55_result;
-/* register form: generated wrapper: spawnFieldBattleObject55 has no typed C interface yet */
-static inline call_spawnFieldBattleObject55_result call_spawnFieldBattleObject55(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawnFieldBattleObject55);
-    return (call_spawnFieldBattleObject55_result){ R1, R2, R3, R5 };
+u32 spawn_field_object_55(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, BattleObject *spawner, u32 damage);
+/* generated wrapper: spawnFieldBattleObject55 calls its typed function spawn_field_object_55 directly (C values, no guest registers) */
+static inline void call_spawnFieldBattleObject55(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 spawner, u32 damage) {
+    spawn_field_object_55(panelX, panelY, spawnY, spawnZ, spawnParams, G(BattleObject, spawner), damage);
 }
 
 /* Front-panel wait phase: on the first call, spawn the front-panel effect and
@@ -19574,11 +19559,6 @@ enum {
     CRACK_PANEL_OBJECT_INDEX = 0x3F /* type-4 object: crack-panel effect */
 };
 
-typedef struct {
-    u32 allianceOrPanelX; /* the copied alliance/direction flags, or the panel column if no object was spawned */
-    u32 panelY;
-    u32 element;
-} SetupCrackPanelEffectResult;
 
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
@@ -22697,19 +22677,10 @@ Next object_execCurActionHandler(void) {
 
 /* ── battleObject_spawnLinkedThenWaitAction_80E5988 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5; bool c, v; } call_battleObject_spawnOnPanelLinked_80D2E94_result;
-/* register form: generated wrapper: battleObject_spawnOnPanelLinked_80D2E94 has no typed C interface yet */
-static inline call_battleObject_spawnOnPanelLinked_80D2E94_result call_battleObject_spawnOnPanelLinked_80D2E94(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnOnPanelLinked_80D2E94);
-    return (call_battleObject_spawnOnPanelLinked_80D2E94_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void spawn_child_object_sub_80D2E94(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, BattleObject *parent, u32 damageWord, u32 extraWord);
+/* generated wrapper: battleObject_spawnOnPanelLinked_80D2E94 calls its typed function spawn_child_object_sub_80D2E94 directly (C values, no guest registers) */
+static inline void call_battleObject_spawnOnPanelLinked_80D2E94(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 parent, u32 damageWord, u32 extraWord) {
+    spawn_child_object_sub_80D2E94(panelX, panelY, spawnY, spawnZ, spawnParams, G(BattleObject, parent), damageWord, extraWord);
 }
 
 #define LINKED_ATTACK_DELAY 0x28
@@ -44592,35 +44563,40 @@ static inline void call_object_syncToRelatedArmPosition(u32 r5) {
     sync_to_related_arm_position(G(BattleObject, r5), r5);
 }
 
-/* Sprite and animation setup for a newly spawned enemy object (r5 = object).
- * Ends by syncing the arm position; that call's flags are the function's final flags. */
+enum {
+    ARM_SPRITE_LOAD_FLAGS = 0x80,
+    ARM_SPRITE_CATEGORY = 0x14,
+    ARM_SPRITE_INDEX = 0x1C
+};
+
+/* Initialize the visible, shadowless sprite attached to the enemy's arm. */
 void setup_enemy_sprite_battle_initArmAttachedSprite_80E9B14(BattleObject *obj) {
-    /* Load the sprite with its three setup arguments (0x80, 0x14, 0x1C). */
-    obj = G(BattleObject, call_sprite_load_sub_80E9B14(0x80, 0x14, 0x1C, (uintptr_t)obj));
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80E9B14((uintptr_t)obj));
-    call_sprite_noShadow_sub_80E9B14(((ObjectHeader *)obj));
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-    /* Set bit 1 of the object's header flags. */
-    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
+    call_sprite_load_sub_80E9B14(ARM_SPRITE_LOAD_FLAGS, ARM_SPRITE_CATEGORY,
+                                 ARM_SPRITE_INDEX, (uintptr_t)obj);
+    call_sprite_loadAnimationData_sub_80E9B14((uintptr_t)obj);
+    call_sprite_noShadow_sub_80E9B14(header);
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
-    /* The enemy's AI class selects the starting animation. */
+    /* Select the initial animation from the related enemy's AI class. */
     u32 aiClass = call_battle_getEnemyAiClass(obj);
     obj->CurAnim = aiClass;
     obj->CurAnimCopy = aiClass;
-    call_sprite_setAnimation_sub_80E9B14(aiClass, ((ObjectHeader *)obj));
+    call_sprite_setAnimation_sub_80E9B14(aiClass, header);
 
-    /* Refresh the animation data and update the sprite, then copy the object's flip state. */
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80E9B14((uintptr_t)obj));
-    obj = G(BattleObject, call_sprite_update_sub_80E9B14((uintptr_t)obj));
+    /* Update the first frame and apply the object's facing. */
+    call_sprite_loadAnimationData_sub_80E9B14((uintptr_t)obj);
+    call_sprite_update_sub_80E9B14((uintptr_t)obj);
     u32 flip = call_object_getFlip_sub_80E9B14(obj);
     call_sprite_setFlip_sub_80E9B14(flip, (uintptr_t)obj);
 
-    /* Enter the update state, then sync the arm. */
+    /* Enter the update state and position the sprite on the parent's arm. */
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     call_object_syncToRelatedArmPosition((uintptr_t)obj);
 }
 
-/* battle_initArmAttachedSprite_80E9B14: r5 = object. Results and flags are left by the last wrapper call. */
+/* battle_initArmAttachedSprite_80E9B14: r5 = object. */
 Next battle_initArmAttachedSprite_80E9B14(void) {
     setup_enemy_sprite_battle_initArmAttachedSprite_80E9B14(G(BattleObject, R5));
     RETURN_TO_CALLER();

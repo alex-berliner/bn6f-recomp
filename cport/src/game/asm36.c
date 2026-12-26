@@ -7684,7 +7684,7 @@ static void load_record(u32 record, u32 offset_in_slot) {
 }
 
 static void advance_slot_counter(SubMenu *obj) {
-    obj->FrameCounter = (u32)obj->FrameCounter + 1;
+    obj->FrameCounter = obj->FrameCounter + 1;
 }
 
 SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj) {

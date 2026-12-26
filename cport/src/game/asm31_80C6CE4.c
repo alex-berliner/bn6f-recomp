@@ -30,7 +30,7 @@ SpawnKind16Result spawn_basic_object_kind_16(u32 panelX, u32 panelY, u32 spawnY,
                                              u32 spawnParams, u32 relatedObject,
                                              u32 damageCounterDisabler) {
     SpawnedBattleObject spawned = spawn_type3(TYPE3_INDEX_BASIC_OBJECT, panelY, spawnY, spawnZ, spawnParams);
-    u32 newObject = (u32)(uintptr_t)spawned.object;
+    u32 newObject = (uintptr_t)spawned.object;
 
     if (newObject != 0) {
         u32 initResult = call_BasicBattleObjectInitialize_battle_spawnBasicObjectKind0x16_80C6CE4(
@@ -492,19 +492,11 @@ enum {
 };
 
 /* What spawning a linked object on a panel leaves for the caller. */
-typedef struct {
-    u32 object;              /* the new object's address, or 0 */
-    u32 x_or_link_flag;      /* panel x if nothing spawned, else the linked header flag */
-    u32 y_or_header_flags;   /* panel y if nothing spawned, else the new header flags */
-    u32 element_or_alliance; /* element if nothing spawned, else the copied alliance and direction */
-    BattleObject *source;    /* the object that spawned it */
-    u32 flag_value;          /* value that gives the N and Z flags */
-} LinkedPanelSpawnOutcome;
 
 /* Spawns a type-0x17 object for the given panel. If that succeeds, the new object takes
  * the panel and element, the counter-disabler value, a link back to the source and the
  * source's alliance and direction. Its header gets OBJECT_FLAG_LINKED. */
-static LinkedPanelSpawnOutcome spawn_linked_object_on_panel(u32 panel_x, u32 panel_y, u32 element,
+LinkedPanelSpawnOutcome spawn_linked_object_on_panel(u32 panel_x, u32 panel_y, u32 element,
                                                             u32 spawn_z, u32 spawn_params,
                                                             BattleObject *source, u32 counter_disabler) {
     SpawnedBattleObject spawn =
@@ -5787,10 +5779,6 @@ enum {
 
 /* What the spawn leaves for the caller: the new object's header flags and copied alliance/direction,
  * or the panel Y and element unchanged when no object could be spawned. */
-typedef struct {
-    u32 header_flags;
-    u32 alliance;
-} PanelHitSpawnResult;
 
 /* Spawns a panel hit object. If a slot was free, gives it the panel position, element,
  * related object and damage-counter disabler, copies the related object's alliance and
@@ -6739,18 +6727,10 @@ static inline void call_PlaySoundEffect_battle_hitSelfAndFrontPanel(u32 sound_id
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 object; } call_sub_80C8806_result;
-/* register form: generated wrapper: battle_spawnPanelEffectObject_80C8806 has no typed C interface yet */
-static inline call_sub_80C8806_result call_sub_80C8806(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnPanelEffectObject_80C8806);
-    return (call_sub_80C8806_result){ R5 };
+u32 spawn_and_init_object_sub_80C8806(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 counterDisabler, BattleObject *sourceObject);
+/* generated wrapper: battle_spawnPanelEffectObject_80C8806 calls its typed function spawn_and_init_object_sub_80C8806 directly (C values, no guest registers) */
+static inline u32 call_sub_80C8806(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 sourceObject, u32 counterDisabler) {
+    return spawn_and_init_object_sub_80C8806(panelX, panelY, element, spawnZ, spawnParams, counterDisabler, G(BattleObject, sourceObject));
 }
 
 FrontDirection front_direction_of(BattleObject *obj);
@@ -6789,7 +6769,7 @@ u32 hit_self_and_front_panel(BattleObject *obj, u32 soundArg) {
 
     u32 resultObject = call_sub_80C8806(panelX, panelY, element,
                                         PANEL_EFFECT_OUTGOING, param1 | PANEL_EFFECT_OUTGOING,
-                                        (u32)(uintptr_t)objAddr, disabler).object;
+                                        (u32)(uintptr_t)objAddr, disabler);
     (void)resultObject;
 
     /* Panel one step in the facing direction. */
@@ -6805,7 +6785,7 @@ u32 hit_self_and_front_panel(BattleObject *obj, u32 soundArg) {
         disabler = obj->DamageAndStaminaDamageCounterDisabler;
 
         resultObject = call_sub_80C8806(targetX, targetY, element,
-                                        0, param1, (u32)(uintptr_t)objAddr, disabler).object;
+                                        0, param1, (u32)(uintptr_t)objAddr, disabler);
     }
 
     /* Transition to DESTROY state. */
@@ -14103,7 +14083,7 @@ enum {
  * position, element and damage, copy the source's alliance and direction flip,
  * link it back to the source and let it update during time stop.
  * Returns the new header flags, or panelX unchanged if the spawn failed. */
-static u32 spawn_type30_linked_to_source(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
+u32 spawn_type30_linked_to_source(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
                                          u32 spawnParams, u32 damage, BattleObject *source) {
     SpawnedBattleObject spawned =
         spawn_type3(SOURCE_LINK_SPAWN_INDEX, panelY, element, spawnZ, spawnParams);
@@ -14175,18 +14155,10 @@ static inline call_sub_800F898_result call_sub_800F898(u32 r0) {
     return (call_sub_800F898_result){ R5 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_object_spawnType30WithSourceLink_result;
-/* register form: generated wrapper: object_spawnType30WithSourceLink has no typed C interface yet */
-static inline call_object_spawnType30WithSourceLink_result call_object_spawnType30WithSourceLink(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(object_spawnType30WithSourceLink);
-    return (call_object_spawnType30WithSourceLink_result){ R1, R2, R4, R5, R6, R7 };
+u32 spawn_type30_linked_to_source(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 damage, BattleObject *source);
+/* generated wrapper: object_spawnType30WithSourceLink calls its typed function spawn_type30_linked_to_source directly (C values, no guest registers) */
+static inline u32 call_object_spawnType30WithSourceLink(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 source, u32 damage) {
+    return spawn_type30_linked_to_source(panelX, panelY, element, spawnZ, spawnParams, damage, G(BattleObject, source));
 }
 
 /* Field offsets used here (battle object and its collision data) */
@@ -14228,10 +14200,10 @@ u32 queue_object_sprite(u32 *objectSlot, u32 r1, u32 r4, u32 r6, u32 r7) {
 
     u32 panelY = object->PanelY;
     u32 panelX = object->PanelX;
-    call_object_spawnType30WithSourceLink_result spawned =
+    u32 spawned =
         call_object_spawnType30WithSourceLink(panelX, panelY, r7, 0, r4, source, r6);
 
-    result = spawned.r1;
+    result = spawned;
     return result;
 }
 
@@ -53923,19 +53895,10 @@ static inline u32 call_object_getFrontDirection_sub_80D289E(u32 obj) {
     return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
-typedef struct { u32 r1, r3, r5; } call_spawn_battleObjectAttached_result;
-/* register form: generated wrapper: spawn_battleObjectAttached has no typed C interface yet */
-static inline call_spawn_battleObjectAttached_result call_spawn_battleObjectAttached(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawn_battleObjectAttached);
-    return (call_spawn_battleObjectAttached_result){ R1, R3, R5 };
+SpawnAttachedResult spawn_attached_object_spawn_battleObjectAttached(u32 panel_packed, u32 extra_a, u32 extra_b, u32 extra_c, u32 spawn_params, BattleObject *parent, u32 counter_disabler, u32 extra_word);
+/* generated wrapper: spawn_battleObjectAttached calls its typed function spawn_attached_object_spawn_battleObjectAttached directly (C values, no guest registers) */
+static inline u32 call_spawn_battleObjectAttached(u32 panel_packed, u32 extra_a, u32 extra_b, u32 extra_c, u32 spawn_params, u32 parent, u32 counter_disabler, u32 extra_word) {
+    return spawn_attached_object_spawn_battleObjectAttached(panel_packed, extra_a, extra_b, extra_c, spawn_params, G(BattleObject, parent), counter_disabler, extra_word).r1;
 }
 
 /* Spawn three attached objects, one every 60 frames, one panel in front of the attacker.
@@ -53966,7 +53929,7 @@ u32 spawn_attached_objects_in_sequence(BattleObject *obj, u32 r1) {
     u32 param = obj->ExtraWord7c;
 
     r1 = call_spawn_battleObjectAttached(panelPos, param, 0xB333, slot,
-                                         0xA, (uintptr_t)obj, variant, (uintptr_t)obj + 0x6C).r1;
+                                         0xA, (uintptr_t)obj, variant, (uintptr_t)obj + 0x6C);
 
     obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
 
@@ -54015,18 +53978,10 @@ static inline u32 call_sub_80D2A14(BattleObject *obj) {
     return get_phase_variant_stats(obj);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_battle_setupCrackPanelEffect_result;
-/* register form: generated wrapper: battle_setupCrackPanelEffect has no typed C interface yet */
-static inline call_battle_setupCrackPanelEffect_result call_battle_setupCrackPanelEffect(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_setupCrackPanelEffect);
-    return (call_battle_setupCrackPanelEffect_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SetupCrackPanelEffectResult setup_crack_panel_effect(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *sourceObj, u32 damage);
+/* generated wrapper: battle_setupCrackPanelEffect calls its typed function setup_crack_panel_effect directly (C values, no guest registers) */
+static inline u32 call_battle_setupCrackPanelEffect(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 sourceObj, u32 damage) {
+    return setup_crack_panel_effect(panelX, panelY, element, spawnZ, spawnParams, G(BattleObject, sourceObj), damage).allianceOrPanelX;
 }
 
 CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y);
@@ -54088,7 +54043,7 @@ u32 crack_panel_attack_phase(BattleObject *obj, u32 r1) {
             u32 effectArg = call_sub_80D2A14(obj);
             panelX = obj->Param3;
             panelY = obj->Param4;
-            r1 = call_battle_setupCrackPanelEffect(panelX, panelY, 0x10, 0, 0x100, (u32)(uintptr_t)obj, effectArg).r1;
+            r1 = call_battle_setupCrackPanelEffect(panelX, panelY, 0x10, 0, 0x100, (u32)(uintptr_t)obj, effectArg);
         }
     } else if (timer == CRACK_ATTACK_CRACK_TIME) {
         u32 panelX = obj->Param3;
@@ -55477,7 +55432,7 @@ enum {
 /* Spawn a type-3 child object on panel (panelX, panelY), linked to `parent`
  * and sharing its alliance and facing. The spawner is given the panel Y, then
  * spawnY, spawnZ and spawnParams. */
-static void spawn_child_object_sub_80D2E94(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ,
+void spawn_child_object_sub_80D2E94(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ,
                                            u32 spawnParams, BattleObject *parent,
                                            u32 damageWord, u32 extraWord) {
     SpawnedBattleObject spawned =
@@ -73044,14 +72999,10 @@ enum {
 
 /* The new object (0 if none), and the value left behind: the element, or the linked object's
  * alliance/direction flags once they have been copied. */
-typedef struct {
-    u32 object;
-    u32 element_or_flip;
-} LinkedType3Spawn;
 
 /* Spawn a type-3 object (type 0x8C), link it to `linked` and publish it in `object_slot`.
  * On failure nothing is written. */
-static LinkedType3Spawn spawn_linked_type3_object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
+LinkedType3Spawn spawn_linked_type3_object(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z,
                                                   u32 spawn_params, u32 damage, BattleObject *linked,
                                                   u32 *object_slot) {
     SpawnedBattleObject spawned = spawn_type3(LINKED_TYPE3_OBJECT_INDEX, panel_y, element, spawn_z, spawn_params);
@@ -98419,7 +98370,7 @@ enum {
 /* Spawn a type 3 child object for `parent` at the given panel, with the given element
  * and damage. The child inherits the parent's alliance. Does nothing further if no
  * object slot was available. */
-static void spawn_child_object_sub_80DC0C0(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
+void spawn_child_object_sub_80DC0C0(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
                                            u32 spawnParams, const BattleObject *parent, u32 damage) {
     SpawnedBattleObject spawned = spawn_type3(CHILD_OBJECT_INDEX_battleObject_spawnType3ChildAtPanel_80DC0C0, panelY, element, spawnZ, spawnParams);
 

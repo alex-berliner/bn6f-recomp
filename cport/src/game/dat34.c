@@ -843,7 +843,7 @@ static FadeFlow fade_flow(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u
      * here on, since link_storeRecordsAndGetCounterSlot_81323B0 does not change it. */
     LinkState *link = call_link_getELinkStateAddress_803E8F8_sub_812DD2C();
     u32 unk38 = call_get_eLinkStateUnk38_sub_812DD2C();
-    call_sub_81323B0_result_sub_812DD2C s = call_sub_81323B0_sub_812DD2C(unk38, (u32)(uintptr_t)r5);
+    call_sub_81323B0_result_sub_812DD2C s = call_sub_81323B0_sub_812DD2C(unk38, (uintptr_t)r5);
 
     u32 r2_at_check;
     if (s.r0 == 0xFFFFFFFFu) {
@@ -863,7 +863,7 @@ static FadeFlow fade_flow(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u
         /* Last flag-setting op is MOVS r0,#4 (N=0, Z=0); C=1 from CMP(4,4) earlier. */
         return fade_flow_result(4, r2_at_check, flags_for(false, false, true, false));
     }
-    return restore_map_and_fade(r5, (u32)(uintptr_t)link);
+    return restore_map_and_fade(r5, (uintptr_t)link);
 }
 
 static FadeExit fade_dispatch(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
@@ -872,7 +872,7 @@ static FadeExit fade_dispatch(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r
     e.r0 = f.r0;
     e.r2 = f.r2;
     e.r4 = r4;   /* restored by the original's pop */
-    e.r5 = (u32)(uintptr_t)r5;
+    e.r5 = (uintptr_t)r5;
     e.r6 = r6;
     e.flags = f.flags;
     return e;

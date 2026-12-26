@@ -2717,11 +2717,10 @@ static inline void call_scene_loadRecordsAndInitEmotions_81301DC_sub_812F920(voi
     load_records_and_init_emotions();
 }
 
-typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_scene_renderFolderNameGfx_8130208_result;
-/* register form: generated wrapper: scene_renderFolderNameGfx_8130208 has no typed C interface yet */
-static inline call_scene_renderFolderNameGfx_8130208_result call_scene_renderFolderNameGfx_8130208_sub_812F920(void) {
-    GUEST_CALL(scene_renderFolderNameGfx_8130208);
-    return (call_scene_renderFolderNameGfx_8130208_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+void render_folder_name_gfx(void);
+/* generated wrapper: scene_renderFolderNameGfx_8130208 calls its typed function render_folder_name_gfx directly (C values, no guest registers) */
+static inline void call_scene_renderFolderNameGfx_8130208_sub_812F920(void) {
+    render_folder_name_gfx();
 }
 
 void queue_static_sprite_strip(void);
