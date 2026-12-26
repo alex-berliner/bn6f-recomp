@@ -18439,14 +18439,16 @@ Next battle_object_dispatchAIState_8113124(void) {
 }
 
 /* ── battle_packObjStateBitToAttrCode_8113154 ── */
-/* Packs the object's state bit into an attribute code and stores it at out_addr.
- * Attribute code = (state bit << 2) + 4. The byte at obj+0x16 holds the state. */
+enum {
+    ATTR_CODE_BASE = 4
+};
+
+/* Pack the low state bit into the attribute code for the AI script. */
 void pack_obj_state_bit_to_attr_code(AIData *obj, AIState *out_addr) {
     u32 state_bit = obj->Version_16 & 1;
-    out_addr->ScriptId = (state_bit << 2) + 4;
+    out_addr->ScriptId = (state_bit << 2) + ATTR_CODE_BASE;
 }
 
-/* battle_packObjStateBitToAttrCode_8113154(r4 = object, r6 = output address) -> r1 = 1 */
 Next battle_packObjStateBitToAttrCode_8113154(void) {
     pack_obj_state_bit_to_attr_code(G(AIData, R4), G(AIState, R6));
     R1 = 1;
@@ -32500,59 +32502,61 @@ Next object_dispatchModeHandler_81178D8(void) {
 }
 
 /* ── sprite_slotInitKind23_81178FC ── */
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void set_animation_sub_81178FC(u8 anim)               { R0 = anim;             GUEST_CALL(sprite_setAnimation); }
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void load_animation_data_sub_81178FC(void)            {                         GUEST_CALL(sprite_loadAnimationData); }
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void sprite_no_shadow_helper(void)        {                         GUEST_CALL(sprite_noShadow); }
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void set_palette_bank(u8 bank)            { R0 = bank;              GUEST_CALL(sprite_setSubEntryPaletteBank_800304A); }
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void store_slot_halfword_sub_81178FC(u32 val)         { R0 = val;               GUEST_CALL(slotList_storeHalfwordAndClearField_800306C); }
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void set_sub_record_field_a_sub_81178FC(u32 val)      { R0 = val;               GUEST_CALL(sprite_setSubRecordFieldA_8003060); }
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void set_sprite_priority(u32 prio)        { R0 = prio;              GUEST_CALL(sprite_setPriority_8002E14); }
-/* register form: calls sprite_refreshAnimationAndPosition_811794C outside this file, which has no typed C interface yet */
-/* leftover unused: sprite_refreshAnimationAndPosition_811794C's r0 (sprite_slotInitKind23_81178FC's callers read neither r0 nor the flags) */
-static u32 call_sub_811794C(void)                {                         GUEST_CALL(sprite_refreshAnimationAndPosition_811794C); return R0; }
-/* register form: calls battle_getCursorCellPairIndex_8117998 outside this file, which has no typed C interface yet */
-static u8   call_sub_8117998(void)               {                         GUEST_CALL(battle_getCursorCellPairIndex_8117998); return (u8)R0; }
-/* register form: calls loc_8002774 outside this file, which has no typed C interface yet */
-static void run_byte_script(u32 a1, u32 a2)      { R0 = a1; R1 = a2;       GUEST_CALL(loc_8002774); }
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+SpriteUpdateResult refresh_sprite_animation(S2008450 *sprite, Rec_refresh_sprite_animation_obj_ptr *owner);
+u32 compute_table_offset(void);
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 
-/* Initialize the sprite state slot pointed to by slot_ptr.
- * Reads sub_kind from [slot_ptr+4], stamps kind 0x23, runs the byte script,
- * picks and loads an animation, configures palette/slot/priority,
- * sets [slot_ptr+8] = 4, and calls sprite_refreshAnimationAndPosition_811794C. Returns the r0 it left behind. */
-static u32 init_sprite_slot(S2008450 *slot_ptr) {
-    u8 sub_kind = slot_ptr->Param1;
-    u8 anim;
+enum {
+    SLOT_SPRITE_ID = 0x10,            /* sprite loaded into this slot */
+    SLOT_PALETTE_BANK_BASE = 9,       /* palette bank of variant 0; the slot's variant is added */
+    SLOT_HALFWORD_VALUE = 0x180       /* halfword stored in the slot's sprite sub-record */
+};
 
-    slot_ptr->Flags = 0x23;
-    run_byte_script(0x10, A_byte_2030204);
-
-    anim = call_sub_8117998();
-    slot_ptr->Param2 = anim;
-    set_animation_sub_81178FC(anim);
-    load_animation_data_sub_81178FC();
-    sprite_no_shadow_helper();
-
-    set_palette_bank(9 + sub_kind);
-
-    store_slot_halfword_sub_81178FC(0x180);
-    set_sub_record_field_a_sub_81178FC(1);
-    set_sprite_priority(0);
-
-    slot_ptr->CurState = 4;
-    return call_sub_811794C();
+/* Mark a sprite state slot as in use and set up its GUI sprite. */
+static void load_slot_sprite(S2008450 *slot) {
+    slot->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+    init_gui_sprite_initGuiSprite_8002770(SLOT_SPRITE_ID, A_byte_2030204, (uintptr_t)slot, 0);
 }
 
-/* sprite_slotInitKind23_81178FC(r5 = slot ptr) -> flags from sprite_refreshAnimationAndPosition_811794C */
+/* Pick and load the slot's animation, configure palette and priority, then run
+ * its first refresh step. */
+static SpriteUpdateResult start_slot_animation(S2008450 *slot, Rec_refresh_sprite_animation_obj_ptr *owner) {
+    u8 variant = slot->Param1;
+    ObjectHeader *header = (ObjectHeader *)slot;
+    u8 anim = compute_table_offset();
+
+    slot->Param2 = anim;
+    set_sprite_animation_sprite_setAnimation(header, anim);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SLOT_PALETTE_BANK_BASE + variant, header,
+                                                                     (uintptr_t)slot);
+
+    slot_store_halfword_and_clear_field(SLOT_HALFWORD_VALUE, (uintptr_t)slot);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 1);
+    set_sprite_priority_sprite_setPriority_8002E14(0, (uintptr_t)slot);
+
+    slot->CurState = CUR_STATE_UPDATE;
+    return refresh_sprite_animation(slot, owner);
+}
+
+/* sprite_slotInitKind23_81178FC(r5 = slot ptr, r7 = owner) -> r2, r3 left by the first refresh */
 Next sprite_slotInitKind23_81178FC(void) {
-    R0 = init_sprite_slot(G(S2008450, R5));
-    SET_FLAGS_NZ(R0);
+    u32 object = R5;
+    load_slot_sprite(G(S2008450, object));
+    R5 = object; /* the sprite setup can move it; the animation lookup needs the slot */
+    SpriteUpdateResult update = start_slot_animation(G(S2008450, object), G(Rec_refresh_sprite_animation_obj_ptr, R7));
+    R5 = object;
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 

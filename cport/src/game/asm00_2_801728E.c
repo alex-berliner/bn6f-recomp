@@ -5005,17 +5005,21 @@ Next battle_SetObjectHitModifier_8019F86(void) {
 }
 
 /* ── battleObject_setElement_8019F8C ── */
-/* Store an element byte on a battle object and split it into its two nibbles
- * on the object's collision data: low nibble = primary, high nibble = secondary.
- * Returns 0xF0, the high-nibble mask the original leaves in r2. */
+enum {
+    PRIMARY_ELEMENT_MASK = 0x0F,
+    SECONDARY_ELEMENT_MASK = 0xF0
+};
+
+/* Store the packed element byte and split it into primary and secondary
+ * elements on the object's collision data. Keep both nibbles in place.
+ * Returns the secondary element mask. */
 u32 battle_object_set_element(BattleObject *object, u32 element) {
-    u32 highMask = 0xF0;
     CollisionData *collision = object->CollisionDataPtr;
 
     object->Element = element;
-    collision->PrimaryElement = element & 0x0F;
-    collision->SecondaryElement = element & highMask;
-    return highMask;
+    collision->PrimaryElement = element & PRIMARY_ELEMENT_MASK;
+    collision->SecondaryElement = element & SECONDARY_ELEMENT_MASK;
+    return SECONDARY_ELEMENT_MASK;
 }
 
 /* battleObject_setElement_8019F8C(r0 = element, r5 = battle object) -> r2 (always 0xF0) */
@@ -6164,35 +6168,43 @@ Next battleObject_resetCollisionState_801A2B0(void) {
 /* ── battleObject_clearChipSelectionOnAirShoe_801A2CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
-}
 
-/* Clear the chip selection on a battle object whose collision flags include 0x10.
- * Actor type 2 objects also free the chip slot held in their battle hand: the hand's
- * slot count is incremented if the slot at the current count is occupied. */
+enum {
+    COLLISION_CLEARS_CHIP_SELECTION = 0x10, /* bit of FlagsFromCollision */
+    HAND_NO_CHIP = 0xFFFF                   /* chip halfword that holds no chip */
+};
+
+/* layout as this function uses it: a battle hand's count byte, then its chip halfwords */
+typedef struct {
+    u8 Count;
+    u8 pad_01[1];
+    u16 Chips[];
+} ClearChipHandRecord;
+
+/* Clear the chip selection on a battle object whose collision flags ask for it.
+ * A player actor also has its battle hand's count incremented if the chip at the
+ * current count is occupied; any other actor just loses its held chips. */
 void clear_chip_selection_on_air_shoe(BattleObject *obj) {
     CollisionData *collision = obj->CollisionDataPtr;
     u32 flags = collision->FlagsFromCollision;
-    if ((flags & 0x10) == 0)
+    if ((flags & COLLISION_CLEARS_CHIP_SELECTION) == 0)
         return;
 
     AIData *ai = obj->AIDataPtr;
     u32 actorType = ai->ActorType;
 
-    obj->Chip = 0xFFFF;
+    obj->Chip = HAND_NO_CHIP;
     if (actorType != ACTOR_TYPE_PLAYER) {
         obj->ChipsHeld = 0;
         return;
     }
 
-    u32 hand = call_getBattleHandAddr_8010018(obj->Alliance);
-    u32 count = LD8(hand);
-    u32 slot = LD16(hand + count * 2 + 2);
-    if (slot == 0xFFFF)
+    ClearChipHandRecord *hand =
+        (ClearChipHandRecord *)get_battle_hand_addr_getBattleHandAddr_8010018(obj->Alliance).entry_address;
+    u32 count = hand->Count;
+    if (hand->Chips[count] == HAND_NO_CHIP)
         return;
-    ST8(hand, count + 1);
+    hand->Count = count + 1;
 }
 
 /* battleObject_clearChipSelectionOnAirShoe_801A2CC(r5 = battle object) -> no outputs */

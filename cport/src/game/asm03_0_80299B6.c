@@ -5003,17 +5003,12 @@ Next battle_subtractLookupValue(void) {
 }
 
 /* ── sound_playSfx66 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sound_playSfx66(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
-/* Play sound effect 0x66 (SOUND_UNK_66). The original is a plain tail call to
- * PlaySoundEffect, and r2 passes through unchanged as its second argument. */
-void play_sound_effect_66(u32 r2) {
-    call_PlaySoundEffect_sound_playSfx66(SOUND_UNK_66, r2);
+/* Play sound effect 0x66 (SOUND_UNK_66). The original is a plain call to
+ * PlaySoundEffect, and the caller's sound parameter passes through unchanged. */
+void play_sound_effect_66(u32 sound_param) {
+    play_sound_effect(SOUND_UNK_66, sound_param);
 }
 
 /* sound_playSfx66(r2 = argument) -> r3..r7, r10 as left by PlaySoundEffect */
@@ -6029,32 +6024,30 @@ Next bg_copyTilesIfRequested(void) {
 }
 
 /* ── sound_previewPlayIfReady ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r4, r5, r7; bool z, n, c, v; } call_call_sub_3005EBA_result;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result){ R0, R1, R2, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Prototype of the background-rectangle fill behind call_sub_3005EBA. */
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
-/* Offset of the "preview ready" flag byte within word_2036660 (byte_2036667). */
-#define PREVIEW_READY_FLAG_OFFSET 7
+/* What the preview hook hands back to its caller. */
+typedef struct {
+    u32 background; /* the fill's result, or the background passed in if nothing was drawn */
+    u32 right;      /* the rectangle's right edge, or the width passed in if nothing was drawn */
+} PreviewFillResult;
 
-/* Run the sound routine behind call_sub_3005EBA, but only once the preview-ready
- * flag is set. The arguments are passed straight through to it. */
-void sound_preview_play_if_ready(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    if (word_2036660.unk_07 != 0)
-        call_call_sub_3005EBA(r0, r1, r2, r3, r4, r5);
+/* Fill the preview's background rectangle, but only once the preview-ready flag is set. */
+PreviewFillResult sound_preview_play_if_ready(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
+    PreviewFillResult result = { background, width };
+
+    if (word_2036660.unk_07 != 0) {
+        result.right = width + x;
+        result.background = fill_background_rect(x, y, background, tile, width, height);
+    }
+    return result;
 }
 
 Next sound_previewPlayIfReady(void) {
-    sound_preview_play_if_ready(R0, R1, R2, R3, R4, R5);
+    PreviewFillResult result = sound_preview_play_if_ready(R0, R1, R2, R3, R4, R5);
+    R2 = result.background;
+    R4 = result.right;
     RETURN_TO_CALLER();
 }
 
@@ -6552,34 +6545,40 @@ static inline void call_battle_drawChipSelectRowTilemapBlock_802C810(u32 row) {
     battle_drawChipSelectRowTilemapBlock(row);
 }
 
-/* battle_pickObjectAnimState_802BF0C: if either status halfword has bit 0 set, store an
- * animation state in the object and redraw row 0. Otherwise redraw the row picked from
- * bit 3 of the current frame's flags. Returns the value r7 holds when the row drawer is
- * called. The original leaves r7 unchanged across that call, so the adapter writes this
- * value back to R7. */
+enum {
+    MENU_STATE_DEFAULT = 4,      /* stored while the tutorial step is at most 1 */
+    MENU_STATE_TUTORIAL = 0xC,   /* stored once the tutorial step is above 1 */
+    STATUS_CURSOR_OFFSET = 8,    /* position in the status block handed back after drawing row 0 */
+    ROW_BLINK_FRAME_BIT = 8      /* frame counter bit that alternates the drawn row */
+};
+
+/* battle_pickObjectAnimState_802BF0C: if either status halfword has bit 0 set, store a
+ * menu state in the object and redraw row 0. Otherwise redraw the row picked from
+ * bit 3 of the current frame's flags. Returns the address the original was working
+ * from when it called the row drawer (inside the status block, or the frame counter),
+ * which it leaves behind for its caller. */
 u32 pick_object_anim_state(S20364C0 *object) {
     u32 status_bits = dword_2036824.unk_00_u16 | dword_203682C.unk_00_u16;
-    u32 r7_value;
+    u32 source_address;
 
     if (status_bits & 1) {
-        /* State 12 if the field at +0xC is above 1, otherwise 4. */
-        u32 anim_state;
-        if ((u32)object->FirstBattleTutorialStep > 1)
-            anim_state = 0xC;
+        u32 menu_state;
+        if (object->FirstBattleTutorialStep > 1)
+            menu_state = MENU_STATE_TUTORIAL;
         else
-            anim_state = 4;
-        object->StateHandledAndCustMenuStep = anim_state;
+            menu_state = MENU_STATE_DEFAULT;
+        object->StateHandledAndCustMenuStep = menu_state;
 
-        r7_value = A_dword_2036820 + 8;
+        source_address = A_dword_2036820 + STATUS_CURSOR_OFFSET;
         call_battle_drawChipSelectRowTilemapBlock_802C810(0);
     } else {
         u16 *frame = eToolkit.CurFramePtr;
-        u32 row = (*frame & 8) >> 3;
+        u32 row = (*frame & ROW_BLINK_FRAME_BIT) >> 3;
 
-        r7_value = (u32)(uintptr_t)frame;
+        source_address = (uintptr_t)frame;
         call_battle_drawChipSelectRowTilemapBlock_802C810(row);
     }
-    return r7_value;
+    return source_address;
 }
 
 Next battle_pickObjectAnimState_802BF0C(void) {
@@ -8216,21 +8215,29 @@ static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMe
 
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
 
-/* Draws one row of meter blocks for a battle object.
- * Does nothing when the object's visible byte (+0xF) is zero. Otherwise it picks
- * one of two 4-entry tile-block sets from bit 4 of the toolkit's current frame flags.
- * Returns the value left in r7: the current frame pointer if it drew, else r7 unchanged. */
-static u32 draw_meter_blocks(S20364C0 *object, u32 r7) {
-    if (object->PulsePhase == 0)
-        return r7;
+enum {
+    METER_BLINK_FRAME_FLAG = 0x10,   /* frame flag bit that selects the second tile set */
+    SECOND_TILE_SET_OFFSET = 4,      /* byte offset of the second set in the tile-set table */
+    METER_COLUMN = 10,
+    METER_ROW = 4,
+    METER_WIDTH = 4,
+    METER_HEIGHT = 2
+};
+
+/* Draws the blinking meter blocks of the chip-select screen.
+ * Does nothing while the pulse phase is zero. Otherwise it picks one of two
+ * tile sets from a bit of the current frame flags and blits it into the row buffer.
+ * Returns the current frame pointer if it drew, else previous_value unchanged. */
+static u32 draw_meter_blocks(S20364C0 *chip_select, u32 previous_value) {
+    if (chip_select->PulsePhase == 0)
+        return previous_value;
 
     u16 *frame = eToolkit.CurFramePtr;
     u16 frame_flags = *frame;
-    /* Bit 4 selects the second tile-block set; each table entry is 4 bytes. */
-    u32 table_index = (frame_flags & 0x10) ? 4 : 0;
-    u32 tile_blocks = off_802C888[table_index / sizeof(*off_802C888)];
+    u32 table_offset = (frame_flags & METER_BLINK_FRAME_FLAG) ? SECOND_TILE_SET_OFFSET : 0;
+    u32 tile_blocks = off_802C888[table_offset / sizeof(*off_802C888)];
 
-    call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(0xA, 4, tile_blocks, 4, 2);
+    call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(METER_COLUMN, METER_ROW, tile_blocks, METER_WIDTH, METER_HEIGHT);
     return (uintptr_t)frame;
 }
 
@@ -16445,33 +16452,35 @@ static inline void call_compactHalfwordArraySkipFFFF(u32 array, u32 count) {
     compact_halfword_array_skip_ffff(G(u16, array), count);
 }
 
-/* Move the head entry of a record into a numbered slot and free the head.
- * Slot 0 does nothing. Otherwise the head halfword (at +6) is copied to byte
- * offset 2*(slot-1) in the record, the head is set to 0xFFFF (empty), and the
- * 30-entry list is compacted. The original saves and restores r7 (push/pop),
- * so the adapter never writes R7 and r7 is unchanged on every path. */
-#define RECORD_HEAD_OFFSET  6
-#define RECORD_EMPTY_MARK   0xFFFF
-#define RECORD_LIST_LENGTH  0x1E
+enum {
+    RECORD_SLOT_COUNT   = 3,
+    RECORD_QUEUE_LENGTH = 30,
+    RECORD_EMPTY_MARK   = 0xFFFF
+};
 
-void record_move_head_entry_to_slot(u32 record_index, u32 slot) {
-    u32 slot_offset;
-    u32 record;
-    u16 head_entry;
+/* One 0x42-byte move queue record, layout as this function uses it: numbered slots, then the queue (head first). */
+typedef struct {
+    u16 Slots[RECORD_SLOT_COUNT];
+    u16 Queue[RECORD_QUEUE_LENGTH];
+} MoveQueueRecord;
+
+/* Move the head entry of a record's queue into a numbered slot (1-based) and free the head.
+ * Slot 0 does nothing. Otherwise the head is copied to the slot, marked empty,
+ * and the queue is compacted. */
+static void record_move_head_entry_to_slot(u32 record_index, u32 slot) {
+    MoveQueueRecord *record;
 
     if (slot == 0)
         return;
 
-    slot_offset = (slot - 1) * 2;
-    record = call_battle_lookupRecordByIndex_802E490(record_index);
+    record = (MoveQueueRecord *)battle_recordAddress(record_index);
 
-    /* Copy the head into the slot, then mark the head empty (same store order as the original). */
-    head_entry = LD16(record + RECORD_HEAD_OFFSET);
-    ST16(record + slot_offset, head_entry);
-    ST16(record + RECORD_HEAD_OFFSET, RECORD_EMPTY_MARK);
+    /* Copy the head into the slot, then mark the head empty. */
+    record->Slots[slot - 1] = record->Queue[0];
+    record->Queue[0] = RECORD_EMPTY_MARK;
 
     /* Close the gap left by the freed head. */
-    call_compactHalfwordArraySkipFFFF(record + RECORD_HEAD_OFFSET, RECORD_LIST_LENGTH);
+    compact_halfword_array_skip_ffff(record->Queue, RECORD_QUEUE_LENGTH);
 }
 
 /* battle_recordMoveHeadEntryToSlot_802E674(r0 = record index, r1 = slot) */
@@ -19262,14 +19271,9 @@ Next battle_checkPanelTypeMatch(void) {
 /* ── getBattleObjectEntryField44 ── */
 EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 
-typedef struct {
-    u32 value;      /* field 0x44 of the battle object's entry */
-    u32 product;    /* offset of the entry within the table */
-    u32 table_base; /* start of the entry table */
-} BattleObjectEntryField;
 
 /* Looks up the battle object's entry and returns its field at offset 0x44. */
-static BattleObjectEntryField read_battle_object_entry_field44(u32 battle_object) {
+BattleObjectEntryField read_battle_object_entry_field44(u32 battle_object) {
     EntrySlotAddr slot = entry_slot_address(battle_object, (u8 *)&unk_2036120);
     /* The lookup gives the entry's address only as a number: the table has no typed global yet. */
     BattleAllianceEntry *entry = slot.sum;

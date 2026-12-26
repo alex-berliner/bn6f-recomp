@@ -12491,15 +12491,19 @@ static inline u32 call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1
     return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
 }
 
-/* Scan the 8-word list at getNextEntryAddress(listArg). Return 0 if value is already
- * present, store it in the first empty (zero) slot and return 1, or return 0 if the
- * list is full. */
+enum {
+    LIST_ENTRY_COUNT = 8    /* words in one registry list */
+};
+
+/* Scan the registry list with this index. Return 0 if value is already present,
+ * store it in the first empty (zero) slot and return 1, or return 0 if the list
+ * is full. The last word read is returned too. */
 UniqueAddResult list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(u32 listArg, u32 value) {
     UniqueAddResult res = {0, 0};
-    u32 list = call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1A(listArg);
+    u32 *list = (u32 *)next_entry_address(listArg).entry_address;
 
-    for (u32 offset = 0; offset < 0x20; offset += 4) {
-        u32 word = LD32(list + offset);
+    for (u32 slot = 0; slot < LIST_ENTRY_COUNT; slot++) {
+        u32 word = list[slot];
         res.lastWord = word;
 
         if (word == value) {            /* already in the list: do not add a duplicate */
@@ -12507,7 +12511,7 @@ UniqueAddResult list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(u32 listAr
             return res;
         }
         if (word == 0) {                /* empty slot: claim it */
-            ST32(list + offset, value);
+            list[slot] = value;
             res.stored = 1;
             return res;
         }
@@ -12573,45 +12577,36 @@ Next battleObject_removeFromNextList_800AA40(void) {
 /* ── compactEntryWords_800AA64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NextEntryAddress next_entry_address(u32 entry_index);
-/* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
-static inline u32 call_getNextEntryAddress_800AAAE_compactEntryWords_800AA64(u32 entry_index) {
-    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
-}
 
 /* Compacts the non-zero words of a 7-word entry block to its front, then zero-fills the rest.
- * The block is found by getNextEntryAddress_800AAAE and spans 0x1C bytes. */
-#define COMPACT_ENTRY_BYTES 0x1C
+ * The block is found by getNextEntryAddress_800AAAE. */
+enum {
+    ENTRY_WORDS = 7
+};
 
 
-CompactWords compact_entry_words(u32 r0_in) {
-    /* The original passes its incoming r0 straight through to the lookup. */
-    u32 block = call_getNextEntryAddress_800AAAE_compactEntryWords_800AA64(r0_in);
-    u32 end = block + COMPACT_ENTRY_BYTES;
-    u32 read_ptr = block;
-    u32 write_ptr = block;
+CompactWords compact_entry_words(u32 entry_index) {
+    u32 *block = (u32 *)next_entry_address(entry_index).entry_address;
+    u32 *end = block + ENTRY_WORDS;
+    u32 *source = block;
+    u32 *destination = block;
 
-    /* Copy every non-zero word forward, keeping order. The loop body runs at least once,
-     * matching the original's do-while structure. */
+    /* Copy every non-zero word forward, keeping order. */
     do {
-        u32 value = LD32(read_ptr);
-        if (value != 0) {
-            ST32(write_ptr, value);
-            write_ptr += 4;
-        }
-        read_ptr += 4;
-    } while (read_ptr != end);
+        u32 value = *source;
+        if (value != 0)
+            *destination++ = value;
+    } while (++source != end);
 
     /* Zero-fill the freed tail of the block. */
-    while (write_ptr != end) {
-        ST32(write_ptr, 0);
-        write_ptr += 4;
-    }
+    while (destination != end)
+        *destination++ = 0;
 
-    CompactWords result = { write_ptr, end };
+    CompactWords result = { (uintptr_t)destination, (uintptr_t)end };
     return result;
 }
 
-/* compactEntryWords_800AA64(r0 = unused, lr = return address) -> r0 = 0, r1 = write pointer, r3 = end pointer.
+/* compactEntryWords_800AA64(r0 = entry index, lr = return address) -> r0 = 0, r1 = write pointer, r3 = end pointer.
  * Flags come from comparing r1 with r4 (the end pointer), as the original's last cmp does.
  * r4 is preserved by the original's pop, so it is not written here. */
 Next compactEntryWords_800AA64(void) {

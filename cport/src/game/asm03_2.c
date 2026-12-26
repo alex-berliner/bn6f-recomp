@@ -5472,24 +5472,28 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 }
 
 /* initSaveStateBlock_8048F9C: 08048F9C-08048FC4 THUMB, bn6f asm03_2.s:4863. Clears the 0x1B0-byte
- * save-state block at eS200A290, sets the main jumptable index to 0x30, and fills three 16-bit fields
- * of the block. */
-
+ * save-state block at eS200A290, sets the main jumptable index to the save state, and fills three
+ * 16-bit fields of the block. */
+enum {
+    MAIN_JUMPTABLE_SAVE_STATE = 0x30,
+    SAVE_BLOCK_INITIAL_UNK_24 = 8,
+    SAVE_BLOCK_INITIAL_UNK_26 = 0xA
+};
 
 InitSaveStateResult init_save_state_block(u32 entry_value) {
     /* Zero the whole save-state block. */
     call_ZeroFillByWord(A_eS200A290, ZERO_FILL_SAVE_STATE_BLOCK);
 
-    /* Point the main state machine at the start-of-save state (0x30). */
+    /* Point the main state machine at the start-of-save state. */
     u8 *index_ptr = eToolkit.MainJumptableIndexPtr;
-    ST8(index_ptr, 0x30);
+    *index_ptr = MAIN_JUMPTABLE_SAVE_STATE;
 
     /* Fill the three save-state header fields. */
     word_200A2B2 = entry_value;
-    word_200A2B4 = 8;
-    word_200A2B6 = 0xA;
+    word_200A2B4 = SAVE_BLOCK_INITIAL_UNK_24;
+    word_200A2B6 = SAVE_BLOCK_INITIAL_UNK_26;
 
-    InitSaveStateResult result = { 0xA, (uintptr_t)index_ptr };
+    InitSaveStateResult result = { SAVE_BLOCK_INITIAL_UNK_26, (uintptr_t)index_ptr };
     return result;
 }
 
@@ -10966,57 +10970,44 @@ static inline bool call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(u32
     return result == 0;
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_t3_waitChatboxThenFadeout;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_t3_waitChatboxThenFadeout call_chatbox_GetState_8045F4C_t3_waitChatboxThenFadeout(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_t3_waitChatboxThenFadeout){ R0 };
-}
+u32 chatbox_get_state(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void setup_background_tile_block(u32 r5);
 
-typedef struct { SubMenu *r5; } call_SetScreenFade_result_t3_waitChatboxThenFadeout;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_t3_waitChatboxThenFadeout call_SetScreenFade_t3_waitChatboxThenFadeout(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_t3_waitChatboxThenFadeout){ G(SubMenu, R5) };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8049F70_result_t3_waitChatboxThenFadeout;
-/* register form: generated wrapper: sub_8049F70 has no typed C interface yet */
-static inline call_sub_8049F70_result_t3_waitChatboxThenFadeout call_sub_8049F70_t3_waitChatboxThenFadeout(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_8049F70);
-    return (call_sub_8049F70_result_t3_waitChatboxThenFadeout){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Macros for the chatbox wait/fade-out state machine. */
-#define CHATBOX_FLAG_MASK       0x80   /* event flag checked by chatbox_mask_eFlags2009F38 */
-#define FADE_OUT_ARG0           0x0C   /* SetScreenFade arguments for the fade-out */
-#define FADE_OUT_ARG1           0x10
-#define STATE_CHATBOX_CLOSE     0x0C   /* value written to the state byte at offset 1 */
-#define STATE_FADE_DONE         0x14   /* value written after the fade-out starts */
+enum {
+    CHATBOX_FLAG_MASK   = 0x80,  /* chatbox event flag that is waited on */
+    FADE_OUT_TYPE       = 0x0C,  /* screen fade type of the fade-out */
+    FADE_OUT_STEP       = 0x10,  /* step value of the fade-out */
+    FIRST_FADE_SLOT     = 0,     /* offset of the fade slot used */
+    STATE_CHATBOX_CLOSE = 0x0C,  /* next state while the chatbox is not idle */
+    STATE_FADE_DONE     = 0x14   /* next state once the fade-out has started */
+};
 
 /* Wait while the chatbox flag is set. Once it clears and the chatbox reports
  * idle, start the fade-out and move the state byte on. Otherwise close the chatbox
- * state. Always ends by running sub_8049F70 with the current state pointer. */
-static void t3_wait_chatbox_then_fadeout(SubMenu *state_ptr) {
+ * state. Always ends by running the chatbox draw steps for this menu. */
+static void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
+    u32 menu_address = (uintptr_t)menu;
+
     if (call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(CHATBOX_FLAG_MASK)) {
-        if (call_chatbox_GetState_8045F4C_t3_waitChatboxThenFadeout().r0 != 0) {
-            state_ptr->JumpOffset01 = STATE_CHATBOX_CLOSE;
+        if (chatbox_get_state() != 0) {
+            menu->JumpOffset01 = STATE_CHATBOX_CLOSE;
         } else {
-            state_ptr = call_SetScreenFade_t3_waitChatboxThenFadeout(FADE_OUT_ARG0, FADE_OUT_ARG1).r5;
-            state_ptr->JumpOffset01 = STATE_FADE_DONE;
+            /* the third argument only feeds a result that is not used here */
+            set_screen_fade(FADE_OUT_TYPE, FADE_OUT_STEP, 0, menu_address, FIRST_FADE_SLOT);
+            menu->JumpOffset01 = STATE_FADE_DONE;
         }
     }
-    call_sub_8049F70_t3_waitChatboxThenFadeout(state_ptr);
+    setup_background_tile_block(menu_address);
 }
 
 /* t3_waitChatboxThenFadeout (0x08049FE0): r5 = state pointer. */
 Next t3_waitChatboxThenFadeout(void) {
+    u32 entry_r4 = R4;
     u32 entry_r5 = R5;
     t3_wait_chatbox_then_fadeout(G(SubMenu, entry_r5));
-    R5 = entry_r5;   /* the original's pop restores r5 */
+    R4 = entry_r4;   /* the original's pop restores r4 and r5 */
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

@@ -41,18 +41,16 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 }
 
 /* Clears the start screen's state block and resets the toolkit's main jump-table
- * index to 0, which makes the game run startscreen_render_802F544 next.
- * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
+ * index to 0, which makes the game run startscreen_render_802F544 next. */
 void startScreen_clear_and_reset_index(void) {
     /* eStartScreen is 0x20 bytes, zero-filled by words */
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
-    /* Write 0 to the main jump-table index byte, selecting the render step */
-    u8 *index_ptr = eToolkit.MainJumptableIndexPtr;
-    ST8(index_ptr, 0);
+    /* select the first entry of the main jump table: the render step */
+    *eToolkit.MainJumptableIndexPtr = 0;
 }
 
-/* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
+/* startScreen_init_802F530: initializes the start screen. */
 Next startScreen_init_802F530(void) {
     startScreen_clear_and_reset_index();
     RETURN_TO_CALLER();
@@ -581,12 +579,16 @@ static inline void call_scriptListRun_8001158_sub_802F88E(u32 list) {
     run_script_list(G(u32, list));
 }
 
+enum {
+    FRAME_CYCLE_MASK = 0x3F,        /* the cycle is 64 frames long */
+    LAST_SCRIPT_LIST_FRAME = 0x20   /* last frame of the cycle that runs the list */
+};
+
 /* Run the script list on frames 0 through 32 of each 64-frame cycle. */
 void run_periodic_script_list(void) {
-    u32 frame_ptr = LD32(A_eToolkit + oToolkit_CurFramePtr);
-    u16 frame = LD16(frame_ptr);
+    u16 frame = *eToolkit.CurFramePtr;
 
-    if ((frame & 0x3F) <= 0x20)
+    if ((frame & FRAME_CYCLE_MASK) <= LAST_SCRIPT_LIST_FRAME)
         call_scriptListRun_8001158_sub_802F88E(A_byte_802F8AC);
 }
 
@@ -4591,32 +4593,25 @@ Next sub_8031078(void) {
 }
 
 /* ── camera_moveByDelta_80310B0 ── */
-/* Result of camera_move_by_delta. The adapter writes r3, r4 and r6, then sets
- * C/V as ADDS(flag_a, flag_b), the last flag-setting operation on each path. */
+/* Result of camera_move_by_delta: whether the camera moved, the limits block
+ * address, the new Y position, and the two operands of the add that decides
+ * the carry and overflow flags. */
 
 /* Scale the delta into camera units and add it to the camera position,
- * plus the offsets from the limits block. r4_in and r6_in are returned
- * unchanged when nothing moves. */
-CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in) {
-    CameraDeltaResult res;
+ * plus the offsets from the limits block. The limits address and Y position
+ * passed in are returned unchanged when nothing moves. */
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u32 y_in) {
     u32 dx = dx_raw << 14;
     u32 dy = dy_raw << 14;
-    Rec_camera_move_by_delta_camera *camera; u32 x, y;
-
-    res.r4 = r4_in;
-    res.r6 = r6_in;
+    Rec_camera_move_by_delta_camera *camera;
+    u32 x, y, y_offset, new_y;
 
     if (dx == 0 && dy == 0) {
-        /* Nothing to move. The original's final CMP r3,#0 leaves C=1, V=0,
-         * and ADDS 0xFFFFFFFF + 1 gives the same flags. */
-        res.r3 = 0;
-        res.flag_a = 0xFFFFFFFF;
-        res.flag_b = 1;
-        return res;
+        /* Nothing to move. The original's final compare with zero leaves carry
+         * set and overflow clear, and adding -1 and 1 gives the same flags. */
+        return (CameraDeltaResult){ 0, limits_in, y_in, -1, 1 };
     }
 
-    res.r3 = 1;
-    res.r4 = A_dword_200F3E0;
     camera = dword_200F3D0;
 
     /* X position: add the delta and the limits-block offset. */
@@ -4627,12 +4622,11 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6
     /* Y position: same, using the second offset. The flags come from the
      * final add, so keep its operands for the adapter. */
     y = camera->unk_04 + dy;
-    res.flag_a = y;
-    res.flag_b = dword_200F3FC;
-    res.r6 = y + res.flag_b;
-    camera->unk_04 = res.r6;
+    y_offset = dword_200F3FC;
+    new_y = y + y_offset;
+    camera->unk_04 = new_y;
 
-    return res;
+    return (CameraDeltaResult){ 1, A_dword_200F3E0, new_y, y, y_offset };
 }
 
 /* camera_moveByDelta_80310B0: r0 = dx, r1 = dy; outputs r3, r4, r6, C, V */

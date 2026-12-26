@@ -513,6 +513,16 @@ Next disableInterrupts(void) {
 }
 
 /* ── iCopyBackgroundTiles ── */
+enum { BG_BLOCK_SIDE = 32 };   /* cells per row and per column of a block */
+
+/* Set in a column or row number that lies outside the block. */
+#define OUTSIDE_BLOCK_MASK (~(BG_BLOCK_SIDE - 1u))
+
+/* One background tile-id block, layout as this function uses it. */
+typedef struct {
+    u16 ids[BG_BLOCK_SIDE][BG_BLOCK_SIDE];
+} BgTileIdBlock;
+
 /* Copies a rectangle of 16-bit tile ids into the current 32x32 background
  * tile-id block. Cells outside 0..31 on either axis are skipped, but the
  * source pointer still advances past their ids. The source pointer is not
@@ -521,28 +531,27 @@ CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_in
                                              u16 *tile_ids_addr, u32 width, u32 height) {
     u32 end_col = start_col + width;
     u32 end_row = start_row + height;
-    /* Block base: toolkit's tile-id block pointer plus 2048 bytes per block index. */
-    u32 block = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + (block_index << 11);
-    u32 tile_ptr = (u32)(uintptr_t)tile_ids_addr;
+    BgTileIdBlock *block = (BgTileIdBlock *)eToolkit.iBGTileIdBlocks_Ptr + block_index;
+    u16 *tile_id = tile_ids_addr;
     u32 row = start_row;
-    u32 offset = 0;
-    u32 last = 0;
+    u32 offset = 0;   /* byte offset of the last written cell, or the outside mask */
+    u32 last = 0;     /* last tile id copied, or the combined position of a skipped cell */
 
     /* The original uses do-while loops, so the body always runs at least once. */
     do {
         u32 col = start_col;
         do {
-            u32 bits = col | row;
-            last = bits;
-            /* Write only when both coordinates are in 0..31. */
-            if ((bits & ~0x1Fu) == 0) {
-                offset = (row << 6) + (col << 1);   /* 64 bytes per row, 2 per cell */
-                last = LD16(tile_ptr);
-                ST16(block + offset, last);
+            u32 position_bits = col | row;
+            last = position_bits;
+            /* Write only when both coordinates are inside the block. */
+            if ((position_bits & OUTSIDE_BLOCK_MASK) == 0) {
+                offset = row * sizeof(block->ids[0]) + col * sizeof(block->ids[0][0]);
+                last = *tile_id;
+                block->ids[row][col] = last;
             } else {
-                offset = ~0x1Fu;
+                offset = OUTSIDE_BLOCK_MASK;
             }
-            tile_ptr += 2;   /* advances for every cell, written or not */
+            tile_id++;   /* advances for every cell, written or not */
             col++;
         } while ((s32)col < (s32)end_col);
         row++;
@@ -552,9 +561,9 @@ CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_in
         .row = row,
         .end_col = end_col,
         .end_row = end_row,
-        .block = block,
+        .block = (uintptr_t)block,
         .offset = offset,
-        .tile_ptr = tile_ptr,
+        .tile_ptr = (uintptr_t)tile_id,
         .last = last,
     };
 }

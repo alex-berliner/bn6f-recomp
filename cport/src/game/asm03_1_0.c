@@ -3491,6 +3491,17 @@ static inline void call_start_cutscene_HandleCoordinateInteractionCutscene(u32 s
     start_cutscene_StartCutscene(script, param);
 }
 
+enum {
+    GRAVEYARD2_EXTRA_FIRST = 0x60,      /* first of Graveyard 2's extra interaction values */
+    GRAVEYARD2_EXTRA_LAST = 0x6F,       /* last of Graveyard 2's extra interaction values */
+    GRAVEYARD2_EXTRA_FIRST_SLOT = 0x10, /* table slot of the first extra interaction */
+    ORDINARY_INTERACTION_FIRST = 0xF0,  /* interaction value of ordinary slot 0 */
+    NO_INTERACTION_TEXT = 0xFF          /* table entry: nothing to show for this slot */
+};
+
+/* One map group's table: for each map, its list of text indices by interaction slot. */
+typedef const u8 *const *MapGroupTextTables;
+
 /* Start the object-interaction cutscene for the coordinate interaction the player is
  * standing on.  Interaction value 0 means "none"; 0xF0-0xFF are the sixteen ordinary
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
@@ -3507,39 +3518,39 @@ void handle_coordinate_interaction_cutscene(void) {
     u8 mapGroup  = gameState->MapGroup;
     u8 mapNumber = gameState->MapNumber;
 
-    const u32 *tableBase;   /* array, per map group, of pointers to per-map text-index tables */
+    const MapGroupTextTables *tableBase;   /* one entry per map group */
     u32 groupIndex;  /* index into tableBase */
     u32 slot;        /* index into the selected map's text-index table */
 
     if (mapGroup == GROUP_GRAVEYARD_IMMORTAL_AREA
         && mapNumber == MAP_GRAVEYARD2
-        && interaction >= 0x60 && interaction <= 0x6F) {
+        && interaction >= GRAVEYARD2_EXTRA_FIRST && interaction <= GRAVEYARD2_EXTRA_LAST) {
         /* Graveyard 2's extra interactions are listed in the internet-area table,
-         * in slots 0x10-0x1F right after the ordinary ones. */
-        tableBase  = off_8034728;
+         * in the slots right after the ordinary ones. */
+        tableBase  = (const MapGroupTextTables *)off_8034728;
         groupIndex = mapGroup - INTERNET_MAP_GROUP_START;
-        slot       = interaction - 0x60 + 0x10;
+        slot       = interaction - GRAVEYARD2_EXTRA_FIRST + GRAVEYARD2_EXTRA_FIRST_SLOT;
     } else {
-        if (interaction < 0xF0)
+        if (interaction < ORDINARY_INTERACTION_FIRST)
             return;                        /* not an ordinary interaction slot */
-        slot = interaction - 0xF0;
+        slot = interaction - ORDINARY_INTERACTION_FIRST;
         if (call_event_flag_set_HandleCoordinateInteractionCutscene(EVENT_16C0 + slot))
             return;                        /* one-shot interaction, already triggered */
 
         if (mapGroup >= INTERNET_MAP_GROUP_START) {
-            tableBase  = off_8034728;
+            tableBase  = (const MapGroupTextTables *)off_8034728;
             groupIndex = mapGroup - INTERNET_MAP_GROUP_START;
         } else {
-            tableBase  = off_803461C;
+            tableBase  = (const MapGroupTextTables *)off_803461C;
             groupIndex = mapGroup;
         }
     }
 
-    u32 *groupTables = G(u32, tableBase[groupIndex]);
-    u8 *mapTexts    = G(u8, groupTables[mapNumber]);
-    u8 textIndex    = mapTexts[slot];
-    if (textIndex == 0xFF)
-        return;                            /* 0xFF = nothing to show for this slot */
+    MapGroupTextTables groupTables = tableBase[groupIndex];
+    const u8 *mapTexts = groupTables[mapNumber];
+    u8 textIndex = mapTexts[slot];
+    if (textIndex == NO_INTERACTION_TEXT)
+        return;
 
     call_start_cutscene_HandleCoordinateInteractionCutscene(A_CutsceneScriptObjectInteract_8098358, textIndex);
 }

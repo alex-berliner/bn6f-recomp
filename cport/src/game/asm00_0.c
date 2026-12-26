@@ -4496,38 +4496,39 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
 /* ── bgTileIdBlit_8001890 ── */
 /* Copies a block of 16-bit tile IDs from a source buffer into the BG tile-ID map.
  *
- * tileX, tileY and layer select the top-left destination: the map base for the
- * layer, plus tileX * 2 bytes, plus tileY * 64 bytes (one 32-tile row per tileY).
- * Each row copies `width` halfwords (at least one) from `src`, then the
- * destination moves down one 64-byte row. The loop runs `rows` times
+ * tileX, tileY and layer select the top-left destination: the map block for the
+ * layer, then tileY rows of 32 tiles down and tileX tiles across.
+ * Each row copies `width` tile IDs (at least one) from `src`, then the
+ * destination moves down one map row. The loop runs `rows` times
  * (at least once). */
+
+enum {
+    MAP_ROW_TILES = 32,
+    MAP_BLOCK_TILES = 32 * MAP_ROW_TILES
+};
 
 BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u16 *src,
                                     u32 width, u32 rows) {
     BgCopyResult res;
-    u32 row_start = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
-    row_start += layer << 11;
-    row_start += tileX << 1;
-    row_start += tileY << 6;
+    u16 *row_start = eToolkit.iBGTileIdBlocks_Ptr
+                     + (layer * MAP_BLOCK_TILES + tileY * MAP_ROW_TILES + tileX);
 
     u32 rows_left = rows;
     do {
-        u32 dst = row_start;
+        u16 *dst = row_start;
         s32 col = 0;
-        /* Copy one row: do-while, so at least one halfword is always copied. */
+        /* Copy one row: do-while, so at least one tile ID is always copied. */
         do {
-            ST16(dst, LD16((u32)(uintptr_t)src));
-            src = (u16 *)((u8 *)src + 2);
-            dst += 2;
+            *dst++ = *src++;
             col++;
         } while (col < (s32)width);
 
-        row_start += 0x40;
+        row_start += MAP_ROW_TILES;
         rows_left--;
     } while ((s32)rows_left > 0);
 
     res.col_reset = 0;
-    res.src_end = (u32)(uintptr_t)src;
+    res.src_end = (uintptr_t)src;
     return res;
 }
 

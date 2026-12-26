@@ -7903,6 +7903,12 @@ Next battle_setupObjectSpriteFromEntry(void) {
 }
 
 /* ── sprite_updateFlashShader ── */
+enum {
+    FLASH_COUNTER_LEAD = 2,           /* added to the shared flash counter before the comparison */
+    FLASH_CYCLE_FRAME_MASK = 0xF,     /* the colour sequence repeats every 16 frames */
+    FIXED_COLOR_SHADER = 0xA108       /* shader used when the sprite's value does not match */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ShaderSlot zero_color_shader_slot(ObjectHeader *header, u32 object_address);
 /* generated wrapper: sprite_zeroColorShader calls its typed function zero_color_shader_slot directly (C values, no guest registers) */
@@ -7917,27 +7923,27 @@ static inline void call_sprite_setColorShader(u32 color_shader, u32 header) {
 }
 
 /* sprite_updateFlashShader: 0811B8C8-0811B914.
- * Clears the sprite's colour shader, then sets a new one. If the sprite's byte at +4
+ * Clears the sprite's colour shader, then sets a new one. If the sprite's Param1
  * equals the flash counter + 2, the colour is looked up in a table by the low bits of
- * the current frame's flags. Otherwise a fixed colour (0xA108) is used. */
+ * the current frame count (one entry per two frames). Otherwise a fixed colour is used. */
 static void update_flash_shader(S2008450 *sprite) {
     u32 flash_counter;
     u16 *frame_ptr;
-    u16 frame_flags;
-    u32 table_index;
+    u16 frame_count;
+    u32 table_offset;
     u32 color;
 
     call_sprite_zeroColorShader((uintptr_t)sprite);
 
-    flash_counter = word_20377A0 + 2;
+    flash_counter = word_20377A0 + FLASH_COUNTER_LEAD;
     if (flash_counter == sprite->Param1) {
         frame_ptr = eToolkit.CurFramePtr;
-        frame_flags = *frame_ptr;
-        table_index = ((frame_flags & 0xF) >> 1) << 1;
-        color = byte_811B904[table_index / sizeof(*byte_811B904)];
+        frame_count = *frame_ptr;
+        table_offset = ((frame_count & FLASH_CYCLE_FRAME_MASK) >> 1) << 1;
+        color = byte_811B904[table_offset / sizeof(*byte_811B904)];
         call_sprite_setColorShader(color, (uintptr_t)sprite);
     } else {
-        call_sprite_setColorShader(0xA108, (uintptr_t)sprite);
+        call_sprite_setColorShader(FIXED_COLOR_SHADER, (uintptr_t)sprite);
     }
 }
 

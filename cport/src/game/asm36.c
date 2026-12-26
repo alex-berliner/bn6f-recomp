@@ -6383,36 +6383,40 @@ static inline void call_ZeroFillByWord_sub_8131EB0(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the 0x3C-byte buffer at unk_20251A0, then copy three rows of ten halfwords each
- * from the row-pointer table at dword_202522C into it, back to back. */
+enum {
+    RECORD_COUNT = 3,
+    RECORD_HALFWORDS = 10,
+    RECORD_BUFFER_SIZE = RECORD_COUNT * RECORD_HALFWORDS * sizeof(u16),
+};
+
+/* Clear the record buffer at unk_20251A0, then copy the three records named by the
+ * pointer table at dword_202522C into it, back to back. */
 
 GatherResult gather_rows(void) {
-    u32 dst_base = A_unk_20251A0;
-    u32 row_table = A_dword_202522C;
-    u32 dst_off = 0;
-    u32 row_ptr = 0;
+    u16 *buffer = (u16 *)unk_20251A0;
+    /* The table's entries are the addresses of the records, each a run of halfwords. */
+    const u16 **records = (const u16 **)dword_202522C;
+    u32 copied = 0;
     u32 halfword = 0;
-    u32 col_off = 0;
+    u32 column = 0;
 
-    call_ZeroFillByWord_sub_8131EB0(dst_base, 0x3C);
+    call_ZeroFillByWord_sub_8131EB0(A_unk_20251A0, RECORD_BUFFER_SIZE);
 
-    /* Three rows (table entries at offsets 0, 4, 8). */
-    for (u32 row_table_off = 0; row_table_off < 0x0C; row_table_off += 4) {
-        row_ptr = LD32(row_table + row_table_off);
+    for (u32 record = 0; record < RECORD_COUNT; record++) {
+        const u16 *source = records[record];
 
-        /* Ten halfwords per row. */
-        for (col_off = 0; col_off < 0x14; col_off += 2) {
-            halfword = LD16(row_ptr + col_off);
-            ST16(dst_base + dst_off, halfword);
-            dst_off += 2;
+        for (column = 0; column < RECORD_HALFWORDS; column++) {
+            halfword = source[column];
+            buffer[copied] = halfword;
+            copied++;
         }
     }
 
     GatherResult result;
-    result.last_row_ptr = row_ptr;
+    result.last_row_ptr = dword_202522C[RECORD_COUNT - 1];
     result.last_halfword = halfword;
-    result.last_column_off = col_off;
-    result.bytes_written = dst_off;
+    result.last_column_off = column * sizeof(u16);
+    result.bytes_written = copied * sizeof(u16);
     return result;
 }
 
@@ -8039,28 +8043,24 @@ static inline LinkState *call_link_getELinkStateAddress_803E8F8(void) {
 }
 
 u8 *read_link_state_word_34(void);
-/* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
-static inline u32 call_sub_803EF7C(void) {
-    return (u32)(uintptr_t)read_link_state_word_34();
-}
 
-/* Field offsets in the link state (source) and in link_getBufferPtr_803EF7C's record (destination). */
-enum {
-    LINK_STATE_HALF_0A = 0x0A,
-    LINK_STATE_WORD_1C = 0x1C,
-    END_RECORD_HALF_02 = 0x02,
-    END_RECORD_WORD_04 = 0x04
-};
+/* Record that the link state's buffer pointer refers to; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 LinkModeId;
+    u32 unk_04;
+} LinkEndRecord;
 
 /* Copy two fields of the link state into the record that link_getBufferPtr_803EF7C points to.
  * Returns the address of that record. */
 u8 *copy_link_state_to_end(void) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8();
-    u32 endRecord = call_sub_803EF7C();
+    u8 *buffer = read_link_state_word_34();
+    LinkEndRecord *endRecord = (LinkEndRecord *)buffer;
 
-    ST32(endRecord + END_RECORD_WORD_04, linkState->Unk_1c);
-    ST16(endRecord + END_RECORD_HALF_02, linkState->LinkModeId);
-    return G(u8, endRecord);
+    endRecord->unk_04 = linkState->Unk_1c;
+    endRecord->LinkModeId = linkState->LinkModeId;
+    return buffer;
 }
 
 /* camera_copyLinkStateToEnd() -> r0 = destination record; flags describe that address */

@@ -54,12 +54,18 @@ Next sprite_setPalette(void) {
 }
 
 /* ── sprite_recordPaletteCountToGroupSlot_80028C0 ── */
-/* sprite_recordPaletteCountToGroupSlot_80028C0(r0 = index):
- * Write the low byte of the value at dword_200F340 into byte_200F389[index].
- * Leaves r1 = value read, r2 = base address of byte_200F389. */
+/* Sprite palette queue layout as this function uses it. */
+typedef struct {
+    u32 PaletteCount;
+    u8 pad_04[0x45];
+    u8 GroupPaletteCounts[];
+} SpritePaletteQueue;
+
+/* Record the low byte of the queued palette count for this sprite group. */
 u32 record_palette_count(u32 slot) {
-    u32 count = LD32(A_dword_200F340);
-    ST8(0x0200F389u + slot, count);       /* byte_200F389 */
+    SpritePaletteQueue *queue = (SpritePaletteQueue *)&dword_200F340;
+    u32 count = dword_200F340;
+    queue->GroupPaletteCounts[slot] = count;
     return count;
 }
 

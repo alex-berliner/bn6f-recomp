@@ -14028,4 +14028,46 @@ typedef struct {
     ScreenFadeResult fade;
 } ChipTraderLaunchResult;
 
+/* ai_attackElementChargeStep */
+typedef struct {
+    u32 value;          /* timer value, or the hit element once the timer has expired */
+    u32 scratch_value;  /* passed through, or what the scratch word clear leaves */
+    bool carry;
+    bool overflow;
+} ChargeStepResult_ai_attackElementChargeStep;
+
+/* ai_getTableByteByDifficultyTier_800FE28 */
+typedef struct { u32 value; AiTierResult lookup; } AiTierByte;
+
+/* battle_spawnLinkedPanelObject */
+typedef struct {
+    u32 xOrFlagMask;
+    u32 yOrHeaderFlags;
+    SpawnedBattleObject spawned; /* the spawn's own result, some of which the caller receives */
+} PanelChildSpawn;
+
+/* countNaviFolderChipsWithElement_8120AE8 */
+typedef struct {
+    u32 count;        /* chips of the element in the folder */
+    u32 chip_stride;  /* bytes per chip record, left by the last chip lookup */
+    u32 stats_entry;  /* address of the current navi's NaviStats entry */
+} NaviFolderElementCount;
+
+/* getBattleObjectEntryField44 */
+typedef struct {
+    u32 value;      /* field 0x44 of the battle object's entry */
+    u32 product;    /* offset of the entry within the table */
+    u32 table_base; /* start of the entry table */
+} BattleObjectEntryField;
+
+/* link_syncInputs */
+typedef struct {
+    u32 sequence;        /* sequence number of the outgoing packet */
+    u32 lastReceived;    /* last halfword unpacked for the second player */
+    u16 *firstEnd;       /* end of the data unpacked for the first player */
+} LinkSyncOutput;
+
+/* returnBoolIfAIDataFlagsAreSet_8012F3E */
+typedef struct { u32 is_set; AIData *ai_data; } AIDataFlagCheck;
+
 #endif

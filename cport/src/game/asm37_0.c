@@ -16,14 +16,18 @@ static inline void call_ZeroFillByByte_toolkit_resetToolState_813B768(u8 *dst, u
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
-/* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
- * `toolkit` is the toolkit structure pointer (r10 on entry). */
+enum {
+    TOOL_STATE_BUFFER_BYTES = 16,
+};
+
+/* Reset the tool state: clear its 16-bit value and zero-fill its buffer,
+ * both reached through pointers held in the toolkit. */
 void toolkit_reset_tool_state(void) {
     u16 *counter_ptr = eToolkit.Unk2004334_Ptr;
     *counter_ptr = 0;
 
     u8 *buffer_ptr = eToolkit.Unk200431c_Ptr;
-    call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
+    call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, TOOL_STATE_BUFFER_BYTES);
 }
 
 /* toolkit_resetToolState_813B768: r10 = toolkit pointer, returns to lr. */
@@ -388,20 +392,25 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 }
 
 /* ── navicust_clearPartIdFromGrid_813B9C4 ── */
-/* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
- * Matching entries become 0 (free). */
-void release_matching_slots(u32 id) {
-    u8 *table = eToolkit.Unk200414c_Ptr;
-    u32 wanted = id + 1;
-    u32 i;
+enum {
+    NAVICUST_GRID_SIDE = 7,
+    NAVICUST_GRID_CELLS = NAVICUST_GRID_SIDE * NAVICUST_GRID_SIDE
+};
 
-    for (i = 0; i < 0x31; i++) {
-        if (table[i] == wanted)
-            table[i] = 0;
+/* Remove a part from the NaviCust grid: every cell holding the part's id + 1
+ * becomes 0 (free); all other cells keep their values. */
+void release_matching_slots(u32 id) {
+    u8 *grid = eToolkit.Unk200414c_Ptr;
+    u32 cell_value = id + 1;
+    u32 cell;
+
+    for (cell = 0; cell < NAVICUST_GRID_CELLS; cell++) {
+        if (grid[cell] == cell_value)
+            grid[cell] = 0;
     }
 }
 
-/* navicust_clearPartIdFromGrid_813B9C4(r0 = id, r10 = toolkit); no results, flags not used by callers */
+/* navicust_clearPartIdFromGrid_813B9C4(r0 = part id); no results, flags not used by callers */
 Next navicust_clearPartIdFromGrid_813B9C4(void) {
     release_matching_slots(R0);
     RETURN_TO_CALLER();
@@ -1247,54 +1256,55 @@ Next battleObject_collectTargetsInRegion_813BD90(void) {
 /* ── battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *battle_object_slot_address(u32 index);
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 index) {
-    return (u32)(uintptr_t)battle_object_slot_address(index);
-}
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
 
-#define byte_2006C50_count 0x31
+enum {
+    LOOKUP_SLOT_COUNT = 0x31    /* slots in the byte_2006C50 lookup table */
+};
 
-/* Walk all slots of the byte_2006C50 lookup table.  For each non-zero slot
- * that does NOT refer back to the caller's own entry, resolve it through
- * the Unk2004190 toolkit, look up the battle object it references, and if
- * that object's "type" byte (offset 3) matches the one we were given, bump
- * the per-kind counter stored in the Unk200431c array. */
+/* 0x10-byte object slot, layout as this function uses it */
+typedef struct {
+    u8 pad_00[3];
+    u8 Kind;            /* objects of the same kind are tallied together */
+    u8 CounterIndex;    /* index into the toolkit's Unk200431c counters */
+    u8 pad_05[0xB];
+} BattleObjectSlot;
+
+/* 8-byte Unk2004190 entry, layout as this function uses it */
+typedef struct {
+    u16 ObjectIndex;    /* 0 if the entry refers to no object */
+    u8 pad_02[6];
+} Unk2004190Record;
+
+/* Walk all slots of the byte_2006C50 lookup table (each holds an entry index
+ * plus one, or 0 if empty).  For each entry other than the caller's own, look
+ * up the object its Unk2004190 record refers to, and if that object is of the
+ * same kind as the given one, bump its counter in the Unk200431c array. */
 void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry) {
-    /* Remember the type byte of the object whose callers want the count */
-    u32 self_obj_ptr = call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(obj_index);
-    u32 self_type = LD8(self_obj_ptr + 3);
+    const BattleObjectSlot *self_obj = (const BattleObjectSlot *)battle_object_slot_address(obj_index);
+    u8 self_kind = self_obj->Kind;
 
-    /* The counter array is reached through the toolkit at a fixed offset */
-    u8 *counter_base = eToolkit.Unk200431c_Ptr;
-
-    for (u32 i = 0; i < byte_2006C50_count; i++) {
+    for (u32 i = 0; i < LOOKUP_SLOT_COUNT; i++) {
         u32 slot = byte_2006C50[i];
         if (slot == 0)
             continue;                       /* empty slot */
 
-        u32 entry_idx = slot - 1;
-        if (entry_idx == caller_entry)
+        u32 entry_index = slot - 1;
+        if (entry_index == caller_entry)
             continue;                       /* skip our own entry */
 
-        /* Resolve the Unk2004190 record for this entry */
-        u32 entry_ptr = call_toolkit_getUnk2004190EntryPtr_813B9FC_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(entry_idx);
-        if (LD16(entry_ptr) == 0)
+        const Unk2004190Record *record =
+            (const Unk2004190Record *)toolkit_unk2004190_entry_ptr(entry_index).entry_ptr;
+        if (record->ObjectIndex == 0)
             continue;                       /* record has no object reference */
 
-        /* Look up the battle object stored in the record */
-        u32 ref_obj_ptr = call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(LD16(entry_ptr));
-        if (LD8(ref_obj_ptr + 3) != self_type)
-            continue;                       /* different kind – not a match */
+        const BattleObjectSlot *other_obj =
+            (const BattleObjectSlot *)battle_object_slot_address(record->ObjectIndex);
+        if (other_obj->Kind != self_kind)
+            continue;                       /* different kind: not a match */
 
-        /* Match found: increment the per-kind counter */
-        u32 counter_idx = LD8(ref_obj_ptr + 4);
-        counter_base[counter_idx] = counter_base[counter_idx] + 1;
+        eToolkit.Unk200431c_Ptr[other_obj->CounterIndex]++;
     }
 }
 
@@ -1416,13 +1426,17 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 }
 
 /* ── getUnk200431cTableByteCapped3_813BF0C ── */
-/* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
- * Returns the capped value (the original computes min(byte, 3) unsigned). */
+enum {
+    STAT_LEVEL_MAX = 3 /* highest level reported for a stat slot */
+};
+
+/* Look up the table byte at index in the toolkit's Unk200431c table and cap it at STAT_LEVEL_MAX.
+ * Returns the capped value (the original computes the minimum unsigned). */
 static u32 get_unk200431c_byte_capped3(u32 index) {
     u8 *table = eToolkit.Unk200431c_Ptr;
     u32 value = table[index];
-    if (value > 3)
-        value = 3;
+    if (value > STAT_LEVEL_MAX)
+        value = STAT_LEVEL_MAX;
     return value;
 }
 

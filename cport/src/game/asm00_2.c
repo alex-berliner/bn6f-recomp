@@ -2053,57 +2053,38 @@ Next object_isPanelStandable(void) {
 }
 
 /* ── ai_checkPanelForDirection ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result call_object_isValidPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+
+typedef struct {
+    u32 result;        /* nonzero if the panel meets the requirements; gives N and Z */
+    u32 cmp_lhs;       /* compare operands that give the final C and V */
+    u32 cmp_rhs;
+    u32 row;           /* panel row as the last check passed it back */
+} PanelDirectionCheck;
+
+/* Check the panel against the flag requirements for the direction the object is facing.
+ * A panel off the grid fails with result 0. */
+PanelDirectionCheck check_panel_for_direction(u32 column, u32 row, BattleObject *object) {
+    PanelOnGrid grid = panel_on_grid(column, row);
+    if (grid.valid == 0)
+        return (PanelDirectionCheck){ 0, grid.compared, grid.limit, grid.row };
+
+    /* The requirement table is indexed by (DirectionAngle - 1). */
+    Rec_byte_800F588 *requirement = &byte_800F588[object->DirectionAngle - 1];
+    u32 must_set = requirement->unk_00;
+    u32 must_clear = requirement->unk_04;
+
+    PanelCheckResult_object_checkPanelParameters check = check_panel_flags(column, row, must_set, must_clear);
+    return (PanelDirectionCheck){ check.result, check.cmp_lhs, check.cmp_rhs, check.panel_aux };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_checkPanelParameters_result;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Encode a condition-flag pair as a value that SET_FLAGS_NZ turns back into the same N and Z.
- * Z set -> 0 (N clear). Otherwise 0x80000000 if N is set, else 1. */
-static u32 flags_nz_value(bool z, bool n) {
-    if (z)
-        return 0;
-    return n ? 0x80000000u : 1u;
-}
-
-/* Check the panel pair for the direction the object is facing.
- * Returns the N/Z encoding of the final flags (see flags_nz_value).
- * Invalid panel: returns 0, which gives Z set and N clear, as the original's mov r0, #0 does. */
-u32 check_panel_for_direction(u32 panelX, u32 panelY, BattleObject *object) {
-    if (call_object_isValidPanel(panelX, panelY).z)
-        return 0;
-
-    /* Direction table entries are 8 bytes each, indexed by (DirectionAngle - 1). */
-    u32 angle = object->DirectionAngle;
-    Rec_byte_800F588 *entry = &byte_800F588[angle - 1];
-    u32 entryWord0 = entry->unk_00;
-    u32 entryWord1 = entry->unk_04;
-
-    call_object_checkPanelParameters_result check =
-        call_object_checkPanelParameters(panelX, panelY, entryWord0, entryWord1);
-    return flags_nz_value(check.z, check.n);
-}
-
-/* ai_checkPanelForDirection(r0 = panel X, r1 = panel Y, r5 = object) -> flags only */
+/* ai_checkPanelForDirection(r0 = panel X, r1 = panel Y, r5 = object) -> flags, r1 */
 Next ai_checkPanelForDirection(void) {
-    u32 flagsValue = check_panel_for_direction(R0, R1, G(BattleObject, R5));
-    SET_FLAGS_NZ(flagsValue);
+    PanelDirectionCheck check = check_panel_for_direction(R0, R1, G(BattleObject, R5));
+    R1 = check.row;
+    SET_FLAGS_CMP(check.cmp_lhs, check.cmp_rhs);
+    SET_FLAGS_NZ(check.result);
     RETURN_TO_CALLER();
 }
 
@@ -3976,69 +3957,73 @@ Next ai_tryUseChipAttack(void) {
 /* ── battle_drawCardToHand_800FC7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-typedef struct { u32 entry_address; u32 table_base; } call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C;
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(u32 slot) {
-    struct BattleHandAddr result = get_battle_hand_addr_getBattleHandAddr_8010018(slot);
-    return (call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C){ (u32)(uintptr_t)result.entry_address, result.table_base };
-}
 
 /* battle_drawCardToHand_800FC7C: 0800FC7C-0800FC9E THUMB, bn6f asm00_2.s:2352
- * Draws the next card into the object's hand, if the hand has room and the
- * next slot is not empty. The hand is a count byte followed by 16-bit slots.
- * Outputs: r1 = the slot value (or the callee's r1 when the hand is full),
- * r2 = 0xFFFF unless the hand is full, r3 = hand address. Flags: C and V as
- * the original's last compare or add leaves them. */
+ * Draws the next card into the object's alliance's battle hand, if the hand
+ * has room and the next slot is not empty. */
 
-#define BATTLE_HAND_CAPACITY 5
-#define BATTLE_HAND_EMPTY    0xFFFF
+enum {
+    BATTLE_HAND_CAPACITY = 5,
+    BATTLE_HAND_EMPTY_SLOT = 0xFFFF
+};
 
+/* Battle hand, layout as this function uses it: a drawn-card count, then the card slots. */
+typedef struct {
+    u8 Count;
+    u8 pad_01[1];
+    u16 Slots[BATTLE_HAND_CAPACITY];
+} BattleHandRecord;
 
-DrawCardResult draw_card_to_hand(BattleObject *object) {
-    DrawCardResult res;
-    call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C hand =
-        call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(object->Alliance);
-    u32 count = LD8(hand.entry_address);
+typedef struct {
+    u32 detail;              /* the next card slot, or the hand lookup's table base when the hand is full */
+    u32 empty_marker;        /* the empty-slot value, or unchanged when the hand is full */
+    BattleHandRecord *hand;
+    u32 compare_left;        /* operands of the last comparison, for the flags */
+    u32 compare_right;
+} CardDrawResult;
 
-    res.r3 = hand.entry_address;
-    res.r2_value = BATTLE_HAND_EMPTY;
-    res.r2_mask = 0;
+static CardDrawResult draw_card_to_hand(BattleObject *object, u32 empty_marker) {
+    CardDrawResult result;
+    struct BattleHandAddr found = get_battle_hand_addr_getBattleHandAddr_8010018(object->Alliance);
+    BattleHandRecord *hand = (BattleHandRecord *)found.entry_address;
+    u32 count = hand->Count;
 
-    /* Full hand: r1 keeps the callee's value, and the flags come from cmp count, 5. */
+    result.hand = hand;
+
+    /* Full hand: nothing is drawn. */
     if (count >= BATTLE_HAND_CAPACITY) {
-        res.r1 = hand.table_base;
-        res.flag_a = count;
-        res.flag_b = BATTLE_HAND_CAPACITY;
-        return res;
+        result.detail = found.table_base;
+        result.empty_marker = empty_marker;
+        result.compare_left = count;
+        result.compare_right = BATTLE_HAND_CAPACITY;
+        return result;
     }
 
-    /* Slot n sits at hand + 2 + 2*n. */
-    u32 slot = LD16(hand.entry_address + count * 2 + 2);
-    res.r2_mask = 0xFFFFFFFFu;
-    res.r1 = slot;
+    u32 card = hand->Slots[count];
+    result.detail = card;
+    result.empty_marker = BATTLE_HAND_EMPTY_SLOT;
 
-    /* Slot already empty: nothing to draw. Flags come from cmp 0xFFFF, 0xFFFF. */
-    if (slot == BATTLE_HAND_EMPTY) {
-        res.flag_a = BATTLE_HAND_EMPTY;
-        res.flag_b = BATTLE_HAND_EMPTY;
-        return res;
+    /* Empty slot: nothing to draw. */
+    if (card == BATTLE_HAND_EMPTY_SLOT) {
+        result.compare_left = card;
+        result.compare_right = BATTLE_HAND_EMPTY_SLOT;
+        return result;
     }
 
-    /* Draw: increment the count. Flags come from cmp count, 5 (C clear, V clear). */
-    ST8(hand.entry_address, count + 1);
-    res.flag_a = count;
-    res.flag_b = BATTLE_HAND_CAPACITY;
-    return res;
+    /* Draw: one more card in the hand. */
+    hand->Count = count + 1;
+    result.compare_left = count;
+    result.compare_right = BATTLE_HAND_CAPACITY;
+    return result;
 }
 
-/* Thin adapter. r2 is written only on the paths where the original sets it;
- * otherwise it keeps the value the callee left in it. */
+/* Thin adapter. */
 Next battle_drawCardToHand_800FC7C(void) {
-    DrawCardResult res = draw_card_to_hand(G(BattleObject, R5));
-    R1 = res.r1;
-    R2 = (R2 & ~res.r2_mask) | (res.r2_value & res.r2_mask);
-    R3 = res.r3;
-    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    CardDrawResult result = draw_card_to_hand(G(BattleObject, R5), R2);
+    R1 = result.detail;
+    R2 = result.empty_marker;
+    R3 = (u32)(uintptr_t)result.hand;
+    SET_FLAGS_CMP(result.compare_left, result.compare_right);
     RETURN_TO_CALLER();
 }
 
@@ -4578,10 +4563,9 @@ Next battle_aiGetVersionedTableEntry_800FE12(void) {
 AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
 
 /* The table byte for the tier, plus everything the tier lookup reported. */
-typedef struct { u32 value; AiTierResult lookup; } AiTierByte;
 
 /* Picks the entry of a per-tier byte table that matches the enemy AI's difficulty tier. */
-static AiTierByte look_up_ai_tier_byte(const u8 *valuesByTier, BattleObject *enemy, u32 incomingDifficulty) {
+AiTierByte look_up_ai_tier_byte(const u8 *valuesByTier, BattleObject *enemy, u32 incomingDifficulty) {
     AiTierByte result;
     result.lookup = get_ai_difficulty_tier(enemy, incomingDifficulty);
     result.value = valuesByTier[result.lookup.tier];
@@ -5016,22 +5000,32 @@ Next GetAIData_Unk_44_Flag(void) {
 /* ── getCurChipInBattleHand_8010004 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_getBattleHandAddr_8010018_getCurChipInBattleHand_8010004(u32 slot) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
-}
 
-/* Battle hand layout: byte 0 is the chip count; entry i is a halfword at
- * (2 * count + 2) from the hand base. Returns the current chip for this object's alliance. */
+enum {
+    CHIP_ID_SIZE = sizeof(u16),
+    HAND_CHIP_IDS_OFFSET = 2
+};
 
+/* layout as this function uses it: the current position in the hand, then the chip ID halfwords */
+typedef struct {
+    u8 Position;
+    u8 pad_01[1];
+    u16 ChipIds[];
+} BattleHandChips;
+
+/* Returns the current chip in the battle hand of this object's alliance, along with the hand
+ * and the byte offset of the chip within it. */
 CurChipLookup lookup_current_chip(BattleObject *battle_object) {
     CurChipLookup out;
-    u32 alliance = battle_object->Alliance;
 
-    out.hand = G(BattleHand, call_getBattleHandAddr_8010018_getCurChipInBattleHand_8010004(alliance));
-    out.doubled = LD8((u32)(uintptr_t)out.hand) * 2;
-    out.offset = out.doubled + 2;
-    out.chip = LD16((u32)(uintptr_t)out.hand + out.offset);
+    out.hand = get_battle_hand_addr_getBattleHandAddr_8010018(battle_object->Alliance).entry_address;
+
+    const BattleHandChips *chips = (const BattleHandChips *)out.hand;
+    u8 position = chips->Position;
+
+    out.doubled = position * CHIP_ID_SIZE;
+    out.offset = out.doubled + HAND_CHIP_IDS_OFFSET;
+    out.chip = chips->ChipIds[position];
     return out;
 }
 
@@ -5042,7 +5036,7 @@ Next getCurChipInBattleHand_8010004(void) {
     R0 = lookup.chip;
     R1 = lookup.offset;
     R2 = (u32)(uintptr_t)lookup.hand;
-    SET_FLAGS_ADD(lookup.doubled, 2);
+    SET_FLAGS_ADD(lookup.doubled, HAND_CHIP_IDS_OFFSET);
     RETURN_TO_CALLER();
 }
 
@@ -7699,33 +7693,37 @@ Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
 /* ── battle_processChipRangeInHand ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_getBattleHandAddr_8010018_battle_processChipRangeInHand(u32 slot) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
-}
 
 call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7);
-/* generated wrapper: battle_shiftHandSlotsDown_801092C calls its typed function sweep_slots directly (C values, no guest registers) */
-static inline void call_sub_801092C(u32 start, u32 r7) {
-    sweep_slots(start, G(AIAttackVars, r7));
-}
 
-/* Walk the battle hand's chip-range list. Each entry is a halfword at list + 2 + 2*index,
- * terminated by 0xFFFF. An entry in the 0x190..0x19A range is handed to battle_shiftHandSlotsDown_801092C, which
- * handles it and leaves the same index in place (the loop re-reads it). Other entries
- * advance the index. The list head is the first byte at the hand address. */
-void process_chip_range_in_hand(u32 hand_arg) {
-    u32 list = call_getBattleHandAddr_8010018_battle_processChipRangeInHand(hand_arg);
-    u32 index = LD8(list);
+/* A battle hand's chip list, layout as this function uses it. */
+typedef struct {
+    u8 StartIndex;
+    u8 pad_01;
+    u16 ChipIds[];
+} BattleHandChipList;
+
+enum {
+    CHIP_LIST_END_battle_processChipRangeInHand = 0xFFFF,
+    REMOVED_CHIP_ID_FIRST = 0x190,
+    REMOVED_CHIP_ID_LAST = 0x19A
+};
+
+/* Walk a battle hand's chip list from its start index up to the end marker. A chip in the
+ * removed ID range is taken out by shifting the later hand entries down, so the same index
+ * is read again. Any other chip advances the index. */
+void process_chip_range_in_hand(u32 slot) {
+    BattleHandChipList *hand =
+        (BattleHandChipList *)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    u32 index = hand->StartIndex;
 
     for (;;) {
-        u16 entry = LD16(list + 2 * index + 2);
-        if (entry == 0xFFFF)
-            return;                               /* end of the list */
+        u16 chip_id = hand->ChipIds[index];
+        if (chip_id == CHIP_LIST_END_battle_processChipRangeInHand)
+            return;
 
-        u32 offset = (u32)entry - 0x190u;
-        if (offset <= 0xA) {
-            call_sub_801092C(index, list);        /* handle this entry; re-check same index */
+        if (chip_id >= REMOVED_CHIP_ID_FIRST && chip_id <= REMOVED_CHIP_ID_LAST) {
+            sweep_slots(index, (AIAttackVars *)hand);
             continue;
         }
         index++;
@@ -7734,7 +7732,7 @@ void process_chip_range_in_hand(u32 hand_arg) {
 
 /* battle_processChipRangeInHand (0x080108FC): no results in registers. The original
  * restores r4, r6 and r7 from its stack before returning, so the adapter saves them
- * on entry and puts them back after the typed call, which overwrites r4 via the wrapper. */
+ * on entry and puts them back after the typed call. */
 Next battle_processChipRangeInHand(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     process_chip_range_in_hand(R0);
@@ -8356,34 +8354,37 @@ Next getChipScaleOrRaw(void) {
 /* ── getChipField1AOrTableLookup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_getChip8021DA8_getChipField1AOrTableLookup(u32 which_chip) {
-    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
-}
 
 /* getChipField1AOrTableLookup: 08010CE0-08010D04 THUMB, bn6f asm00_2.s:4868
  *
  * Looks up the chip's field at offset 0x1A. Values below 0x3E9 are returned
- * as-is. Larger values index a 2-byte table at byte_8020E54 + 10, with 22 bytes
- * per index.
+ * as-is. Larger values select a 22-byte entry of byte_8020E54 and return the
+ * halfword at +0xA within it.
  *
- * Adapter: r0 = which_chip -> r0 = field value or table entry.
- * r4 is preserved, and the original leaves no flags set. */
+ * Adapter: takes the chip ID and returns the field value or table entry. */
 
-#define CHIP_FIELD_TABLE_THRESHOLD 0x3E9u
-#define CHIP_FIELD_TABLE_COLUMN    10u
-#define CHIP_FIELD_TABLE_STRIDE    22u   /* 11 * (2 bytes per index step) */
-#define CHIP_FIELD_OFFSET          0x1Au
+enum {
+    CHIP_FIELD_TABLE_THRESHOLD = 0x3E9, /* first field value that refers to the table */
+    CHIP_FIELD_TABLE_COLUMN = 5,        /* halfword of an entry that is returned */
+    CHIP_FIELD_TABLE_ENTRY_LENGTH = 11  /* halfwords per table entry */
+};
+
+/* chip data record, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x1A];
+    u16 unk_1A;
+} ChipFieldRecord;
 
 u32 get_chip_field_1a_or_table_lookup(u32 which_chip) {
-    u32 chip = call_getChip8021DA8_getChipField1AOrTableLookup(which_chip);
-    u32 field = LD16(chip + CHIP_FIELD_OFFSET);
+    const ChipFieldRecord *chip =
+        (const ChipFieldRecord *)chip_data_ptr_getChip8021DA8(which_chip).addr;
+    u32 field = chip->unk_1A;
 
     if (field < CHIP_FIELD_TABLE_THRESHOLD)
         return field;
 
     u32 index = field - CHIP_FIELD_TABLE_THRESHOLD;
-    return LD16(A_byte_8020E54 + CHIP_FIELD_TABLE_COLUMN + index * CHIP_FIELD_TABLE_STRIDE);
+    return byte_8020E54[CHIP_FIELD_TABLE_COLUMN + index * CHIP_FIELD_TABLE_ENTRY_LENGTH];
 }
 
 Next getChipField1AOrTableLookup(void) {

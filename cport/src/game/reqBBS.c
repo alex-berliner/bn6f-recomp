@@ -1366,47 +1366,60 @@ static inline bool call_TestEventFlag_reqBBS_813E834(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Rebuild the request-board entry list: fill the ID table with 0x2F (empty),
- * copy the new request IDs into it (back to front), then count how many of
- * the 0x30 request flags are set and store that count in the GUI struct.
- * r5 (the GUI struct pointer) is returned unchanged. */
+enum {
+    REQUEST_SLOTS_reqBBS_813E834 = 0x30,   /* entries in the board's ID list, and request flags to check */
+    EMPTY_REQUEST_ID = 0x2F /* marks an unused slot of the ID list */
+};
+
+/* The board's request data, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u32 FirstRequestFlag;    /* event flag of the first request */
+    const u32 *RequestCount; /* number of request IDs in the list */
+    u8 pad_14[4];
+    const u8 *RequestIds;
+} ReqBBSRequestTable;
+
+/* Rebuild the request-board entry list: fill the ID list with empty slots,
+ * copy the request IDs into it (back to front), then count how many of the
+ * request event flags are set and store that count in the GUI struct.
+ * Returns the GUI struct unchanged. */
 ReqBBSGui *reqBBS_rebuild_request_entries(ReqBBSGui *gui) {
-    Rec_reqBBS_rebuild_request_entries_textPtrs *textPtrs; u8 *idList; u32 flagBase, entry;
-    s32 idx;
-    u32 flagCount;
+    const ReqBBSRequestTable *table;
+    const u8 *requestIds;
+    u8 *entry;
+    s32 remaining;
+    u32 firstFlag;
+    u32 setFlagCount;
     u32 i;
 
-    call_ByteFill_reqBBS_813E834(reqBBS_eRequestEntriesIDs, 0x30, 0x2F);
+    call_ByteFill_reqBBS_813E834(reqBBS_eRequestEntriesIDs, REQUEST_SLOTS_reqBBS_813E834, EMPTY_REQUEST_ID);
 
-    textPtrs = G(Rec_reqBBS_rebuild_request_entries_textPtrs, gui->TwoTextRelatedPointers);                /* reqBBS_textualPointers */
-    idx = LD32(textPtrs->unk_10);     /* number of new requests */
-    gui->NumRequests = idx;                      /* totalNewRequests */
-    idList = G(u8, textPtrs->unk_18);
-    entry = A_reqBBS_eRequestEntriesIDs;
+    table = (const ReqBBSRequestTable *)gui->TwoTextRelatedPointers;
+    remaining = *table->RequestCount;
+    gui->NumRequests = remaining;
+    requestIds = table->RequestIds;
+    entry = reqBBS_eRequestEntriesIDs;
 
-    /* Copy IDs from the list, last to first, into consecutive table slots. */
-    for (;;) {
-        u32 id;
-        idx--;
-        if (idx < 0)
-            break;
-        id = idList[idx];
-        ST8(entry, id);
+    /* Copy IDs from the list, last to first, into consecutive slots. */
+    while (--remaining >= 0) {
+        u8 id = requestIds[remaining];
+        *entry = id;
         if (gui->SubsystemJumpTableOffset == 0)
-            call_reqBBS_813ED60(id, gui, entry);
+            call_reqBBS_813ED60(id, gui, (uintptr_t)entry);
         entry++;
     }
 
     /* Count the request event flags that are set. */
-    flagBase = LD32((u32)(uintptr_t)gui->TwoTextRelatedPointers + 0xC);
-    flagCount = 0;
+    firstFlag = ((const ReqBBSRequestTable *)gui->TwoTextRelatedPointers)->FirstRequestFlag;
+    setFlagCount = 0;
     if (gui->NumRequests != 0) {
-        for (i = 0; i < 0x30; i++) {
-            if (!call_TestEventFlag_reqBBS_813E834(i + flagBase))
-                flagCount++;
+        for (i = 0; i < REQUEST_SLOTS_reqBBS_813E834; i++) {
+            if (!call_TestEventFlag_reqBBS_813E834(i + firstFlag))
+                setFlagCount++;
         }
     }
-    gui->NumNewRequests = flagCount;
+    gui->NumNewRequests = setFlagCount;
     return gui;
 }
 
@@ -1911,23 +1924,29 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_drawHeaderText(u32 text_bas
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
+enum {
+    HEADER_TEXT_VRAM = 0x6008400, /* VRAM destination of the header text tiles */
+    HEADER_TEXT_WIDTH = 0x17,
+    HEADER_TEXT_LINES = 1
+};
+
 /* reqBBS_drawHeaderText (0813ED0C): draws the header text for the currently selected request entry.
- * gui is the reqBBS GUI struct (r5). The text pointer comes from gui->textualPointers[0]. */
+ * The text base is the first word of the BBS textual pointer table. */
 void draw_header_text(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     u16 cursor_pos = gui->CursorPos;
     u32 entry_index = page_pos + cursor_pos;
 
     u32 request_entry_id = reqBBS_eRequestEntriesIDs[entry_index];
-    u32 text_ptr = LD32((u32)(uintptr_t)gui->TwoTextRelatedPointers);   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
+    const u32 *textual_pointers = (const u32 *)gui->TwoTextRelatedPointers;
+    u32 text_base = textual_pointers[0];
 
-    /* Render the text into VRAM at 0x6008400 with font 0x17 settings, in palette bank 1. */
-    call_renderTextGfx_8045F8C_reqBBS_drawHeaderText(text_ptr,
+    call_renderTextGfx_8045F8C_reqBBS_drawHeaderText(text_base,
                                request_entry_id,
                                A_byte_201B200,
-                               0x6008400,
-                               0x17,
-                               1,
+                               HEADER_TEXT_VRAM,
+                               HEADER_TEXT_WIDTH,
+                               HEADER_TEXT_LINES,
                                A_textFontGlyphTiles_86A5D60,
                                0);
 }
@@ -4529,23 +4548,37 @@ static inline void call_call_sub_3005EBA_reqBBS_813FEB0(u32 x, u32 y, u32 backgr
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* Registers the caller expects to get back; the tile-copy calls overwrite both. */
+/* Layout of the request screen's background layers, in tiles. */
+enum {
+    PANEL_COLUMN = 5,
+    PANEL_ROW = 3,
+    PANEL_WIDTH = 23,
+    PANEL_HEIGHT = 16,
+    SCREEN_WIDTH_TILES = 30,
+    SCREEN_HEIGHT_TILES = 20,
+    SCREEN_TILE_BLOCK = 1,
+    PANEL_TILE_BLOCK = 2,
+    CLEARED_TILE_BLOCK = 3
+};
 
 /* Draw the BBS request screen's background layers:
  *  - a fixed 23x16 tile panel at (5, 3) in tile block 2,
  *  - the full 30x20 screen tilemap from the menu's graphics table in tile block 1,
  *  - then run call_sub_3005EBA over the 30x20 screen area of tile block 3 with value 0.
- * caller_r4 and menu are handed back unchanged. */
-RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4) {
-    call_CopyBackgroundTiles_reqBBS_813FEB0(5, 3, 2, A_tileIds_813EF4C, 23, 16);
+ * The caller's value and the menu are handed back unchanged. */
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_value) {
+    call_CopyBackgroundTiles_reqBBS_813FEB0(PANEL_COLUMN, PANEL_ROW, PANEL_TILE_BLOCK, A_tileIds_813EF4C,
+                                            PANEL_WIDTH, PANEL_HEIGHT);
 
-    Rec_draw_request_bbs_background_gfx_table *gfx_table = G(Rec_draw_request_bbs_background_gfx_table, menu->TwoTextRelatedPointers);
+    Rec_draw_request_bbs_background_gfx_table *gfx_table =
+        (Rec_draw_request_bbs_background_gfx_table *)menu->TwoTextRelatedPointers;
     u32 screen_tile_ids = gfx_table->unk_28;
-    call_CopyBackgroundTiles_reqBBS_813FEB0(0, 0, 1, screen_tile_ids, 30, 20);
+    call_CopyBackgroundTiles_reqBBS_813FEB0(0, 0, SCREEN_TILE_BLOCK, screen_tile_ids,
+                                            SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
 
-    call_call_sub_3005EBA_reqBBS_813FEB0(0, 0, 3, 0, 30, 20);
+    call_call_sub_3005EBA_reqBBS_813FEB0(0, 0, CLEARED_TILE_BLOCK, 0, SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
 
-    RequestBbsDrawResult result = { caller_r4, menu };
+    RequestBbsDrawResult result = { caller_value, menu };
     return result;
 }
 
@@ -5299,6 +5332,12 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderT
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
+enum {
+    HEADER_TEXT_VRAM_DEST = 0x6008400,  /* VRAM address the title tiles are drawn to */
+    HEADER_TEXT_WIDTH_reqBBS_renderSelectedEntry_HeaderText = 0x17,           /* width of the title area */
+    HEADER_TEXT_LINES_reqBBS_renderSelectedEntry_HeaderText = 1
+};
+
 /* Draws the header text for the currently selected request entry.
  * The entry ID is indexed by page position plus cursor position. */
 static void render_selected_entry_header(ReqBBSGui *gui) {
@@ -5307,13 +5346,12 @@ static void render_selected_entry_header(ReqBBSGui *gui) {
     u32 entry_index = page_pos + cursor_pos;
     u8 entry_id = reqBBS_eRequestEntriesIDs[entry_index];
 
-    /* GUI field 0x28 points to the textual pointer table; its first entry is the text source. */
-    u32 *text_table = G(u32, gui->TwoTextRelatedPointers);
-    u32 text_ptr = *text_table;
+    /* The first pointer of the GUI text table is the title text source. */
+    u32 text_ptr = *(u32 *)gui->TwoTextRelatedPointers;
 
-    /* Render into the text graphics buffer with the original's fixed arguments. */
-    call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderText(text_ptr, entry_id, A_byte_201B200, 0x6008400,
-                               0x17, 1, A_textFontGlyphTiles_86A5D60, 0);
+    /* Render into the text graphics buffer with the font tiles. */
+    call_renderTextGfx_8045F8C_reqBBS_renderSelectedEntry_HeaderText(text_ptr, entry_id, A_byte_201B200, HEADER_TEXT_VRAM_DEST,
+                               HEADER_TEXT_WIDTH_reqBBS_renderSelectedEntry_HeaderText, HEADER_TEXT_LINES_reqBBS_renderSelectedEntry_HeaderText, A_textFontGlyphTiles_86A5D60, 0);
 }
 
 /* Adapter: r5 = GUI struct pointer. The callee's argument setup overwrites r4-r7,
@@ -5338,16 +5376,21 @@ static inline void call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
-/* Renders the chatbox header text for the reqBBS GUI. The header index is the
- * byte at eReqBBSGui+0xF. The text comes from the pointer stored at the GUI's
- * reqBBS_textualPointers field (offset 0x28) and then dereferenced once more. */
-void render_chatbox_header(ReqBBSGui *gui) {
-    u32 *text_table = G(u32, gui->TwoTextRelatedPointers);
-    u32 text_ptr = *text_table;
-    u32 header_id = eReqBBSGui.SelectedRequestId;
+enum {
+    CHATBOX_HEADER_VRAM = 0x6008400, /* VRAM destination of the header's glyph tiles */
+    CHATBOX_HEADER_WIDTH = 0x17,
+    CHATBOX_HEADER_LINES = 1
+};
 
-    call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(text_ptr, header_id, A_byte_201B200, 0x6008400,
-                               0x17, 1, A_textFontGlyphTiles_86A5D60, 0);
+/* Renders the chatbox header text for the reqBBS GUI: the text entry of the
+ * selected request, from the text base in the first word of the GUI's text
+ * pointer pair. */
+void render_chatbox_header(ReqBBSGui *gui) {
+    u32 text_base = *(const u32 *)gui->TwoTextRelatedPointers;
+    u32 request_id = eReqBBSGui.SelectedRequestId;
+
+    call_renderTextGfx_8045F8C_reqBBS_setChatboxHeaderBasedOn_0F(text_base, request_id, A_byte_201B200, CHATBOX_HEADER_VRAM,
+                               CHATBOX_HEADER_WIDTH, CHATBOX_HEADER_LINES, A_textFontGlyphTiles_86A5D60, 0);
 }
 
 /* reqBBS_setChatboxHeaderBasedOn_0F: r5 holds the reqBBS GUI pointer on entry.
@@ -5571,32 +5614,36 @@ static inline bool call_TestEventFlag_reqBBS_8140604(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Once a request's event flag is set, record its entry slot in the request
- * header: 0x20 gets min(slot, 7), and 0x24/0x26 get max(slot - 7, 0).
- * Does nothing if the request is inactive (0x1E == 0) or the flag is clear.
- * The original saves r0 on entry and restores it on every exit, so the
- * caller's r0 is passed in and returned unchanged. */
-u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u32 entryPtr) {
+enum {
+    LAST_CURSOR_POS = 7, /* furthest the cursor moves down before the list pages instead */
+};
+
+/* Once a request's event flag is set, move the request list onto its entry:
+ * the cursor gets the entry index capped at LAST_CURSOR_POS, and both page
+ * positions get the overflow past it (or 0).
+ * Does nothing if there are no requests or the flag is clear.
+ * The caller's value is passed in and returned unchanged on every path. */
+u32 update_request_slot(u32 callerValue, ReqBBSGui *request, u32 flagBase, u32 entryPtr) {
     if (request->NumRequests == 0)
-        return savedR0;
+        return callerValue;
 
     u32 slot = entryPtr - A_reqBBS_eRequestEntriesIDs;
 
-    Rec_update_request_slot_owner *owner = G(Rec_update_request_slot_owner, request->TwoTextRelatedPointers);
+    Rec_update_request_slot_owner *owner = (Rec_update_request_slot_owner *)request->TwoTextRelatedPointers;
     u32 flagId = flagBase + owner->unk_0C;
-    if (call_TestEventFlag_reqBBS_8140604(flagId))   /* Z set: flag is clear */
-        return savedR0;
+    if (call_TestEventFlag_reqBBS_8140604(flagId))   /* true: the flag is clear */
+        return callerValue;
 
-    if ((s32)slot >= 7) {
-        request->CursorPos = 7;
-        request->PagePos = slot - 7;
-        request->PrevPagePos = slot - 7;
+    if ((s32)slot >= LAST_CURSOR_POS) {
+        request->CursorPos = LAST_CURSOR_POS;
+        request->PagePos = slot - LAST_CURSOR_POS;
+        request->PrevPagePos = slot - LAST_CURSOR_POS;
     } else {
         request->CursorPos = slot;
         request->PagePos = 0;
         request->PrevPagePos = 0;
     }
-    return savedR0;
+    return callerValue;
 }
 
 /* reqBBS_8140604(r0 preserved, r3 = flag base, r5 = request, r7 = entry pointer) */

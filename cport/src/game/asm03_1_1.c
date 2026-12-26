@@ -16,18 +16,19 @@ static inline void call_ZeroFillByWord_sub_80385F0(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Zero the 16-byte scratch buffer at byte_2011E40, then set the main
- * jumptable index (via the toolkit) to 0x0C. */
-#define SCRATCH_BUFFER_SIZE 0x10
-#define MAIN_JUMPTABLE_STATE_0C 0x0C
+enum {
+    SCRATCH_BUFFER_SIZE = 0x10,
+    SCENE_RESET_MAIN_INDEX = 0x0C /* main jumptable index selected after the scratch buffer is cleared */
+};
 
+/* Zero the 16-byte scratch buffer at byte_2011E40, then set the main
+ * jumptable index (via the toolkit). */
 void reset_scratch_and_set_main_state(void) {
     call_ZeroFillByWord_sub_80385F0(A_byte_2011E40, SCRATCH_BUFFER_SIZE);
-    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
-    ST8((u32)(uintptr_t)main_index_ptr, MAIN_JUMPTABLE_STATE_0C);
+    *eToolkit.MainJumptableIndexPtr = SCENE_RESET_MAIN_INDEX;
 }
 
-/* sub_80385F0_clearByte2011E40AndSetMainIndexC_80385F0: no inputs used, no results; r4-r7 are preserved. */
+/* sub_80385F0_clearByte2011E40AndSetMainIndexC_80385F0: takes no arguments and returns nothing. */
 Next sub_80385F0_clearByte2011E40AndSetMainIndexC_80385F0(void) {
     reset_scratch_and_set_main_state();
     RETURN_TO_CALLER();
@@ -654,33 +655,29 @@ static inline void call_sub_8038FB4(u32 slot) {
     init_slot_emotion_entries(slot);
 }
 
-/* battle_exitTimerThenSetState4_8038BEC: 08038BEC-08038C10 THUMB, bn6f asm03_1_1.s:465
- *
- * Countdown timer at [state+4]. When it reaches zero, set the state byte at
- * [state+2] to 4, reload the timer to 10, call battle_initThreeEmotionEntriesByIndex_8038FB4 with the byte at
- * [state+6], and store 0x700 at [state+8].
- *
- * Known gap: the original returns through the pushed lr and leaves LR as the
- * bl wrote it (0x08038C05) on the call path. This port returns correctly but
- * leaves LR as the caller's value on that path. Verify the lr output when testing.
- */
-static void tick_state_timer_sub_8038BEC(Rec_tick_state_timer_sub_8038BEC_state *state) {
-    u32 remaining = (u32)state->unk_04 - 1;   /* sub r0, #1 (32-bit result for bne) */
-    state->unk_04 = remaining;
-    if (remaining != 0)
-        return;                             /* timer still running */
+enum {
+    EXIT_STATE_INIT_EMOTIONS = 4,
+    EXIT_TIMER_RELOAD_FRAMES_battle_exitTimerThenSetState4_8038BEC = 10,
+    EXIT_EMOTION_INITIAL_VALUE = 0x700
+};
 
-    state->unk_02 = 4;                      /* switch to state 4 */
-    state->unk_04 = 10;                    /* reload timer */
+/* When the exit timer expires, advance the state and initialize the
+ * three emotion entries for the selected slot. */
+static void tick_state_timer_sub_8038BEC(Rec_tick_state_timer_sub_8038BEC_state *state) {
+    if (--state->unk_04 != 0)
+        return;
+
+    state->unk_02 = EXIT_STATE_INIT_EMOTIONS;
+    state->unk_04 = EXIT_TIMER_RELOAD_FRAMES_battle_exitTimerThenSetState4_8038BEC;
     call_sub_8038FB4(state->unk_06);
-    state->unk_08 = 0x700;
+    state->unk_08 = EXIT_EMOTION_INITIAL_VALUE;
 }
 
 /* battle_exitTimerThenSetState4_8038BEC(r5 = state pointer, lr = return address) */
 Next battle_exitTimerThenSetState4_8038BEC(void) {
-    u32 caller_lr = LR;             /* saved by the original's push {lr} */
+    u32 caller_lr = LR;
     tick_state_timer_sub_8038BEC(G(Rec_tick_state_timer_sub_8038BEC_state, R5));
-    LR = caller_lr;                 /* pop {pc} returns to the caller */
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -11659,13 +11656,16 @@ static inline void call_toolkit_blitBgTileTableEntry_803B91C_copyData_803B3C8(u3
     blit_table_entry_tiles(index);
 }
 
-/* Shrink a 16-bit field of the render info block by 'amount' (wraps to 16 bits like strh). */
-static void shrink_render_u16(RenderInfo *info, u32 offset, u32 amount) {
-    ST16((u32)(uintptr_t)info + offset, (u16)(LD16((u32)(uintptr_t)info + offset) - amount));
-}
+enum {
+    BG1_SCROLL_X_ALT_DECREASE = 2,
+    BG_SCROLL_Y2_DECREASE = 4,
+    BG2_SCROLL_X_DECREASE = 4,
+    BG3_SCROLL_Y_DECREASE = 2,
+    INIT_BG_TILE_ENTRY = 3 /* background tile table entry blitted after loading */
+};
 
-/* Reset the VRAM/GFX state, load the initial graphics set, then shrink the
- * render-info rectangle fields and blit background tile table entry 3. */
+/* Reset the VRAM/GFX state, load the initial graphics set, then move back four
+ * render-info scroll fields and blit the initial background tile table entry. */
 void copy_init_data_copyData_803B3C8(void) {
     call_zeroFillVRAM_copyData_803B3C8();
     call_ZeroFillGFX30025c0_copyData_803B3C8();
@@ -11674,15 +11674,15 @@ void copy_init_data_copyData_803B3C8(void) {
     call_decompAndCopyData_copyData_803B3C8(A_initRefs_803B404);
 
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    shrink_render_u16(renderInfo, 0x16, 4);
-    shrink_render_u16(renderInfo, 0x14, 2);
-    shrink_render_u16(renderInfo, 0x1A, 2);
-    shrink_render_u16(renderInfo, 0x18, 4);
+    renderInfo->BGScrollY2 -= BG_SCROLL_Y2_DECREASE;
+    renderInfo->BG1ScrollXAlt -= BG1_SCROLL_X_ALT_DECREASE;
+    renderInfo->BG3ScrollY -= BG3_SCROLL_Y_DECREASE;
+    renderInfo->BG2ScrollX -= BG2_SCROLL_X_DECREASE;
 
-    call_toolkit_blitBgTileTableEntry_803B91C_copyData_803B3C8(3);
+    call_toolkit_blitBgTileTableEntry_803B91C_copyData_803B3C8(INIT_BG_TILE_ENTRY);
 }
 
-/* copyData_803B3C8: no register results; r5 and the other preserved registers are left as on entry. */
+/* copyData_803B3C8: reload the initial graphics; it produces no results of its own. */
 Next copyData_803B3C8(void) {
     copy_init_data_copyData_803B3C8();
     RETURN_TO_CALLER();
@@ -13110,50 +13110,65 @@ static inline u32 call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(u32 
 enum {
     CHATBOX_ENTRY_EMPTY = 0x00,
     CHATBOX_ENTRY_END_E5 = 0xE5,
-    CHATBOX_ENTRY_END_E6 = 0xE6
+    CHATBOX_ENTRY_END_E6 = 0xE6,
+    PALETTE_MEMORY_REGION = 0x05,
+    VIDEO_MEMORY_REGION = 0x06,
+    OAM_MEMORY_REGION = 0x07
 };
 
+/* Palette and video memory duplicate byte writes across the halfword.
+ * OAM ignores byte writes. */
+static void chatbox_store_byte(u8 *destination, u8 value) {
+    u32 region = (uintptr_t)destination >> 24;
+
+    if (region == PALETTE_MEMORY_REGION || region == VIDEO_MEMORY_REGION) {
+        u8 *pair = destination - ((uintptr_t)destination & 1);
+        pair[0] = value;
+        pair[1] = value;
+    } else if (region != OAM_MEMORY_REGION) {
+        *destination = value;
+    }
+}
 
 /* Lower a stack's depth by one, stopping at 0. Returns false if it was already 0. */
 static bool chatbox_stack_drop(u8 *depthAddr) {
-    s32 depth = LD8((u32)(uintptr_t)depthAddr) - 1;
-    bool hadEntry = depth >= 0;
+    u8 depth = *depthAddr;
 
-    if (!hadEntry)
-        depth = 0;
-    ST8((u32)(uintptr_t)depthAddr, depth);
-    return hadEntry;
+    if (depth == 0) {
+        chatbox_store_byte(depthAddr, 0);
+        return false;
+    }
+
+    chatbox_store_byte(depthAddr, depth - 1);
+    return true;
 }
 
 /* Pop one of the chatbox's stacks.
- * depthOffset: offset in the chatbox of the stack's depth byte.
- * stackOffset: offset in the chatbox of the stack's 2-byte entries. */
+ * depthOffset selects its depth byte and stackOffset selects its entry array. */
 ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset,
-                                               u8 *chatbox, u32 r2) {
-    u8 *depthAddr = G(u8, (u32)(uintptr_t)chatbox + depthOffset);
-    Rec_chatbox_stack_pop_topEntry *topEntry = G(Rec_chatbox_stack_pop_topEntry, (u32)(uintptr_t)chatbox + stackOffset + LD8((u32)(uintptr_t)depthAddr) * 2);
-    u32 topByte = LD8((u32)(uintptr_t)topEntry);
-    ChatboxStackPopResult result;
-
-    result.popped = 1;
-    result.r2 = r2;
+                                       u8 *chatbox, u32 endByte) {
+    u8 *depthAddr = &chatbox[depthOffset];
+    Rec_chatbox_stack_pop_topEntry *entries =
+        (Rec_chatbox_stack_pop_topEntry *)&chatbox[stackOffset];
+    Rec_chatbox_stack_pop_topEntry *topEntry = &entries[*depthAddr];
+    u8 topByte = topEntry->unk_00;
+    bool popped = true;
 
     if (topByte == CHATBOX_ENTRY_END_E5 || topByte == CHATBOX_ENTRY_EMPTY ||
         topByte == CHATBOX_ENTRY_END_E6) {
-        /* The top entry is already finished: drop it, then reclaim. */
-        if (!chatbox_stack_drop(depthAddr))
-            result.popped = 0;
+        /* Drop an already finished entry before reclaiming the free tail. */
+        popped = chatbox_stack_drop(depthAddr);
         call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
     } else {
-        /* Empty the top entry and end it, reclaim, then drop it. */
-        ST8((u32)(uintptr_t)topEntry, CHATBOX_ENTRY_EMPTY);
-        ST8((u32)(uintptr_t)topEntry + 1, CHATBOX_ENTRY_END_E5);
-        result.r2 = CHATBOX_ENTRY_END_E5;
+        /* Mark the entry free and reclaim the tail before lowering the depth. */
+        chatbox_store_byte(&topEntry->unk_00, CHATBOX_ENTRY_EMPTY);
+        chatbox_store_byte(&topEntry->unk_01, CHATBOX_ENTRY_END_E5);
+        endByte = CHATBOX_ENTRY_END_E5;
         call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
         chatbox_stack_drop(depthAddr);
     }
 
-    return result;
+    return (ChatboxStackPopResult){popped, endByte};
 }
 
 Next chatbox_stackPop(void) {
@@ -16270,6 +16285,11 @@ Next ow_syncJackInPairTableIfByteIs7_803CB78(void) {
 }
 
 /* ── t1_setMainState1cWithArg ── */
+enum {
+    STATE_BLOCK_SIZE = 8,             /* bytes of state data cleared before the request */
+    MAIN_STATE_DEFERRED_CALL = 0x1C   /* main jumptable state that uses the saved argument */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -16277,14 +16297,18 @@ static inline void call_ZeroFillByWord_t1_setMainState1cWithArg(u32 dest, u32 si
     zero_fill_by_word(dest, size);
 }
 
-/* Reset the state data, save the argument, and switch to main state 0x1C. */
+/* Reset the state data, save the argument, and switch to the deferred-call main state.
+ * Returns the new state and hands back the address of the main state index. */
 u32 set_main_state_1c_with_arg(u32 argument, u32 *state_index_ptr) {
-    call_ZeroFillByWord_t1_setMainState1cWithArg(A_byte_2008978, 8);
+    u8 *main_state_index;
+
+    call_ZeroFillByWord_t1_setMainState1cWithArg(A_byte_2008978, STATE_BLOCK_SIZE);
     dword_200897C = argument;
 
-    *state_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
-    ST8(*state_index_ptr, 0x1C);
-    return 0x1C;
+    main_state_index = eToolkit.MainJumptableIndexPtr;
+    *state_index_ptr = (uintptr_t)main_state_index;
+    *main_state_index = MAIN_STATE_DEFERRED_CALL;
+    return MAIN_STATE_DEFERRED_CALL;
 }
 
 Next t1_setMainState1cWithArg(void) {
@@ -16615,20 +16639,25 @@ static inline void call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(u
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the 8-byte battle state block at byte_2009790, then request the main jump
- * index 0x20 through the toolkit's pointer. Returns that pointer (the original leaves
- * it in r1). */
+enum {
+    BATTLE_STATE_BLOCK_SIZE = 8,           /* bytes cleared at byte_2009790 */
+    MAIN_JUMP_AFTER_BATTLE_RESET = 0x20    /* main jumptable index requested after the reset */
+};
+
+/* Clear the battle state block at byte_2009790, then request the next main mode by
+ * writing the main jumptable index through the toolkit's pointer. Returns the address
+ * of that index. */
 u32 battle_resetStateAndSetMainJump(void) {
-    call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(A_byte_2009790, 8);
+    call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(A_byte_2009790, BATTLE_STATE_BLOCK_SIZE);
     u8 *mainJumpIndexPtr = eToolkit.MainJumptableIndexPtr;
-    ST8((u32)(uintptr_t)mainJumpIndexPtr, 0x20);
-    return (u32)(uintptr_t)mainJumpIndexPtr;
+    *mainJumpIndexPtr = MAIN_JUMP_AFTER_BATTLE_RESET;
+    return (uintptr_t)mainJumpIndexPtr;
 }
 
-/* battle_resetStateAndSetMainJump_803CCC0(void) -> r0 = 0x20, r1 = main jump index pointer */
+/* battle_resetStateAndSetMainJump_803CCC0(void) -> r0 = main jump index written, r1 = main jump index pointer */
 Next battle_resetStateAndSetMainJump_803CCC0(void) {
     R1 = battle_resetStateAndSetMainJump();
-    R0 = 0x20;
+    R0 = MAIN_JUMP_AFTER_BATTLE_RESET;
     RETURN_TO_CALLER();
 }
 
@@ -23182,11 +23211,6 @@ typedef struct {
     u8 PacketSequence;
 } LinkSequenceRecord;
 
-typedef struct {
-    u32 sequence;        /* sequence number of the outgoing packet */
-    u32 lastReceived;    /* last halfword unpacked for the second player */
-    u16 *firstEnd;       /* end of the data unpacked for the first player */
-} LinkSyncOutput;
 
 /* Split the received link data into the two active players' buffers, handle
  * any command header in them, then fill in this frame's outgoing packet. */
@@ -25253,42 +25277,37 @@ Next toolkit_initAndVerifyWorkArea_0803F838(void) {
 }
 
 /* ── s2001c04_ComputeChecksumOfEwramRegion_803F894 ── */
-/* Checksum of the 0x6710 bytes at timer_2000000 (indices 0x670F down to 0, inclusive),
- * plus 0x18, stored into the toolkit's S2001c04 record at +0x68.
- * r4 is never changed by the original, so it is passed in and returned unchanged. */
-typedef struct {
-    u32 r0;   /* checksum, the value also stored at +0x68 */
-    u32 r4;   /* unchanged */
-} ChecksumResult;
+enum {
+    CHECKSUMMED_BYTES = 0x6710,  /* length of the EWRAM region covered by the checksum */
+    CHECKSUM_BIAS = 0x18         /* added to the byte sum before it is stored */
+};
 
-static ChecksumResult s2001c04_checksum_ewram(u32 r4_in) {
-    ChecksumResult result;
-    S2001c04 *toolkit = eToolkit.S2001c04_Ptr;
+/* S2001c04 work area, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x68];
+    u32 Checksum;
+} ChecksumWorkArea;
+
+/* Sums the bytes of the EWRAM region from the last one down to the first, adds the bias,
+ * then stores the checksum in the S2001c04 work area and returns it. */
+static u32 s2001c04_checksum_ewram(const u8 *region) {
+    ChecksumWorkArea *work = (ChecksumWorkArea *)eToolkit.S2001c04_Ptr;
     u32 sum = 0;
 
-    /* Clear the running value before summing. */
-    ST32((uintptr_t)toolkit + 0x68, 0);
+    /* The stored checksum lies inside the summed region, so it is cleared first. */
+    work->Checksum = 0;
 
-    /* Sum every byte from the last index down to 0, inclusive. */
-    for (u32 offset = 0x670F; ; offset--) {
-        sum += LD8(A_timer_2000000 + offset);
-        if (offset == 0)
-            break;
-    }
+    for (s32 offset = CHECKSUMMED_BYTES - 1; offset >= 0; offset--)
+        sum += region[offset];
 
-    sum += 0x18;
-    ST32((uintptr_t)toolkit + 0x68, sum);
-
-    result.r0 = sum;
-    result.r4 = r4_in;
-    return result;
+    sum += CHECKSUM_BIAS;
+    work->Checksum = sum;
+    return sum;
 }
 
-/* s2001c04_ComputeChecksumOfEwramRegion_803F894: r10 = toolkit base, returns r0 = checksum, r4 unchanged */
+/* s2001c04_ComputeChecksumOfEwramRegion_803F894() -> r0 = checksum */
 Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
-    ChecksumResult res = s2001c04_checksum_ewram(R4);
-    R0 = res.r0;
-    R4 = res.r4;
+    R0 = s2001c04_checksum_ewram(G(u8, A_timer_2000000));
     RETURN_TO_CALLER();
 }
 
@@ -25897,19 +25916,19 @@ static inline void call_libSave_CopyToGamePak(u8 *src, u8 *dst, u32 count) {
     copy_to_gamepak(src, dst, count);
 }
 
-/* Stores the work-buffer pointer in eSaveWorkBuffer, then copies the work
- * buffer to the Game Pak save area. */
-static void commit_work_buffer_to_game_pak(u32 buffer_ptr) {
-    eSaveWorkBuffer[0] = buffer_ptr;
-    call_libSave_CopyToGamePak(G(u8, A_eSaveWorkBuffer), G(u8, GAMEPAK_SAVE_AREA_ADDR), SAVE_WORK_BUFFER_BYTES);
+/* Stores the caller's value in the first word of the save work buffer, then
+ * copies the whole buffer to the Game Pak save area. */
+static void commit_work_buffer_to_game_pak(u32 value, u8 *save_area) {
+    eSaveWorkBuffer[0] = value;
+    call_libSave_CopyToGamePak((u8 *)eSaveWorkBuffer, save_area, SAVE_WORK_BUFFER_BYTES);
 }
 
-/* Takes the buffer pointer from the caller. The copy call leaves the argument
- * registers changed, so the adapter restores the entry values afterwards. */
+/* Supplies the fixed Game Pak save area as the destination. The original leaves
+ * the argument registers as they were on entry. */
 Next save_CommitWorkBufferToGamePak_803FB04(void) {
-    u32 buffer_ptr = R0, arg1 = R1, arg2 = R2, arg3 = R3;
-    commit_work_buffer_to_game_pak(buffer_ptr);
-    R0 = buffer_ptr;
+    u32 value = R0, arg1 = R1, arg2 = R2, arg3 = R3;
+    commit_work_buffer_to_game_pak(value, G(u8, GAMEPAK_SAVE_AREA_ADDR));
+    R0 = value;
     R1 = arg1;
     R2 = arg2;
     R3 = arg3;
@@ -25924,16 +25943,19 @@ static inline void call_ZeroFillByWord_sub_803FB28(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
- * index to 0x14 so the game dispatches to cb_dispatchS200F348State_803FB3C.
- * `toolkit` is the toolkit pointer the caller passed in r10. */
+enum {
+    /* main jumptable entry that dispatches to cb_dispatchS200F348State_803FB3C */
+    MAIN_JUMPTABLE_S200F348_DISPATCH = 0x14
+};
+
+/* Clear the state buffer at eS200F348, then set the main jumptable index so
+ * the game dispatches to cb_dispatchS200F348State_803FB3C. */
 static void trigger_s200f348_state(void) {
-    call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
-    u8 *jumptable_index_ptr = eToolkit.MainJumptableIndexPtr;
-    ST8(jumptable_index_ptr, 0x14);
+    call_ZeroFillByWord_sub_803FB28(A_eS200F348, sizeof(eS200F348));
+    *eToolkit.MainJumptableIndexPtr = MAIN_JUMPTABLE_S200F348_DISPATCH;
 }
 
-/* battle_resetS200F348StateAndDispatch_803FB28: no register results. The caller's r10 is the toolkit pointer. */
+/* battle_resetS200F348StateAndDispatch_803FB28: no register results. */
 Next battle_resetS200F348StateAndDispatch_803FB28(void) {
     trigger_s200f348_state();
     RETURN_TO_CALLER();

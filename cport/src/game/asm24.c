@@ -1234,29 +1234,31 @@ static inline u32 call_reqBBS_81409E4(void) {
     return check_player_script_trigger_reqBBS_81409E4();
 }
 
-/* Poll the touch trigger (reqBBS_81409E4) and record the button id.
+/* range of touch trigger ids that the BBS records */
+enum {
+    BBS_TRIGGER_ID_FIRST = 0xC0,
+    BBS_TRIGGER_ID_LAST = 0xCC
+};
+
+/* Poll the player's touch trigger and record the BBS id.
  *
- * The callee reports which touch input occurred in r0.  If it is one of the
- * ids 0xC0..0xCC, the id is stored into the work area's trigger byte
- * (byte_2000B45, reached through the pointer at (u32)(uintptr_t)dword_808CA44) and the
- * function reports success.  Returns nonzero when a trigger id was recorded.
- *
- * r2/r5/r9/r10/r11/r12 on exit are whatever reqBBS_81409E4 left behind; the
- * generated wrapper already leaves them in place, so nothing here touches them.
+ * If the trigger id that was touched is in the BBS range, it is stored into the
+ * BBS work area's trigger byte and the function reports success.  Returns
+ * nonzero when a trigger id was recorded.
  */
 u32 poll_touch_trigger(void) {
-    Rec_poll_touch_trigger_workBase *workBase = (Rec_poll_touch_trigger_workBase *)dword_808CA44;   /* pointer to the work area (0x2000B40) */
+    Rec_poll_touch_trigger_workBase *workBase = (Rec_poll_touch_trigger_workBase *)dword_808CA44;   /* pointer to the BBS work area */
     u32 triggerId = call_reqBBS_81409E4();
 
-    if (triggerId >= 0xC0 && triggerId <= 0xCC) {
-        workBase->unk_05 = triggerId;       /* byte_2000B45: last touch id */
+    if (triggerId >= BBS_TRIGGER_ID_FIRST && triggerId <= BBS_TRIGGER_ID_LAST) {
+        workBase->unk_05 = triggerId;       /* last touch id */
         return 1;
     }
     return 0;
 }
 
-/* reqBBS_pollTouchTrigger_808CD04: no register inputs (r10 passes through to
- * the callee untouched); r0 = result, NZ from the result. */
+/* reqBBS_pollTouchTrigger_808CD04: no arguments; returns whether a trigger id
+ * was recorded, with the N/Z flags set from that result. */
 Next reqBBS_pollTouchTrigger_808CD04(void) {
     R0 = poll_touch_trigger();
     SET_FLAGS_NZ(R0);

@@ -1356,26 +1356,31 @@ static inline void call_clear_chatbox_flag_block(u32 flag_bits) {
     clear_eflags_bits(flag_bits);
 }
 
+enum {
+    OPENING_LCD_CONTROL = 0x40,          /* display control: one-dimensional sprite tile mapping */
+    OPENING_CHATBOX_FLAGS_CLEARED = 0x40, /* chatbox event flag bits dropped with the scene */
+    OPENING_MAIN_JUMPTABLE_INDEX = 4,    /* main jumptable step the game restarts from */
+    OPENING_FADE_TYPE = 8                /* map-entry fade type of the opening state */
+};
+
 /* Tear the current scene down and send the game back to its opening state: restore the LCD render
- * defaults, release the effect/chatbox state, clear the 0x40 chatbox event-flag block, then rewind the
- * main jumptable to step 4 and reset the game state to kind 0, phase 8. r2/r3 and the c/v flags the
- * caller sees are whatever chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
- * the original; r4-r7 are untouched. */
+ * defaults, release the NPCs and the chatbox, clear the chatbox event flag bits, then rewind the
+ * main jumptable and reset the game state to subsystem 0 with the opening fade type.
+ * Returns that fade type. */
 u32 reset_to_opening_state(void) {
-    call_set_lcd_render_info(0x40);
+    call_set_lcd_render_info(OPENING_LCD_CONTROL);
     call_sub_809F68C();
     call_chatbox_8040818();
-    call_clear_chatbox_flag_block(0x40);
+    call_clear_chatbox_flag_block(OPENING_CHATBOX_FLAGS_CLEARED);
 
-    /* Main jumptable back to step 4. */
-    u8 *jumptable_index_ptr = eToolkit.MainJumptableIndexPtr;
-    *jumptable_index_ptr = 4;
+    /* Rewind the main jumptable. */
+    *eToolkit.MainJumptableIndexPtr = OPENING_MAIN_JUMPTABLE_INDEX;
 
-    /* Game state back to kind 0, phase 8. */
-    GameState *game_state_ptr = eToolkit.GameStatePtr;
-    game_state_ptr->SubsystemIndex = 0;
-    game_state_ptr->EnterMapFadeType = 8;
-    return 8;
+    /* Reset the game state. */
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->SubsystemIndex = 0;
+    game_state->EnterMapFadeType = OPENING_FADE_TYPE;
+    return OPENING_FADE_TYPE;
 }
 
 Next resetGameStateToOpening_8005F84(void) {

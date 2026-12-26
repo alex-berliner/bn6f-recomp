@@ -1840,30 +1840,29 @@ Next object_submitOamFromStruct(void) {
 }
 
 /* ── submenu_drawScreenElementIfUnused ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_submenu_drawScreenElementIfUnused;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_submenu_drawScreenElementIfUnused call_getStructFrom2008450_submenu_drawScreenElementIfUnused(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_submenu_drawScreenElementIfUnused){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+saved_regs draw_submenu_screen_element(u32 r4_entry, u32 r5_entry, u32 r6_entry, u32 r7_entry);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_submenu_drawScreenElement_result;
-/* register form: generated wrapper: submenu_drawScreenElement has no typed C interface yet */
-static inline call_submenu_drawScreenElement_result call_submenu_drawScreenElement(void) {
-    GUEST_CALL(submenu_drawScreenElement);
-    return (call_submenu_drawScreenElement_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCREEN_ELEMENT_STRUCT_INDEX = 6 /* entry of the 0x2008450 struct array that blocks this element */
+};
 
-static void draw_screen_element_if_unused(void) {
-    /* Draw the submenu element only when slot 6 is unused. */
-    if (call_getStructFrom2008450_submenu_drawScreenElementIfUnused(6).z)
-        call_submenu_drawScreenElement();
+/* Draw the shared submenu element only when its struct entry is unused.
+ * The other arguments are the submenu work struct and the values the draw carries through. */
+static void draw_screen_element_if_unused(u32 slot_in_use, u32 kept_first, u32 submenu_work,
+                                          u32 kept_third, u32 kept_fourth) {
+    if (slot_in_use == 0)
+        draw_submenu_screen_element(kept_first, submenu_work, kept_third, kept_fourth);
 }
 
 Next submenu_drawScreenElementIfUnused(void) {
-    draw_screen_element_if_unused();
+    u32 kept_first = R4, submenu_work = R5, kept_third = R6, kept_fourth = R7;
+    StructEntryLookup slot = lookup_struct_entry(SCREEN_ELEMENT_STRUCT_INDEX);
+    R0 = slot.flagByte, R1 = (u32)(uintptr_t)slot.address, R2 = slot.offset;
+    SET_FLAGS_ADD((u32)A_eStructArr2008450, slot.offset);
+    SET_FLAGS_NZ(slot.flagByte);
+    draw_screen_element_if_unused(slot.flagByte, kept_first, submenu_work, kept_third, kept_fourth);
+    R4 = kept_first, R5 = submenu_work, R6 = kept_third, R7 = kept_fourth;
     RETURN_TO_CALLER();
 }
 

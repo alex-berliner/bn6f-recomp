@@ -323,6 +323,14 @@ static inline call_scriptListRun_8001158_result call_scriptListRun_8001158(u32 l
     return (call_scriptListRun_8001158_result){ (u32)(list + result * 8) + (u32)8 < (u32)(list + result * 8), ((~((u32)(list + result * 8) ^ (u32)8) & ((u32)(list + result * 8) ^ ((u32)(list + result * 8) + (u32)8))) >> 31) != 0 };
 }
 
+enum {
+    BLINK_CYCLE_MASK = 0x1F,    /* the animation repeats every 32 frames */
+    BLINK_ALTERNATE_FRAMES = 8  /* frames at the start of a cycle that show the alternate list */
+};
+
+#define CMP_MOST_NEGATIVE 0x80000000u
+#define CMP_MOST_POSITIVE 0x7FFFFFFFu
+
 /* Operands for a CMP a, b that leave the given carry and overflow flags.
  * Only C and V are reproduced here; N and Z are outside the contract. */
 
@@ -330,28 +338,28 @@ static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overfl
     CmpOperands_sprite_runFrameAlternatingLists ops;
     if (carry) {
         if (overflow) {
-            ops.a = 0x80000000u; ops.b = 0x00000001u;   /* C=1, V=1 */
+            ops.a = CMP_MOST_NEGATIVE; ops.b = 1;   /* C=1, V=1 */
         } else {
-            ops.a = 0x00000001u; ops.b = 0x00000000u;   /* C=1, V=0 */
+            ops.a = 1; ops.b = 0;                   /* C=1, V=0 */
         }
     } else {
         if (overflow) {
-            ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu;   /* C=0, V=1 */
+            ops.a = CMP_MOST_POSITIVE; ops.b = -1;  /* C=0, V=1 */
         } else {
-            ops.a = 0x00000000u; ops.b = 0x00000001u;   /* C=0, V=0 */
+            ops.a = 0; ops.b = 1;                   /* C=0, V=0 */
         }
     }
     return ops;
 }
 
-/* Pick the frame's sprite list (first list if the frame index is below 8),
- * run it, then run the fixed trailing list. Returns the flags of the last run. */
+/* Pick the frame's sprite list (the alternate one during the first frames of each
+ * blink cycle), run it, then run the fixed trailing list. Returns the flags of the last run. */
 CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
     u16 *frame_ptr = eToolkit.CurFramePtr;
-    u32 frame_index = *frame_ptr & 0x1F;
+    u32 cycle_frame = *frame_ptr & BLINK_CYCLE_MASK;
 
     u32 first_list = A_byte_80892A4;
-    if (frame_index < 8)
+    if (cycle_frame < BLINK_ALTERNATE_FRAMES)
         first_list = A_byte_80892F4;
 
     call_scriptListRun_8001158(first_list);

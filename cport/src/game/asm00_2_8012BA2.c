@@ -984,12 +984,11 @@ static const u32 AI_FLAGS_48_BLOCK_BIT  = 0x200u;      /* set in the second flag
 static const u32 AI_FLAGS_48_NEEDED_BIT = 0x10u;       /* must be set in the second flag word (A button held) */
 
 /* Outcome of the flag check, with the AI data that the flags were read from */
-typedef struct { u32 is_set; AIData *ai_data; } AIDataFlagCheck;
 
 /* is_set is 1 if the AI data flags that gate this action are all in the expected
  * state, else 0. Checks the block mask on the first flag word, then the block bit
  * and the needed bit on the second. */
-static AIDataFlagCheck check_ai_data_flags(BattleObject *battle_object) {
+AIDataFlagCheck check_ai_data_flags(BattleObject *battle_object) {
     AIDataFlags first = read_ai_data_flags(battle_object);
     if (first.flags & AI_FLAGS_44_BLOCK_MASK)
         return (AIDataFlagCheck){ 0, first.ai_data };
@@ -2364,18 +2363,15 @@ Next SetBattleNaviStatsByte_AllianceFromBattleObject(void) {
 /* ── SetBattleNaviStatsHword_AllianceFromBattleObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsAddr navi_stats_addr(u32 navi_index);
-/* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
-static inline u32 call_GetBattleNaviStatsAddr_SetBattleNaviStatsHword_AllianceFromBattleObject(u32 navi_index) {
-    return (u32)(uintptr_t)navi_stats_addr(navi_index).entry_address;
-}
 
 /* Write one halfword field of the NaviStats belonging to the battle object's side
  * (its alliance picks which navi's stats are changed). */
 void set_navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset, u16 value) {
-    u8 alliance = battle_object->Alliance;
-    u32 navi_stats = call_GetBattleNaviStatsAddr_SetBattleNaviStatsHword_AllianceFromBattleObject(alliance);
+    u16 *stat_halfwords = (u16 *)navi_stats_addr(battle_object->Alliance).entry_address;
 
-    ST16(navi_stats + stat_offset, value);
+    /* The caller chooses the field by its byte offset in NaviStats. The halfword store
+     * ignores the lowest offset bit, and an offset with the top bit set reaches backwards. */
+    stat_halfwords[(s32)stat_offset >> 1] = value;
 }
 
 /* SetBattleNaviStatsHword_AllianceFromBattleObject(r5 = battle object,

@@ -3102,27 +3102,30 @@ static inline void call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(u32 s
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Thresholds for the hit counter that determine the sound level. */
-#define HIT_COUNTER_LV1  0x1500
-#define HIT_COUNTER_LV2  0x2A00
-#define HIT_COUNTER_LV3  0x4000
+enum {
+    /* Hit counter values at which each sound level is reached. */
+    HIT_COUNTER_LV1 = 0x1500,
+    HIT_COUNTER_LV2 = 0x2A00,
+    HIT_COUNTER_LV3 = 0x4000,
 
-/* Jump-table index indicating we are in the counter-hit sequence. */
-#define JUMP_INDEX_COUNTER 0x50
+    /* Sound levels derived from the hit counter. */
+    HIT_SFX_LEVEL_NONE = 0,
+    HIT_SFX_LEVEL_1 = 1,
+    HIT_SFX_LEVEL_2 = 2,
+    HIT_SFX_LEVEL_3 = 3,
 
-/* Battle-object field offsets (relative to r5). */
-#define oBattleObj_HitSfxLevel    0x18
-#define oBattleObj_PrevSfxLevel   0x19
-#define oBattleObj_HitCounter     0x20
+    /* Main jump-table index during which no level update or sound happens. */
+    JUMP_INDEX_COUNTER = 0x50
+};
 
 /*
  * Play a counter-hit sound when the hit counter has crossed into a higher
  * threshold than the previous call.  The level (0–3) is stored in the battle
  * object; a sound ID is selected from a u16 table only when the level
- * actually increased and the active-counter flag is set.
+ * actually increased and battle flag 0x40 is set.
  */
 static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj) {
-    /* Bail out if the game isn't in the counter-hit phase. */
+    /* Bail out while the main jump table is at the excluded index. */
     u8 *indexPtr = eToolkit.MainJumptableIndexPtr;
     if (*indexPtr == JUMP_INDEX_COUNTER)
         return;
@@ -3133,18 +3136,18 @@ static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj) {
 
     /* Map the 16-bit hit counter to a new level 0–3. */
     u32 counter = battleObj->unk_20;
-    u32 level = 0;
+    u32 level = HIT_SFX_LEVEL_NONE;
     if (counter >= HIT_COUNTER_LV1) {
-        level = 1;
+        level = HIT_SFX_LEVEL_1;
         if (counter >= HIT_COUNTER_LV2) {
-            level = 2;
+            level = HIT_SFX_LEVEL_2;
             if (counter == HIT_COUNTER_LV3)
-                level = 3;
+                level = HIT_SFX_LEVEL_3;
         }
     }
     battleObj->unk_18 = level;
 
-    /* Proceed only when the "active counter" flag reads back as 1. */
+    /* Proceed only when battle flag 0x40 reads back as set. */
     if (call_battle_testFlag0x40_800A8F8() != 1)
         return;
 
@@ -3154,12 +3157,12 @@ static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj) {
     if (newLevel <= oldLevel)
         return;
 
-    /* Look up the sound ID: u16 table at byte_801C6E8 indexed by (level-1)*2. */
+    /* Look up the sound ID: one u16 table entry per level, starting at level 1. */
     u32 soundId = byte_801C6E8[(newLevel - 1)];
     call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(soundId, level);
 }
 
-/* battle_playCounterHitSound_801C5F4(r5 = battleObj, r10 = toolkit) */
+/* battle_playCounterHitSound_801C5F4: update the hit sound level and play its sound if it rose */
 Next battle_playCounterHitSound_801C5F4(void) {
     playCounterHitSound(G(Rec_playCounterHitSound_battleObj, R5));
     RETURN_TO_CALLER();

@@ -12103,15 +12103,10 @@ enum {
 /* What the spawn hands back besides the linked object:
  *   spawn failed: the panel X and panel Y that were asked for
  *   spawn ok:     the timestop flag bit and the new object's header flags with that bit set */
-typedef struct {
-    u32 xOrFlagMask;
-    u32 yOrHeaderFlags;
-    SpawnedBattleObject spawned; /* the spawn's own result, some of which the caller receives */
-} PanelChildSpawn;
 
 /* Spawn a type-4 object at a panel and link it to linkedObj.
  * On failure (no object created) nothing is written to memory. */
-static PanelChildSpawn spawn_panel_child(u32 panelX, u32 panelY,
+PanelChildSpawn spawn_panel_child(u32 panelX, u32 panelY,
                                          u32 spawnY, u32 spawnZ, u32 spawnParams,
                                          BattleObject *linkedObj, u32 *childSlot) {
     PanelChildSpawn result = {
@@ -16201,8 +16196,8 @@ Next battle_dispatchDimChipNameSpawnUndim_80E4654(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_sub_80E4678(u32 obj) {
-    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
+static inline u32 call_object_getFrontDirection_sub_80E4678(BattleObject *obj) {
+    return front_direction_of(obj).facing_multiplier;
 }
 
 FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage);
@@ -16217,50 +16212,46 @@ static inline void call_PlaySoundEffect_sub_80E4678(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Panel-spawn object tick: on its first tick, spawn the field-panel effect and start a
- * 60-frame countdown. Every tick, count down, and end the action when it runs out. */
+enum {
+    PANEL_SPAWN_SOUND = 0x112,
+    /* Marks the first-tick setup as done; the object is not despawning at this point. */
+    PANEL_TIMER_INITIALIZED = 4,
+    /* Action the object switches to once the countdown is over. */
+    ACTION_AFTER_COUNTDOWN = 0x0C
+};
 
-PanelTimerTick tick_panel_object(u32 obj, u32 r3, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
-    PanelTimerTick out;
-    u32 timer;
-    u32 remaining;
+/* Panel-spawn object tick: on its first tick, spawn the field-panel effect one panel
+ * ahead and start a 60-frame countdown. Every tick, count down, and end the action
+ * when it runs out. */
+void tick_panel_object(BattleObject *obj, u32 spawn_z) {
+    s32 remaining;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+    if (obj->PhaseInitialized == 0) {
         u32 front = call_object_getFrontDirection_sub_80E4678(obj);
-        u32 panel_x = LD8(obj + oBattleObject_PanelX);
-        u32 panel_y = LD8(obj + oBattleObject_PanelY);
-        u32 alliance = LD8(obj + oBattleObject_Alliance);
-        u32 params = LD32(obj + oBattleObject_Params);
-        u32 disabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-        u32 spawn_r2 = call_battle_spawnFieldPanelObject(front + panel_x, panel_y, alliance, r3, params, disabler);
+        u32 panel_x = obj->PanelX;
+        u32 panel_y = obj->PanelY;
+        u32 alliance = obj->Alliance;
+        u32 params = obj->Params;
+        u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
+        u32 sound_param = call_battle_spawnFieldPanelObject(front + panel_x, panel_y, alliance, spawn_z, params, damage);
 
-        call_PlaySoundEffect_sub_80E4678(0x112, spawn_r2);
-        ST16(obj + oBattleObject_Timer, 0x3C);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        call_PlaySoundEffect_sub_80E4678(PANEL_SPAWN_SOUND, sound_param);
+        obj->Timer = BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT;
+        obj->PhaseInitialized = PANEL_TIMER_INITIALIZED;
     }
 
     /* Count down. The action ends when the timer is no longer positive. */
-    timer = LD16(obj + oBattleObject_Timer);
-    remaining = timer - 1;
-    ST16(obj + oBattleObject_Timer, remaining);
-    if ((s32)remaining <= 0) {
-        ST8(obj + oBattleObject_CurAction, 0x0C);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        remaining = 0;
+    remaining = obj->Timer - 1;
+    obj->Timer = remaining;
+    if (remaining <= 0) {
+        obj->CurAction = ACTION_AFTER_COUNTDOWN;
+        obj->CurPhaseAndPhaseInitialized = 0;
     }
-
-    out.r4 = entry_r4;
-    out.r6 = entry_r6;
-    out.r7 = entry_r7;
-    return out;
 }
 
 /* battle_spawnPanelObjectAheadAndWait_80E4678: the panel-spawn object's per-tick handler. */
 Next battle_spawnPanelObjectAheadAndWait_80E4678(void) {
-    PanelTimerTick tick = tick_panel_object(R5, R3, R4, R6, R7);
-    R4 = tick.r4;
-    R6 = tick.r6;
-    R7 = tick.r7;
+    tick_panel_object(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -19253,32 +19244,10 @@ static inline u32 call_object_getPanelParameters_battle_updateSlideAttackObject(
     return find_panel_parameters(object, extra).flags;
 }
 
-typedef struct { BattleObject *r5; u32 r6, r7; } call_object_spawnCollisionRegion_result_battle_updateSlideAttackObject;
 CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 element, u32 spawn_r3, u32 spawn_r4, BattleObject *template_obj, u32 damage, u32 region_colors);
-/* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
-static inline call_object_spawnCollisionRegion_result_battle_updateSlideAttackObject call_object_spawnCollisionRegion_battle_updateSlideAttackObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    CollisionRegionResult region = spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
-    return (call_object_spawnCollisionRegion_result_battle_updateSlideAttackObject){ region.r5, r6, r7 };
-}
 
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_updateSlideAttackObject;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_updateSlideAttackObject call_spawn_t1_0x0_EffectObject_battle_updateSlideAttackObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_updateSlideAttackObject){ R4, G(BattleObject, R5), R6, R7 };
-}
-
-typedef struct { BattleObject *r5; } call_battle_spawnHitsOnPanelAndNeighbors_80E5050_result;
-/* register form: generated wrapper: battle_spawnHitsOnPanelAndNeighbors_80E5050 has no typed C interface yet */
-static inline call_battle_spawnHitsOnPanelAndNeighbors_80E5050_result call_battle_spawnHitsOnPanelAndNeighbors_80E5050(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_spawnHitsOnPanelAndNeighbors_80E5050);
-    return (call_battle_spawnHitsOnPanelAndNeighbors_80E5050_result){ G(BattleObject, R5) };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+BattleObject *spawn_hits_on_panel_and_neighbors(BattleObject *object, u32 carried_first, u32 carried_second, u32 carried_third);
 
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 /* generated wrapper: camera_initShakeEffect_80302a8 calls its typed function camera_initShakeEffect directly (C values, no guest registers) */
@@ -19286,127 +19255,92 @@ static inline u32 call_camera_initShakeEffect_80302a8_battle_updateSlideAttackOb
     return camera_initShakeEffect((u16)magnitude, (u16)duration);
 }
 
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_battle_updateSlideAttackObject;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_updateSlideAttackObject call_PlaySoundEffect_battle_updateSlideAttackObject(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_updateSlideAttackObject){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7, r10; } call_object_crackPanelDup1_result;
-/* register form: generated wrapper: object_crackPanelDup1 has no typed C interface yet */
-static inline call_object_crackPanelDup1_result call_object_crackPanelDup1(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_crackPanelDup1);
-    return (call_object_crackPanelDup1_result){ R4, G(BattleObject, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r5; } call_battleObject_highlightFacingPanels_80E4FE8_result_battle_updateSlideAttackObject;
-/* register form: generated wrapper: battleObject_highlightFacingPanels_80E4FE8 has no typed C interface yet */
-static inline call_battleObject_highlightFacingPanels_80E4FE8_result_battle_updateSlideAttackObject call_battleObject_highlightFacingPanels_80E4FE8_battle_updateSlideAttackObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_highlightFacingPanels_80E4FE8);
-    return (call_battleObject_highlightFacingPanels_80E4FE8_result_battle_updateSlideAttackObject){ R5 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, u32 y);
+void highlight_facing_panels(BattleObject *battleObject);
 
 /* Slide attack object: each frame it advances by its velocity. When its timer runs out
  * it lands on its panel (impact or collision region, see below), then it is highlighted. */
 
-#define SLIDE_IMPACT_PANEL_FLAG    0x10        /* panel parameter bit: landing here is an impact */
-#define SLIDE_IMPACT_SHAKE_TYPE    2
-#define SLIDE_IMPACT_SHAKE_FRAMES  0x1E
-#define SLIDE_IMPACT_SFX           0xC0
-#define SLIDE_QUAKE_SFX            0x10D       /* 0x0E + 0xFF in the original */
-#define SLIDE_COLLISION_PARAMS     0x1505FF01
-#define SLIDE_COLLISION_KIND       3
-#define SLIDE_EFFECT_ID            0x15
-#define SLIDE_AFTERMATH_TIMER      0x2D
-#define SLIDE_AFTERMATH_ACTION     0xC
+enum {
+    SLIDE_IMPACT_PANEL_FLAG        = 0x10,       /* panel parameter bit: landing here is an impact */
+    SLIDE_IMPACT_SHAKE_MAGNITUDE   = 2,
+    SLIDE_IMPACT_SHAKE_FRAMES      = 0x1E,
+    SLIDE_IMPACT_SFX               = 0xC0,
+    SLIDE_QUAKE_SFX                = 0x10D,
+    SLIDE_COLLISION_PARAMS         = 0x1505FF01,
+    SLIDE_COLLISION_KIND           = 3,
+    SLIDE_LANDING_EFFECT_PARAMS    = 0x15,
+    SLIDE_AFTERMATH_TIMER          = 0x2D,
+    SLIDE_AFTERMATH_ACTION         = 0xC
+};
 
-/* Landing on an impact panel: shake the screen, play sounds, crack the panels
- * (the centre, and the two panels above and below if Param4 is 1).
- * Returns the object pointer as r5 leaves it. */
-static BattleObject *slide_impact(BattleObject *obj) {
-    call_PlaySoundEffect_result_battle_updateSlideAttackObject sfx;
-    u32 sfxArg2;
+/* Landing on an impact panel: spawn hits, shake the screen, play sounds, crack the panels
+ * (the centre, and the two panels above and below if Param4 is 1). */
+static void slide_impact(BattleObject *obj) {
+    u32 sound_param;
 
-    obj = call_battle_spawnHitsOnPanelAndNeighbors_80E5050((u32)(uintptr_t)obj).r5;
+    /* the neighbour-hit spawner needs no carried values from this attack */
+    spawn_hits_on_panel_and_neighbors(obj, 0, 0, 0);
 
-    /* PlaySoundEffect takes r2 too; it is carried on from the camera call as in the original */
-    sfxArg2 = call_camera_initShakeEffect_80302a8_battle_updateSlideAttackObject(SLIDE_IMPACT_SHAKE_TYPE, SLIDE_IMPACT_SHAKE_FRAMES);
-    sfx = call_PlaySoundEffect_battle_updateSlideAttackObject(SLIDE_IMPACT_SFX, sfxArg2);
-    sfx = call_PlaySoundEffect_battle_updateSlideAttackObject(SLIDE_QUAKE_SFX, sfx.r2);
-    obj = sfx.r5;
+    /* the sound parameter is what the camera shake call leaves behind, for both sounds */
+    sound_param = call_camera_initShakeEffect_80302a8_battle_updateSlideAttackObject(SLIDE_IMPACT_SHAKE_MAGNITUDE, SLIDE_IMPACT_SHAKE_FRAMES);
+    play_sound_effect(SLIDE_IMPACT_SFX, sound_param);
+    play_sound_effect(SLIDE_QUAKE_SFX, sound_param);
 
     if (obj->Param3 != 0) {
-        obj = call_object_crackPanelDup1(obj->PanelX,
-                                         obj->PanelY).r5;
+        crack_panel_object_crackPanelDup1(obj->PanelX, obj->PanelY);
         if (obj->Param4 == 1) {
-            obj = call_object_crackPanelDup1(obj->PanelX,
-                                             obj->PanelY - 1u).r5;
-            obj = call_object_crackPanelDup1(obj->PanelX,
-                                             obj->PanelY + 1u).r5;
+            crack_panel_object_crackPanelDup1(obj->PanelX, obj->PanelY - 1);
+            crack_panel_object_crackPanelDup1(obj->PanelX, obj->PanelY + 1);
         }
     }
 
     /* The attack lingers for a while, then goes to its aftermath action */
     obj->Timer = SLIDE_AFTERMATH_TIMER;
     obj->CurAction = SLIDE_AFTERMATH_ACTION;
-    return obj;
 }
 
 /* Landing on a non-impact panel: spawn a collision region, then the landing effect,
- * and mark the object for destruction. Returns the object pointer as r5 leaves it. */
-static BattleObject *slide_spawn_collision(BattleObject *obj) {
-    call_object_spawnCollisionRegion_result_battle_updateSlideAttackObject region;
-    call_spawn_t1_0x0_EffectObject_result_battle_updateSlideAttackObject effect;
-
-    region = call_object_spawnCollisionRegion_battle_updateSlideAttackObject(
+ * and mark the object for destruction. */
+static void slide_spawn_collision(BattleObject *obj) {
+    spawn_collision_region_impl(
         obj->PanelX,
         obj->PanelY,
         obj->Element,
         0,
         SLIDE_COLLISION_PARAMS,
-        (u32)(uintptr_t)obj,
+        obj,
         obj->DamageAndStaminaDamageCounterDisabler,
         SLIDE_COLLISION_KIND);
-    obj = region.r5;
 
-    /* Effect parameters are three words at +0x34..+0x3C */
-    effect = call_spawn_t1_0x0_EffectObject_battle_updateSlideAttackObject(
-        obj->XCoord, obj->YCoord, obj->ZCoord, SLIDE_EFFECT_ID);
-    obj = effect.r5;
+    spawn_effect_object_0(obj->XCoord, obj->YCoord, obj->ZCoord, SLIDE_LANDING_EFFECT_PARAMS);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    return obj;
 }
 
 /* Timer expired: resolve the landing on the panel under the object. */
-static BattleObject *slide_land(BattleObject *obj) {
-    u32 panelParams = call_object_getPanelParameters_battle_updateSlideAttackObject(obj->PanelX,
-                                                     obj->PanelY);
+static void slide_land(BattleObject *obj) {
+    u32 panel_params = call_object_getPanelParameters_battle_updateSlideAttackObject(obj->PanelX,
+                                                                                    obj->PanelY);
 
-    if (panelParams & SLIDE_IMPACT_PANEL_FLAG)
-        return slide_impact(obj);
-    return slide_spawn_collision(obj);
+    if (panel_params & SLIDE_IMPACT_PANEL_FLAG)
+        slide_impact(obj);
+    else
+        slide_spawn_collision(obj);
 }
 
-/* Per-frame update. Returns the object pointer as r5 leaves it. */
+/* Per-frame update: move, count down, land when the timer expires and highlight the
+ * facing panels. Returns the object's address. */
 u32 update_slide_attack_object(BattleObject *obj) {
-    u32 timer;
+    obj->XCoord += obj->XVelocity;
+    obj->ZCoord -= obj->ZVelocity;
 
-    obj->XCoord = obj->XCoord + obj->XVelocity;
-    obj->ZCoord = obj->ZCoord - obj->ZVelocity;
+    if (--obj->Timer == 0)
+        slide_land(obj);
 
-    timer = obj->Timer - 1u;
-    obj->Timer = timer;
-    if (timer == 0)
-        obj = slide_land(obj);
-
-    return call_battleObject_highlightFacingPanels_80E4FE8_battle_updateSlideAttackObject((uintptr_t)obj).r5;
+    highlight_facing_panels(obj);
+    return (uintptr_t)obj;
 }
 
 /* The original pushes r4, r6 and r7 on entry and pops them on every return path,
@@ -19821,23 +19755,24 @@ static inline void call_sub_80CE6E6(u32 panel_x, u32 panel_y, u32 element, u32 s
     spawn_panel_object_sub_80CE6E6(panel_x, panel_y, element, spawn_z, spawn_params, G(BattleObject, source), damage_disabler);
 }
 
+enum {
+    SCRIPT_PANEL_X_MASK = 0x07,  /* bits of a script byte that hold the panel column */
+    SCRIPT_PANEL_Y_SHIFT = 4     /* the panel row is in the high nibble */
+};
+
 /* Per-frame tick for a scripted-effect battle object.
  *
  * - If the battle is already over, the object is destroyed immediately.
  * - On the first tick of its action (CurAction == 0) the action is marked
- *   started, one byte is consumed from the object's extra-data stream, and
- *   battle_spawnPanelObjectFromSource_80CE6E6 spawns the scripted effect from its fields (low 3 bits,
- *   high nibble, element, param1); the action Timer is then seeded with 8.
+ *   started, one byte is consumed from the object's script stream, and a
+ *   panel object is spawned on the panel that byte names, with this object's
+ *   element, Param1 and damage word; the action Timer is then seeded.
  * - Every tick the Timer counts down; when it expires, Param2 counts the
  *   remaining repetitions: while any remain, CurAction is cleared so the
- *   effect runs again, otherwise the object is destroyed.
- *
- * Register-free: the callee's clobbers of the saved registers are restored
- * by the adapter, so this function only works on its object parameter. */
+ *   effect runs again, otherwise the object is destroyed. */
 void scripted_effect_tick(BattleObject *obj) {
     bool destroyed = false;
 
-    /* battle_isBattleOver reads the toolkit battle state: non-zero means over */
     if (call_battle_isBattleOver_object_scriptedEffectTick() != 0) {
         destroyed = true;
     } else {
@@ -19845,18 +19780,18 @@ void scripted_effect_tick(BattleObject *obj) {
         if (obj->CurAction == 0) {
             obj->CurAction = 1;
 
-            /* Consume one extra-data byte and split it into fields. */
-            u8 *extra = obj->ExtraBytes60;
-            obj->ExtraWord60 = (u32)(uintptr_t)extra + 1;
-            u8 script = *extra;
-            u32 low3  = script & 0x07;
-            u32 high4 = script >> 4;
+            /* Consume one script byte and split it into the target panel. */
+            u8 *cursor = obj->ExtraBytes60;
+            obj->ExtraBytes60 = cursor + 1;
+            u8 script = *cursor;
+            u32 panel_x = script & SCRIPT_PANEL_X_MASK;
+            u32 panel_y = script >> SCRIPT_PANEL_Y_SHIFT;
 
-            u32 element  = obj->Element;
-            u32 param1   = obj->Param1;
-            u32 disabler = obj->DamageAndStaminaDamageCounterDisabler;
+            u32 element         = obj->Element;
+            u32 spawn_params    = obj->Param1;
+            u32 damage_disabler = obj->DamageAndStaminaDamageCounterDisabler;
 
-            call_sub_80CE6E6(low3, high4, element, 0, param1, (u32)(uintptr_t)obj, disabler);
+            call_sub_80CE6E6(panel_x, panel_y, element, 0, spawn_params, (uintptr_t)obj, damage_disabler);
 
             obj->Timer = BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP;
         }
@@ -19864,13 +19799,11 @@ void scripted_effect_tick(BattleObject *obj) {
         /* Countdown the action timer, then the repetition counter. */
         s32 timer = obj->Timer - 1;
         obj->Timer = timer;
-        if (timer <= 0) {                       /* the action timer has run out */
-            u32 repeats = obj->Param2 - 1;
-            obj->Param2 = repeats;
-            if (repeats != 0)
+        if (timer <= 0) {
+            if (--obj->Param2 != 0)
                 obj->CurAction = 0;  /* restart the action */
             else
-                destroyed = true;                        /* no repetitions left */
+                destroyed = true;    /* no repetitions left */
         }
     }
 
@@ -45892,26 +45825,33 @@ static inline void call_battle_spawnAttackObject_80DE960(u32 panel_x, u32 panel_
     spawn_object_ca(panel_x, panel_y, element, spawn_arg, params, G(BattleObject, parent), damage_counter_disabler);
 }
 
-/* Targeted attack setup: the attack object is aimed at a panel index. Param1 == 0
- * means the panel in front of the object, offset by its panel column; otherwise
+enum {
+    TARGET_PANELS_AHEAD = 2,        /* how far in front of the object the attack is aimed */
+    TARGET_COLUMN_BASE = 5,         /* target column for alliance 0 */
+    TARGET_COLUMN_ALLIANCE_STEP = 3 /* columns the target moves back per alliance */
+};
+
+/* Targeted attack setup: the attack object is aimed at a panel column. Param1 == 0
+ * means a panel in front of the object, offset from its own column; otherwise
  * it is the opposing column derived from the alliance. */
 static u32 targeted_attack_panel_index(BattleObject *obj) {
     u8 param1 = obj->Param1;
     if (param1 == 0) {
         u32 facing = call_object_getFrontDirection_battle_phaseTargetedAttackSetup((uintptr_t)obj);
         u32 panelX = obj->PanelX;
-        return facing * 2 + panelX;
+        return facing * TARGET_PANELS_AHEAD + panelX;
     }
     u32 alliance = obj->Alliance;
-    return 5u - alliance * 3u;
+    return TARGET_COLUMN_BASE - alliance * TARGET_COLUMN_ALLIANCE_STEP;
 }
 
-/* Spawn the attack object at the given panel. The spawn parameter is Param1 (16-bit)
- * shifted up a byte, plus 1. The callee leaves the object pointer unchanged. */
+/* Spawn the attack object at the given panel. The spawn parameter is the 16 bits
+ * starting at Param1, shifted up a byte, plus 1. The callee leaves the object
+ * pointer unchanged. */
 static void targeted_attack_spawn(BattleObject *obj, u32 panelIndex) {
     u32 element = obj->Element;
-    u32 param1 = LD16((uintptr_t)obj + oBattleObject_Param1);
-    u32 spawnParam = (param1 << 8) + 1;
+    u32 params = *(const u16 *)&obj->Param1;
+    u32 spawnParam = (params << 8) + 1;
     u32 disabler = obj->DamageAndStaminaDamageCounterDisabler;
     call_battle_spawnAttackObject_80DE960(panelIndex, 0, element, 0, spawnParam, (uintptr_t)obj, disabler);
 }
@@ -45925,8 +45865,7 @@ void battle_phase_targeted_attack(BattleObject *obj) {
     }
 
     /* Count down the wind-up. The timer is a 16-bit field, so the stored value
-     * wraps the same way the original's strh does. Advance the phase when the
-     * decremented value is zero or negative (the original's bgt check). */
+     * wraps. Advance the phase when the decremented value is zero or negative. */
     s32 timer = obj->Timer - 1;
     obj->Timer = timer;
     if (timer <= 0)

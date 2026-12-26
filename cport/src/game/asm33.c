@@ -8682,128 +8682,87 @@ Next submenu_redrawFolderScreen(void) {
 }
 
 /* ── bg_drawArenaTiles_8125E78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
-static inline call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78 call_battle_drawBcdRowNumbers_81261FC_bg_drawArenaTiles_8125E78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
-    return (call_battle_drawBcdRowNumbers_81261FC_result_bg_drawArenaTiles_8125E78){ R7 };
-}
+/* Redraw the chip-list screen into BG tile block 2. */
+enum {
+    LAYOUT_HIDDEN = 0,            /* nothing to draw */
+    LAYOUT_WITH_NUMBERS = 5,      /* layout that also shows the row numbers */
+    NUMBER_COLUMNS = 3,           /* extra columns taken by the row numbers */
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78 call_bg_drawTileStrip3Wide_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result_bg_drawArenaTiles_8125E78){ R7 };
-}
+    SCROLL_ORIGIN = 0x71,         /* scroll position that puts the list at column 0 */
+    LIST_TOP_ROW_bg_drawArenaTiles_8125E78 = 4,
+    NUMBER_STRIP_COLUMN_bg_drawArenaTiles_8125E78 = 1,
+    NAME_STRIP_COLUMN_bg_drawArenaTiles_8125E78 = 3,
+    ICON_REGION_COLUMN = 1,
+    SLOT_PATCH_COLUMN = 11,
 
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78 call_submenu_drawChipNameTiles_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result_bg_drawArenaTiles_8125E78){ R7, R8, R9 };
-}
+    NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78 = 5,
+    NAME_STRIP_HEIGHT_bg_drawArenaTiles_8125E78 = 10,
+    NAME_NORMAL_PALETTE = 10,
+    NAME_ALT_PALETTE = 11,
+    /* chip name layout: the high nibble is the number of names */
+    NAME_LAYOUT_PLAIN_bg_drawArenaTiles_8125E78 = 0x71,
+    NAME_LAYOUT_WITH_NUMBERS = 0x70,
 
-typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78 call_bg_drawTileStripTileBlock2_8126404_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result_bg_drawArenaTiles_8125E78){ R7 };
-}
+    CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78 = 0x06007400   /* VRAM destination of the chip icons */
+};
 
-typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
-static inline call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78 call_battle_loadChipIconSprites_8126430_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 *r2, u32 *r3, u32 *r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = (u32)(uintptr_t)r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = (u32)(uintptr_t)r4;
-    GUEST_CALL(battle_loadChipIconSprites_8126430);
-    return (call_battle_loadChipIconSprites_8126430_result_bg_drawArenaTiles_8125E78){ R7 };
-}
-
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, u32 r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
-/* generated wrapper: bg_drawTileRegion2x14_8126484 calls its typed function draw_tile_region_2x14 directly (C values, no guest registers) */
-static inline void call_bg_drawTileRegion2x14_8126484_bg_drawArenaTiles_8125E78(u32 j, u32 i, u32 tile_ids) {
-    draw_tile_region_2x14(j, i, tile_ids);
-}
-
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, u32 slotAddr);
-/* generated wrapper: packSelectionSlots_8126494 calls its typed function fill_chip_slots directly (C values, no guest registers) */
-static inline void call_packSelectionSlots_8126494_bg_drawArenaTiles_8125E78(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
-    fill_chip_slots(chipIndex, G(ChipListEntry, baseAddr), slotAddr);
-}
+u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
-typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78;
-/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
-static inline call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78 call_bg_copyTilePatchBlock2_81264E4_bg_drawArenaTiles_8125E78(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
-    return (call_bg_copyTilePatchBlock2_81264E4_result_bg_drawArenaTiles_8125E78){ R3 };
-}
-
-void draw_arena_tiles(SubMenu *arena) {
+/* Returns the result of the last tile patch copy, or prior_result unchanged when nothing is drawn.
+ * carried_value is handed through to the chip icon loader. */
+static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32 carried_value) {
     const u32 tiles = A_byte_2017A00;
     const u32 chipList = A_dword_201EC20;
     u32 mode = arena->HistoryCursor;
 
-    if (mode == 0)
-        return;
+    if (mode == LAYOUT_HIDDEN)
+        return prior_result;
 
-    /* Mode 5 reserves three extra columns for row numbers. */
-    bool showNumbers = mode == 5;
-    u32 columnOffset = showNumbers ? 3 : 0;
+    bool showNumbers = mode == LAYOUT_WITH_NUMBERS;
+    u32 columnOffset = showNumbers ? NUMBER_COLUMNS : 0;
+    u32 nameLayout = showNumbers ? NAME_LAYOUT_WITH_NUMBERS : NAME_LAYOUT_PLAIN_bg_drawArenaTiles_8125E78;
 
     if (showNumbers) {
-        call_battle_drawBcdRowNumbers_81261FC_bg_drawArenaTiles_8125E78(arena->PieceY, tiles);
-        call_bg_drawTileStrip3Wide_bg_drawArenaTiles_8125E78(
-            arena->FrameTimer - 0x71 + 1, 4, tiles, 5);
+        draw_bcd_rows(arena->PieceY, tiles, arena);
+        draw_tile_strip_3_wide(
+            arena->FrameTimer - SCROLL_ORIGIN + NUMBER_STRIP_COLUMN_bg_drawArenaTiles_8125E78, LIST_TOP_ROW_bg_drawArenaTiles_8125E78,
+            tiles, NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78);
     }
 
     /* Draw the chip names. */
-    call_submenu_drawChipNameTiles_bg_drawArenaTiles_8125E78(
-        arena->PieceY, chipList, tiles, 10, 11,
-        showNumbers ? 0x70 : 0x71);
-    call_bg_drawTileStripTileBlock2_8126404_bg_drawArenaTiles_8125E78(
-        arena->FrameTimer - 0x71 + 3 + columnOffset, 4, tiles, 10, (uintptr_t)arena);
+    draw_chip_name_tiles(
+        arena->PieceY, chipList, tiles, NAME_NORMAL_PALETTE, NAME_ALT_PALETTE, nameLayout);
+    draw_tile_strip_block(
+        arena->FrameTimer - SCROLL_ORIGIN + NAME_STRIP_COLUMN_bg_drawArenaTiles_8125E78 + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78,
+        (u16 *)byte_2017A00, NAME_STRIP_HEIGHT_bg_drawArenaTiles_8125E78, arena);
 
     /* Load the chip icons and draw their two-column region. */
-    call_battle_loadChipIconSprites_8126430_bg_drawArenaTiles_8125E78(
-        arena->PieceY, chipList, G(u32, tiles), byte_8124A14, G(u32, 0x06007400));
-    call_bg_drawTileRegion2x14_8126484_bg_drawArenaTiles_8125E78(
-        arena->FrameTimer - 0x71 + 1 + columnOffset, 4, tiles);
+    run_chip_row(
+        arena->PieceY, (Rec_run_chip_row_r5 *)dword_201EC20, tiles, byte_8124A14, iconVram,
+        nameLayout, carried_value, (uintptr_t)arena);
+    draw_tile_region_2x14(
+        arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 
     /* Draw the selection slots beside the chip names. */
-    call_packSelectionSlots_8126494_bg_drawArenaTiles_8125E78(arena->PieceY, chipList, tiles);
-    call_bg_copyTilePatchBlock2_81264E4_bg_drawArenaTiles_8125E78(
-        arena->FrameTimer - 0x71 + 11 + columnOffset, 4, tiles);
+    fill_chip_slots(arena->PieceY, (ChipListEntry *)dword_201EC20, tiles);
+    return copy_tile_patch_block2(
+        arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 }
 
 Next bg_drawArenaTiles_8125E78(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    draw_arena_tiles(G(SubMenu, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    /* the adapter supplies the fixed VRAM destination as a pointer */
+    R3 = draw_arena_tiles(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78), R3, R6);
     R4 = savedR4;
     R5 = savedR5;
+    R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();
 }

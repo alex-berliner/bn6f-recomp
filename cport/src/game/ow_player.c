@@ -1521,17 +1521,18 @@ Next owPlayer_triggerNpcChat(void) {
 }
 
 /* ── ow_player_setCounterTalkStateAfterNpcInteract_809D7C8 ── */
-/* Values of the NPC movement flag and the player action sub-state, from the original code. */
-#define NPC_MOVEMENT_FLAG_TALK_READY       4
-#define PLAYER_SUBSTATE_COUNTER_TALK       8
+/* NPC movement state that allows talking across a counter, and the player action sub-state it leads to. */
+enum {
+    NPC_MOVEMENT_FLAG_TALK_READY = 4,
+    PLAYER_SUBSTATE_COUNTER_TALK = 8
+};
 
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
-void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
+static void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
     OverworldNPCObject *npc_obj = player_obj->interactedNPC;
-    u8 npc_movement_flag = npc_obj->ActionStep;
 
-    if (npc_movement_flag == NPC_MOVEMENT_FLAG_TALK_READY)
+    if (npc_obj->ActionStep == NPC_MOVEMENT_FLAG_TALK_READY)
         player_obj->ActionSubState = PLAYER_SUBSTATE_COUNTER_TALK;
 }
 

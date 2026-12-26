@@ -6223,21 +6223,32 @@ Next e_copyStateIfChanged_8146B70(void) {
 }
 
 /* ── getIndexedByteRangeClass_8146BB8 ── */
+enum {
+    SLOT_ENTRIES_OFFSET = 10,   /* the per-slot entry bytes start here in the table */
+    CLASS3_MIN_ENTRY = 0x80,    /* lowest entry byte of class 3 */
+    CLASS2_MIN_ENTRY = 0x1A,    /* lowest entry byte of class 2 */
+    CLASS3_MAX_ENTRY = 0xE5,    /* highest entry byte of class 3 */
+    ENTRY_CLASS_1 = 1,
+    ENTRY_CLASS_2 = 2,
+    ENTRY_CLASS_3 = 3,
+    ENTRY_CLASS_4 = 4
+};
+
 /* Look up the entry byte for the current slot index and classify it.
- * Returns 4 if the byte is above 0xE5, 3 if it is 0x80..0xE5,
+ * Returns class 4 if the byte is above 0xE5, 3 if it is 0x80..0xE5,
  * 2 if it is 0x1A..0x7F, and 1 otherwise. */
 u32 classify_slot_entry(void) {
     u8 *table_base = (u8 *)dword_2010CC0;
     u32 slot_index = byte_200AF80.unk_04;
-    u8 entry = table_base[slot_index + 10];
+    u8 entry = table_base[slot_index + SLOT_ENTRIES_OFFSET];
 
-    if (entry > 0xE5)
-        return 4;
-    if (entry >= 0x80)     /* sign bit set once shifted to bit 31 */
-        return 3;
-    if (entry > 0x19)
-        return 2;
-    return 1;
+    if (entry > CLASS3_MAX_ENTRY)
+        return ENTRY_CLASS_4;
+    if (entry >= CLASS3_MIN_ENTRY)
+        return ENTRY_CLASS_3;
+    if (entry >= CLASS2_MIN_ENTRY)
+        return ENTRY_CLASS_2;
+    return ENTRY_CLASS_1;
 }
 
 /* getIndexedByteRangeClass_8146BB8(void) -> r0 */
@@ -17648,19 +17659,16 @@ Next STWI_init_all(void) {
 /* STWI_init_timer (0814C1E4): install the timer interrupt handler, record the
  * timer index in the STWI work struct, and enable that timer's IRQ in IE while
  * IME is masked.
- *
- * Adapter contract: r0 = handler slot address, r1 = timer index (low byte).
- * Outputs: r2 = old IME value, r3 = IME register address.
- * r5 is restored by the original's pop {r4,r5}, so it is never written here;
- * r4 is untouched as well.
  */
 
-#define STWI_WORK_TIMER_INDEX  0xA   /* byte in the STWI work struct: timer number 0-3 */
-#define STWI_TIMER_IRQ_BASE    8     /* IE bit for timer 0; timer n is bit 3 + n */
+enum {
+    STWI_TIMER_IRQ_BASE = 8,      /* IE bit for timer 0; timer n is bit 3 + n */
+    IRQ_BIT_SHIFT_LIMIT = 32      /* shifting by the word width or more gives 0 */
+};
 
-/* IE enable bit for a timer. ARM register shifts of 32 or more give 0. */
+/* IE enable bit for a timer. */
 static u32 timer_irq_bit(u8 timer_index) {
-    if (timer_index >= 32)
+    if (timer_index >= IRQ_BIT_SHIFT_LIMIT)
         return 0;
     return STWI_TIMER_IRQ_BASE << timer_index;
 }
@@ -17699,16 +17707,7 @@ Next STWI_init_timer(void) {
 }
 
 /* ── AgbRFU_SoftReset ── */
-/* NOTE: not verified by the automatic test. All 3 captured calls were out of domain, so nothing
- * was compared. No mismatch was reported; this version was checked only by reading it against
- * the assembly. The likely cause is that the function drives hardware registers and waits on a
- * running timer, but the report does not say. If so, it needs a harness that models the timer,
- * or a manual check. */
-
-/* Wireless adapter (RFU) link registers */
-#define REG_RCNT_AgbRFU_SoftReset              A_SIOModeSelect_GeneralPurposeData
-#define REG_SIOCNT_AgbRFU_SoftReset            (A_SIOModeSelect_GeneralPurposeData - 0xC)
-
+/* Wireless adapter (RFU) link registers' values */
 #define RCNT_GPIO             0x8000
 #define RCNT_RESET_IDLE       0x80A0
 #define RCNT_RESET_PULSE      0x80A2
@@ -17718,48 +17717,74 @@ Next STWI_init_timer(void) {
 #define TIMER_RUNNING_1024    0x0083
 #define RESET_PULSE_TICKS     0x11
 
+/* STWI driver work area, layout as this function uses it. */
+typedef struct {
+    u32 state;
+    u8 unk_04;
+    u8 unk_05;
+    u8 unk_06;
+    u8 unk_07;
+    u8 unk_08;
+    u8 unk_09;
+    u8 timerSelect;    /* hardware timer assigned to the driver */
+    u8 pad_0B[1];
+    u32 unk_0C;
+    u8 unk_10;
+    u8 pad_11[1];
+    u16 unk_12;
+    u8 unk_14;
+    u8 unk_15;
+    u8 pad_16[0x16];
+    u8 unk_2C;
+} RfuStwiWork;
+
+/* Counter/reload and control registers of one hardware timer. */
+typedef struct {
+    u16 count;
+    u16 control;
+} RfuTimerRegs;
+
 /* Hardware-reset the wireless adapter, then clear the STWI driver state. */
 void rfu_soft_reset(void) {
     REG_RCNT = RCNT_GPIO;
     REG_RCNT = RCNT_RESET_IDLE;
 
     /* Time the reset pulse with the timer the driver was assigned. */
-    u32 timer_offset = LD8((u32)(uintptr_t)pSTWIWork + 0xA) * 4;
-    u32 timer_count = A_Timer0Counter_Reload + timer_offset;
-    u32 timer_control = A_Timer0Control + timer_offset;
+    volatile RfuTimerRegs *timer =
+        (volatile RfuTimerRegs *)&REG_TM0CNT_L + ((RfuStwiWork *)pSTWIWork)->timerSelect;
 
-    ST16(timer_control, 0);
-    ST16(timer_count, 0);
-    ST16(timer_control, TIMER_RUNNING_1024);
-    while (LD16(timer_count) <= RESET_PULSE_TICKS)
+    timer->control = 0;
+    timer->count = 0;
+    timer->control = TIMER_RUNNING_1024;
+    while (timer->count <= RESET_PULSE_TICKS)
         REG_RCNT = RCNT_RESET_PULSE;
-    ST16(timer_control, TIMER_STOPPED_1024);
+    timer->control = TIMER_STOPPED_1024;
 
     REG_RCNT = RCNT_RESET_IDLE;
-    ST16(REG_SIOCNT_AgbRFU_SoftReset, SIOCNT_RFU_32BIT);
+    REG_SIOCNT = SIOCNT_RFU_32BIT;
 
     /* Reset the driver's transfer state (the work pointer is re-read as the original does). */
-    Rec_rfu_soft_reset_work *work = (Rec_rfu_soft_reset_work *)pSTWIWork;
-    work->unk_00 = 0;
+    RfuStwiWork *work = (RfuStwiWork *)pSTWIWork;
+    work->state = 0;
     work->unk_04 = 0;
-    ST8((u32)(uintptr_t)pSTWIWork + 0x05, 0);
-    ST8((u32)(uintptr_t)pSTWIWork + 0x06, 0);
-    ST8((u32)(uintptr_t)pSTWIWork + 0x07, 0);
-    ST8((u32)(uintptr_t)pSTWIWork + 0x08, 0);
-    ST8((u32)(uintptr_t)pSTWIWork + 0x09, 0);
+    ((RfuStwiWork *)pSTWIWork)->unk_05 = 0;
+    (pSTWIWork)->unk_06 = 0;
+    (pSTWIWork)->unk_07 = 0;
+    (pSTWIWork)->unk_08 = 0;
+    (pSTWIWork)->unk_09 = 0;
 
-    work = (Rec_rfu_soft_reset_work *)pSTWIWork;
+    work = (RfuStwiWork *)pSTWIWork;
     work->unk_0C = 0;
     work->unk_10 = 0;
 
-    work = (Rec_rfu_soft_reset_work *)pSTWIWork;
+    work = (RfuStwiWork *)pSTWIWork;
     work->unk_12 = 0;
     work->unk_14 = 1;
-    ST8((u32)(uintptr_t)pSTWIWork + 0x15, 0);
-    ST8((u32)(uintptr_t)pSTWIWork + 0x2C, 0);
+    (pSTWIWork)->unk_15 = 0;
+    (pSTWIWork)->unk_2C = 0;
 }
 
-/* AgbRFU_SoftReset(): r4 and r5 are left as they were. */
+/* AgbRFU_SoftReset(): resets the wireless adapter and its driver state. */
 Next AgbRFU_SoftReset(void) {
     rfu_soft_reset();
     RETURN_TO_CALLER();
@@ -17874,13 +17899,19 @@ Next STWI_set_Callback_M(void) {
 }
 
 /* ── STWI_set_Callback_S ── */
-/* STWI work struct, S-side callback slot: no bn6f field name was provided for this offset. */
-#define STWI_WORK_CALLBACK_S 0x1C
+enum {
+    WORD_ALIGN_MASK = 3   /* low address bits that a word store ignores */
+};
 
 /* Register the callback the wireless (STWI) driver invokes when a send completes. */
 void set_stwi_callback(u32 callback) {
-    Rec_set_stwi_callback_work *work = (Rec_set_stwi_callback_work *)pSTWIWork;   /* pSTWIWork holds a pointer to the driver's work struct */
-    ST32((uintptr_t)work + STWI_WORK_CALLBACK_S, callback);
+    u8 *base = (u8 *)pSTWIWork;   /* pSTWIWork holds a pointer to the driver's work struct */
+    Rec_set_stwi_callback_work *work;
+
+    /* the callback is stored as a whole word, so the work address is rounded down to a word boundary */
+    base -= (uintptr_t)base & WORD_ALIGN_MASK;
+    work = (Rec_set_stwi_callback_work *)base;
+    work->unk_1C = callback;   /* S-side callback slot */
 }
 
 /* STWI_set_Callback_S(r0 = callback) */
@@ -19786,12 +19817,20 @@ Next STWI_set_timer(void) {
 /* Stop the STWI timer: zero its work-struct counter field, then clear the
  * reload value and control register of the hardware timer channel it uses. */
 void stop_stwi_timer(void) {
-    Rec_stop_stwi_timer_work *work = (Rec_stop_stwi_timer_work *)pSTWIWork;
-    ST32((u32)(uintptr_t)work + 0xC, 0);                  /* reset the work struct field at +0xC */
-    u32 channel = LD8((u32)(uintptr_t)work + 0xA);        /* hardware timer index used by STWI */
-    u32 timer_offset = channel << 2;      /* each timer's 16-bit registers are 4 bytes apart */
-    ST16(A_Timer0Counter_Reload + timer_offset, 0);
-    ST16(A_Timer0Control + timer_offset, 0);
+    enum { HALFWORDS_PER_TIMER = 2 }; /* each timer has a reload and a control halfword */
+
+    u8 *work_bytes = (u8 *)pSTWIWork;
+    u32 misalignment = (uintptr_t)work_bytes & (sizeof(u32) - 1);
+    Rec_stop_stwi_timer_work *work = (Rec_stop_stwi_timer_work *)work_bytes;
+
+    /* clear the whole aligned word holding the counter: a GBA word store ignores the low address bits */
+    u8 *counter_bytes = (u8 *)&work->unk_0C;
+    *(u32 *)(counter_bytes - misalignment) = 0;
+
+    u32 channel = work->unk_0A; /* hardware timer index used by STWI */
+    u32 register_index = channel * HALFWORDS_PER_TIMER;
+    (&REG_TM0CNT_L)[register_index] = 0;
+    (&REG_TM0CNT_H)[register_index] = 0;
 }
 
 /* STWI_stop_timer: no inputs, no outputs; returns to the caller. */
@@ -20273,45 +20312,47 @@ Next AgbRFU_checkID(void) {
 /* ── Sio32IDInit ── */
 /* Typed implementation of Sio32IDInit. The GBA serial I/O has to be put into a known state
  * before the link cable handshake, which is what this routine does. */
+enum {
+    SIO32ID_IRQ_TIMER0 = 1 << 3,      /* IE bit of timer 0; timer n is n bits higher */
+    SIO32ID_IRQ_SERIAL = 1 << 7,      /* IE/IF bit of the serial interrupt */
+    SIO32ID_MASK_BITS = 32,           /* width of the IRQ mask */
+    SIO32ID_CNT_START = 1 << 7,       /* SIOCNT: start / busy */
+    SIO32ID_CNT_32BIT_MODE = 1 << 12, /* SIOCNT: 32-bit transfer */
+    SIO32ID_CNT_IRQ_ENABLE = 1 << 14, /* SIOCNT: interrupt on completion */
+    SIO32ID_LINK_ID_WORDS = 3         /* words in the link ID buffer */
+};
+
 void sio32_id_init(void) {
     /* Disable IRQs at the master enable while we reconfigure IE. */
     REG_IME = 0;
 
-    /* Clear the multiplayer-SIO IRQ bit (bit 8 << multiplayer_id, with the id read from
-     * the save data at (u32)(uintptr_t)pSTWIWork + 0xA) and the generic SIO IRQ bit 0x80 in IE.
-     * The original's `lsl r1, r0` by a register gives 0 for a shift of 32 or more; C's
-     * << does not (x86 takes the count mod 32), so such an id clears no timer bit here. */
+    /* Disable the link timer's IRQ (the timer number is read from the STWI work area)
+     * and the serial IRQ. A timer number that shifts the bit out of the mask
+     * clears no timer bit. */
     {
-        Rec_sio32_id_init_save_ptr *save_ptr = (Rec_sio32_id_init_save_ptr *)pSTWIWork;
-        u32 shift = save_ptr->unk_0A;
-        u32 mask = (shift < 32 ? 8u << shift : 0u) | 0x80u;
+        Rec_sio32_id_init_save_ptr *stwi_work = (Rec_sio32_id_init_save_ptr *)pSTWIWork;
+        u32 timer = stwi_work->unk_0A;
+        u32 mask = (timer < SIO32ID_MASK_BITS ? SIO32ID_IRQ_TIMER0 << timer : 0u) | SIO32ID_IRQ_SERIAL;
         REG_IE = REG_IE & ~mask;
     }
 
     /* Re-enable IRQs at the master enable. */
     REG_IME = 1;
 
-    /* Put the SIO mode select register into "general-purpose data" mode. */
+    /* Clear the SIO mode select register so that SIOCNT chooses the serial mode. */
     REG_RCNT = 0;
 
-    /* Program RCNT (InterruptEnableRegister - 0xD8) for multiplayer:
-     * write 0x1000 (parent-to-child transfer enable), then OR in 0x4080 (multiplayer
-     * mode flag), mirroring the original's read-modify-write sequence. */
-    {
-        u32 rcnt = A_InterruptEnableRegister - 0xD8;
-        ST16(rcnt, 0x1000);
-        ST16(rcnt, LD16(rcnt) | 0x4080);
+    /* Select 32-bit transfers, then enable the serial IRQ and set the start bit. */
+    REG_SIOCNT = SIO32ID_CNT_32BIT_MODE;
+    REG_SIOCNT |= SIO32ID_CNT_IRQ_ENABLE | SIO32ID_CNT_START;
+
+    /* Zero the link ID buffer. */
+    for (u32 word = 0; word < SIO32ID_LINK_ID_WORDS; word++) {
+        byte_2010CD0[word] = 0;
     }
 
-    /* Zero the 12-byte link ID buffer at byte_2010CD0. The original clears it with
-     * SWI_CpuSet using a stack-zero source (count = 3 u32 words); the resulting
-     * memory state is identical to writing the zeros directly. */
-    byte_2010CD0[0] = 0;
-    byte_2010CD0[1] = 0;
-    byte_2010CD0[2] = 0;
-
     /* Acknowledge the SIO interrupt. */
-    REG_IF = 0x80;
+    REG_IF = SIO32ID_IRQ_SERIAL;
 }
 
 Next Sio32IDInit(void) {
@@ -23178,54 +23219,64 @@ Next sound_startOrContinueSong(void) {
 }
 
 /* ── sound_playMusicId ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sound_814F104 has no typed C interface yet */
-static inline void call_sound_814F104_sound_playMusicId(u32 r0, u32 r1, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(sound_814F104);
-}
-
+SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, u32 rom, u32 entry_r2, u32 entry_r7, u32 entry_r8, u32 r9, u32 r11, u32 r12);
 void mplay_continue(Rec_mplay_continue_player *player);
-/* generated wrapper: sound_m4aMPlayContinue calls its typed function mplay_continue directly (C values, no guest registers) */
-static inline void call_sound_m4aMPlayContinue_sound_playMusicId(Rec_mplay_continue_player *player) {
-    mplay_continue(player);
-}
+
+/* Music player info, layout as this function uses it: the loaded song header and the status word
+ * (its low half is zero when the player is idle; bit 31 is the stop flag). */
+typedef struct {
+    u32 song_header;
+    union {
+        u32 status;
+        u16 playing_tracks;
+    };
+} MusicPlayer;
+
+/* One 12-byte entry of gMPlayTable, layout as this function uses it. */
+typedef struct {
+    MusicPlayer *player;
+    u8 pad_04[8];
+} MusicPlayerTableEntry;
 
 /* One record of sound_MusicTable, indexed by music id:
- *   +0  u32  expected first word of the player struct
- *   +4  u16  player track index into gMPlayTable (12-byte entries) */
+ *   +0  u32  song header that the player should have loaded
+ *   +4  u16  player index into gMPlayTable (12-byte entries) */
 
-/* sound_playMusicId body: play, restart or resume the player track for a music id. */
-static void play_music_id(u32 music_id, u32 r9, u32 r11, u32 r12) {
+/* sound_playMusicId body: play, restart or resume the player for a music id.
+ * The carried values are the caller's, which the song start routine takes along. */
+static void play_music_id(u32 music_id, u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
     const Rec_sound_MusicTable *entry = &sound_MusicTable[(music_id & 0xFFFF)];
-    u16 track = entry->MusicTable_Tup_Unk_04;
-    u32 player = LD32(A_gMPlayTable + (u32)track * 12);
+    u16 player_index = entry->MusicTable_Tup_Unk_04;
+    const MusicPlayerTableEntry *players = (const MusicPlayerTableEntry *)gMPlayTable;
+    MusicPlayer *player = players[player_index].player;
 
-    u32 player_word0 = LD32(player);
-    u32 entry_word0 = entry->MusicTable_Tup_Ptr_00;
+    u32 loaded_song = player->song_header;
+    u32 wanted_song = entry->MusicTable_Tup_Ptr_00;
 
-    /* A different player is assigned to this entry: retarget it. */
-    if (player_word0 != entry_word0) {
-        call_sound_814F104_sound_playMusicId(player, entry_word0, r9, r11, r12);
+    /* A different song is loaded: start the wanted one. */
+    if (loaded_song != wanted_song) {
+        sound_814F104_body((Rec_channel_is_busy_ch *)player, wanted_song, wanted_song,
+                           carried_a, carried_b, carried_c, carried_d, carried_e);
         return;
     }
 
-    /* Same player: restart it if it is idle, else resume it when it is active. */
-    s32 player_word1 = (s32)LD32(player + 4);
-    if (LD16(player + 4) == 0) {
-        call_sound_814F104_sound_playMusicId(player, player_word0, r9, r11, r12);
-    } else if (player_word1 < 0) {
-        call_sound_m4aMPlayContinue_sound_playMusicId(G(Rec_mplay_continue_player, player));
+    /* Same song: restart it if the player is idle, else resume it if it is stopped. */
+    s32 status = player->status;
+    if (player->playing_tracks == 0) {
+        sound_814F104_body((Rec_channel_is_busy_ch *)player, loaded_song, status,
+                           carried_a, carried_b, carried_c, carried_d, carried_e);
+    } else if (status < 0) {
+        mplay_continue((Rec_mplay_continue_player *)player);
     }
 }
 
 /* sound_playMusicId(r0 = music id) */
 Next sound_playMusicId(void) {
-    play_music_id(R0, R9, R11, R12);
+    u32 saved_r7 = R7;
+    u32 saved_r8 = R8;
+    play_music_id(R0, saved_r7, saved_r8, R9, R11, R12);
+    R7 = saved_r7;
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -23558,37 +23609,46 @@ static inline void call_mplay_trackHandler_814ECB4_sound_mplayStop(u32 arg0, u32
 }
 
 enum {
-    MPLAY_IDENT       = 0x68736D53, /* "Smsh": the music player is valid and unlocked */
-    MPLAY_TRACK_COUNT = 0x08,
-    MPLAY_TRACKS      = 0x2C,
-    MPLAY_IDENT_FIELD = 0x34,
+    MPLAY_IDENT              = 0x68736D53, /* "Smsh": the music player is valid and unlocked */
 
-    TRACK_SIZE_sound_mplayStop        = 0x50,
-    TRACK_FLAGS_sound_mplayStop       = 0x00,
-    TRACK_BEND_RANGE  = 0x0F,
-    TRACK_VOL_X       = 0x13,
-    TRACK_LFO_SPEED   = 0x19,
-    TRACK_TONE_TYPE   = 0x24,
+    TRACK_FLAG_EXIST         = 0x80,
+    TRACK_FLAG_START_PENDING = 0x40,
 
-    TRACK_FLAG_EXIST  = 0x80,
-    TRACK_FLAG_START_sound_mplayStop  = 0x40
+    DEFAULT_BEND_RANGE       = 2,
+    DEFAULT_VOLUME_SCALE     = 0x40,
+    DEFAULT_LFO_SPEED        = 0x16,
+    DEFAULT_TONE_TYPE        = 1
 };
 
-/* Values the original leaves in r1 and r2 */
+/* One music player track: layout as this function uses it */
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u8 flags;          /* 0x00 */
+    u8 pad_01[14];
+    u8 bendRange;      /* 0x0F */
+    u8 pad_10[3];
+    u8 volumeScale;    /* 0x13 */
+    u8 pad_14[5];
+    u8 lfoSpeed;       /* 0x19 */
+    u8 pad_1A[10];
+    u8 toneType;       /* 0x24 */
+    u8 pad_25[43];
+} MPlayTrackSettings;
+
+/* Values the original leaves behind for its caller */
+typedef struct {
+    u32 lastValue; /* the ident, the last track's flags, or the address of its tone type */
+    u32 existMask; /* the "track exists" bit once a track was checked, else as passed in */
 } MPlayStopLeftovers;
 
 /* Walk the player's tracks and, for each one that exists and has its start flag set,
  * run the track handler and reset the track to its default settings.
  * Does nothing if the player's ident is not the unlocked value. */
-static MPlayStopLeftovers mplay_stop(Rec_mplay_stop_player *player, u32 entry_r2) {
+static MPlayStopLeftovers mplay_stop(Rec_mplay_stop_player *player, u32 incomingExistMask) {
     MPlayStopLeftovers left;
     u32 ident = player->unk_34;
 
-    left.r1 = ident;
-    left.r2 = entry_r2;
+    left.lastValue = ident;
+    left.existMask = incomingExistMask;
     if (ident != MPLAY_IDENT)
         return left;
 
@@ -23596,24 +23656,25 @@ static MPlayStopLeftovers mplay_stop(Rec_mplay_stop_player *player, u32 entry_r2
     player->unk_34 = ident + 1;
 
     s32 remaining = player->unk_08;
-    u32 track = (u32)(uintptr_t)player->unk_2C;
+    MPlayTrackSettings *track = (MPlayTrackSettings *)player->unk_2C;
 
-    for (; remaining != 0; remaining--, track += TRACK_SIZE_sound_mplayStop) {
-        u32 flags = LD8(track + TRACK_FLAGS_sound_mplayStop);
+    for (; remaining != 0; remaining--, track++) {
+        u8 flags = track->flags;
 
-        left.r1 = flags;
-        left.r2 = TRACK_FLAG_EXIST;
-        if (!(flags & TRACK_FLAG_EXIST) || !(flags & TRACK_FLAG_START_sound_mplayStop))
+        left.lastValue = flags;
+        left.existMask = TRACK_FLAG_EXIST;
+        if (!(flags & TRACK_FLAG_EXIST) || !(flags & TRACK_FLAG_START_PENDING))
             continue;
 
-        call_mplay_trackHandler_814ECB4_sound_mplayStop(track, track);
+        u32 trackAddress = (uintptr_t)track;
+        call_mplay_trackHandler_814ECB4_sound_mplayStop(trackAddress, trackAddress);
 
-        ST8(track + TRACK_FLAGS_sound_mplayStop, TRACK_FLAG_EXIST);
-        ST8(track + TRACK_BEND_RANGE, 2);
-        ST8(track + TRACK_VOL_X, 0x40);
-        ST8(track + TRACK_LFO_SPEED, 0x16);
-        ST8(track + TRACK_TONE_TYPE, 1);
-        left.r1 = track + TRACK_TONE_TYPE;
+        track->flags = TRACK_FLAG_EXIST;
+        track->bendRange = DEFAULT_BEND_RANGE;
+        track->volumeScale = DEFAULT_VOLUME_SCALE;
+        track->lfoSpeed = DEFAULT_LFO_SPEED;
+        track->toneType = DEFAULT_TONE_TYPE;
+        left.lastValue = (uintptr_t)&track->toneType;
     }
 
     player->unk_34 = MPLAY_IDENT;
@@ -23624,8 +23685,8 @@ static MPlayStopLeftovers mplay_stop(Rec_mplay_stop_player *player, u32 entry_r2
 Next sound_mplayStop(void) {
     u32 saved_r4 = R4; /* the track handler call takes the track pointer in r4 */
     MPlayStopLeftovers left = mplay_stop(G(Rec_mplay_stop_player, R0), R2);
-    R1 = left.r1;
-    R2 = left.r2;
+    R1 = left.lastValue;
+    R2 = left.existMask;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

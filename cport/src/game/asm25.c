@@ -900,64 +900,55 @@ Next loc_808FA90(void) {
 }
 
 /* ── ow_endEventResetPlayer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_endEventResetPlayer){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    END_EVENT_FLAG_HIGH_BYTE = 0xB  /* high byte of both end-of-event flags */
+};
 
-typedef struct { u32 r4, r5, r6; } call_ow_spawnObject1BAtPlayer_result;
-/* register form: generated wrapper: ow_spawnObject1BAtPlayer has no typed C interface yet */
-static inline call_ow_spawnObject1BAtPlayer_result call_ow_spawnObject1BAtPlayer(void) {
-    GUEST_CALL(ow_spawnObject1BAtPlayer);
-    return (call_ow_spawnObject1BAtPlayer_result){ R4, R5, R6 };
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 spawn_map_object_at_player(bool overflow_in);
+u32 zero_ow_player_navi_palette_index(void);
+seat_bus_result seat_player_for_bus_ride(u32 entry_r5);
+u32 clear_player_interaction_locked(void);
 
-/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
-static inline void call_ZeroOWPlayerNaviPaletteIndex_ow_endEventResetPlayer(void) {
-    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
-}
-
-typedef struct { u32 r1, r2, r4, r5; bool c, v; } call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer;
-/* register form: generated wrapper: ow_seatPlayerForBusRide has no typed C interface yet */
-static inline call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer call_ow_seatPlayerForBusRide_ow_endEventResetPlayer(void) {
-    GUEST_CALL(ow_seatPlayerForBusRide);
-    return (call_ow_seatPlayerForBusRide_result_ow_endEventResetPlayer){ R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; } call_owPlayer_clearInteractionLocked_809e23c_result;
-/* register form: generated wrapper: owPlayer_clearInteractionLocked_809e23c has no typed C interface yet */
-static inline call_owPlayer_clearInteractionLocked_809e23c_result call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer(void) {
-    GUEST_CALL(owPlayer_clearInteractionLocked_809e23c);
-    return (call_owPlayer_clearInteractionLocked_809e23c_result){ R3 };
-}
+typedef struct {
+    u32 player_state;        /* address of the overworld player state */
+    u32 interaction_value;   /* what clearing the interaction lock leaves behind */
+    u32 spawn_value;         /* what spawning the map object hands back */
+    u32 caller_object;       /* the caller's object, kept unchanged */
+    seat_bus_result seat;    /* values and compare left by seating the player */
+} EndEventResetResult;
 
 /* Clear the two end-of-event flags, reset the bus/interaction state, and zero
- * the player state byte at offset 0x1C. Returns the player state pointer,
- * which the original leaves in r1. */
-static u32 end_event_reset_player(void) {
-    call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(0xB, EVENT_BE4);
-    call_ClearEventFlagFromImmediate_ow_endEventResetPlayer(0xB, EVENT_BE5);
-    call_ow_spawnObject1BAtPlayer();
-    call_ZeroOWPlayerNaviPaletteIndex_ow_endEventResetPlayer();
-    call_ow_seatPlayerForBusRide_ow_endEventResetPlayer();
-    call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer();
+ * the player state byte at offset 0x1C. */
+static EndEventResetResult end_event_reset_player(u32 caller_object) {
+    EndEventResetResult result;
+
+    result.caller_object = caller_object;
+    story_flag_clear_from_immediate(END_EVENT_FLAG_HIGH_BYTE, EVENT_BE4);
+    story_flag_clear_from_immediate(END_EVENT_FLAG_HIGH_BYTE, EVENT_BE5);
+    /* the flag clear's address addition leaves no signed overflow */
+    result.spawn_value = spawn_map_object_at_player(false);
+    zero_ow_player_navi_palette_index();
+    result.seat = seat_player_for_bus_ride(caller_object);
+    result.interaction_value = clear_player_interaction_locked();
 
     Rec_end_event_reset_player_player_state *player_state = (Rec_end_event_reset_player_player_state *)owPlayerStatePtr_808F5D4;
     player_state->unk_1C = 0;
-    return (u32)(uintptr_t)player_state;
+    result.player_state = (uintptr_t)player_state;
+    return result;
 }
 
 /* ow_endEventResetPlayer: r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 lr
- * Returns r0 = 0 (flags N/Z set from it), r1 = player state pointer. */
+ * Returns 0 (N/Z set from it) and the player state pointer; C and V are those
+ * of the compare made while seating the player. */
 Next ow_endEventResetPlayer(void) {
-    R1 = end_event_reset_player();
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+    EndEventResetResult result = end_event_reset_player(R5);
+    R1 = result.player_state;
+    R2 = result.seat.r2;
+    R3 = result.interaction_value;
+    R4 = result.spawn_value, R5 = result.caller_object;
+    SET_FLAGS_CMP(result.seat.flags.a, result.seat.flags.b);
+    SET_FLAGS_NZ(R0 = 0);
     RETURN_TO_CALLER();
 }
 

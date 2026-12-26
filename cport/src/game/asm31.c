@@ -15085,17 +15085,12 @@ Next battleObject_countdownThenDestroy_80BBA8E(void) {
 }
 
 /* ── sub_80BBAB8 ── */
-/* Mark a battle object as destroyed: turn off its collision data and set its state to
- * CUR_STATE_DESTROY. */
-
+/* Disable collision and move the battle object into the destroy state. */
 void destroy_battle_object_sub_80BBAB8(BattleObject *battleObject) {
-    CollisionData *collisionData = G(CollisionData, LD32((u32)(uintptr_t)battleObject + oBattleObject_CollisionDataPtr));
+    battleObject->CollisionDataPtr->Enabled = 0;
 
-    /* Disable collision for this object. */
-    ST8((u32)(uintptr_t)collisionData + oCollisionData_Enabled, 0);
-
-    /* Move the object into the destroy state. */
-    ST32((u32)(uintptr_t)battleObject + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    /* Clear the action, phase and phase-initialized bytes together. */
+    battleObject->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 Next sub_80BBAB8(void) {
@@ -16474,52 +16469,48 @@ static inline u32 call_battle_spawnB3FromParamSlot(u32 r3, u32 r4, u32 battle_ob
     return spawn_b3_from_param_slot(G(BattleObject, battle_obj), r3, r4, 0, 0).r2;
 }
 
-/* Frames between two repetitions of the effect (also the frames of lifetime per repetition). */
-enum { REPEAT_INTERVAL = 0x14 };
+enum {
+    REPEAT_INTERVAL = 0x14, /* frames between two repetitions, also the lifetime added per repetition */
+    REPEAT_SOUND = 0xFF     /* sound requested with each appearance of the effect */
+};
 
 /* Per-frame tick of an object that repeats an effect (Param1 + 1) times, one every
  * REPEAT_INTERVAL frames. Timer counts the total lifetime, Timer2 the time to the next
  * repetition, and Param2 the repetitions spawned after the first phase. */
-void tick_repeating_effect(u32 r3, u32 r4, BattleObject *obj) {
+void tick_repeating_effect(u32 effect_param_a, u32 effect_param_b, BattleObject *obj) {
     if (obj->CurPhase == 0) {
         /* First frame: build the effect, play its sound and start both timers. */
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-        u32 desc = call_battle_buildKind51Desc(r3, (u32)(uintptr_t)obj);
-        call_PlaySoundEffect_battle_objectTickRepeatingEffect(0xFF, desc);
+        u32 sound_param = call_battle_buildKind51Desc(effect_param_a, (uintptr_t)obj);
+        call_PlaySoundEffect_battle_objectTickRepeatingEffect(REPEAT_SOUND, sound_param);
 
         obj->Param2 = 0;
-        u32 lifetime = (obj->Param1 + 1) * REPEAT_INTERVAL;
-        obj->Timer = lifetime;
+        obj->Timer = (obj->Param1 + 1) * REPEAT_INTERVAL;
         obj->Timer2 = REPEAT_INTERVAL;
-
         return;
     }
 
-    u32 oldLifetime = obj->Timer;
-    u32 lifetime = oldLifetime - 1;
-    obj->Timer = lifetime;
-    if ((s32)lifetime <= 0) {
+    s32 lifetime_left = obj->Timer - 1;
+    obj->Timer = lifetime_left;
+    if (lifetime_left <= 0) {
         /* Lifetime over: move on to the next action. */
         obj->CurAction = CUR_ACTION_PLAY_ANIM_WAIT;
         obj->CurPhaseAndPhaseInitialized = 0;
-
         return;
     }
 
-    u32 oldInterval = obj->Timer2;
-    u32 interval = oldInterval - 1;
-    obj->Timer2 = interval;
-    if ((s32)interval > 0) {
+    s32 interval_left = obj->Timer2 - 1;
+    obj->Timer2 = interval_left;
+    if (interval_left > 0) {
         /* Still waiting for the next repetition. */
         return;
     }
 
     /* Spawn the next repetition and restart the interval. */
-    u32 spawn = call_battle_spawnB3FromParamSlot(r3, r4, (u32)(uintptr_t)obj);
-    call_PlaySoundEffect_battle_objectTickRepeatingEffect(0xFF, spawn);
+    u32 sound_param = call_battle_spawnB3FromParamSlot(effect_param_a, effect_param_b, (uintptr_t)obj);
+    call_PlaySoundEffect_battle_objectTickRepeatingEffect(REPEAT_SOUND, sound_param);
 
-    u32 repetitions = obj->Param2 + 1;
-    obj->Param2 = repetitions;
+    obj->Param2++;
     obj->Timer2 = REPEAT_INTERVAL;
 }
 
@@ -16710,25 +16701,24 @@ static inline call_battle_spawnObjectB3_result call_battle_spawnObjectB3(u32 pan
     return (call_battle_spawnObjectB3_result){ result, spawn_params, related };
 }
 
-/* Registers the adapter needs back from the typed function. */
+/* Values the adapter needs back from the typed function. */
 
-/* Spawn a B3 object using the battle object's parameter slot.
- * Param2 selects a 4-byte slot at offset 0x60 in the battle object; that slot's
- * value is passed as the spawn parameter. r6 and r7 are returned unchanged,
- * as the original restores them with its pop. */
-b3_spawn_regs spawn_b3_from_param_slot(BattleObject *battle_obj, u32 r3, u32 r4,
-                                              u32 entry_r6, u32 entry_r7) {
-    u32 slot_offset = 0x60 + ((u32)battle_obj->Param2 << 2);
-    u32 spawn_param = LD32((u32)(uintptr_t)battle_obj + slot_offset);
+/* Spawn a B3 object linked to this battle object, at its panel and with its element.
+ * Param2 selects one of the words in the object's extra variables; that word is
+ * handed to the new object as its extra word. The two caller values are returned
+ * unchanged. */
+b3_spawn_regs spawn_b3_from_param_slot(BattleObject *battle_obj, u32 spawn_z, u32 spawn_params,
+                                              u32 kept_first, u32 kept_second) {
+    u32 slot_word = (&battle_obj->ExtraWord60)[battle_obj->Param2];
     u32 panel_x = battle_obj->PanelX;
     u32 panel_y = battle_obj->PanelY;
     u32 element = battle_obj->Element;
     u32 damage_disabler = battle_obj->DamageAndStaminaDamageCounterDisabler;
 
     call_battle_spawnObjectB3_result res = call_battle_spawnObjectB3(
-        panel_x, panel_y, element, r3, r4, (u32)(uintptr_t)battle_obj, damage_disabler, spawn_param);
+        panel_x, panel_y, element, spawn_z, spawn_params, (uintptr_t)battle_obj, damage_disabler, slot_word);
 
-    b3_spawn_regs out = { res.result, res.spawn_params, res.related, entry_r6, entry_r7 };
+    b3_spawn_regs out = { res.result, res.spawn_params, res.related, kept_first, kept_second };
     return out;
 }
 
@@ -25489,6 +25479,9 @@ enum {
     REGION_DURATION      = 0x78,        /* frames the phase lasts */
     REGION_PHASE_STARTED = 4,
     REGION_NEXT_ACTION   = 8,
+    REGION_PANELS_AHEAD  = 2,           /* distance in front of the object */
+    REGION_SPAWN_KIND    = 5,           /* third argument of the region spawn */
+    REGION_SPAWN_SETTING = 3,           /* seventh argument of the region spawn */
 };
 
 #define REGION_PARAMS 0x1705FF04u
@@ -25504,9 +25497,10 @@ void update_dimming_region_phase(BattleObject *obj, u32 *timerBefore) {
     }
 
     u32 frontDirection = call_object_getFrontDirection_sub_80BE1DC((uintptr_t)obj);
-    u32 panelX = frontDirection * 2 + obj->PanelX;
+    u32 panelX = frontDirection * REGION_PANELS_AHEAD + obj->PanelX;
     u32 panelY = obj->PanelY;
-    call_object_spawnDimmingCollisionRegion_sub_80BE1DC(panelX, panelY, 5, 0, REGION_PARAMS, (uintptr_t)obj, 3, 0);
+    call_object_spawnDimmingCollisionRegion_sub_80BE1DC(panelX, panelY, REGION_SPAWN_KIND, 0, REGION_PARAMS,
+                                                        (uintptr_t)obj, REGION_SPAWN_SETTING, 0);
 
     u32 timer = obj->Timer;
     u32 framesLeft = timer - 1;
@@ -42765,11 +42759,17 @@ static inline u32 call_object_checkPanelParameters_sub_80C1EF4(u32 object, u32 a
 }
 
 enum {
-    PATTERN_END = 0xFF,       /* first byte of the entry that ends a pattern */
+    PATTERN_END = 0xFF,       /* tag of the entry that ends a pattern */
     PATTERN_MAX_ENTRIES = 6,
-    PATTERN_ENTRY_SIZE = 3,   /* { tag, signed forward offset, signed row offset } */
-    BASE_PANELS_OFFSET = 0x6C /* object's list of base panels, one byte each: y in high nibble, x in low 3 bits */
+    BASE_PANEL_X_MASK = 7     /* a base panel byte holds y in the high nibble, x in the low 3 bits */
 };
+
+/* One panel of an attack pattern, relative to a base panel; layout as this function uses it. */
+typedef struct {
+    u8 tag;
+    s8 forward; /* columns towards the enemy side */
+    s8 row;     /* rows down */
+} PatternEntry;
 
 
 /* Move Param1 on to the next base panel, wrapping after Param2 of them. */
@@ -42777,7 +42777,7 @@ static void advance_base_panel(BattleObject *obj, u32 slot, PanelPick_battleObje
     u32 count = obj->Param2;
 
     slot++;
-    if ((s32)slot >= (s32)count)
+    if (slot >= count)
         slot = 0;
     obj->Param1 = slot;
     pick->scratch = count;
@@ -42787,7 +42787,7 @@ static void advance_base_panel(BattleObject *obj, u32 slot, PanelPick_battleObje
  * If none does, but the related object's panel was among those tried, pick that panel (tag 0). */
 PanelPick_battleObject_pickPatternTargetPanel_80C1EF4 pick_target_panel_battleObject_pickPatternTargetPanel_80C1EF4(u32 pattern_id, BattleObject *obj) {
     PanelPick_battleObject_pickPatternTargetPanel_80C1EF4 pick = { 0, 0, 0, 0 };
-    u32 pattern = (u32)(uintptr_t)off_80C1FE0[pattern_id];
+    const PatternEntry *pattern = (const PatternEntry *)off_80C1FE0[pattern_id];
     u32 direction = call_object_getEnemyDirection_sub_80C1EF4(obj);
     bool saw_target_panel = false;
     u32 slot = obj->Param1;
@@ -42796,23 +42796,24 @@ PanelPick_battleObject_pickPatternTargetPanel_80C1EF4 pick_target_panel_battleOb
     do {
         u32 step;
         for (step = 0; step < PATTERN_MAX_ENTRIES; step++) {
-            u32 entry = pattern + step * PATTERN_ENTRY_SIZE;
-            u32 tag = LD8(entry);
+            const PatternEntry *entry = &pattern[step];
+            u32 tag = entry->tag;
             u32 dx, dy, base, x, y; BattleObject *target; u32 target_x, target_y;
 
             if (tag == PATTERN_END) {
                 /* the original is left holding the end entry's address and marker */
-                last_tag = entry;
+                last_tag = (uintptr_t)entry;
                 pick.y = tag;
                 break;
             }
 
-            dx = LDS8(entry + 1) * direction;
-            dy = LDS8(entry + 2);
+            dx = entry->forward * direction;
+            dy = entry->row;
             last_tag = tag;
 
-            base = LD8((u32)(uintptr_t)obj + BASE_PANELS_OFFSET + slot);
-            x = (base & 7) + dx;
+            /* the object's list of base panels, one byte each */
+            base = (&obj->ExtraByte6c)[slot];
+            x = (base & BASE_PANEL_X_MASK) + dx;
             y = (base >> 4) + dy;
 
             if (call_object_checkPanelParameters_sub_80C1EF4(x, y, dword_80C1FF8,
@@ -42834,7 +42835,7 @@ PanelPick_battleObject_pickPatternTargetPanel_80C1EF4 pick_target_panel_battleOb
             pick.scratch = target_y;
         }
         slot++;
-    } while ((s32)slot < (s32)obj->Param2);
+    } while (slot < obj->Param2);
 
     if (saw_target_panel) {
         BattleObject *target = obj->RelatedObject1Ptr;

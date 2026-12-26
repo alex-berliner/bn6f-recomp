@@ -1287,28 +1287,26 @@ Next battle_initAIChipQueueSlots_8093212(void) {
 }
 
 /* ── battle_clearGroundmanMinigameEntries3and4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* The callee's results are not used by this part, so the fields are named by position. */
-typedef struct { u32 first_result, second_result, third_result, fourth_result; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;
 CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *caller_context);
-/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC runs its typed function clear_entry_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 r0) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)clear_entry_and_make_unscalable(R0, G(CutsceneState, R5));
-    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result){ R1, R2, R3, R5 };
-}
+
+/* Battle array entries used by the Groundman minigame. */
+enum {
+    GROUNDMAN_FIRST_ENTRY = 3,
+    GROUNDMAN_SECOND_ENTRY = 4
+};
 
 /* Groundman minigame: clear battle entries 3 and 4 and make them unscalable again. */
-void clear_groundman_minigame_entries_3_and_4(void) {
-    call_battle_clearEntryFlagAndMakeUnscalable_80468EC(3);
-    call_battle_clearEntryFlagAndMakeUnscalable_80468EC(4);
+void clear_groundman_minigame_entries_3_and_4(CutsceneState *context) {
+    context = clear_entry_and_make_unscalable(GROUNDMAN_FIRST_ENTRY, context);
+    clear_entry_and_make_unscalable(GROUNDMAN_SECOND_ENTRY, context);
 }
 
-/* The result values are left as the second call sets them. The caller's context value is saved
- * and restored around the calls, as the original's push/pop does, because the callee can change it. */
+/* The other result values are left as the second call sets them. The caller's context value is
+ * saved and restored around the calls, as the original's push/pop does, because the callee can
+ * change it. */
 Next battle_clearGroundmanMinigameEntries3and4(void) {
     CutsceneState *saved_context = G(CutsceneState, R5);
-    clear_groundman_minigame_entries_3_and_4();
+    clear_groundman_minigame_entries_3_and_4(saved_context);
     R5 = (u32)(uintptr_t)saved_context;
     RETURN_TO_CALLER();
 }

@@ -15108,23 +15108,44 @@ Next owMapObject_weatherTornado_setPriority_80A91F4(void) {
 }
 
 /* ── owMapObject_weatherTornado_saveState_80A9218 ── */
+enum {
+    TORNADO_SLOT_COUNT = 3,   /* entries in each per-slot array */
+    COORD_WHOLE_SHIFT = 16    /* whole part of a 16.16 coordinate */
+};
+
+/* Weather tornado part of the save buffer, one entry per slot in each array;
+ * layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x28];
+    u8 unk_28[TORNADO_SLOT_COUNT];
+    u8 pad_2B[0x6];
+    u8 unk_31[TORNADO_SLOT_COUNT];
+    u8 pad_34[0x3];
+    u8 unk_37[TORNADO_SLOT_COUNT];
+    u8 unk_3A[TORNADO_SLOT_COUNT];
+    u8 unk_3D[TORNADO_SLOT_COUNT];
+    u16 x[TORNADO_SLOT_COUNT];
+    u16 y[TORNADO_SLOT_COUNT];
+} TornadoSaveSlots;
+
 /* Copy weather tornado map object state fields into the save buffer,
  * indexed by the object's slot number. Returns the halfword stride (slot * 2). */
 u32 tornado_save_state(Rec_tornado_save_state_map_obj *map_obj, TornadoSaveBuffer *save_buf) {
+    TornadoSaveSlots *saved = (TornadoSaveSlots *)save_buf;
     u32 slot = map_obj->unk_04;  /* slot index within the save buffer */
 
     /* Five byte-sized state fields */
-    ST8((u32)(uintptr_t)save_buf + 0x28 + slot, map_obj->unk_09);
-    ST8((u32)(uintptr_t)save_buf + 0x31 + slot, map_obj->unk_05);
-    ST8((u32)(uintptr_t)save_buf + 0x37 + slot, map_obj->unk_24);
-    ST8((u32)(uintptr_t)save_buf + 0x3A + slot, map_obj->unk_25);
-    ST8((u32)(uintptr_t)save_buf + 0x3D + slot, map_obj->unk_28);
+    saved->unk_28[slot] = map_obj->unk_09;
+    saved->unk_31[slot] = map_obj->unk_05;
+    saved->unk_37[slot] = map_obj->unk_24;
+    saved->unk_3A[slot] = map_obj->unk_25;
+    saved->unk_3D[slot] = map_obj->unk_28;
 
-    /* Two 32-bit fields stored as their upper halfword (16-bit sign-extended shift) */
-    ST16((u32)(uintptr_t)save_buf + 0x40 + slot * 2, map_obj->unk_0C >> 16);
-    ST16((u32)(uintptr_t)save_buf + 0x46 + slot * 2, map_obj->unk_10 >> 16);
+    /* Position: only the whole part of each coordinate is kept */
+    saved->x[slot] = map_obj->unk_0C >> COORD_WHOLE_SHIFT;
+    saved->y[slot] = map_obj->unk_10 >> COORD_WHOLE_SHIFT;
 
-    return slot * 2;
+    return slot << 1;
 }
 
 /* owMapObject_weatherTornado_saveState(r5 = map obj, r6 = save buf) -> r2 */

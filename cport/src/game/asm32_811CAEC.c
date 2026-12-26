@@ -2934,43 +2934,38 @@ static inline call_getStructFrom2008450_result_e_setEntryField14Signed call_getS
     return (call_getStructFrom2008450_result_e_setEntryField14Signed){ result.flagByte, G(Rec_getStructFrom2008450_result_sub_811D66C_address, result.address), result.flagByte == 0 };
 }
 
-/* e_setEntryField14Signed: a bool/mode argument selects the sign. If the lookup
- * returns nothing (Z set), nothing is written. Otherwise the scaled value is stored
- * as a halfword at entity+0x14, negated when mode is nonzero.
- * r0 = value, r1 = mode (also passed to getStructFrom2008450), r3 is kept unless
- * the divide path runs. */
+enum {
+    ENTRY_OFFSET_SCALE = 100
+};
 
-SetEntryField14Result set_entry_field14_signed(u32 value, u32 mode, u32 r3_in) {
-    SetEntryField14Result out;
-    call_getStructFrom2008450_result_e_setEntryField14Signed lookup = call_getStructFrom2008450_e_setEntryField14Signed(mode);
+/* Store a signed offset in an active entry, reversing its sign for nonzero indices. */
+SetEntryField14Result set_entry_field14_signed(u32 offset, u32 index, u32 previousMagnitude) {
+    call_getStructFrom2008450_result_e_setEntryField14Signed lookup =
+        call_getStructFrom2008450_e_setEntryField14Signed(index);
 
-    /* Lookup returned no entity: the original branches out and leaves r3 alone. */
+    /* Free entries leave the previous magnitude unchanged. */
     if (lookup.z) {
-        out.r0 = lookup.flagByte;
-        out.r1 = (u32)(uintptr_t)lookup.address;
-        out.r3 = r3_in;
-        return out;
+        return (SetEntryField14Result){
+            lookup.flagByte,
+            (uintptr_t)lookup.address,
+            previousMagnitude
+        };
     }
 
-    Rec_getStructFrom2008450_result_sub_811D66C_address *entity = lookup.address;
+    /* Preserve the 32-bit wrapping multiply before signed division. */
+    s32 numerator = offset * ENTRY_OFFSET_SCALE;
+    s32 quotient = numerator / ENTRY_OFFSET_SCALE;
+    s32 remainder = numerator % ENTRY_OFFSET_SCALE;
+    u32 magnitude = quotient < 0 ? -quotient : quotient;
 
-    /* value * 100, truncated to 32 bits, then divided by 100 (BIOS Div semantics):
-     * quotient -> r0, remainder -> r1, |quotient| -> r3. */
-    s32 numerator = (s32)(value * 100u);
-    s32 quotient = numerator / 100;
-    s32 remainder = numerator % 100;
-    u32 magnitude = (u32)(quotient < 0 ? -quotient : quotient);
+    if (index != 0) {
+        quotient = -quotient;
+        remainder = -1;
+    }
 
-    /* Negate the result when mode is nonzero. */
-    s32 final_value = (mode != 0) ? -quotient : quotient;
+    lookup.address->unk_14 = quotient;
 
-    /* Store the low halfword at entity+0x14. */
-    entity->unk_14 = (u16)final_value;
-
-    out.r0 = (u32)final_value;
-    out.r1 = (mode != 0) ? 0xFFFFFFFFu : (u32)remainder;
-    out.r3 = magnitude;
-    return out;
+    return (SetEntryField14Result){ quotient, remainder, magnitude };
 }
 
 Next e_setEntryField14Signed(void) {
@@ -13388,11 +13383,6 @@ typedef struct { u16 chips[FOLDER_CHIP_COUNT_countNaviFolderChipsWithElement_812
 
 /* Chip database record, layout as this function uses it. */
 
-typedef struct {
-    u32 count;        /* chips of the element in the folder */
-    u32 chip_stride;  /* bytes per chip record, left by the last chip lookup */
-    u32 stats_entry;  /* address of the current navi's NaviStats entry */
-} NaviFolderElementCount;
 
 /* Counts the chips in the current Navi's folder block whose element matches. */
 NaviFolderElementCount count_navi_folder_chips_with_element(u32 element) {

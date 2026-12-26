@@ -9,39 +9,50 @@
 #include "runtime.h"
 
 /* ── sub_80871F4 ── */
-/* Copies a 9-byte header and a 33-word block from the source record (r5) into the
- * beast start-screen cutscene state. Returns the loop cursors and base pointer so the
- * adapter can set r1..r4 as the original leaves them. */
+/* Copies a 9-byte header and a 33-word block from the source record into the
+ * beast start-screen cutscene state. Returns the loop cursors, the state's address
+ * and the word count, which the original leaves for its caller. */
 
-#define CUTSCENE_HEADER_BYTES   9      /* ldrb offsets 5..0xD: nine bytes */
-#define CUTSCENE_HEADER_SRC     5      /* source bytes start at record+5 */
-#define CUTSCENE_HEADER_DST     1      /* destination bytes start at base+1 */
-#define CUTSCENE_BLOCK_WORDS    0x21
-#define CUTSCENE_BLOCK_SRC      0x10   /* source words start at record+0x10 */
-#define CUTSCENE_BLOCK_DST      0x5C   /* destination words start at base+0x5C */
+enum {
+    CUTSCENE_HEADER_BYTES = 9,
+    CUTSCENE_BLOCK_WORDS = 0x21,
+    CUTSCENE_BLOCK_SRC = 0x10,     /* offset of the block in the source record */
+    CUTSCENE_BLOCK_DST = 0x5C      /* offset of the block in the cutscene state */
+};
+
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x5];
+    u8 header[CUTSCENE_HEADER_BYTES];    /* 0x05 */
+    u8 pad_0E[0x2];
+    u32 block[CUTSCENE_BLOCK_WORDS];     /* 0x10 */
+} BeastCutsceneSource;
+
+/* layout as this function uses it */
+typedef struct {
+    u8 unk_00;
+    u8 header[CUTSCENE_HEADER_BYTES];    /* 0x01 */
+    u8 pad_0A[0x52];
+    u32 block[CUTSCENE_BLOCK_WORDS];     /* 0x5C */
+} BeastCutsceneState;
 
 CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record) {
     CutsceneCopyResult result;
-    /* The state base is loaded through the area state pointer's +4 slot. */
-    u32 base = LD32(A_areaStatePointer_8086D18 + 4);
-    u32 srcOffset = CUTSCENE_BLOCK_SRC;
-    u32 dstOffset = CUTSCENE_BLOCK_DST;
+    const BeastCutsceneSource *source = (const BeastCutsceneSource *)record;
+    /* The word after the area state pointer points to the cutscene state. */
+    BeastCutsceneState *state = (BeastCutsceneState *)(&areaStatePointer_8086D18)[1];
     u32 i;
 
-    /* Header: nine bytes, record+5..+0xD to base+1..+9 */
     for (i = 0; i < CUTSCENE_HEADER_BYTES; i++)
-        ST8(base + CUTSCENE_HEADER_DST + i, LD8((u32)(uintptr_t)record + CUTSCENE_HEADER_SRC + i));
+        state->header[i] = source->header[i];
 
-    /* Block: 33 words, record+0x10 onward to base+0x5C onward */
-    for (i = 0; i < CUTSCENE_BLOCK_WORDS; i++) {
-        ST32(base + dstOffset, LD32((u32)(uintptr_t)record + srcOffset));
-        srcOffset += 4;
-        dstOffset += 4;
-    }
+    for (i = 0; i < CUTSCENE_BLOCK_WORDS; i++)
+        state->block[i] = source->block[i];
 
-    result.srcOffset = srcOffset;
-    result.dstOffset = dstOffset;
-    result.base = base;
+    /* byte offsets just past the copied block on each side */
+    result.srcOffset = CUTSCENE_BLOCK_SRC + sizeof(source->block);
+    result.dstOffset = CUTSCENE_BLOCK_DST + sizeof(state->block);
+    result.base = (uintptr_t)state;
     result.wordCount = CUTSCENE_BLOCK_WORDS;
     return result;
 }

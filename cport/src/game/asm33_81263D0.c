@@ -3798,16 +3798,27 @@ static inline u32 call_GetCurPETNavi_battle_getCurNaviTableEntry(void) {
     return read_cur_pet_navi().navi;
 }
 
+/* The toolkit's S2001c04 block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x30];
+    u32 EntryId;
+} NaviEntryState;
+
+/* A record of pt_8121200, layout as this function uses it. */
+typedef struct {
+    u8 **Entries;
+} NaviEntryTable;
+
+/* Look up the battle state's current entry in the table of the navi selected on the PET. */
 u8 *get_current_navi_table_entry(void) {
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 entryId = LD32((u32)(uintptr_t)state + 0x30);
+    NaviEntryState *state = (NaviEntryState *)eToolkit.S2001c04_Ptr;
+    u32 entryId = state->EntryId;
     u32 navi = call_GetCurPETNavi_battle_getCurNaviTableEntry();
 
-    /* Convert the entry ID to an index in this Navi's table. */
-    u32 index = entryId - (u32)byte_81211B4[navi];
-    u32 *tablePtr = pt_8121200[navi];
-    u32 *table = G(u32, *tablePtr);
-    return G(u8, table[index]);
+    /* Entry IDs are numbered from a per-navi base; convert to an index in this navi's table. */
+    u32 index = entryId - byte_81211B4[navi];
+    NaviEntryTable *table = (NaviEntryTable *)pt_8121200[navi];
+    return table->Entries[index];
 }
 
 Next battle_getCurNaviTableEntry(void) {
@@ -18158,58 +18169,36 @@ Next e_checkCountersSetFlags(void) {
 }
 
 /* ── object_waitTimerThenChatboxScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_waitTimerThenChatboxScript;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_waitTimerThenChatboxScript call_PlaySoundEffect_object_waitTimerThenChatboxScript(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_waitTimerThenChatboxScript){ R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_waitTimerThenChatboxScript;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_waitTimerThenChatboxScript call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_waitTimerThenChatboxScript(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_waitTimerThenChatboxScript){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* object_waitTimerThenChatboxScript: 0812BEEC-0812BF10 THUMB, bn6f asm33.s:19029 */
 
-typedef struct {
-    u32 a;
-    u32 b;
-} CmpOperands_object_waitTimerThenChatboxScript;
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
-static void wait_timer_then_chatbox_script(u32 r2, u32 r4, SubMenu *r5) {
-    u32 timer = r5->PieceXOrCount;
-    u32 new_timer = timer - 1;
-    r5->PieceXOrCount = new_timer;
+enum {
+    SILENT_TEXT_PARAM = 0x11,          /* this text parameter plays no sound */
+    TIMEOUT_SCRIPT_SILENT = 0x37,      /* text script run without the sound */
+    TIMEOUT_SCRIPT_WITH_SOUND = 0x36,  /* text script run after the sound */
+    SUB_STATE_AFTER_SCRIPT = 0xC       /* sub-state entered once the script is started */
+};
 
-    if (new_timer != 0) {
+/* Count the object's timer down. When it runs out, start a chatbox script
+ * (with a sound effect unless the text parameter is the silent one) and
+ * advance the sub-state. */
+static void wait_timer_then_chatbox_script(u32 sound_param, u32 script_context, SubMenu *menu) {
+    if (--menu->PieceXOrCount != 0) {
         /* Still counting down. */
         return;
     }
 
-    /* Timer ran out: start the chatbox script. Type 0x11 skips the sound. */
-    u32 script_id = 0x37;
-    if (r5->TextParam != 0x11) {
-        call_PlaySoundEffect_result_object_waitTimerThenChatboxScript snd = call_PlaySoundEffect_object_waitTimerThenChatboxScript(SOUND_UNK_73, r2);
-        r4 = snd.r4;
-        r5 = G(SubMenu, snd.r5);
-        script_id = 0x36;
+    u32 script_id = TIMEOUT_SCRIPT_SILENT;
+    if (menu->TextParam != SILENT_TEXT_PARAM) {
+        play_sound_effect(SOUND_UNK_73, sound_param);
+        script_id = TIMEOUT_SCRIPT_WITH_SOUND;
     }
 
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_waitTimerThenChatboxScript chat =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_waitTimerThenChatboxScript(script_id, r4, (u32)(uintptr_t)r5);
-    r5 = G(SubMenu, chat.r5);
+    run_chatbox_text_script(script_id, script_context, (uintptr_t)menu);
 
-    /* Mark the object as finished. */
-    r5->SubStateOffset = 0xC;
+    menu->SubStateOffset = SUB_STATE_AFTER_SCRIPT;
 }
 
 /* Callees have already left their registers in place. */

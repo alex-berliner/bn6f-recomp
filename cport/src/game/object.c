@@ -1906,11 +1906,15 @@ static void panel_object_update_inner(u32 panelX, u32 panelY, u32 r6, Rec_finish
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj) {
-    u32 kept_r6 = R6, kept_r7 = R7;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
+    R4 = panelX;
+    R5 = panelY;
     R6 = r6;
     R7 = (u32)(uintptr_t)obj;
     panel_object_update_inner(panelX, panelY, r6, obj);
+    R4 = kept_r4;
+    R5 = kept_r5;
     R6 = kept_r6;
     R7 = kept_r7;
 }
