@@ -33,6 +33,18 @@ class TestSynthCalls(unittest.TestCase):
         self.assertEqual([k for k in range(0, len(got), 4) if got[k:k + 4] != bytes(4)], [0x34000, 0x34F54, 0x36710])
         self.assertEqual(mem, bytes(len(mem)))
 
+    def test_a_branch_to_the_next_instruction_has_one_outcome(self):
+        got = sc.goals({"blocks": [0x080CDAFC], "conds": [0x080CDB02, 0x080CDB08]})      # bne, and `bge` over nothing
+        self.assertEqual(got, {0x080CDAFC, ("next", 0x080CDB02), ("jump", 0x080CDB02), ("next", 0x080CDB08)})
+
+    def test_sweep_sets_what_the_branch_compares_with(self):
+        self.assertEqual(sc.immediates(0x080CDB08)[0], 2)                                  # cmp r0, #2
+        hdr, mem = [0] * 19, bytearray(0x48000)
+        states = sc.sweep((hdr, mem), {"loads": [(0x02000010, 1, 0, True)]}, 0x080CDB08, [2])
+        self.assertIn(2, {m[0x10] for _h, m in states})
+        self.assertIn(3, {m[0x10] for _h, m in states})
+        self.assertEqual(mem, bytearray(0x48000))
+
     def test_captured_and_synthetic_calls_are_told_apart(self):
         with tempfile.TemporaryDirectory() as d:
             for f in ("snap_battle_0.bin", "snap_battle_0.exit.bin", "snap_synth_0.bin"):

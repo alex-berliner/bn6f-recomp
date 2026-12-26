@@ -4370,31 +4370,16 @@ static inline u32 call_object_getFlag_battleObject_stepEraseAndSpawnPanelReplace
     return object_read_flags(object);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_spawnFieldPanelObject_result;
-/* register form: generated wrapper: battle_spawnFieldPanelObject has no typed C interface yet */
-static inline call_battle_spawnFieldPanelObject_result call_battle_spawnFieldPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battle_spawnFieldPanelObject);
-    return (call_battle_spawnFieldPanelObject_result){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage);
+/* generated wrapper: battle_spawnFieldPanelObject calls its typed function spawn_field_panel_object directly (C values, no guest registers) */
+static inline u32 call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage) {
+    return spawn_field_panel_object(panelX, panelY, alliance, spawnZ, spawnParams, damage).r1;
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_spawnA3SetupObject_result;
-/* register form: generated wrapper: battle_spawnA3SetupObject has no typed C interface yet */
-static inline call_battle_spawnA3SetupObject_result call_battle_spawnA3SetupObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnA3SetupObject);
-    return (call_battle_spawnA3SetupObject_result){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 setup_a3_object(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 damageWord, BattleObject *parent);
+/* generated wrapper: battle_spawnA3SetupObject calls its typed function setup_a3_object directly (C values, no guest registers) */
+static inline u32 call_battle_spawnA3SetupObject(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 parent, u32 damageWord) {
+    return setup_a3_object(panelX, panelY, spawnY, spawnZ, spawnParams, damageWord, G(BattleObject, parent));
 }
 
 /* Flash the object and play its erase effect until the timer expires. */
@@ -4432,10 +4417,10 @@ u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
 
     if (objectFlags & 0x10000000u) {
         result = call_battle_spawnFieldPanelObject(
-            panelX, panelY, alliance, dropResult, panelParams + 3, damageData).r1;
+            panelX, panelY, alliance, dropResult, panelParams + 3, damageData);
     } else {
         result = call_battle_spawnA3SetupObject(
-            panelX, panelY, alliance, dropResult, 1, (u32)(uintptr_t)object, damageData).r1;
+            panelX, panelY, alliance, dropResult, 1, (u32)(uintptr_t)object, damageData);
     }
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -4452,66 +4437,58 @@ Next battleObject_stepEraseAndSpawnPanelReplacement_8018186(void) {
 }
 
 /* ── hideSummonsWhenBlind_80181F6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6 call_battle_isTimeStop_hideSummonsWhenBlind_80181F6(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_hideSummonsWhenBlind_80181F6){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { BattleObject *r0; u32 r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result){ G(BattleObject, R0), R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 battle_time_stop_flag(void);
+FindPlayerResult find_player_actor(u32 alliance);
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(BattleObject *object) {
-    return object_read_flags(object);
-}
 
-#define OBJ_FLAG_HIDDEN   0x02    /* bit 1 of oObjectHeader_Flags: summon is hidden */
-#define OBJ_FLAG_BLINDED  0x2000  /* object_getFlag bit set while the owner is blinded */
+#define OBJ_FLAG_VISIBLE  0x02    /* bit 1 of oObjectHeader_Flags: object is drawn */
+#define OBJ_FLAG_BLINDED  0x2000  /* object flag set while the player is blinded */
 
-/* Hide an enemy-side summon during time stop. Unhide it again unless the
- * player-side owner is blinded. Returns obj unchanged, so the caller's r5 is
- * restored (the callees clobber it). The callees also leave r2/r4/r6 and the
- * flags behind, which is what the original does too. */
-BattleObject *hide_summons_when_blind(BattleObject *obj) {
+/* Show a summon while time is not stopped, then hide it again if it is on the
+ * other side from the local player and that player is blinded. Returns obj.
+ * overflow is updated only when the player lookup runs: it then holds the
+ * signed overflow of the lookup's last comparison. */
+static BattleObject *update_summon_visibility(BattleObject *obj, bool *overflow) {
     BattleState *battleState;
     u8 playerSide;
     u8 alliance;
-    BattleObject *player;
+    FindPlayerResult found;
 
-    /* Time stop hides the summon. */
-    if (call_battle_isTimeStop_hideSummonsWhenBlind_80181F6().z)
-        obj->Flags = obj->Flags | OBJ_FLAG_HIDDEN;
+    if (battle_time_stop_flag() == 0)
+        obj->Flags |= OBJ_FLAG_VISIBLE;
 
-    /* Only summons on the enemy side are considered further. */
+    /* Summons on the local player's own side stay as they are. */
     battleState = eToolkit.BattleStatePtr;
     playerSide = battleState->PlayerSide;
     alliance = obj->Alliance;
     if (playerSide == alliance)
         return obj;
 
-    /* Find the player-side owner (the opposite alliance) and check its blind flag. */
-    player = call_battle_findPlayer(alliance ^ 1).r0;
-    if (player == 0)
+    /* Find the player opposing the summon and check for blindness. */
+    found = find_player_actor(obj->Alliance ^ 1);
+    *overflow = (((found.flags_lhs ^ found.flags_rhs) &
+                  (found.flags_lhs ^ (found.flags_lhs - found.flags_rhs))) >> 31) != 0;
+    if (found.actor == NULL)
         return obj;
-    if ((call_object_getFlag_hideSummonsWhenBlind_80181F6(player) & OBJ_FLAG_BLINDED) == 0)
+    if ((object_read_flags(found.actor) & OBJ_FLAG_BLINDED) == 0)
         return obj;
 
-    /* Owner is blinded: the summon becomes visible again. */
-    obj->Flags = obj->Flags & ~OBJ_FLAG_HIDDEN;
+    /* The player is blinded: the summon is not drawn. */
+    obj->Flags &= ~OBJ_FLAG_VISIBLE;
     return obj;
 }
 
+/* Entry for typed callers, which do not use the overflow result. */
+BattleObject *hide_summons_when_blind(BattleObject *obj) {
+    bool overflow = false;
+
+    return update_summon_visibility(obj, &overflow);
+}
+
 Next hideSummonsWhenBlind_80181F6(void) {
-    R5 = (u32)(uintptr_t)hide_summons_when_blind(G(BattleObject, R5));
+    bool overflow = OVERFLOW_FLAG();
+    R5 = (u32)(uintptr_t)update_summon_visibility(G(BattleObject, R5), &overflow);
+    cpu.v = overflow;
     RETURN_TO_CALLER();
 }
 
@@ -5932,8 +5909,9 @@ static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
 }
 
 NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
-/* generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC calls its typed function set_player_navi_field_0e directly (C values, no guest registers) */
-static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value) {
+/* register form: battle_findPlayer below may leave r2 as it was; the typed function set_player_navi_field_0e reads it from the guest register */
+static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value, u32 r2) {
+    R2 = r2;   /* battle_findPlayer below may leave r2 as it was, and the caller hands it on */
     return set_player_navi_field_0e(alliance, value).r2;
 }
 
@@ -5987,7 +5965,7 @@ u32 apply_collision_mood(BattleObject *object, u32 r2) {
         if ((transformation == 0 || transformation == 0xB || transformation == 0xC)
                 && call_ai_data_unk32_check((uintptr_t)object)
                 && call_ai_data_unk36_check((uintptr_t)object)) {
-            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF);
+            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF, transformation);
         }
     }
 
@@ -6443,47 +6421,53 @@ static inline u32 call_object_getFlag_sub_801A3DA(BattleObject *object_addr) {
     return object_read_flags(object_addr);
 }
 
-typedef struct { u32 r1, r2; } call_object_setFlag2_result_sub_801A3DA;
-/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
-static inline call_object_setFlag2_result_sub_801A3DA call_object_setFlag2_sub_801A3DA(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag2);
-    return (call_object_setFlag2_result_sub_801A3DA){ R1, R2 };
-}
+ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
+
+enum {
+    CONTACT_IMMUNE_ELEMENT = 2,             /* primary element that is never marked */
+    CONTACT_BLOCKING_FLAGS_object_checkAndMarkContact_801A3DA = 0x24,          /* object flags that rule out the mark */
+    CONTACT_REQUIRED_FLAG = 0x02000000,     /* object flag needed for the mark (timer_2000000) */
+    CONTACT_MARK_FLAG2 = 0x10,              /* "flags 2" bit raised on a marked object */
+    CONTACT_STATE_MARKED = 2
+};
 
 /* Object contact check (object_checkAndMarkContact_801A3DA).
- * If the object's primary collision element is not 2, and its flags have
- * neither bit 0x24 nor bit 0x2000000 set (the bit-0x2000000 test is the
- * "timer" bit), raise flag 0x10 on the object and set its contact state to 2.
- * The original leaves r2 alone on paths that don't call object_setFlag2,
- * and object_setFlag2 leaves its own r2 result when it is called. */
-void check_object_contact(BattleObject *object) {
+ * If the object's primary collision element is not the immune one, none of the
+ * blocking flags are set and the required timer flag is set, raise the contact
+ * bit in the object's "flags 2" word and set its contact state.
+ * Returns the new "flags 2" word when the object is marked, else flags2
+ * unchanged. */
+static u32 mark_object_contact(BattleObject *object, u32 flags2) {
     CollisionData *collision = object->CollisionDataPtr;
     u8 primary_element = collision->PrimaryElement;
 
-    /* Element 2 objects are never treated as contacts. */
-    if (primary_element == 2)
-        return;
+    if (primary_element == CONTACT_IMMUNE_ELEMENT)
+        return flags2;
 
     u32 flags = call_object_getFlag_sub_801A3DA(object);
 
-    /* Bits 0x24 mean the object is already handled or busy. */
-    if (flags & 0x24)
-        return;
+    /* The object is already handled or busy. */
+    if (flags & CONTACT_BLOCKING_FLAGS_object_checkAndMarkContact_801A3DA)
+        return flags2;
 
-    /* Only objects with the 0x2000000 timer bit set get the contact flag. */
-    if ((flags & 0x02000000) == 0)
-        return;
+    /* Only objects with the timer flag set get the contact mark. */
+    if ((flags & CONTACT_REQUIRED_FLAG) == 0)
+        return flags2;
 
-    call_object_setFlag2_sub_801A3DA(0x10, (uintptr_t)object);
-    object->ContactState = 2;
+    ObjectFlags2Update update = object_setFlag2_update(CONTACT_MARK_FLAG2, object);
+    object->ContactState = CONTACT_STATE_MARKED;
+    return update.flags2;
+}
+
+/* The contact check for callers that do not use the "flags 2" word. */
+void check_object_contact(BattleObject *object) {
+    mark_object_contact(object, 0);
 }
 
 /* object_checkAndMarkContact_801A3DA: 0801A3DA-0801A400 THUMB, bn6f asm00_2.s:23837
  * inputs: r5; outputs: r2; clobbers: nz c v r0 r1 lr; preserved: r7 */
 Next object_checkAndMarkContact_801A3DA(void) {
-    check_object_contact(G(BattleObject, R5));
+    R2 = mark_object_contact(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -7037,14 +7021,7 @@ static inline u32 call_object_getFlag_battleObject_handleFlashingInvisTick_801A5
     return object_read_flags(object_addr);
 }
 
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R3, R4, G(BattleObject, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 /* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
@@ -7058,50 +7035,57 @@ static inline void call_object_setFlag1(u32 flagBits, BattleObject *object) {
     object_set_flag1(flagBits, object);
 }
 
+enum {
+    FLASH_FLAG2_REQUEST = 0x2,      /* ObjectFlags2: the object asks for a flash */
+    FLASH_FLAG1_INVIS = 0x2,        /* ObjectFlags1: chime when the timer runs out */
+    FLASH_FLAG1_FLASHING = 0x200,   /* ObjectFlags1: set while the timer runs */
+    FLASH_DURATION_FRAMES = 120,
+    FLASH_END_SOUND = 0x94
+};
+
 /* battleObject_handleFlashingInvisTick_801A5EE: 0801A5EE-0801A648 THUMB, bn6f asm00_2.s:24199 */
 /* Ticks down an object's flashing-invisible timer while the battle is active.
- * The timer starts at 0x78 when the object has flag 2 set, and counts down
- * one per tick. Flag 0x200 is set while the timer runs, and flag 0x202 is
- * cleared once it finishes. A sound plays on the final tick if flag 2 is set. */
+ * A requested flash starts the timer if it is idle, and it counts down one
+ * per tick. The flashing flag is set while the timer runs; the flashing and
+ * invisibility flags are cleared once it finishes. A sound plays on the final
+ * tick if the invisibility flag is set. */
 void handle_flashing_invis_tick(BattleObject *object) {
     CollisionData *collision;
     u16 timer;
-    u32 clear_r2;
+    u32 sound_param;
 
     /* Only run while the battle-state bit 0 is set */
     if ((call_battle_getFlags_battleObject_handleFlashingInvisTick_801A5EE() & 1) == 0)
         return;
 
-    collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
+    collision = object->CollisionDataPtr;
 
     /* Start the timer when idle and the object asks for a flash */
     if (collision->FlashingInvisTimer == 0) {
-        if (call_object_getFlag2(object) & 2)
-            collision->FlashingInvisTimer = 0x78;
+        if (call_object_getFlag2(object) & FLASH_FLAG2_REQUEST)
+            collision->FlashingInvisTimer = FLASH_DURATION_FRAMES;
     }
 
-    /* clearFlag2 returns r2; the sound effect below takes that value */
-    clear_r2 = call_object_clearFlag2_battleObject_handleFlashingInvisTick_801A5EE(2, object);
+    /* Consume the request; the value left by the clear is handed to the sound effect below */
+    sound_param = call_object_clearFlag2_battleObject_handleFlashingInvisTick_801A5EE(FLASH_FLAG2_REQUEST, object);
 
     timer = collision->FlashingInvisTimer;
     if (timer != 0) {
         timer = timer - 1;
         collision->FlashingInvisTimer = timer;
 
-        /* Still counting: keep the invisibility flag and stop here */
+        /* Still counting: keep the flashing flag and stop here */
         if (timer != 0) {
-            call_object_setFlag1(0x200, object);
+            call_object_setFlag1(FLASH_FLAG1_FLASHING, object);
             return;
         }
 
-        /* Timer just ran out: chime if the object asks for it */
-        if (call_object_getFlag_battleObject_handleFlashingInvisTick_801A5EE(object) & 2) {
-            call_PlaySoundEffect_result snd = call_PlaySoundEffect(0x94, clear_r2);
-            object = snd.r5;   /* the sound call may leave a different r5 */
-        }
+        /* Timer just ran out: chime if the object is invisible */
+        if (call_object_getFlag_battleObject_handleFlashingInvisTick_801A5EE(object) & FLASH_FLAG1_INVIS)
+            play_sound_effect(FLASH_END_SOUND, sound_param);
     }
 
-    call_object_clearFlag_battleObject_handleFlashingInvisTick_801A5EE(0x202, object);
+    call_object_clearFlag_battleObject_handleFlashingInvisTick_801A5EE(FLASH_FLAG1_FLASHING | FLASH_FLAG1_INVIS, object);
 }
 
 /* Thin adapter: the object pointer arrives in r5, and the typed function does the work.
@@ -10131,70 +10115,57 @@ Next battle_orHitBitsOnSingleFlagGroup_801AE56(void) {
 }
 
 /* ── battleObject_applyHitModifierFlags_801AEB0 ── */
+u32 object_read_flags(BattleObject *object);
+ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
+
 /* ------------------------------------------------------------------ */
-/* Object status flags used by object_getFlag / object_setFlag2 etc.   */
-#define OBJ_FLAG2_STATUS_2     0x000002u
-#define OBJ_FLAG2_FLINCH       0x000004u  /* hit-stun flag */
-#define OBJ_FLAG2_STATUS_0x10  0x000010u
-#define OBJ_FLAG2_STATUS_0x100 0x000100u
+/* Object status flags set and cleared by a hit.                       */
+#define OBJ_FLAG2_SECOND_EFFECT  0x000002u
+#define OBJ_FLAG2_FLINCH         0x000004u  /* hit-stun flag */
+#define OBJ_FLAG2_WEAK_REACTION  0x000010u
+#define OBJ_FLAG2_ALT_REACTION   0x000100u
 
 /* Target states that ignore parts of a hit. */
-#define OBJ_FLAGS_SUPERARMOR_OR_ANGER 0x220000u /* per the original's comment */
-#define OBJ_FLAGS_0x100040            0x100040u
+#define OBJ_FLAGS_SUPERARMOR_OR_ANGER  0x220000u
+#define OBJ_FLAGS_BLOCK_WEAK_REACTION  0x100040u
 
-/* Bits of CollisionData.hitModifierFinal: what each set bit does to the hit object. */
-#define HITMOD_FLINCH       0x01u /* object flinches unless it has superarmor/anger */
-#define HITMOD_STATUS_2     0x02u /* sets object status flag 2 */
-#define HITMOD_REACTION     0x3Cu /* any of these bits starts a status reaction */
-#define HITMOD_ALT_REACTION 0x40u /* picks the flag-0x100 reaction instead of 0x10 */
-
-/* register form: calls object_getFlag outside this file, which has no typed C interface yet */
-static u32 object_flags(void) {
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
-
-/* register form: calls object_setFlag2 outside this file, which has no typed C interface yet */
-static void object_set_flag2(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(object_setFlag2);
-}
-
-/* register form: calls object_clearFlag2 outside this file, which has no typed C interface yet */
-static void object_clear_flag2(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(object_clearFlag2);
-}
+/* Bits of CollisionData.HitModifierFinal: what each set bit does to the hit object. */
+#define HITMOD_FLINCH        0x01u /* object flinches unless it has superarmor/anger */
+#define HITMOD_SECOND_EFFECT 0x02u /* sets the second-effect status flag */
+#define HITMOD_REACTION      0x3Cu /* any of these bits starts a status reaction */
+#define HITMOD_ALT_REACTION  0x40u /* picks the alternate reaction instead of the weak one */
 
 /* Apply a collision's final hit modifier to the object that was hit.
  *
  * Each set bit of the hit modifier puts the target into the matching state via
- * its status flags; the "reaction" bits additionally mark the object at
- * oBattleObject_ContactState so the rest of the battle code knows the reaction fired.
+ * its status flags; the "reaction" bits additionally mark the object's
+ * ContactState so the rest of the battle code knows the reaction fired.
  */
 void apply_hit_modifiers(BattleObject *object, CollisionData *collision) {
     u32 hitModifier = collision->HitModifierFinal;
-    u32 flags = object_flags();
+    u32 flags = object_read_flags(object);
 
     /* Flinching is ignored while the target has superarmor or anger. */
     if (!(flags & OBJ_FLAGS_SUPERARMOR_OR_ANGER) && (hitModifier & HITMOD_FLINCH))
-        object_set_flag2(OBJ_FLAG2_FLINCH);
+        object_setFlag2_update(OBJ_FLAG2_FLINCH, object);
 
-    if (hitModifier & HITMOD_STATUS_2)
-        object_set_flag2(OBJ_FLAG2_STATUS_2);
+    if (hitModifier & HITMOD_SECOND_EFFECT)
+        object_setFlag2_update(OBJ_FLAG2_SECOND_EFFECT, object);
 
     /* No reaction bits set: nothing further to do. */
     if (!(hitModifier & HITMOD_REACTION))
         return;
 
     if (hitModifier & HITMOD_ALT_REACTION) {
-        /* Alternate reaction: take flag 0x100 and drop the flinch flag again. */
-        object_set_flag2(OBJ_FLAG2_STATUS_0x100);
-        object_clear_flag2(OBJ_FLAG2_FLINCH);
-        object->ContactState = 1; /* original stores this twice */
-    } else if (!(object_flags() & OBJ_FLAGS_0x100040)) {
-        /* Weaker reaction, skipped if the target is already in a 0x100040 state. */
-        object_set_flag2(OBJ_FLAG2_STATUS_0x10);
+        /* Alternate reaction: set its flag and drop the flinch flag again. */
+        object_setFlag2_update(OBJ_FLAG2_ALT_REACTION, object);
+        clear_object_flags2(OBJ_FLAG2_FLINCH, object);
+        object->ContactState = 1;
+        object->ContactState = 1; /* the game stores this twice */
+    } else if (!(object_read_flags(object) & OBJ_FLAGS_BLOCK_WEAK_REACTION)) {
+        /* Weak reaction, skipped if the target is already in a blocking state. */
+        object_setFlag2_update(OBJ_FLAG2_WEAK_REACTION, object);
         object->ContactState = 1;
     }
 }

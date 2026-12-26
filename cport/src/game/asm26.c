@@ -16,10 +16,12 @@ static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80924D0(u32 e
     reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
 }
 
-/* Reset all scene state for a new scene, then return 0 in r0.
- * The original saves lr around the call and returns through the saved value. */
-static u32 reset_scene_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    call_scene_resetAllStateForNewScene_8005D88_sub_80924D0(r4, r6, r7, r9, r11, r12);
+/* Reset all scene state for a new scene and report 0.
+ * The carried values are the caller's, handed through unchanged to the reset. */
+static u32 reset_scene_for_new_scene(u32 carried_first, u32 carried_second, u32 carried_third,
+                                     u32 carried_fourth, u32 carried_fifth, u32 carried_sixth) {
+    call_scene_resetAllStateForNewScene_8005D88_sub_80924D0(carried_first, carried_second, carried_third,
+                                                            carried_fourth, carried_fifth, carried_sixth);
     return 0;
 }
 

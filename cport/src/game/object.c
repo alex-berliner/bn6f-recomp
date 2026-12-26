@@ -863,10 +863,6 @@ static inline u32 call_battleObject_getIndex_800B892_object_undimScreen(u32 obje
 }
 
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
-/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
-static inline void call_SetScreenFade(u32 fadeIndex, u32 timer) {
-    set_screen_fade(fadeIndex, timer, 0, 0, 0);
-}
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -876,6 +872,13 @@ static inline u32 call_IsScreenFadeActive(void) {
 
 /* object_undimScreen (0800BC88): fade the battle object's screen back in, then
  * destroy the object once the fade has finished. Returns the object unchanged. */
+
+enum {
+    UNDIM_FADE_OBJECT_INDEX = 5, /* besides 0, the other object index that gets the fade */
+    UNDIM_SCREEN_FADE = 0x38,    /* fade id that brings the screen back */
+    UNDIM_FADE_TIMER = 4,
+    MAIN_FADE_SLOT_OFFSET = 0    /* first fade slot, the one the wait below checks */
+};
 
 /* Set the object's current state to DESTROY. */
 static void destroy_battle_object(BattleObject *object_addr) {
@@ -889,13 +892,13 @@ u32 undim_battle_object(BattleObject *object) {
         u32 alliance = object->Alliance;
         u32 index = call_battleObject_getIndex_800B892_object_undimScreen(alliance ^ 1);
 
-        /* Only indices 0 and 5 get a fade; any other object is destroyed right away. */
-        if (index != 5 && index != 0) {
+        /* Only two indices get a fade; any other object is destroyed right away. */
+        if (index != UNDIM_FADE_OBJECT_INDEX && index != 0) {
             destroy_battle_object(object);
             return (uintptr_t)object;
         }
 
-        call_SetScreenFade(0x38, 4);
+        set_screen_fade(UNDIM_SCREEN_FADE, UNDIM_FADE_TIMER, 0, (uintptr_t)object, MAIN_FADE_SLOT_OFFSET);
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
@@ -1997,79 +2000,111 @@ static inline void call_finalize_panels(u32 r2_in, u32 r3_in) {
     encode_panel_runs();
 }
 
+enum {
+    GRID_COLUMNS = 8,            /* includes the two edge columns */
+    GRID_ROWS = 5,               /* includes the two edge rows */
+    FIRST_INTERIOR_COLUMN = 1,
+    LAST_INTERIOR_COLUMN = 6,
+    EDGE_COLUMN_FLAG = 0xFF,     /* column flag of the two edge columns */
+    HP_NIBBLE_BITS = 4,
+    HP_NIBBLE_MASK = 0xF,
+    PANEL_UNK_12_INITIAL = 0x708
+};
+
+/* Per-column entry of the battle panel array; layout as this function uses it. */
+typedef struct PanelColumnEntry {
+    u8 Active;
+    u8 pad_01[7];
+} PanelColumnEntry;
+
+/* Fields of a panel-data entry that lie in the gaps of Rec_ePanelData; layout as this function uses it. */
+typedef struct PanelGridEntry {
+    u8 pad_00[2];
+    u8 Hp;
+    u8 ColumnFlag_03;
+    u8 ColumnFlag_04;
+    u8 pad_05[9];
+    u16 ModeDuration;
+    u8 pad_10[2];
+    u16 unk_12;
+    u8 pad_14[12];
+} PanelGridEntry;
+
 /*
  * Build the 5×8 battle-panel grid and per-column entry flags for the
  * player's side.
  *
- *   col_mask – one bit per interior column (1..6) indicating an active panel.
- *   record   – table12 record holding 4-bit HP nibbles per grid cell.
+ *   record_index – table12 record holding 4-bit HP nibbles per grid cell.
+ *   col_mask     – one bit per interior column (1..6) indicating an active panel.
  *
  * After populating ePanelData, calls battle_encodePanelRuns which finalises the
- * grid state and answers in r2/r3/c/v.
+ * grid state.
  */
-void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
+void build_battle_panels(u32 record_index, u32 col_mask, u32 passthrough_a, u32 passthrough_b) {
     /* Retrieve the table12 record that stores per-panel HP nibbles */
-    u32 *record = call_get_table12_record(arg0, col_mask);
+    u32 *record = call_get_table12_record(record_index, col_mask);
+    PanelColumnEntry *columns = (PanelColumnEntry *)unk_2034010;
 
-    /* Zero the 8 × 8-byte player panel-entry array (0x40 bytes total) */
-    Rec_unk_2034010 *entry_base = G(Rec_unk_2034010, call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(0));
-    call_zero_fill((u32)(uintptr_t)entry_base, 0x40);
+    /* Zero the player panel-entry array, one entry per column */
+    call_zero_fill(call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(0),
+                   GRID_COLUMNS * sizeof(PanelColumnEntry));
 
-    /* Set byte 0 of each column entry: interior columns get their mask bit,
-       edge columns (0 and 7) are marked 0xFF (not player-occupied). */
-    entry_base = G(Rec_unk_2034010, call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(0));
-    for (int col = 0; col < 8; col++) {
-        u32 val = 0xFF;
-        if ((u32)(col - 1) <= 5) {
-            val = (col_mask >> (col - 1)) & 1;
+    /* Interior columns get their mask bit, edge columns are marked as not
+       player-occupied. */
+    call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(0);
+    for (int col = 0; col < GRID_COLUMNS; col++) {
+        u32 active = EDGE_COLUMN_FLAG;
+        if (col >= FIRST_INTERIOR_COLUMN && col <= LAST_INTERIOR_COLUMN) {
+            active = (col_mask >> (col - FIRST_INTERIOR_COLUMN)) & 1;
         }
-        ST8((u32)(uintptr_t)entry_base + col * 8, val);
+        columns[col].Active = active;
     }
 
-    /* Zero the entire 8 × 5 panel-data grid (0x500 bytes) */
-    call_zero_fill(A_ePanelData, 0x500);
+    /* Zero the entire panel-data grid */
+    call_zero_fill(A_ePanelData, GRID_ROWS * GRID_COLUMNS * sizeof(Rec_ePanelData));
 
-    /* Populate each panel-data entry (stride 0x14 within ePanelData) */
-    for (int row = 0; row < 5; row++) {
-        for (int col = 0; col < 8; col++) {
-            u32 dp = (u32)(uintptr_t)call_get_panel_data_ptr(col, row);
-            u32 idx = row * 8 + col;
+    /* Populate each panel-data entry */
+    for (int row = 0; row < GRID_ROWS; row++) {
+        for (int col = 0; col < GRID_COLUMNS; col++) {
+            Rec_ePanelData *panel = call_get_panel_data_ptr(col, row);
+            PanelGridEntry *entry = (PanelGridEntry *)panel;
+            u32 cell = row * GRID_COLUMNS + col;
 
-            /* Offset 0x00 – walkability / obstacle flag */
-            ST8(dp, byte_800C590[idx]);
+            /* walkability / obstacle flag */
+            panel->unk_00 = byte_800C590[cell];
 
-            /* Offset 0x02 / 0x06 – 4-bit HP value from the table record */
+            /* 4-bit HP value from the table record, only for panels on the field */
             u32 hp = 0;
             if (call_is_valid_panel(col, row)) {
-                u32 word = record[(row - 1)];
-                hp = (word >> ((col - 1) * 4)) & 0xF;
+                u32 row_nibbles = record[row - 1];
+                hp = (row_nibbles >> ((col - FIRST_INTERIOR_COLUMN) * HP_NIBBLE_BITS)) & HP_NIBBLE_MASK;
             }
-            ST8(dp + 2, hp);
-            ST8(dp + 6, hp);
+            entry->Hp = hp;
+            panel->unk_06 = hp;
 
-            /* Offsets 0x03 / 0x04 / 0x07 – column entry's active byte */
-            u8 flag = LD8(call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(col));
-            ST8(dp + 3, flag);
-            ST8(dp + 4, flag);
-            ST8(dp + 7, flag);
+            /* the column's active flag */
+            call_get_panel_entry_battle_buildPlayerPanelGrid_800C4BC(col);
+            u8 active = columns[col].Active;
+            entry->ColumnFlag_03 = active;
+            entry->ColumnFlag_04 = active;
+            panel->unk_07 = active;
 
-            /* Offset 0x0C – secondary tile property */
-            ST8(dp + 0xC, byte_800C5B8[idx]);
+            /* secondary tile property */
+            panel->unk_0C = byte_800C5B8[cell];
 
-            /* Offsets 0x0A / 0x0B – grid coordinates */
-            ST8(dp + 0xA, col);
-            ST8(dp + 0xB, row);
+            /* grid coordinates */
+            panel->unk_0A = col;
+            panel->unk_0B = row;
 
-            /* Offset 0x0E – computed tile attribute from battle_panelGridFinalizeOrPickDimension_800C488 */
-            ST16(dp + 0xE, call_compute_panel_attr(byte_800C5B8[idx]));
+            /* duration picked from the battle mode */
+            entry->ModeDuration = call_compute_panel_attr(byte_800C5B8[cell]);
 
-            /* Offset 0x12 – constant word 0x708 */
-            ST16(dp + 0x12, 0x708);
+            entry->unk_12 = PANEL_UNK_12_INITIAL;
         }
     }
 
-    /* Finalise the grid; battle_encodePanelRuns sets r2, r3, c, v as outputs */
-    call_finalize_panels(r2_in, r3_in);
+    /* Finalise the grid */
+    call_finalize_panels(passthrough_a, passthrough_b);
 }
 
 /* battle_buildPlayerPanelGrid_800C4BC(r0 = table arg, r1 = column bitmask, r2/r3 = passthrough to battle_encodePanelRuns)
@@ -8225,70 +8260,57 @@ Next battle_updateFlags2IfWord70Bit40_800EB4E(void) {
 }
 
 /* ── battle_findPlayerByAlliance_800EB6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
-/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
-static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_networkInvert);
-    return (call_battle_networkInvert_result){ R0, R1, R2 };
-}
-
-typedef struct { BattleObject *r0; u32 r1, r2, r4, r6; } call_battle_findPlayer_result;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result){ G(BattleObject, R0), R1, R2, R4, R6 };
-}
-
+InvertResult battle_network_invert(u32 value);
+FindPlayerResult find_player_actor(u32 alliance);
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_battle_findPlayerByAlliance_800EB6C(BattleObject *object) {
-    return object_read_flags(object);
-}
 
-/* Object flag bit that rejects a player object (dword_800ECE4 = 0x2000). */
-#define OBJ_FLAG_REJECT 0x2000u
+typedef struct {
+    u32 result;  /* 0 if the opposing player is blinded, else 1 */
+    bool carry;  /* carry flag the lookup ends with */
+} BlindLookup;
 
-/* register form: the original's `mov r5, r0` after battle_findPlayer (adds r5, r0, #0)
- * clears C, and only on the path that runs the lookup; on the other path C stays as
- * battle_networkInvert left it, so the branch-free adapter cannot set it. */
-static void set_flags_from_found_player(u32 player) {
-    SET_FLAGS_ADD(player, 0);
-}
-
-/* Returns 0 if the player object for this alliance is found and does not have
- * OBJ_FLAG_REJECT set. Returns 1 otherwise, including when the alliance has no
- * player object. The network invert result decides whether the lookup runs.
+/* Looks for a blinded player opposing this alliance. The result is 0 if that
+ * player object is found and has OBJECT_FLAGS_BLIND set, and 1 otherwise,
+ * including when there is no such player object. The lookup is skipped when the
+ * network-inverted alliance is 0, which also leaves the carry flag as it was.
+ * The player side read by the network invert is stored through player_side
+ * before the player search runs.
  * The original also loads the toolkit's battle state pointer here, but nothing
  * reads that value, so the load is dropped. */
-u32 find_player_by_alliance(u32 alliance) {
-    u32 invert_result = call_battle_networkInvert(alliance).r0;
-    if (invert_result == 0)
-        return 1;
+static BlindLookup look_up_blinded_player(u32 alliance, bool carry, u32 *player_side) {
+    BlindLookup lookup = { 1, carry };
 
-    BattleObject *player = call_battle_findPlayer(alliance ^ 1).r0;
-    set_flags_from_found_player((uintptr_t)player);
-    if (player == 0)
-        return 1;
+    InvertResult inverted = battle_network_invert(alliance);
+    *player_side = inverted.player_side;
+    if (inverted.result == 0)
+        return lookup;
 
-    u32 flags = call_object_getFlag_battle_findPlayerByAlliance_800EB6C(player);
-    if (flags & OBJ_FLAG_REJECT)
-        return 0;
-    return 1;
+    BattleObject *player = find_player_actor(alliance ^ 1).actor;
+    lookup.carry = false;
+    if (player == NULL)
+        return lookup;
+
+    if (object_read_flags(player) & OBJECT_FLAGS_BLIND)
+        lookup.result = 0;
+    return lookup;
 }
 
-/* battle_findPlayerByAlliance_800EB6C(alliance) -> result
+/* Returns 0 if the player opposing this alliance is blinded, else 1. */
+u32 find_player_by_alliance(u32 alliance) {
+    u32 player_side;
+    return look_up_blinded_player(alliance, false, &player_side).result;
+}
+
+/* battle_findPlayerByAlliance_800EB6C(alliance) -> result, carry
  * The original restores its saved callee registers on exit, so their entry values
- * are put back here after the callee wrappers have overwritten them. C is left by
- * battle_networkInvert or cleared after the player lookup, and nz and V are
- * clobbered, so no flags are set here. */
+ * are put back here after the callees have run. nz and V are clobbered. */
 Next battle_findPlayerByAlliance_800EB6C(void) {
-    BattleObject *saved_r4 = G(BattleObject, R4);
+    u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    R0 = find_player_by_alliance(R0);
-    R4 = (u32)(uintptr_t)saved_r4;
+    BlindLookup lookup = look_up_blinded_player(R0, CARRY_FLAG(), &R2);
+    R0 = lookup.result;
+    cpu.c = lookup.carry;
+    R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }

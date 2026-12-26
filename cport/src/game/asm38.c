@@ -2872,233 +2872,233 @@ Next chatbox_drawCustomBoxTiles_30070B4(void) {
 }
 
 /* ── battle_processCollisionHit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void convert_panel_on_collision(CollisionData *collision, CollisionData *object);
-/* generated wrapper: battle_collisionElement2ConvertType7Panel_3007460 calls its typed function convert_panel_on_collision directly (C values, no guest registers) */
-static inline void call_sub_3007460(u32 collision, u32 object) {
-    convert_panel_on_collision(G(CollisionData, collision), G(CollisionData, object));
-}
-
 u32 primary_element_weakness(u32 row_element, u32 column_element);
-/* generated wrapper: getPrimaryElementWeaknessMultipler_3007432 calls its typed function primary_element_weakness directly (C values, no guest registers) */
-static inline u32 call_getPrimaryElementWeaknessMultipler_3007432(u32 row_element, u32 column_element) {
-    return primary_element_weakness(row_element, column_element);
-}
-
 u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data);
-/* generated wrapper: getSecondaryElementWeaknessMultipler_30074e2 calls its typed function secondary_element_weakness_multiplier directly (C values, no guest registers) */
-static inline u32 call_getSecondaryElementWeaknessMultipler_30074e2(u32 element, u32 mask, u32 collision_data) {
-    return secondary_element_weakness_multiplier(element, mask, G(CollisionData, collision_data));
-}
-
-typedef struct { u32 r0, r4, r5; } call_battleObject_endHitStateAndClearParent_result;
-/* register form: generated wrapper: battleObject_endHitStateAndClearParent has no typed C interface yet */
-static inline call_battleObject_endHitStateAndClearParent_result call_battleObject_endHitStateAndClearParent(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_endHitStateAndClearParent);
-    return (call_battleObject_endHitStateAndClearParent_result){ R0, R4, R5 };
-}
-
+u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other);
 u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData);
-/* generated wrapper: applyElecOnBubbleMultipler_30074a2 calls its typed function elecOnBubbleMultiplier directly (C values, no guest registers) */
-static inline u32 call_applyElecOnBubbleMultipler_30074a2(u32 objData, u32 attackData) {
-    return elecOnBubbleMultiplier(G(CollisionData, objData), G(CollisionData, attackData));
-}
-
 HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
-/* generated wrapper: applyHeatOnGrassDamage_300766c calls its typed function heat_on_grass_self_damage directly (C values, no guest registers) */
-static inline u32 call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit(u32 collision, u32 attack) {
-    return heat_on_grass_self_damage(G(CollisionData, collision), G(CollisionData, attack)).damage;
-}
-
 u32 battle_time_stop_flag(void);
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline bool call_time_stop_active(void) {
-    u32 result = battle_time_stop_flag();
-    return !(result == 0);
-}
 
-/* Records a hit that passed every filter. Always ends the hit.
- * Returns the value the original leaves in r3. */
-static u32 mark_hit_result(CollisionData *self, CollisionData *other, u32 other_30) {
-    u32 flags = other_30 & ~0x10u;
+enum {
+    /* Object state flags that limit what can touch an object during time stop or evasion */
+    STATE_ACTS_IN_TIME_STOP = 0x1000000,
+    STATE_EVADE_A = 0x202,
+    STATE_EVADE_B = 0x4,
+    STATE_EVADE_C = 0x800000,
+    STATE_EVADE_D = 0x20,
+    STATE_GUARDING = 0x1,
+    STATE_ALREADY_HIT = 0x8,
 
-    other->FlagsFromCollision = other->FlagsFromCollision | 1;
+    /* Collision type flags that get through those states */
+    TYPE_HITS_IN_TIME_STOP = 0x10000,
+    TYPE_HITS_EVADE_A = 0x4,
+    TYPE_HITS_EVADE_B = 0x1008,
+    TYPE_HITS_EVADE_C = 0xC003000,        /* accepted when the target is evading */
+    TYPE_HITS_OWN_EVADE_C = 0x3000,       /* accepted when the hit object is evading */
+    TYPE_HITS_EVADE_D = 0x80,
 
-    if (!(flags & 0xC005000)) {
-        /* Set this hit's bit in the hit-flag mask, indexed by the other's byte at +5.
-         * Shifts of 32 or more give 0, as the ARM register shift does. */
-        u32 shift = other->Flip & 0xFF;
-        u32 bit = (shift < 32) ? (1u << shift) : 0;
-        self->HitFlipMask = self->HitFlipMask | bit;
-        flags |= 0x20000;
+    /* Guard breaking */
+    TYPE_STRONG_ATTACK = 0x4000,
+    TYPE_BREAKS_GUARD = 0x2,
+    TYPE_STRONG_BREAKS_GUARD = 0x1002,
+
+    /* Recording a guarded hit */
+    TYPE_NOT_KEPT_ON_GUARD = 0x10,
+    TYPES_WITHOUT_FLIP_MARK = 0xC005000,
+    COLLISION_FLIP_MARKED = 0x20000,
+    SHIFT_LIMIT = 32,                     /* a shift this large leaves no bit */
+
+    /* These two types never hit each other */
+    TYPE_EXCLUSIVE_FIRST = 0x100000,
+    TYPE_EXCLUSIVE_SECOND = 0x8000,
+
+    TYPE_COUNTS_HEAL_HIT = 0x100,
+
+    /* Packed stamina damage / counter disable byte */
+    STAMINA_DAMAGE_MASK = 0x7F,
+    STAMINA_COUNTER_DISABLED = 0x80,
+    COLLISION_COUNTER_HIT = 0x40,
+    MOOD_COUNTER_HIT = 0x8000,
+
+    /* Value left behind after a fully applied hit */
+    FULL_HIT_LEFTOVER = oCollisionData_ExtraElementDamageAccumulator
+};
+
+/* State flag that no attack gets through */
+#define STATE_UNHITTABLE A__text
+
+/* Collision data, layout as this function uses it: the bug inflicted by the last hit. */
+typedef struct {
+    u8 pad_00[0xA4];
+    u16 InflictedBug;
+} CollisionBugRecord;
+
+/* Records a hit stopped by the guard. Always ends the hit.
+ * Returns the collision flags it added, which the original leaves behind. */
+static u32 mark_hit_result(CollisionData *self, CollisionData *other, u32 other_type) {
+    u32 flags = other_type & ~TYPE_NOT_KEPT_ON_GUARD;
+
+    other->FlagsFromCollision |= 1;
+
+    if (!(flags & TYPES_WITHOUT_FLIP_MARK)) {
+        /* Set this hit's bit in the hit-flip mask, indexed by the other's flip value */
+        u32 shift = other->Flip;
+        u32 bit = (shift < SHIFT_LIMIT) ? (1u << shift) : 0;
+        self->HitFlipMask |= bit;
+        flags |= COLLISION_FLIP_MARKED;
     }
 
-    self->FlagsFromCollision = self->FlagsFromCollision | flags;
+    self->FlagsFromCollision |= flags;
     return flags;
 }
 
 /* Applies one collision hit from `other` to `self`.
- * Returns the value the original leaves in r3, which callers read. */
+ * Returns the leftover value that callers read. */
 u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, CollisionData *other) {
-    u32 self_flags1 = self->ObjectFlags1;
+    u32 self_state = self->ObjectFlags1;
     u32 self_type = self->SelfCollisionTypeFlags;
-    u32 other_3c, other_30, exit_flags, mult;
+    u32 other_state, other_type, exit_flags, mult;
 
-    /* During time stop, a hit is ignored unless the self object has 0x1000000
-     * or the other object has 0x10000 in its type flags. */
-    if (call_time_stop_active() && !(self_flags1 & 0x1000000) &&
-        !(other->SelfCollisionTypeFlags & 0x10000))
+    /* During time stop, a hit is ignored unless one of the two objects may act in it */
+    if (battle_time_stop_flag() != 0 && !(self_state & STATE_ACTS_IN_TIME_STOP) &&
+        !(other->SelfCollisionTypeFlags & TYPE_HITS_IN_TIME_STOP))
         return self_type;
 
-    /* Filters on the other object's 0x3C flags, checked against our type flags. */
-    other_3c = other->ObjectFlags1;
-    if ((other_3c & 0x202) && !(self_type & 0x4)) return self_type;
-    if ((other_3c & 0x4) && !(self_type & 0x1008)) return self_type;
-    if ((other_3c & 0x800000) && !(self_type & 0xC003000)) return self_type;
-    if (other_3c & A__text) return self_type;
-    if ((other_3c & 0x20) && !(self_type & 0x80)) return self_type;
+    /* Filters on the other object's state flags, checked against our type flags */
+    other_state = other->ObjectFlags1;
+    if ((other_state & STATE_EVADE_A) && !(self_type & TYPE_HITS_EVADE_A)) return self_type;
+    if ((other_state & STATE_EVADE_B) && !(self_type & TYPE_HITS_EVADE_B)) return self_type;
+    if ((other_state & STATE_EVADE_C) && !(self_type & TYPE_HITS_EVADE_C)) return self_type;
+    if (other_state & STATE_UNHITTABLE) return self_type;
+    if ((other_state & STATE_EVADE_D) && !(self_type & TYPE_HITS_EVADE_D)) return self_type;
 
-    /* Filters on our flags, checked against the other object's 0x30 flags.
-     * A failed check returns the 0x30 flags; passing checks keep exit_flags. */
-    other_30 = other->SelfCollisionTypeFlags;
+    /* Filters on our state flags, checked against the other object's type flags.
+     * A failed check returns the other's type flags; passing checks keep exit_flags. */
+    other_type = other->SelfCollisionTypeFlags;
     exit_flags = self_type;
 
-    if (self_flags1 & 0x202) {
-        exit_flags = other_30;
-        if (!(other_30 & 0x4)) return exit_flags;
+    if (self_state & STATE_EVADE_A) {
+        exit_flags = other_type;
+        if (!(other_type & TYPE_HITS_EVADE_A)) return exit_flags;
     }
-    if (self_flags1 & 0x4) {
-        exit_flags = other_30;
-        if (!(other_30 & 0x1008)) return exit_flags;
+    if (self_state & STATE_EVADE_B) {
+        exit_flags = other_type;
+        if (!(other_type & TYPE_HITS_EVADE_B)) return exit_flags;
     }
-    if (self_flags1 & 0x800000) {
-        exit_flags = other_30;
-        if (!(other_30 & 0x3000)) return exit_flags;
+    if (self_state & STATE_EVADE_C) {
+        exit_flags = other_type;
+        if (!(other_type & TYPE_HITS_OWN_EVADE_C)) return exit_flags;
     }
-    if (self_flags1 & A__text) return exit_flags;
-    if (self_flags1 & 0x20) {
-        exit_flags = other_30;
-        if (!(other_30 & 0x80)) return exit_flags;
-    }
-
-    /* Hit-type bit 0x1: record the hit unless the 0x30 flags already cover it */
-    if (self_flags1 & 0x1) {
-        u32 mask = (other_30 & 0x4000) ? 0x1002 : 0x2;
-        if (!(other_30 & mask))
-            return mark_hit_result(self, other, other_30);
+    if (self_state & STATE_UNHITTABLE) return exit_flags;
+    if (self_state & STATE_EVADE_D) {
+        exit_flags = other_type;
+        if (!(other_type & TYPE_HITS_EVADE_D)) return exit_flags;
     }
 
-    /* Type-flag pairs against the other's 0x30 flags */
-    if (self_type & 0x100000) {
-        exit_flags = other_30;
-        if (other_30 & 0x8000) return exit_flags;
+    /* Guarding: record the guarded hit unless the attack breaks the guard */
+    if (self_state & STATE_GUARDING) {
+        u32 breaking_types = (other_type & TYPE_STRONG_ATTACK) ? TYPE_STRONG_BREAKS_GUARD
+                                                              : TYPE_BREAKS_GUARD;
+        if (!(other_type & breaking_types))
+            return mark_hit_result(self, other, other_type);
+    }
+
+    /* Type pairs that never hit each other */
+    if (self_type & TYPE_EXCLUSIVE_FIRST) {
+        exit_flags = other_type;
+        if (other_type & TYPE_EXCLUSIVE_SECOND) return exit_flags;
     }
     exit_flags = self_type;
-    if (self_type & 0x8000) {
-        exit_flags = other_30;
-        if (other_30 & 0x100000) return exit_flags;
+    if (self_type & TYPE_EXCLUSIVE_SECOND) {
+        exit_flags = other_type;
+        if (other_type & TYPE_EXCLUSIVE_FIRST) return exit_flags;
     }
 
     /* Already flagged as hit: nothing more to do */
-    if (self_flags1 & 0x8) return exit_flags;
+    if (self_state & STATE_ALREADY_HIT) return exit_flags;
 
     /* Accumulate the other's flags into ours */
-    self->HitByMask = self->HitByMask | other->CollisionIndexBit;
-    self->FlagsFromCollision = self->FlagsFromCollision | other_30;
-    self->HitSecondaryElements = self->HitSecondaryElements | other->SecondaryElement;
+    self->HitByMask |= other->CollisionIndexBit;
+    self->FlagsFromCollision |= other_type;
+    self->HitSecondaryElements |= other->SecondaryElement;
 
     if (other->StatusEffectBase != 0)
         self->StatusEffectFinal = other->StatusEffectBase;
 
-    call_sub_3007460((uintptr_t)self, (uintptr_t)other);
+    convert_panel_on_collision(self, other);
 
-    /* Counter-timer and hit-count bookkeeping, from the other's byte at +7 */
+    /* Counter-timer and mood bookkeeping */
     {
-        u32 hit7 = other->StaminaDamageCounterDisabler;
-        u32 low7 = hit7 & 0x7F;
-        u32 add_to_8e = low7;
+        u32 stamina = other->StaminaDamageCounterDisabler;
+        u32 stamina_damage = stamina & STAMINA_DAMAGE_MASK;
+        u32 mood_damage = stamina_damage;
 
-        if (self->CounterTimer != 0 && low7 != 0 && !(hit7 & 0x80)) {
-            self->FlagsFromCollision = self->FlagsFromCollision | 0x40;
-        }
+        if (self->CounterTimer != 0 && stamina_damage != 0 && !(stamina & STAMINA_COUNTER_DISABLED))
+            self->FlagsFromCollision |= COLLISION_COUNTER_HIT;
 
-        if (!(hit7 & 0x80) && low7 != 0) {
+        if (!(stamina & STAMINA_COUNTER_DISABLED) && stamina_damage != 0) {
             if (self->CounterTimer != 0) {
-                self->MoodHitAccumulator = 0x8000;
-                add_to_8e = 0;   /* the 0x8000 store leaves the masked value at 0 */
+                self->MoodHitAccumulator = MOOD_COUNTER_HIT;
+                mood_damage = 0;   /* a counter hit adds no ordinary mood damage */
             } else {
-                self->MoodHitAccumulator = self->MoodHitAccumulator + low7;
+                self->MoodHitAccumulator += stamina_damage;
             }
         }
 
-        self->MoodDamage = self->MoodDamage + add_to_8e;
+        self->MoodDamage += mood_damage;
     }
 
-    /* Bit 8 of the other's 0x30 flags bumps a counter */
-    if (other_30 & 0x100)
-        self->CounterHealHits = self->CounterHealHits + 1;
+    if (other_type & TYPE_COUNTS_HEAL_HIT)
+        self->CounterHealHits++;
 
-    self->HitModifierFinal = self->HitModifierFinal | other->HitModifierBase;
+    self->HitModifierFinal |= other->HitModifierBase;
 
     {
-        u32 hit12 = other->BugToInflict;
-        if (hit12 & 0xFF)
-            ST16((uintptr_t)self + 0xA4, hit12);
+        u32 bug = other->BugToInflict;
+        if (bug & 0xFF)
+            ((CollisionBugRecord *)self)->InflictedBug = bug;
     }
 
     /* Damage multiplier from element weaknesses, the bubble and the hit-state reset */
     mult = 1;
-    mult += call_getPrimaryElementWeaknessMultipler_3007432(
-                self->PrimaryElement,
-                other->PrimaryElement);
-    mult += call_getSecondaryElementWeaknessMultipler_30074e2(
-                self->SecondaryElementWeakness,
-                other->SecondaryElement,
-                (uintptr_t)other);
+    mult += primary_element_weakness(self->PrimaryElement, other->PrimaryElement);
+    mult += secondary_element_weakness_multiplier(self->SecondaryElementWeakness,
+                                                  other->SecondaryElement, other);
     self->WeaknessBonus = mult - 1;
 
-    mult += call_battleObject_endHitStateAndClearParent((uintptr_t)self, (uintptr_t)other).r0;
-    mult += call_applyElecOnBubbleMultipler_30074a2((uintptr_t)self, (uintptr_t)other);
+    mult += end_hit_state_and_clear_parent(self, other);
+    mult += elecOnBubbleMultiplier(self, other);
     self->ExclamationIndicator = mult - 1;
 
     /* Panel damage: self damage times the multiplier, indexed by element */
     {
         u32 self_damage = other->SelfDamage;
         u32 element = other->PrimaryElement;
-        u32 panel_offset;
 
-        if (element == ELEM_ELEC) {
-            ST16((uintptr_t)self + oCollisionData_ElecElementDamageAccumulator,
-                 LD16((uintptr_t)self + oCollisionData_ElecElementDamageAccumulator) + self_damage);
-        }
+        /* only the low halfword of the electric accumulator is updated */
+        if (element == ELEM_ELEC)
+            *(u16 *)&self->ElecElementDamageAccumulator += self_damage;
 
-        panel_offset = oCollisionData_PanelDamage1 + element * 2;
-        ST16((uintptr_t)self + panel_offset,
-             LD16((uintptr_t)self + panel_offset) + self_damage * mult);
+        (&self->PanelDamage1)[element] += self_damage * mult;
     }
 
-    {
-        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit((uintptr_t)self, (uintptr_t)other);
-        self->PanelDamage1 = self->PanelDamage1 + heat_damage;
-    }
+    self->PanelDamage1 += heat_on_grass_self_damage(self, other).damage;
 
-    self->ExtraElementDamageAccumulator = self->ExtraElementDamageAccumulator +
-         other->ExtraElementDamage;
+    self->ExtraElementDamageAccumulator += other->ExtraElementDamage;
 
-    return oCollisionData_ExtraElementDamageAccumulator;
+    return FULL_HIT_LEFTOVER;
 }
 
 /* battle_processCollisionHit: r0 = self collision data, r1 = other's collision data.
- * Returns r3 as the original leaves it. The original pops r4, r6 and r7 on every
- * return path, so they are restored here after the wrapper calls clobber them. */
+ * Returns r3 as the original leaves it. The original keeps r4 to r7 on every
+ * return path, so they are put back after the calls. */
 Next battle_processCollisionHit(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 entry_r7 = R7;
+    u32 entry_r4 = R4, entry_r5 = R5;
+    u32 entry_r6 = R6, entry_r7 = R7;
     R3 = process_collision_hit_battle_processCollisionHit(G(CollisionData, R0), G(CollisionData, R1));
     R4 = entry_r4;
+    R5 = entry_r5;
     R6 = entry_r6;
     R7 = entry_r7;
     RETURN_TO_CALLER();

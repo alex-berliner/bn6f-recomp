@@ -211,10 +211,12 @@ static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(u32 e
     reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
 }
 
-/* Reset all scene state before entering a new scene. Callers pass the scene
- * parameters in r4, r6, r7, r9, r11 and r12, which are forwarded unchanged. */
-static void reset_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(r4, r6, r7, r9, r11, r12);
+/* Reset all scene state before entering a new scene. The caller's scene values
+ * are handed on to the full reset unchanged. */
+static void reset_for_new_scene(u32 forwarded_first, u32 forwarded_second, u32 forwarded_third,
+                                u32 forwarded_fourth, u32 forwarded_fifth, u32 forwarded_sixth) {
+    call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(forwarded_first, forwarded_second, forwarded_third,
+                                                            forwarded_fourth, forwarded_fifth, forwarded_sixth);
 }
 
 /* scene_resetForNewSceneAndReturn0_80834DC: 080834DC-080834E6 THUMB, bn6f dat21.s:3434.

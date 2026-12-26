@@ -17,9 +17,11 @@ static inline void call_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32
 }
 
 /* Reset all scene state for a new scene, then return 0.
- * The original calls scene_resetAllStateForNewScene_8005D88 and leaves r0 = 0. */
-static u32 scene_resetAllStateAndReturnZero(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    call_scene_resetAllStateForNewScene_8005D88(r4, r6, r7, r9, r11, r12);
+ * The arguments are the caller's context, forwarded untouched to the scene reset. */
+static u32 scene_resetAllStateAndReturnZero(u32 script_ptr, u32 command_id, u32 cutscene_state,
+                                            u32 caller_workspace, u32 caller_value, u32 caller_rom_ptr) {
+    call_scene_resetAllStateForNewScene_8005D88(script_ptr, command_id, cutscene_state,
+                                                caller_workspace, caller_value, caller_rom_ptr);
     return 0;
 }
 
@@ -2534,20 +2536,30 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_8089B94(u32 flag_mask) {
     return result == 0;
 }
 
-/* Chatbox event flag 0x80 gates a one-time arm of the object's byte at +8.
+/* CutsceneState up to the byte in its gap at 0x08, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x8];
+    u8 unk_08;
+} CutsceneStateArmRecord;
+
+enum {
+    CHATBOX_FLAG_BLOCKS_ARM = 0x80      /* chatbox event flag that prevents arming */
+};
+
+/* A chatbox event flag gates arming the cutscene state's byte.
  * If the flag is already set, nothing is written and 1 is returned.
- * Otherwise the byte at object+8 is set to 1 and 0 is returned. */
-static u32 arm_chatbox_if_flag_clear(u32 object) {
-    bool flag = call_chatbox_mask_eFlags2009F38_sub_8089B94(0x80);
-    if (!flag)                 /* Z clear: the flag is set, so do not arm */
+ * Otherwise the byte is set to 1 and 0 is returned. */
+static u32 arm_chatbox_if_flag_clear(CutsceneState *cutscene) {
+    bool flag_clear = call_chatbox_mask_eFlags2009F38_sub_8089B94(CHATBOX_FLAG_BLOCKS_ARM);
+    if (!flag_clear)
         return 1;
-    ST8(object + 8, 1);          /* arm the object */
+    ((CutsceneStateArmRecord *)cutscene)->unk_08 = 1;
     return 0;
 }
 
-/* chatbox_checkFlag80ElseSetByte8_8089B94(r5 = object, lr = return address) -> r0 (flags from r0) */
+/* chatbox_checkFlag80ElseSetByte8_8089B94(r5 = cutscene state, lr = return address) -> r0 (flags from r0) */
 Next chatbox_checkFlag80ElseSetByte8_8089B94(void) {
-    R0 = arm_chatbox_if_flag_clear(R5);
+    R0 = arm_chatbox_if_flag_clear(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3081,16 +3093,18 @@ enum { MAP_OBJECT_TRIO_SLOTS = 3 };
  * caller_object: the caller's current object, handed back unchanged.
  * objects: the caller-provided array of map object addresses. */
 u32 free_map_object_trio(u32 caller_object, const u32 *objects) {
+    /* each word of the array is a pointer to a map object */
+    OverworldMapObject *const *slots = (OverworldMapObject *const *)objects;
+
     for (u32 slot = 0; slot < MAP_OBJECT_TRIO_SLOTS; slot++) {
-        u32 object = objects[slot];
-        if (object != 0)
-            call_FreeOverworldMapObject(G(OverworldMapObject, object));
+        OverworldMapObject *object = slots[slot];
+        if (object != NULL)
+            call_FreeOverworldMapObject(object);
     }
     return caller_object;
 }
 
-/* ow_freeMapObjectTrio(r5 = caller's r5, r7 = object array) -> r5 unchanged.
- * r4-r7 are preserved; the loop variables live in C locals. */
+/* ow_freeMapObjectTrio(r5 = caller's object, r7 = object array) -> r5 unchanged. */
 Next ow_freeMapObjectTrio(void) {
     R5 = free_map_object_trio(R5, G(u32, R7));
     RETURN_TO_CALLER();

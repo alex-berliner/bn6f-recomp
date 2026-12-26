@@ -1233,78 +1233,130 @@ Next getStructFrom2008450(void) {
  * fall inside the screen bounds (with mirror adjustments), then updates
  * the object's on-screen / collision flags byte and bitmask. */
 
+enum {
+    SPRITE_MIRROR_X = 0x10,
+    SPRITE_MIRROR_Y = 0x20,
 
-HitboxScanResult scan_hitboxes(Rec_scan_hitboxes_obj *obj) {
-    s32 x = obj->unk_0C;
-    s32 y = obj->unk_0E;
+    HITBOX_LIST_END = 0xFF,
 
-    u32 mirrorX = (obj->unk_13 & 0x10) ? 1 : 0;
-    u32 mirrorY = (obj->unk_13 & 0x20) ? 1 : 0;
+    /* visible area: x in [MIN, END), y in [MIN, END) */
+    VISIBLE_X_MIN = -64,
+    VISIBLE_X_END = 305,
+    VISIBLE_Y_MIN = -32,
+    VISIBLE_Y_END = 193,
 
-    /* Resolve the hitbox entry pointer for this object's type */
-    u8 *typeData  = obj->unk_20;
-    u32 typeOff   = (u32)*typeData << 2;
-    u32 tableBase = obj->unk_1C->unk_0C;
-    u32 entryBase = obj->unk_18 + tableBase;
-    u32 cur       = LD32(entryBase + typeOff) + entryBase;
+    FLAG_ANY_VISIBLE = 0x02,
+    FLAG_COMBINED_MODE = 0x04,
+    FLAG_LATER_VISIBLE = 0x08
+};
 
-    /* Walk the 5-byte-per-entry hitbox list; build a 32-bit mask of entries
-     * whose offset lands inside the visible screen area. */
-    u32 activeMask = 0;
-    u32 bit        = 0x80000000;
+/* mask bit of the first list entry; each following entry takes the next lower bit */
+#define FIRST_ENTRY_BIT 0x80000000u
 
-    while (LD8(cur) != 0xFF) {
-        s32 dx = (s8)LD8(cur + 1);
-        if (mirrorX) dx = -dx;
-        dx += x;
+/* one hitbox list entry, layout as this function uses it */
+typedef struct {
+    u8 id;
+    s8 x;
+    s8 y;
+    u8 pad_03[2];
+} HitboxEntry;
 
-        s32 dy = (s8)LD8(cur + 2);
-        if (mirrorY) dy = -dy;
-        dy += y;
+/* the parts of the object that S2008450 does not name, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x13];
+    u8 mirrorFlags;
+    u8 pad_14[8];
+    Rec_Rec_scan_hitboxes_obj_unk_1C *frame;
+    u8 *listIndex;
+    u8 pad_24[4];
+    u32 visibleMask;
+} HitboxSpriteGaps;
 
-        /* Screen bounds: x in [-64, 305), y in [-32, 193) */
-        if (dx >= -64 && dx < 305 && dy >= -32 && dy < 193) {
-            activeMask |= bit;
+typedef struct {
+    u32 flags;
+    u32 laterMask;
+    u32 mirrorX;
+    u32 mirrorY;
+    s32 originY;
+} HitboxScan;
+
+static HitboxScan scan_hitboxes(S2008450 *obj) {
+    HitboxSpriteGaps *gaps = (HitboxSpriteGaps *)obj;
+
+    /* signed screen position of the object */
+    s16 originX = obj->ItemCount;
+    s16 originY = obj->ChipIndex;
+
+    u32 mirrorX = (gaps->mirrorFlags & SPRITE_MIRROR_X) ? 1 : 0;
+    u32 mirrorY = (gaps->mirrorFlags & SPRITE_MIRROR_Y) ? 1 : 0;
+
+    /* the table starts with one offset per hitbox list, relative to the table itself */
+    u8 listIndex = *gaps->listIndex;
+    u8 *table = *(u8 **)&obj->TickCount;
+    table += gaps->frame->unk_0C;
+    const u32 *listOffsets = (const u32 *)table;
+    const HitboxEntry *entry = (const HitboxEntry *)(table + listOffsets[listIndex]);
+
+    /* build a 32-bit mask of the entries whose position is inside the visible area */
+    u32 visibleMask = 0;
+    u32 bit = FIRST_ENTRY_BIT;
+
+    while (entry->id != HITBOX_LIST_END) {
+        s32 entryX = entry->x;
+        if (mirrorX)
+            entryX = -entryX;
+        entryX += originX;
+
+        s32 entryY = entry->y;
+        if (mirrorY)
+            entryY = -entryY;
+        entryY += originY;
+
+        if (entryX >= VISIBLE_X_MIN && entryX < VISIBLE_X_END &&
+            entryY >= VISIBLE_Y_MIN && entryY < VISIBLE_Y_END) {
+            visibleMask |= bit;
         }
 
         bit >>= 1;
-        cur  += 5;
+        entry++;
     }
 
-    /* Update the object's flags byte and produce the r6 output */
-    u32 flags = obj->unk_03;
-    u32 outR6;
+    /* the byte S2008450 calls ListIndex holds this object's visibility flags */
+    u32 flags = obj->ListIndex;
+    u32 laterMask;
 
-    if (flags & 4) {
-        /* Alternate mode: bits 1 and 3 together reflect the full mask */
-        outR6 = y;
-        flags &= ~0xA;
-        if (activeMask) flags |= 0xA;
+    if (flags & FLAG_COMBINED_MODE) {
+        /* both visibility flags follow the full mask */
+        laterMask = originY;
+        flags &= ~(FLAG_ANY_VISIBLE | FLAG_LATER_VISIBLE);
+        if (visibleMask)
+            flags |= FLAG_ANY_VISIBLE | FLAG_LATER_VISIBLE;
     } else {
-        /* Normal mode: bit 3 tracks mask minus the MSB entry,
-         * bit 1 tracks the full mask */
-        outR6 = activeMask & ~0x80000000;
-        flags &= ~8;
-        if (outR6) flags |= 8;
-        flags &= ~2;
-        if (activeMask) flags |= 2;
+        /* one flag ignores the first entry, the other follows the full mask */
+        laterMask = visibleMask & ~FIRST_ENTRY_BIT;
+        flags &= ~FLAG_LATER_VISIBLE;
+        if (laterMask)
+            flags |= FLAG_LATER_VISIBLE;
+        flags &= ~FLAG_ANY_VISIBLE;
+        if (visibleMask)
+            flags |= FLAG_ANY_VISIBLE;
     }
 
-    obj->unk_03 = flags;
-    obj->unk_28 = activeMask;
+    obj->ListIndex = flags;
+    gaps->visibleMask = visibleMask;
 
-    HitboxScanResult result = { flags, outR6, mirrorX, mirrorY, y };
+    HitboxScan result = { flags, laterMask, mirrorX, mirrorY, originY };
     return result;
 }
 
 /* battleObject_scanHitboxesAndSetFlags_80466D8(r5 = battle object pointer) -> r3, r6, r8, r9, r12 */
 Next battleObject_scanHitboxesAndSetFlags_80466D8(void) {
-    HitboxScanResult res = scan_hitboxes(G(Rec_scan_hitboxes_obj, R5));
+    HitboxScan res = scan_hitboxes(G(S2008450, R5));
     R3  = res.flags;
-    R6  = res.r6;
+    R6  = res.laterMask;
     R8  = res.mirrorX;
     R9  = res.mirrorY;
-    R12 = res.r12;
+    R12 = res.originY;
     RETURN_TO_CALLER();
 }
 
@@ -2357,13 +2409,10 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
     return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 void chatbox_or_eFlags2009F38(u32 bits);
@@ -10817,21 +10866,31 @@ static inline void call_sub_8049F70_sub_8049F8A(u32 r5) {
     setup_background_tile_block(r5);
 }
 
-/* If chatbox flag 0x80 is not set and consuming a use from the object's use
- * counter gives a non-zero result, write 0x0C to byte 1 of the struct at r5.
- * sub_8049F70 then runs in every case; it leaves r8-r12 as this function's
- * outputs. */
-static void consume_use_then_run_8049F70(u32 self) {
-    if (call_chatbox_mask_eFlags2009F38_sub_8049F8A(0x80)) {
-        if (!call_object_consumeUseCounter_803BB80_sub_8049F8A(self))
-            ST8(self + 1, 0x0C);
+enum {
+    CHATBOX_FLAG_SKIP_USE_COUNT = 0x80,  /* while set, no use is consumed */
+    STATE_USES_EXHAUSTED = 0x0C          /* state entered when no uses are left */
+};
+
+/* The object this chatbox step works on: layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} ChatboxStepRecord;
+
+/* Unless the chatbox flag says to skip it, consume one use from the object's
+ * use counter, and change the object's state if the counter was already
+ * exhausted. The draw steps then run in every case. */
+static void consume_use_then_run_8049F70(ChatboxStepRecord *object, u32 object_addr) {
+    if (call_chatbox_mask_eFlags2009F38_sub_8049F8A(CHATBOX_FLAG_SKIP_USE_COUNT)) {
+        if (!call_object_consumeUseCounter_803BB80_sub_8049F8A(object_addr))
+            object->State = STATE_USES_EXHAUSTED;
     }
-    call_sub_8049F70_sub_8049F8A(self);
+    call_sub_8049F70_sub_8049F8A(object_addr);
 }
 
 /* sub_8049F8A(r5 = object) */
 Next sub_8049F8A(void) {
-    consume_use_then_run_8049F70(R5);
+    consume_use_then_run_8049F70(G(ChatboxStepRecord, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -11171,22 +11230,25 @@ static inline void call_sub_8049F70_sceneUpdate_804A078(u32 r5) {
     setup_background_tile_block(r5);
 }
 
-/* Scene-state field handed to the chip data queue when the scene is torn down. */
-#define SCENE_CHIP_DATA_ARG_OFFSET 0x22
+/* Scene state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x22];
+    u16 ChipId; /* chip whose data is queued when the scene is torn down */
+} SceneUpdateRecord;
+
 /* LCD control value used after teardown: only 1D OBJ tile mapping is enabled. */
 #define SCENE_TEARDOWN_LCD_CONTROL 0x40
 
 /* Scene-update hook. While a screen fade is active, run the normal scene
- * handler. Once no fade is active, clear the scene's graphics, reset the LCD
- * and chatbox, and restore the submenu snapshot. */
-static void update_scene_804A078(u32 scene_state) {
-    /* IsScreenFadeActive: Z set means the teardown branch is not taken. */
+ * handler. Once no fade is active, queue the scene's chip data, clear its
+ * graphics, reset the LCD and chatbox, and restore the submenu snapshot. */
+static void update_scene_804A078(const SceneUpdateRecord *scene, u32 scene_addr) {
     if (call_IsScreenFadeActive_sceneUpdate_804A078()) {
-        call_sub_8049F70_sceneUpdate_804A078(scene_state);
+        call_sub_8049F70_sceneUpdate_804A078(scene_addr);
         return;
     }
 
-    call_battle_copyChipDataToQueueSlot_804A230(LD16(scene_state + SCENE_CHIP_DATA_ARG_OFFSET));
+    call_battle_copyChipDataToQueueSlot_804A230(scene->ChipId);
     call_zeroFillVRAM_sceneUpdate_804A078();
     call_ZeroFillGFX30025c0_sceneUpdate_804A078();
     call_copyMemory_8001850_sceneUpdate_804A078();
@@ -11197,9 +11259,9 @@ static void update_scene_804A078(u32 scene_state) {
 
 /* sceneUpdate_804A078(r5 = scene state); r8-r12 are left as the callees set them. */
 Next sceneUpdate_804A078(void) {
-    u32 scene_state = R5;
-    update_scene_804A078(scene_state);
-    R5 = scene_state; /* chatbox_8040818 changes r5; the original restores it */
+    u32 scene_addr = R5;
+    update_scene_804A078(G(SceneUpdateRecord, scene_addr), scene_addr);
+    R5 = scene_addr; /* chatbox_8040818 changes r5; the original restores it */
     RETURN_TO_CALLER();
 }
 
@@ -11235,21 +11297,16 @@ static inline void call_toolkit_blitBgTileTableEntry_803B91C_copyData_804A0AC(u3
     blit_tile_table_entry(index);
 }
 
-/* Offsets of the halfwords in RenderInfo that get nudged. They look like the
- * BG1 and BG2 scroll positions, but that is inferred from the layout. */
 enum {
-    RENDER_BG1_X = 0x14,
-    RENDER_BG1_Y = 0x16,
-    RENDER_BG2_X = 0x18,
-    RENDER_BG2_Y = 0x1A
+    BG1_SCROLL_NUDGE_X = 2,
+    BG1_SCROLL_NUDGE_Y = 4,
+    BG2_SCROLL_NUDGE_X = 4,
+    BG2_SCROLL_NUDGE_Y = 2,
+    SCREEN_BG_TILE_TABLE_ENTRY = 3
 };
 
-static void subtract_from_halfword(u32 addr, u32 amount) {
-    ST16(addr, LD16(addr) - amount);
-}
-
 /* Set up this screen's graphics: clear the old ones, load the new set,
- * offset two background layers and draw BG tile table entry 3. */
+ * offset two background layers and draw one BG tile table entry. */
 void load_screen_graphics_copyData_804A0AC(void) {
     call_zeroFillVRAM_copyData_804A0AC();
     call_ZeroFillGFX30025c0_copyData_804A0AC();
@@ -11258,13 +11315,13 @@ void load_screen_graphics_copyData_804A0AC(void) {
     /* Decompress or copy every entry of the graphics list. */
     call_decompAndCopyData_copyData_804A0AC(A_byte_804A0E8);
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    subtract_from_halfword(render_info + RENDER_BG1_Y, 4);
-    subtract_from_halfword(render_info + RENDER_BG1_X, 2);
-    subtract_from_halfword(render_info + RENDER_BG2_Y, 2);
-    subtract_from_halfword(render_info + RENDER_BG2_X, 4);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->BGScrollY2 -= BG1_SCROLL_NUDGE_Y;
+    render_info->BG1ScrollXAlt -= BG1_SCROLL_NUDGE_X;
+    render_info->BG3ScrollY -= BG2_SCROLL_NUDGE_Y;
+    render_info->BG2ScrollX -= BG2_SCROLL_NUDGE_X;
 
-    call_toolkit_blitBgTileTableEntry_803B91C_copyData_804A0AC(3);
+    call_toolkit_blitBgTileTableEntry_803B91C_copyData_804A0AC(SCREEN_BG_TILE_TABLE_ENTRY);
 }
 
 /* copyData_804A0AC(r10 = toolkit); r4-r7 are preserved */
@@ -12534,67 +12591,58 @@ Next object_riseOffscreenAndClear(void) {
 }
 
 /* ── chipTrader_loadChipSelectGraphics_804A61C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-/* generated wrapper: getKeyedTableEntry_811FB84 calls its typed function find_key_entry directly (C values, no guest registers) */
-static inline u32 call_getKeyedTableEntry_811FB84(u32 key, u32 tableIndex) {
-    return find_key_entry(key, tableIndex, 0, 0, 0, 0).value;
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_sub_804A61C;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_804A61C call_decompAndCopyData_sub_804A61C(u32 *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_804A61C){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_sub_804A61C(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
-}
 
 enum {
-    GFX_TABLE_RECORDS     = 4,
-    GFX_TABLE_RECORD_SIZE = 0x10,
-    INIT_REF_SIZE         = 0xC
+    GFX_TABLE_RECORDS      = 4,
+    CHIP_SELECT_TILE_BLOCK = 1,
+    SCREEN_WIDTH_TILES     = 30,
+    SCREEN_HEIGHT_TILES    = 20,
+    STRIP_START_COLUMN     = -30, /* one screen to the left */
+    STRIP_WIDTH_TILES      = 60,
+    PANEL_ROW_chipTrader_loadChipSelectGraphics_804A61C              = 2,   /* top row of the strip and the side panel */
+    PANEL_HEIGHT_TILES     = 17,
+    SIDE_PANEL_COLUMN      = 19,
+    SIDE_PANEL_WIDTH_TILES = 11
 };
 
-/* Load the graphics and tilemaps for this screen. r5 is only carried through
- * (the original saves it and restores it), so it is returned unchanged. */
-u32 load_screen_graphics(u32 r5) {
+/* Load the graphics and tilemaps for the chip trader's chip select screen. */
+static void load_screen_graphics(void) {
     u32 *ref = eDecompInitRefsBuffer;
 
-    /* Build a decompression list from 4 records of {table key, entry index, two words}.
+    /* Build a decompression list from the records of {table key, table index, two words}.
      * The first word of each list entry is looked up in the keyed table. */
     for (u32 i = 0; i < GFX_TABLE_RECORDS; i++) {
-        Rec_off_804A69C *record = G(Rec_off_804A69C, A_off_804A69C + i * GFX_TABLE_RECORD_SIZE);
-        u32 key = record->unk_00;
-        u32 index = record->unk_04;
+        u32 key = off_804A69C[i].unk_00;
+        u32 table_index = off_804A69C[i].unk_04;
 
-        *ref = call_getKeyedTableEntry_811FB84(key, index);
-        ref[1] = record->unk_08;
-        ref[2] = record->unk_0C;
-        ref += 3;
+        /* only the looked-up value is used; the lookup's pass-through values are not needed */
+        *ref++ = find_key_entry(key, table_index, 0, 0, 0, 0).value;
+        *ref++ = off_804A69C[i].unk_08;
+        *ref++ = off_804A69C[i].unk_0C;
     }
     *ref = 0; /* list terminator */
 
-    call_decompAndCopyData_sub_804A61C(eDecompInitRefsBuffer);
-    call_decompAndCopyData_sub_804A61C(initRefs_804A6E4);
+    /* the copy list routine's other arguments are only handed back, and nothing here uses them */
+    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
+    process_copy_list(A_initRefs_804A6E4, 0, 0);
 
-    /* CopyBackgroundTiles(x, y, 32x32 tile block, tile ids, width, height) */
-    call_CopyBackgroundTiles_sub_804A61C(0, 0, 1, A_unk_2020A20, 30, 20);
-    call_CopyBackgroundTiles_sub_804A61C(-30, 2, 1, A_unk_201CA20, 60, 17); /* starts one screen to the left */
-    call_CopyBackgroundTiles_sub_804A61C(19, 2, 1, A_unk_2035C8C, 11, 17);
-
-    return r5;
+    /* (column, row, 32x32 tile block, tile ids, width, height) */
+    copy_background_tile_block(0, 0, CHIP_SELECT_TILE_BLOCK, A_unk_2020A20,
+                               SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
+    copy_background_tile_block(STRIP_START_COLUMN, PANEL_ROW_chipTrader_loadChipSelectGraphics_804A61C, CHIP_SELECT_TILE_BLOCK, A_unk_201CA20,
+                               STRIP_WIDTH_TILES, PANEL_HEIGHT_TILES);
+    copy_background_tile_block(SIDE_PANEL_COLUMN, PANEL_ROW_chipTrader_loadChipSelectGraphics_804A61C, CHIP_SELECT_TILE_BLOCK, A_unk_2035C8C,
+                               SIDE_PANEL_WIDTH_TILES, PANEL_HEIGHT_TILES);
 }
 
 Next chipTrader_loadChipSelectGraphics_804A61C(void) {
-    /* the callees' arguments and results pass through r4, r6 and r7; the caller keeps them */
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = load_screen_graphics(R5);
+    /* the caller keeps these across the callees */
+    u32 screen_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    load_screen_graphics();
+    R5 = screen_state;
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -13793,13 +13841,23 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
 }
 
 /* ── submenu_resetS2001c04Slots_804ADD0 ── */
-/* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
- * (presumably the "empty / none" value). */
-void reset_s2001c04_slots(void) {
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
+/* The first bytes of the toolkit's S2001c04 block, layout as this function uses it. */
+typedef struct {
+    u8 slot_00;
+    u8 pad_01[1];
+    u8 slot_02;
+} S2001c04Slots;
 
-    ST8(state + 0, 0xFF);
-    ST8((uintptr_t)state + 2, 0xFF);
+enum {
+    SLOT_EMPTY = 0xFF /* presumably the "empty / none" value */
+};
+
+/* Reset the two slot bytes of the toolkit's S2001c04 block to empty. */
+void reset_s2001c04_slots(void) {
+    S2001c04Slots *slots = (S2001c04Slots *)eToolkit.S2001c04_Ptr;
+
+    slots->slot_00 = SLOT_EMPTY;
+    slots->slot_02 = SLOT_EMPTY;
 }
 
 /* submenu_resetS2001c04Slots_804ADD0(r10 = toolkit) */
@@ -15127,8 +15185,8 @@ static inline void call_sub_804C2D0(Rec_chatbox_setup_chatbox *object) {
 
 Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object);
 /* generated wrapper: battle_runScreenFlashEffect_804C144 calls its typed function tick_background_animation directly (C values, no guest registers) */
-static inline void call_sub_804C144_sub_804C08C(u32 object) {
-    tick_background_animation(G(Rec_chatbox_setup_chatbox, object));
+static inline void call_sub_804C144_sub_804C08C(Rec_chatbox_setup_chatbox *object) {
+    tick_background_animation(object);
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -15143,47 +15201,69 @@ static inline u32 call_chatbox_stepIfGatesOpen_804C11C(Rec_chatbox_setup_chatbox
     return chatbox_stepIfGatesOpen(naviArg).lastValue;
 }
 
-/* Tests one event flag through the bank-4 helper. The Z flag is clear when the flag is set. */
+enum {
+    EVENT_FLAG_HIGH_BYTE = 4,               /* first half of the flag immediates used here */
+    HUD_TILES_VRAM = 0x600CC00,             /* VRAM destination of the HUD graphics */
+    HUD_TILES_SIZE = 0xC0,
+    HUD_PALETTE_SIZE = 0x20,
+    HUD_BG_CONTROL = 0x1E09,                /* background control value for the HUD layer */
+    HUD_BLEND_CONTROL_LOW = 0x44,
+    HUD_BLEND_SECOND_TARGETS = 0x3B,
+    HUD_BLEND_ALPHA_FIRST = 0x00,
+    HUD_BLEND_ALPHA_SECOND = 0x10,
+    CHATBOX_INITIAL_UNK_14 = 0x0A,
+    CHATBOX_INITIAL_UNK_18 = 2,
+    CHATBOX_PHASE_READY = 4                 /* stored once the setup is done */
+};
+
+/* Render info, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u16 BgControl;
+} HudRenderInfo;
+
+/* Tests one story progress flag; true when it is set. */
 static bool chatbox_event_flag_set(u32 flag) {
-    return !call_TestEventFlagFromImmediate(4, flag);
+    return !call_TestEventFlagFromImmediate(EVENT_FLAG_HIGH_BYTE, flag);
 }
 
-/* Sets up the chatbox object (chatbox = r5) using the toolkit (toolkit = r10).
- * Returns the value the chatbox step leaves in r2. */
+/* Sets up the battle HUD: graphics, background and blend settings and the chatbox object.
+ * Returns the last value of the chatbox step. */
 u32 chatbox_setup(Rec_chatbox_setup_chatbox *chatbox) {
-    /* Queue the two graphics transfers. */
-    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_gfxData_869D76C, 0x600CC00, 0xC0);
-    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_battleToolkitPalette_869D74C, A_byte_3001B00, 0x20);
+    /* Queue the HUD graphics and palette transfers. */
+    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_gfxData_869D76C, HUD_TILES_VRAM, HUD_TILES_SIZE);
+    call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_battleToolkitPalette_869D74C, A_byte_3001B00,
+                                                      HUD_PALETTE_SIZE);
 
-    /* Render info: set +0x08 to 0x1E09, clear +0x16 and +0x14. */
+    /* Set the HUD background control and reset its scroll. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    ST16((uintptr_t)render_info + 0x08, 0x1E09);
+    ((HudRenderInfo *)render_info)->BgControl = HUD_BG_CONTROL;
     render_info->BGScrollY2 = 0;
     render_info->BG1ScrollXAlt = 0;
 
-    /* Four setup bytes in the auxiliary buffer. */
+    /* Blend settings. */
     S2009740 *aux = eToolkit.Unk2009740_Ptr;
-    aux->BlendControlLow = 0x44;
-    aux->BlendSecondTargets = 0x3B;
-    aux->BlendAlphaFirst = 0x00;
-    aux->BlendAlphaSecond = 0x10;
+    aux->BlendControlLow = HUD_BLEND_CONTROL_LOW;
+    aux->BlendSecondTargets = HUD_BLEND_SECOND_TARGETS;
+    aux->BlendAlphaFirst = HUD_BLEND_ALPHA_FIRST;
+    aux->BlendAlphaSecond = HUD_BLEND_ALPHA_SECOND;
 
-    /* Chatbox object fields. */
-    chatbox->unk_14 = 0x0A;
+    /* Reset the chatbox object. */
+    chatbox->unk_14 = CHATBOX_INITIAL_UNK_14;
     chatbox->unk_13 = 0;
     chatbox->unk_15 = 0;
     chatbox->unk_16 = 0;
     chatbox->unk_17 = 0;
     chatbox->unk_11 = 0;
-    chatbox->unk_18 = 2;
+    chatbox->unk_18 = CHATBOX_INITIAL_UNK_18;
 
-    /* battleToolkit_restoreSavedSettings_804C2D0 runs only when both gate flags are set. */
+    /* Saved settings are restored only when both gate flags are set. */
     if (chatbox_event_flag_set(EVENT_4FB) && chatbox_event_flag_set(EVENT_4FE))
         call_sub_804C2D0(chatbox);
 
-    call_sub_804C144_sub_804C08C((u32)(uintptr_t)chatbox);
-    chatbox->unk_10 = 4;
-    call_SetEventFlagFromImmediate(4, EVENT_4FE);
+    call_sub_804C144_sub_804C08C(chatbox);
+    chatbox->unk_10 = CHATBOX_PHASE_READY;
+    call_SetEventFlagFromImmediate(EVENT_FLAG_HIGH_BYTE, EVENT_4FE);
     return call_chatbox_stepIfGatesOpen_804C11C(chatbox);
 }
 
@@ -15451,52 +15531,52 @@ Next tickActionTimer_804C214(void) {
 }
 
 /* ── battle_flashTickFrames ── */
-/* battle_flashTickFrames(r5 = state object, r10 = toolkit):
- * Drives a palette fade animation tick. When the step counter (state+0x11)
- * is zero and the toolkit counter (toolkit+3) hasn't reached 0x10, it primes
- * the palette slot (BGRA = 0x44, 0x3B, 0x10, 0) and arms a 2-frame duration
- * timer. On each call the timer counts down; when it wraps to zero the timer
- * is reset to 2, the palette's colour index is advanced (if < 0x10), and the
- * ramp byte is decremented (if non-zero). */
+/* battle_flashTickFrames: one tick of the screen flash's alpha blend fade.
+ * On the first tick (step 0) it sets up the blend settings, unless the toolkit
+ * byte has reached its limit, and arms a 2-frame timer. Each time the timer
+ * runs out it is re-armed and, until the fade is complete, the second target's
+ * blend weight goes up by one and the first target's goes down by one. */
+
+enum {
+    FLASH_TOOLKIT_BYTE_LIMIT = 0x10,  /* no setup once the toolkit byte gets here */
+    FLASH_BLEND_CONTROL = 0x44,       /* alpha blend mode, BG2 as first target */
+    FLASH_BLEND_SECOND_TARGETS = 0x3B,
+    FLASH_BLEND_WEIGHT_MAX = 0x10,
+    FLASH_STEP_FRAMES = 2
+};
+
+/* The start of the toolkit, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 unk_03;
+} FlashToolkitHead;
 
 void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj) {
-    /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = state_obj->unk_11;
     if (step == 0) {
-        u8 counter = LD8((u32)(uintptr_t)&eToolkit + 3);
-        if (counter >= 0x10)
-            return;                         /* fade complete – skip timer tick */
+        if (((const FlashToolkitHead *)&eToolkit)->unk_03 >= FLASH_TOOLKIT_BYTE_LIMIT)
+            return;
 
-        S2009740 *palette = eToolkit.Unk2009740_Ptr;
-        palette->BlendControlLow = 0x44;             /* blue   */
-        palette->BlendSecondTargets = 0x3B;             /* green  */
-        palette->BlendAlphaFirst = 0x10;             /* ramp   */
-        palette->BlendAlphaSecond = 0;                /* colour index */
-        state_obj->unk_18 = 2;           /* arm 2-frame duration timer */
-        step = step + 1;
-        state_obj->unk_11 = step;
+        S2009740 *blend = eToolkit.Unk2009740_Ptr;
+        blend->BlendControlLow = FLASH_BLEND_CONTROL;
+        blend->BlendSecondTargets = FLASH_BLEND_SECOND_TARGETS;
+        blend->BlendAlphaFirst = FLASH_BLEND_WEIGHT_MAX;
+        blend->BlendAlphaSecond = 0;
+        state_obj->unk_18 = FLASH_STEP_FRAMES;
+        state_obj->unk_11 = step + 1;
     }
 
-    /* --- Tick the duration timer --- */
-    u8 timer = (u32)state_obj->unk_18 - 1;
-    state_obj->unk_18 = timer;
-    if (timer != 0)
+    if (--state_obj->unk_18 != 0)
         return;
 
-    /* --- Timer expired: advance fade parameters --- */
-    state_obj->unk_18 = 2;               /* re-arm timer */
-    S2009740 *palette = eToolkit.Unk2009740_Ptr;
-    u8 col_index = palette->BlendAlphaSecond;
-    if (col_index >= 0x10)
+    state_obj->unk_18 = FLASH_STEP_FRAMES;
+    S2009740 *blend = eToolkit.Unk2009740_Ptr;
+    if (blend->BlendAlphaSecond >= FLASH_BLEND_WEIGHT_MAX)
         return;
-    col_index = col_index + 1;
-    palette->BlendAlphaSecond = col_index;
+    blend->BlendAlphaSecond++;
 
-    u8 ramp = palette->BlendAlphaFirst;
-    if (ramp == 0)
-        return;
-    ramp = ramp - 1;
-    palette->BlendAlphaFirst = ramp;
+    if (blend->BlendAlphaFirst != 0)
+        blend->BlendAlphaFirst--;
 }
 
 /* battle_flashTickFrames(r5 = state, r10 = toolkit) -> r5 preserved */

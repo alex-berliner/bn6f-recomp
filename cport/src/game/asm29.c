@@ -6341,6 +6341,33 @@ Next battle_beastOut_checkPlayerInBoxTrigger_80A70FC(void) {
 }
 
 /* ── reqBBS_stepTwoAnimSequence_80A7160 ── */
+/* Stages and constants of the two-animation sequence. */
+enum {
+    STAGE_SETUP = 0,
+    STAGE_WAIT_FRAME = 1,
+    STAGE_SPAWN = 2,
+    STAGE_COUNTDOWN = 3,
+    INTRO_ANIMATION_BASE = 0xA,
+    SPAWN_ANIMATION = 9,
+    SPAWN_SOUND = 0xE1,
+    FRAME_END_FLAG_reqBBS_stepTwoAnimSequence_80A7160 = 0x80,
+    OWNER_COUNTDOWN_MARK = 3,     /* stored in the owner's unk_07 while counting down */
+    OWNER_FINISHED_MARK_05 = 3,   /* stored in the owner's byte 0x05 when the sequence ends */
+    OWNER_FINISHED_MARK_09 = 2    /* stored in the owner's unk_09 when the sequence ends */
+};
+
+/* The owner's fields that LogoScreenState does not name; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[7];
+    u8 unk_07;
+    u8 pad_08[1];
+    u8 unk_09;
+    u8 pad_0A[0x72];
+    s32 X;
+    s32 Y;
+    s32 Z;
+} BbsSequenceOwner;
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
@@ -6390,67 +6417,68 @@ static inline void call_battleObject_releaseMapObjectSlot_80A6F70(OverworldMapOb
     release_map_object_slot(object_slot);
 }
 
-/* One step of a battle object's intro/exit sequence. The stage is the byte at obj+9:
- *   0: set up the first animation, go to stage 1
- *   1: wait for the sprite's frame flag (bit 7), then go to stage 2
- *   2: copy the owner's position, play the spawn animation and sound, go to stage 3
- *   3+: count down, then release the object's map slot
- * obj is the battle object (r5), owner is its parent (r6), and timer_arg is the entry r2. */
-static void battle_object_step(ObjectHeader *obj, u32 owner, u32 timer_arg)
+/* One step of a map object's intro/exit sequence. The stage is the object's current action:
+ *   setup:      set up the first animation
+ *   wait frame: wait for the sprite's frame flag
+ *   spawn:      copy the owner's position, play the spawn animation and sound
+ *   countdown:  count down, then release the object's map slot */
+static void battle_object_step(OverworldMapObject *obj, LogoScreenState *owner, u32 timer_arg)
 {
-    u32 stage = LD8((u32)(uintptr_t)obj + 9);
+    ObjectHeader *header = (ObjectHeader *)obj;
+    BbsSequenceOwner *owner_fields = (BbsSequenceOwner *)owner;
+    u8 stage = obj->CurAction;
 
-    if (stage == 0) {
-        call_sprite_setAnimation_sub_80A7160(LD32((u32)(uintptr_t)obj + 0x2C) + 0xA, obj);
-        call_sprite_loadAnimationData_sub_80A7160((u32)(uintptr_t)obj);
-        call_sprite_noShadow_sub_80A7160(obj);
-        ST8((u32)(uintptr_t)obj + 9, stage + 1);
+    if (stage == STAGE_SETUP) {
+        call_sprite_setAnimation_sub_80A7160(obj->ExtraWord2c + INTRO_ANIMATION_BASE, header);
+        call_sprite_loadAnimationData_sub_80A7160((uintptr_t)obj);
+        call_sprite_noShadow_sub_80A7160(header);
+        obj->CurAction = stage + 1;
         return;
     }
 
-    if (stage == 1) {
+    if (stage == STAGE_WAIT_FRAME) {
         /* Wait until the sprite reports its frame is ready. */
-        if ((call_sprite_getFrameParameters_sub_80A7160(obj) & 0x80) == 0)
+        if ((call_sprite_getFrameParameters_sub_80A7160(header) & FRAME_END_FLAG_reqBBS_stepTwoAnimSequence_80A7160) == 0)
             return;
-        stage = 2;
-        ST8((u32)(uintptr_t)obj + 9, stage);
+        stage = STAGE_SPAWN;
+        obj->CurAction = stage;
     }
 
-    if (stage == 2) {
+    if (stage == STAGE_SPAWN) {
         /* Copy the owner's position into the object, then start the spawn animation. */
-        u32 pos_x = LD32(owner + 0x7C);
-        u32 pos_y = LD32(owner + 0x80);
-        u32 pos_z = LD32(owner + 0x84);
-        ST32((u32)(uintptr_t)obj + 0xC, pos_x);
-        ST32((u32)(uintptr_t)obj + 0x10, pos_y);
-        ST32((u32)(uintptr_t)obj + 0x14, pos_z);
+        s32 pos_x = owner_fields->X;
+        s32 pos_y = owner_fields->Y;
+        s32 pos_z = owner_fields->Z;
+        obj->X = pos_x;
+        obj->Y = pos_y;
+        obj->Z = pos_z;
 
-        call_sprite_setAnimation_sub_80A7160(9, obj);
-        u32 anim = call_sprite_loadAnimationData_sub_80A7160((u32)(uintptr_t)obj);
-        call_sprite_noShadow_sub_80A7160(obj);
-        call_PlaySoundEffect_sub_80A7160(0xE1, anim);
+        call_sprite_setAnimation_sub_80A7160(SPAWN_ANIMATION, header);
+        u32 anim_data = call_sprite_loadAnimationData_sub_80A7160((uintptr_t)obj);
+        call_sprite_noShadow_sub_80A7160(header);
+        call_PlaySoundEffect_sub_80A7160(SPAWN_SOUND, anim_data);
 
-        ST8((u32)(uintptr_t)obj + 9, 3);
+        obj->CurAction = STAGE_COUNTDOWN;
         return;
     }
 
-    /* Stage 3 and later: count down, then release the object. */
-    ST8(owner + 7, 3);
-    call_object_timerCountdownPlaySfx(timer_arg, (u32)(uintptr_t)obj);
-    if ((call_sprite_getFrameParameters_sub_80A7160(obj) & 0x80) == 0)
+    /* Countdown stage and later: count down, then release the object. */
+    owner_fields->unk_07 = OWNER_COUNTDOWN_MARK;
+    call_object_timerCountdownPlaySfx(timer_arg, (uintptr_t)obj);
+    if ((call_sprite_getFrameParameters_sub_80A7160(header) & FRAME_END_FLAG_reqBBS_stepTwoAnimSequence_80A7160) == 0)
         return;
 
-    ST8(owner + 5, 3);
+    owner->AltFadeFlag = OWNER_FINISHED_MARK_05;
     call_reqBBS_clearFlag_8140A0C_sub_80A7160();
-    ST8((u32)(uintptr_t)obj + 9, 0);
-    ST32((u32)(uintptr_t)obj + 0x34, 0);
-    ST8(owner + 9, 2);
-    call_battleObject_releaseMapObjectSlot_80A6F70(G(OverworldMapObject, (u32)(uintptr_t)obj));
+    obj->CurAction = STAGE_SETUP;
+    obj->ExtraWord34 = 0;
+    owner_fields->unk_09 = OWNER_FINISHED_MARK_09;
+    call_battleObject_releaseMapObjectSlot_80A6F70(obj);
 }
 
-/* reqBBS_stepTwoAnimSequence_80A7160: r2 = timer argument, r5 = battle object, r6 = owner object. Preserves r5 and r10. */
+/* reqBBS_stepTwoAnimSequence_80A7160: r2 = timer argument, r5 = map object, r6 = owner object. Preserves r5 and r10. */
 Next reqBBS_stepTwoAnimSequence_80A7160(void) {
-    battle_object_step(G(ObjectHeader, R5), R6, R2);
+    battle_object_step(G(OverworldMapObject, R5), G(LogoScreenState, R6), R2);
     RETURN_TO_CALLER();
 }
 
@@ -6954,72 +6982,76 @@ static inline u32 call_battle_ai_selectAIPtrFromTable_80A7590(AIData *battle_obj
 }
 
 /* battleObject_beastStepUpdate_80A73A0 (080A73A0-080A743C): per-frame update of a beast
- * battle object. It refreshes the panel-match flag, advances the step counter and
- * animation when the object lands on a matching panel, then moves the object along its
- * current axis by the AI-selected step, clamped to its limits. */
+ * battle object. It refreshes the animation-variant flag, advances the step counter and
+ * animation when the object is at its target position, then moves the object along its
+ * current axis by the AI-selected step, clamped to its target.
+ *
+ * Fields of the map object as used here: Param2 is the movement mode, Param3 the number
+ * of targets reached, Param4 the animation-variant flag. */
 
-#define BEAST_MOVE_MODE        5     /* u8: 0 = +X, 1 = +Y, 2 = -X, 3 or more = -Y */
-#define BEAST_STEP_COUNT       6     /* u8: steps taken on matching panels */
-#define BEAST_ANIM_VARIANT     7     /* u8: set when steps >= 3 and on a valid panel */
-#define BEAST_POS_X            0x0C  /* s32: X position (also the sub-struct passed to cameraProjectObject_8003694) */
-#define BEAST_POS_Y            0x10  /* s32: Y position */
-#define BEAST_LIMIT_X          0x18  /* s32: X limit (max when moving +X, min when moving -X) */
-#define BEAST_LIMIT_Y          0x1C  /* s32: Y limit (max when moving +Y, min when moving -Y) */
-#define BEAST_STEPS_FOR_VARIANT 3
+enum {
+    BEAST_MOVE_PLUS_X = 0,
+    BEAST_MOVE_PLUS_Y = 1,
+    BEAST_MOVE_MINUS_X = 2,      /* any higher mode moves -Y */
+    BEAST_STEPS_FOR_VARIANT = 3
+};
 
-/* Sets the anim-variant flag: on when the object is on a valid panel and has taken
+/* Sets the anim-variant flag: on when the object is visible to the camera and has taken
  * enough steps. */
 static void beast_update_anim_variant(AIData *obj) {
+    OverworldMapObject *object = (OverworldMapObject *)obj;
     u8 variant = 0;
-    if (call_sub_8003694((u32)(uintptr_t)obj + BEAST_POS_X) != 0 &&
-        (u32)obj->BButton >= BEAST_STEPS_FOR_VARIANT)
+
+    if (call_sub_8003694((uintptr_t)&object->X) != 0 &&
+        object->Param3 >= BEAST_STEPS_FOR_VARIANT)
         variant = 1;
-    obj->BPwrAtk = variant;
+    object->Param4 = variant;
 }
 
-/* Called when the object sits on a matching panel: count the step and play the
- * matching animation. A variant-1 object also resets its step counter. */
+/* Called when the object is at its target position: count the step and play the
+ * matching animation. A variant object also resets its step counter. */
 static void beast_on_panel_match(AIData *obj) {
-    u8 steps = (u32)obj->BButton + 1;
-    obj->BButton = steps;
+    OverworldMapObject *object = (OverworldMapObject *)obj;
 
-    if (obj->BPwrAtk == 0) {
-        call_ow_facePlayerSetAnim((u32)(uintptr_t)obj);
+    object->Param3++;
+
+    if (object->Param4 == 0) {
+        call_ow_facePlayerSetAnim((uintptr_t)obj);
         call_sub_80A7514(obj);
     } else {
-        call_ow_setAnimFromDirTable((u32)(uintptr_t)obj);
+        call_ow_setAnimFromDirTable((uintptr_t)obj);
         call_sub_80A7514(obj);
-        obj->BButton = 0;
+        object->Param3 = 0;
     }
 }
 
-/* Moves the object along its axis by aiStep. Forward moves stop at the upper limit,
- * backward moves stop at the lower limit. */
-static void beast_advance_position(u32 obj, s32 aiStep) {
-    u8 mode = LD8(obj + BEAST_MOVE_MODE);
-    s32 limitX = LD32(obj + BEAST_LIMIT_X);
-    s32 limitY = LD32(obj + BEAST_LIMIT_Y);
+/* Moves the object along its axis by moveStep. Forward moves stop at the target as an
+ * upper limit, backward moves stop at it as a lower limit. */
+static void beast_advance_position(OverworldMapObject *object, s32 moveStep) {
+    s32 limitX = object->TargetX;
+    s32 limitY = object->TargetY;
+    u8 mode = object->Param2;
 
-    if (mode == 0) {                       /* +X, clamp to max */
-        s32 x = LD32(obj + BEAST_POS_X) + aiStep;
+    if (mode == BEAST_MOVE_PLUS_X) {
+        s32 x = object->X + moveStep;
         if (x >= limitX)
             x = limitX;
-        ST32(obj + BEAST_POS_X, x);
-    } else if (mode == 1) {                /* +Y, clamp to max */
-        s32 y = LD32(obj + BEAST_POS_Y) + aiStep;
+        object->X = x;
+    } else if (mode == BEAST_MOVE_PLUS_Y) {
+        s32 y = object->Y + moveStep;
         if (y >= limitY)
             y = limitY;
-        ST32(obj + BEAST_POS_Y, y);
-    } else if (mode == 2) {                /* -X, clamp to min */
-        s32 x = LD32(obj + BEAST_POS_X) - aiStep;
+        object->Y = y;
+    } else if (mode == BEAST_MOVE_MINUS_X) {
+        s32 x = object->X - moveStep;
         if (x <= limitX)
             x = limitX;
-        ST32(obj + BEAST_POS_X, x);
-    } else {                               /* -Y, clamp to min */
-        s32 y = LD32(obj + BEAST_POS_Y) - aiStep;
+        object->X = x;
+    } else {
+        s32 y = object->Y - moveStep;
         if (y <= limitY)
             y = limitY;
-        ST32(obj + BEAST_POS_Y, y);
+        object->Y = y;
     }
 }
 
@@ -7029,12 +7061,11 @@ void beast_step_update(AIData *obj) {
     if (call_battleObject_checkPanelMatch_80A743C(obj) == 1)
         beast_on_panel_match(obj);
 
-    s32 aiStep = call_battle_ai_selectAIPtrFromTable_80A7590(obj);
-    beast_advance_position((u32)(uintptr_t)obj, aiStep);
+    s32 moveStep = call_battle_ai_selectAIPtrFromTable_80A7590(obj);
+    beast_advance_position((OverworldMapObject *)obj, moveStep);
 }
 
-/* r5 is read-only here, and r6 is restored by the original's pop, so the adapter
- * leaves both registers as they are. */
+/* The object pointer is only read, and the other saved registers come back unchanged. */
 Next battleObject_beastStepUpdate_80A73A0(void) {
     beast_step_update(G(AIData, R5));
     RETURN_TO_CALLER();
@@ -9026,13 +9057,9 @@ Next testByteAtR6Plus1_80A7BBA(void) {
 }
 
 /* ── battle_checkBeastSpTrigger_80A7BC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_step_camera_pan_ent *r5; u32 r6; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result;
-/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
-static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result call_battle_isInputAllowedOrBattleBusy_80A7C58(void) {
-    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
-    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result){ G(Rec_step_camera_pan_ent, R5), R6, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 battle_input_blocked(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+FlagSumResult sum_flag_counts_and_store(u32 last_flag_address);
 
 u32 map_group_id_base(u32 local_index);
 /* generated wrapper: beast_getMapGroupIdBase calls its typed function map_group_id_base directly (C values, no guest registers) */
@@ -9044,18 +9071,6 @@ EventFlagByte story_flag_set(u32 flag);
 /* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
 static inline void call_SetEventFlag_battle_checkBeastSpTrigger_80A7BC0(u32 flag) {
     story_flag_set(flag);
-}
-
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battle_checkBeastSpTrigger_80A7BC0(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
-FlagSumResult sum_flag_counts_and_store(u32 last_flag_address);
-/* generated wrapper: battle_sumBeastSpFlagGroups_81418F0 calls its typed function sum_flag_counts_and_store directly (C values, no guest registers) */
-static inline void call_sub_81418F0(void) {
-    sum_flag_counts_and_store(0);
 }
 
 AIDataVersionFields read_ai_data_version_fields(void);
@@ -9088,43 +9103,34 @@ static inline void call_StartCutscene(u32 script, u32 param) {
     start_cutscene_StartCutscene(script, param);
 }
 
-/* battle_checkBeastSpTrigger_80A7BC0 – Beast-area special trigger check.
+enum {
+    TRIGGER_STATE_FIRED = 8
+};
+
+/* Beast-area special trigger check.
  *
- * Called with r5 = trigger object pointer, r10 = toolkit. Returns early unless
- * input is allowed and the battle is idle, the player's game-state ID matches
- * the trigger's ID, and the player is inside the trigger's bounding box.
- * On success: resolves a map group → event flag, sets it, marks the trigger
- * as fired (byte 8 ← 8), plays a sound effect, validates the AI-data flag
- * count against a version field, sets event 0x1731, and launches the Beast
- * cutscene script.
- *
- * All guest registers are maintained by the generated call wrappers.
- */
-static void check_beast_sp_trigger(void)
+ * Does nothing unless input is allowed and the battle is idle, the player is at
+ * the trigger's height and the player is inside the trigger's bounding box.
+ * Then it sets the trigger's event flag for this map group, marks the trigger
+ * as fired and plays a sound. If the number of set flags matches the AI-data
+ * version field, it also sets the cutscene event flag and starts the Beast
+ * cutscene. */
+static void check_beast_sp_trigger(Rec_step_camera_pan_ent *trigger)
 {
-    /* 1. Precondition: input allowed and battle not busy.
-     *    bne → if Z is clear (not allowed / busy), return without triggering. */
-    call_battle_isInputAllowedOrBattleBusy_80A7C58_result pre
-        = call_battle_isInputAllowedOrBattleBusy_80A7C58();
-    if (!pre.z)
+    if (battle_input_blocked() != 0)
         return;
 
-    Rec_step_camera_pan_ent *trigger = pre.r5;   /* pointer to the active trigger object */
-
-    /* 2. Toolkit → GameState → OverworldPlayerObject. */
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
-    /* 3. Game-state ID must match the trigger's target ID (offset 0x14). */
+    /* the player must be at the trigger's height */
     if (trigger->unk_14 != player->Z)
         return;
 
-    /* 4. Bounding-box check:
-     *      origin = (dword_80A7C44, dword_80A7C48)    – both 0x80000
-     *      half   = (dword_80A7C4C, dword_80A7C50)    – both 0x100000
-     *    rel = (player_pos + origin) − trigger_pos;   need 0 ≤ rel ≤ half   */
-    s32 rel_x = (s32)(player->X + dword_80A7C44)
-              - (s32)trigger->unk_0C;
+    /* Player position relative to the trigger, shifted by the box origin,
+     * must lie within the box size. */
+    s32 rel_x = (player->X + dword_80A7C44)
+              - trigger->unk_0C;
     s32 rel_y = (s32)(player->Y + dword_80A7C48)
               - (s32)trigger->unk_10;
     if (rel_x < 0)
@@ -9136,54 +9142,36 @@ static void check_beast_sp_trigger(void)
     if (rel_y > (s32)dword_80A7C50)
         return;
 
-    /* 5. Resolve map-group id from trigger byte id, set the event flag.
-     *    The original's `mov r0, r0` is a no-op in register terms: SetEventFlag
-     *    receives beast_getMapGroupIdBase's returned r0, not a constant. */
-    u32 group_id
-        = call_beast_getMapGroupIdBase(trigger->unk_04);
-    call_SetEventFlag_battle_checkBeastSpTrigger_80A7BC0(group_id);
+    /* set the event flag of this trigger in the current map group */
+    u32 event_flag = call_beast_getMapGroupIdBase(trigger->unk_04);
+    call_SetEventFlag_battle_checkBeastSpTrigger_80A7BC0(event_flag);
 
-    /* 6. Mark trigger as fired. */
-    trigger->unk_08 = 8;
+    trigger->unk_08 = TRIGGER_STATE_FIRED;
 
-    /* 7. Activation sound. The original reaches PlaySoundEffect with r2 still
-     *    holding rel_x from the bounding-box check (beast_getMapGroupIdBase and
-     *    SetEventFlag never touch r2), and sound_8000808 stores r0-r3 into the
-     *    new task record, so the value is carried through verbatim. */
-    call_PlaySoundEffect_battle_checkBeastSpTrigger_80A7BC0(SOUND_UNK_73, rel_x);
+    /* activation sound; the sound parameter is the X offset inside the box */
+    play_sound_effect(SOUND_UNK_73, rel_x);
 
-    /* 8. Validate AI-data version fields against the number of set flags. */
-    call_sub_81418F0();
-    u32 ai_ver
-        = call_battle_getAIDataVersionFields_81418E4();
-
-    /*    battle_getEnemyIndexFromMapGroup may touch r4, but we track
-     *    the version-field value in a local, matching the original's
-     *    r4 flow (mov r4, r2 before the call, preserved by getSetFlagCount). */
-    u32 field_count = ai_ver;
-
-    u32 enemy_idx
-        = call_battle_getEnemyIndexFromMapGroup_8142080();
-
-    /*    getSetFlagCount receives the enemy-index call's returned r0 (an index
-     *    into the flag-group table byte_8142120), not a constant. */
-    u32 set_cnt = call_getSetFlagCount(enemy_idx);
-    if (set_cnt != field_count)
+    /* the number of set flags must match the AI-data version field */
+    sum_flag_counts_and_store(rel_y);
+    u32 required_flag_count = call_battle_getAIDataVersionFields_81418E4();
+    u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080();
+    if (call_getSetFlagCount(enemy_index) != required_flag_count)
         return;
 
-    /* 9. Set the cutscene event flag (0x1731) via the immediate helper. */
-    call_SetEventFlagFromImmediate(0x17, 0x31);
+    call_SetEventFlagFromImmediate(EVENT_1731 >> 8, EVENT_1731 & 0xFF);
 
-    /* 10. Launch the Beast-area cutscene. */
-    u32 final_grp
-        = call_battle_getEnemyIndexFromMapGroup_8142080();
-    call_StartCutscene(A_beastSpTriggerCutscene_8089DD8, final_grp);
+    /* launch the Beast-area cutscene, with the enemy index as its parameter */
+    u32 cutscene_param = call_battle_getEnemyIndexFromMapGroup_8142080();
+    call_StartCutscene(A_beastSpTriggerCutscene_8089DD8, cutscene_param);
 }
 
 /* battle_checkBeastSpTrigger_80A7BC0(r5 = trigger, r10 = toolkit, lr)
  * → r5 r6 r10 preserved */
 Next battle_checkBeastSpTrigger_80A7BC0(void) {
-    check_beast_sp_trigger();
+    u32 entry_r4 = R4, entry_r5 = R5;
+    check_beast_sp_trigger(G(Rec_step_camera_pan_ent, entry_r5));
+    R4 = entry_r4;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
@@ -11579,27 +11567,13 @@ Next getDirScale(void) {
 }
 
 /* ── npc_stepTowardTargetPos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_anim_toward_target(OverworldMapObject *object, Rec_get_dir_scale_mover *args);
-/* generated wrapper: sprite_setAnimFromArgs calls its typed function set_anim_toward_target directly (C values, no guest registers) */
-static inline void call_sprite_setAnimFromArgs_npc_stepTowardTargetPos(OverworldMapObject *object, Rec_get_dir_scale_mover *args) {
-    set_anim_toward_target(object, args);
-}
-
-typedef struct { u32 r0, r4; } call_getDirScale_result;
-/* register form: generated wrapper: getDirScale has no typed C interface yet */
-static inline call_getDirScale_result call_getDirScale(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(getDirScale);
-    return (call_getDirScale_result){ R0, R4 };
-}
+u32 get_dir_scale(OverworldMapObject *anchor, Rec_get_dir_scale_mover *mover);
 
 /* Take a full step only if it won't overshoot the target on this axis. */
-static bool npc_stepAxis(u32 *posAddr_addr, u16 *targetAddr, u32 step) {
-    u32 *posAddr = posAddr_addr;
+static bool npc_stepAxis(u32 *posAddr, u16 *targetAddr, u32 step) {
     u32 pos = *posAddr;
-    u32 target = (u32)*targetAddr << 16;
+    u32 target = *targetAddr << 16;
 
     if (pos == target)
         return false;
@@ -11618,13 +11592,14 @@ static bool npc_stepAxis(u32 *posAddr_addr, u16 *targetAddr, u32 step) {
     return true;
 }
 
+/* Face the NPC toward its target, move it one step there and record whether it moved. */
 void npc_stepTowardTarget(OverworldMapObject *npc, Rec_get_dir_scale_mover *args) {
-    call_sprite_setAnimFromArgs_npc_stepTowardTargetPos(npc, args);
-    u32 step = call_getDirScale((u32)(uintptr_t)npc, (u32)(uintptr_t)args).r0;
+    set_anim_toward_target(npc, args);
+    u32 step = get_dir_scale(npc, args);
 
     /* Both axes can advance during the same frame. */
-    bool movedX = npc_stepAxis((u32 *)&npc->X, &args->unk_1A, step);
-    bool movedY = npc_stepAxis((u32 *)&npc->Y, &args->unk_1C, step);
+    bool movedX = npc_stepAxis(&npc->X, &args->unk_1A, step);
+    bool movedY = npc_stepAxis(&npc->Y, &args->unk_1C, step);
     args->unk_0C = movedX || movedY;
 }
 
@@ -11746,37 +11721,50 @@ Next npc_syncScreenPosToCamera(void) {
 SpriteUpdateResult beast_sp_setup(OverworldMapObject *beast, u32 soundParam);
 SpriteUpdateResult battle_beastSP_updateOrInit(OverworldMapObject *beast, u32 soundParam);
 UnscalableResult forward_to_FreeOverworldMapObject(OverworldMapObject *object);
-/* Handler table indexed by the current action byte of the battle object.
- * The original indexes it with that byte directly, so the same is done here. */
 
-/* Selectors of off_80A8668 (a byte offset; the ROM words, in order: 0x080a8675, 0x080a86a1, 0x080a86ad). */
+/* Values of the current state byte: byte offsets into the handler table off_80A8668. */
 enum {
-    RUN_BATTLE_OBJECT_BEAST_SP_INIT_SPRITE_80A8674 = 0,
-    RUN_BATTLE_BEAST_SP_UPDATE_OR_INIT_80A86A0 = 4,
-    RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A86AC = 8,
+    STATE_BEAST_SP_INIT_SPRITE = 0,
+    STATE_BEAST_SP_UPDATE = 4,
+    STATE_FREE_OBJECT_battleObject_dispatchUpdateByCurAction_80A8654 = 8,
 };
 
-/* Look up the handler for the object's current action and run it.
- * The handler is passed the dispatch index (the current action) as the original does. */
-static u32 dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(BattleObject *obj, u32 soundParam) {
-    u8 cur_action = obj->CurState;
-    /* Handler table in ROM, indexed by the raw action byte */
-    switch (cur_action) {
-    case RUN_BATTLE_OBJECT_BEAST_SP_INIT_SPRITE_80A8674:
-        return beast_sp_setup((OverworldMapObject *)obj, soundParam).r2;
-    case RUN_BATTLE_BEAST_SP_UPDATE_OR_INIT_80A86A0:
-        return battle_beastSP_updateOrInit((OverworldMapObject *)obj, soundParam).r2;
-    case RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A86AC:
-        return forward_to_FreeOverworldMapObject((OverworldMapObject *)obj).pass_or_after;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b5f0) */
-        return soundParam;
+/* What the dispatched handler hands back. */
+typedef struct {
+    SpriteUpdateResult spriteUpdate;  /* filled by the two Beast SP handlers */
+    u32 soundParam;                   /* the sound parameter when no Beast SP handler ran */
+    bool ranBeastSpHandler;
+} BeastSpDispatchResult;
+
+/* Run the handler for the object's current state: set up the Beast SP sprite, update it,
+ * or free the object. The Beast SP handlers also take the sound parameter. */
+static BeastSpDispatchResult dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(BattleObject *obj, u32 soundParam) {
+    BeastSpDispatchResult result = { .soundParam = soundParam };
+
+    switch (obj->CurState) {
+    case STATE_BEAST_SP_INIT_SPRITE:
+        result.spriteUpdate = beast_sp_setup((OverworldMapObject *)obj, soundParam);
+        result.ranBeastSpHandler = true;
+        break;
+    case STATE_BEAST_SP_UPDATE:
+        result.spriteUpdate = battle_beastSP_updateOrInit((OverworldMapObject *)obj, soundParam);
+        result.ranBeastSpHandler = true;
+        break;
+    case STATE_FREE_OBJECT_battleObject_dispatchUpdateByCurAction_80A8654:
+        result.soundParam = forward_to_FreeOverworldMapObject((OverworldMapObject *)obj).pass_or_after;
+        break;
+    default: /* no other state has a handler in the table */
+        break;
     }
+    return result;
 }
 
 /* battleObject_dispatchUpdateByCurAction_80A8654: 080A8654-080A8674 THUMB, bn6f asm29.s:6942
  * inputs: r2 r5 r10 lr; outputs: r2 r4 r5 r6 r10 r11; preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
-    R2 = dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(G(BattleObject, R5), R2);
+    BeastSpDispatchResult result = dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(G(BattleObject, R5), R2);
+    u32 soundParams[] = { result.soundParam, result.spriteUpdate.r2 };
+    R2 = soundParams[result.ranBeastSpHandler];
     RETURN_TO_CALLER();
 }
 

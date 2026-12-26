@@ -40,13 +40,15 @@ Next chatbox_resetPrinterState_801FE00(void) {
 }
 
 /* ── battle_startOrRestartEffectsOverlay_801FE24 ── */
-/* Battle-effects overlay constants used by start_link_session. */
+/* Arguments of the link setup made by start_link_session. */
 enum {
-    EFFECTS_OVERLAY_ID = 0x10,       /* battle-effects overlay number */
-    EFFECTS_LAYOUT_RECORD = 2,       /* layout record passed to the camera setup; meaning not yet known */
+    LINK_CLEAR_BYTES = 0x10,         /* bytes the link setup zero-fills in each of its two buffers */
+    EFFECTS_LINK_SETTING = 2,        /* third setup argument; meaning not yet known */
     EFFECT_BIT_RECONFIGURE = 8,      /* battle effect bit: reconfigure without a link reset */
-    EFFECTS_MODE_START = 5,          /* link_initStateFromRecord_803DCE8 mode: fresh start after a link reset */
+    EFFECTS_MODE_START = 5,          /* setup mode: fresh start after a link reset */
 };
+
+void camera_init_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3);
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
@@ -68,41 +70,24 @@ static inline void call_eLinkState_ResetForNewUse_803DE88(u32 value) {
     reset_link_state_for_new_use(value);
 }
 
-typedef struct { u32 camera_state, buffer_a, buffer_b; } call_sub_803DCE8_result;
-/* register form: generated wrapper: link_initStateFromRecord_803DCE8 has no typed C interface yet */
-static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(link_initStateFromRecord_803DCE8);
-    return (call_sub_803DCE8_result){ R5, R6, R7 };
-}
-
-/* State handed through the session setup: the camera state block and the two buffers. */
-
-/* Sets up the link session. The three values come in unchanged and go back out
- * unchanged when the early return is taken. */
+/* Starts or restarts the battle-effects overlay's link session. The three state
+ * values (camera state block and two buffers) go back out unchanged. */
 SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffer_b) {
     SessionState out = { camera_state, buffer_a, buffer_b };
-    call_sub_803DCE8_result setup;
 
     if (call_GetBattleEffects() & EFFECT_BIT_RECONFIGURE) {
         /* Reconfigure in place, keeping the link state (restart mode 0). */
-        setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, 0);
+        camera_init_sub_803DCE8(LINK_CLEAR_BYTES, 0, EFFECTS_LINK_SETTING, 0);
     } else {
         /* Nothing to do unless the link-state check reports a nonzero result. */
         if (call_notZero_eByte200AD04())
             return out;
         call_eLinkState_ResetForNewUse_803DE88(0);
-        setup = call_sub_803DCE8(EFFECTS_OVERLAY_ID, 0, EFFECTS_LAYOUT_RECORD, EFFECTS_MODE_START);
+        camera_init_sub_803DCE8(LINK_CLEAR_BYTES, 0, EFFECTS_LINK_SETTING, EFFECTS_MODE_START);
     }
 
-    /* Mark the session as started, then return the results of the setup call. */
+    /* Mark the session as started. */
     eStruct203F7D8.Unk_00 = 1;
-    out.camera_state = setup.camera_state;
-    out.buffer_a = setup.buffer_a;
-    out.buffer_b = setup.buffer_b;
     return out;
 }
 
@@ -148,122 +133,81 @@ Next battle_clearSubstateFlag_801FE64(void) {
 }
 
 /* ── battle_updateCustomGauge_801FE6C ── */
-/* Register-form helpers: each calls a game function outside this file which has no typed C
- * interface yet. They put arguments in R0.., call the function, and return the result. */
-
-static bool test_event_flag(u16 flag) {
-    /* Register form: calls TestEventFlagFromImmediate outside this file, which has no typed C
-     * interface yet. The original loads r0 = the flag's high byte then r1 = its low byte. */
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* Z set => flag is clear */
-}
-
-static bool battle_effects_has_8(void) {
-    /* Register form: calls GetBattleEffects outside this file, which has no typed C interface
-     * yet. Mirrors `GetBattleEffects; mov r1, #8; tst r0, r1`. */
-    GUEST_CALL(GetBattleEffects);
-    R1 = 8;
-    return ((R0 & R1) != 0);
-}
-
-static u32 sub_8144D04_call(u32 arg) {
-    /* Register form: calls battle_getTimerEnableFlag outside this file, which has no typed C interface yet. */
-    R0 = arg;
-    GUEST_CALL(battle_getTimerEnableFlag);
-    return R0;
-}
-
-static u8 sub_803DEB4_call(void) {
-    /* Register form: calls battle_updateLinkState_803DEB4 outside this file, which has no typed C interface yet.
-     * The callee reads r4 as the pointer to eStruct203F7D8; the caller's r4 is restored afterwards.
-     * Returns the chosen step byte (the original stores r0 as a byte). */
-    u32 caller_r4 = R4;
-    R4 = A_eStruct203F7D8;
-    GUEST_CALL(battle_updateLinkState_803DEB4);
-    R4 = caller_r4;
-    return (u8)R0;
-}
-
-static void copy_words(u32 src, u32 dst, u32 size) {
-    /* Register form: calls CopyWords outside this file, which has no typed C interface yet. */
-    R0 = src;
-    R1 = dst;
-    R2 = size;
-    GUEST_CALL(CopyWords);
-}
-
-/* Reads/writes the small struct at eStruct203F7D8 used by this routine. */
-static u8  e_state_byte0(void)      { return eStruct203F7D8.Unk_00; }
-static u8  e_state_byte1(void)      { return eStruct203F7D8.Unk_01; }
-static void e_state_set_byte1(u8 v) { eStruct203F7D8.Unk_01 = v; }
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 get_battle_effects_GetBattleEffects(void);
+TimerEnableRead read_timer_enable_flag(u8 index);
+LinkUpdateResult_battle_updateLinkState_803DEB4 update_link_state_battle_updateLinkState_803DEB4(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 enum {
-    E_STEP_DEFAULT = 2,            /* not busy; nothing decided yet */
-    E_STEP_BUSY    = 4,            /* a transition step is in flight */
+    STEP_DEFAULT = 2,                  /* not busy; nothing decided yet */
+    STEP_BUSY = 4,                     /* a transition step is in flight */
+    GAUGE_EVENT_FLAG = 0x172D,         /* event flag that selects the gauge's branch */
+    GAUGE_BATTLE_EFFECT = 8,           /* battle-effects bit tested by the gauge */
+    SECOND_TIMER_FLAG_INDEX = 3,       /* second timer-enable byte of the handshake */
+    DEFAULT_BLOCK_BYTES = 0x10         /* size of each default block copied on first use */
 };
 
-/* One step of the bus/deck transition driver. Saves the previous step byte, force-sets the
- * state to E_STEP_DEFAULT, then either kicks off a transition or copies fresh defaults
- * depending on the current day-1 flag and the current battle-effects mask. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void do_step_inner(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    u8 prev_step = e_state_byte1();
-    e_state_set_byte1(E_STEP_DEFAULT);
+/* One step of the Custom Gauge state machine. Saves the previous step, forces STEP_DEFAULT, then
+ * either copies the defaults (first time) or picks the next step from the event flag and the
+ * battle effects. `flag_address` receives the address of the tested flag byte, or keeps
+ * `entry_flag_address` when no flag is tested. `link` receives the link-state update's result;
+ * the copy path leaves the block size in its last member. */
+static void update_gauge_step(u32 game_state, u32 caller_value_a, u32 caller_value_b,
+                              u32 caller_value_c, u32 caller_value_d, u32 entry_flag_address,
+                              u32 *flag_address,
+                              LinkUpdateResult_battle_updateLinkState_803DEB4 *link) {
+    u8 previous_step = eStruct203F7D8.Unk_01;
+    eStruct203F7D8.Unk_01 = STEP_DEFAULT;
 
-    if (e_state_byte0() == 0) {
-        /* First-time init: copy the two default 0x10-byte blobs into the per-step buffers. */
-        copy_words(A_eStruct2036780, A_unk_20399F0, 0x10);
-        copy_words(A_eStruct2036780, A_unk_2039A00, 0x10);
+    if (eStruct203F7D8.Unk_00 == 0) {
+        /* First-time init: copy the default block into both per-step buffers. */
+        copy_words_CopyWords(A_eStruct2036780, A_unk_20399F0, DEFAULT_BLOCK_BYTES);
+        copy_words_CopyWords(A_eStruct2036780, A_unk_2039A00, DEFAULT_BLOCK_BYTES);
+        *flag_address = entry_flag_address;
+        *link = (LinkUpdateResult_battle_updateLinkState_803DEB4){ 0, 0, DEFAULT_BLOCK_BYTES };
         return;
     }
 
-    if (!test_event_flag(0x172D)) {
-        /* Event 0x172D not set: pick a new step based on whether bit 0x8 of the current
-         * battle-effects word is clear. When clear, run battle_updateLinkState_803DEB4 to choose the step;
-         * when set, restore whatever was saved (the original redundantly reloads the byte). */
-        if (battle_effects_has_8()) {
-            e_state_set_byte1(prev_step);
-            (void)e_state_byte1();                   /* mirrored load after the store */
+    EventFlagByte flag = story_flag_test_from_immediate(GAUGE_EVENT_FLAG >> 8, GAUGE_EVENT_FLAG & 0xFF);
+    *flag_address = flag.address;
+
+    if ((flag.value & flag.mask) == 0) {
+        /* Event flag clear: with the battle effect set, restore the saved step; otherwise the
+         * link-state update chooses it. */
+        if (get_battle_effects_GetBattleEffects() & GAUGE_BATTLE_EFFECT) {
+            eStruct203F7D8.Unk_01 = previous_step;
+            (void)eStruct203F7D8.Unk_01;
         } else {
-            e_state_set_byte1(sub_803DEB4_call());
+            *link = update_link_state_battle_updateLinkState_803DEB4(
+                A_eStruct203F7D8, game_state, caller_value_a, caller_value_b,
+                caller_value_c, caller_value_d);
+            eStruct203F7D8.Unk_01 = link->status;
         }
         return;
     }
 
-    /* Event 0x172D set path. Restore the previous step first, then check the new value. */
-    e_state_set_byte1(prev_step);
-    if (e_state_byte1() != E_STEP_DEFAULT)
+    /* Event flag set: restore the previous step, and only go on from the default step. */
+    eStruct203F7D8.Unk_01 = previous_step;
+    if (eStruct203F7D8.Unk_01 != STEP_DEFAULT)
         return;
 
-    /* Bit 0x8 of the current battle-effects word must be set to enter the questioning
-     * sequence below. */
-    if (!battle_effects_has_8())
+    if (!(get_battle_effects_GetBattleEffects() & GAUGE_BATTLE_EFFECT))
         return;
 
-    /* Two-step handshake with battle_getTimerEnableFlag: ask with arg 0, then with arg 3. If both
-     * answer "1" we leave the step alone; otherwise commit step 4 (E_STEP_BUSY). */
-    if (sub_8144D04_call(0) == 1 && sub_8144D04_call(3) == 1)
+    /* Unless both timer-enable bytes are 1, commit the busy step. */
+    if (read_timer_enable_flag(0).flag_value == 1 &&
+        read_timer_enable_flag(SECOND_TIMER_FLAG_INDEX).flag_value == 1)
         return;
-    e_state_set_byte1(E_STEP_BUSY);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void do_step(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    do_step_inner(entry_r5, entry_r8, entry_r9, entry_r11, entry_r12);
-    R5 = kept_r5;
+    eStruct203F7D8.Unk_01 = STEP_BUSY;
 }
 
 Next battle_updateCustomGauge_801FE6C(void) {
-    do_step(R5, R8, R9, R11, R12);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    LinkUpdateResult_battle_updateLinkState_803DEB4 link = { 0, 0, R2 };
+    update_gauge_step(R5, R8, R9, R11, R12, R3, &R3, &link);
+    R2 = link.r2;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 

@@ -1087,13 +1087,10 @@ static inline call_battleSetSelectedWindow_result_submenu_renderSelectedWindow c
     return (call_battleSetSelectedWindow_result_submenu_renderSelectedWindow){ R0, R4, R5 };
 }
 
-typedef struct { u32 r0, r4, r5; } call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow;
-/* register form: generated wrapper: t3_renderTextByWindowId has no typed C interface yet */
-static inline call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow call_t3_renderTextByWindowId_submenu_renderSelectedWindow(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(t3_renderTextByWindowId);
-    return (call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow){ R0, R4, R5 };
+u32 render_text_by_window(u32 windowId, u32 textId);
+/* generated wrapper: t3_renderTextByWindowId calls its typed function render_text_by_window directly (C values, no guest registers) */
+static inline u32 call_t3_renderTextByWindowId_submenu_renderSelectedWindow(u32 windowId, u32 textId) {
+    return render_text_by_window(windowId, textId);
 }
 
 typedef struct { u32 r2, r3; } call_copy_drawEntry8x2_result;
@@ -1119,7 +1116,7 @@ void render_selected_window(u32 result_block) {
 
     /* Select the window in slot 9 and render its text. */
     u32 selected = call_battleSetSelectedWindow_submenu_renderSelectedWindow(window_entry, 9, 0).r0;
-    u32 text_result = call_t3_renderTextByWindowId_submenu_renderSelectedWindow(selected, 0).r0;
+    u32 text_result = call_t3_renderTextByWindowId_submenu_renderSelectedWindow(selected, 0);
     ST16(result_block + 0x30, text_result);
 
     call_copy_drawEntry8x2(result_block);

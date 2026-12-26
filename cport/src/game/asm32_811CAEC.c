@@ -927,21 +927,8 @@ static inline void call_sprite_setAnimation_object_tickAnimSound(u32 animationIn
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_tickAnimSound;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_tickAnimSound call_sprite_loadAnimationData_object_tickAnimSound(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_tickAnimSound){ R2, R4, R5 };
-}
-
-typedef struct { u32 r1, r3; } call_sprite_noShadow_result_object_tickAnimSound;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_tickAnimSound call_sprite_noShadow_object_tickAnimSound(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_tickAnimSound){ R1, R3 };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_object_tickAnimSound;
@@ -951,31 +938,36 @@ static inline call_PlaySoundEffect_result_object_tickAnimSound call_PlaySoundEff
     return (call_PlaySoundEffect_result_object_tickAnimSound){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
-/* Fields of the animating object (r5). */
 enum {
-    ANIMSND_STATE    = 0x04,  /* sounds play only while this is STATE_WITH_SOUND */
-    ANIMSND_KIND     = 0x05,  /* object kind, starting at FIRST_KIND */
-    ANIMSND_STARTED  = 0x07,  /* zero until the animation has been set up */
-    ANIMSND_FIELD_09 = 0x09,
-    ANIMSND_FIELD_0B = 0x0B,
-    ANIMSND_TIMER    = 0x0C,  /* frames until the next tick */
-
-    FIRST_KIND       = 5,
-    STATE_WITH_SOUND = 5,
-    TICK_PERIOD      = 0x28,
-    NO_SOUND         = 0xFFFF
+    FIRST_KIND         = 5,       /* object kind of the first table entry */
+    STATE_WITH_SOUND   = 5,       /* sounds play only in this state */
+    TICK_PERIOD        = 0x28,    /* frames between ticks */
+    TICK_ACTION        = 0x18,    /* written to CurAction on every tick */
+    SOUND_UNK_0B       = 0x10,    /* written to offset 0x0B when sounds play */
+    NO_SOUND           = 0xFFFF,  /* the kind has no second sound */
+    SECOND_SOUND_PARAM = 0xFF00
 };
 
+#define ADD_SIGN_BIT     0x80000000u
+#define ADD_MAX_POSITIVE 0x7FFFFFFFu
+#define ADD_ALL_ONES     0xFFFFFFFFu
 
+/* layout as this function uses it: a byte in a gap of S2008450 */
+typedef struct {
+    u8 pad_00[0x0B];
+    u8 unk_0B;
+} AnimSoundExtra;
+
+/* Pick two addends whose ADDS produces the wanted carry and overflow flags. */
 static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow) {
     if (carry && overflow) {
-        result->carryOverflowA = 0x80000000u;
-        result->carryOverflowB = 0x80000000u;
+        result->carryOverflowA = ADD_SIGN_BIT;
+        result->carryOverflowB = ADD_SIGN_BIT;
     } else if (carry) {
-        result->carryOverflowA = 0xFFFFFFFFu;
+        result->carryOverflowA = ADD_ALL_ONES;
         result->carryOverflowB = 1;
     } else if (overflow) {
-        result->carryOverflowA = 0x7FFFFFFFu;
+        result->carryOverflowA = ADD_MAX_POSITIVE;
         result->carryOverflowB = 1;
     } else {
         result->carryOverflowA = 0;
@@ -984,65 +976,77 @@ static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow)
 }
 
 /* Count down the object's animation timer. When it expires, start the animation
- * if needed, play the kind's sound effect(s), and restart the timer. */
-AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2) {
-    AnimSoundResult result;
+ * if needed, play the kind's sound effect(s), and restart the timer.
+ * spriteAddress is replaced only when the animation is started. */
+static AnimSoundResult tick_anim_sound_and_sprite(ObjectHeader *object, u32 shadowResult, u32 soundParam, u32 *spriteAddress) {
+    S2008450 *animObject = (S2008450 *)object;
     bool carry, overflow;
 
-    u32 oldTimer = LD8((u32)(uintptr_t)object + ANIMSND_TIMER);
+    /* the Animation byte is the frame countdown here */
+    u32 oldTimer = animObject->Animation;
     u32 timer = oldTimer - 1;
-    ST8((u32)(uintptr_t)object + ANIMSND_TIMER, timer);
+    animObject->Animation = timer;
     if (timer != 0) {
-        result.r0 = timer;
-        result.r1 = r1;
-        result.r2 = r2;
-        set_add_operands(&result, oldTimer >= 1, false);
-        return result;
+        AnimSoundResult waiting = { timer, shadowResult, soundParam };
+        set_add_operands(&waiting, oldTimer >= 1, false);
+        return waiting;
     }
 
-    if (LD8((u32)(uintptr_t)object + ANIMSND_STARTED) == 0) {
-        u32 kindIndex = LD8((u32)(uintptr_t)object + ANIMSND_KIND) - FIRST_KIND;
+    /* Param4 is zero until the animation has been set up */
+    if (animObject->Param4 == 0) {
+        u32 kindIndex = animObject->Param2 - FIRST_KIND;
         call_sprite_setAnimation_object_tickAnimSound(byte_811CF3C[kindIndex], object);
-        r2 = call_sprite_loadAnimationData_object_tickAnimSound((u32)(uintptr_t)object).r2;
-        r1 = call_sprite_noShadow_object_tickAnimSound((u32)(uintptr_t)object).r1;
+        soundParam = load_sprite_animation_data_sprite_loadAnimationData(object).sum;
+        SpriteNoShadowResult noShadow = set_sprite_no_shadow(object);
+        shadowResult = noShadow.resultFlag;
+        *spriteAddress = (u32)noShadow.sprite;
     }
 
-    u32 state = LD8((u32)(uintptr_t)object + ANIMSND_STATE);
+    u32 state = animObject->Param1;
     carry = state >= STATE_WITH_SOUND;
     overflow = false;
     if (state == STATE_WITH_SOUND) {
-        ST8((u32)(uintptr_t)object + ANIMSND_FIELD_0B, 0x10);
+        ((AnimSoundExtra *)animObject)->unk_0B = SOUND_UNK_0B;
 
-        u32 tableOffset = (LD8((u32)(uintptr_t)object + ANIMSND_KIND) - FIRST_KIND) << 1;
-        call_PlaySoundEffect_object_tickAnimSound(byte_811CF28[tableOffset / sizeof(*byte_811CF28)], r2);
+        u32 tableOffset = (animObject->Param2 - FIRST_KIND) << 1;
+        call_PlaySoundEffect_object_tickAnimSound(byte_811CF28[tableOffset / sizeof(*byte_811CF28)], soundParam);
 
         /* some kinds have a second sound */
         u32 secondSound = byte_811CF32[tableOffset / sizeof(*byte_811CF32)];
-        r1 = NO_SOUND;
-        r2 = 0xFF00;
+        shadowResult = NO_SOUND;
+        soundParam = SECOND_SOUND_PARAM;
         carry = secondSound >= NO_SOUND;
         if (secondSound != NO_SOUND) {
-            call_PlaySoundEffect_result_object_tickAnimSound played = call_PlaySoundEffect_object_tickAnimSound(secondSound, r2);
-            r2 = played.sound_param;
+            call_PlaySoundEffect_result_object_tickAnimSound played = call_PlaySoundEffect_object_tickAnimSound(secondSound, soundParam);
+            soundParam = played.sound_param;
             carry = played.c;
             overflow = played.v;
         }
     }
 
-    ST8((u32)(uintptr_t)object + ANIMSND_TIMER, TICK_PERIOD);
-    ST8((u32)(uintptr_t)object + ANIMSND_FIELD_09, 0x18);
+    animObject->Animation = TICK_PERIOD;
+    animObject->CurAction = TICK_ACTION;
 
-    result.r0 = 0x18;
-    result.r1 = r1;
-    result.r2 = r2;
-    set_add_operands(&result, carry, overflow);
-    return result;
+    AnimSoundResult ticked = { TICK_ACTION, shadowResult, soundParam };
+    set_add_operands(&ticked, carry, overflow);
+    return ticked;
+}
+
+/* The same tick, for callers that do not need the sprite address. */
+AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 shadowResult, u32 soundParam) {
+    u32 spriteAddress = 0;
+    return tick_anim_sound_and_sprite(object, shadowResult, soundParam, &spriteAddress);
 }
 
 /* object_tickAnimSound(r5 = object) */
 Next object_tickAnimSound(void) {
-    AnimSoundResult result = tick_anim_sound(G(ObjectHeader, R5), R1, R2);
+    u32 spriteAddress = R3;
+    AnimSoundResult result = tick_anim_sound_and_sprite(G(ObjectHeader, R5), R1, R2, &spriteAddress);
+    R0 = result.r0;
     R2 = result.r2;
+    R3 = spriteAddress;
+    SET_FLAGS_ADD(result.carryOverflowA, result.carryOverflowB);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1332,81 +1336,71 @@ Next sprite_updateWhiteFlash(void) {
 }
 
 /* ── object_animCycleTimerStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_animCycleTimerStep(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_animCycleTimerStep;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_animCycleTimerStep call_sprite_loadAnimationData_object_animCycleTimerStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_animCycleTimerStep){ R2, R4, R5 };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_sprite_noShadow_result_object_animCycleTimerStep;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_animCycleTimerStep call_sprite_noShadow_object_animCycleTimerStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_animCycleTimerStep){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 
 /* object_animCycleTimerStep (0811D058): count down the object's animation cycle timer.
  * When the timer runs out, switch to the next animation (base index + 4), reload the
  * sprite data, clear the shadow, and restart the timer at 0xF with the phase byte at 0x10.
  * Otherwise only the timer is decremented. */
 
-#define OBJ_CYCLE_TIMER       0xC   /* u16: frames left in the current animation cycle */
-#define OBJ_ANIM_BASE_INDEX   0x10  /* u8: base animation index */
-#define OBJ_CYCLE_PHASE       0x9   /* u8: phase byte, set when a cycle completes */
-#define NEXT_ANIM_OFFSET      4     /* the next animation is the base index plus 4 */
-#define CYCLE_RELOAD_FRAMES   0xF
-#define CYCLE_PHASE_DONE      0x10
+enum {
+    NEXT_ANIM_OFFSET    = 4,    /* the next animation is the base index plus 4 */
+    CYCLE_RELOAD_FRAMES = 0xF,
+    CYCLE_PHASE_DONE    = 0x10
+};
 
-static void set_cmp_for_carry_overflow(CycleStepResult *res, bool carry, bool overflow) {
-    if (carry) {
-        res->cmp_lhs = overflow ? 0x80000000u : 1u;
-        res->cmp_rhs = overflow ? 1u : 0u;
-    } else {
-        res->cmp_lhs = overflow ? 0x7FFFFFFFu : 0u;
-        res->cmp_rhs = overflow ? 0xFFFFFFFFu : 1u;
-    }
+/* An object with an animation cycle: layout as this function uses it. */
+typedef struct {
+    u8 pad_00[9];
+    u8 CyclePhase;      /* set when a cycle completes */
+    u8 pad_0A[2];
+    u16 CycleTimer;     /* frames left in the current animation cycle */
+    u8 pad_0E[2];
+    u8 AnimBaseIndex;
+} AnimCycleObject;
+
+/* Returns the timer or phase value plus the operands of the compare that gives the final flags.
+ * The palette table entry and sprite block are only replaced when a cycle completes. */
+static CycleStepResult step_anim_cycle_timer(ObjectHeader *obj, u32 *paletteTableEntry, ObjectSprite **sprite) {
+    AnimCycleObject *cycle = (AnimCycleObject *)obj;
+    u32 timer = cycle->CycleTimer;
+    u32 remaining = timer - 1;
+
+    cycle->CycleTimer = remaining;
+
+    /* Timer still running: the flags are those of timer - 1. */
+    if (remaining != 0)
+        return (CycleStepResult){ remaining, .cmp_lhs = timer, .cmp_rhs = 1 };
+
+    /* Cycle complete: advance the animation and reload the sprite state. */
+    set_sprite_animation_sprite_setAnimation(obj, NEXT_ANIM_OFFSET + cycle->AnimBaseIndex);
+    *paletteTableEntry = load_sprite_animation_data_sprite_loadAnimationData(obj).sum;
+    *sprite = set_sprite_no_shadow(obj).sprite;
+
+    cycle->CycleTimer = CYCLE_RELOAD_FRAMES;
+    cycle->CyclePhase = CYCLE_PHASE_DONE;
+
+    /* Comparing 0 with -1 leaves N, Z, C and V all clear, as at the end of a completed cycle. */
+    return (CycleStepResult){ CYCLE_PHASE_DONE, .cmp_lhs = 0, .cmp_rhs = -1 };
 }
 
 CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
-    CycleStepResult res;
-    u32 timer = LD16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER);
-    u32 remaining = timer - 1;
+    u32 paletteTableEntry = 0;
+    ObjectSprite *sprite = NULL;
 
-    ST16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER, (u16)remaining);
-
-    /* Timer still running: flags are those of timer - 1, i.e. */
-    if (remaining != 0) {
-        res.r0 = remaining;
-        res.cmp_lhs = timer;
-        res.cmp_rhs = 1;
-        return res;
-    }
-
-    /* Cycle complete: advance the animation and reload the sprite state. */
-    call_sprite_setAnimation_object_animCycleTimerStep(NEXT_ANIM_OFFSET + LD8((u32)(uintptr_t)obj + OBJ_ANIM_BASE_INDEX), obj);
-    call_sprite_loadAnimationData_object_animCycleTimerStep((u32)(uintptr_t)obj);
-    call_sprite_noShadow_result_object_animCycleTimerStep shadow = call_sprite_noShadow_object_animCycleTimerStep((u32)(uintptr_t)obj);
-
-    ST16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER, CYCLE_RELOAD_FRAMES);
-    ST8((u32)(uintptr_t)obj + OBJ_CYCLE_PHASE, CYCLE_PHASE_DONE);
-
-    res.r0 = CYCLE_PHASE_DONE;
-    set_cmp_for_carry_overflow(&res, shadow.c, shadow.v);
-    return res;
+    return step_anim_cycle_timer(obj, &paletteTableEntry, &sprite);
 }
 
 Next object_animCycleTimerStep(void) {
-    CycleStepResult res = object_anim_cycle_timer_step(G(ObjectHeader, R5));
+    u32 paletteTableEntry = R2;
+    ObjectSprite *sprite = G(ObjectSprite, R3);
+    CycleStepResult res = step_anim_cycle_timer(G(ObjectHeader, R5), &paletteTableEntry, &sprite);
+    R2 = paletteTableEntry;
+    R3 = (u32)sprite;
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -9277,29 +9271,35 @@ static inline bool call_event_flag_set(u16 flag) {
     return !((result.value & result.mask) == 0);
 }
 
+enum {
+    SAVE_SLOT_COUNT = 8,            /* entries in the slot pointer table */
+    NO_ACTIVE_SLOT = 8,             /* selected slot value: no slot is highlighted */
+    DISABLED_SLOT_LOW = 6,          /* the two slots patched when comm save is disabled */
+    DISABLED_SLOT_HIGH = 7,
+    SLOT_VALUE_DEFAULT = 0x537F,
+    SLOT_VALUE_ACTIVE = 0x7BFE,
+    SLOT_VALUE_DISABLED = 0x5A7A
+};
+
 /* Pet-network save handler. Walks the 8-slot pointer table, writes a default
- * halfword to each slot, stamps a per-state override (unless state byte == 8),
+ * halfword to each slot, stamps an override on the active slot (unless there is none),
  * and applies the EVENT_PET_COMM_SAVE_DISABLED patch when set. */
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr) {
-    /* Default: write 0x537F to the slot pointed to by each table entry. */
-    for (u32 i = 0; i < 0x20; i += 4) {
-        *byte_811F158[i / sizeof(*byte_811F158)] = 0x537F;
+    for (u32 slot = 0; slot < SAVE_SLOT_COUNT; slot++) {
+        *byte_811F158[slot] = SLOT_VALUE_DEFAULT;
     }
-    u32 state_byte = state_addr->unk_04;
-    if (state_byte != 8) {
-        *byte_811F158[state_byte] = 0x7BFE;
+    u32 active_slot = state_addr->unk_04;
+    if (active_slot != NO_ACTIVE_SLOT) {
+        *byte_811F158[active_slot] = SLOT_VALUE_ACTIVE;
     }
-    if (call_event_flag_set(0x17)) {
-        ST16(LD32(A_byte_811F158 + 0x1C), 0x5A7A);
-        ST16(LD32(A_byte_811F158 + 0x18), 0x5A7A);
+    /* the wrapper takes the flag's high byte and supplies the low byte itself */
+    if (call_event_flag_set(EVENT_PET_COMM_SAVE_DISABLED >> 8)) {
+        *byte_811F158[DISABLED_SLOT_HIGH] = SLOT_VALUE_DISABLED;
+        *byte_811F158[DISABLED_SLOT_LOW] = SLOT_VALUE_DISABLED;
     }
 }
 
 Next petCommSaveInit_811F11C(void) {
-    /* Preserve the original's r4 (saved on stack) and call the typed helper. After the call, R0..R3/R4
-     * hold the same values as on entry, matching the original which had r4 = ptr_tbl on entry, used it
-     * locally, and then restored the saved r4 on pop. The last flag-setting instruction is `cmp r0,
-     * #0x20` from the loop. */
     pet_comm_save_init(G(Rec_pet_comm_save_init_state_addr, R5));
     RETURN_TO_CALLER();
 }
@@ -11574,33 +11574,41 @@ static inline call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194 
     return (call_text_encodeStringToTileIndexPairs_81202B4_result_sub_8120194){ id_out + (result.entries * sizeof(u16)), next_out + (result.entries * sizeof(u16)) };
 }
 
-/* Each list entry is 0x20 bytes; the halfword at 0x1C holds the chip ID in its top 9 bits. */
-#define CHIP_ENTRY_SIZE      0x20
-#define CHIP_ENTRY_ID_FIELD  0x1C
-#define CHIP_ENTRY_ID_SHIFT  7
+/* One 0x20-byte chip list entry, layout as this function uses it: the top 9 bits of idField are the chip ID. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 idField;
+    u8 pad_1E[2];
+} ChipListEntry;
 
-#define END_OF_LIST_TEXT_ID  0x31   /* script entry drawn on the first empty row */
-#define CHIP_NAME_LENGTH     8
-#define NAME_TILE_BASE       0x200
-#define NAME_ROW_STEP        0x10
+enum {
+    CHIP_ENTRY_ID_SHIFT = 7,
+    END_OF_LIST_SCRIPT_SLOT = 2,  /* slot of the script table, after the two chip name scripts */
+    END_OF_LIST_TEXT_ID = 0x31,   /* script entry drawn on the first empty row */
+    CHIP_NAME_LENGTH = 8,
+    NAME_TILE_BASE = 0x200,
+    BOTTOM_ROW_OFFSET = 0x10,     /* from a name's top tile indices to its bottom ones */
+    NAME_ROW_BYTES = 0x20,        /* size cleared for an empty row */
+    NAME_ROW_STEP = 0x10
+};
 
 /* Draw the names of `rowCount` chips from a chip list, starting at entry `firstEntry`.
  * The first empty entry gets the end-of-list text; any later empty rows are cleared.
  * tileDest is the graphics destination of the first row. */
 void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDest, u32 palette, s32 rowCount) {
     u32 tileAttr = (palette << 12) | NAME_TILE_BASE;
-    u32 entry = firstEntry * CHIP_ENTRY_SIZE + (uintptr_t)chipList;
+    ChipListEntry *entry = (ChipListEntry *)chipList + firstEntry;
     u32 topDest = tileDest;
-    u32 bottomDest = tileDest + 0x10;
+    u32 bottomDest = tileDest + BOTTOM_ROW_OFFSET;
     bool endTextDrawn = false;
     s32 row = 0;
 
     do {
-        u32 chipId = LD16(entry + CHIP_ENTRY_ID_FIELD) >> CHIP_ENTRY_ID_SHIFT;
+        u32 chipId = entry->idField >> CHIP_ENTRY_ID_SHIFT;
 
         if (chipId == 0 && endTextDrawn) {
             /* blank out the rest of the list */
-            call_WordFill_sub_8120194(topDest, 0x20, 0);
+            call_WordFill_sub_8120194(topDest, NAME_ROW_BYTES, 0);
             topDest += NAME_ROW_STEP;
             bottomDest += NAME_ROW_STEP;
         } else {
@@ -11609,7 +11617,7 @@ void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDe
 
             if (chipId == 0) {
                 endTextDrawn = true;
-                script = G(u16, off_8120220);
+                script = off_8120218[END_OF_LIST_SCRIPT_SLOT];
                 textId = END_OF_LIST_TEXT_ID;
             } else {
                 /* chip names are split into two scripts of 256 entries each */
@@ -11625,7 +11633,7 @@ void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDe
             bottomDest = next.value2;
         }
 
-        entry += CHIP_ENTRY_SIZE;
+        entry++;
         topDest += NAME_ROW_STEP;
         bottomDest += NAME_ROW_STEP;
         row++;

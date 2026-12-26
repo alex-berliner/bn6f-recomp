@@ -1260,47 +1260,6 @@ Next aiAttack_runCurrentStepHandler_810C9B8(void) {
 
 /* ── battle_initAttackStepOrExit_810C9F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool object_can_move(BattleObject *object);
-/* generated wrapper: object_canMove calls its typed function object_can_move directly (C values, no guest registers) */
-static inline bool call_object_canMove_sub_810C9F4(u32 object) {
-    bool result = object_can_move(G(BattleObject, object));
-    return result == 0;
-}
-
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_810C9F4;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_810C9F4 call_object_exitAttackState_sub_810C9F4(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_810C9F4){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_sub_810C9F4(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
-}
-
-reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
-/* generated wrapper: object_reservePanel calls its typed function reserve_panel directly (C values, no guest registers) */
-static inline void call_object_reservePanel_sub_810C9F4(u32 panel_x, u32 panel_y, u32 object) {
-    reserve_panel(panel_x, panel_y, G(ObjectHeader, object));
-}
-
-BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
-/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
-static inline void call_spawn_t1_0x0_EffectObject_sub_810C9F4(u32 x, u32 y, u32 z, u32 params) {
-    spawn_effect_object_0(x, y, z, params);
-}
-
-u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion_sub_810C9F4(u32 battle_object) {
-    clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
-}
-
 u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out);
 typedef struct { u32 value; u32 value2; } call_battle_statusListReleaseSlot_801DD34_result;
 /* generated wrapper: battle_statusListReleaseSlot_801DD34 calls its typed function release_matching_slot directly (C values, no guest registers) */
@@ -1311,42 +1270,44 @@ static inline call_battle_statusListReleaseSlot_801DD34_result call_battle_statu
     return (call_battle_statusListReleaseSlot_801DD34_result){ 1, remaining };
 }
 
-/* battle_initAttackStepOrExit_810C9F4 outputs: the registers the caller reads after the routine. */
-typedef struct {
-    u32 r1;
-    u32 r3;
-    u32 r5;
-} AttackPathResult;
+bool object_can_move(BattleObject *object);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 
-/* Starts the attack on the object's current panel and records the attack state. */
-static AttackPathResult start_attack(BattleObject *object, AIAttackVars *attackVars) {
-    AttackPathResult result;
+enum {
+    ATTACK_START_EFFECT = 0x14,        /* effect spawned where the attack starts */
+    ATTACK_EFFECT_RAISE = 16 << 16,    /* the effect appears 16 pixels above the object (16.16 fixed point) */
+    STEP_TIMER_LEAD_FRAMES = 10        /* the first step ends this many frames before the attack timer */
+};
 
+/* Starts the attack on the object's current panel and records the attack state.
+ * The result has the shape of the exit path's: the slot release's two values, nothing kept from entry. */
+static ExitAttackResult start_attack(BattleObject *object, AIAttackVars *attackVars) {
     /* Block sliding and mark the attack element. */
-    call_object_setFlag1_sub_810C9F4(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object);
+    object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
     attackVars->AttackElement = 1;
-    call_object_setFlag1_sub_810C9F4(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (uintptr_t)object);
+    object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
 
     /* The object's future panel is its current panel; reserve it. */
     u32 panelX = object->PanelX;
     object->FuturePanelX = panelX;
     u32 panelY = object->PanelY;
     object->FuturePanelY = panelY;
-    call_object_reservePanel_sub_810C9F4(panelX, panelY, (uintptr_t)object);
+    reserve_panel(panelX, panelY, (ObjectHeader *)object);
 
-    /* Spawn the attack effect from the object's effect data, raised by 0x10 pixels. */
-    Rec_start_attack_effectBase *effectBase = G(Rec_start_attack_effectBase, (uintptr_t)object + 0x34);
-    u32 effectR1 = effectBase->unk_00;
-    u32 effectR2 = effectBase->unk_04;
-    u32 effectR3 = effectBase->unk_08 + (0x10u << 16);
-    call_spawn_t1_0x0_EffectObject_sub_810C9F4(effectR1, effectR2, effectR3, 0x14);
+    /* Spawn the attack effect above the object. */
+    spawn_effect_object_0(object->XCoord, object->YCoord, object->ZCoord + ATTACK_EFFECT_RAISE,
+                          ATTACK_START_EFFECT);
 
-    call_object_clearCollisionRegion_sub_810C9F4((uintptr_t)object);
+    clear_collision_region_object_clearCollisionRegion(object);
     call_battle_statusListReleaseSlot_801DD34_result slot =
         call_battle_statusListReleaseSlot_801DD34((uintptr_t)object);
 
-    /* Step timer is the remaining timer minus 10, or 1 if that is not positive. */
-    s32 remaining = attackVars->TimerOrCycles - 10;
+    /* Step timer is the attack timer minus the lead, or 1 if that is not positive. */
+    s32 remaining = attackVars->TimerOrCycles - STEP_TIMER_LEAD_FRAMES;
     if (remaining > 0) {
         attackVars->StepTimer = remaining;
     } else {
@@ -1354,35 +1315,23 @@ static AttackPathResult start_attack(BattleObject *object, AIAttackVars *attackV
     }
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_START;
 
-    result.r1 = slot.value;
-    result.r3 = slot.value2;
-    result.r5 = (uintptr_t)object;
-    return result;
+    return (ExitAttackResult){ slot.value, 0, 0, 0, slot.value2 };
 }
 
-/* If object_canMove sets Z, the attack is over: exit the attack state.
- * Otherwise start the attack. The object register is preserved either way. */
-static AttackPathResult run_attack_or_exit(BattleObject *object, u32 r6, AIAttackVars *attackVars) {
-    bool canMove = call_object_canMove_sub_810C9F4((uintptr_t)object);
-    AttackPathResult result;
-
-    if (canMove) {
-        call_object_exitAttackState_result_sub_810C9F4 exited =
-            call_object_exitAttackState_sub_810C9F4((uintptr_t)object, r6, (uintptr_t)attackVars);
-        result.r1 = exited.r1;
-        result.r3 = exited.r3;
-        result.r5 = (uintptr_t)object;
-        return result;
-    }
+/* If the object cannot move, the attack is over: exit the attack state. Otherwise start the attack. */
+static ExitAttackResult run_attack_or_exit(BattleObject *object, AIAttackVars *attackVars) {
+    if (!object_can_move(object))
+        return exit_attack_state_object_exitAttackState(object);
     return start_attack(object, attackVars);
 }
 
-/* battle_initAttackStepOrExit_810C9F4(r5 = object, r6, r7 = attack vars) -> r1, r3, r5 */
+/* battle_initAttackStepOrExit_810C9F4(r5 = object, r7 = attack vars) -> r1, r3, r5 */
 Next battle_initAttackStepOrExit_810C9F4(void) {
-    AttackPathResult out = run_attack_or_exit(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    u32 object = R5;
+    ExitAttackResult out = run_attack_or_exit(G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = out.r1;
-    R3 = out.r3;
-    R5 = out.r5;
+    R3 = (R3 & out.keep_mask) | out.ai_data;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

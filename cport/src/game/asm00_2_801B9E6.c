@@ -1251,72 +1251,51 @@ enum {
     OBJF_IGNORE_TIMESTOP = 0x10, /* set: keeps animating while time is stopped */
 };
 
-/* register form: calls battle_isPaused outside this file, which has no typed C interface yet */
-static bool battle_is_paused(void) {
-    GUEST_CALL(battle_isPaused);
-    return !ZERO_FLAG(); /* nonzero result means the battle is paused */
-}
-
-/* register form: calls battle_isTimeStop outside this file, which has no typed C interface yet */
-static bool time_is_stopped(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return !ZERO_FLAG(); /* nonzero result means time stop is active */
-}
-
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_animation_sub_801BCF4(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_animation_data_sub_801BCF4(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls sprite_update outside this file, which has no typed C interface yet */
-static void update_sprite_sub_801BCF4(void) {
-    GUEST_CALL(sprite_update);
-}
+BattlePauseQuery query_battle_paused(void);
+u32 battle_time_stop_flag(void);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* Per-frame sprite update for one battle object: load a new animation if the
  * object's current one changed, then advance the sprite. Skipped while the
  * battle is paused or time is stopped (unless the object's flags exempt it),
  * for objects without an animated sprite or with updates frozen, and for
- * collidable objects whose current animation is locked.
- * Returns obj unchanged, as the original preserves r5. */
-static u32 battle_object_update_sprite(BattleObject *obj) {
-    if (battle_is_paused())
-        return (uintptr_t)obj;
+ * collidable objects whose current animation is locked. */
+static void battle_object_update_sprite(BattleObject *obj) {
+    if (query_battle_paused().paused != 0)
+        return;
 
     u8 flags = obj->Flags;
     if (!(flags & OBJF_HAS_SPRITE))
-        return (uintptr_t)obj;
+        return;
     if (flags & OBJF_FROZEN)
-        return (uintptr_t)obj;
-    if (!(flags & OBJF_IGNORE_TIMESTOP) && time_is_stopped())
-        return (uintptr_t)obj;
+        return;
+    if (!(flags & OBJF_IGNORE_TIMESTOP) && battle_time_stop_flag() != 0)
+        return;
 
     /* Only objects with collision data can lock their animation. */
     if (obj->CollisionDataPtr != 0
         && obj->PreventAnim != 0)
-        return (uintptr_t)obj;
+        return;
 
+    ObjectHeader *header = (ObjectHeader *)obj;
     u8 anim = obj->CurAnim;
     if (anim != obj->CurAnimCopy) {
-        sprite_set_animation_sub_801BCF4(anim);
-        sprite_load_animation_data_sub_801BCF4();
+        set_sprite_animation_sprite_setAnimation(header, anim);
+        load_sprite_animation_data_sprite_loadAnimationData(header);
         /* Re-read CurAnim: the sprite calls may have touched it. */
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    update_sprite_sub_801BCF4();
-    return (uintptr_t)obj;
+    sprite_update_frame(header);
 }
 
 /* battleObject_animationAndSpriteUpdate_801BCF4(r5 = battle object) -> r5 (unchanged) */
 Next battleObject_animationAndSpriteUpdate_801BCF4(void) {
-    R5 = battle_object_update_sprite(G(BattleObject, R5));
+    u32 object = R5;
+    battle_object_update_sprite(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -3540,32 +3519,29 @@ static inline void call_PlaySoundEffect_battle_tickLowHpWarning_801C840(u32 soun
 }
 
 enum {
-    /* battle mode in which the gauge follows the alive player actor */
-    BATTLE_MODE_TRACK_ALIVE_PLAYER = 6,
-    LOW_HP_WARNING_PERIOD_TICKS = 45,
-    HP_CHANGE_INDICATOR_TICKS = 15,
+    BATTLE_MODE_SHOW_ALIVE_PLAYER_HP = 6, /* the gauge follows the first alive player actor */
+    LOW_HP_WARNING_INTERVAL_FRAMES = 45,
+    HP_OVERRIDE_NONE = 0xFFFF,
+    HP_STYLE_NORMAL = 0,
+    HP_STYLE_RISING = 1,
+    HP_STYLE_FALLING_OR_LOW = 2,
     HP_COUNT_MIN_STEP = 4,
-    HP_NO_OVERRIDE = 0xFFFF
+    HP_CHANGE_INDICATOR_FRAMES = 15
 };
 
-/* appearance of the HP gauge */
-enum {
-    HP_INDICATOR_NORMAL = 0,
-    HP_INDICATOR_RISING = 1,
-    HP_INDICATOR_FALLING_OR_LOW = 2
-};
-
+/* Per-frame HP gauge update: low-HP warning sound, HP count animation and gauge style. */
 static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     Rec_tick_low_hp_warning_actor *actor = hpDisplay->unk_48;
 
-    if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == BATTLE_MODE_TRACK_ALIVE_PLAYER) {
+    if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == BATTLE_MODE_SHOW_ALIVE_PLAYER_HP) {
         BattleState *battleState = eToolkit.BattleStatePtr;
+        /* The first alive-player slot holds a pointer to the actor. */
         actor = *(Rec_tick_low_hp_warning_actor **)battleState->AlivePlayerActors;
         if (!actor)
             return;
     }
 
-    /* Sound the warning periodically during active ticks at or below one-quarter HP. */
+    /* Sound the warning every 45 active ticks at or below one-quarter HP. */
     if (!call_battle_isBattleOver_battle_tickLowHpWarning_801C840() && call_battle_isPaused_battle_tickLowHpWarning_801C840()) {
         u32 hp = actor->unk_24;
         u32 lowHpThreshold = actor->unk_26 >> 2;
@@ -3573,7 +3549,7 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
         if (hp <= lowHpThreshold) {
             u32 warningTimer = hpDisplay->unk_06 + 1;
             hpDisplay->unk_06 = warningTimer;
-            if (warningTimer >= LOW_HP_WARNING_PERIOD_TICKS) {
+            if (warningTimer >= LOW_HP_WARNING_INTERVAL_FRAMES) {
                 hpDisplay->unk_06 = 0;
                 call_PlaySoundEffect_battle_tickLowHpWarning_801C840(SOUND_LOW_HP, lowHpThreshold);
             }
@@ -3588,7 +3564,7 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     /* An explicit HP override bypasses the counting animation. */
     s32 targetHp = hpDisplay->unk_26;
     s32 displayedHp;
-    if (targetHp != HP_NO_OVERRIDE) {
+    if (targetHp != HP_OVERRIDE_NONE) {
         displayedHp = hpDisplay->unk_26;
         hpDisplay->unk_24 = displayedHp;
     } else {
@@ -3599,23 +3575,23 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     /* Count toward the target faster when the HP difference is larger. */
     if (targetHp != displayedHp) {
         if (targetHp < displayedHp) {
-            hpDisplay->unk_03 = HP_INDICATOR_FALLING_OR_LOW;
+            hpDisplay->unk_03 = HP_STYLE_FALLING_OR_LOW;
             displayedHp -= ((displayedHp - targetHp) >> 3) + HP_COUNT_MIN_STEP;
             if (displayedHp < targetHp)
                 displayedHp = targetHp;
         } else {
-            hpDisplay->unk_03 = HP_INDICATOR_RISING;
+            hpDisplay->unk_03 = HP_STYLE_RISING;
             displayedHp += ((targetHp - displayedHp) >> 3) + HP_COUNT_MIN_STEP;
             if (displayedHp > targetHp)
                 displayedHp = targetHp;
         }
 
         hpDisplay->unk_24 = displayedHp;
-        hpDisplay->unk_05 = HP_CHANGE_INDICATOR_TICKS;
+        hpDisplay->unk_05 = HP_CHANGE_INDICATOR_FRAMES;
         return;
     }
 
-    /* Keep the HP change indicator for a while after counting stops. */
+    /* Keep the HP change indicator for 15 ticks after counting stops. */
     u32 changeTimer = hpDisplay->unk_05;
     if (changeTimer) {
         --changeTimer;
@@ -3625,11 +3601,11 @@ static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
     }
 
     /* Keep the low-HP indicator active unless HP is overridden. */
-    if (hpDisplay->unk_26 == HP_NO_OVERRIDE &&
+    if (hpDisplay->unk_26 == HP_OVERRIDE_NONE &&
         targetHp <= actor->unk_26 >> 2) {
-        hpDisplay->unk_03 = HP_INDICATOR_FALLING_OR_LOW;
+        hpDisplay->unk_03 = HP_STYLE_FALLING_OR_LOW;
     } else {
-        hpDisplay->unk_03 = HP_INDICATOR_NORMAL;
+        hpDisplay->unk_03 = HP_STYLE_NORMAL;
     }
 }
 
@@ -6893,16 +6869,26 @@ static inline u32 call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFr
     return (u32)(uintptr_t)find_player_object().object;
 }
 
-/* Set the battle scene's display control bits, queue its GFX transfers, and
+enum {
+    BATTLE_SCENE_BG3_CONTROL = 0x1F09 /* BG3 control value of the battle scene */
+};
+
+/* eStruct2035280 layout as this function uses it: the player's battle object, kept for later frames. */
+typedef struct {
+    u8 pad_00[0x48];
+    u32 PlayerObject;
+} BattleScenePlayerRecord;
+
+/* Set the battle scene's BG3 control value, queue its GFX transfers, and
  * store the player object pointer in the battle struct for later frames. */
 void battle_setupSceneFrame(void) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BG3Control = 0x1F09;
+    renderInfo->BG3Control = BATTLE_SCENE_BG3_CONTROL;
 
     call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
 
     u32 playerObject = call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFrameSetup_801DA24();
-    ST32(A_eStruct2035280 + 0x48, playerObject);
+    ((BattleScenePlayerRecord *)&eStruct2035280)->PlayerObject = playerObject;
 }
 
 /* battle_sceneFrameSetup_801DA24: inputs r10; outputs r3 r5 (left by the GFX queue call) */
@@ -7133,45 +7119,36 @@ static inline u32 call_battle_networkInvert_battleObject_registerCustomArm_801DB
     return battle_network_invert(value).result;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84){ R0, R1, R2, R3, R4, R5 };
-}
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
 
 /* battleObject_registerCustomArm_801DB84: 0801DB84-0801DBD4 THUMB, bn6f asm00_2.s:31640 */
 
-#define ARM_SLOT_COUNT   6
-#define ARM_SLOT_SIZE    8
-#define ARM_SLOT_ACTIVE  0   /* u8: nonzero while the slot is in use */
-#define ARM_SLOT_POS     1   /* u8: first result of getBattleArmPositionMaybe_8018810 */
-#define ARM_SLOT_OFFSET  2   /* u8: -(second result) - 8 */
-#define ARM_SLOT_INVERT  3   /* u8: result of battle_networkInvert */
-#define ARM_SLOT_OBJECT  4   /* u32: battle object that owns the slot */
+enum {
+    ARM_SLOT_COUNT = 6,     /* entries in the custom-arm table */
+    CUSTOM_ARM_POSE = 3,    /* pose whose arm attachment point is looked up */
+    ARM_HEIGHT_BIAS = 8     /* added to the attachment height before it is negated */
+};
 
-
-ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 entryR4) {
-    ArmRegisterResult result;
+/* Register the battle object in the custom-arm table, unless it is already there.
+ * searchResult receives the number of slots left in the search if the object is
+ * already registered, or 0 if the table is full. When a slot is claimed it is set
+ * to the object's DirectionFlip before the position lookup, and then holds
+ * whatever that lookup leaves there. */
+void register_custom_arm(BattleObject *battleObject, u32 *searchResult) {
     u32 invert;
     u32 index;
     Rec_dword_20352E0 *slot;
-    call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 arm;
+    ArmPosition_getBattleArmPositionMaybe_8018810 position;
 
-    result.r4 = entryR4;
     invert = call_battle_networkInvert_battleObject_registerCustomArm_801DB84(battleObject->Alliance);
 
-    /* Already registered: report where the search stopped (r3 counts down from 6). */
+    /* Already registered: report where the search stopped. */
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
         slot = &dword_20352E0[index];
         if (slot->unk_00_u8 != 0 &&
             slot->unk_04 == battleObject) {
-            result.r3 = ARM_SLOT_COUNT - index;
-            return result;
+            *searchResult = ARM_SLOT_COUNT - index;
+            return;
         }
     }
 
@@ -7180,28 +7157,27 @@ ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 entryR4) {
         slot = &dword_20352E0[index];
         if (slot->unk_00_u8 == 0) {
             slot->unk_03 = invert;
-            arm = call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(
-                battleObject->NameID, 3,
+            *searchResult = battleObject->DirectionFlip;
+            position = get_battle_arm_position(
+                battleObject->NameID, CUSTOM_ARM_POSE,
                 battleObject->Alliance,
-                battleObject->DirectionFlip);
-            slot->unk_01 = arm.r0;
-            slot->unk_02 = 0u - arm.r1 - 8u;
+                *searchResult);
+            slot->unk_01 = position.x;
+            slot->unk_02 = -position.y - ARM_HEIGHT_BIAS;
             slot->unk_04 = battleObject;
-            slot->unk_00_u8 = 1;
-            result.r3 = arm.r3;
-            return result;
+            slot->unk_00_u8 = 1;    /* slot in use */
+            return;
         }
     }
 
-    /* Pool full: the search loop leaves r3 at zero. */
-    result.r3 = 0;
-    return result;
+    /* Table full. */
+    *searchResult = 0;
 }
 
 Next battleObject_registerCustomArm_801DB84(void) {
-    ArmRegisterResult out = register_custom_arm(G(BattleObject, R5), R4);
-    R3 = out.r3;
-    R4 = out.r4;
+    u32 savedR4 = R4;
+    register_custom_arm(G(BattleObject, R5), &R3);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -8961,44 +8937,35 @@ enum {
     GFX_PREPARED_FLAG = 0x400        /* flag bit 10: GFX prepared */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
-static inline u32 call_GetBattleMode(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
-}
+u32 get_battle_mode(void);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-typedef struct { u32 temp3, temp4, temp5, temp6, temp7; bool overflow; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadModeGfx_801E10E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 temp1, flagWord; bool zero, negative; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_loadModeGfx_801E10E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+typedef struct {
+    u32 flag_word;                                             /* flag word after the GFX-prepared bit is set */
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer;  /* what the GFX queue call left behind */
+} LoadModeGfxResult;
 
 /* Queue the 32-byte GFX transfer unless the battle is in the no-GFX mode, then set
- * the GFX-prepared flag bit. Callers do not read the flags or the scratch values
- * left by the wrappers, so those pass through as the original leaves them. */
-static void load_mode_gfx(void) {
-    if (call_GetBattleMode() != BATTLE_MODE_NO_GFX_QUEUE)
-        call_QueueEightWordAlignedGFXTransfer_battle_loadModeGfx_801E10E(A_dword_86E1C78, A_iGfxTransferBuffer, MODE_GFX_TRANSFER_BYTES);
-    call_flagSetBits_eStruct2035280_801BEB8_battle_loadModeGfx_801E10E(GFX_PREPARED_FLAG);
+ * the GFX-prepared flag bit. If nothing is queued, the incoming leftover value of
+ * the queue call passes through unchanged. */
+static LoadModeGfxResult load_mode_gfx(u32 queue_leftover) {
+    LoadModeGfxResult result = { 0, { queue_leftover, 0, 0 } };
+
+    if (get_battle_mode() != BATTLE_MODE_NO_GFX_QUEUE)
+        result.transfer = queue_eight_word_transfer(A_dword_86E1C78, A_iGfxTransferBuffer, MODE_GFX_TRANSFER_BYTES);
+    result.flag_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(GFX_PREPARED_FLAG);
+    return result;
 }
 
-/* battle_loadModeGfx_801E10E (0x0801E10E): no results of its own; the wrappers
- * leave the other registers as the original does, and the flags are clobbered. */
+/* battle_loadModeGfx_801E10E (0x0801E10E): besides the queued transfer and the flag bit,
+ * leaves the bit, the flag struct's address, the updated flag word and the queue's leftover. */
 Next battle_loadModeGfx_801E10E(void) {
-    load_mode_gfx();
+    LoadModeGfxResult result = load_mode_gfx(R3);
+    R0 = GFX_PREPARED_FLAG;
+    R1 = A_eStruct2035280;
+    R2 = result.flag_word;
+    R3 = result.transfer.r3;
     RETURN_TO_CALLER();
 }
 

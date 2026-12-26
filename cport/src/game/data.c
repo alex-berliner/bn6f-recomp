@@ -776,15 +776,26 @@ Next ow_tickAdvanceSoundEffect_8072B70(void) {
 }
 
 /* ── sub_8072BA4 ── */
-/* Reset two fields of the S2001c04 work struct:
- * offset 0x3C = 0x10 and offset 0x38 = 0. */
+/* The work struct behind the toolkit's S2001c04 pointer; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x38];
+    u32 unk_38;
+    u32 unk_3C;
+} S2001c04ResetRecord;
+
+enum {
+    UNK_38_RESET_VALUE = 0,
+    UNK_3C_RESET_VALUE = 0x10
+};
+
+/* Reset two words of the S2001c04 work struct. */
 static void reset_s2001c04_fields(void) {
-    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    ST32((uintptr_t)s2001c04 + 0x3C, 0x10);
-    ST32((uintptr_t)s2001c04 + 0x38, 0);
+    S2001c04ResetRecord *work = (S2001c04ResetRecord *)eToolkit.S2001c04_Ptr;
+    work->unk_3C = UNK_3C_RESET_VALUE;
+    work->unk_38 = UNK_38_RESET_VALUE;
 }
 
-/* sub_8072BA4(r10 = toolkit); r5/r7 are restored by the original's pop, so unchanged */
+/* Entry point: takes no arguments and returns no result. */
 Next sub_8072BA4(void) {
     reset_s2001c04_fields();
     RETURN_TO_CALLER();

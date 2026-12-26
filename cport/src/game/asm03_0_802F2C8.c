@@ -225,16 +225,27 @@ static inline void call_SetRenderInfoLCDControl_startscreen_render_trigger_802F6
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-void trigger_start_screen_render(u32 startScreen) {
-    call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(0x1741);
+enum {
+    TITLE_SCREEN_LCD_CONTROL = 0x1741, /* DISPCNT value of the title screen */
+    START_SCREEN_STATE_TITLE_MENU = 8
+};
 
-    /* Switch to the start screen state handler and reset its substate. */
-    ST8(startScreen + oStartScreen_State, 8);
-    ST8(startScreen + oStartScreen_JumpTableOff_01, 0);
+/* Start screen state bytes, layout as this function uses it. */
+typedef struct {
+    u8 State;    /* 0x00: selects the start screen state handler */
+    u8 Substate; /* 0x01: step within that state */
+} StartScreenStateRecord;
+
+void trigger_start_screen_render(StartScreenStateRecord *start_screen) {
+    call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(TITLE_SCREEN_LCD_CONTROL);
+
+    /* Switch to the title menu state handler and reset its substate. */
+    start_screen->State = START_SCREEN_STATE_TITLE_MENU;
+    start_screen->Substate = 0;
 }
 
 Next startscreen_render_trigger_802F624(void) {
-    trigger_start_screen_render(R5);
+    trigger_start_screen_render(G(StartScreenStateRecord, R5));
     RETURN_TO_CALLER();
 }
 
@@ -275,14 +286,24 @@ static inline bool call_IsScreenFadeActive_sub_802F6A4(void) {
     return (u32)result == (u32)1;
 }
 
-static void update_start_screen_fade(u32 startScreen) {
-    /* Select the next start screen handler when the fade check clears Z. */
+enum {
+    TITLE_MENU_SUBSTATE_FADE_DONE = 8, /* jump table offset of the substate that follows the fade wait */
+};
+
+/* Title menu state, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Substate; /* 0x01: offset into the substate jump table */
+} TitleMenuState;
+
+/* Title menu substate 4: once the screen fade has finished, move on to the next substate. */
+static void update_start_screen_fade(TitleMenuState *menu) {
     if (!call_IsScreenFadeActive_sub_802F6A4())
-        ST8(startScreen + oStartScreen_JumpTableOff_01, 8);
+        menu->Substate = TITLE_MENU_SUBSTATE_FADE_DONE;
 }
 
 Next sub_802F6A4(void) {
-    update_start_screen_fade(R5);
+    update_start_screen_fade(G(TitleMenuState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1008,42 +1029,38 @@ static inline void call_scriptListRun_8001158_startScreen_runTriggerHandler_802F
     run_script_list(G(u32, list));
 }
 
+/* Start screen state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xA];
+    u16 StateFlags;
+} StartScreen;
+
+enum {
+    START_SCREEN_FLAG_RUN_TRIGGER = 0x200
+};
+
 /* Run the start screen's trigger script when its trigger flag is set. */
-void run_start_screen_trigger(u32 startScreen) {
-    if (LD16(startScreen + 0xA) & 0x200)
+void run_start_screen_trigger(const StartScreen *startScreen) {
+    if (startScreen->StateFlags & START_SCREEN_FLAG_RUN_TRIGGER)
         call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(A_byte_802FCB4);
 }
 
 Next startScreen_runTriggerHandler_802FC9C(void) {
-    run_start_screen_trigger(R5);
+    run_start_screen_trigger(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── startScreen_initGfx_802FCC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_vram_zeroFillVRAM(void);
-/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
-static inline void call_zeroFillVRAM(void) {
-    zero_fill_vram_zeroFillVRAM();
-}
-
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
-static inline void call_decompAndCopyData(u32 entry) {
-    process_copy_list(entry, 0, 0);
-}
-
 void zero_fill_bg_tile_id_blocks(void);
-/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
-static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks();
-}
 
-/* Clear VRAM, load the start screen graphics and palettes, then reset the graphics buffer. */
+/* Clear VRAM, load the start screen graphics and palettes, then zero the BG tile ID blocks. */
 void init_start_screen_gfx_startScreen_initGfx_802FCC0(void) {
-    call_zeroFillVRAM();
-    call_decompAndCopyData(A_initRefs_802FCD8);
-    call_ZeroFillGFX30025c0();
+    zero_fill_vram_zeroFillVRAM();
+    /* The asset list is not empty, so the two carry-over values are never passed through. */
+    process_copy_list(A_initRefs_802FCD8, 0, 0);
+    zero_fill_bg_tile_id_blocks();
 }
 
 Next startScreen_initGfx_802FCC0(void) {
@@ -3625,59 +3642,68 @@ Next coordEvent_initTableHeader_8030B0C(void) {
 }
 
 /* ── findFirstEntryWithId_8030B1E ── */
+/* Table header and its entries, sorted by id; layout as this function uses it. */
 typedef struct {
-    u32 first;       /* address of the first entry with the id, or 0 if absent */
+    u16 id;
+    u16 offset;
+} IdEntry;
+
+typedef struct {
+    IdEntry *entries;
+    u16 count;
+} IdTable;
+
+typedef struct {
+    IdEntry *first;  /* first entry with the id, or NULL if absent */
     u32 upper_bound; /* where the binary search's upper bound ended up */
 } EntrySearch;
 
-/* Find the first entry with the given halfword id in a sorted table of 4-byte entries.
- * `list` holds the table's base address and its entry count.
+/* Find the first entry with the given id in a sorted table.
  * `upper_bound` is returned unchanged when the table is empty. */
-static EntrySearch find_first_entry_with_id(u32 id, u32 list, u32 upper_bound) {
-    EntrySearch result = { 0, upper_bound };
+static EntrySearch find_first_entry_with_id(u32 id, const IdTable *table, u32 upper_bound) {
+    EntrySearch result = { NULL, upper_bound };
 
-    u32 count = LD16(list + oUnk_Ex2011a20_Unk_04);
-    if (count == 0)
+    if (table->count == 0)
         return result;
 
-    u32 table = LD32(list + oUnk_Ex2011a20_UnkPtr_00);
     u32 low = 0;
-    u32 high = count;
-    u32 entry;
-    u32 entry_id;
+    u32 high = table->count;
+    IdEntry *entries = table->entries;
+    IdEntry *entry;
+    u16 entry_id;
 
     /* binary search over [low, high) */
     do {
         u32 mid = (low + high) >> 1;
-        entry = table + mid * 4;
-        entry_id = LD16(entry);
+        entry = &entries[mid];
+        entry_id = entry->id;
         if (id == entry_id)
             break;
-        if ((s32)id > (s32)entry_id)
+        if ((s32)id > entry_id)
             low = mid + 1;
         else
             high = mid;
-    } while ((s32)low < (s32)high);
+    } while (low < high);
 
     result.upper_bound = high;
     if (id != entry_id)
         return result;
 
     /* step back over duplicates to the first one */
-    u32 table_start = LD32(list + oUnk_Ex2011a20_UnkPtr_00);
+    IdEntry *table_start = table->entries;
     do {
-        entry -= 4;
-    } while ((s32)entry >= (s32)table_start && id == LD16(entry));
+        entry--;
+    } while (entry >= table_start && id == entry->id);
 
-    result.first = entry + 4;
+    result.first = entry + 1;
     return result;
 }
 
-/* findFirstEntryWithId_8030B1E(r1 = id, r5 = list header) -> r2 = first entry or NULL,
+/* findFirstEntryWithId_8030B1E(r1 = id, r5 = table header) -> r2 = first entry or NULL,
  * r3 = final search upper bound */
 Next findFirstEntryWithId_8030B1E(void) {
-    EntrySearch result = find_first_entry_with_id(R1, R5, R3);
-    R2 = result.first;
+    EntrySearch result = find_first_entry_with_id(R1, G(IdTable, R5), R3);
+    R2 = (u32)(uintptr_t)result.first;
     R3 = result.upper_bound;
     RETURN_TO_CALLER();
 }
@@ -6525,42 +6551,58 @@ Next checkZCoordModifiers_8031612(void) {
 #define GRID_TILE_SHIFT 3
 #define GRID_TILE_MASK 7
 
+/* An overworld object's position, layout as this function uses it: the pixel coordinates. */
+typedef struct {
+    u8 pad_00[oOWObjectCoords_X];
+    s16 x;
+    u8 pad_after_x[oOWObjectCoords_Y - oOWObjectCoords_X - sizeof(s16)];
+    s16 y;
+} OWObjectGridCoords;
+
+/* The grid's cell index, in a gap of OverworldMapObject; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[oUnk_Ex2011a20_Unk_08];
+    u16 cellIndex; /* cell under the object */
+} OWGridCellSlot;
+
 typedef struct {
     u32 cellIndex;
-    u32 tileMask; /* the original leaves the tile mask in r3 */
+    u32 tileMask; /* the original also hands the tile mask back to the caller */
 } GridCellResult;
 
 /* Find the grid cell under an overworld object. The grid is centred on the
- * origin, so half its width/height is added to the object's tile position.
- * Stores the cell index and the object's tile-aligned position in `grid`. */
-static GridCellResult update_ow_object_grid_cell(u32 object, u32 grid) {
-    s32 tileX = LDS16(object + oOWObjectCoords_X) >> GRID_TILE_SHIFT;
-    s32 tileY = LDS16(object + oOWObjectCoords_Y) >> GRID_TILE_SHIFT;
+ * origin, so half its width/height (in tiles) is added to the object's tile
+ * position. Stores the cell index and the object's tile-aligned position in `grid`. */
+static GridCellResult update_ow_object_grid_cell(const OWObjectGridCoords *coords, OverworldMapObject *grid) {
+    OWGridCellSlot *slot = (OWGridCellSlot *)grid;
 
-    u32 halfHeight = LD8(grid + oUnk_Ex2011a20_Unk_07) >> 1;
-    u32 halfWidth = LD8(grid + oUnk_Ex2011a20_Unk_06) >> 1;
+    s32 tileX = coords->x >> GRID_TILE_SHIFT;
+    s32 tileY = coords->y >> GRID_TILE_SHIFT;
+
+    u32 halfHeight = grid->Param4 >> 1; /* grid height */
+    u32 halfWidth = grid->Param3 >> 1;  /* grid width */
 
     u32 row = tileY + halfHeight;
     u32 column = tileX + halfWidth;
     u32 rowStride = halfWidth << 1; /* width with its low bit cleared */
-    ST16(grid + oUnk_Ex2011a20_Unk_08, row * rowStride + column);
+    slot->cellIndex = row * rowStride + column;
 
     /* remember the top-left corner of the object's current tile */
-    s32 x = LDS16(object + oOWObjectCoords_X);
-    s32 y = LDS16(object + oOWObjectCoords_Y);
-    ST32(grid + oUnk_Ex2011a20_Unk_0c, x & ~GRID_TILE_MASK);
-    ST32(grid + oUnk_Ex2011a20_Unk_10, y & ~GRID_TILE_MASK);
+    s32 x = coords->x;
+    s32 y = coords->y;
+    grid->X = x & ~GRID_TILE_MASK;
+    grid->Y = y & ~GRID_TILE_MASK;
 
     GridCellResult result;
-    result.cellIndex = LD16(grid + oUnk_Ex2011a20_Unk_08);
+    result.cellIndex = slot->cellIndex;
     result.tileMask = GRID_TILE_MASK;
     return result;
 }
 
-/* getOWObjectGridCellIndex_80316F8(r0 = overworld object coords, r5 = Ex2011a20 struct)
+/* getOWObjectGridCellIndex_80316F8(r0 = overworld object coords, r5 = grid)
  *   -> r1 = grid cell index, r3 = tile mask */
 Next getOWObjectGridCellIndex_80316F8(void) {
-    GridCellResult result = update_ow_object_grid_cell(R0, R5);
+    GridCellResult result = update_ow_object_grid_cell(G(OWObjectGridCoords, R0), G(OverworldMapObject, R5));
     R1 = result.cellIndex;
     R3 = result.tileMask;
     RETURN_TO_CALLER();

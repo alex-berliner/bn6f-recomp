@@ -4687,27 +4687,25 @@ Next fillOamTileStripes_8001930(void) {
 }
 
 /* ── SetBGScrollCallbacks ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 previous_handler, extra_a, extra_b; } call_SetInterruptCallback_result;
-/* register form: generated wrapper: SetInterruptCallback has no typed C interface yet */
-static inline call_SetInterruptCallback_result call_SetInterruptCallback(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetInterruptCallback);
-    return (call_SetInterruptCallback_result){ R2, R3, R4 };
-}
+void set_interrupt_callback(u32 interrupt_idx, u32 callback);
 
-/* Interrupt index of HBlank in the interrupt dispatch table. */
-enum { IRQ_SLOT_HBLANK = 4 };
+/* Interrupt index of HBlank in the interrupt dispatch table, and the two
+ * addresses that hooking it hands back to the caller. */
+enum {
+    IRQ_SLOT_HBLANK = 4,
+    HBLANK_DISPATCH_SLOT_ADDRESS = 0x3000E70,
+    INTERRUPT_MASTER_ENABLE_ADDRESS = 0x4000208
+};
 
 /* Registers the BG scroll callbacks and hooks the HBlank interrupt.
- * If callback0 is zero, nothing changes and the HBlank argument and the two extra
- * arguments come back unchanged. */
+ * If callback0 is zero, nothing is stored or installed, and the HBlank argument
+ * and the two extra arguments come back unchanged.
+ * Otherwise the first two results are the addresses of the HBlank dispatch slot
+ * and of the interrupt master enable register. */
 
 BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1,
                                               u32 hblank_callback, u32 extra_in_a, u32 extra_in_b) {
     BGScrollResult result = { hblank_callback, extra_in_a, extra_in_b };
-    call_SetInterruptCallback_result installed;
 
     if (callback0 == 0)
         return result;
@@ -4716,10 +4714,9 @@ BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1,
     eBGScrollCallbacks.Callback1 = callback1;
     eBGScrollCallbacks.HBlankCallback = hblank_callback;
 
-    installed = call_SetInterruptCallback(IRQ_SLOT_HBLANK, hblank_callback);
-    result.previous_handler = installed.previous_handler;
-    result.extra_a = installed.extra_a;
-    result.extra_b = installed.extra_b;
+    set_interrupt_callback(IRQ_SLOT_HBLANK, hblank_callback);
+    result.previous_handler = HBLANK_DISPATCH_SLOT_ADDRESS;
+    result.extra_a = INTERRUPT_MASTER_ENABLE_ADDRESS;
     return result;
 }
 
@@ -5512,14 +5509,19 @@ Next gfx_copy32ByteBlock_8001D64(void) {
 }
 
 /* ── gfx_flipTile4bppHorizontal_8001D86 ── */
-/* gfx_flipTile4bppHorizontal_8001D86: copy eight words from [r4] to [r5], reversing the byte order within each halfword,
- * swapping halfwords, then swapping the nibbles within each byte. The original also leaves C clear
- * (the final LSL #4 shifts out bit 28 of a value masked with 0x0F0F0F0F, which is always 0). No
- * permitted macro clears C without also writing V, so C is not cleared here. */
+/* gfx_flipTile4bppHorizontal_8001D86: mirror one 8x8 4bpp tile horizontally. Each of its eight rows is one word
+ * of eight pixels (nibbles), so reversing the nibble order of each word flips the tile. */
+
+#define TILE_ROWS_gfx_flipTile4bppHorizontal_8001D86 8
+
+#define HIGH_BYTES_MASK_gfx_flipTile4bppHorizontal_8001D86   0xFF00FF00u
+#define LOW_BYTES_MASK    0x00FF00FFu
+#define HIGH_NIBBLES_MASK 0xF0F0F0F0u
+#define LOW_NIBBLES_MASK  0x0F0F0F0Fu
 
 /* Swap the two bytes inside each 16-bit half of a word. */
 static u32 swap_bytes_in_halfwords(u32 w) {
-    return ((w & 0xFF00FF00u) >> 8) | ((w & 0x00FF00FFu) << 8);
+    return ((w & HIGH_BYTES_MASK_gfx_flipTile4bppHorizontal_8001D86) >> 8) | ((w & LOW_BYTES_MASK) << 8);
 }
 
 /* Rotate a word right by 16 bits, exchanging its two halfwords. */
@@ -5529,23 +5531,21 @@ static u32 rotate_right_16(u32 w) {
 
 /* Swap the two nibbles inside each byte of a word. */
 static u32 swap_nibbles_in_bytes(u32 w) {
-    return ((w & 0xF0F0F0F0u) >> 4) | ((w & 0x0F0F0F0Fu) << 4);
+    return ((w & HIGH_NIBBLES_MASK) >> 4) | ((w & LOW_NIBBLES_MASK) << 4);
 }
 
-/* Copy eight words from src to dst, reversing each word's byte and nibble order. */
-void reorder_eight_words(u32 src, u32 dst) {
-    u32 last_stage = 0;
-    u32 i;
+/* Copy a tile's rows from src to dst, reversing the pixel order within each row. */
+void reorder_eight_words(const u32 *src, u32 *dst) {
+    u32 row;
 
-    for (i = 0; i < 8; i++) {
-        u32 word = LD32(src + 4 * i);
-        last_stage = rotate_right_16(swap_bytes_in_halfwords(word));
-        ST32(dst + 4 * i, swap_nibbles_in_bytes(last_stage));
+    for (row = 0; row < TILE_ROWS_gfx_flipTile4bppHorizontal_8001D86; row++) {
+        u32 halves_swapped = rotate_right_16(swap_bytes_in_halfwords(src[row]));
+        dst[row] = swap_nibbles_in_bytes(halves_swapped);
     }
 }
 
 Next gfx_flipTile4bppHorizontal_8001D86(void) {
-    reorder_eight_words(R4, R5);
+    reorder_eight_words(G(u32, R4), G(u32, R5));
     RETURN_TO_CALLER();
 }
 

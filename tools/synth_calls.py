@@ -62,6 +62,10 @@ KEEP = 12
 FILL_KEEP = 10             # `fill`: states kept beside the captured calls,
 FILL_ROUNDS = 24
 FILL_PATHS = 4             # of them for a path that is new only as a whole (another round of a loop, two branches together)
+FILL_PATIENCE = 40         # rounds without a gain before a branch outcome that no call takes is given up
+SWEEP = 1200               # states sweep() makes for one branch and one call
+SWEEP_BATCH = 120
+SLOW_STEPS = 6000000       # for a function that unpacks graphics
 SEEDS = 24                 # entry states a function starts from
 BATCH = 24                 # fuzz inputs per round
 MAGIC = 0x53364E42
@@ -426,9 +430,15 @@ def scramble(hdr: list[int], inputs: set[str], rng: random.Random) -> list[int]:
     return h
 
 
+def to_next(a: int) -> bool:
+    """Whether the THUMB conditional branch at A goes to the instruction after it."""
+    return 0x08000000 <= a < 0x08800000 and struct.unpack_from("<H", rom_bytes(), a - 0x08000000)[0] & 0xF0FF == 0xD0FF
+
+
 def goals(t: dict) -> frozenset:
-    """What the calls of a function should show: every block, and both outcomes of every conditional branch."""
-    return frozenset(t["blocks"]) | {(k, a) for a in t["conds"] for k in ("next", "jump")}
+    """What the calls of a function should show: every block, and both outcomes of every conditional branch. A branch to the very next
+    instruction has one outcome (0x80cdb08: `bge` over nothing)."""
+    return frozenset(t["blocks"]) | {(k, a) for a in t["conds"] for k in ("next", "jump") if k == "next" or not to_next(a)}
 
 
 def reached(r: dict, want: frozenset) -> frozenset:
@@ -457,6 +467,101 @@ def no_free_slot(mem: bytes) -> bytearray:
     return out
 
 
+def aim(hdr: list[int], mem: bytearray, run: dict, inputs: list[int], words: list[int], rng: random.Random) -> None:
+    """One change of an entry state (in place) that the plain fuzzing never makes. The branches it left were mostly of these kinds: a null pointer
+    in a field or an argument, a table of slots that is full, a script that says something else, one flag bit deep in a callee."""
+    loads = [l for l in run["loads"] if offset(l[0]) is not None]
+    pointers = [l for l in loads if pointer(l[2]) and l[1] == 4]
+    script = [l for l in pointers if 0x08000000 <= l[2] < 0x08800000]
+    args = [r for r in inputs if r != 10]
+    kind = rng.randrange(6)
+    if kind == 0 and pointers:                                  # no such object, record or callback
+        put = [(rng.choice(pointers)[0], 4, 0)]
+    elif kind == 1 and args:                                    # an argument, a pointer too
+        hdr[2 + rng.choice(args)] = rng.choice((0, 0, 1, rng.choice(words)))
+        return
+    elif kind == 2 and loads:                                   # every slot of a table in use, or free
+        a, v = rng.choice(loads)[0], rng.choice((0xFF, 0xFF, 0))
+        put = [(b, 1, v) for b in range(a & ~3, (a & ~3) + rng.choice((4, 8, 16)))]
+    elif kind == 3 and script:                                  # another place in the same script or table
+        a, _size, v, _o = rng.choice(script)
+        put = [(a, 4, v + rng.choice((rng.randrange(-64, 65), 4 * rng.randrange(-256, 257), rng.randrange(-4096, 4097))))]
+    else:                                                       # one value read near the end: what the branch depends on is read shortly before it
+        plain = [l for l in loads if not pointer(l[2])] or loads
+        if not plain:
+            return
+        a, size, v, _o = plain[-1 - min(int(rng.expovariate(0.15)), len(plain) - 1)]
+        put = [(a, size, rng.choice((v ^ 1 << rng.randrange(8 * size), rng.choice(words), 0, 0xFFFFFFFF, rng.randrange(256))))]
+    for a, size, v in put:
+        off = offset(a)
+        if off is not None and off + size <= len(mem):
+            mem[off:off + size] = (v & (1 << 8 * size) - 1).to_bytes(size, "little")
+
+
+@functools.cache
+def rom_bytes() -> bytes:
+    with open(gamepaths.ORIG_ROM, "rb") as f:
+        return f.read()
+
+
+def immediates(branch: int) -> list[int]:
+    """The constants of the THUMB instructions just before a branch (`mov rX, #n`, `cmp rX, #n`): what its condition compares with."""
+    out = []
+    for k in range(1, 7):
+        w = struct.unpack_from("<H", rom_bytes(), branch - 2 * k - 0x08000000)[0]
+        if w >> 11 in (0b00100, 0b00101):
+            out.append(w & 0xFF)
+    return list(dict.fromkeys(out))
+
+
+def sweep(state: tuple[list[int], bytearray], run: dict, branch: int, inputs: list[int]) -> list[tuple[list[int], bytearray]]:
+    """Entry states for a branch with an outcome no call takes: every value the call loads and every argument, one at a time, set to the constants the
+    branch compares with (and next to them), a pointer to null, a pointer into ROM to a place that holds such a constant."""
+    hdr, mem = state
+    imms = immediates(branch) if 0x08000000 <= branch < 0x08800000 else []
+    values = list(dict.fromkeys(x for i in imms for x in (i, i + 1, i - 1 & 0xFF)))[:12] + [0, 0xFFFFFFFF]
+    rom = rom_bytes()
+    out: list[tuple[list[int], bytearray]] = []
+
+    def near(v: int) -> list[int]:
+        """Pointers beside V whose byte (or one of the next 15) is one of the constants."""
+        at, got = v - 0x08000000, [v + d for d in range(1, 9)]          # and simply other bytes
+        for i in imms:
+            for d in range(16):
+                k = rom.find(bytes([i]), at + d + 1, at + 4096)
+                if k >= 0:
+                    got.append(k - d + 0x08000000)
+        return got[:64]
+
+    def put(a: int, size: int, v: int) -> None:
+        off = offset(a)
+        if off is not None and off + size <= len(mem):
+            m = bytearray(mem)
+            m[off:off + size] = (v & (1 << 8 * size) - 1).to_bytes(size, "little")
+            out.append((list(hdr), m))
+
+    seen = set()
+    for a, size, v, _own in reversed(run["loads"]):
+        if (a, size) in seen or offset(a) is None:
+            continue
+        seen.add((a, size))
+        if 0x08000000 <= v < 0x08800000:
+            for x in near(v):
+                put(a, size, x)
+        for x in [0] if pointer(v) else values + [v ^ i for i in imms if i]:
+            if x != v:
+                put(a, size, x)
+    for r in inputs:
+        if r == 10:
+            continue
+        v = hdr[2 + r]
+        for x in ([0] + (near(v) if 0x08000000 <= v < 0x08800000 else [])) if pointer(v) else values:
+            h = list(hdr)
+            h[2 + r] = x
+            out.append((h, mem))
+    return out[:SWEEP]
+
+
 def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) -> dict:
     """States beside NAME's own calls (captured or synthetic): blocks they miss, and other values of what it loads."""
     rng = random.Random(name)
@@ -474,6 +579,11 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
             again = trace(plain, t["addr"], work, funcs, work, most=0, null=True)
             if len(again) > len(got):
                 got, states, inputs = again, plain, {f"r{r}" for r in range(13)} | {"nz", "c", "v"}
+        steps = MAX_STEPS
+        if not got:                                      # it unpacks graphics: more steps, fewer calls
+            steps = SLOW_STEPS
+            states = states[:4]
+            got = trace(states, t["addr"], work, funcs, work, most=0, steps=steps, null=True)
         for k, r in got.items():
             runs.append((states[k], r, reached(r, leaders)))
         rec = {"name": name, "blocks": len(leaders), "own": len(mine), "own_ok": len(runs)}
@@ -497,16 +607,35 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
         scalars = [int(r[1:]) for r in t["inputs"] if r != "r10"]
         # one unchanged call with the scrambled registers, whatever else is found
         kept: list[tuple] = [max(runs, key=lambda r: len(r[2]))] if "nz" not in inputs or "r0" not in inputs else []
+        swept: set[tuple[int, int]] = set()
+        queue: list[tuple[list[int], bytearray]] = []
         dry, paths, extra = 0, {(r[2], r[1]["steps"]) for r in runs}, 0
         for n in range(rounds):
             left = {k for k, v in values.items() if len(v) == 1}
             if covered >= leaders and not left and (extra >= FILL_PATHS or not t["conds"]) \
-                    or dry >= (8 if covered < leaders else 3) or len(kept) >= FILL_KEEP:
+                    or dry >= (FILL_PATIENCE if covered < leaders else 3) or len(kept) >= FILL_KEEP and covered >= leaders:
                 break
             cands = []
-            for c in range(BATCH):
-                (hdr, mem), run, _ = rng.choice(runs[-40:])
+            # the runs that come to a branch with an outcome no call takes: the changes start from them
+            open_branches = {g[1] for g in leaders - covered if isinstance(g, tuple)}
+            near = [r for r in runs if any(isinstance(g, tuple) and g[1] in open_branches for g in r[2])] or runs[-40:]
+            if not queue and steps == MAX_STEPS:
+                for a in sorted(open_branches):           # twice per branch: from the first call that comes there and from the last one
+                    at = [r for r in runs if any(isinstance(g, tuple) and g[1] == a for g in r[2])]
+                    for k, r in enumerate(dict((id(r), r) for r in (at[:1] + at[-1:])).values()):
+                        if (a, k) not in swept and not queue:
+                            swept.add((a, k))
+                            queue = sweep(r[0], r[1], a, [int(x[1:]) for x in t["inputs"]])
+            sweeping = bool(queue)
+            cands, queue = queue[:SWEEP_BATCH], queue[SWEEP_BATCH:]
+            for c in range(0 if sweeping else BATCH):
+                (hdr, mem), run, _ = rng.choice(near if c % 2 else runs[-40:])
                 hdr, mem = list(hdr), bytearray(mem)
+                if covered < leaders and c % 4:
+                    for _ in range(rng.choice((1, 1, 1, 2, 3))):
+                        aim(hdr, mem, run, [int(r[1:]) for r in t["inputs"]], words, rng)
+                    cands.append((hdr, mem))
+                    continue
                 loads = [l for l in run["loads"] if not pointer(l[2]) and offset(l[0]) is not None]
                 own = [l for l in loads if l[3]]
                 regs = [r for r in scalars if not pointer(hdr[2 + r])]
@@ -528,8 +657,8 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
                     mem[off:off + size] = (v & (1 << 8 * size) - 1).to_bytes(size, "little")
                 cands.append((hdr, mem))
             if n == 0 and covered < leaders:              # the branch behind a failed spawn
-                cands[:4] = [(list(h), no_free_slot(m)) for (h, m), *_r in runs[:4]]
-            got = trace(cands, t["addr"], work, funcs, work, most=0, null=True)
+                cands += [(list(h), no_free_slot(m)) for (h, m), *_r in runs[:4]]
+            got = trace(cands, t["addr"], work, funcs, work, most=0, steps=steps, null=True)
             gained = False
             for k, r in sorted(got.items(), key=lambda kr: -len(reached(kr[1], leaders) - covered)):
                 blocks = reached(r, leaders)
@@ -539,12 +668,12 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
                 other = not new and not more and path not in paths and extra < FILL_PATHS
                 extra += other
                 paths.add(path)
-                if (new or more or other) and len(kept) < FILL_KEEP:
+                if new or (more or other) and len(kept) < FILL_KEEP:
                     kept.append((cands[k], r, blocks))
                     runs.append(kept[-1])
                     covered |= blocks
                     gained = True
-            dry = 0 if gained else dry + 1
+            dry = 0 if gained else dry if sweeping else dry + 1
         d = os.path.join(out, "calls", name)
         shutil.rmtree(d, ignore_errors=True)
         if kept:

@@ -1201,81 +1201,62 @@ static inline bool call_TestBattleFlag_0x40_battle_stepIntroPhase(void) {
     return result.masked == 0;
 }
 
-typedef struct { u32 r2, r4; Rec_battle_stepIntroPhase_body_obj *r5; u32 r6, r7; } call_battle_initPlayerTracker_802D6A0_result;
-/* register form: generated wrapper: battle_initPlayerTracker_802D6A0 has no typed C interface yet */
-static inline call_battle_initPlayerTracker_802D6A0_result call_battle_initPlayerTracker_802D6A0(void) {
-    GUEST_CALL(battle_initPlayerTracker_802D6A0);
-    return (call_battle_initPlayerTracker_802D6A0_result){ R2, R4, G(Rec_battle_stepIntroPhase_body_obj, R5), R6, R7 };
-}
-
+void init_player_tracker(void);
 FindPlayerResult find_player_actor(u32 alliance);
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer_battle_stepIntroPhase(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance).actor;
-}
-
-typedef struct { u32 r2; Rec_battle_stepIntroPhase_body_obj *r5; u32 r6; } call_battle_TickAIDataTimer0f_8015A16_result;
-/* register form: generated wrapper: battle_TickAIDataTimer0f_8015A16 has no typed C interface yet */
-static inline call_battle_TickAIDataTimer0f_8015A16_result call_battle_TickAIDataTimer0f_8015A16(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_TickAIDataTimer0f_8015A16);
-    return (call_battle_TickAIDataTimer0f_8015A16_result){ R2, G(Rec_battle_stepIntroPhase_body_obj, R5), R6 };
-}
-
-typedef struct { u32 r0, r2, r3; u32 *r5; u32 r7; } call_sub_802D6C4_result;
-/* register form: generated wrapper: battle_tickTwoSlotStateMachine_802D6C4 has no typed C interface yet */
-static inline call_sub_802D6C4_result call_sub_802D6C4(void) {
-    GUEST_CALL(battle_tickTwoSlotStateMachine_802D6C4);
-    return (call_sub_802D6C4_result){ R0, R2, R3, G(u32, R5), R7 };
-}
+u32 tick_beast_out_lockout(BattleObject *battle_object, u32 unread_value);
+u32 tick_state(Rec_tick_state_base *base);
 
 /* battle_stepIntroPhase: 08008452-08008492 THUMB, bn6f asm00_1.s:11708
  *
- * Runs one step of the battle intro for the battle object in r5.
+ * Runs one step of the battle intro.
  *   - Unless battle mode is 5, the intro ends at once if TestBattleFlag_0x40 is set.
- *   - On the first step, both players' AI timers are ticked and the object's
- *     sub-state byte (+3) is set to INTRO_SUBSTATE_SETUP_DONE.
- *   - Every step then checks battle_tickTwoSlotStateMachine_802D6C4; when it returns 0, the intro is marked done.
- *
- * Callees may change r5, so the object pointer is updated from each
- * callee's returned r5 before the next store uses it. */
+ *   - On the first step, the player tracker is initialised, both players' AI timers
+ *     are ticked and the intro's sub-state byte (+3) is set to INTRO_SUBSTATE_SETUP_DONE.
+ *   - Every step then ticks the two-slot state machine; when it returns 0, the intro is marked done. */
 
-#define INTRO_STATE_DONE           0x24  /* written to the object's state word when the intro ends */
-#define INTRO_SUBSTATE_SETUP_DONE  4     /* byte at +3 once the player AI timers are started */
+enum {
+    BATTLE_MODE_IGNORES_END_FLAG = 5,  /* in this mode the battle flag does not end the intro */
+    INTRO_STATE_DONE = 0x24,           /* written to the state word when the intro ends */
+    INTRO_SUBSTATE_SETUP_DONE = 4      /* byte at +3 once the player AI timers are started */
+};
 
-/* Looks up the player on `alliance`, ticks its AI timer, and returns the r5 left by the calls. */
-static Rec_battle_stepIntroPhase_body_obj *tick_player_ai_timer(u32 alliance) {
-    u32 player = call_battle_findPlayer_battle_stepIntroPhase(alliance);
-    call_battle_TickAIDataTimer0f_8015A16_result tick =
-        call_battle_TickAIDataTimer0f_8015A16(player);
-    return tick.r5;
+/* Looks up the player on `alliance` and ticks its AI timer. */
+static void tick_player_ai_timer(u32 alliance, u32 unread_value) {
+    tick_beast_out_lockout(find_player_actor(alliance).actor, unread_value);
 }
 
-static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *obj) {
+static void battle_stepIntroPhase_body(Rec_battle_stepIntroPhase_body_obj *intro,
+                                       Rec_tick_state_base *state_machine,
+                                       u32 unread_value) {
     /* Unless the mode is 5, end the intro right away if the battle flag is set.
      * The flag is only checked when the mode is not 5. */
-    if (call_GetBattleMode_battle_stepIntroPhase() != 5 && !call_TestBattleFlag_0x40_battle_stepIntroPhase()) {
-        obj->unk_00 = INTRO_STATE_DONE;
+    if (call_GetBattleMode_battle_stepIntroPhase() != BATTLE_MODE_IGNORES_END_FLAG
+        && !call_TestBattleFlag_0x40_battle_stepIntroPhase()) {
+        intro->unk_00 = INTRO_STATE_DONE;
         return;
     }
 
     /* First step: start both players' AI timers, then record that setup is done. */
-    if (obj->unk_03 == 0) {
-        obj = call_battle_initPlayerTracker_802D6A0().r5;
-        obj = tick_player_ai_timer(0);
-        obj = tick_player_ai_timer(1);
-        obj->unk_03 = INTRO_SUBSTATE_SETUP_DONE;
+    if (intro->unk_03 == 0) {
+        init_player_tracker();
+        tick_player_ai_timer(0, unread_value);
+        tick_player_ai_timer(1, unread_value);
+        intro->unk_03 = INTRO_SUBSTATE_SETUP_DONE;
     }
 
-    /* Every step: the intro finishes once battle_tickTwoSlotStateMachine_802D6C4 reports zero. */
-    call_sub_802D6C4_result check = call_sub_802D6C4();
-    if (check.r0 == 0)
-        *check.r5 = INTRO_STATE_DONE;
+    /* Every step: the intro finishes once the state machine reports zero. */
+    if (tick_state(state_machine) == 0)
+        intro->unk_00 = INTRO_STATE_DONE;
 }
 
-/* Thin entry point: the object pointer arrives in r5. */
+/* Thin entry point: the intro object pointer arrives in r5. */
 Next battle_stepIntroPhase(void) {
-    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5));
+    u32 object = R5, saved_r6 = R6, saved_r7 = R7;
+    battle_stepIntroPhase_body(G(Rec_battle_stepIntroPhase_body_obj, R5),
+                               G(Rec_tick_state_base, A_dword_203C970), R2);
+    R5 = object;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6198,96 +6179,49 @@ enum {
     BATTLE_INDEX_FULL_SYNCHRO_MISSED = 0x14,   /* battle state index: Full Synchro not achieved */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 scriptOut1, scriptOut2, scriptOut3, scriptOut4, scriptOut5, scriptOut6, scriptOut7;
-    bool c, v;
-} call_chatbox_runScript_result_battle_tutFullSynchroTextStep;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_tutFullSynchroTextStep call_chatbox_runScript_battle_tutFullSynchroTextStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_tutFullSynchroTextStep){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 maskedFlags, maskScratch;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 chatbox_mask_eFlags(u32 flag_mask);
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_tutFullSynchroTextStep(void) {
-    return get_battle_effects_GetBattleEffects();
-}
 
 /* battle_tutFullSynchroTextStep: 0800951E-08009552 THUMB, bn6f asm00_1.s:14236 */
 
-/* Results that differ between paths. scratchWord is passed in so that the
- * early-return path hands back its entry value unchanged. */
-
 /* First visit (SubPhaseInitFlag == 0): show the full-synchro tutorial text and
  * mark the sub-phase as started. Later visits: once the chatbox is free,
- * pick the next battle index from the battle effects and reset the phase. */
-TutFullSynchroRegs tutFullSynchroTextStep_impl(BattleState *battleState, u32 entryPhaseIndex, u32 entryScratch) {
-    TutFullSynchroRegs out;
-    out.phaseIndex = entryPhaseIndex;
-    out.scratchWord = entryScratch;
-
-    u8 subPhaseInit = battleState->SubPhaseInitFlag;
-
-    if (subPhaseInit == 0) {
-        call_chatbox_runScript_result_battle_tutFullSynchroTextStep run =
-            call_chatbox_runScript_battle_tutFullSynchroTextStep(
-                A_TextScriptBattleTutFullSynchro,
-                TUTORIAL_SCRIPT_FULL_SYNCHRO);
+ * pick the next battle index from the battle effects and reset the phase.
+ * phaseIndex is written only when a new index is picked. */
+void tutFullSynchroTextStep_impl(BattleState *battleState, u16 *tutorialArchive, u32 *phaseIndex) {
+    if (battleState->SubPhaseInitFlag == 0) {
+        chatbox_runScript_impl(tutorialArchive, TUTORIAL_SCRIPT_FULL_SYNCHRO);
         battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        /* The script call leaves its output words set; they are handed back unchanged. */
-        out.phaseIndex = run.scriptOut2;
-        out.scratchWord = run.scriptOut3;
-        return out;
+        return;
     }
 
-    call_chatbox_mask_eFlags2009F38_result_battle_tutFullSynchroTextStep mask =
-        call_chatbox_mask_eFlags2009F38_battle_tutFullSynchroTextStep(CHATBOX_BUSY_BIT_battle_tutFullSynchroTextStep);
-    if (!mask.z)
-        return out;   /* chatbox still busy: leave everything as it was */
+    if (chatbox_mask_eFlags(CHATBOX_BUSY_BIT_battle_tutFullSynchroTextStep) != 0)
+        return;   /* chatbox still busy */
 
-    u32 effects = call_GetBattleEffects_battle_tutFullSynchroTextStep();
+    u32 effects = get_battle_effects_GetBattleEffects();
     u8 nextIndex = (effects & BATTLE_EFFECT_FULL_SYNCHRO)
         ? BATTLE_INDEX_FULL_SYNCHRO_ACHIEVED
         : BATTLE_INDEX_FULL_SYNCHRO_MISSED;
     battleState->PhaseIndex = nextIndex;
     battleState->StatePhaseAndInitFlag = 0;
-    out.phaseIndex = nextIndex;
-    return out;
+    *phaseIndex = nextIndex;
 }
 
-/* Adapter: battle state pointer in, phase index and scratch word out. */
+/* Adapter: battle state pointer in, phase index updated in place; the saved
+ * registers are put back after the calls. */
 Next battle_tutFullSynchroTextStep(void) {
-    TutFullSynchroRegs out = tutFullSynchroTextStep_impl(G(BattleState, R5), R2, R3);
-    R2 = out.phaseIndex;
-    R3 = out.scratchWord;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    tutFullSynchroTextStep_impl(G(BattleState, R5), G(u16, A_TextScriptBattleTutFullSynchro), &R2);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dadCybeastTutStep_8009552 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -6302,143 +6236,103 @@ static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-/* Result registers (r2-r6) that callers of battle_dadCybeastTutStep_8009552 observe after it runs.
- * On the paths that do not run the script the original leaves these exactly
- * as they were on entry, so they are passed in and handed back unchanged. */
+enum {
+    LAST_EARLY_BATTLE_PHASE = 1,            /* later phases use the other textbox script */
+    SCRIPT_TUTORIAL_EARLY_PHASE = 0x10,     /* script index up to that phase */
+    SCRIPT_TUTORIAL_LATE_PHASE = 0x20,      /* script index past that phase */
+    TEXTBOX_BUSY_FLAG = 0x80,               /* chatbox flag: set while the step has to wait */
+    TUTORIAL_EFFECT_FLAG = 2,               /* battle effect bit that picks the next tutorial step */
+    NEXT_INDEX_WITH_EFFECT = 0x10,
+    NEXT_INDEX_WITHOUT_EFFECT = 0x14
+};
 
 /* Advance the dad's Cybeast tutorial one step:
  *  - first pass (SubPhaseInitFlag clear): start the tutorial textbox script
- *    (script 0x20 once the battle phase is past 1, otherwise 0x10) and mark
- *    the step as started (SubPhaseInitFlag = 4);
- *  - afterwards: wait until the 0x80 textbox flag clears, then store the next
- *    tutorial index (0x10, or 0x14 when battle effect bit 1 is unset) and
- *    clear the state/phase word.
- * r5 is the battle state pointer; r10 the toolkit (read only). r3/r4/r6 are
- * untouched pass-throughs except when the script runner leaves new values. */
-DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r4,
-                                                  BattleState *battleState, u32 in_r6)
+ *    for the current battle phase and mark the step as started;
+ *  - afterwards: wait until the textbox flag clears, then store the next
+ *    tutorial index (chosen by a battle effect bit) and clear the
+ *    state/phase word. The chosen index is also reported in *next_index,
+ *    which is left alone on every other path. */
+void dad_cybeast_tutorial_step(BattleState *battle_state, u16 *tutorial_script, u32 *next_index)
 {
-    DadTutStepResult out;
-
-    if (battleState->SubPhaseInitFlag == 0) {
+    if (battle_state->SubPhaseInitFlag == 0) {
         /* First pass: run the intro script for the current battle phase. */
-        BattleState *curState = eToolkit.BattleStatePtr;
-        u32 phase = curState->BattlePhase;
-        u32 script = (phase > 1) ? 0x20 : 0x10;
+        u32 script = (eToolkit.BattleStatePtr->BattlePhase > LAST_EARLY_BATTLE_PHASE)
+                         ? SCRIPT_TUTORIAL_LATE_PHASE
+                         : SCRIPT_TUTORIAL_EARLY_PHASE;
 
-        call_chatbox_runScript_result run =
-            call_chatbox_runScript(A_TextScriptDadCybeastTut, script);
-
-        /* The store after the call uses r5 as the script runner leaves it. */
-        OverworldNPCObject *state = run.r5;
-        G(BattleState, state)->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-
-        out.r2 = run.r2;
-        out.r3 = run.r3;
-        out.r4 = run.r4;
-        out.r5 = (u32)(uintptr_t)run.r5;
-        out.r6 = run.r6;
-        return out;
+        chatbox_runScript_impl(tutorial_script, script);
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        return;
     }
 
-    /* Script already started: if the 0x80 textbox flag is still set, wait. */
-    bool mask =
-        call_chatbox_mask_eFlags2009F38(0x80);
-    if (!mask) {
-        out.r2 = in_r2;
-        out.r3 = in_r3;
-        out.r4 = in_r4;
-        out.r5 = (uintptr_t)battleState;
-        out.r6 = in_r6;
-        return out;
-    }
+    /* Script already started: wait while the textbox flag is still set. */
+    if (!call_chatbox_mask_eFlags2009F38(TEXTBOX_BUSY_FLAG))
+        return;
 
     /* Textbox closed: pick the next index from the battle effects and move on. */
     u32 effects = call_GetBattleEffects();
-    u32 index = (effects & 2) ? 0x10 : 0x14;
-    battleState->PhaseIndex = index;
-    battleState->StatePhaseAndInitFlag = 0;
-
-    out.r2 = index;
-    out.r3 = in_r3;
-    out.r4 = in_r4;
-    out.r5 = (uintptr_t)battleState;
-    out.r6 = in_r6;
-    return out;
+    u32 index = (effects & TUTORIAL_EFFECT_FLAG) ? NEXT_INDEX_WITH_EFFECT : NEXT_INDEX_WITHOUT_EFFECT;
+    battle_state->PhaseIndex = index;
+    battle_state->StatePhaseAndInitFlag = 0;
+    *next_index = index;
 }
 
 /* battle_dadCybeastTutStep_8009552(r5 = battle state, r10 = toolkit) -> r2 r3 r4 r5 r6 */
 Next battle_dadCybeastTutStep_8009552(void) {
-    DadTutStepResult out = dad_cybeast_tutorial_step(R2, R3, R4, G(BattleState, R5), R6);
-    R2 = out.r2;
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    dad_cybeast_tutorial_step(G(BattleState, R5), G(u16, A_TextScriptDadCybeastTut), &R2);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_playShukoTutorialThenAdvance_8009594 ── */
 /* Local constants for this tutorial step. */
 enum {
-    SHUKO_TUTORIAL_SCRIPT_MODE = 3,      /* chatbox mode argument for the Shuko cross tutorial */
+    SHUKO_TUTORIAL_SCRIPT_INDEX = 3,     /* script entry of the Shuko cross tutorial */
     CHATBOX_BUSY_BIT = 0x80,             /* chatbox event flag: set while text is on screen */
     BATTLE_EFFECT_BIT_1 = 2,             /* battle effects bit 1 */
-    STATE_IF_EFFECT_BIT1_SET = 0x10,     /* next battle state when effect bit 1 is set */
-    STATE_IF_EFFECT_BIT1_CLEAR = 0x14,   /* next battle state when effect bit 1 is clear */
+    PHASE_IF_EFFECT_BIT1_SET = 0x10,     /* next battle phase when effect bit 1 is set */
+    PHASE_IF_EFFECT_BIT1_CLEAR = 0x14,   /* next battle phase when effect bit 1 is clear */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 script_entry, keep_value, tile_base, tile_count, font_base, font_count, transfer_count; bool carry, overflow; } call_chatbox_runScript_result_sub_8009594;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_8009594 call_chatbox_runScript_sub_8009594(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_8009594){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_8009594(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_sub_8009594(void) {
-    return get_battle_effects_GetBattleEffects();
-}
 
-/* Battle sub-phase init. battle = the battle state, kept_value = value to return on early exit.
- * First call: play the Shuko cross tutorial text once and mark the sub-phase as done.
- * Later calls: wait until the chatbox is free, then choose the next state index from the
+/* Battle sub-phase step for the Shuko cross tutorial.
+ * First call: start the tutorial text and mark the sub-phase as done.
+ * Later calls: wait until the chatbox is free, then choose the next phase from the
  * battle effects and reset the phase/init halfword.
- * Returns the value to keep on exit. */
-u32 battle_sub_phase_init(BattleState *battle, u32 kept_value) {
+ * chosen_phase is written only when a next phase is chosen. */
+static void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase) {
     if (battle->SubPhaseInitFlag == 0) {
-        call_chatbox_runScript_result_sub_8009594 script =
-            call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, SHUKO_TUTORIAL_SCRIPT_MODE);
+        chatbox_runScript_impl(tutorial_script, SHUKO_TUTORIAL_SCRIPT_INDEX);
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        return script.keep_value;
+        return;
     }
 
-    /* Chatbox still busy: leave the state alone and return the kept value unchanged. */
-    bool chat =
-        call_chatbox_mask_eFlags2009F38_sub_8009594(CHATBOX_BUSY_BIT);
-    if (!chat)
-        return kept_value;
+    /* Chatbox still busy: leave the state alone. */
+    if (chatbox_mask_eFlags(CHATBOX_BUSY_BIT) != 0)
+        return;
 
-    u32 effects = call_GetBattleEffects_sub_8009594();
-    u32 next_index = (effects & BATTLE_EFFECT_BIT_1) ? STATE_IF_EFFECT_BIT1_SET : STATE_IF_EFFECT_BIT1_CLEAR;
-    battle->PhaseIndex = next_index;
+    u32 effects = get_battle_effects_GetBattleEffects();
+    u32 next_phase = (effects & BATTLE_EFFECT_BIT_1) ? PHASE_IF_EFFECT_BIT1_SET : PHASE_IF_EFFECT_BIT1_CLEAR;
+    battle->PhaseIndex = next_phase;
     battle->StatePhaseAndInitFlag = 0;
-    return next_index;
+    *chosen_phase = next_phase;
 }
 
 Next battle_playShukoTutorialThenAdvance_8009594(void) {
-    R2 = battle_sub_phase_init(G(BattleState, R5), R2);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    battle_sub_phase_init(G(BattleState, R5), G(u16, A_TextScriptShukoCrossTut), &R2);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -11088,10 +10982,8 @@ static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPa
  * pair the current PET navi has selected and returns that pair's two stat bytes.
  *
  * Flags: N and Z follow the second status byte on both paths. The original sets
- * C and V from the battle mode comparison only on the battle-mode-1 path. On the
- * other path it leaves whatever the last callee left in C and V, and that state
- * is not visible here. The adapter therefore sets C and V from the mode
- * comparison, which is exact on the battle-mode-1 path only. */
+ * C and V from the battle mode comparison on the battle-mode-1 path. On the other
+ * path its last `mov r1, r0` clears both. */
 
 #define BATTLE_MODE_SPECIAL   1
 #define NO_NAVI_STAT          0xFF
@@ -11124,7 +11016,7 @@ Next pet_getCurNaviStatusPair_800A506(void) {
     struct navi_status_pair pair = get_navi_status_pair();
     R0 = pair.low;
     R1 = pair.high;
-    SET_FLAGS_CMP(pair.battle_mode, BATTLE_MODE_SPECIAL);
+    SET_FLAGS_CMP(pair.battle_mode == BATTLE_MODE_SPECIAL, 1);   /* C set in that mode, else clear (`mov r1, r0`); V clear */
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
@@ -13466,47 +13358,51 @@ static inline u32 call_GetBattleMode_battle_updatePhaseState_800AE0C(void) {
     return get_battle_mode();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct2035280_DrawMessageMode_801E228_result;
-/* register form: generated wrapper: eStruct2035280_DrawMessageMode_801E228 has no typed C interface yet */
-static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct2035280_DrawMessageMode_801E228(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_DrawMessageMode_801E228);
-    return (call_eStruct2035280_DrawMessageMode_801E228_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 sub_801E228_logic(u32 mode, u32 r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
 
-/* Battle phase message pacing, run once per frame on the battle state.
- * r4 is saved on entry and returned unchanged, as the original's push/pop does.
- * The battle state pointer is only used locally and stays valid across the
- * DrawMessageMode call. */
-u32 update_phase_state_battle_updatePhaseState_800AE0C(u32 saved_r4) {
+enum {
+    MULTI_DELETE_FIRST_MESSAGE_COUNT = 2, /* smallest multi-delete that gets a message */
+    BATTLE_MODE_WITHOUT_MULTI_DELETE_MESSAGE = 6
+};
+
+/* Multi-delete message pacing, run once per frame on the battle state: announces
+ * a higher multi-delete count once, then counts down its timer and clears the
+ * count when the timer has run out. The last three parameters are handed through
+ * to the message drawing routine. */
+void update_phase_state_battle_updatePhaseState_800AE0C(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c) {
     BattleState *state = eToolkit.BattleStatePtr;
-    u8 delay_counter = state->MultiDeleteCount;
-    u8 panel_selected = state->PanelSelectedCount;
+    u8 delete_count = state->MultiDeleteCount;
+    u8 announced_count = state->PanelSelectedCount;
 
-    /* A longer phase message delay raises the selected-panel count. */
-    if (delay_counter > panel_selected) {
-        state->PanelSelectedCount = delay_counter;
+    /* A count above the one already recorded is new. */
+    if (delete_count > announced_count) {
+        state->PanelSelectedCount = delete_count;
 
-        /* Show the phase message only for delays of 2 or more, outside battle mode 6. */
-        if (delay_counter >= 2 && call_GetBattleMode_battle_updatePhaseState_800AE0C() != 6) {
-            call_eStruct2035280_DrawMessageMode_801E228(delay_counter - 2);
+        if (delete_count >= MULTI_DELETE_FIRST_MESSAGE_COUNT
+            && call_GetBattleMode_battle_updatePhaseState_800AE0C() != BATTLE_MODE_WITHOUT_MULTI_DELETE_MESSAGE) {
+            /* Message modes start at 0 for the smallest multi-delete. */
+            sub_801E228_logic(delete_count - MULTI_DELETE_FIRST_MESSAGE_COUNT, (uintptr_t)state,
+                              passthrough_a, passthrough_b, passthrough_c);
         }
     }
 
-    /* Count down the message timer, or clear the delay counter when it has expired. */
+    /* Count down the message timer, or clear the multi-delete count when it has expired. */
     u8 message_timer = state->MultiDeleteTimer;
     if (message_timer != 0) {
         state->MultiDeleteTimer = message_timer - 1;
     } else {
         state->MultiDeleteCount = 0;
     }
-
-    return saved_r4;
 }
 
-/* battle_updatePhaseState_800AE0C: r10 = toolkit, r4 preserved -> r4 unchanged */
+/* battle_updatePhaseState_800AE0C: r4-r7 preserved */
 Next battle_updatePhaseState_800AE0C(void) {
-    R4 = update_phase_state_battle_updatePhaseState_800AE0C(R4);
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
+    update_phase_state_battle_updatePhaseState_800AE0C(caller_r5, caller_r6, caller_r7);
+    R4 = caller_r4;
+    R5 = caller_r5;
+    R6 = caller_r6;
+    R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -14539,13 +14435,10 @@ Next battle_backupStateForRestart_800B3A2(void) {
 /* Size of a battle navi stats record copied by CopyWords (in bytes). */
 #define BATTLE_NAVI_STATS_SIZE 0x64
 
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void copy_words(const void *src, void *dst, u32 size) {
-    R0 = (u32)src;
-    R1 = (u32)dst;
-    R2 = size;
-    GUEST_CALL(CopyWords);
-}
+/* First byte of a hand/navi record that has nothing to transfer. */
+enum { SLOT_EMPTY = 0xFF };
+
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
@@ -14553,11 +14446,11 @@ static inline u32 call_get_battle_effects_transferBattleHandNaviStats_800B3D8(vo
     return get_battle_effects_GetBattleEffects();
 }
 
-/* When the slot at the given marker address is not 0xFF, copy HAND_NAVI_RECORD_SIZE bytes
- * from it into the corresponding destination buffer. */
-static void copy_slot_if_active(u8 *marker_addr, u32 dst_addr) {
-    if (*marker_addr != 0xFF) {
-        copy_words((const void *)(u32)(uintptr_t)marker_addr, (void *)dst_addr, HAND_NAVI_RECORD_SIZE);
+/* When the record's marker byte is not SLOT_EMPTY, copy HAND_NAVI_RECORD_SIZE bytes
+ * of the record into the corresponding destination buffer. */
+static void copy_slot_if_active(const u8 *marker, u32 src_addr, u32 dst_addr) {
+    if (*marker != SLOT_EMPTY) {
+        copy_words_CopyWords(src_addr, dst_addr, HAND_NAVI_RECORD_SIZE);
     }
 }
 
@@ -14565,25 +14458,28 @@ static void copy_slot_if_active(u8 *marker_addr, u32 dst_addr) {
  * (subject to per-slot activity), and the AI-flagged pairs additionally
  * when the AI battle-effect flag is set in GetBattleEffects. */
 void transfer_battle_hand_navi_stats(void) {
-    /* Primary hand/navi stats: copy only if the slot's marker byte is not 0xFF. */
-    copy_slot_if_active(G(u8, A_byte_203F4A4), A_byte_20349C0);
+    /* Primary hand/navi stats: copy only if the slot's marker byte is not empty. */
+    copy_slot_if_active((const u8 *)&byte_203F4A4, A_byte_203F4A4, A_byte_20349C0);
 
     /* AI battle-effect flag => copy the secondary hand/navi stats if active. */
     if (call_get_battle_effects_transferBattleHandNaviStats_800B3D8() & BATTLE_EFFECT_FLAG_8) {
-        copy_slot_if_active(eBattleLinkPacketEnemy, A_byte_2034A10);
+        copy_slot_if_active(eBattleLinkPacketEnemy, A_eBattleLinkPacketEnemy, A_byte_2034A10);
     }
 
     /* Primary battle navi stats block (always copied). */
-    copy_words((const void *)A_byte_203F4F4, (void *)A_eBattleNaviStats0, BATTLE_NAVI_STATS_SIZE);
+    copy_words_CopyWords(A_byte_203F4F4, A_eBattleNaviStats0, BATTLE_NAVI_STATS_SIZE);
 
     /* AI battle-effect flag => copy the secondary battle navi stats block. */
     if (call_get_battle_effects_transferBattleHandNaviStats_800B3D8() & BATTLE_EFFECT_FLAG_8) {
-        copy_words((const void *)A_byte_203F5F4, (void *)A_eBattleNaviStats1, BATTLE_NAVI_STATS_SIZE);
+        copy_words_CopyWords(A_byte_203F5F4, A_eBattleNaviStats1, BATTLE_NAVI_STATS_SIZE);
     }
 }
 
 Next transferBattleHandNaviStats_800B3D8(void) {
+    u32 saved_r3 = R3, saved_r4 = R4;
     transfer_battle_hand_navi_stats();
+    R3 = saved_r3;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

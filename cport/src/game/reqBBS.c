@@ -137,12 +137,11 @@ static inline ReqBBSGui *call_reqBBS_813E834_reqBBS_static_draw_813E0F8(ReqBBSGu
     return reqBBS_rebuild_request_entries(gui);
 }
 
-typedef struct { u32 r5, r7; } call_reqBBS_813E890_result_reqBBS_static_draw_813E0F8;
-/* register form: generated wrapper: reqBBS_813E890 has no typed C interface yet */
-static inline call_reqBBS_813E890_result_reqBBS_static_draw_813E0F8 call_reqBBS_813E890_reqBBS_static_draw_813E0F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E890);
-    return (call_reqBBS_813E890_result_reqBBS_static_draw_813E0F8){ R5, R7 };
+void load_bbs_background(ReqBBSGui *object);
+/* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E890_reqBBS_static_draw_813E0F8(u32 r5) {
+    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
+    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
 }
 
 typedef struct { u32 r5; } call_reqBBS_uncomp_813E5A0_result;
@@ -153,21 +152,18 @@ static inline call_reqBBS_uncomp_813E5A0_result call_reqBBS_uncomp_813E5A0(u32 r
     return (call_reqBBS_uncomp_813E5A0_result){ R5 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E8CC_result_reqBBS_static_draw_813E0F8;
-/* register form: generated wrapper: reqBBS_813E8CC has no typed C interface yet */
-static inline call_reqBBS_813E8CC_result_reqBBS_static_draw_813E0F8 call_reqBBS_813E8CC_reqBBS_static_draw_813E0F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E8CC);
-    return (call_reqBBS_813E8CC_result_reqBBS_static_draw_813E0F8){ R5, R10, R11 };
+void reqBBS_draw_entry_lines(u32 entry_index, Rec_reqBBS_draw_entry_lines_requester *requester);
+/* generated wrapper: reqBBS_813E8CC calls its typed function reqBBS_draw_entry_lines directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E8CC_reqBBS_static_draw_813E0F8(u32 entry_index, u32 requester) {
+    reqBBS_draw_entry_lines(entry_index, G(Rec_reqBBS_draw_entry_lines_requester, requester));
+    return requester;
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813EEF4_result;
-/* register form: generated wrapper: reqBBS_813EEF4 has no typed C interface yet */
-static inline call_reqBBS_813EEF4_result call_reqBBS_813EEF4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813EEF4);
-    return (call_reqBBS_813EEF4_result){ R5, R10, R11 };
+void request_bbs_text(Rec_request_bbs_text_obj *obj);
+/* generated wrapper: reqBBS_813EEF4 calls its typed function request_bbs_text directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813EEF4(u32 obj) {
+    request_bbs_text(G(Rec_request_bbs_text_obj, obj));
+    return obj;
 }
 
 void clear_render_info(u32 unused_toolkit);
@@ -205,12 +201,11 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_reqBBS_sta
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result_reqBBS_static_draw_813E0F8){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_drawHeaderText_result_reqBBS_static_draw_813E0F8;
-/* register form: generated wrapper: reqBBS_drawHeaderText has no typed C interface yet */
-static inline call_reqBBS_drawHeaderText_result_reqBBS_static_draw_813E0F8 call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_drawHeaderText);
-    return (call_reqBBS_drawHeaderText_result_reqBBS_static_draw_813E0F8){ R5, R10, R11 };
+void draw_header_text(ReqBBSGui *gui);
+/* generated wrapper: reqBBS_drawHeaderText calls its typed function draw_header_text directly (C values, no guest registers) */
+static inline u32 call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(u32 gui) {
+    draw_header_text(G(ReqBBSGui, gui));
+    return gui;
 }
 
 /* reqBBS_static_draw_813E0F8: resets the request-list GUI state, redraws the static
@@ -228,12 +223,12 @@ void reqBBS_static_draw(u32 gui) {
     /* Redraw the static screen parts. */
     gui = call_reqBBS_vram_813E6D0(gui).r5;
     gui = (u32)(uintptr_t)call_reqBBS_813E834_reqBBS_static_draw_813E0F8(G(ReqBBSGui, gui));
-    gui = call_reqBBS_813E890_reqBBS_static_draw_813E0F8(gui).r5;
+    gui = call_reqBBS_813E890_reqBBS_static_draw_813E0F8(gui);
     gui = call_reqBBS_uncomp_813E5A0(gui).r5;
 
     u32 page_pos = G(ReqBBSGui, gui)->PagePos;
-    gui = call_reqBBS_813E8CC_reqBBS_static_draw_813E0F8(page_pos, gui).r5;
-    gui = call_reqBBS_813EEF4(gui).r5;
+    gui = call_reqBBS_813E8CC_reqBBS_static_draw_813E0F8(page_pos, gui);
+    gui = call_reqBBS_813EEF4(gui);
 
     call_renderInfo_8001788_reqBBS_static_draw_813E0F8();
     call_renderInfo_80017A0_reqBBS_static_draw_813E0F8();
@@ -247,7 +242,7 @@ void reqBBS_static_draw(u32 gui) {
         /* No new requests to show: header-text state, render info 0x40 (stored as 0x5E40). */
         ST8(gui, 4);
         ST8(gui + 8, 5);
-        gui = call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(gui).r5;
+        gui = call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(gui);
         RenderInfo *render_info = eToolkit.RenderInfoPtr;
         render_info->LCDControl = 0x5E40;
     } else {
@@ -445,12 +440,11 @@ static inline call_reqBBS_draw_chatbox_result call_reqBBS_draw_chatbox(void) {
     return (call_reqBBS_draw_chatbox_result){ R5 };
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_drawHeaderText_result;
-/* register form: generated wrapper: reqBBS_drawHeaderText has no typed C interface yet */
-static inline call_reqBBS_drawHeaderText_result call_reqBBS_drawHeaderText(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_drawHeaderText);
-    return (call_reqBBS_drawHeaderText_result){ R5, R10, R11 };
+void draw_header_text(ReqBBSGui *gui);
+/* generated wrapper: reqBBS_drawHeaderText calls its typed function draw_header_text directly (C values, no guest registers) */
+static inline u32 call_reqBBS_drawHeaderText(u32 gui) {
+    draw_header_text(G(ReqBBSGui, gui));
+    return gui;
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E224;
@@ -514,7 +508,7 @@ void reqBBS_draw_step(ReqBBSGui *gui) {
         /* Each callee returns the GUI pointer in r5; keep the latest value. */
         gui = call_chatbox_reqBBS_80404C0_reqBBS_draw_813E224(textArg, entryId, table).r5;
         gui = G(ReqBBSGui, call_reqBBS_draw_chatbox().r5);
-        gui = G(ReqBBSGui, call_reqBBS_drawHeaderText((u32)(uintptr_t)gui).r5);
+        gui = G(ReqBBSGui, call_reqBBS_drawHeaderText((u32)(uintptr_t)gui));
 
         gui->SubsystemJumpTableOffset = 0x10;
     }
@@ -638,12 +632,11 @@ Next reqBBS_draw_813E2AC(void) {
 
 /* ── reqBBS_draw_813E33C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_reqBBS_813E890_result_reqBBS_draw_813E33C;
-/* register form: generated wrapper: reqBBS_813E890 has no typed C interface yet */
-static inline call_reqBBS_813E890_result_reqBBS_draw_813E33C call_reqBBS_813E890_reqBBS_draw_813E33C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E890);
-    return (call_reqBBS_813E890_result_reqBBS_draw_813E33C){ R5, R7 };
+void load_bbs_background(ReqBBSGui *object);
+/* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E890_reqBBS_draw_813E33C(u32 r5) {
+    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
+    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E33C;
@@ -662,7 +655,7 @@ void reqBBS_draw_frame(u32 gui) {
     ReqBBSGui *r5 = G(ReqBBSGui, gui);
     S2009740 *panel; S200F3A0 *sprite; u32 moved;
     s32 timer;
-    call_reqBBS_813E890_result_reqBBS_draw_813E33C handover;
+    u32 handover;
 
     /* Panel: byte +6 minus 8 (kept as 32-bit, as the original does), stored
      * back, then that value shifted right by 4 goes to byte +4. */
@@ -685,7 +678,7 @@ void reqBBS_draw_frame(u32 gui) {
     if (timer <= 0) {
         r5->SubsystemJumpTableOffset = 4;
         handover = call_reqBBS_813E890_reqBBS_draw_813E33C((u32)(uintptr_t)r5);
-        r5 = G(ReqBBSGui, handover.r5);
+        r5 = G(ReqBBSGui, handover);
 
         /* The original sets r7 to the toolkit (r10) before this call, and the
          * sprite record is read through that pointer. The wrapper cannot set
@@ -981,12 +974,11 @@ static inline call_SetScreenFade_result_reqBBS_draw_813E4F4 call_SetScreenFade_r
     return (call_SetScreenFade_result_reqBBS_draw_813E4F4){ R2, R3, G(SubMenu, R5), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r7; } call_reqBBS_813E890_result_reqBBS_draw_813E4F4;
-/* register form: generated wrapper: reqBBS_813E890 has no typed C interface yet */
-static inline call_reqBBS_813E890_result_reqBBS_draw_813E4F4 call_reqBBS_813E890_reqBBS_draw_813E4F4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813E890);
-    return (call_reqBBS_813E890_result_reqBBS_draw_813E4F4){ R5, R7 };
+void load_bbs_background(ReqBBSGui *object);
+/* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
+static inline u32 call_reqBBS_813E890_reqBBS_draw_813E4F4(u32 r5) {
+    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
+    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E4F4;
@@ -1021,7 +1013,7 @@ void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
         } else {
             /* Something pending: move to state 4 and run its update. */
             ST8(obj, 4);
-            obj = call_reqBBS_813E890_reqBBS_draw_813E4F4(obj).r5;
+            obj = call_reqBBS_813E890_reqBBS_draw_813E4F4(obj);
         }
     }
 

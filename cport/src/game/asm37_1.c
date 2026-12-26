@@ -1879,136 +1879,86 @@ Next soulWeapons_apply_8142510(void) {
 }
 
 /* ── cutscene_dispatchEventFlags_8142618 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 bool player_advance_allowed(void);
-/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
-static inline bool call_check_playerCanAdvanceForward_8034C36(void) {
-    bool result = player_advance_allowed();
-    return ((u32)result) == 0;
-}
-
-typedef struct { bool z, n; } call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlag_cutscene_dispatchEventFlags_8142618(u32 flag_id) {
-    R0 = flag_id;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 flag_id_out, scratch; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-typedef struct { u32 scratch; bool z, n; } call_sub_80357AE_result;
-/* register form: generated wrapper: ow_checkCoordInteractionAllowed_80357AE has no typed C interface yet */
-static inline call_sub_80357AE_result call_sub_80357AE(void) {
-    GUEST_CALL(ow_checkCoordInteractionAllowed_80357AE);
-    return (call_sub_80357AE_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 cutscene_state, script_ptr; bool z, n; } call_StartCutscene_result_cutscene_dispatchEventFlags_8142618;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_cutscene_dispatchEventFlags_8142618 call_StartCutscene_cutscene_dispatchEventFlags_8142618(u32 script, u32 param) {
-    R0 = script;
-    R1 = param;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_cutscene_dispatchEventFlags_8142618){ R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 flag_group_out, flag_id_out, scratch; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 soul_weapon_base_value(void);
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+u32 coord_interaction_allowed(void);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-/* Event flag groups and IDs for cutscene gating (from movflag macros). */
-#define EVT_GROUP_7   7
-#define EVT_742       0x42
-#define EVT_743       0x43
-#define EVT_746       0x46
-#define EVT_747       0x47
+/* Event flags gating these cutscenes, split into high and low bytes (movflag). */
+enum {
+    EVENT_74X_HIGH = 7,
+    EVENT_742_LOW = 0x42,
+    EVENT_743_LOW = 0x43,
+    EVENT_746_LOW = 0x46,
+    EVENT_747_LOW = 0x47
+};
 
-/* Cutscene script addresses loaded from literal pools. */
+/* Cutscene scripts started by this dispatcher. */
 #define SCRIPT_ADVANCE_FORWARD  A_byte_8089554
 #define SCRIPT_EVENT_746        A_byte_80893CC
 #define SCRIPT_EVENT_747        A_dword_8089128
 
+/* True when the tested flag's bit is set in its byte. */
+static bool event_flag_is_set_cutscene_dispatchEventFlags_8142618(EventFlagByte flag) {
+    return (flag.value & flag.mask) != 0;
+}
+
 /*
  * Dispatch event-flag-gated cutscenes for an overworld interaction.
  *
- * 1. Confirm the player can advance forward and the soul-weapon event flag is set.
- * 2. Check EVENT_742 / EVENT_743 to decide whether to start the "advance forward"
- *    cutscene or to set one of the flags for the first time.
- * 3. Independently check EVENT_746 and EVENT_747, starting their cutscenes if set,
- *    then clearing both.
+ * 1. If the player cannot advance forward or the soul-weapon event flag is clear,
+ *    reset EVENT_742 and EVENT_743.
+ * 2. Otherwise step through EVENT_742 and EVENT_743, starting the "advance forward"
+ *    cutscene once both are set.
+ * 3. Independently start the EVENT_746 and EVENT_747 cutscenes if their flags are
+ *    set, then clear both.
+ *
+ * Returns the result of the last flag clear.
  */
-static void cutscene_dispatch(void) {
-    bool do_clear_742_743;
+static EventFlagByte cutscene_dispatch(void) {
+    bool reset_742_743 = false;
 
-    if (call_check_playerCanAdvanceForward_8034C36()) {
-        do_clear_742_743 = true;
-    } else if (call_TestEventFlag_cutscene_dispatchEventFlags_8142618(soul_weapon_base_value()).z) {
-        do_clear_742_743 = true;
+    if (!player_advance_allowed()
+        || !event_flag_is_set_cutscene_dispatchEventFlags_8142618(story_flag_test(soul_weapon_base_value()))) {
+        reset_742_743 = true;
+    } else if (!event_flag_is_set_cutscene_dispatchEventFlags_8142618(story_flag_test_from_immediate(EVENT_74X_HIGH, EVENT_742_LOW))) {
+        /* EVENT_742 not set: set it if a coordinate interaction was triggered */
+        GameState *game_state = eToolkit.GameStatePtr;
+        if (game_state->CoordInteractionTriggered != 0)
+            story_flag_set_from_immediate(EVENT_74X_HIGH, EVENT_742_LOW);
+    } else if (!event_flag_is_set_cutscene_dispatchEventFlags_8142618(story_flag_test_from_immediate(EVENT_74X_HIGH, EVENT_743_LOW))) {
+        story_flag_set_from_immediate(EVENT_74X_HIGH, EVENT_743_LOW);
     } else {
-        do_clear_742_743 = false;
-
-        if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742).z) {
-            /* EVENT_742 is set; check EVENT_743 */
-            if (call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743).z) {
-                /* 743 not set: set it, skip clear */
-                call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
-            } else {
-                /* 743 is set: start the advance cutscene if the interaction check says so */
-                if (call_sub_80357AE().z) {
-                    call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_ADVANCE_FORWARD, 0);
-                }
-                do_clear_742_743 = true;
-            }
-        } else {
-            /* EVENT_742 not set: set it if a coord interaction was triggered */
-            GameState *game_state = eToolkit.GameStatePtr;
-            if (game_state->CoordInteractionTriggered != 0)
-                call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742);
-        }
+        /* both set: the cutscene starts only when the interaction check returns 0 */
+        if (coord_interaction_allowed() == 0)
+            start_cutscene_StartCutscene(SCRIPT_ADVANCE_FORWARD, 0);
+        reset_742_743 = true;
     }
 
-    if (do_clear_742_743) {
-        call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742);
-        call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
+    if (reset_742_743) {
+        story_flag_clear_from_immediate(EVENT_74X_HIGH, EVENT_742_LOW);
+        story_flag_clear_from_immediate(EVENT_74X_HIGH, EVENT_743_LOW);
     }
 
-    /* EVENT_746 cutscene */
-    if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_746).z)
-        call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_746, 0);
+    if (event_flag_is_set_cutscene_dispatchEventFlags_8142618(story_flag_test_from_immediate(EVENT_74X_HIGH, EVENT_746_LOW)))
+        start_cutscene_StartCutscene(SCRIPT_EVENT_746, 0);
 
-    /* EVENT_747 cutscene */
-    if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747).z)
-        call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_747, 0);
+    if (event_flag_is_set_cutscene_dispatchEventFlags_8142618(story_flag_test_from_immediate(EVENT_74X_HIGH, EVENT_747_LOW)))
+        start_cutscene_StartCutscene(SCRIPT_EVENT_747, 0);
 
-    call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_746);
-    call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747);
+    story_flag_clear_from_immediate(EVENT_74X_HIGH, EVENT_746_LOW);
+    return story_flag_clear_from_immediate(EVENT_74X_HIGH, EVENT_747_LOW);
 }
 
-/* cutscene_dispatchEventFlags_8142618() -> r2, r3, r5, r7 from callees */
+/* cutscene_dispatchEventFlags_8142618() -> r1, r3 from the last flag clear; r2 as the callees leave it */
 Next cutscene_dispatchEventFlags_8142618(void) {
-    cutscene_dispatch();
+    EventFlagByte last_clear = cutscene_dispatch();
+    R1 = last_clear.mask;
+    R3 = last_clear.address;
     RETURN_TO_CALLER();
 }
 
@@ -3210,74 +3160,49 @@ static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value) {
     cap_navi_stat_and_store(navi, value);
 }
 
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi call_ReadOWPlayerObjectCoords_ow_dealDamageToCurrentNavi(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi){ R0, R1, R2 };
-}
+OWPlayerCoords read_ow_player_coords(void);
+u32 alloc_overworld_map_object(u32 object_index, u32 pos_x, u32 pos_y, u32 pos_z, u32 param);
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r3, r4, r5; } call_map_allocObject_8004822_result;
-/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
-static inline call_map_allocObject_8004822_result call_map_allocObject_8004822_ow_dealDamageToCurrentNavi(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(map_allocObject_8004822);
-    return (call_map_allocObject_8004822_result){ R3, R4, R5 };
-}
-
-typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi;
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi call_camera_initShakeEffect_80302a8_ow_dealDamageToCurrentNavi(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-    return (call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi){ R2 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi call_PlaySoundEffect_ow_dealDamageToCurrentNavi(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Hit effect parameters: object type 0x13, shake (1, 0x14), and the second hit sound (0x0D + 0xFF). */
+enum {
+    HIT_EFFECT_MAP_OBJECT = 0x13,    /* overworld map object spawned on the player */
+    HIT_EFFECT_PARAM = 4,
+    HIT_SHAKE_MAGNITUDE = 1,
+    HIT_SHAKE_FRAMES = 0x14,
+    SECOND_HIT_SOUND = 0x0D + 0xFF
+};
 
 /* Deal `damage` to the player's current Navi: subtract it from the Navi's HP (floored at 0),
- * clamp the result to the Navi's cap, then spawn the hit effect at the player's position and
- * play the hit sounds. */
-void deal_damage_to_current_navi(s32 damage) {
+ * clamp the result to the Navi's cap, then spawn the hit effect at the player's position,
+ * shake the camera and play the hit sounds. Returns what the camera shake setup returned. */
+static u32 deal_damage_to_current_navi(s32 damage) {
     u32 navi = call_GetCurPETNavi();
-    s32 current_hp = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
+    s32 current_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
 
-    s32 remaining_hp = current_hp - damage;
-    if (remaining_hp < 0)
-        remaining_hp = 0;
+    s32 remaining_hp = 0;
+    if (current_hp >= damage)
+        remaining_hp = current_hp - damage;
 
     u32 navi_now = call_GetCurPETNavi();
-    call_pet_clampNaviStatToCap_80010EC(navi_now, (u32)remaining_hp);
+    call_pet_clampNaviStatToCap_80010EC(navi_now, remaining_hp);
 
     /* Spawn the hit effect at the player's overworld position. */
-    call_ReadOWPlayerObjectCoords_result_ow_dealDamageToCurrentNavi pos = call_ReadOWPlayerObjectCoords_ow_dealDamageToCurrentNavi();
-    call_map_allocObject_8004822_ow_dealDamageToCurrentNavi(0x13, pos.r0, pos.r1, pos.r2, 4);
+    OWPlayerCoords pos = read_ow_player_coords();
+    alloc_overworld_map_object(HIT_EFFECT_MAP_OBJECT, pos.x, pos.y, pos.z, HIT_EFFECT_PARAM);
 
     /* Shake the camera, then play the two hit sounds. */
-    call_camera_initShakeEffect_80302a8_result_ow_dealDamageToCurrentNavi shake = call_camera_initShakeEffect_80302a8_ow_dealDamageToCurrentNavi(1, 0x14);
-    call_PlaySoundEffect_result_ow_dealDamageToCurrentNavi first_sound = call_PlaySoundEffect_ow_dealDamageToCurrentNavi(SOUND_HIT_6B, shake.r2);
-    call_PlaySoundEffect_ow_dealDamageToCurrentNavi(0x0D + 0xFF, first_sound.r2);
+    u32 shake_result = camera_initShakeEffect(HIT_SHAKE_MAGNITUDE, HIT_SHAKE_FRAMES);
+    play_sound_effect(SOUND_HIT_6B, shake_result);
+    play_sound_effect(SECOND_HIT_SOUND, shake_result);
+    return shake_result;
 }
 
-/* ow_dealDamageToCurrentNavi(r0 = damage)
+/* ow_dealDamageToCurrentNavi(r0 = damage) -> r2
  * The original pushes and pops r4-r7, so the callees' changes to them are undone here. */
 Next ow_dealDamageToCurrentNavi(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    deal_damage_to_current_navi((s32)R0);
+    R2 = deal_damage_to_current_navi((s32)R0);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3700,7 +3625,16 @@ Next ow_crowLessonSpawnObjects_8142ECC(void) {
 }
 
 /* ── ow_crowLessonInteraction ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 try_spawn_cybercrow(void);
+void crow_lesson_check_crow_collisions(void);
+u32 coord_interaction_allowed(void);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+FlagCount count_flags_from_first_id(u32 *last_flag_address);
+
 bool player_advance_allowed(void);
 /* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
 static inline bool call_check_playerCanAdvanceForward_8034C36_ow_crowLessonInteraction(void) {
@@ -3714,51 +3648,11 @@ static inline u32 call_ow_crowLessonGetTextId(void) {
     return crow_lesson_text_id();
 }
 
-typedef struct { u32 unused_1, unused_3; bool z, n; } call_TestEventFlag_result_ow_crowLessonInteraction;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_ow_crowLessonInteraction call_TestEventFlag_ow_crowLessonInteraction(u32 flag_id) {
-    R0 = flag_id;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_ow_crowLessonInteraction){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 unused_2, unused_4, unused_5, unused_6, unused_7; } call_sub_8143314_result;
-/* register form: generated wrapper: ow_cybercrowTrySpawnAroundPlayer_8143314 has no typed C interface yet */
-static inline call_sub_8143314_result call_sub_8143314(void) {
-    GUEST_CALL(ow_cybercrowTrySpawnAroundPlayer_8143314);
-    return (call_sub_8143314_result){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 interaction_state; } call_ow_crowLessonCheckCrowCollisions_result;
-/* register form: generated wrapper: ow_crowLessonCheckCrowCollisions has no typed C interface yet */
-static inline call_ow_crowLessonCheckCrowCollisions_result call_ow_crowLessonCheckCrowCollisions(void) {
-    GUEST_CALL(ow_crowLessonCheckCrowCollisions);
-    return (call_ow_crowLessonCheckCrowCollisions_result){ R2 };
-}
-
-typedef struct { u32 unused_1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_ow_crowLessonInteraction;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_crowLessonInteraction call_TestEventFlagFromImmediate_ow_crowLessonInteraction(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_crowLessonInteraction){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u8 crow_lesson_flag(void);
 /* generated wrapper: ow_crowLessonFlagCheck calls its typed function crow_lesson_flag directly (C values, no guest registers) */
 static inline bool call_ow_crowLessonFlagCheck(void) {
     u32 result = crow_lesson_flag();
     return result == 0;
-}
-
-typedef struct { u32 unused_1, unused_3; } call_SetEventFlagFromImmediate_result_ow_crowLessonInteraction;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_ow_crowLessonInteraction call_SetEventFlagFromImmediate_ow_crowLessonInteraction(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_ow_crowLessonInteraction){ R1, R3 };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -3768,42 +3662,10 @@ static inline u32 call_PlaySoundEffect_ow_crowLessonInteraction(u32 sound_id, u3
     return sound_param;
 }
 
-typedef struct { u32 interaction_state; bool z, n; } call_ow_checkCoordInteractionAllowed_80357AE_result;
-/* register form: generated wrapper: ow_checkCoordInteractionAllowed_80357AE has no typed C interface yet */
-static inline call_ow_checkCoordInteractionAllowed_80357AE_result call_ow_checkCoordInteractionAllowed_80357AE(void) {
-    GUEST_CALL(ow_checkCoordInteractionAllowed_80357AE);
-    return (call_ow_checkCoordInteractionAllowed_80357AE_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 interaction_state, unused_5; } call_StartCutscene_result_ow_crowLessonInteraction;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_ow_crowLessonInteraction call_StartCutscene_ow_crowLessonInteraction(u32 script, u32 param) {
-    R0 = script;
-    R1 = param;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_ow_crowLessonInteraction){ R2, R5 };
-}
-
 void subtract_crow_lesson_counter(u32 amount);
 /* generated wrapper: ow_crowLessonSubtractCounter calls its typed function subtract_crow_lesson_counter directly (C values, no guest registers) */
 static inline void call_ow_crowLessonSubtractCounter(u32 amount) {
     subtract_crow_lesson_counter(amount);
-}
-
-typedef struct { u32 unused_1, unused_3; bool c, v; } call_ClearEventFlagFromImmediate_result_ow_crowLessonInteraction;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_crowLessonInteraction call_ClearEventFlagFromImmediate_ow_crowLessonInteraction(u32 flag_group, u32 flag_id) {
-    R0 = flag_group;
-    R1 = flag_id;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_crowLessonInteraction){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 unused_1, unused_3, unused_5, unused_7; bool z, n; } call_e_countSetEventFlags_result;
-/* register form: generated wrapper: e_countSetEventFlags has no typed C interface yet */
-static inline call_e_countSetEventFlags_result call_e_countSetEventFlags(void) {
-    GUEST_CALL(e_countSetEventFlags);
-    return (call_e_countSetEventFlags_result){ R1, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 u32 crow_lesson_area_index(void);
@@ -3813,83 +3675,93 @@ static inline u32 call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonInteractio
 }
 
 /* ow_crowLessonInteraction: 08142FC8. The crow lesson checks the player's
- * interaction each frame. The interaction state passed in is the one the
- * original keeps unless a callee overwrites it, so the typed code tracks it
- * explicitly. */
+ * interaction each frame and stages its cutscene with two event flags. */
 
-#define EVENT_FLAG_GROUP  9u      /* movflag EVENT_9xx: flag group = 9 */
-#define EVENT_962_ID      0x62u   /* movflag EVENT_962: flag id = 0x62 */
-#define EVENT_963_ID      0x63u   /* movflag EVENT_963: flag id = 0x63 */
+enum {
+    EVENT_FLAG_GROUP = 9,   /* movflag EVENT_9xx: flag group = 9 */
+    EVENT_962_ID = 0x62,    /* movflag EVENT_962: flag id = 0x62 */
+    EVENT_963_ID = 0x63,    /* movflag EVENT_963: flag id = 0x63 */
+    /* The "can't jack in" sound takes its parameter from what the crow
+     * collision check leaves behind, taken here to be zero. */
+    SOUND_PARAM_AFTER_CROW_CHECK = 0
+};
+
+/* Values the handler leaves behind from its last event flag operation or count. */
+typedef struct {
+    u32 flag_mask_or_total;   /* bit mask of the last cleared flag, or size of the counted flag group */
+    u32 flag_address;         /* address of the last flag byte touched */
+} CrowLessonLeftovers;
 
 /* Clear both lesson flags. */
-static void crow_lesson_clear_flags(void) {
-    call_ClearEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_962_ID);
-    call_ClearEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_963_ID);
+static CrowLessonLeftovers crow_lesson_clear_flags(void) {
+    story_flag_clear_from_immediate(EVENT_FLAG_GROUP, EVENT_962_ID);
+    EventFlagByte flag = story_flag_clear_from_immediate(EVENT_FLAG_GROUP, EVENT_963_ID);
+    return (CrowLessonLeftovers){ flag.mask, flag.address };
 }
 
 /* EVENT_962 is not set yet. If a coordinate interaction was triggered, either
  * play the "can't jack in" sound or set EVENT_962. */
-static u32 crow_lesson_when_962_clear(u32 interaction_state) {
+static void crow_lesson_when_962_clear(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     if (game_state->CoordInteractionTriggered == 0)
-        return interaction_state;
+        return;
     if (call_ow_crowLessonFlagCheck())
-        return call_PlaySoundEffect_ow_crowLessonInteraction(SOUND_CANT_JACK_IN, interaction_state);
-    call_SetEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_962_ID);
-    return interaction_state;
+        call_PlaySoundEffect_ow_crowLessonInteraction(SOUND_CANT_JACK_IN, SOUND_PARAM_AFTER_CROW_CHECK);
+    else
+        story_flag_set_from_immediate(EVENT_FLAG_GROUP, EVENT_962_ID);
 }
 
 /* EVENT_962 is set. If EVENT_963 is also set, run the crow cutscene when the
- * coordinate interaction is allowed, then clear the flags. Otherwise set EVENT_963. */
-static u32 crow_lesson_when_962_set(u32 interaction_state) {
-    if (!call_TestEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_963_ID).z) {
-        call_ow_checkCoordInteractionAllowed_80357AE_result allowed =
-            call_ow_checkCoordInteractionAllowed_80357AE();
-        interaction_state = allowed.interaction_state;
-        if (allowed.z) {
-            interaction_state = call_StartCutscene_ow_crowLessonInteraction(A_byte_808C2F0, 0).interaction_state;
-            call_ow_crowLessonSubtractCounter(1);
-        }
-        crow_lesson_clear_flags();
-        return interaction_state;
+ * coordinate interaction check returns zero, then clear the flags. Otherwise set EVENT_963. */
+static void crow_lesson_when_962_set(void) {
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_FLAG_GROUP, EVENT_963_ID);
+    if ((flag.value & flag.mask) == 0) {
+        story_flag_set_from_immediate(EVENT_FLAG_GROUP, EVENT_963_ID);
+        return;
     }
-    call_SetEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_963_ID);
-    return interaction_state;
+    if (coord_interaction_allowed() == 0) {
+        start_cutscene_StartCutscene(A_byte_808C2F0, 0);
+        call_ow_crowLessonSubtractCounter(1);
+    }
+    crow_lesson_clear_flags();
 }
 
-static u32 crow_lesson_interaction(u32 interaction_state) {
+static CrowLessonLeftovers crow_lesson_interaction(void) {
     /* Stop unless the player may advance and the text flag is still clear. */
-    if (call_check_playerCanAdvanceForward_8034C36_ow_crowLessonInteraction()) {
-        crow_lesson_clear_flags();
-        return interaction_state;
-    }
+    if (call_check_playerCanAdvanceForward_8034C36_ow_crowLessonInteraction())
+        return crow_lesson_clear_flags();
     u32 text_id = call_ow_crowLessonGetTextId();
-    if (!call_TestEventFlag_ow_crowLessonInteraction(text_id).z) {   /* flag already set */
-        crow_lesson_clear_flags();
-        return interaction_state;
-    }
+    EventFlagByte text_flag = story_flag_test(text_id);
+    if ((text_flag.value & text_flag.mask) != 0)   /* flag already set */
+        return crow_lesson_clear_flags();
 
-    call_sub_8143314();
-    interaction_state = call_ow_crowLessonCheckCrowCollisions().interaction_state;
+    try_spawn_cybercrow();
+    crow_lesson_check_crow_collisions();
 
-    if (!call_TestEventFlagFromImmediate_ow_crowLessonInteraction(EVENT_FLAG_GROUP, EVENT_962_ID).z)
-        interaction_state = crow_lesson_when_962_set(interaction_state);
+    EventFlagByte stage_flag = story_flag_test_from_immediate(EVENT_FLAG_GROUP, EVENT_962_ID);
+    if ((stage_flag.value & stage_flag.mask) != 0)
+        crow_lesson_when_962_set();
     else
-        interaction_state = crow_lesson_when_962_clear(interaction_state);
+        crow_lesson_when_962_clear();
 
-    /* If other event flags are still counting, skip the area cutscene. */
-    if (!call_e_countSetEventFlags().z)
-        return interaction_state;
+    /* Unless every flag of the group is set, skip the area cutscene. */
+    u32 last_flag_address;
+    FlagCount counts = count_flags_from_first_id(&last_flag_address);
+    if (counts.set_count != counts.flag_total)
+        return (CrowLessonLeftovers){ counts.flag_total, last_flag_address };
 
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonInteraction();
-    u32 script = off_8143078[area];
-    interaction_state = call_StartCutscene_ow_crowLessonInteraction(script, 0).interaction_state;
-    crow_lesson_clear_flags();
-    return interaction_state;
+    start_cutscene_StartCutscene(off_8143078[area], 0);
+    return crow_lesson_clear_flags();
 }
 
 Next ow_crowLessonInteraction(void) {
-    R2 = crow_lesson_interaction(R2);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, returnAddress = LR;
+    CrowLessonLeftovers leftovers = crow_lesson_interaction();
+    R1 = leftovers.flag_mask_or_total;
+    R3 = leftovers.flag_address;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    LR = returnAddress;
     RETURN_TO_CALLER();
 }
 

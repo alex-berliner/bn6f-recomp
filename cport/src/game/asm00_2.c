@@ -2913,49 +2913,36 @@ Next battleObject_setCollisionFlag8000_800F884(void) {
 }
 
 /* ── battleObject_setCollisionFlag40000_800F898 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r5; bool c; } call_battleObject_setCollisionFlag8000_800F884_result;
-/* register form: generated wrapper: battleObject_setCollisionFlag8000_800F884 has no typed C interface yet */
-static inline call_battleObject_setCollisionFlag8000_800F884_result call_battleObject_setCollisionFlag8000_800F884(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_setCollisionFlag8000_800F884);
-    return (call_battleObject_setCollisionFlag8000_800F884_result){ G(BattleObject, R5), CARRY_FLAG() };
-}
+SetCollisionFlagResult set_collision_flag_8000(BattleObject *object, u32 collisionData, u32 flags2);
+ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 
-/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
-static inline void call_object_setFlag2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag2);
-}
+enum {
+    /* "flags 2" bit added on top of the 0x8000 one for objects with collision data */
+    EXTRA_COLLISION_FLAG2 = 0x40000
+};
 
 /* battleObject_setCollisionFlag40000_800F898 (0800F898, bn6f asm00_2.s:1805)
  *
- * Given a battle object, sets collision flag 8000 on it. If the object's field
- * at +0x54 is nonzero, also sets flag 0x40000. Does nothing if the object is
- * NULL. The original pushes and pops r5, so the caller's r5 is restored.
+ * Given a battle object, sets collision flag 8000 on it. If the object has
+ * collision data, also sets flag 0x40000. Does nothing if the object is NULL.
  */
-void battleObject_setCollisionFlag40000(u32 object) {
-    BattleObject *collisionObject;
-
-    if (object == 0)
+void battleObject_setCollisionFlag40000(BattleObject *object, u32 collisionData, u32 flags2) {
+    if (object == NULL)
         return;
 
-    /* The callee returns the object pointer in r5; continue with that value. */
-    collisionObject = call_battleObject_setCollisionFlag8000_800F884(object).r5;
+    set_collision_flag_8000(object, collisionData, flags2);
 
-    if ((u32)(uintptr_t)collisionObject->CollisionDataPtr == 0)
+    if (object->CollisionDataPtr == NULL)
         return;
 
-    call_object_setFlag2(0x40000, (u32)(uintptr_t)collisionObject);
+    object_setFlag2_update(EXTRA_COLLISION_FLAG2, object);
 }
 
 /* Entry point: r0 = battle object. Outputs: r5 (restored to the caller's value). */
 Next battleObject_setCollisionFlag40000_800F898(void) {
     u32 callerR5 = R5;
 
-    R5 = R0;        /* mov r5, r0: the callee sees the object in r5 at entry */
-    battleObject_setCollisionFlag40000(R0);
+    battleObject_setCollisionFlag40000(G(BattleObject, R0), R1, R2);
     R5 = callerR5;  /* pop {r5}: restore the caller's r5 */
     RETURN_TO_CALLER();
 }
@@ -3567,7 +3554,7 @@ Next battle_snapshotPlayerHP_800FAE0(void) {
  * scanFrontPanels_800FAF6 - forward panel scan for a battle object.
  *
  * Reads the direction the object is facing, then walks one panel at a time
- * from the object's position in that direction, counting the panels it
+ * from the given position in that direction, counting the panels it
  * crosses.  The walk stops at the first panel that either has no panel
  * parameters (i.e. is off the field) or whose type bits include the stop mask
  * for the object's alliance (one mask word per alliance in byte_800FB4C).
@@ -3580,21 +3567,8 @@ Next battle_snapshotPlayerHP_800FAE0(void) {
 /* table entries per column: one for each step count from 0 to the cap */
 #define FRONT_SCAN_COLUMN_STRIDE (FRONT_SCAN_MAX_STEPS + 1)
 
-/* register form: calls object_getFrontDirection outside this file, which has no typed C interface yet */
-static s32 object_front_direction(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(object_getFrontDirection);
-    return (s32)R0;
-}
-
-/* register form: calls object_getPanelParameters outside this file, which has no typed C interface yet */
-static u32 object_panel_parameters(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(object_getPanelParameters);
-    return R0;
-}
+FrontDirection front_direction_of(BattleObject *obj);
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 
 typedef struct {
     u32 table_byte;  /* battlePanelScanTable_80209CC[index] */
@@ -3606,11 +3580,11 @@ typedef struct {
 static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, BattleObject *object)
 {
     front_scan_result out;
-    s32 facing_step = object_front_direction(x, y);
+    u32 facing_step = front_direction_of(object).facing_multiplier;
     s32 steps = 0;
 
     for (;;) {
-        u32 panel = object_panel_parameters(x, y);
+        u32 panel = find_panel_parameters(x, y).flags;
         if (panel == 0)
             break; /* walked off the field */
 
@@ -5468,16 +5442,6 @@ Next battleObject_syncChildEntityToFlag_801012C(void) {
 }
 
 /* ── battle_tickCollisionTimer_8010162 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; BattleObject *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R4, G(BattleObject, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 object_read_flags(BattleObject *object);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
 static inline u32 call_object_getFlag(BattleObject *object) {
@@ -5496,38 +5460,40 @@ static inline void call_object_clearFlag_battle_tickCollisionTimer_8010162(u32 c
     clear_object_flags(clear_mask, object);
 }
 
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
 /* battle_tickCollisionTimer_8010162: 08010162-08010198 THUMB, bn6f asm00_2.s:3117 */
 
-/* HitCountdown ticks down once per call. 0xFFFF means no timer is running.
- * When the countdown reaches 0 the object's collision flag is cleared. */
-#define COLLISION_TIMER_IDLE   0xFFFF
-#define COLLISION_TIMER_SFX    0x94
-#define COLLISION_ACTIVE_BIT   0x400000
+/* HitCountdown ticks down once per call. 0xFFFF means no timer is running. */
+enum {
+    COLLISION_TIMER_IDLE = 0xFFFF,
+    COLLISION_TIMER_END_SOUND = 0x94,   /* sound effect played when the countdown reaches 0 */
+    COLLISION_ACTIVE_BIT = 0x400000
+};
 
 /* Ticks the object's collision hit timer and updates its collision flag.
- * Returns the object, since PlaySoundEffect may change the register that holds it. */
+ * Returns the object. */
 BattleObject *tick_collision_timer(BattleObject *object) {
-    CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
+    CollisionData *collision = object->CollisionDataPtr;
     u32 countdown = collision->HitCountdown;
 
     if (countdown == 0) {
         /* Timer already expired: clear the flag and stop. */
-        call_object_clearFlag_battle_tickCollisionTimer_8010162(4, object);
+        call_object_clearFlag_battle_tickCollisionTimer_8010162(OBJECT_FLAGS_UNK_4, object);
         return object;
     }
 
     if (countdown != COLLISION_TIMER_IDLE) {
-        countdown -= 1;
-        collision->HitCountdown = countdown;
+        collision->HitCountdown = --countdown;
         if (countdown == 0) {
-            /* The original leaves r2 = 0xFFFF from the idle check; pass it on. */
-            object = call_PlaySoundEffect(COLLISION_TIMER_SFX, 0xFFFF).r5;
+            /* The sound parameter is the idle value the original still holds from its check. */
+            play_sound_effect(COLLISION_TIMER_END_SOUND, COLLISION_TIMER_IDLE);
         }
     }
 
     /* Flag is set while the active bit is clear; otherwise clear it. */
     if (call_object_getFlag(object) & COLLISION_ACTIVE_BIT) {
-        call_object_clearFlag_battle_tickCollisionTimer_8010162(4, object);
+        call_object_clearFlag_battle_tickCollisionTimer_8010162(OBJECT_FLAGS_UNK_4, object);
     } else {
         call_object_setFlag1(OBJECT_FLAGS_UNK_4, object);
     }
@@ -8221,99 +8187,64 @@ static inline u32 call_GetBattleEffects_battle_getHalfMaxHPofTarget(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { BattleObject *r0; u32 r1, r2, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_getHalfMaxHPofTarget;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_getHalfMaxHPofTarget call_battle_findPlayer_battle_getHalfMaxHPofTarget(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_getHalfMaxHPofTarget){ G(BattleObject, R0), R1, R2, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+FindPlayerResult find_player_actor(u32 alliance);
 
 /* battle_getHalfMaxHPofTarget (0x08010C06): half the max HP of a target.
- * Battle effect bit 3 selects one battle object via battle_findPlayer. Otherwise the
- * largest MaxHP among the alive opponents is used. The result is halved and capped at 999.
- * R3 comes from the callee on the findPlayer path and from the loop otherwise. */
-#define HALF_MAX_HP_CAP 999 /* 0x3E7 */
+ * With the player-target battle effect, the target is the player object of the other
+ * alliance (0 if there is none). Otherwise the largest MaxHP among the alive opponents
+ * is used. The result is halved and capped at 999. */
+enum {
+    EFFECT_TARGETS_PLAYER = 0x8,
+    ALIVE_OPPONENT_SLOTS = 3,
+    HALF_MAX_HP_CAP = 999
+};
 
-
-static void set_carry_overflow_battle_getHalfMaxHPofTarget(HalfMaxHPResult *res, bool carry, bool overflow) {
-    if (overflow) {
-        res->add_a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        res->add_b = carry ? 0x80000000u : 1u;
-    } else {
-        res->add_a = carry ? 0xFFFFFFFFu : 1u;
-        res->add_b = carry ? 1u : 0u;
-    }
-}
-
-/* Largest MaxHP among the three AliveOpponentActors slots (null slots are skipped).
- * Also reports the pointer past the array and the last slot's R3 value. */
-static u32 max_hp_of_alive_opponents(HalfMaxHPResult *res) {
-    u32 *slots = G(u32, (u32)(uintptr_t)eToolkit.BattleStatePtr + oBattleState_AliveOpponentActors);
+/* Largest MaxHP among the alive opponent slots (empty slots are skipped).
+ * last_slot_value gets the last slot's MaxHP, or 0 if that slot is empty. */
+static u32 max_hp_of_alive_opponents(u32 *last_slot_value) {
+    /* layout as this function uses it: the bytes hold object pointers */
+    BattleObject **opponents = (BattleObject **)eToolkit.BattleStatePtr->AliveOpponentActors;
     u32 max_hp = 0;
-    u32 last_r3 = 0;
-    for (u32 i = 0; i < 3; i++) {
-        BattleObject *obj = G(BattleObject, slots[i]);
-        last_r3 = (u32)(uintptr_t)obj;
-        if (obj != 0) {
-            u32 hp = obj->MaxHP;
-            last_r3 = hp;
+
+    for (u32 i = 0; i < ALIVE_OPPONENT_SLOTS; i++) {
+        BattleObject *opponent = opponents[i];
+        if (opponent != NULL) {
+            u32 hp = opponent->MaxHP;
+            *last_slot_value = hp;
             if (hp >= max_hp)
                 max_hp = hp;
+        } else {
+            *last_slot_value = 0;
         }
     }
-    res->r2 = (u32)(uintptr_t)slots + 12;
-    res->r3 = last_r3;
     return max_hp;
 }
 
-HalfMaxHPResult half_max_hp_of_target(u32 alliance) {
-    HalfMaxHPResult res;
+/* last_slot_value is left unchanged when the target is the player object. */
+u32 half_max_hp_of_target(u32 alliance, u32 *last_slot_value) {
     u32 max_hp;
-    u32 halved;
-    u32 effects;
+    u32 half_hp;
 
-    res.r3 = 0;
-    res.r3_keep = 0;
-
-    effects = call_GetBattleEffects_battle_getHalfMaxHPofTarget();
-    if ((effects & 0x8) != 0) {
-        /* Player-object path: flags and R1..R3 come from battle_findPlayer. */
-        call_battle_findPlayer_result_battle_getHalfMaxHPofTarget found = call_battle_findPlayer_battle_getHalfMaxHPofTarget(1u ^ alliance);
-        res.r1 = found.r1;
-        res.r2 = found.r2;
-        res.r3_keep = 0xFFFFFFFFu;
-        if (found.r0 == 0) {
-            /* No object: return 0. */
-            res.r0 = 0;
-            res.nz_value = 0;
-            set_carry_overflow_battle_getHalfMaxHPofTarget(&res, found.c, found.v);
-            return res;
-        }
-        max_hp = found.r0->MaxHP;
+    if ((call_GetBattleEffects_battle_getHalfMaxHPofTarget() & EFFECT_TARGETS_PLAYER) != 0) {
+        BattleObject *player = find_player_actor(alliance ^ 1).actor;
+        if (player == NULL)
+            return 0;
+        max_hp = player->MaxHP;
     } else {
-        max_hp = max_hp_of_alive_opponents(&res);
+        max_hp = max_hp_of_alive_opponents(last_slot_value);
     }
 
-    /* Common tail: halve, then cap at 999. */
-    halved = max_hp >> 1;
-    res.r1 = HALF_MAX_HP_CAP;
-    if (halved <= HALF_MAX_HP_CAP) {
-        res.r0 = halved;
-        res.nz_value = halved - HALF_MAX_HP_CAP;
-        set_carry_overflow_battle_getHalfMaxHPofTarget(&res, halved >= HALF_MAX_HP_CAP, false);
-    } else {
-        res.r0 = HALF_MAX_HP_CAP;
-        res.nz_value = HALF_MAX_HP_CAP;
-        set_carry_overflow_battle_getHalfMaxHPofTarget(&res, false, false);
-    }
-    return res;
+    half_hp = max_hp >> 1;
+    if (half_hp > HALF_MAX_HP_CAP)
+        return HALF_MAX_HP_CAP;
+    return half_hp;
 }
 
+/* Thin adapter: r1 = alliance; r0 = halved max HP, r3 = last opponent slot's value. */
 Next battle_getHalfMaxHPofTarget(void) {
-    HalfMaxHPResult res = half_max_hp_of_target(R1);
-    R0 = res.r0;
-    R3 = (R3 & res.r3_keep) | (res.r3 & ~res.r3_keep);
+    u32 last_slot_value = R3;
+    R0 = half_max_hp_of_target(R1, &last_slot_value);
+    R3 = last_slot_value;
     RETURN_TO_CALLER();
 }
 
@@ -9333,85 +9264,63 @@ Next battle_object_detachRelatedObject2_80111B8(void) {
 }
 
 /* ── battleObject_releaseRelatedObject2_80111CA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline u32 call_battle_objectSetStateActionPhase8_sub_80111CA(u32 r0) {
-    return set_object_action_phase8(G(BattleObject, r0), 0);
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
 /* If the object has a second related object, switch that object to action phase 8 and drop the link to
- * it. leftover_value is passed in and written back only when the related object was released. */
-static void release_related_object2(BattleObject *object, u32 *leftover_value) {
-    /* pointer field RelatedObject2Ptr is still u32 */
-    u32 related_object = (uintptr_t)object->RelatedObject2Ptr;
+ * it. Returns the phase setter's leftover value if the related object was released, else the value
+ * passed in. */
+static u32 release_related_object2(BattleObject *object, u32 leftover_value) {
+    BattleObject *related_object = object->RelatedObject2Ptr;
 
-    if (related_object != 0) {
-        u32 result =
-            call_battle_objectSetStateActionPhase8_sub_80111CA(related_object);
-        *leftover_value = result;
+    if (related_object != NULL) {
+        leftover_value = set_object_action_phase8(related_object, leftover_value);
         object->RelatedObject2Ptr = NULL;
     }
+    return leftover_value;
 }
 
 Next battleObject_releaseRelatedObject2_80111CA(void) {
-    u32 leftover_value = R1;
-    release_related_object2(G(BattleObject, R5), &leftover_value);
-    R1 = leftover_value;
+    R1 = release_related_object2(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_releaseRelatedObject2_80111DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 setPhaseResult; } call_sub_80C4204_result;
 u32 set_action_phase_8(BattleObject *battle_object, u32 passed_value);
-/* register form: generated wrapper: battle_setActionPhase8 runs its typed function set_action_phase_8 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
-    R0 = r0;
-    R1 = set_action_phase_8(G(BattleObject, R0), R1);
-    return (call_sub_80C4204_result){ R1 };
-}
 
 /* Release the battle object's related object 2: run its cleanup routine
  * (battle_setActionPhase8) and clear the link, but only if one is linked.
- * The second argument of battle_setActionPhase8 is not set inside this part
- * (it comes from the code that calls us), so the call keeps its wrapper. */
-static void clear_related_object(BattleObject *battleObject)
+ * The value handed to the cleanup routine comes from our caller. The result is
+ * what the routine returns, or that value unchanged if nothing is linked. */
+static u32 clear_related_object(BattleObject *battleObject, u32 passedValue)
 {
-    u32 relatedObject2Addr = (uintptr_t)battleObject->RelatedObject2Ptr;
+    BattleObject *relatedObject = battleObject->RelatedObject2Ptr;
 
-    if (relatedObject2Addr != 0) {
-        (void)call_sub_80C4204(relatedObject2Addr);
+    if (relatedObject != NULL) {
+        passedValue = set_action_phase_8(relatedObject, passedValue);
         battleObject->RelatedObject2Ptr = NULL;
     }
+    return passedValue;
 }
 
-/* Adapter: the battle object comes in as the caller's object pointer.
- * Its result is whatever battle_setActionPhase8 left on the call path. */
+/* Adapter: the battle object comes in as the caller's object pointer. */
 Next battle_releaseRelatedObject2_80111DC(void)
 {
-    clear_related_object(G(BattleObject, R5));
+    R1 = clear_related_object(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_releaseRelatedObject2_80111EE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_value; } call_battle_objectSetStateActionPhase8_result_sub_80111EE;
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline call_battle_objectSetStateActionPhase8_result_sub_80111EE call_battle_objectSetStateActionPhase8_sub_80111EE(u32 r0) {
-    return (call_battle_objectSetStateActionPhase8_result_sub_80111EE){ set_object_action_phase8(G(BattleObject, r0), 0) };
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
 /* If this battle object has a second related object, move that object to
  * state/action phase 8 and drop the link to it.
  * Returns the value the callee leaves behind, or carried_value unchanged
  * when there is no related object. */
 static u32 release_related_object2_sub_80111EE(BattleObject *object, u32 carried_value) {
-    u32 related_object = (uintptr_t)object->RelatedObject2Ptr;
+    BattleObject *related_object = object->RelatedObject2Ptr;
 
-    if (related_object != 0) {
-        carried_value = call_battle_objectSetStateActionPhase8_sub_80111EE(related_object).leftover_value;
+    if (related_object != NULL) {
+        carried_value = set_object_action_phase8(related_object, carried_value);
         object->RelatedObject2Ptr = NULL;
     }
     return carried_value;
@@ -9424,23 +9333,20 @@ Next battleObject_releaseRelatedObject2_80111EE(void) {
 }
 
 /* ── battle_releaseRelatedObject2_8011200 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 passthrough_value; } call_sub_80C44C8_result;
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline call_sub_80C44C8_result call_sub_80C44C8(u32 r0) {
-    return (call_sub_80C44C8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
-/* Send the linked partner to its cleanup state before clearing the link. */
-static u32 release_related_object_sub_8011200(u32 passthrough_value, BattleObject *object) {
+/* Release the battle object's RelatedObject2 (its current linked partner).
+ * If the link is set, send the partner to action phase 8 (cleanup) and clear the link;
+ * otherwise leave everything alone.
+ * Returns the passthrough value as the phase setter left it (unchanged when nothing was released). */
+static u32 release_related_object_sub_8011200(u32 passthrough, BattleObject *object) {
     BattleObject *related = object->RelatedObject2Ptr;
     if (related == NULL)
-        return passthrough_value;
+        return passthrough;
 
-    u32 cleanup_result = call_sub_80C44C8((uintptr_t)related).passthrough_value;
+    u32 result = set_object_action_phase8(related, passthrough);
     object->RelatedObject2Ptr = NULL;
-    return cleanup_result;
+    return result;
 }
 
 /* battle_releaseRelatedObject2_8011200(r5 = battle object, r1 = passthrough) -> r1 */
@@ -9450,27 +9356,19 @@ Next battle_releaseRelatedObject2_8011200(void) {
 }
 
 /* ── battle_deleteRelatedObject2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 phase_result; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
 u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 runs its typed function set_object_action_phase8 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2 call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(u32 r0) {
-    R0 = r0;
-    R1 = set_object_action_phase8(G(BattleObject, R0), R1);
-    return (call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2){ R1 };
-}
 
 /* Retire the object's second related object (if it has one) by moving it to
  * action phase 8, then drop the link to it.
  * Returns the value the phase-8 call leaves behind, or the incoming value
  * unchanged when there is no related object. */
 static u32 delete_related_object2(BattleObject *object, u32 incoming_value) {
-    u32 related_addr = (uintptr_t)object->RelatedObject2Ptr;
+    BattleObject *related = object->RelatedObject2Ptr;
 
-    if (related_addr == 0)
+    if (related == NULL)
         return incoming_value;
 
-    u32 phase_result = call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(related_addr).phase_result;
+    u32 phase_result = set_object_action_phase8(related, incoming_value);
     object->RelatedObject2Ptr = NULL;
     return phase_result;
 }
@@ -9482,25 +9380,19 @@ Next battle_deleteRelatedObject2(void) {
 }
 
 /* ── battleObject_dismissRelatedObject2_8011224 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline u32 call_battle_objectSetStateActionPhase8_sub_8011224(u32 r0) {
-    return set_object_action_phase8(G(BattleObject, r0), 0);
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
 /* If this battle object has a second related object, move that object to
- * state/action phase 8 and drop the link to it. Returns the state word that was written,
- * or `unchanged` when there was no such object. */
-static u32 dismiss_related_object2(BattleObject *object, u32 unchanged) {
-    u32 state_word = unchanged;
+ * state/action phase 8 and drop the link to it. Returns the value the phase
+ * change hands back, or the carried value unchanged when there is no link. */
+static u32 dismiss_related_object2(BattleObject *object, u32 carried_value) {
     BattleObject *related = object->RelatedObject2Ptr;
 
-    if (related != 0) {
-        state_word = call_battle_objectSetStateActionPhase8_sub_8011224((uintptr_t)related);
+    if (related != NULL) {
+        carried_value = set_object_action_phase8(related, carried_value);
         object->RelatedObject2Ptr = NULL;
     }
-    return state_word;
+    return carried_value;
 }
 
 /* battleObject_dismissRelatedObject2_8011224(r5 = battle object) -> r1 */
@@ -10105,23 +9997,17 @@ Next battle_dispatchDetachRelatedObject_8011384(void) {
 }
 
 /* ── battle_releaseRelatedObject2_80113FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 phase_result_value; } call_battle_objectSetStateActionPhase8_result_sub_80113FC;
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline call_battle_objectSetStateActionPhase8_result_sub_80113FC call_battle_objectSetStateActionPhase8_sub_80113FC(u32 r0) {
-    return (call_battle_objectSetStateActionPhase8_result_sub_80113FC){ set_object_action_phase8(G(BattleObject, r0), 0) };
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
 /* Tell the object's second related object (if any) to enter action phase 8,
  * then drop the link to it.
  * Returns the value the phase call leaves behind, or prev_value unchanged
  * when there is no related object. */
 u32 release_related_object2_sub_80113FC(BattleObject *obj, u32 prev_value) {
-    u32 related_addr = (uintptr_t)obj->RelatedObject2Ptr;
+    BattleObject *related = obj->RelatedObject2Ptr;
 
-    if (related_addr != 0) {
-        prev_value = call_battle_objectSetStateActionPhase8_sub_80113FC(related_addr).phase_result_value;
+    if (related != NULL) {
+        prev_value = set_object_action_phase8(related, prev_value);
         obj->RelatedObject2Ptr = NULL;
     }
     return prev_value;

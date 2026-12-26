@@ -457,38 +457,41 @@ Next link_pushRingColumn_81443FC(void) {
 }
 
 /* ── link_popRingColumnToRows_81444E4 ── */
-/* Offsets within the timer block (A_eTimerEnable200F460). */
-#define TIMERBLK_ENTRIES_PER_ROW  0x003  /* byte_200F463: halfwords per row */
-#define TIMERBLK_ROW_DONE_FLAG    0x00C  /* byte_200F46C: set when rows were rebuilt */
-#define TIMERBLK_CYCLE_COUNTER    0x994  /* wraps to 0 when it passes 29 */
-#define TIMERBLK_PENDING_COUNTER  0x995  /* counts down while nonzero */
-#define TIMERBLK_SOURCE_TABLE     0x214  /* base of the source table */
-#define TIMERBLK_ROW_COUNT        8
-#define TIMERBLK_ROW_BYTES        8
-#define TIMERBLK_CYCLE_LIMIT      0x1D
+enum {
+    RING_PLANE_COUNT = 4,   /* source planes; one halfword of each goes into a row */
+    RING_ROW_COUNT = 8,
+    RING_COLUMN_COUNT = 30,
+    RING_LAST_COLUMN = RING_COLUMN_COUNT - 1,
+    ROW_STRIDE = 4          /* halfwords from one output row to the next */
+};
+
+/* The ring of source halfwords inside the timer block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 cells[RING_PLANE_COUNT][RING_ROW_COUNT][RING_COLUMN_COUNT];
+} RingTable;
 
 /* Idle state: zero every row of the output buffer (the entries are halfwords). */
 static void zero_timer_rows(u16 *rows) {
-    for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
+    for (u32 row = 0; row < RING_ROW_COUNT; row++) {
         u32 entries = eTimerEnable200F460.unk_03;
-        u16 *dst = G(u16, (uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
+        u16 *dst = &rows[row * ROW_STRIDE];
         for (u32 j = 0; j < entries; j++)
             dst[j] = 0;
     }
 }
 
-/* Active state: copy each row from the source table, starting at the column
- * selected by byte_200FDF4. */
+/* Active state: copy the current ring column of each row, one halfword from each
+ * source plane. */
 static void copy_timer_rows(u16 *rows) {
-    for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
+    const RingTable *ring = (const RingTable *)eTimerEnable200F460.pad_212;
+
+    for (u32 row = 0; row < RING_ROW_COUNT; row++) {
         u32 entries = eTimerEnable200F460.unk_03;
-        u32 phase = byte_200FDF4 << 1;
-        Rec_copy_timer_rows_src_row *src_row = G(Rec_copy_timer_rows_src_row, A_eTimerEnable200F460 + TIMERBLK_SOURCE_TABLE + phase + row * 60);
-        u16 *dst = G(u16, (uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
-        for (u32 j = 0; j < entries; j++) {
-            u16 value = src_row[j].unk_00;
-            dst[j] = value;
-        }
+        u32 column = eTimerEnable200F460.unk_994;
+        u16 *dst = &rows[row * ROW_STRIDE];
+        for (u32 j = 0; j < entries; j++)
+            dst[j] = ring->cells[j][row][column];
     }
 }
 
@@ -507,11 +510,10 @@ void refresh_timer_rows(u16 *rows) {
     } else {
         copy_timer_rows(rows);
 
-        timer->unk_995 = timer->unk_995 - 1;
+        --timer->unk_995;
 
-        u32 cycle = ((u32)timer->unk_994 + 1) & 0xFF;
-        timer->unk_994 = cycle;
-        if (cycle > TIMERBLK_CYCLE_LIMIT)
+        /* advance the ring column, wrapping after the last one */
+        if (++timer->unk_994 > RING_LAST_COLUMN)
             timer->unk_994 = 0;
 
         timer->unk_0C = 0;
@@ -534,97 +536,100 @@ static inline void call_libSIOControlStart(void) {
     sio_control_set_start_bit();
 }
 
-/* Timer block and link-state bytes used by the SIO control poll.
- * Offsets from eTimerEnable200F460; names describe only what the code does. */
-#define SIO_TIMER_BASE    A_eTimerEnable200F460
-#define SIO_TIMER_ENABLE  0x00   /* byte_200F460: nonzero while the timer is armed */
-#define SIO_TIMER_MODE    0x01   /* byte_200F461: link mode, 2 or 4 */
-#define SIO_TIMER_FLAG2   0x02   /* byte_200F462: cleared on latch */
-#define SIO_TIMER_FLAG3   0x03   /* byte_200F463: cleared on latch */
-#define SIO_TIMER_D       0x0D   /* byte_200F46D */
-#define SIO_TIMER_STATE11 0x11   /* byte_200F471: cleared on latch */
-#define SIO_TIMER_READY   0x12   /* byte_200F472 */
-#define SIO_TIMER_PHASE   0x15   /* byte_200F475 */
+enum {
+    SIO_MODE_DIRECT_START  = 2,  /* link mode: an armed timer starts the transfer at once */
+    SIO_MODE_DELAYED_START = 4,  /* link mode: an armed timer may wait before starting */
+    SIO_LINK_STATE_READY   = 2,  /* link state that lets ticks count towards the latch */
+    SIO_TICK_LIMIT         = 6,  /* the tick count must be above this to act */
+    SIO_WAIT_COUNT_LIMIT   = 8,  /* up to this count, the start depends on the ready flag */
+    SIO_PHASE_WAITING      = 1,  /* armed, but the ready flag is not set yet */
+    SIO_PHASE_TICKS_PASSED = 2   /* enough ticks passed with the timer not armed */
+};
 
-#define SIO_TICK_COUNT    byte_200F450   /* shared 8-bit tick counter */
-#define SIO_LINK_STATE    byte_200F454   /* link state, 2 = ready */
+/* Bytes of the SIO timer block that the header record leaves unnamed; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x11];
+    u8 unk_11;       /* cleared together with the other status bytes */
+    u8 Ready;        /* nonzero lets a delayed start go ahead */
+    u8 pad_13[2];
+    u8 Phase;
+} SioTimerStatus;
 
-/* Bump the shared tick counter (stored back as 8 bits).
- * Returns true once the truncated count is above 6. */
+/* Bump the shared 8-bit tick counter.
+ * Returns true once the new count is above the limit. */
 static bool sio_tick_passed_limit(void) {
-    u8 ticks = (u32)SIO_TICK_COUNT + 1;
-    SIO_TICK_COUNT = ticks;
-    return ticks > 6;
+    return ++byte_200F450 > SIO_TICK_LIMIT;
 }
 
-/* Start the link, then once the link state reads 2 and enough ticks have
+/* Start the link, then once the link state is ready and enough ticks have
  * passed, latch the phase and clear the timer's status bytes. */
 static void sio_start_and_latch(void) {
+    SioTimerStatus *status = (SioTimerStatus *)&eTimerEnable200F460;
     u8 linkState;
 
     call_libSIOControlStart();
-    linkState = SIO_LINK_STATE;
-    if (linkState != 2)
+    linkState = byte_200F454;
+    if (linkState != SIO_LINK_STATE_READY)
         return;
     if (!sio_tick_passed_limit())
         return;
 
-    ST8(SIO_TIMER_BASE + SIO_TIMER_PHASE, linkState);
+    status->Phase = linkState;
     eTimerEnable200F460.unk_02 = 0;
     eTimerEnable200F460.unk_03 = 0;
-    ST8(SIO_TIMER_BASE + SIO_TIMER_STATE11, 0);
+    status->unk_11 = 0;
 }
 
-/* Body of libSIOControlPoll_81445F8. The original restores r4 on every path
- * (push/pop), so r4 is left as the caller set it and needs no write here. */
+/* Link-cable SIO control tick, driven by the timer-armed flag and the link mode. */
 static void poll_sio_control(void) {
+    SioTimerStatus *status = (SioTimerStatus *)&eTimerEnable200F460;
     u8 timerEnabled = eTimerEnable200F460.unk_00;
     u8 mode = eTimerEnable200F460.unk_01;
 
     if (timerEnabled != 0) {
-        /* Armed timer: mode 2 starts the link directly. */
-        if (mode == 2) {
+        /* Armed timer: the direct mode starts the link right away. */
+        if (mode == SIO_MODE_DIRECT_START) {
             sio_start_and_latch();
             return;
         }
-        if (mode != 4)
+        if (mode != SIO_MODE_DELAYED_START)
             return;
 
-        if ((u32)eTimerEnable200F460.unk_0D <= 8) {
-            if (LD8(SIO_TIMER_BASE + SIO_TIMER_READY) == 0) {
-                /* Not ready yet: arm the phase and wait. */
-                ST8(SIO_TIMER_BASE + SIO_TIMER_PHASE, 1);
+        if (eTimerEnable200F460.unk_0D <= SIO_WAIT_COUNT_LIMIT) {
+            if (status->Ready == 0) {
+                /* Not ready yet: mark the phase and wait. */
+                status->Phase = SIO_PHASE_WAITING;
                 return;
             }
             sio_start_and_latch();
             return;
         }
 
-        /* Counter above 8: clear it unless the phase is still set, then start. */
-        if (LD8(SIO_TIMER_BASE + SIO_TIMER_PHASE) != 0)
+        /* Count above the limit: unless the phase is still set, clear the count and start. */
+        if (status->Phase != 0)
             return;
         eTimerEnable200F460.unk_0D = 0;
         sio_start_and_latch();
         return;
     }
 
-    /* Timer not armed: only modes 2 and 4 count ticks. */
-    if (mode != 4 && mode != 2)
+    /* Timer not armed: only the two link modes count ticks. */
+    if (mode != SIO_MODE_DELAYED_START && mode != SIO_MODE_DIRECT_START)
         return;
     if (!sio_tick_passed_limit())
         return;
 
-    if (mode == 4) {
-        ST8(SIO_TIMER_BASE + SIO_TIMER_PHASE, 2);
+    if (mode == SIO_MODE_DELAYED_START) {
+        status->Phase = SIO_PHASE_TICKS_PASSED;
     } else {
-        /* Mode 2 clears the status bytes; the original stores r3, which is 0 here. */
+        /* Direct mode clears the status bytes. */
         eTimerEnable200F460.unk_02 = 0;
         eTimerEnable200F460.unk_03 = 0;
-        ST8(SIO_TIMER_BASE + SIO_TIMER_STATE11, 0);
+        status->unk_11 = 0;
     }
 }
 
-/* libSIOControlPoll_81445F8: inputs lr; outputs r4 (unchanged); clobbers nz c v r0-r3 lr. */
+/* libSIOControlPoll_81445F8: no arguments and no result. */
 Next libSIOControlPoll_81445F8(void) {
     poll_sio_control();
     RETURN_TO_CALLER();
@@ -1064,55 +1069,54 @@ Next sio_processMultiPayloads(void) {
 }
 
 /* ── sio_sendNextWord_8144AFC ── */
-/* Timer block (eTimerEnable200F460) offsets used by the serial/link update. */
-#define TIMER_BLOCK           A_eTimerEnable200F460
-#define TIMER_PHASE_OFF       0x28          /* phase byte, 0..8 and beyond */
-#define TIMER_INPUT_OFF       (A_word_200F476 - 0x200F460)
-#define TIMER_COUNTER_OFF_sub_8144AFC     0x210         /* index that wraps after 0x1D */
-#define TIMER_COUNTDOWN_OFF   0x211         /* countdown byte */
-#define TIMER_TABLE_OFF_sub_8144AFC       0x30          /* halfword table, 60 bytes per phase */
-#define TABLE_BYTES_PER_PHASE 60
-#define COUNTER_WRAP          0x1D
-#define PHASE_COLLECT         8
+/* Serial link send sequence kept in the eTimerEnable200F460 block. */
+enum {
+    WORDS_PER_PHASE = 30,                       /* halfwords in one phase's row of the send table */
+    LAST_WORD_INDEX = WORDS_PER_PHASE - 1,      /* the word index wraps to 0 after this one */
+    PHASE_INPUT = 8                             /* phase that sends the input word */
+};
 
-/* Advances the timer/link state machine and returns the timer block base
- * (the original leaves it in r12). */
+/* The eTimerEnable200F460 block, layout as this function uses it: one row of halfwords to send per phase. */
+typedef struct {
+    u8 pad_00[0x30];
+    u16 Words[][WORDS_PER_PHASE];
+} SioSendTableRecord;
+
+/* Writes the next halfword to the serial send register, steps the link state and
+ * returns the address of the timer block. */
 u32 update_timer_link_state(void) {
-    Rec_eTimerEnable200F460 *base = G(Rec_eTimerEnable200F460, TIMER_BLOCK);
-    u8 phase = base->unk_28;
+    u8 phase = eTimerEnable200F460.unk_28;
 
-    if (phase == PHASE_COLLECT) {
+    if (phase == PHASE_INPUT) {
         /* Mirror the input word to the serial data register. */
-        REG_SIOMLT_SEND = LD16((uintptr_t)base + TIMER_INPUT_OFF);
+        REG_SIOMLT_SEND = word_200F476;
 
         if (byte_2006DFE != 0) {
             /* Sync flag is set: just clear it. */
             byte_2006DFE = 0;
         } else {
-            /* Count down, then advance the index and wrap it. */
-            base->unk_211 = base->unk_211 - 1;
-            if (++base->unk_210 > COUNTER_WRAP)
-                base->unk_210 = 0;
+            /* Count down, then advance the word index and wrap it. */
+            eTimerEnable200F460.unk_211--;
+            if (++eTimerEnable200F460.unk_210 > LAST_WORD_INDEX)
+                eTimerEnable200F460.unk_210 = 0;
         }
-        return (uintptr_t)base;
+        return A_eTimerEnable200F460;
     }
 
     /* Phase 0 with an expired countdown raises the sync flag. */
-    if (phase == 0 && base->unk_211 == 0)
+    if (phase == 0 && eTimerEnable200F460.unk_211 == 0)
         byte_2006DFE = 1;
 
     if (byte_2006DFE != 0) {
         REG_SIOMLT_SEND = 0;
     } else {
-        /* Load the table entry for the current phase and index. */
-        u16 *entry = G(u16, (uintptr_t)base + TIMER_TABLE_OFF_sub_8144AFC
-                  + base->unk_210 * 2
-                  + phase * TABLE_BYTES_PER_PHASE);
-        REG_SIOMLT_SEND = *entry;
+        /* Send the table word for the current phase and word index. */
+        SioSendTableRecord *table = (SioSendTableRecord *)&eTimerEnable200F460;
+        REG_SIOMLT_SEND = table->Words[phase][eTimerEnable200F460.unk_210];
     }
 
-    base->unk_28 = phase + 1;
-    return (uintptr_t)base;
+    eTimerEnable200F460.unk_28 = phase + 1;
+    return A_eTimerEnable200F460;
 }
 
 /* sio_sendNextWord_8144AFC: no inputs, r12 = timer block base */
@@ -1677,80 +1681,109 @@ static inline u32 call_rfu_getMasterSlave_sub_8144EF8(void) {
     return get_master_slave_status();
 }
 
-/* Result of one connection step.
- *   status: the value the original returns in r0 (1, 2, 4, or 0 for success).
- *   r2:     the register value the original leaves in r2. On the callback paths
- *           this is the callback's own r2; on the success path it is the list index. */
+enum {
+    /* link states */
+    LINK_STATE_IDLE_rfu_setStateWithHalfwordList_8144EF8 = 0,
+    LINK_STATE_START_WITH_MODE = 5,
+    LINK_STATE_RESTARTABLE = 8,
+    LINK_STATE_START_WITHOUT_MODE = 9,
 
-/* Index of the first 0xFFFF terminator among the first 16 halfwords of the
- * list at `list`, or 16 if there is none. */
-static u32 find_list_terminator(u32 list) {
+    /* new value of a nonzero byte_200FE0B when starting without the mode */
+    LINK_PENDING_RESTART = 2,
+
+    /* step status */
+    LINK_OK = 0,
+    LINK_ERROR_BUSY = 1,
+    LINK_ERROR_SLAVE = 2,
+    LINK_ERROR_NO_TERMINATOR = 4,
+
+    /* connection callback arguments on an error */
+    LINK_ERROR_CALLBACK_COMMAND = 0xF3,
+    LINK_ERROR_CALLBACK_RESULT = 1,
+
+    /* halfword list */
+    LIST_MAX_ENTRIES = 16,
+    LIST_TERMINATOR = 0xFFFF
+};
+
+/* Link state block from its state byte on, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    const u16 *List;
+    u8 pad_20[0x2];
+    u16 unk_22;
+} RfuSendListRecord;
+
+/* Result of one connection step: the status (an error, or LINK_OK) and a second
+ * value, which is the callback's leftover on an error and the terminator's list
+ * index on success. */
+
+/* Index of the first terminator among the first LIST_MAX_ENTRIES halfwords of
+ * the list, or LIST_MAX_ENTRIES if there is none. */
+static u32 find_list_terminator(const u16 *list) {
     u32 i;
-    for (i = 0; i < 16; i++) {
-        if (LD16(list + 2 * i) == 0xFFFF)
+    for (i = 0; i < LIST_MAX_ENTRIES; i++) {
+        if (list[i] == LIST_TERMINATOR)
             return i;
     }
-    return 16;
+    return LIST_MAX_ENTRIES;
 }
 
-/* Record the link status, fire connection callback 0xF3 (arg 1), and return the
- * status. The status is stored and returned as the same value. */
+/* Record the link error, fire the error connection callback, and return the
+ * error as the step status. */
 static ConnStepResult_sub_8144EF8 report_status(u32 status) {
-    ConnStepResult_sub_8144EF8 out;
-    ST16(A_word_200FE14, status);
-    out.status = status;
-    out.r2 = call_rfu_fireConnCallbackAndClearState_sub_8144EF8(0xF3, 1);
-    return out;
+    word_200FE14.unk_00 = status;
+    u32 callback_leftover = call_rfu_fireConnCallbackAndClearState_sub_8144EF8(LINK_ERROR_CALLBACK_COMMAND,
+                                                                              LINK_ERROR_CALLBACK_RESULT);
+    return (ConnStepResult_sub_8144EF8){ status, callback_leftover };
 }
 
 /* One step of the link-connection state machine.
- *   mode:     0, 1, or a larger value from the caller (stored as the mode byte)
- *   arg_b:    halfword stored to the 0x1A field
- *   arg_c:    halfword stored to the 0x26 field
- *   list_ptr: pointer to a 0xFFFF-terminated halfword list, stored to the 0x20 field */
-ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, u32 list_ptr) {
-    u8 state = LD8(A_byte_200FE04);
+ *   mode:  0, 1, or a larger value from the caller (stored as the mode byte)
+ *   arg_b: halfword stored to the 0x1A field
+ *   arg_c: halfword stored to the 0x26 field
+ *   list:  terminated halfword list, its address stored to the 0x20 field */
+ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, const u16 *list) {
+    u8 state = byte_200FE04;
 
-    /* Busy unless idle (state 0), or state 8 with mode 1. */
-    bool busy = (state != 0) && !(state == 8 && mode == 1);
+    /* Busy unless idle, or restartable with mode 1. */
+    bool busy = (state != LINK_STATE_IDLE_rfu_setStateWithHalfwordList_8144EF8) && !(state == LINK_STATE_RESTARTABLE && mode == 1);
     if (busy)
-        return report_status(1);
+        return report_status(LINK_ERROR_BUSY);
 
     /* Master/slave check: only the low byte of the return value matters. */
     if ((u8)call_rfu_getMasterSlave_sub_8144EF8() == 0)
-        return report_status(2);
+        return report_status(LINK_ERROR_SLAVE);
 
-    /* Scan the list; 16 means no terminator was found. */
-    u32 index = find_list_terminator(list_ptr);
-    if (index == 0x10)
-        return report_status(4);
+    u32 terminator_index = find_list_terminator(list);
+    if (terminator_index == LIST_MAX_ENTRIES)
+        return report_status(LINK_ERROR_NO_TERMINATOR);
 
     /* Success: update the link state block. */
     if (mode > 1) {
-        ST8(A_byte_200FE07, 1);
+        byte_200FE07 = 1;
         mode = 1;
         arg_b = 0;
     } else {
-        ST8(A_byte_200FE07, 0);
+        byte_200FE07 = 0;
     }
 
     if (mode != 0) {
-        ST8(A_byte_200FE04, 5);
+        byte_200FE04 = LINK_STATE_START_WITH_MODE;
     } else {
-        ST8(A_byte_200FE04, 9);
-        if (LD8(A_byte_200FE0B) != 0)
-            ST8(A_byte_200FE0B, 2);
+        byte_200FE04 = LINK_STATE_START_WITHOUT_MODE;
+        if (byte_200FE0B != 0)
+            byte_200FE0B = LINK_PENDING_RESTART;
     }
 
-    ST8(A_byte_200FE06, mode);
-    ST16(A_word_200FE1A, arg_b);
-    ST16(A_word_200FE26, arg_c);
-    ST32(A_dword_200FE20, list_ptr);
+    byte_200FE06 = mode;
+    word_200FE1A = arg_b;
 
-    ConnStepResult_sub_8144EF8 ok;
-    ok.status = 0;
-    ok.r2 = index;
-    return ok;
+    RfuSendListRecord *link = (RfuSendListRecord *)&byte_200FE04;
+    link->unk_22 = arg_c;
+    link->List = list;
+
+    return (ConnStepResult_sub_8144EF8){ LINK_OK, terminator_index };
 }
 
 /* rfu_setStateWithHalfwordList_8144EF8(r0 = mode, r1 = arg_b, r2 = arg_c, r3 = list_ptr) -> r0 */
@@ -1759,7 +1792,7 @@ Next rfu_setStateWithHalfwordList_8144EF8(void) {
     u32 return_addr = LR;
     u32 entry_r8 = R8;
 
-    ConnStepResult_sub_8144EF8 res = step_link_connection((u8)R0, (u16)R1, (u16)R2, R3);
+    ConnStepResult_sub_8144EF8 res = step_link_connection((u8)R0, (u16)R1, (u16)R2, G(const u16, R3));
 
     R0 = res.status;
     R2 = res.r2;
@@ -4900,20 +4933,33 @@ static inline void call_rfu_fireConnCallbackAndClearState_sub_8146474(u32 comman
     fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
-/* Connection-state handler. If the state byte at eStruct200FE00+4, minus 9,
- * is in 0..2, mark the connection as fired: set the state word to 7, fire the
- * connection callback with (0xF3, 1), and return 7. Otherwise store whether
- * the request is non-zero at +0xB and return 0. */
-static u32 handle_rfu_connection_state(u8 request) {
-    u8 state = (u8)(LD8(A_byte_200FE04) - 9);
+enum {
+    FIRE_STATE_FIRST = 9,          /* first connection state that fires the callback */
+    FIRE_STATE_COUNT = 3,          /* states 9 to 11 fire it */
+    CONN_STATUS_FIRED = 7,         /* stored in the state halfword and returned */
+    CONN_FIRED_COMMAND = 0xF3,     /* first argument of the connection callback */
+    CONN_FIRED_RESULT = 1          /* second argument of the connection callback */
+};
 
-    if (state <= 2) {
-        ST16(A_word_200FE14, 7);
-        call_rfu_fireConnCallbackAndClearState_sub_8146474(0xF3, 1);
-        return 7;
+/* layout as this function uses it: the request flag lies in a gap of the header record of eStruct200FE00 */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 RequestFlag;
+} RfuRequestFlagRecord;
+
+/* Connection-state handler. In connection states 9 to 11, set the state
+ * halfword, fire the connection callback and return the fired status.
+ * Otherwise store whether the request is non-zero and return 0. */
+static u32 handle_rfu_connection_state(u8 request) {
+    u8 state_index = byte_200FE04 - FIRE_STATE_FIRST;
+
+    if (state_index < FIRE_STATE_COUNT) {
+        word_200FE14.unk_00 = CONN_STATUS_FIRED;
+        call_rfu_fireConnCallbackAndClearState_sub_8146474(CONN_FIRED_COMMAND, CONN_FIRED_RESULT);
+        return CONN_STATUS_FIRED;
     }
 
-    ST8(A_eStruct200FE00 + 0xB, request != 0 ? 1 : 0);
+    ((RfuRequestFlagRecord *)&eStruct200FE00)->RequestFlag = request != 0;
     return 0;
 }
 
@@ -20264,63 +20310,68 @@ Next Sio32IDInit(void) {
 /* ── Sio32IDMain ── */
 /* Sio32IDMain (0x0814CD70): the 32-bit multiplayer ID handshake state machine.
  *
- * byte_2010CD0 is a small RAM control block; byte_2010CD1 holds the current
- * stage. The stage is read on entry, returned to the caller alongside the
- * handshake result, and never rewritten on the return path.
+ * byte_2010CD0 starts a small RAM control block; byte_2010CD1 holds the current
+ * stage. The stage is read on entry and returned to the caller alongside the
+ * handshake result.
  *
- *   stage 0 -> activate: set byte_2010CD0, raise the SIO start bit, bracket the
- *              IE SIO-enable with IME 0 then IME 1, advance the stage byte to 1,
- *              and finally set bit 7 of SIO's low byte. Returns 0.
+ *   stage 0 -> activate: set the active byte, raise the SIO start bit, bracket
+ *              the IE SIO-enable with IME 0 then IME 1, advance the stage byte
+ *              to 1, and finally set bit 7 of SIOCNT's low byte. Returns 0.
  *   stage 1 -> if word_2010CDA (partner ID) is non-zero, mark the stage byte 2
- *              and return that partner ID. Otherwise if the active flag is 1,
- *              re-arm IME around SIO; else run the full teardown/restart: clear
- *              the SIO IRQ enable, drive RCNT 0 -> 0x1000 (32-bit parent clock),
- *              ack the SIO IRQ, raise RCNT with 0x4080, then re-enable the SIO
- *              IRQ inside a fresh IME bracket. Either way returns 0.
+ *              and return that partner ID. Otherwise if the active byte is 1
+ *              and no send is pending, set SIOCNT bit 7 inside an IME bracket.
+ *              If the active byte is not 1, and the session is not already full
+ *              and no send is pending: clear the SIO IRQ enable, drive SIOCNT
+ *              0 -> 0x1000 (32-bit mode), ack the SIO IRQ, raise SIOCNT with
+ *              0x4080, then re-enable the SIO IRQ inside a fresh IME bracket.
+ *              Either way returns 0.
  *   any other stage -> just return the partner ID word.
  *
- * The caller's saved values survive; only the result and the entry stage are
- * returned. The flags are clobbered and callers do not read them. */
+ * The flags are clobbered and callers do not read them. */
 
-#define SIO32_ID_STATE_OFF   (A_byte_2010CD1  - A_byte_2010CD0)   /* stage byte   */
-#define SIO32_ID_SEND_OFF    (A_word_2010CD2  - A_byte_2010CD0)   /* pending send */
-#define SIO32_ID_MODE_OFF    (A_word_2010CD4  - A_byte_2010CD0)   /* session word */
-#define SIO32_ID_PARTNER_OFF (A_word_2010CDA  - A_byte_2010CD0)   /* partner slot */
+enum {
+    SIO32_ID_STAGE_START   = 0,
+    SIO32_ID_STAGE_WAIT    = 1,
+    SIO32_ID_STAGE_GOT_ID  = 2,
 
-#define SIO32_ID_MODE_FULL     0x8001u    /* "already in the full session" sentinel */
-#define SIO32_ID_START         0x0001u    /* RCNT start bit                */
-#define SIO32_ID_ENABLE        0x0080u    /* IE SIO-IRQ enable / RCNT bit 7 */
-#define SIO32_ID_CLR           0xFF7Fu    /* mask to clear IE bit 7        */
-#define SIO32_ID_PARENT32      0x1000u    /* 32-bit multiplayer parent clock */
-#define SIO32_ID_MULT32        0x4080u    /* multiplayer control packet    */
+    SIO32_ID_MODE_FULL     = 0x8001, /* "already in the full session" sentinel */
+    SIO32_ID_START         = 0x0001, /* SIOCNT start bit                  */
+    SIO32_ID_ENABLE        = 0x0080, /* IE SIO-IRQ enable / SIOCNT bit 7  */
+    SIO32_ID_CLR           = 0xFF7F, /* mask to clear IE bit 7            */
+    SIO32_ID_PARENT32      = 0x1000, /* 32-bit multiplayer mode           */
+    SIO32_ID_MULT32        = 0x4080  /* multiplayer control bits          */
+};
 
 
-/* The handshake, with base = the byte_2010CD0 control block. */
+/* The handshake on the byte_2010CD0 control block. `base` is that block's
+ * address; its fields are reached by their global names. */
 Sio32Result sio32_id_run(u32 base) {
-    u32 state = LD8(base + SIO32_ID_STATE_OFF);   /* captured before any write */
+    u8 *active = (u8 *)byte_2010CD0;      /* first byte of the control block */
+    u32 state = byte_2010CD1;             /* captured before any write */
     u32 result;
 
-    if (state == 0) {
+    (void)base;
+
+    if (state == SIO32_ID_STAGE_START) {
         /* First entry: bring the SIO link up and advance the stage byte. */
-        ST8(base, 1);
+        *active = 1;
         REG_SIOCNT = REG_SIOCNT | SIO32_ID_START;
         REG_IME = state;       /* mask IME (0) */
         REG_IE = REG_IE | SIO32_ID_ENABLE;
         REG_IME = 1;           /* unmask IME (1) */
-        ST8(base + SIO32_ID_STATE_OFF, 1);                  /* advance stage */
-        ST8(A_SIOControlRegister,
-            LD8(A_SIOControlRegister) | SIO32_ID_ENABLE); /* low-byte pulse */
+        byte_2010CD1 = SIO32_ID_STAGE_WAIT;
+        *(volatile u8 *)&REG_SIOCNT |= SIO32_ID_ENABLE;   /* low byte only */
         result = 0;
-    } else if (state == 1) {
-        u32 partner = LD16(base + SIO32_ID_PARTNER_OFF);
+    } else if (state == SIO32_ID_STAGE_WAIT) {
+        u32 partner = word_2010CDA;
         if (partner != 0) {
             /* Partner slot filled: commit and surface it. */
-            ST8(base + SIO32_ID_STATE_OFF, 2);
+            byte_2010CD1 = SIO32_ID_STAGE_GOT_ID;
             result = partner;
-        } else if (LD8(base) == 1) {
-            /* Mode 1: pulse the SIO start bit under an IME bracket. */
+        } else if (*active == 1) {
+            /* Active: set SIOCNT bit 7 under an IME bracket. */
             result = 0;
-            if (LD16(base + SIO32_ID_SEND_OFF) == 0) {
+            if (word_2010CD2 == 0) {
                 REG_IME = 0;
                 REG_SIOCNT = REG_SIOCNT | SIO32_ID_ENABLE;
                 REG_IME = state;
@@ -20329,8 +20380,7 @@ Sio32Result sio32_id_run(u32 base) {
             /* Full session finalisation: tear SIO down, restart it in 32-bit
              * mode, ack the IRQ, then re-enable the SIO IRQ under IME. */
             result = 0;
-            if (LD16(base + SIO32_ID_MODE_OFF) != SIO32_ID_MODE_FULL &&
-                LD16(base + SIO32_ID_SEND_OFF) == 0) {
+            if (word_2010CD4 != SIO32_ID_MODE_FULL && word_2010CD2 == 0) {
                 REG_IME = 0;
                 REG_IE = REG_IE & SIO32_ID_CLR;
                 REG_IME = state;
@@ -20345,7 +20395,7 @@ Sio32Result sio32_id_run(u32 base) {
         }
     } else {
         /* Idle stage: just report the partner slot. */
-        result = LD16(base + SIO32_ID_PARTNER_OFF);
+        result = word_2010CDA;
     }
 
     Sio32Result out;
@@ -23249,17 +23299,22 @@ static inline void call_sound_m4aMPlayContinue_sub_814EA24(Rec_mplay_continue_pl
     mplay_continue(player);
 }
 
-/* Resume a music track's player if the table entry for this track still matches the
- * player that owns it. Each entry in sound_MusicTable is 8 bytes: a word at +0 and a
- * halfword player index at +4. Each player in gMPlayTable is 12 bytes; its first word
- * is compared against the entry's first word. */
-static void resume_music_track(u16 trackId) {
-    const Rec_sound_MusicTable *entry = &sound_MusicTable[(u32)trackId];
-    u16 playerIndex = entry->MusicTable_Tup_Unk_04;
-    u32 player = LD32(A_gMPlayTable + (u32)playerIndex * 12);
+/* One entry of gMPlayTable, layout as this function uses it: it starts with the music player it describes. */
+typedef struct {
+    Rec_mplay_continue_player *player;
+    u8 pad_04[8];
+} MPlayTableRecord;
 
-    if (LD32(player) == entry->MusicTable_Tup_Ptr_00)
-        call_sound_m4aMPlayContinue_sub_814EA24(G(Rec_mplay_continue_player, player));
+/* Resume a music track's player if that player's current song header (its first word)
+ * is still the one the track's sound_MusicTable entry names. */
+static void resume_music_track(u16 trackId) {
+    const Rec_sound_MusicTable *track = &sound_MusicTable[trackId];
+    const MPlayTableRecord *players = (const MPlayTableRecord *)gMPlayTable;
+    Rec_mplay_continue_player *player = players[track->MusicTable_Tup_Unk_04].player;
+    u32 currentSongHeader = *(const u32 *)player;
+
+    if (currentSongHeader == track->MusicTable_Tup_Ptr_00)
+        call_sound_m4aMPlayContinue_sub_814EA24(player);
 }
 
 /* sound_continueSongIfCurrent_814EA24(r0 = track id) -> - */

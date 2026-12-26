@@ -198,11 +198,10 @@ static inline void call_sound_queueSfxWithVolume(u32 sfx_id, u32 request_arg) {
     queue_sfx_with_volume(sfx_id, request_arg);
 }
 
-typedef struct { u32 r4, r7; } call_sub_8086F18_result;
-/* register form: generated wrapper: ow_spawnMapGroupObjects_8086F18 has no typed C interface yet */
-static inline call_sub_8086F18_result call_sub_8086F18(void) {
-    GUEST_CALL(ow_spawnMapGroupObjects_8086F18);
-    return (call_sub_8086F18_result){ R4, R7 };
+void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState);
+/* generated wrapper: ow_spawnMapGroupObjects_8086F18 calls its typed function spawn_map_objects directly (C values, no guest registers) */
+static inline void call_sub_8086F18(void) {
+    spawn_map_objects(G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18));
 }
 
 typedef struct { u32 r2; } call_spawn_spawnObjectSwarm_result;

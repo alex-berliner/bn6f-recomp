@@ -5969,51 +5969,36 @@ static inline call_sprite_makeUnscalable_result_sprite_shrinkStep call_sprite_ma
     return (call_sprite_makeUnscalable_result_sprite_shrinkStep){ (u32)result.flags_a + (u32)result.flags_b < (u32)result.flags_a, ((~((u32)result.flags_a ^ (u32)result.flags_b) & ((u32)result.flags_a ^ ((u32)result.flags_a + (u32)result.flags_b))) >> 31) != 0 };
 }
 
-/* sprite_shrinkStep: 0811AE04-0811AE2C. Shrinks a sprite's scale by 0x30 per step, stopping at 0x40.
- * Once it reaches 0x40 it makes the sprite unscalable and clears the byte at +9. */
+/* sprite_shrinkStep: 0811AE04-0811AE2C. Shrinks a sprite's scale by one step per call, stopping at the normal scale.
+ * Once it gets there it makes the sprite unscalable and resets the object's action. */
 
-#define SPRITE_SCALE_OFFSET   0x10  /* scale byte shrunk each step */
-#define SPRITE_UNSCALE_OFFSET 0x09  /* cleared once the sprite becomes unscalable */
-#define SPRITE_SHRINK_STEP    0x30  /* amount subtracted from the scale per step */
-#define SPRITE_NORMAL_SCALE   0x40  /* scale at which shrinking stops */
+enum {
+    SPRITE_SHRINK_STEP = 0x30,  /* amount subtracted from the scale per step */
+    SPRITE_NORMAL_SCALE = 0x40  /* scale at which shrinking stops */
+};
 
-typedef struct {
-    u32 left;
-    u32 right;
-} CmpOperands_sprite_shrinkStep;
+static void sprite_shrink_step(S2008450 *sprite) {
+    /* The scale is the low byte of the field at Unk_10. */
+    u8 *scale = (u8 *)&sprite->Unk_10;
 
-static void sprite_shrink_step(u32 sprite) {
     /* Shrink the scale by one step, never going below the normal scale. */
-    s32 scale = (s32)LD8(sprite + SPRITE_SCALE_OFFSET) - SPRITE_SHRINK_STEP;
-    if (scale <= SPRITE_NORMAL_SCALE)
-        scale = SPRITE_NORMAL_SCALE;
-    ST8(sprite + SPRITE_SCALE_OFFSET, (u8)scale);
+    s32 shrunk = *scale - SPRITE_SHRINK_STEP;
+    if (shrunk <= SPRITE_NORMAL_SCALE)
+        shrunk = SPRITE_NORMAL_SCALE;
+    *scale = shrunk;
 
-    call_sprite_setScaleParameters_sprite_shrinkStep(0, SPRITE_NORMAL_SCALE, (u32)scale, sprite);
+    call_sprite_setScaleParameters_sprite_shrinkStep(0, SPRITE_NORMAL_SCALE, shrunk, (uintptr_t)sprite);
 
     /* Reload the scale, since the callee may have changed it. */
-    u32 scaleNow = LD8(sprite + SPRITE_SCALE_OFFSET);
-    if (scaleNow != SPRITE_NORMAL_SCALE) {
-        /* Still shrinking: flags come from comparing the scale with 0x40. */
-        return;
+    if (*scale == SPRITE_NORMAL_SCALE) {
+        /* Fully shrunk: make it unscalable and reset the action. */
+        call_sprite_makeUnscalable_sprite_shrinkStep((uintptr_t)sprite);
+        sprite->CurAction = 0;
     }
-
-    /* Fully shrunk: make it unscalable and clear the flag byte. */
-    struct {
-        bool c;
-        bool v;
-    } unscalable = { 0, 0 };
-    {
-        call_sprite_makeUnscalable_result_sprite_shrinkStep made = call_sprite_makeUnscalable_sprite_shrinkStep(sprite);
-        unscalable.c = made.c;
-        unscalable.v = made.v;
-    }
-    ST8(sprite + SPRITE_UNSCALE_OFFSET, 0);
 }
 
 Next sprite_shrinkStep(void) {
-    S2008450 *sprite = G(S2008450, R5);
-    sprite_shrink_step((u32)(uintptr_t)sprite);
+    sprite_shrink_step(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7292,12 +7277,10 @@ static inline void call_sub_811B6E0_battle_updatePopupDelay(u32 obj) {
     update_object_state_sub_811B6E0(G(S2008450, obj));
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay;
-/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
-static inline call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay call_battle_loadQueuedTextGlyph_battle_updatePopupDelay(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_loadQueuedTextGlyph);
-    return (call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj);
+/* generated wrapper: battle_loadQueuedTextGlyph calls its typed function load_queued_text_glyph directly (C values, no guest registers) */
+static inline void call_battle_loadQueuedTextGlyph_battle_updatePopupDelay(u32 glyphObj) {
+    load_queued_text_glyph(G(Rec_load_queued_text_glyph_glyphObj, glyphObj));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_text_renderListEntry_result_battle_updatePopupDelay;

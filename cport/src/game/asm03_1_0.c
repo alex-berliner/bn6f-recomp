@@ -3558,13 +3558,7 @@ static inline bool call_cutscene_script_non_null_sub_8034F68(void) {
     return !(result == 0);
 }
 
-/* register form: calls checkCoordinateTrigger_8031a7a outside this file, which has no typed C interface yet.
- * Writes its trigger-id result into *out_id (game semantics: the second return register). */
-static void check_coordinate_trigger_sub_8034F68(u32 coords, u32 *out_id) {
-    R0 = coords;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    *out_id = R1;
-}
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
 
 EventFlagByte story_flag_test(u32 flag);
 /* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
@@ -3579,42 +3573,46 @@ static inline void call_start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
     start_cutscene_StartCutscene(script_addr, param);
 }
 
+enum {
+    FIRST_DOOR_TRIGGER = 1,
+    LAST_DOOR_TRIGGER = 15
+};
+
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
  * if the per-door event flag is set and the door's slot is enabled, start the entrance
- * cutscene script for that door (slot id 1..15). */
-void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
-    (void)saved_r2;               /* caller-preserved; original never wrote r2 here */
-
+ * cutscene script for that door.
+ * Returns the shape type of the trigger lookup, or the value passed in if no lookup ran. */
+static u32 maybe_start_entrance_cutscene(u32 trigger_type) {
     if (call_cutscene_script_non_null_sub_8034F68())
-        return;
+        return trigger_type;
 
-    GameState *game_state = toolkit_r10->GameStatePtr;
-    OWPlayerObject *player_obj = game_state->OverworldPlayerObjectPtr;
-    u32 coords = (u32)(uintptr_t)player_obj + 0x1C;
+    GameState *game_state = eToolkit.GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
-    u32 trigger_id;
-    check_coordinate_trigger_sub_8034F68(coords, &trigger_id);
+    CoordinateTrigger trigger =
+        find_coordinate_trigger((Rec_check_player_interaction_coords *)&player->X);
 
-    if (trigger_id < 1 || trigger_id > 0xF)
-        return;
+    s32 door = trigger.result;      /* the door triggers' test returns the door number (r1 in the original) */
+    if (door < FIRST_DOOR_TRIGGER || door > LAST_DOOR_TRIGGER)
+        return trigger.type;
 
-    u32 flag = 0x16F0 + trigger_id;
-    if (!call_event_flag_set(flag))
-        return;
+    if (!call_event_flag_set(EVENT_16F0 + door))
+        return trigger.type;
 
-    u32 slot_addr = A_unk_2011EA0 + trigger_id * 4;
-    if (LD8(slot_addr) == 0)
-        return;
+    /* the low byte of the door's slot says whether it is enabled */
+    if (*(u8 *)&unk_2011EA0[door] == 0)
+        return trigger.type;
 
-    call_start_cutscene_sub_8034F68(A_CutsceneScriptEntranceInteract_8098384, LD32(slot_addr));
+    call_start_cutscene_sub_8034F68(A_CutsceneScriptEntranceInteract_8098384, unk_2011EA0[door]);
+    return trigger.type;
 }
 
 Next maybeStartEntranceCutscene_8034F68(void) {
-    /* inputs: r4..r12, lr; outputs: r2, r4..r12 */
-    u32 r2_in = R2;
-    u32 r10_in = R10;
-    R2 = r2_in;     /* caller-preserved on this path; original leaves r2 unchanged */
-    maybe_start_entrance_cutscene(G(Toolkit, r10_in), r2_in);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    R2 = maybe_start_entrance_cutscene(R2);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

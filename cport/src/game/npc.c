@@ -2043,27 +2043,27 @@ Next NPCCommand_set_npc_palette_index(void) {
 /* ── NPCCommand_pause ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void npc_terminate_script_19(OverworldNPCObject *npc);
-/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
-static inline void call_npc_disableScript0x19_809f51e_NPCCommand_pause(u32 npc) {
-    npc_terminate_script_19(G(OverworldNPCObject, npc));
-}
+
+enum {
+    PAUSE_COMMAND_BYTES = 2    /* opcode byte and frame count operand */
+};
 
 /* "pause" NPC script command: halt the NPC, clear its movement flags, start a
- * timer with the length given by the operand byte, and disable its script
- * handler. Returns the script pointer advanced past the opcode and operand. */
-static u32 npc_command_pause(u32 npc, u32 script) {
-    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_STOP);
-    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
-    ST16(npc + oOverworldNPCObject_Timer, LD8(script + 1));
+ * timer with the length given by the operand byte, and suspend its primary
+ * script. Returns the size of the command, by which the script advances. */
+static u32 npc_command_pause(OverworldNPCObject *npc, const u8 *script) {
+    npc->CurAction = MOVEMENT_FLAG_STOP;
+    npc->MovementFlag_0a_Unk_0b = 0;
+    npc->Timer = script[1];
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_pause(npc);
+    npc_terminate_script_19(npc);
 
-    return script + 2;
+    return PAUSE_COMMAND_BYTES;
 }
 
 /* NPCCommand_pause(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_pause(void) {
-    R6 = npc_command_pause(R5, R6);
+    R6 += npc_command_pause(G(OverworldNPCObject, R5), G(const u8, R6));
     RETURN_TO_CALLER();
 }
 

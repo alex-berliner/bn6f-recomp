@@ -117,7 +117,9 @@ class Trees:
 def prepare(k: int, ref: Path) -> Path:
     d = WORK / str(k)
     d.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["rsync", "-a", "--delete", "--exclude", "build", f"{ROOT}/cport/", f"{d}/cport/"], check=True)
+    # by content, and a changed file gets the time of the copy: with the time of the working tree, make kept the objects of
+    # the tree this worker had before (batch of 2026-12-26: a tree passed, and failed when it was built again)
+    subprocess.run(["rsync", "-a", "--no-times", "--checksum", "--delete", "--exclude", "build", f"{ROOT}/cport/", f"{d}/cport/"], check=True)
     for n in ("bn6f", "tools", "symbols", "toolchain", "build"):
         if not (d / n).exists():
             (d / n).symlink_to(ref / n)

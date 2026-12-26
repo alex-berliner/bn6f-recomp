@@ -788,51 +788,49 @@ Next battle_updateChipSprite_8126630(void) {
 }
 
 /* ── battle_cycleEntryGroupIndex ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battle_cycleEntryGroupIndex(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+
+enum {
+    ENTRY_CODE_COUNT = 29,     /* entries in the group code table */
+    ENTRY_CODE_BIAS = 0x100    /* table values are the entry code plus this */
+};
 
 /* Cycle the counter of one battle entry group: advance it, wrap it at the group's
- * limit, and play the cursor sound if it changed. The group is chosen by the entry
- * index in obj (r5), which is the sum of the u16 fields at +0x40 and +0x3C.
- * Does nothing if the group's busy flag (+2 in its slot) is set. */
+ * limit, and play the cursor sound if it changed. The entry is chosen by the sum
+ * of the menu's two u16 position fields.
+ * Does nothing if the entry's busy flag is set. */
 void cycle_entry_group_index(SubMenu *obj) {
-    u32 slot = ((u32)obj->Unk_40 + (u32)obj->StagedX) << 2;
-    u32 kind = LD8(A_dword_201FC20 + slot);
-    u32 counterOffset = slot + 3;
+    u32 entryIndex = obj->Unk_40 + obj->StagedX;
+    u32 code = dword_201FC20[entryIndex].unk_00;
 
     /* Group is busy: leave its counter alone. */
-    if (LD8(A_dword_201FC20 + slot + 2) != 0)
+    if (dword_201FC20[entryIndex].unk_02 != 0)
         return;
 
-    u32 oldCounter = LD8(A_dword_201FC20 + counterOffset);
+    u32 oldCounter = dword_201FC20[entryIndex].unk_03;
 
-    /* Find the table entry whose low byte matches this kind (entries are u16,
-     * stored with 0x100 subtracted). Stop at the end of the table if none match. */
-    u32 i = 0;
-    for (;;) {
-        if (((u32)byte_8124AA4[i / sizeof(*byte_8124AA4)] - 0x100u) == kind)
-            break;
-        i += 2;
-        if (i >= 0x3A)
+    /* Find the group matching this code. If none does, the index ends up one past
+     * the last table entry. */
+    u32 groupIndex;
+    for (groupIndex = 0; groupIndex < ENTRY_CODE_COUNT; groupIndex++) {
+        if (byte_8124AA4[groupIndex] - ENTRY_CODE_BIAS == code)
             break;
     }
 
     /* Each group has a size limit; wrap the counter back to 0 when it is reached. */
-    u32 groupIndex = i >> 1;
     u32 groupLimit = byte_8124B1C[groupIndex];
     u32 counter = oldCounter + 1;
-    if ((s32)counter >= (s32)groupLimit)
+    if (counter >= groupLimit)
         counter = 0;
 
-    ST8(A_dword_201FC20 + counterOffset, counter);
+    dword_201FC20[entryIndex].unk_03 = counter;
 
     /* Play the cursor sound only when the counter actually changed. */
-    if (oldCounter != counter)
-        call_PlaySoundEffect_battle_cycleEntryGroupIndex(SOUND_CUR_MOVE_80, counterOffset);
+    if (oldCounter != counter) {
+        /* The sound parameter is the counter's byte offset in the entry list. */
+        u32 counterOffset = entryIndex * sizeof(dword_201FC20[0]) + offsetof(Rec_dword_201FC20, unk_03);
+        play_sound_effect(SOUND_CUR_MOVE_80, counterOffset);
+    }
 }
 
 Next battle_cycleEntryGroupIndex(void) {
@@ -3287,25 +3285,37 @@ static inline void call_CopyBackgroundTiles_paintMapEventTileBlock_81273F0(u32 s
     copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
-/* If event flag 0x163 (EVENT_163) is set, paint the event's 3x2 tile block
- * (tile block 3, tile ids at byte_8126B10) at column 9. The row is the map
- * event object's signed byte at +0x0D plus 2.
- * Returns the object pointer, which stays in r5. */
-u32 paint_map_event_tile_block(u32 event_object) {
-    /* The flag id 0x163 is passed as its high and low bytes. */
-    if (!call_TestEventFlagFromImmediate_paintMapEventTileBlock_81273F0(0x01, 0x63)) {
-        u32 row = LDS8(event_object + 0x0D) + 2;
+enum {
+    TILE_BLOCK_EVENT_FLAG = 0x163, /* story flag that enables the tile block */
+    CURSOR_ORIGIN_COLUMN = 2,      /* tile column for cursor position 0 */
+    CURSOR_TILE_ROW = 9,
+    CURSOR_BG_TILE_BLOCK = 3,      /* 32x32 background tile block painted into */
+    CURSOR_WIDTH_TILES = 3,
+    CURSOR_HEIGHT_TILES = 2
+};
 
-        call_CopyBackgroundTiles_paintMapEventTileBlock_81273F0(row, 9, 3, A_byte_8126B10, 3, 2);
+/* If story flag EVENT_163 is set, paint the 3x2 tile block with the tile ids at
+ * byte_8126B10 on row 9 of tile block 3. The column follows the menu's signed
+ * yes/no cursor byte, offset by 2. */
+void paint_map_event_tile_block(SubMenu *menu) {
+    /* The flag id is passed as its high and low bytes. */
+    if (!call_TestEventFlagFromImmediate_paintMapEventTileBlock_81273F0(TILE_BLOCK_EVENT_FLAG >> 8,
+                                                                       TILE_BLOCK_EVENT_FLAG & 0xFF)) {
+        u32 column = (s8)menu->YesNoCursor + CURSOR_ORIGIN_COLUMN;
+
+        call_CopyBackgroundTiles_paintMapEventTileBlock_81273F0(column, CURSOR_TILE_ROW, CURSOR_BG_TILE_BLOCK,
+                                                                A_byte_8126B10, CURSOR_WIDTH_TILES,
+                                                                CURSOR_HEIGHT_TILES);
     }
-    return event_object;
 }
 
-/* paintMapEventTileBlock_81273F0(r5 = map event object) -> r5 */
+/* paintMapEventTileBlock_81273F0(r5 = menu) -> r5 */
 Next paintMapEventTileBlock_81273F0(void) {
     u32 saved_r4 = R4;   /* the original pushes and pops r4 */
-    R5 = paint_map_event_tile_block(R5);
+    u32 menu_address = R5;
+    paint_map_event_tile_block(G(SubMenu, menu_address));
     R4 = saved_r4;
+    R5 = menu_address;
     RETURN_TO_CALLER();
 }
 
@@ -5066,18 +5076,6 @@ Next scene_updateClosing_8127C64(void) {
 }
 
 /* ── battle_setupSceneTiles_8127CB8 ── */
-KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
-/* generated wrapper: getKeyedTableEntry_811FB84 calls its typed function find_key_entry directly (C values, no guest registers) */
-static inline u32 call_compute_tile_descriptor(u32 source, u32 size) {
-    return find_key_entry(source, size, 0, 0, 0, 0).value;
-}
-
-CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
-static inline void call_decompress_data(u32 *init_refs) {
-    process_copy_list((u32)(uintptr_t)init_refs, 0, 0);
-}
-
 void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
 /* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
 static inline void call_decompress_text_table(u32 table, u8 *text_dest, u32 *decomp_buf) {
@@ -5090,45 +5088,62 @@ static inline void call_copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32
     copy_background_tile_block(j, i, block, tile_ids, j_size, i_size);
 }
 
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+
 enum {
-    SCENE_TILE_ENTRY_COUNT = 3,
-    SCENE_TILE_GRID_WIDTH = 30,
-    SCENE_TILE_GRID_HEIGHT = 20
+    SOURCE_TABLE_WORDS_battle_setupSceneTiles_8127CB8 = 12,     /* three source entries: key, table index, destination, size */
+    COPIED_WORDS_PER_ENTRY = 2,  /* destination and size go into the descriptor unchanged */
+    SCENE_TILE_BLOCK = 1,
+    SCENE_GRID_WIDTH = 30,
+    SCENE_GRID_HEIGHT = 20
 };
 
-/* Build the scene graphics copy list and load the selected background. */
-void setup_battle_scene_tiles(SubMenu *battle_state) {
-    u8 variant_flag = battle_state->YesNoCursor;
-    const u32 *source = off_8127DB8;
-    u32 *dest = eDecompInitRefsBuffer;
+/* Build the descriptor list at eDecompInitRefsBuffer from the 3-entry source table,
+ * then decompress scene data and blit background tiles for the current battle.
+ * Bit 0 of the submenu byte YesNoCursor selects which tile-set variant is used. */
+void setup_battle_scene_tiles(SubMenu *submenu) {
+    u32 variant_flag = submenu->YesNoCursor;
 
-    /* Resolve each graphics key and retain its destination and size. */
-    for (u32 i = 0; i < SCENE_TILE_ENTRY_COUNT; ++i) {
-        u32 key = *source++;
-        u32 table_index = *source++;
-        *dest++ = call_compute_tile_descriptor(key, table_index);
-        *dest++ = *source++;
-        *dest++ = *source++;
+    /* build the descriptor list (3 words per source entry + null terminator) */
+    u32 src = 0;
+    u32 dest = 0;
+    while (src < SOURCE_TABLE_WORDS_battle_setupSceneTiles_8127CB8) {
+        /* first two words: look up the source pointer of the descriptor */
+        u32 key = off_8127DB8[src++];
+        u32 table_index = off_8127DB8[src++];
+        KeyLookup lookup = find_key_entry(key, table_index, A_eDecompInitRefsBuffer, A_off_8127DB8,
+                                          dest * sizeof(*eDecompInitRefsBuffer), src * sizeof(*off_8127DB8));
+        eDecompInitRefsBuffer[dest++] = lookup.value;
+
+        /* next two words: copy verbatim (destination and size) */
+        for (u32 word = 0; word < COPIED_WORDS_PER_ENTRY; word++)
+            eDecompInitRefsBuffer[dest++] = off_8127DB8[src++];
     }
-    *dest = 0;
+    eDecompInitRefsBuffer[dest] = 0; /* null-terminate the descriptor list */
 
-    call_decompress_data(eDecompInitRefsBuffer);
-    call_decompress_data(byte_8127DF0);
+    /* decompress the looked-up data, then the main scene data.
+     * The last two arguments of process_copy_list only feed its leftover results, which are not used here. */
+    process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
+    process_copy_list(A_byte_8127DF0, 0, 0);
 
-    /* Load the tile set selected by the low bit of the scene flag. */
-    u32 variant_refs = (variant_flag & 1) ? A_dword_8127D98 : A_off_8127D78;
-    call_decompress_data((u32 *)(uintptr_t)variant_refs);
+    /* pick the variant-specific tile-set list based on flag bit 0 */
+    u32 variant_refs = ((variant_flag & 1) != 0)
+                     ? A_dword_8127D98
+                     : A_off_8127D78;
+    process_copy_list(variant_refs, 0, 0);
 
-    /* Unpack the current Navi's tile grid into script RAM. */
-    call_decompress_text_table(A_byte_8127D38, eTextScript201BA00,
-                               (u32 *)eDecompBuffer2013A00);
+    /* decompress the per-navi tile grid into script RAM */
+    call_decompress_text_table(A_byte_8127D38, eTextScript201BA00, (u32 *)eDecompBuffer2013A00);
 
-    /* Copy the selected tile grid to the background. */
-    u32 tile_ids = (variant_flag & 1) ? A_eBattleSceneTileIds : A_unk_201C200;
-    call_copy_bg_tiles(0, 0, 1, tile_ids, SCENE_TILE_GRID_WIDTH, SCENE_TILE_GRID_HEIGHT);
+    /* blit the 30x20 tile grid into VRAM using the selected tile-ID array */
+    u32 tile_ids = ((variant_flag & 1) != 0)
+                 ? A_eBattleSceneTileIds
+                 : A_unk_201C200;
+    call_copy_bg_tiles(0, 0, SCENE_TILE_BLOCK, tile_ids, SCENE_GRID_WIDTH, SCENE_GRID_HEIGHT);
 }
 
-/* battle_setupSceneTiles_8127CB8(r5 = battle_state) preserves r4-r7. */
+/* battle_setupSceneTiles_8127CB8(r4, r5 = submenu, r6, r7, r10, lr) -> preserves r4-r7 */
 Next battle_setupSceneTiles_8127CB8(void) {
     setup_battle_scene_tiles(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -5771,12 +5786,10 @@ static inline bool call_TestEventFlag_battle_checkSubFlags_8128280(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r7; } call_battleObject_tickOamSubFlagAnimSlot_81282C0_result;
-/* register form: generated wrapper: battleObject_tickOamSubFlagAnimSlot_81282C0 has no typed C interface yet */
-static inline call_battleObject_tickOamSubFlagAnimSlot_81282C0_result call_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_tickOamSubFlagAnimSlot_81282C0);
-    return (call_battleObject_tickOamSubFlagAnimSlot_81282C0_result){ R4, R5, R7 };
+void tick_oam_anim_slot(u32 slot);
+/* generated wrapper: battleObject_tickOamSubFlagAnimSlot_81282C0 calls its typed function tick_oam_anim_slot directly (C values, no guest registers) */
+static inline void call_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 slot) {
+    tick_oam_anim_slot(slot);
 }
 
 enum {
@@ -8391,11 +8404,7 @@ static inline void call_zero_fill_gfx_30025c0(void) {
     zero_fill_bg_tile_id_blocks();
 }
 
-/* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
-static void sub_80015FC_call(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-}
+u32 apply_overlay_palette(u32 entry_index);
 
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
@@ -8404,68 +8413,66 @@ static inline void call_sub_8046664_call_sub_8129248(void) {
 }
 
 u32 load_and_start_cutscene(u32 callers_r5);
-/* generated wrapper: scene_loadAndStartCutscene_812AF18 calls its typed function load_and_start_cutscene directly (C values, no guest registers) */
-static inline void call_scene_load_and_start_cutscene(void) {
-    load_and_start_cutscene(0);
-}
 
-/* register form: calls battleObject_advanceAnimTableBy0xFF_8120CC8 outside this file, which has no typed C interface yet.
- * Returns the r0/r1 the callee left behind. */
-static void sub_8120CC8_call(u32 a0, u32 a1, u32 *out0, u32 *out1) {
-    R0 = a0;
-    R1 = a1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    *out0 = R0;
-    *out1 = R1;
-}
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 
-/* Init battle scene: clear VRAM/GFX, prime render info, start opening cutscene,
+enum {
+    SCENE_OVERLAY_PALETTE_ENTRY = 0x10,  /* overlay palette slot used by the scene */
+    SCENE_LCD_CONTROL = 0x1F40,          /* display control value for the scene */
+    SCENE_INITIAL_STATE = 4,
+    SCENE_INITIAL_COUNTDOWN = 0x3C,
+    VARIANT_TABLE_INDEX = 0,             /* entry of the variant table that is read */
+    VARIANT_TABLE_END_MARKER = 0xFF
+};
+
+/* Init battle scene: clear VRAM/GFX, prime render info, start the opening cutscene,
  * then write the variant bytes from the dword_8129180 table into the state struct.
- * Returns the r0/r1 the original leaves: r0 = 0 (final `mov r0, #0`),
- * r1 = the second byte battleObject_advanceAnimTableBy0xFF_8120CC8 produced (still in r1 at return). */
-void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1) {
-    RenderInfo *render_info_ptr;
-    u32 lo, hi;
+ * out_zero receives 0; out_variant_byte receives the variant byte read from the table. */
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state, u32 *out_zero, u32 *out_variant_byte) {
+    RenderInfo *render_info;
+    anim_table_read_result variant;
 
     call_zero_fill_vram_battle_initScene_8129248();
     call_zero_fill_byte_3001960_battle_initScene_8129248();
     call_zero_fill_gfx_30025c0();
-    sub_80015FC_call(0x10);
+    apply_overlay_palette(SCENE_OVERLAY_PALETTE_ENTRY);
     call_sub_8046664_call_sub_8129248();
 
-    render_info_ptr = eToolkit.RenderInfoPtr;
-    render_info_ptr->LCDControl = 0x1F40;
-    render_info_ptr->BG1ScrollX = 0;
-    render_info_ptr->BG1ScrollY = 0;
-    render_info_ptr->BG1ScrollXAlt = 0;
-    render_info_ptr->BGScrollY2 = 0;
-    render_info_ptr->BG2ScrollX = 0;
-    render_info_ptr->BG3ScrollY = 0;
+    render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl = SCENE_LCD_CONTROL;
+    render_info->BG1ScrollX = 0;
+    render_info->BG1ScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
-    call_scene_load_and_start_cutscene();
+    /* the state this scene runs on is the submenu state */
+    load_and_start_cutscene(A_sSubmenu);
 
-    state_r5->unk_01 = 4;
-    state_r5->unk_02 = 0;
-    eStruct200BC30.unk_0C = 0x3C;
+    state->unk_01 = SCENE_INITIAL_STATE;
+    state->unk_02 = 0;
+    eStruct200BC30.unk_0C = SCENE_INITIAL_COUNTDOWN;
 
-    sub_8120CC8_call(0, A_dword_8129180, &lo, &hi);
-    state_r5->unk_17 = lo;
-    state_r5->unk_18 = hi;
-    state_r5->unk_1B = 0;
+    variant = read_anim_table_byte(VARIANT_TABLE_INDEX, dword_8129180);
+    state->unk_17 = variant.index;
+    state->unk_18 = variant.byte;
+    state->unk_1B = 0;
 
-    /* The original ends with `mov r0, #0` (which also sets NZ for r0==0); r1 is the
-     * byte battleObject_advanceAnimTableBy0xFF_8120CC8 returned in r1, still live in r1 at the pop. */
-    *out_r0 = 0;
-    *out_r1 = hi;
+    *out_zero = 0;
+    *out_variant_byte = variant.byte;
 }
 
 Next battle_initScene_8129248(void) {
-    u32 out_r0, out_r1;
+    u32 zero, variant_byte;
 
-    init_battle_scene_sub_8129248(G(Rec_init_battle_scene_sub_8129248_state_r5, R5), &out_r0, &out_r1);
+    init_battle_scene_sub_8129248(G(Rec_init_battle_scene_sub_8129248_state_r5, R5), &zero, &variant_byte);
 
-    R0 = out_r0;
-    R1 = out_r1;
+    R0 = R3 = zero;  /* the table index left by the read is also 0 */
+    R1 = variant_byte;
+    R2 = A_dword_8129180;
+    /* carry and overflow come from the table read's end-marker compare; at index 0 the byte read is the one compared */
+    SET_FLAGS_CMP(variant_byte, VARIANT_TABLE_END_MARKER);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -9423,15 +9430,11 @@ static inline call_loadEntryPairTable_812B1DC_result call_loadEntryPairTable_812
     return (call_loadEntryPairTable_812B1DC_result){ R4, R5, R6 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_812B2C4_result;
-/* register form: generated wrapper: battle_tickAnimFrameQueueOam_812B2C4 has no typed C interface yet */
-static inline call_sub_812B2C4_result call_sub_812B2C4(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_tickAnimFrameQueueOam_812B2C4);
-    return (call_sub_812B2C4_result){ R2, R3, R4, R5, R6, R7 };
+void queue_object_oam_frame(u8 *obj, u32 table_index);
+/* generated wrapper: battle_tickAnimFrameQueueOam_812B2C4 calls its typed function queue_object_oam_frame directly (C values, no guest registers) */
+static inline u32 call_sub_812B2C4(u32 table_index, u32 unused_r4, u32 obj, u32 unused_r6) {
+    queue_object_oam_frame(G(u8, obj), table_index);
+    return obj;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result;
@@ -9482,10 +9485,10 @@ static u32 loadScreensAndStartFade(void) {
 
     call_loadEntryPairTable_812B1DC_result pair =
         call_loadEntryPairTable_812B1DC(A_byte_812913C);
-    call_sub_812B2C4_result layout =
+    u32 layout =
         call_sub_812B2C4(0x0E, pair.r4, pair.r5, pair.r6);
 
-    SubMenu *obj = G(SubMenu, layout.r5);
+    SubMenu *obj = G(SubMenu, layout);
     obj->JumpOffset02 = 4;
     obj->JumpOffset03 = 0;
 
@@ -14607,10 +14610,6 @@ static inline void call_decomp_buildInitRefTable_812AF3C(void) {
 }
 
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
-static inline void call_decompAndCopyData_scene_loadAndStartCutscene_812AF18(u32 entry) {
-    process_copy_list(entry, 0, 0);
-}
 
 void load_decompressed_asset(void);
 /* generated wrapper: loadDecompressedAsset_812AF78 calls its typed function load_decompressed_asset directly (C values, no guest registers) */
@@ -14644,17 +14643,17 @@ static inline void call_chatbox_8040818_scene_loadAndStartCutscene_812AF18(void)
 
 /* Load and start a cutscene: build the init-ref table, decompress the
  * cutscene data, then run its text script, sprites and chatbox.
- * The original restores r5 from the stack on return, so the caller's r5
- * comes back out unchanged. */
-u32 load_and_start_cutscene(u32 callers_r5) {
+ * The caller's saved value is handed back unchanged. */
+u32 load_and_start_cutscene(u32 saved_value) {
     call_decomp_buildInitRefTable_812AF3C();
-    call_decompAndCopyData_scene_loadAndStartCutscene_812AF18(A_off_812B08C);
+    /* the two trailing arguments only feed the unused result */
+    process_copy_list(A_off_812B08C, 0, 0);
     call_loadDecompressedAsset_812AF78();
     call_textScript_loadAndRunEmbeddedArchive_812AF84();
     call_sprite_decompInitRefs_812AF98();
     call_sprite_decompressInitRefAssets_812AFA4();
     call_chatbox_8040818_scene_loadAndStartCutscene_812AF18();
-    return callers_r5;
+    return saved_value;
 }
 
 /* scene_loadAndStartCutscene_812AF18: inputs r10 lr, output r5 (unchanged) */

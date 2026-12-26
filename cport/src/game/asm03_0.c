@@ -2845,67 +2845,57 @@ Next chip_advanceStateIfChatFlagClear(void) {
 }
 
 /* ── battle_runTutorialDialog_8026FC0 ── */
-/* Struct offsets for the battle-run tutorial state object (S20364C0). */
-#define oBattleRunSelf_Timer  1
-#define oBattleRunSelf_State  2
-#define oBattleRunSelf_Mode   4
+/* Battle-run ("run away") tutorial dialog, driven by the S20364C0 state object:
+ * StateHandled says whether the script has been started, CustMenuState takes
+ * the timer armed when the dialog is done, Unk_04 selects the script page. */
+enum {
+    BATTLE_EFFECT_ALT_RUN_TUTORIAL = 0x200000, /* battle-effects bit: use the alternate pages */
+    ALT_PAGE_OFFSET = 4,                       /* distance from a page to its alternate */
+    FIRST_PAGE_MODE = 2,                       /* mode that shows the first page */
+    SCRIPT_PAGE_FIRST_MODE = 1,
+    SCRIPT_PAGE_OTHER_MODES = 2,
+    CHATBOX_FLAG_BUSY = 0x80,                  /* chatbox flag set while the dialog runs */
+    DONE_TIMER_FRAMES = 0x14
+};
 
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
-/* register form: calls battle_ClearPendingEventFlag_802A0EC outside this file, which has no typed C interface yet */
-static void call_battle_ClearPendingEventFlag_802A0EC(void) {
-    GUEST_CALL(battle_ClearPendingEventFlag_802A0EC);
-}
-
+u32 clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline u32 call_chatbox_mask_eFlags2009F38(u32 flag) {
-    return chatbox_mask_eFlags(flag);
-}
-
-/* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void call_chatbox_runScript(u32 archive, u32 script_idx) {
-    R0 = archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Drive the "battle is about to run away" tutorial dialog.
- *  - On first entry (state == 0): mark the tutorial seen (state := 1),
- *    clear the pending event flag, then run the tutorial script at page
- *    1 (mode == 2) or page 2 (mode != 2), plus the page offset (4) that
- *    comes from GetBattleEffects() & 0x200000.
- *  - On subsequent entries, while chatbox flag 0x80 is busy, do nothing.
- *    Once it clears, set timer = 0x14 and zero the 16-bit state field. */
-u32 run_battle_run_tutorial(S20364C0 *self) {
-    u32 page_offset = (call_GetBattleEffects() & 0x200000u) ? 4u : 0u;
+ *  - On first entry: mark the tutorial seen, clear the pending event flag and
+ *    run the tutorial script page for the mode, moved to the alternate page
+ *    when the battle effects ask for it.
+ *  - On later entries: wait while the chatbox is busy, then arm the timer and
+ *    zero the 16-bit state field. */
+static u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
+    u32 page_offset = (get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_ALT_RUN_TUTORIAL) ? ALT_PAGE_OFFSET : 0;
 
-    u8 state = self->StateHandled;
-    if (state == 0) {
+    if (self->StateHandled == 0) {
         self->StateHandled = 1;
-        call_battle_ClearPendingEventFlag_802A0EC();
-        /* mov r1, #1; if (mode != 2) mov r1, #2; add r1, r4
-         * So r1 == 1 when mode == 2, else r1 == 2; then +page_offset. */
-        u32 script_idx = (self->Unk_04 == 2) ? 1u : 2u;
+        clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC();
+        u32 script_idx = (self->Unk_04 == FIRST_PAGE_MODE) ? SCRIPT_PAGE_FIRST_MODE : SCRIPT_PAGE_OTHER_MODES;
         script_idx += page_offset;
-        call_chatbox_runScript(A_TextScriptBattleRunDialog, script_idx);
+        chatbox_runScript_impl(dialog_archive, script_idx);
         return 0;
     }
 
-    u32 mask = call_chatbox_mask_eFlags2009F38(0x80);
-    if (mask != 0)
-        return mask;
-    self->CustMenuState = 0x14;
+    u32 busy = chatbox_mask_eFlags(CHATBOX_FLAG_BUSY);
+    if (busy != 0)
+        return busy;
+    self->CustMenuState = DONE_TIMER_FRAMES;
     self->StateHandledAndCustMenuStep = 0;
     return 0;
 }
 
 Next battle_runTutorialDialog_8026FC0(void) {
-    u32 result = run_battle_run_tutorial(G(S20364C0, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_battle_run_tutorial(G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9871,36 +9861,35 @@ static inline void call_PlaySoundEffect_ow_tryJackIn(u32 sound_id, u32 sound_par
 }
 
 enum {
-    JACK_IN_RECORD_TYPE_9 = 9,      /* record type that defers to the record 12 bytes before it */
-    JACK_IN_RECORD_STRIDE = 0xC,
-    JACK_IN_BLOCKED_OFFSET = 7,     /* record byte: nonzero means jacking in is not allowed */
-    JACK_IN_STATE_OFFSET = 1,       /* byte in the r5 state block */
-    JACK_IN_STEP_OFFSET = 2,        /* halfword in the r5 state block */
-    JACK_IN_STATE_START = 0x38
+    RECORD_TYPE_USES_PREVIOUS = 9,  /* record type that defers to the record just before it */
+    JACK_IN_RECORD_SIZE = 0xC,      /* bytes from one jack-in record to the next */
+    STATE_JACKING_IN = 0x38         /* state block value that starts the jack-in */
 };
 
 /* Try to jack in at the spot described by `record`.
  * On success, play the select sound, switch the state block to the jack-in state and return 0.
  * Otherwise play the "can't jack in" sound and return 1.
- * `sound_r2` is passed through to PlaySoundEffect. */
-static u32 try_jack_in(u32 record, Rec_try_jack_in_state *state, u32 sound_r2) {
-    if (LD8(record) == JACK_IN_RECORD_TYPE_9)
-        record -= JACK_IN_RECORD_STRIDE;
+ * `sound_param` is passed through to PlaySoundEffect.
+ * A jack-in record is read through the S20364C0 layout: its first byte is the record type,
+ * and the byte named ChipSelectCursorPos there is nonzero when jacking in is not allowed. */
+static u32 try_jack_in(S20364C0 *record, Rec_try_jack_in_state *state, u32 sound_param) {
+    if (record->JumpOffset00 == RECORD_TYPE_USES_PREVIOUS)
+        record = (S20364C0 *)((u8 *)record - JACK_IN_RECORD_SIZE);
 
-    if (LD8(record + JACK_IN_BLOCKED_OFFSET) != 0) {
-        call_PlaySoundEffect_ow_tryJackIn(SOUND_CANT_JACK_IN, sound_r2);
+    if (record->ChipSelectCursorPos != 0) {
+        call_PlaySoundEffect_ow_tryJackIn(SOUND_CANT_JACK_IN, sound_param);
         return 1;
     }
 
-    call_PlaySoundEffect_ow_tryJackIn(SOUND_MENU_SELECT, sound_r2);
-    state->unk_01 = JACK_IN_STATE_START;
+    call_PlaySoundEffect_ow_tryJackIn(SOUND_MENU_SELECT, sound_param);
+    state->unk_01 = STATE_JACKING_IN;
     state->unk_02 = 0;
     return 0;
 }
 
 /* ow_tryJackIn(r4 = jack-in record, r5 = state block, r2 = sound argument) -> r0 */
 Next ow_tryJackIn(void) {
-    R0 = try_jack_in(R4, G(Rec_try_jack_in_state, R5), R2);
+    R0 = try_jack_in(G(S20364C0, R4), G(Rec_try_jack_in_state, R5), R2);
     RETURN_TO_CALLER();
 }
 

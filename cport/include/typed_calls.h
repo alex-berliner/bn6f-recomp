@@ -13883,4 +13883,30 @@ typedef struct {
     u32 alliance;
 } PanelHitSpawnResult;
 
+/* aiAttack_spawnChildAttackAtPanel_80D63FC */
+typedef struct {
+    u32 panel_x_or_flag_bit;
+    u32 panel_y_or_flags;
+} ChildAttackSpawnValues;
+
+/* ai_spawnStrikeAttackChild_80CCFAC */
+typedef struct {
+    u32 panel_x_or_flag;   /* panel X, or the flag bit that was set on the new object */
+    u32 element_or_facing; /* element, or the alliance and facing copied from the parent */
+} StrikeChildSpawn;
+
+/* battle_spawnObject42LinkedToSource */
+typedef struct {
+    u32 panelXOrFlags;    /* new object's header flags, or panelX if the spawn failed */
+    u32 panelYOrFlagBit;  /* the cleared flag bit, or panelY if the spawn failed */
+    u32 extraVar;
+} Type42SourceLinkResult;
+
+/* battle_spawnType1BStrike */
+typedef struct {
+    BattleObject *object;   /* the new strike, or NULL if it could not be spawned */
+    u32 panelXOrInitValue;  /* the initializer's result, or panelX if nothing was spawned */
+    u32 element;
+} BStrikeOutcome;
+
 #endif

@@ -4785,28 +4785,22 @@ static inline void call_textScript_loadAndRunEmbeddedArchive_812AF84(void) {
     load_and_run_embedded_archive();
 }
 
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_812D310 call_decompAndCopyData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_812D310){ R4, R5, R6, R7 };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
-/* Runs the three init loaders, then copies the decompression init table to its
- * destinations. Returns the registers left by the final copy call. */
+/* Runs the three init loaders, then decompresses or copies each asset of the chip
+ * pack screen's table to its destination. The returned struct carries nothing:
+ * it is all zero and callers ignore it. */
 call_decompAndCopyData_result_sub_812D310 run_decomp_init_sequence(void) {
     call_decomp_buildInitRefTable_812AF3C();
     call_loadDecompressedAsset_812AF78();
     call_textScript_loadAndRunEmbeddedArchive_812AF84();
-    return call_decompAndCopyData(A_decompInitRefTable_812D32C);
+    /* The table has entries, so the two incoming scratch values are unused. */
+    process_copy_list(A_decompInitRefTable_812D32C, 0, 0);
+    return (call_decompAndCopyData_result_sub_812D310){ 0 };
 }
 
-/* submenu_loadChipPackScreenAssets_812D310: r4-r7 are whatever the last copy call left behind. */
+/* submenu_loadChipPackScreenAssets_812D310 */
 Next submenu_loadChipPackScreenAssets_812D310(void) {
-    call_decompAndCopyData_result_sub_812D310 last = run_decomp_init_sequence();
-    R4 = last.r4;
-    R5 = last.r5;
-    R6 = last.r6;
-    R7 = last.r7;
+    run_decomp_init_sequence();
     RETURN_TO_CALLER();
 }

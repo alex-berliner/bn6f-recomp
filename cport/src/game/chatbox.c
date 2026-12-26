@@ -1383,73 +1383,119 @@ static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
 
 #define CHATBOX_STRUCT_SIZE 0x230
 
+enum {
+    BBS_PRINT_SPEED = 2,
+    BBS_PRINT_DELAY = 4,
+
+    /* window, icon, cursor, text and mugshot placement */
+    BBS_WINDOW_TILE_Y = 12,
+    BBS_WINDOW_TILE_WIDTH = 30,
+    BBS_WINDOW_TILE_HEIGHT = 8,
+    BBS_ICON_X = 0xE2,
+    BBS_CURSOR_X = 0x8D,
+    BBS_CURSOR_Y = 0x6C,
+    BBS_TEXT_CHAR_INDEX = 0x33,
+    BBS_MUGSHOT_X = 0x19,
+    BBS_MUGSHOT_Y = 0x80,
+    BBS_MUGSHOT_PALETTE_BANK = 0xD,
+
+    BBS_UNK_1F0_INIT = 2,
+    BBS_UNK_1F2_INIT = 0,
+    BBS_UNK_1F4_INIT = 3,
+
+    BBS_EVENT_FLAGS = 0x80,
+
+    /* graphics loaded for the BBS window */
+    BBS_WINDOW_TILES_VRAM = 0x600DC80,
+    BBS_WINDOW_TILES_SIZE = 0x160,
+    BBS_PALETTE_SIZE = 0x20,
+    BBS_TILE_ROW_SIZE = 0x20
+};
+
+/* Chatbox bytes that the BBS layout initialises; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x68];
+    u8 unk_68[8];
+    u8 pad_70[0x180];
+    u8 unk_1F0;
+    u8 unk_1F1;
+    u8 unk_1F2;
+    u8 unk_1F3;
+    u8 unk_1F4;
+    u8 unk_1F5;
+} ChatboxBbsRecord;
+
 /* Open the chatbox in its BBS layout and start script `script_index` of `script_array`.
  * `row_tiles` is copied into the chatbox's tile row scratch buffer.
- * Returns caller_r5, which the original saves and restores. */
+ * Returns `caller_gui` unchanged. */
 ReqBBSGui *chatbox_request_bbs(u16 *script_array, u32 script_index,
-                               u32 row_tiles, ReqBBSGui *caller_r5) {
+                               u32 row_tiles, ReqBBSGui *caller_gui) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
+    ChatboxBbsRecord *bbs_bytes = (ChatboxBbsRecord *)chatbox;
 
-    /* Clear the chatbox state, keeping the four words at 0x4C-0x58 */
-    u32 kept_4c = chatbox->TextParam1;
-    u32 kept_50 = chatbox->TextParam2;
-    u32 kept_54 = chatbox->TextParam3;
-    u32 kept_58 = chatbox->TextParam4;
+    /* Clear the chatbox state, keeping the four text parameter words */
+    u32 kept_param1 = chatbox->TextParam1;
+    u32 kept_param2 = chatbox->TextParam2;
+    u32 kept_param3 = chatbox->TextParam3;
+    u32 kept_param4 = chatbox->TextParam4;
     call_ZeroFillByWord_chatbox_reqBBS_80404C0((uintptr_t)eToolkit.ChatboxPtr, CHATBOX_STRUCT_SIZE);
-    chatbox->TextParam1 = kept_4c;
-    chatbox->TextParam2 = kept_50;
-    chatbox->TextParam3 = kept_54;
-    chatbox->TextParam4 = kept_58;
+    chatbox->TextParam1 = kept_param1;
+    chatbox->TextParam2 = kept_param2;
+    chatbox->TextParam3 = kept_param3;
+    chatbox->TextParam4 = kept_param4;
 
     /* Point at the requested script (the array starts with 16-bit offsets) */
-    chatbox->TextScriptPtr = (u32)(uintptr_t)script_array;                 /* pScriptArray */
+    chatbox->TextScriptPtr = (uintptr_t)script_array;
     chatbox->TextScriptIdx = script_index;
     chatbox->SavedScriptIdx = script_index;
-    u32 script = (u32)(uintptr_t)script_array + (u32)script_array[script_index];
-    chatbox->TextScriptCursorPtr = script;                       /* pScriptCursor */
-    chatbox->CurrTextScriptPtr = script;                       /* pCurrScript */
+    u32 script = (uintptr_t)script_array + script_array[script_index];
+    chatbox->TextScriptCursorPtr = script;
+    chatbox->CurrTextScriptPtr = script;
 
     chatbox->Visible = 1;
-    chatbox->TextScriptPrintSpeed = 2;
+    chatbox->TextScriptPrintSpeed = BBS_PRINT_SPEED;
     chatbox->TextScriptSourcePtr = A_unk_200B2B0;
     chatbox->BoxY = 1;
     chatbox->ScriptYieldFlag = 1;
     chatbox->JumpTableOffset_11 = 1;
-    chatbox->PrintDelay = 4;
-    call_CopyHalfwords_chatbox_reqBBS_80404C0(A_byte_80405CC, (uintptr_t)chatbox + 0x68, 8);
+    chatbox->PrintDelay = BBS_PRINT_DELAY;
+    call_CopyHalfwords_chatbox_reqBBS_80404C0(A_byte_80405CC, (uintptr_t)bbs_bytes->unk_68,
+                                              sizeof(bbs_bytes->unk_68));
 
     /* BBS window geometry */
-    chatbox->WindowTileY = 12;
-    chatbox->WindowTileWidth = 30;
-    chatbox->WindowTileHeight = 8;
-    chatbox->IconX = 0xE2;                          /* cursor coordinates */
-    chatbox->CursorX = 0x8D;
-    chatbox->TextScriptCharIdx = 0x33;                          /* text coordinates */
-    chatbox->CursorY = 0x6C;
-    chatbox->MugshotX = 0x19;
-    chatbox->MugshotY = 0x80;
-    ST8((uintptr_t)chatbox + 0x1F0, 2);
-    ST8((uintptr_t)chatbox + 0x1F1, 2);
-    ST8((uintptr_t)chatbox + 0x1F2, 0);
-    ST8((uintptr_t)chatbox + 0x1F3, 0);
-    ST8((uintptr_t)chatbox + 0x1F4, 3);
-    ST8((uintptr_t)chatbox + 0x1F5, 3);
+    chatbox->WindowTileY = BBS_WINDOW_TILE_Y;
+    chatbox->WindowTileWidth = BBS_WINDOW_TILE_WIDTH;
+    chatbox->WindowTileHeight = BBS_WINDOW_TILE_HEIGHT;
+    chatbox->IconX = BBS_ICON_X;
+    chatbox->CursorX = BBS_CURSOR_X;
+    chatbox->TextScriptCharIdx = BBS_TEXT_CHAR_INDEX;
+    chatbox->CursorY = BBS_CURSOR_Y;
+    chatbox->MugshotX = BBS_MUGSHOT_X;
+    chatbox->MugshotY = BBS_MUGSHOT_Y;
+    bbs_bytes->unk_1F0 = BBS_UNK_1F0_INIT;
+    bbs_bytes->unk_1F1 = BBS_UNK_1F0_INIT;
+    bbs_bytes->unk_1F2 = BBS_UNK_1F2_INIT;
+    bbs_bytes->unk_1F3 = BBS_UNK_1F2_INIT;
+    bbs_bytes->unk_1F4 = BBS_UNK_1F4_INIT;
+    bbs_bytes->unk_1F5 = BBS_UNK_1F4_INIT;
 
     /* Reset flags and buffers; the chatbox starts hidden */
     eFlags2009F38 = 0;
-    call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(0x80);
+    call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(BBS_EVENT_FLAGS);
     call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0((uintptr_t)chatbox);
     call_chatbox_setflags_3e_chatbox_reqBBS_80404C0(FLAGS_3E_HIDE_CHATBOX, (uintptr_t)chatbox);
 
     chatbox->Unk_94 = chatbox->TextScriptCharIdx;
-    chatbox->MugshotPaletteBank = 0xD;
+    chatbox->MugshotPaletteBank = BBS_MUGSHOT_PALETTE_BANK;
 
     /* Load the BBS graphics */
-    call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(A_chatboxWindowTiles_86BEB20, 0x600DC80, 0x160);
-    call_CopyByEightWords(A_chatboxPalette_86BEC80, A_unk_3001B40, 0x20);
-    call_CopyByEightWords(row_tiles, A_chatboxTileRowScratchBuf, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(A_chatboxWindowTiles_86BEB20,
+                                                                 BBS_WINDOW_TILES_VRAM,
+                                                                 BBS_WINDOW_TILES_SIZE);
+    call_CopyByEightWords(A_chatboxPalette_86BEC80, A_unk_3001B40, BBS_PALETTE_SIZE);
+    call_CopyByEightWords(row_tiles, A_chatboxTileRowScratchBuf, BBS_TILE_ROW_SIZE);
 
-    return caller_r5;
+    return caller_gui;
 }
 
 /* chatbox_reqBBS_80404C0(r0 = script array, r1 = script index, r2 = row tiles) */
@@ -1502,70 +1548,106 @@ static inline void call_CopyByEightWords_dead_80405F8(u32 src, u32 dest, u32 siz
     copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
+enum {
+    CHATBOX_CLEAR_SIZE = 0x230,
+    HIDDEN_PRINT_SPEED = 2,
+    HIDDEN_PRINT_DELAY = 4,
+    HIDDEN_WINDOW_TILE_Y = 0x0C,
+    HIDDEN_WINDOW_TILE_WIDTH = 0x1E,
+    HIDDEN_WINDOW_TILE_HEIGHT = 8,
+    HIDDEN_ICON_X = 0xE2,
+    HIDDEN_CURSOR_X = 0x8D,
+    HIDDEN_CURSOR_Y = 0x6C,
+    HIDDEN_FIRST_CHAR_IDX = 0x33,
+    HIDDEN_MUGSHOT_X = 0x19,
+    HIDDEN_MUGSHOT_Y = 0x80,
+    HIDDEN_MUGSHOT_PALETTE_BANK = 0x0D,
+    UNK_1F0_INIT = 2,
+    UNK_1F4_INIT = 3,
+    CHATBOX_INIT_EVENT_BIT = 0x80,
+    WINDOW_TILES_VRAM = 0x0600DC80,
+    PALETTE_BYTES = 0x20
+};
+
+/* Chatbox memory without header members, layout as this function uses it. */
+typedef struct {
+    u8 pad_000[0x68];
+    u16 unk_068[4];
+    u8 pad_070[0x180];
+    u8 unk_1F0;
+    u8 unk_1F1;
+    u8 unk_1F2;
+    u8 unk_1F3;
+    u8 unk_1F4;
+    u8 unk_1F5;
+} ChatboxInitRecord;
+
 /* Initialize a hidden chatbox with the selected script and window graphics. */
 static void init_hidden_chatbox(u16 *archive, u32 script_index,
                                 u32 window_tiles, u32 tile_size, u32 palette) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
+    ChatboxInitRecord *record = (ChatboxInitRecord *)chatbox;
 
     /* Preserve the four persistent fields across the chatbox reset. */
-    u32 saved_4c = chatbox->TextParam1;
-    u32 saved_50 = chatbox->TextParam2;
-    u32 saved_54 = chatbox->TextParam3;
-    u32 saved_58 = chatbox->TextParam4;
+    u32 text_param_1 = chatbox->TextParam1;
+    u32 text_param_2 = chatbox->TextParam2;
+    u32 text_param_3 = chatbox->TextParam3;
+    u32 text_param_4 = chatbox->TextParam4;
 
-    call_ZeroFillByWord_dead_80405F8((u32)(uintptr_t)chatbox, 0x230);
-    chatbox->TextParam1 = saved_4c;
-    chatbox->TextParam2 = saved_50;
-    chatbox->TextParam3 = saved_54;
-    chatbox->TextParam4 = saved_58;
+    call_ZeroFillByWord_dead_80405F8((uintptr_t)chatbox, CHATBOX_CLEAR_SIZE);
+    chatbox->TextParam1 = text_param_1;
+    chatbox->TextParam2 = text_param_2;
+    chatbox->TextParam3 = text_param_3;
+    chatbox->TextParam4 = text_param_4;
 
     /* Resolve the script's offset within the text archive. */
-    chatbox->TextScriptPtr = (u32)(uintptr_t)archive;
+    chatbox->TextScriptPtr = (uintptr_t)archive;
     chatbox->TextScriptIdx = script_index;
     chatbox->SavedScriptIdx = script_index;
-    u32 script = (u32)(uintptr_t)archive + (u32)archive[script_index];
+    u32 script = (uintptr_t)archive + archive[script_index];
     chatbox->TextScriptCursorPtr = script;
     chatbox->CurrTextScriptPtr = script;
 
     chatbox->Visible = 1;
-    chatbox->TextScriptPrintSpeed = 2;
+    chatbox->TextScriptPrintSpeed = HIDDEN_PRINT_SPEED;
     chatbox->TextScriptSourcePtr = A_unk_200B2B0;
     chatbox->BoxY = 1;
     chatbox->ScriptYieldFlag = 1;
     chatbox->JumpTableOffset_11 = 1;
-    chatbox->PrintDelay = 4;
-    call_CopyHalfwords_dead_80405F8(A_byte_8040704, (u32)(uintptr_t)chatbox + 0x68, 8);
+    chatbox->PrintDelay = HIDDEN_PRINT_DELAY;
+    call_CopyHalfwords_dead_80405F8(A_byte_8040704, (uintptr_t)record->unk_068,
+                                    sizeof(record->unk_068));
 
     /* Set the initial chatbox layout and text position. */
-    chatbox->WindowTileY = 0x0C;
-    chatbox->WindowTileWidth = 0x1E;
-    chatbox->WindowTileHeight = 8;
-    chatbox->IconX = 0xE2;
-    chatbox->CursorX = 0x8D;
-    chatbox->TextScriptCharIdx = 0x33;
-    chatbox->CursorY = 0x6C;
-    chatbox->MugshotX = 0x19;
-    chatbox->MugshotY = 0x80;
+    chatbox->WindowTileY = HIDDEN_WINDOW_TILE_Y;
+    chatbox->WindowTileWidth = HIDDEN_WINDOW_TILE_WIDTH;
+    chatbox->WindowTileHeight = HIDDEN_WINDOW_TILE_HEIGHT;
+    chatbox->IconX = HIDDEN_ICON_X;
+    chatbox->CursorX = HIDDEN_CURSOR_X;
+    chatbox->TextScriptCharIdx = HIDDEN_FIRST_CHAR_IDX;
+    chatbox->CursorY = HIDDEN_CURSOR_Y;
+    chatbox->MugshotX = HIDDEN_MUGSHOT_X;
+    chatbox->MugshotY = HIDDEN_MUGSHOT_Y;
 
-    ST8((u32)(uintptr_t)chatbox + 0x1F0, 2);
-    ST8((u32)(uintptr_t)chatbox + 0x1F1, 2);
-    ST8((u32)(uintptr_t)chatbox + 0x1F2, 0);
-    ST8((u32)(uintptr_t)chatbox + 0x1F3, 0);
-    ST8((u32)(uintptr_t)chatbox + 0x1F4, 3);
-    ST8((u32)(uintptr_t)chatbox + 0x1F5, 3);
+    record->unk_1F0 = UNK_1F0_INIT;
+    record->unk_1F1 = UNK_1F0_INIT;
+    record->unk_1F2 = 0;
+    record->unk_1F3 = 0;
+    record->unk_1F4 = UNK_1F4_INIT;
+    record->unk_1F5 = UNK_1F4_INIT;
 
     /* Clear the text buffers and keep the window hidden. */
     eFlags2009F38 = 0;
-    call_chatbox_set_eFlags2009F38_dead_80405F8(0x80);
+    call_chatbox_set_eFlags2009F38_dead_80405F8(CHATBOX_INIT_EVENT_BIT);
     call_chatbox_resetAndClearBuffers_8045F60_dead_80405F8(chatbox);
     call_chatbox_setflags_3e_dead_80405F8(FLAGS_3E_HIDE_CHATBOX, chatbox);
     chatbox->Unk_94 = chatbox->TextScriptCharIdx;
-    chatbox->MugshotPaletteBank = 0x0D;
+    chatbox->MugshotPaletteBank = HIDDEN_MUGSHOT_PALETTE_BANK;
 
     /* Queue the window tiles and initialize both palette buffers. */
-    call_QueueEightWordAlignedGFXTransfer_dead_80405F8(window_tiles, 0x0600DC80, tile_size);
-    call_CopyByEightWords_dead_80405F8(palette, A_unk_3001B40, 0x20);
-    call_CopyByEightWords_dead_80405F8(A_ChatboxPalette, A_chatboxTileRowScratchBuf, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_dead_80405F8(window_tiles, WINDOW_TILES_VRAM, tile_size);
+    call_CopyByEightWords_dead_80405F8(palette, A_unk_3001B40, PALETTE_BYTES);
+    call_CopyByEightWords_dead_80405F8(A_ChatboxPalette, A_chatboxTileRowScratchBuf, PALETTE_BYTES);
 }
 
 /* The palette source is the entry value of r4.
@@ -2118,33 +2200,26 @@ static inline void call_QueueEightWordAlignedGFXTransfer_chatbox_8040A9A(u32 src
     queue_eight_word_transfer(src, dest, size);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_chatbox_8040A9A;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_chatbox_8040A9A call_sprite_queueOamEntryThunk_802FE28_chatbox_8040A9A(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_chatbox_8040A9A){ R4, R5, R6, R7 };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* Cursor animation constants for the chatbox select cursor. */
 #define CHATBOX_CURSOR_GFX_DEST_VRAM   0x6017F80u    /* VRAM destination for the cursor tiles */
 #define CHATBOX_CURSOR_GFX_SIZE        0x80u         /* bytes copied per cursor frame */
 #define CHATBOX_CURSOR_FRAME_END       0xFFu         /* terminator in the frame table */
+#define CHATBOX_CURSOR_COLUMN_GAP      4             /* added to the character position for x */
 #define CHATBOX_CURSOR_ROW_STRIDE      14u           /* screen rows per box graphics step */
+#define CHATBOX_CURSOR_ROW_RAISE       2             /* subtracted from the line position for y */
 #define CHATBOX_OAM_ATTR0_FLAG         0x8000u       /* attr0 bit set on both cursor sprites */
 #define CHATBOX_OAM_ATTR1_LEFT         0xE3FCu       /* attr1 of the left cursor sprite */
 #define CHATBOX_OAM_ATTR1_RIGHT        0xB520E3FEu   /* attr1 of the right cursor sprite */
-#define CHATBOX_RIGHT_SPRITE_X_OFFSET  0x160000u     /* x offset (<<16) of the right sprite */
+#define CHATBOX_RIGHT_SPRITE_X_SPACING 0x160000u     /* x distance (<<16) to the right sprite */
 
 /* Packed screen position (x << 16 | y) of the select cursor. */
 static u32 chatbox_cursor_screen_pos(Chatbox *chatbox) {
     u32 tile_column = chatbox->TileBufferOffset
-                    + (u32)chatbox->TextScriptCharIdx + 4;
-    u32 row = (u32)chatbox->PrintLine * CHATBOX_CURSOR_ROW_STRIDE
-            + (u32)chatbox->CursorY - 2;
+                    + chatbox->TextScriptCharIdx + CHATBOX_CURSOR_COLUMN_GAP;
+    u32 row = chatbox->PrintLine * CHATBOX_CURSOR_ROW_STRIDE
+            + chatbox->CursorY - CHATBOX_CURSOR_ROW_RAISE;
     return (tile_column << 16) | row;
 }
 
@@ -2155,21 +2230,18 @@ static u32 draw_chatbox_cursor_and_advance_frame(Chatbox *chatbox) {
     u32 frame = chatbox->SelectCursorFrame;
 
     /* Upload this frame's cursor tiles. */
-    u32 gfx_src = A_chatboxTileGraphics_86A4A40 + ((u32)frame_table[frame] << 7);
+    u32 gfx_src = A_chatboxTileGraphics_86A4A40 + (frame_table[frame] << 7);
     call_QueueEightWordAlignedGFXTransfer_chatbox_8040A9A(gfx_src, CHATBOX_CURSOR_GFX_DEST_VRAM,
                                           CHATBOX_CURSOR_GFX_SIZE);
 
     /* Queue the left and right cursor sprites. */
     u32 pos = chatbox_cursor_screen_pos(chatbox);
-    call_sprite_queueOamEntryThunk_802FE28_chatbox_8040A9A(pos | CHATBOX_OAM_ATTR0_FLAG,
-                                           CHATBOX_OAM_ATTR1_LEFT, 0, 1);
-    /* The original leaves r2 as the first call's leftover; the thunk ignores it (notUsed). */
-    call_sprite_queueOamEntryThunk_802FE28_chatbox_8040A9A((pos + CHATBOX_RIGHT_SPRITE_X_OFFSET)
-                                           | CHATBOX_OAM_ATTR0_FLAG,
-                                           CHATBOX_OAM_ATTR1_RIGHT, 0, 1);
+    queue_sprite_oam_entry(pos | CHATBOX_OAM_ATTR0_FLAG, CHATBOX_OAM_ATTR1_LEFT, 0, 1);
+    queue_sprite_oam_entry((pos + CHATBOX_RIGHT_SPRITE_X_SPACING) | CHATBOX_OAM_ATTR0_FLAG,
+                           CHATBOX_OAM_ATTR1_RIGHT, 0, 1);
 
     /* Advance the animation frame; wrap to 1 when the next entry is the terminator. */
-    u32 next_frame = (u32)chatbox->SelectCursorFrame + 1;
+    u32 next_frame = chatbox->SelectCursorFrame + 1;
     if (frame_table[next_frame] == CHATBOX_CURSOR_FRAME_END)
         next_frame = 1;
     chatbox->SelectCursorFrame = next_frame;
@@ -5320,35 +5392,40 @@ static inline call_chatbox_config_80408D0_result_chatbox_8041964 call_chatbox_co
     return (call_chatbox_config_80408D0_result_chatbox_8041964){ r1_out, (u32)(uintptr_t)result };
 }
 
-#define FLAG_RANGE_SIZE     6
-#define COMMAND_SCRIPT_CLEAR 3   /* script id when none of the flags is set */
-#define COMMAND_SCRIPT_SET   2   /* script id when one is */
-#define COMMAND_SIZE        4
-#define NO_JUMP             0xFF /* go on with the next command */
+enum {
+    FLAG_RANGE_SIZE        = 6,
+    SCRIPT_IF_ALL_SET      = 2,    /* command byte: script id when the whole flag range is set */
+    SCRIPT_IF_NOT_ALL_SET  = 3,    /* command byte: script id otherwise */
+    COMMAND_SIZE           = 4,
+    NO_JUMP                = 0xFF  /* script id: go on with the next command */
+};
 
 typedef struct {
-    u32 r1, r2, r3;       /* what the last call or compare leaves */
-    u32 script;           /* where the script goes on */
+    u32 script_id;        /* the chosen script id, or what starting that script leaves */
+    u32 script_field;     /* which command byte held the script id */
+    u32 last_flag_byte;   /* from the flag range test */
+    u32 position;         /* where the script goes on */
 } FlagJump;
 
 /* Script command: test 6 event flags from `flag` on, and jump to one of the command's two scripts by the outcome.
  * A script id of 0xFF goes on behind the command. */
-static FlagJump jump_by_event_flags(u32 flag, u32 script, u32 chatbox) {
+static FlagJump jump_by_event_flags(u32 flag, const u8 *command, Chatbox *chatbox) {
     call_TestEventFlagRange_result_chatbox_8041964 flags = call_TestEventFlagRange_chatbox_8041964(flag, FLAG_RANGE_SIZE);
-    u32 field = flags.z ? COMMAND_SCRIPT_CLEAR : COMMAND_SCRIPT_SET;
-    u32 script_id = LD8(script + field);
+    u32 field = flags.z ? SCRIPT_IF_NOT_ALL_SET : SCRIPT_IF_ALL_SET;
+    u32 script_id = command[field];
 
     if (script_id == NO_JUMP)
-        return (FlagJump){ script_id, field, flags.lastByte, script + COMMAND_SIZE };
+        return (FlagJump){ script_id, field, flags.lastByte, (uintptr_t)(command + COMMAND_SIZE) };
 
-    call_chatbox_config_80408D0_result_chatbox_8041964 jump = call_chatbox_config_80408D0_chatbox_8041964(script_id, chatbox);
+    call_chatbox_config_80408D0_result_chatbox_8041964 jump =
+        call_chatbox_config_80408D0_chatbox_8041964(script_id, (uintptr_t)chatbox);
     return (FlagJump){ jump.value, field, flags.lastByte, jump.value2 };
 }
 
 /* chatbox_8041964(r0 = first event flag, r4 = script position, r5 = chatbox) -> r0 = 1, r4 = new script position */
 Next chatbox_8041964(void) {
-    FlagJump next = jump_by_event_flags(R0, R4, R5);
-    R1 = next.r1, R2 = next.r2, R3 = next.r3, R4 = next.script;
+    FlagJump next = jump_by_event_flags(R0, G(const u8, R4), G(Chatbox, R5));
+    R1 = next.script_id, R2 = next.script_field, R3 = next.last_flag_byte, R4 = next.position;
     R0 = 1;
     SET_FLAGS_ADD(0, 1);
     RETURN_TO_CALLER();

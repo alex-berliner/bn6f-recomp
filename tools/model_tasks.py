@@ -1011,7 +1011,7 @@ def cmd_recheck(a: argparse.Namespace) -> None:
 
 # ── what the calls reach ────────────────────────────────────────────────────────────────────────────────────
 
-FILL_TRIES = 6                     # tools/synth_calls.py fill with other random seeds, for a branch no call takes
+FILL_TRIES = 2                     # tools/synth_calls.py fill with other random seeds, for a branch no call takes
 
 
 def fill_record(name: str) -> dict[str, Any] | None:

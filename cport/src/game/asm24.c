@@ -17,9 +17,12 @@ static inline void call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(u32 e
 }
 
 /* scene_resetAllStateAndReturnZero_808BEFC (0808BEFC): reset all scene state before entering a new scene.
- * The original's only other effect is r0 = 0, and r0 is a free clobber, so nothing is returned. */
-static void reset_all_state_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(r4, r6, r7, r9, r11, r12);
+ * The caller's values are only handed on to the scene reset. The original also produces a zero result
+ * that no caller receives as an output, so nothing is returned. */
+static void reset_all_state_for_new_scene(u32 callerValueA, u32 callerValueB, u32 callerValueC,
+                                          u32 callerValueD, u32 callerValueE, u32 callerValueF) {
+    call_scene_resetAllStateForNewScene_8005D88_sub_808BEFC(callerValueA, callerValueB, callerValueC,
+                                                            callerValueD, callerValueE, callerValueF);
 }
 
 /* scene_resetAllStateAndReturnZero_808BEFC(r4, r6, r7, r9, r11, r12 passed through) -> - */

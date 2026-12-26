@@ -478,28 +478,27 @@ Next slotList_storeHalfwordAndClearField_800306C(void) {
 /* ── sprite_setCoordinates ── */
 /* sprite_setCoordinates: 0800307C-0800308A THUMB, bn6f sprite.s:1849 */
 
-/* Byte offset within the sprite structure whose high nibble selects a
- * 16-byte-aligned sub-block. */
-#define SPRITE_SELECTOR_OFFSET  2
-/* Offsets of the X and Y coordinate halfwords within that sub-block. */
-#define SPRITE_X_OFFSET         0xC
-#define SPRITE_Y_OFFSET         0xE
+/* One 16-byte sub-entry of a sprite structure, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u16 X;
+    u16 Y;
+} SpriteSubBlock;
 
-
-/* Store the X and Y coordinates into the sprite's selected sub-block. */
+/* Store the X and Y coordinates into the sprite's selected sub-block. The high
+ * nibble of the sprite offset byte is the number of that sub-block. */
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite) {
-    u32 selector = sprite->SpriteOffset;
-    u32 offset = (selector >> 4) << 4;   /* clear the low nibble */
-    u32 block = offset + (uintptr_t)sprite;
+    u32 index = sprite->SpriteOffset >> 4;
+    SpriteSubBlock *block = &((SpriteSubBlock *)sprite)[index];
 
-    ST16(block + SPRITE_X_OFFSET, x);
-    ST16(block + SPRITE_Y_OFFSET, y);
+    block->X = x;
+    block->Y = y;
 
-    SpriteBlock result = { block, offset };
+    SpriteBlock result = { (uintptr_t)block, index * sizeof(SpriteSubBlock) };
     return result;
 }
 
-/* sprite_setCoordinates(r0 = x, r1 = y, r5 = sprite) -> r3 */
+/* Set a sprite's coordinates; also hands back the sub-block's address. */
 Next sprite_setCoordinates(void) {
     SpriteBlock block = set_sprite_coordinates(R0, R1, G(BattleObject, R5));
     R3 = block.block;

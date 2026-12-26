@@ -398,50 +398,49 @@ Next object_spawnType3(void) {
 }
 
 /* ── battleObject_spawnType3AndLink_8003374 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6; } call_SpawnBattleObjectCommon_result;
-/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
-static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SpawnBattleObjectCommon);
-    return (call_SpawnBattleObjectCommon_result){ R3, R4, R5, R6 };
+BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record);
+BattleObjectLink append_battle_object(u32 linkField);
+
+typedef struct { u32 leftover, object; } call_SpawnBattleObjectCommon_result;
+/* Direct call of the spawn that names the two results used here: the value it
+ * leaves for this function's caller, and the new object (0 when the pool is full). */
+static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(u32 obj_type,
+                                                                              const Rec_spawn_battle_object_ctx_stack *record) {
+    BattleObjectSpawn spawned = spawn_battle_object_from_record(obj_type, record);
+    return (call_SpawnBattleObjectCommon_result){ spawned.r3, spawned.r5 };
 }
 
-/* register form: generated wrapper: UpdateBattleObjectLinkedList has no typed C interface yet */
-static inline void call_UpdateBattleObjectLinkedList(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(UpdateBattleObjectLinkedList);
+/* Battle-object spawn helper: stores the five spawn words (object index,
+ * position and parameters) in the record, spawns an object of type
+ * SPAWN_OBJ_TYPE from it, and appends the new object to the battle object list
+ * when the pool was not full. */
+#define SPAWN_OBJ_TYPE 3u   /* obj_type argument of spawn_battle_object_from_record */
+
+static call_SpawnBattleObjectCommon_result spawn_battle_object_from_args(u32 index, u32 x, u32 y, u32 z, u32 params,
+                                                                         Rec_spawn_battle_object_ctx_stack *record) {
+    record->unk_00 = index;
+    record->unk_04 = x;
+    record->unk_08 = y;
+    record->unk_0C = z;
+    record->unk_10 = params;
+
+    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, record);
+    if (spawned.object != 0)
+        append_battle_object(spawned.object);
+    return spawned;
 }
 
-/* Battle-object spawn helper: stores the five argument words r0..r4 in the
- * guest frame at `args`, spawns an object of type SPAWN_OBJ_TYPE with that
- * frame as context, and relinks it when the spawn returned a non-null object.
- * The original's push/pop of r7/lr is not reproduced; its stack frame ends
- * up at the same address as before. */
-#define SPAWN_OBJ_TYPE 3u   /* obj_type argument of SpawnBattleObjectCommon */
-
-static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_spawn_battle_object_ctx_stack *args) {
-    args->unk_00 = r0;
-    args->unk_04 = r1;
-    args->unk_08 = r2;
-    args->unk_0C = r3;
-    args->unk_10 = r4;
-
-    /* The callee leaves r3, r4 and r6 in the registers, so only the object pointer is needed here. */
-    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, (uintptr_t)args);
-    if (spawned.r5 != 0)
-        call_UpdateBattleObjectLinkedList(spawned.r5);
-}
-
-/* battleObject_spawnType3AndLink_8003374: spawn a battle object from r0..r4 and relink it if non-null.
- * The original's r7 is restored by its pop, so it is not written here. */
+/* battleObject_spawnType3AndLink_8003374: spawn a type 3 battle object and link it if non-null.
+ * The new object (or 0) and the spawn's leftover value are handed back to the caller. */
 Next battleObject_spawnType3AndLink_8003374(void) {
     /* register form: the argument frame is a guest-stack buffer whose address is
      * passed to the callee, so SP is moved down for the call and restored after it. */
     SP -= 0x1C;
-    spawn_battle_object_from_args(R0, R1, R2, R3, R4, G(Rec_spawn_battle_object_ctx_stack, SP));
+    call_SpawnBattleObjectCommon_result spawned =
+        spawn_battle_object_from_args(R0, R1, R2, R3, R4, G(Rec_spawn_battle_object_ctx_stack, SP));
     SP += 0x1C;
+    R3 = spawned.leftover;
+    R5 = spawned.object;
     RETURN_TO_CALLER();
 }
 
@@ -632,15 +631,11 @@ Next spawnBattleObject4(void) {
 }
 
 /* ── spawnBattleObjectTypeFour ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratchA, battleObject, scratchB; } call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour;
-/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet.
- * Its r4 and r6 results are scratch values this part does not use (scratchA, scratchB). */
-static inline call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SpawnBattleObjectCommon);
-    return (call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour){ R4, R5, R6 };
+BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record);
+/* wrapper: SpawnBattleObjectCommon calls its typed function spawn_battle_object_from_record directly and returns
+ * the new object, or 0 if the pool is full (C values, no guest registers) */
+static inline u32 call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
+    return spawn_battle_object_from_record(obj_type, record).r5;
 }
 
 void push_battle_object_front(u32 battleObject);
@@ -650,8 +645,6 @@ static inline void call_battle_objectListPushFront(u32 battleObject) {
 }
 
 #define OBJECT_TYPE_FOUR 4
-#define SPAWN_ARGS_SIZE 0x14
-#define SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour (8 + SPAWN_ARGS_SIZE) /* saved registers and return address, then the argument block */
 
 /* Link a freshly spawned object at the front of the active object list, if a
  * slot was free. Returns the object unchanged. */
@@ -661,41 +654,18 @@ static u32 link_spawned_battle_object(u32 battleObject) {
     return battleObject;
 }
 
-/* Spawn a type-4 battle object and link it at the front of the active object list.
- * Returns the object (0 if none was free).
- * register form: the spawn arguments are a record on the guest stack, and the
- * callee SpawnBattleObjectCommon takes its guest address. The stack pointer must
- * be moved and the words written at addresses derived from it, so no C form
- * exists without changing the signature or the memory written. The link must also
- * run while the stack pointer still points at the record, so it stays in this
- * function. Left as it is. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
-    u32 kept_r4 = R4;
-    /* the guest calls below take these registers from here */
-    R4 = params;
-    u32 entry_sp = SP;
-    Rec_spawn_battle_object_ctx_stack *args = G(Rec_spawn_battle_object_ctx_stack, entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour);
+/* Spawn a type-4 battle object from the five-word spawn record and link it at
+ * the front of the active object list. Returns the object (0 if none was free). */
+static u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+    Rec_spawn_battle_object_ctx_stack record = { index, x, y, z, params };
+    u32 battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, &record);
 
-    SP = (u32)(uintptr_t)args;
-    ST32((u32)(uintptr_t)args, index);
-    ST32((u32)(uintptr_t)args + 4, x);
-    ST32((u32)(uintptr_t)args + 8, y);
-    ST32((u32)(uintptr_t)args + 12, z);
-    ST32((u32)(uintptr_t)args + 16, params);
-
-    BattleObject *battleObject = G(BattleObject, call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, (u32)(uintptr_t)args).battleObject);
-    battleObject = G(BattleObject, link_spawned_battle_object((u32)(uintptr_t)battleObject));
-
-    SP = entry_sp;
-    BattleObject *closed_result = battleObject;
-    R4 = kept_r4;
-    return closed_result;
+    return link_spawned_battle_object(battleObject);
 }
 
 /* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
 Next spawnBattleObjectTypeFour(void) {
-    R5 = (u32)(uintptr_t)spawn_battle_object_type_four(R0, R1, R2, R3, R4);
+    R5 = spawn_battle_object_type_four(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -1261,42 +1231,42 @@ Next FreeAllObjectsOfSpecifiedTypes(void) {
 }
 
 /* ── projectObjectToScreen_800362C ── */
-/* Address of the mirror-x flag (eCamera.unk_4C = eCamera + 0x4C). */
-#define CAMERA_MIRROR_FLAG 0x20099CCu
+/* The 240x160 screen: its centre, the clip bounds with a margin around it, and
+ * the position reported for points outside those bounds. */
+enum {
+    SCREEN_CENTER_X = 0x78,
+    SCREEN_CENTER_Y = 0x50,
+    SCREEN_CLIP_MIN_X = -0x20,
+    SCREEN_CLIP_MAX_X = 0xF0 + 0x20,
+    SCREEN_CLIP_MIN_Y = -0x20,
+    SCREEN_CLIP_MAX_Y = 0xA0 + 0x40,
+    CLIP_FALLBACK_X = 0xA0,
+    CLIP_FALLBACK_Y = 0x50
+};
 
-/* Offsets into the object struct holding its world position (halfwords). */
-#define OBJ_POS_X 2
-#define OBJ_POS_Y 6
-#define OBJ_POS_Z 0xA
+/* eCamera layout as this function uses it: only the mirror-x flag byte. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u8 MirrorX;
+} CameraMirrorView;
 
-/* Visible window: a 240x160 screen centred at (120, 80), clipped with a margin. */
-#define SCREEN_CLIP_MIN_X (-0x20)
-#define SCREEN_CLIP_MAX_X 0x110   /* 0xF0 + 0x20 */
-#define SCREEN_CLIP_MIN_Y (-0x20)
-#define SCREEN_CLIP_MAX_Y 0xE0    /* 0xA0 + 0x40 */
-#define CLIP_FALLBACK_X   0xA0
-#define CLIP_FALLBACK_Y   0x50
-
-/* Projection result, in the layout the original leaves in the registers.
- * r4-r7 are preserved by the original (push/pop), so they are never touched. */
-
-/* Project the world position of the object at `object` into screen space,
- * relative to the camera's next-frame scroll. When eCamera.unk_4C is set the
- * x axis is mirrored. Points outside the clip bounds collapse to the fixed
- * fallback position with the visible flag cleared. */
+/* Project the world position of `object` into screen space, relative to the
+ * camera's next-frame scroll. When the camera's mirror flag is set the x axis
+ * is mirrored. Points outside the clip bounds collapse to the fixed fallback
+ * position with the visible flag cleared. */
 ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object)
 {
     ScreenProjection out;
     Camera *camera = eToolkit.CameraPtr;
 
     s32 x = (u32)object->unk_02 - ((s32)camera->nextX_3c >> 16);
-    if (LD8(CAMERA_MIRROR_FLAG) != 0)   /* eCamera.unk_4C: mirror-x flag */
+    if (((const CameraMirrorView *)&eCamera)->MirrorX != 0)
         x = -x;
-    x += 0x78;                      /* centre horizontally on the screen */
+    x += SCREEN_CENTER_X;           /* centre horizontally on the screen */
 
-    s32 y = (u32)object->unk_06 - ((s32)camera->nextY_40 >> 16);
-    y += 0x50;                      /* centre vertically on the screen */
-    s32 depth = (u32)object->unk_0A - ((s32)camera->nextZ_44 >> 16);
+    s32 y = object->unk_06 - ((s32)camera->nextY_40 >> 16);
+    y += SCREEN_CENTER_Y;           /* centre vertically on the screen */
+    s32 depth = object->unk_0A - ((s32)camera->nextZ_44 >> 16);
     y -= depth;                     /* height shifts with Z distance */
 
     if (x >= SCREEN_CLIP_MIN_X && x < SCREEN_CLIP_MAX_X &&
@@ -3181,6 +3151,12 @@ static inline void call_zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u
     zero_fill_by_word(address, byte_count);
 }
 
+#define FIRST_SLOT_BIT_SpawnOverworldNPCObject 0x80000000u   /* slot 0 owns the top bit of the active bitfield */
+
+enum {
+    NPC_CLEAR_BYTES = 0x9C           /* bytes wiped from the movement word onward */
+};
+
 /* Claim the first free slot in the overworld NPC table (one bit per object in
  * eActiveOverworldNPCObjectsBitfield, scanned from slot 0 = top bit), clear the
  * object's state and fill in its placement: index, x, y, z and the movement
@@ -3188,14 +3164,13 @@ static inline void call_zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u
  * every slot is already in use. */
 u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
     u32 active = eActiveOverworldNPCObjectsBitfield;
-    u32 slotBit = 0x80000000;             /* slot 0 owns the top bit */
-    u32 npc = A_eOverworldNPCObject0_Flags;
-    const u32 tableEnd = A_byte_2006530;  /* one past the last NPC object */
+    u32 slotBit = FIRST_SLOT_BIT_SpawnOverworldNPCObject;
+    OverworldNPCObject *npc = &eOverworldNPCObject0;
 
-    while (active & slotBit) {            /* skip objects that are spawned */
+    while (active & slotBit) {       /* skip objects that are spawned */
         slotBit >>= 1;
-        npc += sizeof(OverworldNPCObject);
-        if (npc >= tableEnd)    /* walked past the table: it is full */
+        npc++;
+        if (npc >= byte_2006530)   /* walked past the table: it is full */
             return 0;
     }
 
@@ -3203,23 +3178,22 @@ u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
 
     /* wipe everything from the movement byte to the end of the object,
      * then fill in the header and the placement fields */
-    call_zero_fill_by_word_SpawnOverworldNPCObject(npc + oOverworldNPCObject_MovementSpeed_MovementTimer_Undetected_06_Unk_07, 0x9C);
-    ST8(npc, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
-    G(OverworldNPCObject, npc)->Index = index;
-    ST32(npc + oOverworldNPCObject_X, x);
-    ST32(npc + oOverworldNPCObject_Y, y);
-    ST32(npc + oOverworldNPCObject_Z, z);
-    G(OverworldNPCObject, npc)->MovementSpeed_MovementTimer_Undetected_06_Unk_07 = movement;
-    return npc;
+    call_zero_fill_by_word_SpawnOverworldNPCObject(
+        (uintptr_t)&npc->MovementSpeed_MovementTimer_Undetected_06_Unk_07, NPC_CLEAR_BYTES);
+    npc->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_STOP_SPRITE_UPDATE;
+    npc->Index = index;
+    /* each coordinate is stored as a whole word */
+    *(u32 *)&npc->X = x;
+    *(u32 *)&npc->Y = y;
+    *(u32 *)&npc->Z = z;
+    npc->MovementSpeed_MovementTimer_Undetected_06_Unk_07 = movement;
+    return (uintptr_t)npc;
 }
 
 /* SpawnOverworldNPCObject(r0 = index, r1 = x, r2 = y, r3 = z, r4 = movement)
  * -> r5 = new object (0 if the table is full); r0-r4 come back unchanged. */
 Next SpawnOverworldNPCObject(void) {
     u32 index = R0, x = R1, y = R2, z = R3, movement = R4;
-    /* A full table returns with C/V left over from the original's
-     * "slot vs. table end" compare (equal: C=1, V=0). Prime them here; a
-     * successful spawn overwrites every flag inside ZeroFillByWord. */
     R5 = spawn_overworld_npc(index, x, y, z, movement);
     R0 = index, R1 = x, R2 = y, R3 = z;   /* r0-r3 die in ZeroFillByWord, r4 survives it */
     RETURN_TO_CALLER();
@@ -6860,11 +6834,10 @@ static inline void call_mapName_runSequence_811EC50(void) {
     run_map_name_sequence();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
-static inline call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462 call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462(void) {
-    GUEST_CALL(dispatch_80339CC);
-    return (call_dispatch_80339CC_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void dispatch_pet_menu_scene(void);
+/* generated wrapper: dispatch_80339CC calls its typed function dispatch_pet_menu_scene directly (C values, no guest registers) */
+static inline void call_dispatch_80339CC_pet_menuUpdateAndHandleExit_8005462(void) {
+    dispatch_pet_menu_scene();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_pet_menuUpdateAndHandleExit_8005462;
@@ -10177,56 +10150,46 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
     music_game_state_tick(r0_in, r2_in);
 }
 
-typedef struct { u32 r1, r2, r3, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    BATTLE_EFFECT_LOCKABLE_BATTLE = 0x4000, /* battle effects bit: remember this battle's data */
+    BATTLE_SUBSYSTEM_INDEX = 8              /* game state subsystem that runs the battle init */
+};
 
 /* StartBattle (0x08005BC8, bn6f asm00_1.s:5821).
  * Records the battle data pointer, copies the map group into the last-map
  * slot, optionally refreshes the player state, then starts the battle
- * subsystem with its music and the battle-start sound effect.
- * Returns the r2, r3 and r10 that PlaySoundEffect left behind. The original's
- * pop restores r4-r7, so the adapter leaves them alone. */
+ * subsystem with its music and the battle-start sound effect. */
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
+                              u32 sound_param) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    S2001c04 *lockable_record = eToolkit.S2001c04_Ptr;
 
+    game_state->CurBattleDataPtr = (BattleState *)battle_data;
 
-StartBattleResult start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
-                                      u32 r2, Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
-    call_PlaySoundEffect_result sfx;
+    /* A lockable battle is also remembered in the S2001c04 block. */
+    if (call_GetBattleEffectsFromBattleSettings(battle_data) & BATTLE_EFFECT_LOCKABLE_BATTLE)
+        lockable_record->LastLockableBattlePtr = (uintptr_t)game_state->CurBattleDataPtr;
 
-    ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, (u32)(uintptr_t)battle_data);
-
-    /* Flag 0x4000 from the battle settings: also remember the battle data
-     * in the S2001c04 block. */
-    if (call_GetBattleEffectsFromBattleSettings(battle_data) & 0x4000)
-        s2001c04->LastLockableBattlePtr = (uintptr_t)game_state->CurBattleDataPtr;
-
-    ST16((uintptr_t)game_state + oGameState_LastMapGroup,
-         game_state->MapId);
+    /* Map group and map number are copied together as one halfword. */
+    *(u16 *)&game_state->LastMapGroup = game_state->MapId;
 
     if (update_player_state != 0)
         call_updatePlayerGameState_800107A();
 
-    /* Hand control to the battle init subsystem (index 8). */
-    game_state->SubsystemIndex = 8;
-    call_musicGameState_8000784(8, r2);
+    /* Hand control to the battle init subsystem. */
+    game_state->SubsystemIndex = BATTLE_SUBSYSTEM_INDEX;
+    call_musicGameState_8000784(BATTLE_SUBSYSTEM_INDEX, sound_param);
 
-    sfx = call_PlaySoundEffect(SOUND_BATTLE_START, r2);
-    return (StartBattleResult){ sfx.r2, sfx.r3, sfx.r10 };
+    play_sound_effect(SOUND_BATTLE_START, sound_param);
 }
 
 /* StartBattle: r0 = battle data, r1 = update player state flag,
- * r2 passed through, r10 = toolkit base. Outputs r2, r3, r10. */
+ * r2 passed through to the music and sound calls. */
 Next StartBattle(void) {
-    StartBattleResult res = start_battle_StartBattle(G(Rec_get_battle_effects_from_settings_settings, R0), R1, R2, G(Toolkit, R10));
-    R2 = res.r2;
-    R3 = res.r3;
-    R10 = res.r10;
+    u32 sound_param = R2;
+    start_battle_StartBattle(G(Rec_get_battle_effects_from_settings_settings, R0), R1, sound_param);
+    R2 = sound_param;
     RETURN_TO_CALLER();
 }

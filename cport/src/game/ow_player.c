@@ -2770,39 +2770,48 @@ static inline u32 call_owPlayer_isMoving_809DFA0(u32 player) {
     return owPlayer_checkMoving(G(OWPlayerObject, player)).moving;
 }
 
-/* Offset of the byte that accumulates facing bits during a landing. */
-#define OW_LANDING_FACING_BITS 0x56
-/* All four facing bits set means the landing is complete. */
-#define LANDING_FACING_COMPLETE 0x0F
-/* Timer value written when a landing completes. */
-#define LANDING_TIMER_VALUE 0x0A
+enum {
+    OW_ACTION_JUMP = 4,
+    OW_ACTION_LANDING = 8,
+    ALL_FACING_BITS = 0x0F,        /* every one of the four direction bits */
+    FULL_TURN_ACTION_TIMER = 10    /* timer started once all directions were faced */
+};
 
-/* Set this facing's bit (from byte_809DFFC) in the landing mask. On completion,
- * start the landing timer and clear the mask. */
+/* Overworld player, layout as this function uses it: the mask of directions faced. */
+typedef struct {
+    u8 pad_00[0x56];
+    union {
+        u8 FacedBits;
+        u16 FacedBitsHalf; /* cleared as a halfword */
+    };
+} OWPlayerFacingRecord;
+
+/* Add the current facing's bits to the mask. Once all directions were faced,
+ * start the action timer and clear the mask. */
 static void accumulate_landing_facing(OWPlayerObject *player) {
-    u8 facingBits = LD8((uintptr_t)player + OW_LANDING_FACING_BITS);
-    u8 facing = player->FacingDirection;
-    facingBits = facingBits | byte_809DFFC[facing];
-    ST8((uintptr_t)player + OW_LANDING_FACING_BITS, facingBits);
+    OWPlayerFacingRecord *record = (OWPlayerFacingRecord *)player;
+    u8 facedBits = record->FacedBits;
 
-    if (facingBits != LANDING_FACING_COMPLETE)
+    facedBits |= byte_809DFFC[player->FacingDirection];
+    record->FacedBits = facedBits;
+
+    if (facedBits != ALL_FACING_BITS)
         return;
 
-    player->ActionTimer = LANDING_TIMER_VALUE;
-    ST8((uintptr_t)player + OW_LANDING_FACING_BITS, 0);
+    player->ActionTimer = FULL_TURN_ACTION_TIMER;
+    record->FacedBits = 0;
 }
 
-/* While jumping/landing (jumptable index 4 or 8) and the player is not moving,
- * accumulate facing bits. Otherwise clear the mask (halfword write, as the
- * original's strh does). The push/pop of LR is not reproduced here. */
+/* While in the jump or landing state and not moving, accumulate the directions
+ * faced. Otherwise clear the mask. */
 static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
-    u8 jumptableIndex = player->ActionState;
-    bool isLandingState = (jumptableIndex == 4 || jumptableIndex == 8);
+    u8 actionState = player->ActionState;
+    bool isJumpOrLanding = (actionState == OW_ACTION_JUMP || actionState == OW_ACTION_LANDING);
 
-    if (isLandingState && call_owPlayer_isMoving_809DFA0((uintptr_t)player) == 0) {
+    if (isJumpOrLanding && call_owPlayer_isMoving_809DFA0((uintptr_t)player) == 0) {
         accumulate_landing_facing(player);
     } else {
-        ST16((uintptr_t)player + OW_LANDING_FACING_BITS, 0);
+        ((OWPlayerFacingRecord *)player)->FacedBitsHalf = 0;
     }
 }
 
@@ -4181,48 +4190,56 @@ Next req_setFourParams(void) {
 }
 
 /* ── clampPlayerPosition_809E3D6 ── */
-/* Clamp the overworld player object's position against the bounding box held in
- * the eStruct2000aa0 structure. Reads through the toolbox to find the player
- * object, then pushes primary/secondary coordinates towards the limits stored
- * in the structure (max/min pairs at offsets 0xC/0x14 and 0x10/0x18).
- * If the structure's enable byte is clear, this is a no-op. */
+/* Clamp box of the overworld player, at offsets of eStruct2000aa0 that the header
+ * leaves as padding; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 Enabled;
+    s32 MinX;
+    s32 MinY;
+    s32 MaxX;
+    s32 MaxY;
+} PlayerClampBounds;
+
+/* Keep the overworld player object inside the clamp box stored in eStruct2000aa0.
+ * Only the first bound that is crossed is handled: that coordinate is set to the
+ * bound and the other one is taken from the player's NextX/NextY.
+ * If the box's enable byte is clear, this is a no-op. */
 static void clamp_player_position(void) {
-    if (LD8(A_eStruct2000aa0 + 0xB) == 0)
+    const PlayerClampBounds *bounds = (const PlayerClampBounds *)&eStruct2000aa0;
+    if (bounds->Enabled == 0)
         return;
 
     GameState *state = eToolkit.GameStatePtr;
     OWPlayerObject *player = state->OverworldPlayerObjectPtr;
-    /* The assembly loads oGameState_MapGroup and compares it to 0x80, but the
-     * result is never used — only the side effect of loading the player ptr
-     * matters, so we don't need to repeat that here. */
 
-    s32 primary   = player->X;
-    s32 secondary = player->Y;
+    s32 x = player->X;
+    s32 y = player->Y;
 
-    s32 hi_primary = LD32(A_eStruct2000aa0 + 0xC);
-    if (hi_primary > primary) {
-        player->X = hi_primary;
+    s32 min_x = bounds->MinX;
+    if (min_x > x) {
+        player->X = min_x;
         player->Y = player->NextY;
         return;
     }
 
-    s32 lo_primary = LD32(A_eStruct2000aa0 + 0x14);
-    if (lo_primary < primary) {
-        player->X = lo_primary;
+    s32 max_x = bounds->MaxX;
+    if (max_x < x) {
+        player->X = max_x;
         player->Y = player->NextY;
         return;
     }
 
-    s32 hi_secondary = LD32(A_eStruct2000aa0 + 0x10);
-    if (hi_secondary > secondary) {
-        player->Y = hi_secondary;
+    s32 min_y = bounds->MinY;
+    if (min_y > y) {
+        player->Y = min_y;
         player->X = player->NextX;
         return;
     }
 
-    s32 lo_secondary = LD32(A_eStruct2000aa0 + 0x18);
-    if (lo_secondary < secondary) {
-        player->Y = lo_secondary;
+    s32 max_y = bounds->MaxY;
+    if (max_y < y) {
+        player->Y = max_y;
         player->X = player->NextX;
     }
 }

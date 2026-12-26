@@ -1665,13 +1665,11 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
     return (call_SetEventFlagFromImmediate_result){ R3 };
 }
 
-typedef struct { u32 r5, r7; } call_spawnOverworldMapObjects1aLoop_result;
-/* register form: generated wrapper: spawnOverworldMapObjects1aLoop has no typed C interface yet */
-static inline call_spawnOverworldMapObjects1aLoop_result call_spawnOverworldMapObjects1aLoop(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(spawnOverworldMapObjects1aLoop);
-    return (call_spawnOverworldMapObjects1aLoop_result){ R5, R7 };
+void spawn_overworld_map_objects_1a(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr);
+/* generated wrapper: spawnOverworldMapObjects1aLoop calls its typed function spawn_overworld_map_objects_1a directly (C values, no guest registers) */
+static inline u32 call_spawnOverworldMapObjects1aLoop(u32 unused_r4, u32 spawn_ptr) {
+    spawn_overworld_map_objects_1a(G(Rec_spawn_encounter_table_byte_spawn_ptr, spawn_ptr));
+    return spawn_ptr;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0;
@@ -1750,7 +1748,7 @@ static void init_weather_comp(u32 r4) {
         reset_weather_state(work);
 
     call_clearWorkArea_808FE64();
-    u32 spawn_r5 = call_spawnOverworldMapObjects1aLoop(r4, work).r5;
+    u32 spawn_r5 = call_spawnOverworldMapObjects1aLoop(r4, work);
     call_ow_spawnMapObject1b_weatherComp_init_808FDC0(spawn_r5);
     call_battle_initAIChipQueueSlot();
     call_spawnSevenOverworldMapObjects();
@@ -2547,70 +2545,65 @@ static inline bool call_sub_8090308(void) {
     return result.differs == 0;
 }
 
-/* Event flag bank/offset pairs (from movflag expansions) */
-#define EVENT_BE4_BANK  0xB
-#define EVENT_BE4_OFF   0xE4
-#define EVENT_BE5_BANK  0xB
-#define EVENT_BE5_OFF   0xE5
-#define EVENT_PET_DISABLED_BANK  0x17
-#define EVENT_PET_DISABLED_OFF   7
-#define EVENT_1739_BANK  0x17
-#define EVENT_1739_OFF   0x39
+enum {
+    /* event flags, each as the two bytes the flag functions take */
+    TRAIL_READY_FLAG_HIGH = 0xB,
+    TRAIL_READY_FLAG_LOW = 0xE4,
+    TRAIL_ACTIVE_FLAG_HIGH = 0xB,
+    TRAIL_ACTIVE_FLAG_LOW = 0xE5,
+    PET_DISABLED_FLAG_HIGH = 0x17,
+    PET_DISABLED_FLAG_LOW = 7,
+    TRAIL_EXTRA_FLAG_HIGH = 0x17,
+    TRAIL_EXTRA_FLAG_LOW = 0x39,
+
+    TRAIL_TIMER_LIMIT = 250,      /* the trail is reset once its timer gets this far */
+    FIRST_ORB_DELAY_FRAMES = 1,   /* delay before the first orb of a new trail */
+    ORB_INTERVAL_FRAMES = 5       /* delay between two orbs */
+};
+
+/* The orb trail's 16-bit timer inside its object, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u16 Timer;
+} OrbTrailTimer;
 
 /*
- * Orb trail component logic.
- * Returns the value that becomes the caller's r0 / sets nz on return:
- *   0  = trail not completed (various early-exit conditions)
- *   1  = trail fully completed (all decrements used up)
- *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
+ * Per-frame step of the orb trail while the "trail ready" event is running.
+ * The object's CurState counts the frames left until the next orb.
+ * Returns 1 on the frame that delay runs out, else 0.
  */
 u32 orb_trail_logic(BattleObject *battle_ptr) {
-    /* Must have the BE4 "trail ready" event flag set */
-    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF))
+    OrbTrailTimer *trail = (OrbTrailTimer *)battle_ptr;
+
+    if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_READY_FLAG_HIGH, TRAIL_READY_FLAG_LOW))
         return 0;
 
-    /* Additional per-battle gate check */
     if (call_sub_808FF8C(battle_ptr))
         return 0;
 
-    u16 timer = LD16((uintptr_t)battle_ptr + 6);
+    /* The timer has run too long or A is not held: reset the trail. */
+    if (trail->Timer >= TRAIL_TIMER_LIMIT || !(eToolkit.JoypadPtr->Held & 1)) {
+        battle_ptr->CurState = FIRST_ORB_DELAY_FRAMES;
 
-    /*
-     * If the timer has expired (>= 250) or the B/A button (bit 0) is not
-     * pressed, take the "reset / start trail" path.
-     */
-    if (timer >= 0xFA ||
-        !(eToolkit.JoypadPtr->Held & 1)) {
-        battle_ptr->CurState = 1;          /* trail active */
-
-        if (LD16((uintptr_t)battle_ptr + 6) == 0)   /* nothing to reset */
+        if (trail->Timer == 0)    /* no trail to clean up */
             return 0;
 
-        ST16((uintptr_t)battle_ptr + 6, 0);         /* clear the countdown timer */
-        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE5_BANK, EVENT_BE5_OFF);
-        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_PET_DISABLED_BANK, EVENT_PET_DISABLED_OFF);
-        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_1739_BANK, EVENT_1739_OFF);
-        call_sub_808FE64();              /* commit state */
+        trail->Timer = 0;
+        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_ACTIVE_FLAG_HIGH, TRAIL_ACTIVE_FLAG_LOW);
+        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(PET_DISABLED_FLAG_HIGH, PET_DISABLED_FLAG_LOW);
+        call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(TRAIL_EXTRA_FLAG_HIGH, TRAIL_EXTRA_FLAG_LOW);
+        call_sub_808FE64();    /* clear the work area */
         return 0;
     }
 
-    /* Button pressed while timer active → decrement the trail counter */
-    bool sub_res = call_sub_8090308();
-    if (sub_res)
-        return 0;                        /* ow_checkPlayerPosChanged_8090308 signalled failure */
+    /* A is held: the delay only counts down when the player position check passes. */
+    if (call_sub_8090308())
+        return 0;
 
-    /* r4 is the original's result register (mov r4, #0 at entry, mov r4, #1 on completion);
-     * ow_checkPlayerPosChanged_8090308 restores it, so sub_res.r4 would be the caller's stale R4. */
-    u32 result = 0;
+    if (--battle_ptr->CurState != 0)
+        return 0;
 
-    u32 decremented = battle_ptr->CurState - 1;
-    battle_ptr->CurState = decremented;
-
-    if (decremented != 0)
-        return result;                   /* more trail frames remaining */
-
-    /* All frames used up – reset counter and signal completion */
-    battle_ptr->CurState = 5;
+    battle_ptr->CurState = ORB_INTERVAL_FRAMES;
     return 1;
 }
 

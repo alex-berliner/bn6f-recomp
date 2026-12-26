@@ -7341,20 +7341,37 @@ Next battle_resetChipSelectStateByte_802C348(void) {
 }
 
 /* ── setupNaviDisplay_802C34E ── */
-/* ── Data-table addresses (ROM-side literal-pool entries) ─────────────────── */
-#define NAVI_DISPLAY_BASE   0x20364C0u  /* eS20364C0 – 32-byte navi display struct in EWRAM */
-#define PORTRAIT_TABLE      0x0802C3FCu /* 3 × (src, VRAM dest, size) for navi portraits */
-#define TILE_SRC_TABLE      off_802C434 /* 3 × tile-sheet source pointer, one per navi type */
-#define BG_XFER_ENTRY       off_802C424 /* (src, dest, size) for the background tile */
-#define EXTRA_XFER_ENTRY    off_802C448 /* (src, dest, size) for the extra tile sheet */
+/* ── Navi display layout and constants ────────────────────────────────────── */
+
+/* The display struct at eS20364C0, layout as this function uses it. */
+typedef struct NaviDisplay {
+    u8 pad_00[4];
+    u8 NaviType;              /* selects the tile sheet and the portrait */
+    u8 pad_05[1];
+    u8 State;
+    u8 pad_07[1];
+    u8 unk_08;
+    u8 pad_09[4];
+    u8 unk_0D;
+    u8 pad_0E[6];
+    union {
+        u32 Reward;
+        u16 RewardHalves[2];
+    };                        /* at 0x14 */
+    u8 pad_18[4];
+    u32 unk_1C;
+} NaviDisplay;
+
 #define TILE_STAGING_BUF    0x2034B30u  /* unk_2034B30 – EWRAM staging for copied tile sheet */
 #define PET_CHIP_VRAM       0x06014000u /* VRAM destination for 80h chip data */
 #define PERMUTED_REC_DEST   0x030016B0u /* gfxIWRAMTransferBuffer – WRAM dest for permuted record */
 
-#define NAVI_ENTRY_SIZE   12            /* bytes per entry in the indexed attribute array */
-#define NAVI_DISPLAY_SIZE 0x20          /* bytes to clear in the display struct */
-#define TILE_SHEET_BYTES  (0x36 * 16)   /* 0x360 – size of one navi tile sheet */
-#define BATTLEDISPLAY_FLAG 0xE2u        /* "displayed" sentinel written to +6 */
+enum {
+    NAVI_DISPLAY_ACTIVE   = 0xE2,       /* "displayed" sentinel kept in the display state */
+    TILE_SHEET_BYTES      = 0x36 * 16,  /* size of one navi tile sheet */
+    PET_CHIP_BYTES        = 0x80,       /* size of the PET navi's 80h record */
+    PERMUTED_RECORD_BYTES = 0x20        /* size of the PET navi's permuted record */
+};
 
 /* ── Register-form helpers (game functions without a typed C interface) ───── */
 
@@ -7408,65 +7425,63 @@ static inline u32 call_permuted_record(u32 navi) {
 
 /* ── Typed implementation ─────────────────────────────────────────────────── */
 
-/* Build the per-navi display struct at eS20364C0 from the battle-attribute
- * entry selected by the current battle-state navi slot, then queue every
- * associated GFX transfer (portrait, tile sheet, background, extra sheet,
- * and the two PET-chip records).
+/* Build the navi display struct from the 12-byte record of the player's side,
+ * then queue every associated GFX transfer (portrait, tile sheet, background,
+ * extra sheet, and the two PET navi records).
  *
- *   attr_base : start of the 12-byte-per-entry navi-attribute array (caller's r0)
- *   toolkit   : pointer to the game Toolkit struct (caller's r10) */
-void setup_navi_display(u32 attr_base) {
-    /* Select the attribute entry: slot = battle state byte +0xD */
-    BattleState *bstate = eToolkit.BattleStatePtr;
-    u32 slot   = bstate->PlayerSide;
-    Rec_setup_navi_display_entry *entry  = G(Rec_setup_navi_display_entry, attr_base + slot * NAVI_ENTRY_SIZE);
+ *   records   : one record per battle side
+ *   display   : the display struct to fill
+ *   portraits : (source, VRAM destination, size) per navi type */
+static void setup_navi_display(const Rec_setup_navi_display_entry *records,
+                               NaviDisplay *display,
+                               const Rec_off_802C3FC *portraits) {
+    const Rec_setup_navi_display_entry *record = &records[eToolkit.BattleStatePtr->PlayerSide];
 
-    /* Clear the 32-byte display struct and copy relevant fields */
-    u32 disp = NAVI_DISPLAY_BASE;
-    call_zero_fill(G(u8, disp), NAVI_DISPLAY_SIZE);
+    call_zero_fill((u8 *)display, sizeof(NaviDisplay));
 
-    ST8(disp + 0x04, entry->unk_00);        /* navi sprite-selector byte */
-    ST8(disp + 0x08, entry->unk_01);    /* palette / sub-type byte */
-    ST8(disp + 0x0D, entry->unk_03);    /* flag byte */
-    ST32(disp + 0x1C, entry->unk_04);  /* tile-data word 0 */
-    ST32(disp + 0x14, entry->unk_08);  /* tile-data word 1 */
+    display->NaviType = record->unk_00;
+    display->unk_08 = record->unk_01;
+    display->unk_0D = record->unk_03;
+    display->unk_1C = record->unk_04;
+    display->Reward = record->unk_08;
 
-    /* Push the two halfwords of tile-data word 1 into the navi display object */
-    call_navi_struct_set_field4(LD16(disp + 0x14));
-    call_navi_struct_set_field6(LD16(disp + 0x16));
+    /* Hand both halves of the reward to the overworld struct */
+    call_navi_struct_set_field4(display->RewardHalves[0]);
+    call_navi_struct_set_field6(display->RewardHalves[1]);
 
-    /* Mark the struct as active */
-    ST8(disp + 0x06, BATTLEDISPLAY_FLAG);
+    display->State = NAVI_DISPLAY_ACTIVE;
 
-    /* Copy the type-specific tile sheet into the VRAM staging buffer */
-    u32 type = LD8(disp + 0x04);
-    u32 tile_src = TILE_SRC_TABLE[type];
-    call_copy8(tile_src, TILE_STAGING_BUF, TILE_SHEET_BYTES);
+    /* Copy the type-specific tile sheet into the staging buffer */
+    call_copy8(off_802C434[display->NaviType], TILE_STAGING_BUF, TILE_SHEET_BYTES);
 
-    /* Queue portrait transfer (3-entry table indexed by type, 12 bytes each) */
-    Rec_off_802C3FC *pidx = G(Rec_off_802C3FC, PORTRAIT_TABLE + type * NAVI_ENTRY_SIZE);
-    call_queue_gfx(pidx->unk_00, pidx->unk_04, pidx->unk_08);
+    /* Queue the portrait of this navi type */
+    const Rec_off_802C3FC *portrait = &portraits[display->NaviType];
+    call_queue_gfx(portrait->unk_00, portrait->unk_04, portrait->unk_08);
 
-    /* Queue background tile transfer (single fixed entry; loop index is always 0) */
-    call_queue_gfx(BG_XFER_ENTRY.unk_00, BG_XFER_ENTRY.unk_04, BG_XFER_ENTRY.unk_08);
+    /* Queue the background tile transfer */
+    call_queue_gfx(off_802C424.unk_00, off_802C424.unk_04, off_802C424.unk_08);
 
-    /* Queue extra tile-sheet transfer (fixed entry → VRAM 0x6009400, 0x5E0 bytes) */
-    call_queue_gfx(EXTRA_XFER_ENTRY.unk_00, EXTRA_XFER_ENTRY.unk_04, EXTRA_XFER_ENTRY.unk_08);
+    /* Queue the extra tile sheet */
+    call_queue_gfx(off_802C448.unk_00, off_802C448.unk_04, off_802C448.unk_08);
 
-    /* Queue 80h chip GFX for the current PET navi → VRAM 0x6014000 */
+    /* Queue the current PET navi's 80h record */
     u32 chip = call_indexed80h_record(call_cur_pet_navi());
-    call_queue_gfx(chip, PET_CHIP_VRAM, 0x80);
+    call_queue_gfx(chip, PET_CHIP_VRAM, PET_CHIP_BYTES);
 
-    /* Queue permuted record for the current PET navi → WRAM 0x30016B0 */
-    u32 perm = call_permuted_record(call_cur_pet_navi());
-    call_queue_gfx(perm, PERMUTED_REC_DEST, 0x20);
+    /* Queue the current PET navi's permuted record */
+    u32 permuted = call_permuted_record(call_cur_pet_navi());
+    call_queue_gfx(permuted, PERMUTED_REC_DEST, PERMUTED_RECORD_BYTES);
 }
 
 /* ── Thin adapter ─────────────────────────────────────────────────────────── */
 
-/* setupNaviDisplay_802C34E(r0 = navi-attribute base, r10 = toolkit) → (r4-r7 preserved) */
+/* setupNaviDisplay_802C34E(r0 = per-side records) → (r4-r7 preserved)
+ * The fixed addresses of the display struct and the portrait table become
+ * typed pointers here. */
 Next setupNaviDisplay_802C34E(void) {
-    setup_navi_display(R0);
+    setup_navi_display(G(Rec_setup_navi_display_entry, R0),
+                       G(NaviDisplay, A_eS20364C0),
+                       G(Rec_off_802C3FC, A_off_802C3FC));
     RETURN_TO_CALLER();
 }
 
@@ -8603,90 +8618,86 @@ Next battle_updateSlotBestRecords_802C9B8(void) {
 }
 
 /* ── battle_syncEffectSlotBetweenBuffers_802C9EA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
-    return get_battle_effects_GetBattleEffects();
-}
+RandomChipResult pick_random_chip(u32 table);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80AABA4_result;
-/* register form: generated wrapper: chip_rollMarkedChipWithCode_80AABA4 has no typed C interface yet */
-static inline call_sub_80AABA4_result call_sub_80AABA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chip_rollMarkedChipWithCode_80AABA4);
-    return (call_sub_80AABA4_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_EFFECT_SYNC_SLOT = 0x8,   /* battle effect bit that turns the copy on */
+    EMPTY_SLOT_ID = 0xFFFF
+};
 
-/* Operands for SET_FLAGS_CMP (CMP a, b computes a - b) that give carry c and overflow v. */
-static void carry_overflow_operands(bool c, bool v, u32 *a, u32 *b) {
-    if (c && !v)      { *a = 1u;          *b = 0u; }
-    else if (c)       { *a = 0x80000000u; *b = 1u; }
-    else if (!v)      { *a = 0u;          *b = 1u; }
-    else              { *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu; }
-}
+/* One side's effect buffer, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 ChipTable;       /* table the random chip is drawn from when the slot is empty */
+    u8 pad_02[6];
+    union {
+        u32 Word;       /* the whole slot, as copied between buffers */
+        u16 ChipAndCode;
+    } Slot;
+} SideEffectSlot;
 
-/* Registers the adapter writes back, plus the CMP operands that set C and V. */
+typedef struct {
+    RandomChipResult picker;    /* the chip picker's result, or the values left when it does not run */
+    bool carry, overflow;
+} EffectSlotSync;
 
 /* If the battle effect bit is set, copy the slot from the source buffer to the
- * destination buffer. If the source slot is empty (0xFFFF), refill the destination
- * slot from chip_rollMarkedChipWithCode_80AABA4. Buffers swap by loser side.
- * On the early return the original keeps C/V as they were, so they are passed in
- * and handed back unchanged. */
-SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, bool c_in, bool v_in) {
-    SyncResult out;
+ * destination buffer. If the source slot is empty, refill the destination slot
+ * with a random chip. The buffers swap roles by loser side.
+ * Values that a path does not change are passed in and handed back. */
+static EffectSlotSync sync_effect_slot(u32 leftover_a, u32 leftover_b,
+                                       u32 *source_address, u32 *dest_address,
+                                       bool carry_in, bool overflow_in) {
+    EffectSlotSync out;
 
-    u32 effects = call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA();   /* uses the battle object in r10 */
-    out.r1 = 8;
-    out.r6 = r6_in;
-    out.r7 = r7_in;
-    carry_overflow_operands(c_in, v_in, &out.flags_a, &out.flags_b);
+    u32 effects = get_battle_effects_GetBattleEffects();
+    out.picker = (RandomChipResult){ 0, BATTLE_EFFECT_SYNC_SLOT, leftover_a, leftover_b, false };
+    out.carry = carry_in;
+    out.overflow = overflow_in;
 
-    if ((effects & 8) == 0)
+    if ((effects & BATTLE_EFFECT_SYNC_SLOT) == 0)
         return out;
 
     /* Buffers are swapped when the loser side is nonzero. */
-    u32 src = A_unk_203526C;
-    u32 dst = A_unk_2035260;
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 loser_side = battle_state->LoserSide;
-    if (loser_side != 0) {
-        src = A_unk_2035260;
-        dst = A_unk_203526C;
+    SideEffectSlot *source = (SideEffectSlot *)&unk_203526C;
+    SideEffectSlot *dest = (SideEffectSlot *)&unk_2035260;
+    *source_address = A_unk_203526C;
+    *dest_address = A_unk_2035260;
+    if (eToolkit.BattleStatePtr->LoserSide != 0) {
+        source = (SideEffectSlot *)&unk_2035260;
+        dest = (SideEffectSlot *)&unk_203526C;
+        *source_address = A_unk_2035260;
+        *dest_address = A_unk_203526C;
     }
-    out.r6 = src;
-    out.r7 = dst;
 
-    /* Copy the whole 32-bit slot word from source to destination. */
-    u32 slot_word = LD32(src + 8);
-    ST32(dst + 8, slot_word);
+    /* Copy the whole slot word from source to destination. */
+    dest->Slot.Word = source->Slot.Word;
 
-    /* Compare the source slot id with "empty" (0xFFFF). */
-    u16 slot_id = LD16(src + 8);
-    out.r1 = 0xFFFF;
-    if (slot_id != 0xFFFF) {
-        out.flags_a = slot_id;      /* CMP slot_id, 0xFFFF */
-        out.flags_b = 0xFFFF;
+    if (source->Slot.ChipAndCode != EMPTY_SLOT_ID) {
+        out.picker = (RandomChipResult){ 0, EMPTY_SLOT_ID, leftover_a, leftover_b, false };
+        /* flags of comparing a smaller 16-bit id with the empty id */
+        out.carry = false;
+        out.overflow = false;
         return out;
     }
 
-    /* Empty: ask chip_rollMarkedChipWithCode_80AABA4 for a replacement. Its leftover r1 and C/V are part
-     * of the final state; r6 and r7 stay the source and destination buffers. */
-    call_sub_80AABA4_result refill = call_sub_80AABA4(LD8(dst + 1));
-    out.r1 = refill.r1;
-    carry_overflow_operands(refill.c, refill.v, &out.flags_a, &out.flags_b);
-    ST16(dst + 8, refill.r0);
+    /* Empty: pick a replacement chip. The picker's leftovers are part of the final state. */
+    out.picker = pick_random_chip(dest->ChipTable);
+    out.carry = out.picker.none_found;
+    out.overflow = false;
+    dest->Slot.ChipAndCode = out.picker.chip_and_code;
     return out;
 }
 
-/* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (battle object), r6, r7, flags c v -> r1 r6 r7, flags c v.
- * lr and r2-r5 are left as the wrapper calls left them. */
+/* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (toolkit), r2, r3, r6, r7, flags c v -> r1 r2 r3 r6 r7, flags c v. */
 Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
-    SyncResult res = sync_effect_slot(R6, R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R1 = res.r1;
-    R6 = res.r6;
-    R7 = res.r7;
-    SET_FLAGS_CMP(res.flags_a, res.flags_b);
+    EffectSlotSync res = sync_effect_slot(R2, R3, &R6, &R7, CARRY_FLAG(), OVERFLOW_FLAG());
+    R1 = res.picker.r1;
+    R2 = res.picker.r2;
+    R3 = res.picker.r3;
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -8700,30 +8711,45 @@ static inline Rec_find_boss_on_opposing_side_info *call_GetVerActorTyAndAIIdx_80
     return result;
 }
 
-/* Enemy-slot lookup for the battle opponents. Returns the boss's AI index minus 1,
- * or 0xFF if none of the opposing side's slots holds a matching boss.
- * side: r0 (0 or 1, the side whose opponents are searched), toolkit: r10 (battle toolkit pointer) */
+enum {
+    ENEMY_SLOTS_PER_SIDE = 4,
+    BOSS_ACTOR_TYPE = 1,
+    BOSS_VERSION = 2,
+    BOSS_AI_INDEX_LIMIT = 0x14, /* boss AI indices are below this */
+    NO_BOSS_FOUND_battle_findSpecificBossOnOpposingSide_802CA1E = 0xFF
+};
+
+/* Battle state, layout as this function uses it: the enemy ids of each side's slots. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u16 EnemyIds[2][ENEMY_SLOTS_PER_SIDE];
+} BattleEnemySlots;
+
+/* Enemy-slot lookup for the battle opponents of the given side (0 or 1).
+ * Returns the boss's AI index minus 1, or 0xFF if none of the opposing side's slots
+ * holds a matching boss. */
 u32 find_boss_on_opposing_side(u32 side) {
     u32 opposing_side = side ^ 1;
-    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + opposing_side * 8 + 0x4C;
+    const BattleEnemySlots *battle = (const BattleEnemySlots *)eToolkit.BattleStatePtr;
+    const u16 *enemy_ids = battle->EnemyIds[opposing_side];
 
-    for (u32 i = 0; i < 4; i++, slot += 2) {
-        Rec_find_boss_on_opposing_side_info *info = call_GetVerActorTyAndAIIdx_80182B4(LD16(slot));
+    for (u32 slot = 0; slot < ENEMY_SLOTS_PER_SIDE; slot++) {
+        Rec_find_boss_on_opposing_side_info *info = call_GetVerActorTyAndAIIdx_80182B4(enemy_ids[slot]);
 
         u8 version = info->unk_00;
         u8 actor_type = info->unk_01;
         u8 ai_index = info->unk_02;
 
-        if (actor_type != 1)
+        if (actor_type != BOSS_ACTOR_TYPE)
             continue;
-        if (ai_index >= 0x14)
+        if (ai_index >= BOSS_AI_INDEX_LIMIT)
             continue;
-        if (version != 2)
+        if (version != BOSS_VERSION)
             continue;
 
         return ai_index - 1;
     }
-    return 0xFF;
+    return NO_BOSS_FOUND_battle_findSpecificBossOnOpposingSide_802CA1E;
 }
 
 /* battle_findSpecificBossOnOpposingSide_802CA1E(r0 = side, r10 = toolkit) -> r0 */
@@ -11139,23 +11165,29 @@ Next battleSettings_802D2B2(void) {
 }
 
 /* ── battle_clearAIDataStateBlock ── */
-#define AI_STATE_BLOCK_OFFSET 0xF0 /* within the object's AI data; no named field has this offset */
-#define AI_STATE_BLOCK_LAST_ADD 0xFF /* final add of the original's address math */
+enum {
+    AI_STATE_BLOCK_OFFSET = 0xF0 /* where the state block starts within the object's AI data */
+};
+
+/* A battle object's AI data, layout as this function uses it: a 16-byte state block. */
+typedef struct {
+    u8 pad_00[AI_STATE_BLOCK_OFFSET];
+    u32 unk_F0;
+    u32 unk_F4;
+    u32 unk_F8;
+    u32 unk_FC;
+} AiStateRecord;
 
 /* Zero the 16-byte state block in a battle object's AI data.
  * Returns the block's address. */
 u32 clear_ai_state_block(BattleObject *object) {
-    u32 block = (uintptr_t)object->AIDataPtr + AI_STATE_BLOCK_OFFSET;
-    u32 word = block;
+    AiStateRecord *ai_data = (AiStateRecord *)object->AIDataPtr;
 
-    ST32(word, 0);      /* word 0 of the block */
-    word += 4;
-    ST32(word, 0);      /* word 1 of the block */
-    word += 4;
-    ST32(word, 0);      /* word 2 of the block */
-    word += 4;
-    ST32(word, 0);      /* word 3 of the block */
-    return block;
+    ai_data->unk_F0 = 0;
+    ai_data->unk_F4 = 0;
+    ai_data->unk_F8 = 0;
+    ai_data->unk_FC = 0;
+    return (uintptr_t)&ai_data->unk_F0;
 }
 
 Next battle_clearAIDataStateBlock(void) {
@@ -13501,48 +13533,49 @@ Next battle_setBeastGateFlagIfSet_802DCDE(void) {
 }
 
 /* ── ai_CheckSpecialFlagPair_802DCEC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flags, ai_data; } call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC;
-/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIDataUnk0x48Flag);
-    return (call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC){ R0, R3 };
-}
-
-typedef struct { u32 flags, ai_data; } call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC;
-/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIData_Unk_44_Flag);
-    return (call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC){ R0, R3 };
-}
-
 /* ai_CheckSpecialFlagPair_802DCEC: 0802DCEC-0802DD10 THUMB, bn6f asm03_0.s:17083
- * Returns 1 if either special AI flag is set, else 0.
- * Returns 0 right away when ai_data is 0. The first flag word is checked
+ * Returns 1 if either special AI flag of the battle object is set, else 0.
+ * Returns 0 right away when there is no object. The first flag word is checked
  * before the second; the second is only read if the first is clear. */
 
 #define AI_FLAG_UNK48_MASK 0x1000
 #define AI_FLAG_UNK44_MASK 0x4000000
 
-u32 check_special_flag_pair(u32 ai_data) {
-    if (ai_data == 0)
-        return 0;
-    if (call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).flags & AI_FLAG_UNK48_MASK)
-        return 1;
-    if (call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).flags & AI_FLAG_UNK44_MASK)
-        return 1;
-    return 0;
+struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
+AIDataFlags read_ai_data_flags(BattleObject *battle_object);
+
+/* The answer, plus the AI data pointer of the last flag read, which the original also hands back. */
+typedef struct {
+    u32 has_flag;
+    AIData *ai_data;
+} SpecialFlagPairCheck;
+
+/* ai_data is returned unchanged when there is no object. */
+SpecialFlagPairCheck check_special_flag_pair(BattleObject *battle_object, AIData *ai_data) {
+    SpecialFlagPairCheck check = { 0, ai_data };
+
+    if (battle_object == NULL)
+        return check;
+
+    struct AIDataFlagsResult_GetAIDataUnk0x48Flag first = read_ai_data_flags_GetAIDataUnk0x48Flag(battle_object);
+    check.ai_data = first.ai_data;
+    if (first.flags & AI_FLAG_UNK48_MASK) {
+        check.has_flag = 1;
+        return check;
+    }
+
+    AIDataFlags second = read_ai_data_flags(battle_object);
+    check.ai_data = second.ai_data;
+    if (second.flags & AI_FLAG_UNK44_MASK)
+        check.has_flag = 1;
+    return check;
 }
 
-/* ai_CheckSpecialFlagPair_802DCEC(first argument = ai_data) -> 0 or 1; the two saved work values are preserved */
+/* ai_CheckSpecialFlagPair_802DCEC(r0 = battle object) -> r0 = 0 or 1, r3 = AI data pointer */
 Next ai_CheckSpecialFlagPair_802DCEC(void) {
-    Rec_clear_object_action_if_no_ai_flags_c *saved_work_a = G(Rec_clear_object_action_if_no_ai_flags_c, R5);
-    Rec_clear_object_action_if_no_ai_flags_b *saved_work_b = G(Rec_clear_object_action_if_no_ai_flags_b, R7);
-    R0 = check_special_flag_pair(R0);
-    R5 = (u32)(uintptr_t)saved_work_a;
-    R7 = (u32)(uintptr_t)saved_work_b;
+    SpecialFlagPairCheck check = check_special_flag_pair(G(BattleObject, R0), G(AIData, R3));
+    R0 = check.has_flag;
+    R3 = (u32)(uintptr_t)check.ai_data;
     RETURN_TO_CALLER();
 }
 

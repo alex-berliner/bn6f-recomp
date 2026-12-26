@@ -326,17 +326,7 @@ Next subsystem_launchShop(void) {
 }
 
 /* ── subsystem_launchChipTrader ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 LibraryChipsA, LibraryChipsB, Out2, LibraryChipsC, RequiredChips, Out5, Out6, Out7; } call_sub_8120A38_result;
-/* register form: generated wrapper: pack_countCategoriesWithoutFolderChips_8120A38 has no typed C interface yet */
-static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(pack_countCategoriesWithoutFolderChips_8120A38);
-    return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+PackRebuildResult rebuild_pack_and_count_categories(void);
 
 void init_scene_chip_trader(u32 trader_arg);
 /* generated wrapper: submenu_initSceneChipTrader calls its typed function init_scene_chip_trader directly (C values, no guest registers) */
@@ -344,20 +334,7 @@ static inline void call_submenu_initSceneChipTrader(u32 trader_arg) {
     init_scene_chip_trader(trader_arg);
 }
 
-typedef struct { u32 Out1, Out2, Out3; bool CarryOut, OverflowOut; } call_SetScreenFade_result_subsystem_launchChipTrader;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_subsystem_launchChipTrader call_SetScreenFade_subsystem_launchChipTrader(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_subsystem_launchChipTrader){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the overworld player object that are carried over the warp. */
-#define PLAYER_OBJECT_FACING 0x10
-#define PLAYER_OBJECT_X      0x1C
-#define PLAYER_OBJECT_Y      0x20
-#define PLAYER_OBJECT_Z      0x24
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 enum {
     CHIP_TRADER_LAUNCHED = 0,
@@ -366,22 +343,30 @@ enum {
     SUBSYSTEM_FADE_TRANSITION = 0x24,
     /* SetScreenFade fade id of the chip trader fade-out */
     SCREEN_FADE_CHIP_TRADER = 0xC,
-    /* second SetScreenFade argument used with the chip trader fade-out (meaning not yet known) */
-    SCREEN_FADE_CHIP_TRADER_ARG = 0x10
+    /* timer of the chip trader fade-out */
+    SCREEN_FADE_CHIP_TRADER_TIMER = 0x10
 };
 
+/* Outcome of trying to open the chip trader, plus what the last step leaves for the caller. */
+typedef struct {
+    u32 status;
+    ScreenFadeResult fade;
+} ChipTraderLaunchResult;
+
 /* Open the chip trader if the player has at least `requiredChips` chips to offer.
- * libraryArgA..C are passed through to the chip library count.
- * Returns CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
-u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 libraryArgC) {
-    /* The chip count is split into three parts; their sum is the chips the player owns. */
-    call_sub_8120A38_result count = call_sub_8120A38(requiredChips, libraryArgA, libraryArgB, libraryArgC);
-    s32 availableChips = count.LibraryChipsA + count.LibraryChipsB + count.LibraryChipsC;
+ * The status is CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
+ChipTraderLaunchResult launch_chip_trader(u32 requiredChips) {
+    /* The chips the player can offer are the sum of library categories 0, 1 and 5. */
+    PackRebuildResult counts = rebuild_pack_and_count_categories();
+    s32 availableChips = counts.cat0_count + counts.cat1_count + counts.cat5_count;
 
-    if (availableChips < (s32)count.RequiredChips)
-        return CHIP_TRADER_TOO_FEW_CHIPS;
+    if (availableChips < (s32)requiredChips) {
+        /* No fade is started: the caller gets the category 2 and 5 counts in the third and fourth values. */
+        ScreenFadeResult noFade = { 0, 0, counts.cat2_count, counts.cat5_count, 0, 0, 0 };
+        return (ChipTraderLaunchResult){ CHIP_TRADER_TOO_FEW_CHIPS, noFade };
+    }
 
-    call_submenu_initSceneChipTrader(count.RequiredChips);
+    call_submenu_initSceneChipTrader(requiredChips);
 
     /* Remember where the player stands and faces, to restore it afterwards. */
     GameState *gameState = eToolkit.GameStatePtr;
@@ -393,19 +378,18 @@ u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 
 
     /* Fade out, then switch to the trader scene. */
     gameState->SubsystemIndex = SUBSYSTEM_FADE_TRANSITION;
-    call_SetScreenFade_subsystem_launchChipTrader(SCREEN_FADE_CHIP_TRADER, SCREEN_FADE_CHIP_TRADER_ARG);
-    return CHIP_TRADER_LAUNCHED;
+    ScreenFadeResult fade = set_screen_fade(SCREEN_FADE_CHIP_TRADER, SCREEN_FADE_CHIP_TRADER_TIMER,
+                                            counts.cat2_count, (uintptr_t)gameState, counts.cat5_count);
+    return (ChipTraderLaunchResult){ CHIP_TRADER_LAUNCHED, fade };
 }
 
 /* subsystem_launchChipTrader(required chip count) -> flags NZ (Z set if launched) */
 Next subsystem_launchChipTrader(void) {
-    u32 savedR4 = R4;
-    Chatbox *savedR5 = G(Chatbox, R5);
-    u32 status = launch_chip_trader(R0, R5, R6, R7);
-    R4 = savedR4;
-    R5 = (u32)(uintptr_t)savedR5;
-    R0 = status;
-    SET_FLAGS_NZ(status);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    ChipTraderLaunchResult result = launch_chip_trader(R0);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
+    R0 = result.status, R2 = result.fade.r2, R3 = result.fade.r3;
+    SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }
 
@@ -5132,17 +5116,10 @@ static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffs
     return (call_object_getPanelDataOffset_result){ G(PanelData, R0) };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_battle_spawnFieldPanelObject_result;
-/* register form: generated wrapper: battle_spawnFieldPanelObject has no typed C interface yet */
-static inline call_battle_spawnFieldPanelObject_result call_battle_spawnFieldPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battle_spawnFieldPanelObject);
-    return (call_battle_spawnFieldPanelObject_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage);
+/* generated wrapper: battle_spawnFieldPanelObject calls its typed function spawn_field_panel_object directly (C values, no guest registers) */
+static inline void call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage) {
+    spawn_field_panel_object(panelX, panelY, alliance, spawnZ, spawnParams, damage);
 }
 
 #define ROCK_CUBE_OBJECT_ID   0xC8
@@ -5393,10 +5370,6 @@ Next battle_spawnNaviOnPanel_800753C(void) {
 
 /* ── loadSceneGfx_80075CA ── */
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_zero_fill_by_word_sub_80075CA(u32 dst, u32 num_bytes) {
-    zero_fill_by_word(dst, num_bytes);
-}
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
 /* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
@@ -5411,21 +5384,23 @@ static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
 }
 
 enum {
-    SCENE_TILE_BUFFER_VRAM = 0x06008000,
+    SCENE_TILE_BUFFER_VRAM = 0x6008000,  /* VRAM area cleared before the scene loads */
     SCENE_TILE_BUFFER_BYTES = 0x40,
-    SCENE_TILESET_VRAM = 0x06001460
+    SCENE_TILE_SET_VRAM = 0x6001460      /* VRAM destination of the unpacked tile set */
 };
 
+/* Load this scene's graphics:
+ * - clear the tile buffer in VRAM (the original clears it twice),
+ * - queue the VRAM/palette transfers described by the list at off_80075F0,
+ * - LZ77-decompress the tile set sceneTileSetLz77_86DDBA0 into VRAM. */
 static void load_scene_gfx(void) {
-    /* The original clears the tile buffer twice. */
-    call_zero_fill_by_word_sub_80075CA(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
-    call_zero_fill_by_word_sub_80075CA(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
-
-    /* Queue the graphics and palette transfers, then unpack the scene tiles. */
+    zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
+    zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
     call_queue_gfx_transfers_in_list(A_off_80075F0);
-    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, SCENE_TILESET_VRAM);
+    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, SCENE_TILE_SET_VRAM);
 }
 
+/* loadSceneGfx_80075CA(): no arguments and no computed results */
 Next loadSceneGfx_80075CA(void) {
     load_scene_gfx();
     RETURN_TO_CALLER();
@@ -5826,24 +5801,29 @@ Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
 }
 
 /* ── RemoveGivenAliveBattleActorFromList ── */
+enum {
+    ALIVE_ACTOR_SLOTS = 8  /* actor slots walked in the alive-actor list */
+};
+
 /* Clears every slot of the battle state's alive-player-actor list that holds
  * actor_id. Returns the pointer just past the last slot and the value that
  * was last read from the final slot (0 if that slot was just cleared). */
 
 RemoveActorScan remove_alive_actor(u32 actor_id) {
-    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
+    /* one word per actor; the list is walked as words from the start of the member */
+    u32 *slots = (u32 *)eToolkit.BattleStatePtr->AlivePlayerActors;
     u32 last_value = 0;
 
-    for (u32 i = 0; i < 8; i++, slot += 4) {   /* 8 entries, 4 bytes each */
-        last_value = LD32(slot);
+    for (u32 i = 0; i < ALIVE_ACTOR_SLOTS; i++) {
+        last_value = slots[i];
         if (last_value == actor_id) {
-            ST32(slot, 0);
+            slots[i] = 0;
             last_value = 0;
         }
     }
 
     RemoveActorScan scan;
-    scan.end_ptr = slot;
+    scan.end_ptr = (uintptr_t)(slots + ALIVE_ACTOR_SLOTS);
     scan.last_value = last_value;
     return scan;
 }
@@ -5853,8 +5833,8 @@ Next RemoveGivenAliveBattleActorFromList(void) {
     RemoveActorScan scan = remove_alive_actor(R0);
     R1 = scan.end_ptr;
     R2 = scan.last_value;
-    R3 = 8;                      /* loop counter ends at 8 */
-    SET_FLAGS_CMP(R3, 8);        /* final cmp r3, #8 */
+    R3 = ALIVE_ACTOR_SLOTS;                        /* loop counter ends at the slot count */
+    SET_FLAGS_CMP(R3, ALIVE_ACTOR_SLOTS);          /* final cmp of the loop */
     RETURN_TO_CALLER();
 }
 
@@ -6354,29 +6334,21 @@ static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(
 }
 
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
+/* generated wrapper: sub_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
 static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }
 
-typedef struct {
-    u32 battle_state;
-    u32 battle_buffer;
-    u32 battle_context;
-} call_battle_initBattleStateBuffer_800B144_result;
-/* register form: generated wrapper: battle_initBattleStateBuffer_800B144 has no typed C interface yet */
-static inline call_battle_initBattleStateBuffer_800B144_result call_battle_initBattleStateBuffer_800B144(void) {
-    GUEST_CALL(battle_initBattleStateBuffer_800B144);
-    return (call_battle_initBattleStateBuffer_800B144_result){ R5, R6, R7 };
-}
+void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input);
 
 enum {
     BATTLE_EFFECT_USE_LINK_SIDE = 0x8,
     BATTLE_PHASE_FINISH = 8
 };
 
-/* Record the player side for the battle and camera, then queue the finish phase. */
-void end_phase_with_effect(BattleState *battle_state) {
+/* Record the player side for the battle and camera, initialize the battle state buffer
+ * with the given context value, then queue the finish phase. */
+static void end_phase_with_context(BattleState *battle_state, u32 init_context) {
     u32 player_side = 0;
 
     if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & BATTLE_EFFECT_USE_LINK_SIDE)
@@ -6385,12 +6357,20 @@ void end_phase_with_effect(BattleState *battle_state) {
     battle_state->PlayerSide = player_side;
     eCamera.pad_4C[0] = player_side;  /* Camera's player side. */
 
-    call_battle_initBattleStateBuffer_800B144();
+    init_battle_state_battle_initBattleStateBuffer_800B144(init_context);
     battle_state->StatePhase = BATTLE_PHASE_FINISH;
 }
 
+/* End the battle phase from the phase dispatcher, with no context value for the initializer. */
+void end_phase_with_effect(BattleState *battle_state) {
+    end_phase_with_context(battle_state, 0);
+}
+
 Next battle_state_endPhaseWithEffect_80079A8(void) {
-    end_phase_with_effect(G(BattleState, R5));
+    u32 saved_r4 = R4, saved_r6 = R6;
+    end_phase_with_context(G(BattleState, R5), saved_r6);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
