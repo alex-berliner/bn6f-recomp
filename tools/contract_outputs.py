@@ -1492,7 +1492,7 @@ class Analysis:
 
 # ARM functions with a branch through a register, and what they read after it returns (bn6f/asm, 2026-12-23):
 ARM_CALLS: dict[str, tuple[str, ...]] = {
-    "sub_3005B00": (),              # the interrupt dispatcher: pops r0-r3, the BIOS restores r12 and the flags
+    "irq_mainHandler_3005B00": (),              # the interrupt dispatcher: pops r0-r3, the BIOS restores r12 and the flags
     "GameEntryPoint": (),           # three set-up calls, each followed by `ldr r0`; then it jumps to main_, for good
     "IntrSIO32": ("r11",),          # wireless callbacks, then `ldmdb fp, {r4-r6, fp, sp, lr}; bx lr`
     "sound_eeMixEcho": (), "sub_814DE20": (),       # `bx r0` changes to Thumb inside the mixer

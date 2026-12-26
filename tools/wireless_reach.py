@@ -18,7 +18,7 @@ The wireless gates (each proven in docs/reviews/never-run-roots.md):
   - off_8129FF4 +8..+0x10: sub-states 8, 0xC, 0x10 of the comm connect screen sub_8129FE0, the wireless-adapter
     session (sub-state 8 needs the adapter id 0x8001 from rfu_checkIdMatch); "Proofs (2026-12-05)" group 4
   - off_8048FF8 +8: save callback state 8, the wireless lobby, entered only after initSaveStateBlock_8048F9C(0),
-    called only by sub_812A0E8 (wireless session) and code under the unreferenced sub_8131F20; "Menu pass w4m"
+    called only by link_waitFadeThenInitLinkAndSaveBlock_812A0E8 (wireless session) and code under the unreferenced sub_8131F20; "Menu pass w4m"
   - cb_80395A4: main subsystem 0x18, entered only from the dead title choice 2 and lobby sub-state 0x58, which
     needs the adapter; "Wireless lobby, AI 0x17 action 0xE, HUD bits"
   - off_803EAF8 +4, +8: eStruct200BC30 modes 4 and 8, the adapter's (sub_8129F04 sends them to sub_8129FE0; a

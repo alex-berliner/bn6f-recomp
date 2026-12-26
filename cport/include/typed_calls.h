@@ -8677,7 +8677,7 @@ typedef struct {
 /* style_getChipOverrideCode_8120B54 */
 typedef struct { u32 r0; u32 r3; } style_result_t;
 
-/* sub_8002ADE */
+/* sprite_popLastEntryIfBit31_8002ADE */
 typedef struct {
     u32 r2, r3, r8;   /* values the original leaves in these registers */
 } SpriteQueuePopResult;
@@ -8907,7 +8907,7 @@ typedef struct {
     u32 timer_before;
 } PhaseTimerResult_sub_80BEDCC;
 
-/* sub_80C1094 */
+/* battle_objectCheckRelatedDefeatThenRefresh_80C1094 */
 typedef struct {
     u32 r0;
     u32 nz_value;
@@ -8984,7 +8984,7 @@ typedef struct {
     u32 nzValue;  /* a value whose N/Z flags match the original's final ones */
 } CollisionUpdateResult_sub_80CF8B0;
 
-/* sub_80D0044 */
+/* battle_object_tickTimerToggleFlag2ThenDestroy_80D0044 */
 typedef struct {
     u32 result;        /* new state (destroy) or new header flags */
     u32 aux;           /* timer bit mask, or the input passed through unchanged */
@@ -9404,7 +9404,7 @@ typedef struct {
     u32 upper_bits;
 } PackedValueParts;
 
-/* sub_812CA84 */
+/* link_checkRecordIdsUpdateChipPack_812CA84 */
 typedef struct {
     u32 value, field, expected, matchMask;
     u32 compareLeft, compareRight;
@@ -9433,7 +9433,7 @@ typedef struct {
 /* sub_812F014 */
 typedef struct { u32 a; u32 b; } CmpOperands_sub_812F014;
 
-/* sub_812F2D0 */
+/* submenu_linkFadeStep_812F2D0 */
 typedef struct {
     u32 r0, r1, r2, r3;
     u32 flagLhs, flagRhs;
@@ -13827,7 +13827,7 @@ typedef struct {
 /* sub_810112C */
 typedef struct { u32 r1, r3; } SpawnElementLeftovers;
 
-/* sub_810D4BA */
+/* battle_setTargetsInvulnerableTimeMax_810D4BA */
 typedef struct {
     u32 r0, r1, r2, r3; BattleObject *r5;
 } InvulnerableTargetsResult;
