@@ -17166,18 +17166,27 @@ Next nullsub_804CBA0(void) {
 }
 
 /* ── battleObject_dispatchBeastOutAction_804CBA4 ── */
-/* Dispatches a beast-out action through a per-stage handler table.
- * The stage index is the byte at battle object + 0x10, used as a byte offset
- * into the table at A_off_804CBB8. Each entry is a Thumb code address.
- * The handler runs with the battle object still in r5. */
-static void call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(address);
-}
+/* the handlers of off_804CBB8 (typed functions, called directly) */
+void start_transform_sequence(u32 object);
+void beast_spawn_dispatch(AIState *beast);
+/* Selectors of off_804CBB8 (a byte offset; the ROM words, in order: 0x0804cbdd, 0x0804cc8f). */
+enum {
+    RUN_BEAST_SP_START_TRANSFORM_SEQUENCE = 0,
+    RUN_BEAST_SP_SPAWN_INDEX_DISPATCHER_804CC8E = 4,
+};
 
 static void battleObject_dispatchBeastOutAction(Rec_battleObject_dispatchBeastOutAction_battleObj *battleObj) {
     u32 stage = battleObj->unk_10;
-    u32 handler = off_804CBB8[stage / sizeof(*off_804CBB8)];
-    call_guest_addr_battleObject_dispatchBeastOutAction_804CBA4(handler);
+    switch (stage) {
+    case RUN_BEAST_SP_START_TRANSFORM_SEQUENCE:
+        start_transform_sequence((uintptr_t)battleObj);
+        break;
+    case RUN_BEAST_SP_SPAWN_INDEX_DISPATCHER_804CC8E:
+        beast_spawn_dispatch((AIState *)battleObj);
+        break;
+    default:   /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4654b5f0) */
+        break;
+    }
 }
 
 /* battleObject_dispatchBeastOutAction_804CBA4 (0804CBA4): inputs r5, lr; no results */
@@ -17266,7 +17275,11 @@ static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 t
     GUEST_CALL_ADDR(handler);
 }
 
-static void start_transform_sequence(u32 object) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void start_transform_sequence(u32 object) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = object;
     /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
@@ -17291,6 +17304,7 @@ static void start_transform_sequence(u32 object) {
 
     /* Spawn the transform sprites; its outputs are the routine's final register state. */
     call_beastSp_spawnIndexDispatcher_804CC8E(object);
+    R5 = kept_r5;
 }
 
 /* Thin adapter: r5 = object, r10 = toolkit. */

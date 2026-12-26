@@ -2854,7 +2854,7 @@ L_08030554:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r0,
  * and LR is kept as GUEST_CALL keeps it
  */
-static void bg_decompressAndQueueTiles_typed(u32 tileset_descriptor_struct) {
+void bg_decompressAndQueueTiles_typed(u32 tileset_descriptor_struct) {
     R0 = tileset_descriptor_struct;
     u32 return_address = LR;
     run(L_bg_decompressAndQueueTiles);

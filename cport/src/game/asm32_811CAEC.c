@@ -12473,7 +12473,7 @@ static DivResult bios_divide(s32 numerator, s32 denominator) {
  * tileShift is log2 of the tiles per digit graphic.
  * Returns attr01 advanced past both digits. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
+u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
     /* the guest calls below take these registers from here */
     R2 = attr01;
     R3 = tileShift;
@@ -12591,15 +12591,10 @@ Next battle_decodePanelTiles_8120618(void) {
 
 /* ── sprite_queueTwoSpritePairs_812068C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 packed_status, out_tile, out_position, out_extra, out_saved_first, out_saved_second; bool z, n, c, v; } call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C;
-/* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
-static inline call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C call_sprite_queueTwoOamEntries_81205C0_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
-    return (call_sprite_queueTwoOamEntries_81205C0_result_sub_812068C){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift);
+/* generated wrapper: sprite_queueTwoOamEntries_81205C0 calls its typed function queue_two_digit_sprites directly (C values, no guest registers) */
+static inline u32 call_sprite_queueTwoOamEntries_81205C0_sub_812068C(u32 r0, u32 baseAttr2, u32 attr01, u32 tileShift) {
+    return queue_two_digit_sprites((s32)r0, baseAttr2, attr01, tileShift);
 }
 
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
@@ -12619,7 +12614,7 @@ enum {
  * its upper halfword moved on by 8.
  * The results and flags are those left by the last queue call. */
 void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 second_gfx) {
-    u32 first_status = call_sprite_queueTwoOamEntries_81205C0_sub_812068C(first_gfx, tile, position, 1).packed_status;
+    u32 first_status = call_sprite_queueTwoOamEntries_81205C0_sub_812068C(first_gfx, tile, position, 1);
 
     if ((s32)first_status >= 0)
         call_sprite_queueOamEntryThunk_802FE28_sub_812068C(first_status, tile + FOLLOWUP_TILE_DELTA, 0, 1);

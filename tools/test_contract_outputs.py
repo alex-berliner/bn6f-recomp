@@ -251,3 +251,14 @@ def test_a_table_with_a_label_inside_a_function_leaves_its_call_open():
     a = whole(fn("Top", "push {lr}\nldr r1, poolT\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\npop {pc}")
               + "poolT:\n\t.word off_T\noff_T:\n\t.word F+1\n\t.word mid+1\n" + fn("F", LEAF) + fn("G", "mov r0, #0\nmid:\nmov r1, r3\nbx lr"))
     assert not a.itargets and len(a.open_sites) == 1 and a.open_in & co.BIT["r3"]
+
+
+def frame(body: str) -> list[list[str]]:
+    p = co.Program(texts={"t.s": fn("F", body)})
+    r = co.frame_reads(p.resolve("F")[0] if not isinstance(p.resolve("F")[0], str) else p.fns[p.resolve("F")[0]])
+    return None if r is None else [sorted(v) for _, v in sorted(r.items())]
+
+
+def test_frame_reads_tell_an_argument_from_a_saved_register():
+    assert frame("push {r0, r4, lr}\nldr r0, [sp, #0]\nadd sp, #4\npop {r4, pc}") == [["r0"]]
+    assert frame("push {r4, lr}\nmov r4, #1\npop {r4, pc}") == [[]]

@@ -2,7 +2,8 @@
 """Give functions that still make guest calls inside a C interface that needs nothing from guest registers. No model.
 
   tools/close_interfaces.py stats            the functions it would change, and why the others stay
-  tools/close_interfaces.py apply [NAME...]  give them their inputs, in cport/src/game
+  tools/close_interfaces.py apply [--named] [NAME...]  give them their inputs, in cport/src/game; --named: only the
+                                             functions that have a parameter for every one (none becomes `entry_rN`)
   tools/close_interfaces.py results [NAME...]  then the registers their callers read as results
   tools/close_interfaces.py tidy             after tools/direct_calls.py: take the inputs back out where no guest call needs them
 
@@ -60,7 +61,7 @@ def call_in(entry: str, typed: str, text: str) -> tuple[int, int, int]:
     return m.start(), c.end() - 1, unwrap.call_end(text, c.end() - 1) - 1
 
 
-def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int) -> str:
+def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int, named: bool = False) -> str:
     """TEXT with TYPED setting the registers NEED from its parameters; the ones it has none for become parameters.
     USES: how often the tree names TYPED."""
     start, op, cl = call_in(entry, typed, text)
@@ -82,6 +83,8 @@ def with_inputs(entry: str, typed: str, need: set[str], text: str, uses: int) ->
         else:
             extra.append(r)
             sets.append(f"    {r} = entry_{r.lower()};\n")
+    if named and extra:
+        raise No("Rn would become parameters without a meaning")
     if len(extra) > MOST_EXTRA:
         raise No(f"{len(extra)} registers are no parameter")
     if extra and uses > 2:
@@ -241,7 +244,7 @@ def wanted_results(cs: dict) -> dict[str, collections.Counter]:
     return out
 
 
-def run(names: set[str], write: bool) -> list[str]:
+def run(names: set[str], write: bool, named: bool = False) -> list[str]:
     done, why = [], collections.Counter()
     by_name, cs, words = tree()
     for n, need in sorted(wanted_inputs(by_name, cs).items()):
@@ -254,7 +257,7 @@ def run(names: set[str], write: bool) -> list[str]:
                 raise No("a flag of the caller reaches a guest call")
             if not need:
                 raise No("no contract to go by")
-            change = lambda t: with_inputs(n, c.typed, need, t, words[c.typed])
+            change = lambda t: with_inputs(n, c.typed, need, t, words[c.typed], named)
             if write:
                 edit_part(n, c.file, change)
             else:
@@ -295,12 +298,12 @@ def run_results(names: set[str], write: bool) -> list[str]:
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] not in ("stats", "apply", "results", "results-stats", "tidy"):
         raise SystemExit(__doc__)
-    names = set(sys.argv[2:])
+    names = set(sys.argv[2:]) - {"--named"}
     if sys.argv[1] == "tidy":
         print(" ".join(tidy()))
         return
     if sys.argv[1] in ("stats", "apply"):
-        print(" ".join(run(names, sys.argv[1] == "apply")))
+        print(" ".join(run(names, sys.argv[1] == "apply", "--named" in sys.argv)))
     else:
         print(" ".join(run_results(names, sys.argv[1] == "results")))
 

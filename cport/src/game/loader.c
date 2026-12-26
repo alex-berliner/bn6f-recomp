@@ -5379,10 +5379,10 @@ static inline void call_SetRenderInfoLCDControl_sub_807A9FE(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-/* register form: generated wrapper: bg_decompressAndQueueTiles has no typed C interface yet */
-static inline void call_bg_decompressAndQueueTiles(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(bg_decompressAndQueueTiles);
+void bg_decompressAndQueueTiles_typed(u32 tileset_descriptor_struct);
+/* generated wrapper: bg_decompressAndQueueTiles calls its typed function bg_decompressAndQueueTiles_typed directly (C values, no guest registers) */
+static inline void call_bg_decompressAndQueueTiles(u32 tileset_descriptor_struct) {
+    bg_decompressAndQueueTiles_typed(tileset_descriptor_struct);
 }
 
 /* Per-map background setup: install the map's scroll callbacks, OR its LCD

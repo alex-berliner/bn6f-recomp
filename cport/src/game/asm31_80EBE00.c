@@ -63668,13 +63668,10 @@ static inline call_battle_statusListClaimSlot_801DC7C_result_ai_attackLungeBreak
     return (call_battle_statusListClaimSlot_801DC7C_result_ai_attackLungeBreakPanels){ R4, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_object_breakPanel_dup2_result;
-/* register form: generated wrapper: object_breakPanel_dup2 has no typed C interface yet */
-static inline call_object_breakPanel_dup2_result call_object_breakPanel_dup2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_breakPanel_dup2);
-    return (call_object_breakPanel_dup2_result){ R2, R4, R5, R6, R7, R10 };
+u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
+/* generated wrapper: object_breakPanel_dup2 calls its typed function break_panel_object_breakPanel_dup2 directly (C values, no guest registers) */
+static inline void call_object_breakPanel_dup2(u32 panel_x, u32 panel_y) {
+    break_panel_object_breakPanel_dup2(panel_x, panel_y);
 }
 
 typedef struct { u32 r3; } call_sprite_hasShadow_result_ai_attackLungeBreakPanels;
@@ -63707,7 +63704,7 @@ u32 update_lunge_break_panels(BattleObject *object, AIAttackVars *attack, u32 so
         attack->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         object->CurAnim = CUR_ANIM_DASH;
         call_PlaySoundEffect_ai_attackLungeBreakPanels(0x1BF, soundArg);
-        call_object_updateCollisionData_ai_attackLungeBreakPanels(0x3A, 2, 3, (u32)(uintptr_t)object);
+        call_object_updateCollisionData_ai_attackLungeBreakPanels(0x3A, 2, 3, (uintptr_t)object);
 
         u32 damage = attack->DamageAndExtraDamage;
         CollisionData *collision = object->CollisionDataPtr;
@@ -63720,17 +63717,17 @@ u32 update_lunge_break_panels(BattleObject *object, AIAttackVars *attack, u32 so
         object->PanelX = targetX;
         object->PanelY = targetY;
         call_object_setCoordinatesFromPanels_ai_attackLungeBreakPanels(object);
-        call_object_updateCollisionPanels_ai_attackLungeBreakPanels((u32)(uintptr_t)object);
+        call_object_updateCollisionPanels_ai_attackLungeBreakPanels((uintptr_t)object);
         call_object_setCollisionRegion_ai_attackLungeBreakPanels(1, object);
-        call_battle_statusListClaimSlot_801DC7C_ai_attackLungeBreakPanels(0, 0, (u32)(uintptr_t)object);
+        call_battle_statusListClaimSlot_801DC7C_ai_attackLungeBreakPanels(0, 0, (uintptr_t)object);
 
         /* Break the landing panel and open the counter window. */
         u8 panelX = object->PanelX;
         u8 panelY = object->PanelY;
         call_object_breakPanel_dup2(panelX, panelY);
-        call_sprite_hasShadow_ai_attackLungeBreakPanels((u32)(uintptr_t)object);
+        call_sprite_hasShadow_ai_attackLungeBreakPanels((uintptr_t)object);
         object->Z16 = 0;
-        u32 result = call_object_setCounterTime_ai_attackLungeBreakPanels(12, (u32)(uintptr_t)object).r1;
+        u32 result = call_object_setCounterTime_ai_attackLungeBreakPanels(12, (uintptr_t)object).r1;
         attack->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
         return result;
     }
@@ -97285,13 +97282,11 @@ static inline void call_object_setCounterTime_ai_attackWindup(u32 value, u32 obj
 }
 
 typedef struct { BattleObject *r5; AIAttackVars *r7; } call_ai_spawnSweepHitbox_result;
-/* register form: generated wrapper: ai_spawnSweepHitbox has no typed C interface yet */
+BattleObject *spawn_sweep_hitbox(u32 sweepIndex, BattleObject *object, AIAttackVars *attackVars);
+/* generated wrapper: ai_spawnSweepHitbox calls its typed function spawn_sweep_hitbox directly (C values, no guest registers) */
 static inline call_ai_spawnSweepHitbox_result call_ai_spawnSweepHitbox(u32 r0, u32 r5, AIAttackVars *r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(ai_spawnSweepHitbox);
-    return (call_ai_spawnSweepHitbox_result){ G(BattleObject, R5), G(AIAttackVars, R7) };
+    spawn_sweep_hitbox(r0, G(BattleObject, r5), r7);
+    return (call_ai_spawnSweepHitbox_result){ G(BattleObject, r5), G(AIAttackVars, ((u32)(uintptr_t)r7)) };
 }
 
 typedef struct { u32 r3; BattleObject *r5; AIAttackVars *r7; } call_battle_spawnAlliancePanelEffect_result;
@@ -97341,7 +97336,7 @@ static AttackWindupRegs attack_windup(u32 r1, u32 r2, u32 r3, BattleObject *obje
 
         out.r1 = r1;
         out.r3 = r3;
-        out.r5 = (u32)(uintptr_t)object;
+        out.r5 = (uintptr_t)object;
         return out;
     }
 
@@ -97360,16 +97355,16 @@ static AttackWindupRegs attack_windup(u32 r1, u32 r2, u32 r3, BattleObject *obje
     object = sfx.r5;
     vars = sfx.r7;
 
-    call_object_setCounterTime_ai_attackWindup(0x0C, (u32)(uintptr_t)object);
+    call_object_setCounterTime_ai_attackWindup(0x0C, (uintptr_t)object);
 
     /* Sweep hitbox and alliance panel effect, both driven by AttackBoost2 */
     boost = vars->AttackBoost2;
-    sweep = call_ai_spawnSweepHitbox(boost, (u32)(uintptr_t)object, vars);
+    sweep = call_ai_spawnSweepHitbox(boost, (uintptr_t)object, vars);
     object = sweep.r5;
     vars = sweep.r7;
 
     boost = vars->AttackBoost2;
-    panel = call_battle_spawnAlliancePanelEffect(boost, (u32)(uintptr_t)object);
+    panel = call_battle_spawnAlliancePanelEffect(boost, (uintptr_t)object);
     object = panel.r5;
     vars = panel.r7;
 
@@ -97379,7 +97374,7 @@ static AttackWindupRegs attack_windup(u32 r1, u32 r2, u32 r3, BattleObject *obje
 
     out.r1 = 0x1E;          /* the shake call's r1 argument is left in r1 */
     out.r3 = panel.r3;
-    out.r5 = (u32)(uintptr_t)object;
+    out.r5 = (uintptr_t)object;
     return out;
 }
 
@@ -110449,12 +110444,11 @@ Next aiAttack_chargeThenSpawnHelper_8105B84(void) {
 /* ── ai_falzarAttackRandomPanelStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r5, r7; } call_aiAttack_pickRandomTargetPanel_81064F4_result;
-/* register form: generated wrapper: aiAttack_pickRandomTargetPanel_81064F4 has no typed C interface yet */
+PanelPickResult_sub_81064F4 pick_attack_panel_aiAttack_pickRandomTargetPanel_81064F4(BattleObject *battle_object, AIAttackVars *ai_vars);
+/* generated wrapper: aiAttack_pickRandomTargetPanel_81064F4 calls its typed function pick_attack_panel_aiAttack_pickRandomTargetPanel_81064F4 directly (C values, no guest registers) */
 static inline call_aiAttack_pickRandomTargetPanel_81064F4_result call_aiAttack_pickRandomTargetPanel_81064F4(BattleObject *r5, AIAttackVars *r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(aiAttack_pickRandomTargetPanel_81064F4);
-    return (call_aiAttack_pickRandomTargetPanel_81064F4_result){ R0, R1, R3, R5, R7 };
+    PanelPickResult_sub_81064F4 result = pick_attack_panel_aiAttack_pickRandomTargetPanel_81064F4(r5, r7);
+    return (call_aiAttack_pickRandomTargetPanel_81064F4_result){ result.r0, result.r1, result.r3, ((u32)(uintptr_t)r5), result.r7 };
 }
 
 typedef struct { u32 r1, r2, r3; } call_object_highlightPanel_result_ai_falzarAttackRandomPanelStep;
@@ -110524,7 +110518,7 @@ static void advance_random_panel_charge(random_panel_step_outputs *out, AIAttack
         return;
 
     call_ai_falzarAttackHitTargetPanel_8106590_result hit =
-        call_ai_falzarAttackHitTargetPanel_8106590((u32)(uintptr_t)out->r5, (uintptr_t)vars);
+        call_ai_falzarAttackHitTargetPanel_8106590((uintptr_t)out->r5, (uintptr_t)vars);
     out->r1 = hit.r1;
     out->r3 = hit.r3;
     out->r5 = G(BattleObject, hit.r5);
@@ -113203,12 +113197,6 @@ static inline u32 call_GetPositiveSignedRNG_sub_81064F4(void) {
 
 /* Panel choice for aiAttack_pickRandomTargetPanel_81064F4. r0/r1 hold the chosen panel entry (low 3 bits, then
  * bits 4-7), r3 holds the BIOS Div |quotient|, and r7 is the AI vars pointer. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
-    u32 r7;
-} PanelPickResult_sub_81064F4;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static PanelPickResult_sub_81064F4 pick_attack_panel_inner(BattleObject *battle_object, AIAttackVars *ai_vars) {
@@ -113265,7 +113253,7 @@ static PanelPickResult_sub_81064F4 pick_attack_panel_inner(BattleObject *battle_
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static PanelPickResult_sub_81064F4 pick_attack_panel(BattleObject *battle_object, AIAttackVars *ai_vars) {
+PanelPickResult_sub_81064F4 pick_attack_panel_aiAttack_pickRandomTargetPanel_81064F4(BattleObject *battle_object, AIAttackVars *ai_vars) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
@@ -113276,7 +113264,7 @@ static PanelPickResult_sub_81064F4 pick_attack_panel(BattleObject *battle_object
 
 /* aiAttack_pickRandomTargetPanel_81064F4(r5 = battle object, r7 = AI attack vars) -> r0 r1 r3 r7 */
 Next aiAttack_pickRandomTargetPanel_81064F4(void) {
-    PanelPickResult_sub_81064F4 pick = pick_attack_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    PanelPickResult_sub_81064F4 pick = pick_attack_panel_aiAttack_pickRandomTargetPanel_81064F4(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = pick.r0;
     R1 = pick.r1;
     R3 = pick.r3;
@@ -132761,7 +132749,8 @@ typedef struct {
 
 /* register form: the handler is reached through a code address (mov lr, pc; bx rN),
  * which no wrapper covers. The caller needs the handler's r5/r6 leftovers, so they
- * are read back out of the registers and returned. */
+ * are read back out of the registers and returned. The original runs it below its own
+ * saved return address: some handlers leave a stack address in r3, so SP must match. */
 static ai_handler_result call_ai_handler_sub_810B36C(u32 target, u32 index, u32 ai_data,
                                          u32 battle_obj, u32 ai_state) {
     R0 = index;
@@ -132769,7 +132758,9 @@ static ai_handler_result call_ai_handler_sub_810B36C(u32 target, u32 index, u32 
     R4 = ai_data;
     R5 = battle_obj;
     R6 = ai_state;
+    SP -= 4;
     GUEST_CALL_ADDR(target);
+    SP += 4;
     return (ai_handler_result){ R0, G(BattleObject, R5), G(AIState, R6) };
 }
 

@@ -29,6 +29,7 @@ class FakeContext:
         self.pointers = {}
         self.executed = {"E"}
         self.by_name = {}
+        self.callees = {}
         self.parts = {"a.c": ("", [])}
         self.texts = {}
         self._handlers = handlers
@@ -319,6 +320,48 @@ def test_wide_mode_reads_tables_the_header_leaves_out(monkeypatch):
     declared = dt.tables()
     monkeypatch.setattr(dt, "WIDE", True)
     wide = dt.tables()
-    assert "off_80BE240" not in declared and declared.keys() <= wide.keys()
-    t = wide["off_80BE240"]
-    assert t.count == len(t.handlers) == 5 and t.handlers[0] == "battle_objectDelayPhase" and not t.after_is_code
+    assert declared.keys() < wide.keys()          # (which ones depends on what the game files still read by address)
+    for n in wide.keys() - declared.keys():
+        assert wide[n].count == len(wide[n].handlers) and all(wide[n].handlers) and all(w & 1 for w in wide[n].words)
+
+
+def wide_plan(text, handlers, real_tables, tmp_path, monkeypatch, inputs):
+    """plan_of() as tools/dispatch_direct.py runs it; INPUTS: what the original of a handler (`x`) reads."""
+    monkeypatch.setattr(dt, "WIDE", True)
+    monkeypatch.setattr(unwrap, "contract_inputs", lambda: {"x": inputs})
+    return plan_of(text, handlers, real_tables, tmp_path, after_is_code=False)
+
+
+def test_wide_mode_passes_no_register_without_a_meaning(real_tables, tmp_path, monkeypatch):
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 r8"], ["R8"])}
+    p = wide_plan(PART, hs, real_tables, tmp_path, monkeypatch, {"r5", "r8"})
+    assert p.kind == "a handler takes a register that has no meaning yet"
+
+
+def test_wide_mode_gives_zero_for_a_value_the_original_does_not_read(real_tables, tmp_path, monkeypatch):
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 r2"], ["R2"])}           # r2: no input of `x`, free after E
+    p = wide_plan(PART, hs, real_tables, tmp_path, monkeypatch, {"r5"})
+    assert p.reason == "", p.reason
+    assert "phase_end(0);" in p.text and "static void run(BattleObject *object) {" in p.text
+
+
+def test_a_handler_that_takes_a_flag_of_its_caller_is_no_direct_case(real_tables, tmp_path, monkeypatch):
+    import adapters
+    a = adapters.read("X", "{ f(R0, CARRY_FLAG()); RETURN_TO_CALLER(); }")
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 phase", "bool carry"], a.args)}
+    p = wide_plan(PART, hs, real_tables, tmp_path, monkeypatch, {"r0", "c"})
+    assert p.kind == "a handler reads a flag its caller left"
+    p = wide_plan(PART, hs, real_tables, tmp_path, monkeypatch, {"r0"})        # the original does not read it
+    assert "phase_end(phase, false);" in p.text, p.reason
+
+
+def test_without_return_address():
+    text = ("static void run(Obj *o, u32 return_address) {\n    use(o);\n}\n\n"
+            "Next E(void) {\n    run(G(Obj, R5), LR);\n    RETURN_TO_CALLER();\n}\n")
+    out = dt.without_return_address(text, "run")
+    assert "static void run(Obj *o) {" in out and "run(G(Obj, R5));" in out
+    used = text.replace("use(o);", "use(return_address);")
+    assert dt.without_return_address(used, "run") == used

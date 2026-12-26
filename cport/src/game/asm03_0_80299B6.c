@@ -15305,13 +15305,12 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_processSelected
     return (call_getEntryPtr_2036120_1D0_802E070_result_battle_processSelectedChip){ G(Rec_commit_network_chip_entry, R0) };
 }
 
-typedef struct { u32 r0, r1, r2, r6, r7; } call_sub_802E558_result;
-/* register form: generated wrapper: battle_getValidChipIdAtR7_802E558 has no typed C interface yet */
-static inline call_sub_802E558_result call_sub_802E558(u32 r0, u32 r7) {
-    R0 = r0;
-    R7 = r7;
-    GUEST_CALL(battle_getValidChipIdAtR7_802E558);
-    return (call_sub_802E558_result){ R0, R1, R2, R6, R7 };
+EntryProbeResult probe_entry(u32 selector, u32 entry_r7);
+typedef struct { u32 value; u32 value2; } call_sub_802E558_result;
+/* generated wrapper: battle_getValidChipIdAtR7_802E558 calls its typed function probe_entry directly (C values, no guest registers) */
+static inline call_sub_802E558_result call_sub_802E558(u32 selector, u32 r7) {
+    EntryProbeResult result = probe_entry(selector, r7);
+    return (call_sub_802E558_result){ result.r0, result.r1 };
 }
 
 BattlePauseQuery query_battle_paused(void);
@@ -15473,7 +15472,7 @@ static inline void call_sub_802E790(u32 slot) {
 /* Shows the "can't jack in" feedback (sound + HUD) when the entry belongs to the local player. */
 static void show_cant_jack_in(u32 side, u32 r2_arg) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    if ((u32)battle_state->PlayerSide != side)
+    if (battle_state->PlayerSide != side)
         return;
     call_PlaySoundEffect_battle_processSelectedChip(SOUND_CANT_JACK_IN, r2_arg);
     call_battle_hudQueueGfxLoadAndStartTimer();
@@ -15484,7 +15483,7 @@ static void commit_network_chip(u32 side, Rec_commit_network_chip_entry *entry, 
     call_queueRecordHalfwordEntry(side, entry->unk_24, reserved);
     u32 invert = call_battle_networkInvert(side).r0;
     call_sub_8029514_result rec =
-        call_sub_8029514((u32)(uintptr_t)entry + 0x18, invert, side, chip_ptr, side, (u32)(uintptr_t)entry);
+        call_sub_8029514((uintptr_t)entry + 0x18, invert, side, chip_ptr, side, (uintptr_t)entry);
     entry->unk_2A = rec.r0;
     entry->unk_04 = rec.r1;
     entry->unk_05 = rec.r2;
@@ -15502,19 +15501,19 @@ static void commit_network_chip(u32 side, Rec_commit_network_chip_entry *entry, 
  * queued through the network path. */
 static void select_network_chip(u32 side, Rec_commit_network_chip_entry *entry, u32 chip, BattleObject *chip_ptr,
                                 u32 reserved, u32 r2_left) {
-    if ((u32)entry->unk_28 < 0x1500) {
+    if (entry->unk_28 < 0x1500) {
         show_cant_jack_in(side, r2_left);
         return;
     }
     if (!reserved) {
         call_getRemainingChipCount_result_battle_processSelectedChip remaining =
-            call_getRemainingChipCount_battle_processSelectedChip(side, chip, 1, (u32)(uintptr_t)chip_ptr, side, (u32)(uintptr_t)entry);
+            call_getRemainingChipCount_battle_processSelectedChip(side, chip, 1, (uintptr_t)chip_ptr, side, (uintptr_t)entry);
         if (remaining.r0 == 0xFF)
             return;
         if (call_battle_networkInvert(side).r0 == 0)
-            call_sub_801E2BA_battle_processSelectedChip(remaining.r0, 1, chip_ptr, side, (u32)(uintptr_t)entry);
+            call_sub_801E2BA_battle_processSelectedChip(remaining.r0, 1, chip_ptr, side, (uintptr_t)entry);
     }
-    commit_network_chip(side, entry, (u32)(uintptr_t)chip_ptr, reserved);
+    commit_network_chip(side, entry, (uintptr_t)chip_ptr, reserved);
 }
 
 /* Normal chips: the gauge must reach the cost from the table indexed by the chip's type. */
@@ -15524,13 +15523,13 @@ static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry,
     u32 required = byte_802E430[cost_index];
     u32 r2_left = required;
 
-    if ((s32)entry->unk_28 < (s32)required) {
+    if (entry->unk_28 < required) {
         show_cant_jack_in(side, r2_left);
         return;
     }
     if (!reserved) {
         call_sub_802E82A_result check =
-            call_sub_802E82A(side, chip, 0, (u32)(uintptr_t)chip_ptr, side, (u32)(uintptr_t)entry);
+            call_sub_802E82A(side, chip, 0, (uintptr_t)chip_ptr, side, (uintptr_t)entry);
         r2_left = check.r2;
         if (check.r0 == 0xFF) {
             show_cant_jack_in(side, r2_left);
@@ -15547,11 +15546,11 @@ static void select_standard_chip(u32 side, Rec_commit_network_chip_entry *entry,
 /* Handles the selected chip for one side. Every early return corresponds to a path that
  * skips the rest of the update; the caller stores the last selection afterwards. */
 static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
-    call_sub_802E558_result sel = call_sub_802E558(side, (u32)(uintptr_t)entry);
-    u32 chip = sel.r0 & 0x1FF;
+    call_sub_802E558_result sel = call_sub_802E558(side, (uintptr_t)entry);
+    u32 chip = sel.value & 0x1FF;
     /* Second result of battle_getValidChipIdAtR7_802E558, kept in a stack slot in the original.
      * Nonzero means the selection is already reserved, so the checks are skipped. */
-    u32 reserved = sel.r1;
+    u32 reserved = sel.value2;
     entry->unk_24 = chip;
 
     if (call_battle_isPaused() != 0)
@@ -15559,7 +15558,7 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
     if (!call_battle_isTimeStop())
         return;
 
-    u32 counter = call_sub_802E69C((u32)(uintptr_t)entry);
+    u32 counter = call_sub_802E69C((uintptr_t)entry);
     call_battle_addCappedCounter(side, counter);
     if (call_battle_isBattleOver().r0 != 0)
         return;
@@ -15581,7 +15580,7 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
 /* Per-side update: runs the chip selection when the entry is active, then the
  * common epilogue (last-selection bookkeeping and battle_tickRecordListShuffle_802E790). */
 void process_selected_chip(u32 side) {
-    u32 entry = (u32)(uintptr_t)call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(side).r0;
+    u32 entry = (uintptr_t)call_getEntryPtr_2036120_1D0_802E070_battle_processSelectedChip(side).r0;
     if (LD8(entry) != 0) {
         select_chip(side, G(Rec_commit_network_chip_entry, entry));
         ST16(entry + 0x26, LD16(entry + 0x24));   /* remember the last selection */
@@ -16094,10 +16093,6 @@ static Rec_probe_entry_entry *get_entry_pointer(u32 selector) {
     return G(Rec_probe_entry_entry, R7);
 }
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-} EntryProbeResult;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static EntryProbeResult probe_entry_inner(u32 selector, u32 entry_r7) {
@@ -16123,7 +16118,7 @@ static EntryProbeResult probe_entry_inner(u32 selector, u32 entry_r7) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static EntryProbeResult probe_entry(u32 selector, u32 entry_r7) {
+EntryProbeResult probe_entry(u32 selector, u32 entry_r7) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R7 = entry_r7;

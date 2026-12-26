@@ -477,11 +477,11 @@ static void advance_chip_name_phase(BattleObject *obj) {
     if (entry->unk_02 == 0 && LD16(entry->unk_0C + 0x24) == 0)
         step = 8;
 
-    obj->CurAction = (u32)obj->CurAction + step;
+    obj->CurAction = obj->CurAction + step;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void chip_name_dispatch(BattleObject *obj) {
+void chip_name_dispatch(BattleObject *obj) {
     if (obj->PhaseInitialized == 0)
         draw_chip_name(obj);
     else
@@ -1651,15 +1651,11 @@ static inline call_battle_updatePanels_800C746_result call_battle_updatePanels_8
     return (call_battle_updatePanels_800C746_result){ R6 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_panelObject_update_800C380_result;
-/* register form: generated wrapper: panelObject_update_800C380 has no typed C interface yet */
-static inline call_panelObject_update_800C380_result call_panelObject_update_800C380(u32 r0, u32 r1, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(panelObject_update_800C380);
-    return (call_panelObject_update_800C380_result){ R4, R5, R6, R7, R10 };
+void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj);
+/* generated wrapper: panelObject_update_800C380 calls its typed function panel_object_update directly (C values, no guest registers) */
+static inline u32 call_panelObject_update_800C380(u32 panelX, u32 panelY, u32 r6, u32 obj) {
+    panel_object_update(panelX, panelY, r6, G(Rec_finish_countdown_obj, obj));
+    return r6;
 }
 
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
@@ -1689,15 +1685,13 @@ u32 update_battle_panels(u32 r6) {
 
     r6 = call_battle_updatePanels_800C746().r6;
 
-    u32 timer = byte_203CB04 - 1;
-    byte_203CB04 = timer;
-    if (timer == 0)
+    if (--byte_203CB04 == 0)
         byte_203CB04 = PANEL_ANIM_TIMER_PERIOD;
 
     u32 panel = A_ePanelData1_1;
     for (u32 row = FIELD_FIRST_ROW; row <= FIELD_LAST_ROW; row++) {
         for (u32 col = FIELD_FIRST_COL; col <= FIELD_LAST_COL; col++) {
-            r6 = call_panelObject_update_800C380(col, row, r6, panel).r6;
+            r6 = call_panelObject_update_800C380(col, row, r6, panel);
 
             u32 params = 0;
             if (G(PanelData, panel)->Type == PANEL_TYPE_PARAMETERIZED)
@@ -1825,7 +1819,7 @@ static u8 blink_value(u32 counter, u8 normal) {
 /* Refresh the panel parameters, set state 2 and restart the short timer. */
 static void finish_countdown(Rec_finish_countdown_obj *obj, u32 panelX, u32 panelY, u32 r6) {
     obj->unk_02 = 2;
-    call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, (u32)(uintptr_t)obj);
+    call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, (uintptr_t)obj);
     obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
 }
 
@@ -1906,7 +1900,7 @@ static void panel_object_update_inner(u32 panelX, u32 panelY, u32 r6, Rec_finish
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj) {
+void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj) {
     u32 kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R6 = r6;
@@ -3055,7 +3049,7 @@ static inline call_PlaySoundEffect_result_object_breakPanel_dup2 call_PlaySoundE
  * Break the panel at (panel_x, panel_y). An occupied panel is only cracked.
  * Returns 1 if the panel was changed, 0 if there is no solid panel there. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 break_panel(u32 panel_x, u32 panel_y) {
+u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y) {
     /* the guest calls below take these registers from here */
     R1 = panel_y;
     PanelData *panel = call_object_getPanelDataOffset_object_breakPanel_dup2(panel_x, panel_y).r0;
@@ -3090,7 +3084,7 @@ static u32 break_panel(u32 panel_x, u32 panel_y) {
 
 /* object_breakPanel_dup2(r0 = panel x, r1 = panel y) */
 Next object_breakPanel_dup2(void) {
-    R0 = break_panel(R0, R1);
+    R0 = break_panel_object_breakPanel_dup2(R0, R1);
     RETURN_TO_CALLER();
 }
 

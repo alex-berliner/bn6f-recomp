@@ -3834,7 +3834,7 @@ static ObjectHeader *run_map_object_update(u32 handler, u32 type_offset, u32 obj
 /* Update every active overworld map object, unless non-NPC animation is locked.
  * While the game is paused, only objects flagged to keep updating are run. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_overworld_map_objects(u32 entry_r2) {
+void update_overworld_map_objects(u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */

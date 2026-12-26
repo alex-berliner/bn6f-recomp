@@ -173,10 +173,12 @@ class Func:
 
 class Program:
     def __init__(self, asm_dirs: list[str] | None = None, scan_root: str | None = None,
-                 texts: dict[str, str] | None = None, whole: bool | None = None) -> None:
+                 texts: dict[str, str] | None = None, whole: bool | None = None, frames: bool = False) -> None:
         """Parse the functions of ASM_DIRS (default bn6f/asm and bn6f/data). TEXTS (file name -> text) replaces
         the files on disk, for tests; SCAN_ROOT is where address uses are looked for (default bn6f). WHOLE: nothing
-        outside the program calls into it but its entry point (_closed(); default: only the game)."""
+        outside the program calls into it but its entry point (_closed(); default: only the game). FRAMES: a push reads only
+        what frame_reads() says (for real_inputs(); the callers' reads keep the rule check_reads.py has checked)."""
+        self.frames = frames
         self.whole = texts is None if whole is None else whole
         self.fns: dict[str, object] = {}
         self._equates: dict[str, set[int]] | None = None
@@ -265,8 +267,11 @@ class Program:
                 continue
             saves = prologue_saves(fn)
             ins = fn.ins
+            loads = frame_reads(fn) if self.frames else None
             for i, x in enumerate(ins):
                 f.steps.append(self._step(name, fn, i, x, saves))
+                if x.op == "push" and loads is not None and i not in saves:
+                    f.steps[-1].reads = mask(loads[i])
             f.falls_off = bool(ins) and falls_through(f.steps[-1])
         order = sorted(self.fns.values(), key=lambda fn: (fn.file, fn.line))
         for a, b in zip(order, order[1:]):
@@ -412,6 +417,93 @@ def prologue_saves(fn) -> set[int]:
         else:
             break
     return out
+
+
+def frame_reads(fn) -> dict[int, list[str]] | None:
+    """Push -> the registers whose saved value FN itself loads again (`ldr r0, [sp,#4]`, a pop that is not the epilogue's
+    or goes to another register), by a walk over its paths that keeps what each stack slot holds: `push {r0-r7,lr}` of a
+    function that keeps its arguments in the frame reads r0-r3 and only saves r4-r7. None when the frame cannot be
+    followed (its address is taken, two depths meet, it leaves with a frame)."""
+    ins = fn.ins
+    out: dict[int, set[str]] = {i: set() for i, x in enumerate(ins) if x.op == "push"}
+    epilogue: set[int] = set()
+    for i in range(len(ins)):
+        j = i
+        while j < len(ins) and (ins[j].op == "pop" and "pc" not in ins[j].args or
+                                ins[j].op == "mov" and is_hi(operands(ins[j].args)[0]) and operands(ins[j].args)[0] != "pc" or
+                                ins[j].op in ("add", "sub") and operands(ins[j].args)[0] == "sp"):
+            j += 1
+        if j < len(ins) and (ins[j].op == "pop" and "pc" in ins[j].args or ins[j].op == "bx" or
+                             ins[j].op == "mov" and ins[j].args.replace(" ", "") == "pc,lr"):
+            epilogue |= set(range(i, j + 1))
+    depth: dict[int, int] = {}
+    seen: set[tuple] = set()
+    todo: list[tuple[int, tuple]] = [(0, ())]
+    while todo:
+        i, st = todo.pop()
+        if i >= len(ins):
+            if st:
+                return None
+            continue
+        if (i, st) in seen:
+            continue
+        if depth.setdefault(i, len(st)) != len(st) or len(seen) > 20000:
+            return None
+        seen.add((i, st))
+        x = ins[i]
+        a = x.args.split("//")[0].replace(" ", "")
+        ops = operands(x.args)
+        if x.op == "push":
+            st = tuple((i, r) for r in full_reglist(x.args)) + st          # (the lowest register at the lowest address)
+        elif x.op == "pop":
+            regs = full_reglist(x.args)
+            if len(regs) > len(st):
+                return None
+            for r, slot in zip(regs, st):
+                if slot and slot[1] not in ("lr", r if i in epilogue else ""):
+                    out[slot[0]].add(slot[1])
+            st = st[len(regs):]
+            if "pc" in regs:
+                continue
+        elif x.op in ("add", "sub") and ops and ops[0] == "sp":
+            n = re.fullmatch(r"sp,(?:sp,)?#(-?)(0x[0-9a-fA-F]+|\d+)", a)
+            if not n or int(n[2], 0) % 4:
+                return None
+            k = int(n[2], 0) // 4 * (-1 if (x.op == "sub") != bool(n[1]) else 1)
+            if k > len(st):
+                return None
+            st = st[k:] if k >= 0 else (None,) * -k + st
+        elif "[sp" in a:
+            n = re.search(r"\[sp(?:,#(0x[0-9a-fA-F]+|\d+))?\]", a)
+            at = int(n[1] or "0", 0) // 4 if n else 0
+            if not n or at >= len(st) or x.op not in ("ldr", "str"):
+                return None
+            if x.op == "ldr" and st[at]:
+                out[st[at][0]].add(st[at][1])
+            elif x.op == "str":
+                st = st[:at] + (None,) + st[at + 1:]
+        elif re.search(r"\bsp\b", a):
+            return None
+        if x.op == "b" or x.op in asmparse.COND:
+            to = a.split("/")[0]
+            if to in fn.labels:
+                todo.append((fn.labels[to], st))
+            elif st:
+                return None
+            if x.op == "b":
+                continue
+        elif x.op == "bl" and a in fn.labels and a != fn.name:
+            return None
+        elif x.op == "bx" and not (i and ins[i - 1].op == "mov" and ins[i - 1].args.replace(" ", "") == "lr,pc"):
+            if st:
+                return None
+            continue
+        elif x.op == "mov" and ops[0] == "pc":
+            if st or a != "pc,lr":
+                return None
+            continue
+        todo.append((i + 1, st))
+    return {i: sorted(r) for i, r in out.items()}
 
 
 DATA = re.compile(r"^\s*\.(?:word|4byte|int|long|byte|hword|2byte|short|ascii|asciz|string|incbin|space|fill|zero|skip)\b")
@@ -1453,7 +1545,45 @@ def real_outputs(name: str) -> set[str] | None:
 
 _CACHE_FILE = os.path.join(ROOT, "build", "real-outputs.json")
 _CACHED: dict[str, list[str] | None] | None = None
+_INPUTS: dict[str, list[list[str] | None]] = {}
 _LOCK = threading.Lock()        # the test runs in several threads; one of them does the analysis
+
+
+_INPUT_ANALYSIS: Analysis | None = None
+
+
+def input_analysis() -> Analysis:
+    global _INPUT_ANALYSIS
+    if _INPUT_ANALYSIS is None:
+        _INPUT_ANALYSIS = Analysis(Program(frames=True))
+    return _INPUT_ANALYSIS
+
+
+def real_inputs(name: str) -> set[str] | None:
+    """The registers and flags the original NAME may read before it writes them, what its callees and the handlers of its
+    jump tables read included; a register it only pushes and pops is none. None when NAME is not analysed."""
+    a = input_analysis()
+    f = a.p.funcs.get(name)
+    return None if f is None or f.arm or not f.steps else set(names_of(a.live0[name][0]))
+
+
+def indirect_inputs(name: str) -> set[str]:
+    """What the functions NAME's indirect calls and jumps reach may read: the handlers of its jump tables, or what any
+    function reached by an address may (open_in). Every register and flag when NAME has no such call."""
+    a = input_analysis()
+    f = a.p.funcs.get(name)
+    reads = 0 if f is not None and not f.arm else ALL
+    at = [i for i, s in enumerate(f.steps) if s.kind in ("icall", "opaque")] if reads == 0 else []
+    for i in at:
+        ts = a.itargets.get((name, i))
+        reads |= a.open_in if ts is None else a._table_inputs(ts, a.live0)
+    return set(names_of(reads if at else ALL))
+
+
+def all_real_inputs() -> dict[str, list[list[str] | None]]:
+    """Function -> [real_inputs(), indirect_inputs()], cached with all_real_outputs()."""
+    all_real_outputs()
+    return _INPUTS
 
 
 def all_real_outputs() -> dict[str, list[str] | None]:
@@ -1479,6 +1609,7 @@ def _all_real_outputs() -> dict[str, list[str] | None]:
         with open(_CACHE_FILE) as fh:
             have = json.load(fh)
         if have["key"] == key:
+            _INPUTS.update(have["inputs"])
             _CACHED = have["outputs"]
             return _CACHED
     except (OSError, ValueError, KeyError):
@@ -1487,12 +1618,14 @@ def _all_real_outputs() -> dict[str, list[str] | None]:
     for name in contracts():
         ro = real_outputs(name)
         out[name] = None if ro is None else sorted(ro)
+        ri = real_inputs(name)
+        _INPUTS[name] = [None if ri is None else sorted(ri), sorted(indirect_inputs(name))]
     _CACHED = out
     if not os.environ.get("CONTRACT_OUTPUTS_NO_CACHE"):
         os.makedirs(os.path.dirname(_CACHE_FILE), exist_ok=True)
         tmp = f"{_CACHE_FILE}.{os.getpid()}"
         with open(tmp, "w") as fh:
-            json.dump({"key": key, "outputs": out}, fh)
+            json.dump({"key": key, "outputs": out, "inputs": _INPUTS}, fh)
         os.replace(tmp, _CACHE_FILE)
     return out
 

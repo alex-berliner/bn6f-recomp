@@ -2400,8 +2400,8 @@ static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copy
 
 u32 write_sprite_fields(Rec_write_sprite_fields_dst *dst, SubMenu *obj);
 /* generated wrapper: writeTableHalfwordOrZero_81306F0 calls its typed function write_sprite_fields directly (C values, no guest registers) */
-static inline void call_sub_81306F0(u32 dst, u32 obj) {
-    write_sprite_fields(G(Rec_write_sprite_fields_dst, dst), G(SubMenu, obj));
+static inline u32 call_sub_81306F0(u32 dst, u32 obj) {
+    return write_sprite_fields(G(Rec_write_sprite_fields_dst, dst), G(SubMenu, obj));
 }
 
 LinkState *eLinkState_address(void);
@@ -2419,8 +2419,9 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F858(void) {
 
 typedef struct { Rec_npc_verify_code_entry_entry *r0; u32 r2, r3, r6; } call_sub_81323B0_result_sub_812F858;
 /* register form: generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 has no typed C interface yet */
-static inline call_sub_81323B0_result_sub_812F858 call_sub_81323B0_sub_812F858(u32 r0, u32 r5) {
+static inline call_sub_81323B0_result_sub_812F858 call_sub_81323B0_sub_812F858(u32 r0, u32 r3, u32 r5) {
     R0 = r0;
+    R3 = r3;      /* handed back when the second record is not valid */
     R5 = r5;
     GUEST_CALL(link_storeRecordsAndGetCounterSlot_81323B0);
     return (call_sub_81323B0_result_sub_812F858){ G(Rec_npc_verify_code_entry_entry, R0), R2, R3, R6 };
@@ -2555,10 +2556,10 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
         return puzzle_result(status, LINK_MODE_BIT_SKIP_PUZZLE, handler.r2, handler.r3, carried);
     }
 
-    call_sub_81306F0(status, (uintptr_t)object);
+    u32 table_position = call_sub_81306F0(status, (uintptr_t)object);
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_sub_812F858();
     u32 puzzle_id = call_get_eLinkStateUnk38_sub_812F858();
-    call_sub_81323B0_result_sub_812F858 lookup = call_sub_81323B0_sub_812F858(puzzle_id, (uintptr_t)object);
+    call_sub_81323B0_result_sub_812F858 lookup = call_sub_81323B0_sub_812F858(puzzle_id, table_position, (uintptr_t)object);
 
     Rec_npc_verify_code_entry_entry *first_entry = lookup.r0;
     if (first_entry == NO_PUZZLE_ENTRY)

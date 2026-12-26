@@ -1387,19 +1387,12 @@ Next link_stepCheckTwoRecords812C708(void) {
 
 /* ── link_waitRecordThenShowChipPack_812C7B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R2, R3, R4, R5, R6, R7, R10 };
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+typedef struct { u32 index; u32 value; } call_menu_moveCursorUpDown_811FA22_result;
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+    CursorMove result = move_cursor_up_down(keys, count, options, index);
+    return (call_menu_moveCursorUpDown_811FA22_result){ result.index, result.r3 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812C7B4;
@@ -1557,14 +1550,14 @@ static LinkMenuResult_sub_812C7B4 update_link_chip_pack_menu(
     u32 cursor = menu->PetSlot;
     call_menu_moveCursorUpDown_811FA22_result move =
         call_menu_moveCursorUpDown_811FA22(
-            pressed, 7, 1, cursor, cursor, (u32)(uintptr_t)menu, context, list);
+            pressed, 7, 1, cursor, cursor, (uintptr_t)menu, context, list);
 
-    if (move.r0 != cursor)
-        menu->PetSlot = move.r0;
+    if (move.index != cursor)
+        menu->PetSlot = move.index;
 
     call_link_dispatchModeHandler_803EAE4_result_sub_812C7B4 link =
         call_link_dispatchModeHandler_803EAE4_sub_812C7B4(
-            move.r3, cursor, context, modeContext, linkContext, work, extra);
+            move.value, cursor, context, modeContext, linkContext, work, extra);
     u32 status = link.r0;
 
     if (status == 4) {
@@ -1596,7 +1589,7 @@ static LinkMenuResult_sub_812C7B4 update_link_chip_pack_menu(
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812C7B4();
     u32 stateIndex = call_get_eLinkStateUnk38_sub_812C7B4();
-    call_sub_81323B0_result_sub_812C7B4 lookup = call_sub_81323B0_sub_812C7B4(stateIndex, (u32)(uintptr_t)menu);
+    call_sub_81323B0_result_sub_812C7B4 lookup = call_sub_81323B0_sub_812C7B4(stateIndex, (uintptr_t)menu);
     u32 records = lookup.r0;
 
     if (records == 0xFFFFFFFFu)
@@ -1641,7 +1634,7 @@ static LinkMenuResult_sub_812C7B4 update_link_chip_pack_menu(
     call_SetScreenFade_sub_812C7B4(8, 0x10);
     call_battle_resetEStructRecords_8046664();
     call_sub_812D528_result setup =
-        call_sub_812D528(selectedRecord, (u32)(uintptr_t)menu, (u32)(uintptr_t)linkState, lastRecord);
+        call_sub_812D528(selectedRecord, (uintptr_t)menu, (uintptr_t)linkState, lastRecord);
     call_sub_812D378();
     call_battle_renderChipPackScreenTilemap_sub_812C7B4();
     call_submenu_drawScreenElement_sub_812C7B4();

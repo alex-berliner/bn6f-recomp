@@ -5322,19 +5322,10 @@ static inline u32 call_reqBBS_getRequestBBSRank_reqBBS_changeChatboxHeader(void)
     return reqBBS_read_rank().rank;
 }
 
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g; } call_sub_8045FC6_result;
-/* register form: generated wrapper: sub_8045FC6 has no typed C interface yet */
-static inline call_sub_8045FC6_result call_sub_8045FC6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_8045FC6);
-    return (call_sub_8045FC6_result){ R2, R3, R8, R9, R10, R11, R12 };
+void enter_shared_body_variant_1(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+/* generated wrapper: sub_8045FC6 calls its typed function enter_shared_body_variant_1 directly (C values, no guest registers) */
+static inline void call_sub_8045FC6(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    enter_shared_body_variant_1(entry_r0, entry_r1, entry_r2, entry_r3, entry_r4, entry_r5, entry_r6, entry_r7);
 }
 
 #define CHATBOX_HEADER_BASE_ID   8

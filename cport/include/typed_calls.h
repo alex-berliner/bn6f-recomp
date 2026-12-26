@@ -13059,4 +13059,127 @@ typedef struct {
     u32 addedTo;
 } CountedMovementStep;
 
+/* DeterminePowerAttackChargeTime */
+typedef struct {
+    u32 chargeTime; /* -> r0: charge frames, or 0xFF when there is no entry */
+    u32 r1Value;    /* -> r1: charge-table index, or 0xFF on the early return */
+} PowerAttackChargeResult;
+
+/* aiAttack_pickRandomTargetPanel_81064F4 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r3;
+    u32 r7;
+} PanelPickResult_sub_81064F4;
+
+/* battle_RunObjectActorEndHandler_8011450 */
+typedef struct {
+    u32 r1;
+    u32 r2;
+} AiDispatchRegs;
+
+/* battle_beastOutTick_80A5B70 */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} beast_out_regs;
+
+/* battle_getValidChipIdAtR7_802E558 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} EntryProbeResult;
+
+/* object_sendHelperToRandomColumnPanel_80C776C */
+typedef struct {
+    u32 r0;        /* chosen panel X if a helper was sent there, else 0 */
+    u32 r1;        /* chosen panel Y (or left over from the last column search) */
+    u32 r2;        /* helper object that got the target, or 0 */
+    u32 r3;        /* helper slot index */
+    u32 flag_lhs;  /* compared against 1 to give the final C/V flags */
+} SendHelperResult;
+
+/* object_syncToRelatedArmPosition */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flags_value; /* value the original's last N/Z-setting instruction produced */
+} ArmSyncResult;
+
+/* ow_worldMapAnimTableAdvance_80343B0 */
+typedef struct {
+    u32 r5;
+    u32 r8;
+    u32 r9;
+    u32 r10;
+    u32 r11;
+    u32 r12;
+} UpdateWorldResult;
+
+/* object_updateCollisions */
+typedef struct {
+    u32 r0;        /* value left in r0 */
+    u32 flagValue; /* value whose N/Z match the final flags */
+} CollisionUpdateResult_object_updateCollisions;
+
+/* object_updateDestroyOnHit */
+typedef struct {
+    u32 r0;
+    u32 flag_value;   /* a value whose N/Z flags are the ones to leave behind */
+} DestroyOnHitResult;
+
+/* battle_chaseTowardEnemyPanelPhase */
+typedef struct {
+    u32 r0;          /* value left in r0; N and Z follow it */
+    u32 flagLhs;     /* operands of a compare that yields the exit C and V */
+    u32 flagRhs;
+} ChaseResult;
+
+/* battle_fallingImpactObjectUpdate */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flags_nz;   /* value whose N/Z flags the adapter must reproduce */
+} FallingImpactResult;
+
+/* battle_panelMarkerEffect */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs;  /* a compare of these two gives the final C and V flags */
+    u32 cmpRhs;
+} PanelMarkerResult;
+
+/* battle_runPhasePanelAttackIfFoeAdjacent */
+typedef struct {
+    u32 r4, r6, r7;
+} PanelPhaseResult;
+
+/* battle_spawnGuardianAheadUpdate */
+typedef struct {
+    u32 r0;
+    u32 old_timer;
+} GuardianAheadResult;
+
+/* object_applyFacingPanelEffectPhase */
+typedef struct {
+    u32 r0;       /* timer left after this frame (0 once the phase ends) */
+    u32 r1;       /* r1 on exit */
+    u32 flagLhs;  /* ADDS operands that reproduce the NZCV flags left by the original */
+    u32 flagRhs;
+} PanelEffectPhaseResult;
+
+/* object_frontPanelWaitPhase */
+typedef struct {
+    u32 caller_saved_a;     /* caller's first saved value, restored on return */
+    u32 caller_saved_b;     /* caller's second saved value, restored on return */
+} FrontPanelWaitResult_object_frontPanelWaitPhase;
+
+/* object_wait60ThenDestroy */
+typedef struct {
+    u32 framesLeftOrState; /* remaining frames, or CUR_STATE_DESTROY once time is up */
+    u32 timerBefore;       /* timer value before this tick's decrement */
+} Wait60Result;
+
 #endif

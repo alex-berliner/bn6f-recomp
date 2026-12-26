@@ -2201,12 +2201,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive_battle_cmdW
     return (call_IsScreenFadeActive_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_dispatchNextCmd_81272C4_result_battle_cmdWaitForScreenFade;
-/* register form: generated wrapper: battle_dispatchNextCmd_81272C4 has no typed C interface yet */
-static inline call_battle_dispatchNextCmd_81272C4_result_battle_cmdWaitForScreenFade call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_dispatchNextCmd_81272C4);
-    return (call_battle_dispatchNextCmd_81272C4_result_battle_cmdWaitForScreenFade){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void dispatch_next_cmd(BattleObject *obj);
+/* generated wrapper: battle_dispatchNextCmd_81272C4 calls its typed function dispatch_next_cmd directly (C values, no guest registers) */
+static inline void call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade(u32 obj) {
+    dispatch_next_cmd(G(BattleObject, obj));
 }
 
 /* battle_cmdWaitForScreenFade: while the screen fade is running, mark the
@@ -3034,7 +3032,7 @@ static void dispatch_next_cmd_inner(BattleObject *obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_next_cmd(BattleObject *obj) {
+void dispatch_next_cmd(BattleObject *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -7548,13 +7546,10 @@ static inline call_queueBcdDigitTiles_result_init_eventSceneState call_queueBcdD
     return (call_queueBcdDigitTiles_result_init_eventSceneState){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81290A4_result_init_eventSceneState;
-/* register form: generated wrapper: subMenu_drawSelectedEntryText_81290A4 has no typed C interface yet */
-static inline call_sub_81290A4_result_init_eventSceneState call_sub_81290A4_init_eventSceneState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(subMenu_drawSelectedEntryText_81290A4);
-    return (call_sub_81290A4_result_init_eventSceneState){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void refresh_cell(u16 *text_table, SubMenu *menu);
+/* generated wrapper: subMenu_drawSelectedEntryText_81290A4 calls its typed function refresh_cell directly (C values, no guest registers) */
+static inline void call_sub_81290A4_init_eventSceneState(u32 text_table, u32 menu) {
+    refresh_cell(G(u16, text_table), G(SubMenu, menu));
 }
 
 u32 render_background_tilemap_layers(void);
@@ -7646,7 +7641,7 @@ void init_event_scene_state(SubMenu *scene) {
     if (scene->EntryCount != 0) {
         call_battle_renderChipSelectNames_init_eventSceneState(A_byte_201BDB8, A_eDecompBuffer2013A00, scene);
         call_queueBcdDigitTiles_init_eventSceneState(A_eTextScript201BA00, A_byte_201BDB8, scene);
-        call_sub_81290A4_init_eventSceneState(A_byte_201BDB8, (u32)(uintptr_t)scene);
+        call_sub_81290A4_init_eventSceneState(A_byte_201BDB8, (uintptr_t)scene);
     }
 
     /* Show the backgrounds, start the screen fade and advance to step 4. */
@@ -13320,13 +13315,10 @@ static inline void call_SetScreenFade_chatbox_runLinkPairSceneStep(u32 fadeIndex
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepWaitForStateRunUpdate_result_chatbox_runLinkPairSceneStep;
-/* register form: generated wrapper: battle_stepWaitForStateRunUpdate has no typed C interface yet */
-static inline call_battle_stepWaitForStateRunUpdate_result_chatbox_runLinkPairSceneStep call_battle_stepWaitForStateRunUpdate_chatbox_runLinkPairSceneStep(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_stepWaitForStateRunUpdate);
-    return (call_battle_stepWaitForStateRunUpdate_result_chatbox_runLinkPairSceneStep){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 step_waitForStateRunUpdate(u32 menuRecord);
+/* generated wrapper: battle_stepWaitForStateRunUpdate calls its typed function step_waitForStateRunUpdate directly (C values, no guest registers) */
+static inline void call_battle_stepWaitForStateRunUpdate_chatbox_runLinkPairSceneStep(u32 menuRecord, u32 unused_r6) {
+    step_waitForStateRunUpdate(menuRecord);
 }
 
 /* The values a chatbox script may hand back and that later steps still use. */
@@ -13338,7 +13330,7 @@ typedef struct {
 /* Run a chatbox script, keeping the values it hands back. */
 static void run_scene_script(LinkSceneRegs *regs, u32 script) {
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_chatbox_runLinkPairSceneStep out =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_chatbox_runLinkPairSceneStep(script, regs->r4, (u32)(uintptr_t)regs->scene);
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_chatbox_runLinkPairSceneStep(script, regs->r4, (uintptr_t)regs->scene);
 
     regs->r3 = out.r3;
     regs->r4 = out.r4;
@@ -13405,7 +13397,7 @@ static u32 handle_link_compare(LinkSceneRegs *regs, u32 link_state) {
             regs->scene->CursorBPrev = 0x10;
         }
     } else if (result == 4) {
-        call_menu_dispatchStateHandler_result_chatbox_runLinkPairSceneStep menu = run_menu_handler((u32)(uintptr_t)regs->scene, link_state);
+        call_menu_dispatchStateHandler_result_chatbox_runLinkPairSceneStep menu = run_menu_handler((uintptr_t)regs->scene, link_state);
 
         regs->scene = G(SubMenu, menu.r5);
         link_state = menu.r6;
@@ -13414,7 +13406,7 @@ static u32 handle_link_compare(LinkSceneRegs *regs, u32 link_state) {
         regs->scene->JumpOffset02 = 0;
         regs->scene->JumpOffset03 = 0;
 
-        if ((u32)regs->scene->JumpOffset01 >= 0x28)
+        if (regs->scene->JumpOffset01 >= 0x28)
             call_SetScreenFade_chatbox_runLinkPairSceneStep(0xC, 0x10);
     }
 
@@ -13430,7 +13422,7 @@ static u32 check_link_records(LinkSceneRegs *regs) {
 
     regs->r4 = records;
     if (records == 0xFFFFFFFF)
-        return (u32)(uintptr_t)link_state;
+        return (uintptr_t)link_state;
 
     /* score is halved for each record, and again if its halfword at +2 matches */
     record = records;
@@ -13438,7 +13430,7 @@ static u32 check_link_records(LinkSceneRegs *regs) {
     score = 8;
     do {
         if (LD32(record + 4) != link_state->Unk_1c)
-            return (u32)(uintptr_t)link_state;
+            return (uintptr_t)link_state;
         score >>= 1;
         if (LD16(record + 2) == link_state->LinkModeId)
             score >>= 1;
@@ -13446,14 +13438,14 @@ static u32 check_link_records(LinkSceneRegs *regs) {
     } while ((s32)record <= (s32)last_record);
 
     if (score == 0)
-        return handle_link_compare(regs, (u32)(uintptr_t)link_state);
+        return handle_link_compare(regs, (uintptr_t)link_state);
 
     if (score <= 1) {
         regs->scene->TextParam = 2;
         run_scene_script(regs, 0x25);
         enter_scene_state_34(G(Rec_enter_scene_state_34_scene, regs->scene));
     }
-    return (u32)(uintptr_t)link_state;
+    return (uintptr_t)link_state;
 }
 
 /* Run the link mode handler and advance the link pair scene accordingly.
@@ -13495,7 +13487,7 @@ void run_link_pair_scene_step(u32 r3, u32 r4, SubMenu *scene, u32 r6,
     step_r6 = update_link_pair(&regs, r6, r8, r9, r11, r12);
 
     /* its registers and flags are what this function returns */
-    call_battle_stepWaitForStateRunUpdate_chatbox_runLinkPairSceneStep((u32)(uintptr_t)regs.scene, step_r6);
+    call_battle_stepWaitForStateRunUpdate_chatbox_runLinkPairSceneStep((uintptr_t)regs.scene, step_r6);
 }
 
 Next chatbox_runLinkPairSceneStep(void) {

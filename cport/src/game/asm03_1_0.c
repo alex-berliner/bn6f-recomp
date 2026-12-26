@@ -2060,11 +2060,11 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result;
-/* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
+UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
+/* generated wrapper: ow_worldMapAnimTableAdvance_80343B0 calls its typed function update_world_map directly (C values, no guest registers) */
 static inline call_sub_80343B0_result call_sub_80343B0(Rec_update_world_map_state *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
-    return (call_sub_80343B0_result){ R5, R8, R9, R10, R11, R12 };
+    UpdateWorldResult result = update_world_map(r5, A_eToolkit);
+    return (call_sub_80343B0_result){ result.r5, result.r8, result.r9, result.r10, result.r11, result.r12 };
 }
 
 /* Set up the Jack In animation screen: clear VRAM and graphics, load the
@@ -2363,14 +2363,6 @@ static inline call_sub_80465F8_result call_sub_80465F8(void) {
     return (call_sub_80465F8_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
-} UpdateWorldResult;
 
 /* Per-frame advance of the world-map animation table pointed to by state.
  * state+3 holds the current 8-bit row offset into a 12-byte-per-row table
@@ -2384,7 +2376,7 @@ typedef struct {
  * 32x20 BG tile block, tick every per-frame entity handler, and drain the
  * queued GFX list. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in) {
+UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state;

@@ -1940,12 +1940,11 @@ static void call_sub_811FCB8(u32 slot, Rec_register_counter_hit_source *field_st
     GUEST_CALL(battle_buildChipPackFromFolderEntries_811FCB8);
 }
 
-/* register form: calls GetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static u8 navi_stats_byte(u32 navi_id, u32 stat_index) {
-    R0 = navi_id;
-    R1 = stat_index;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (u8)R0;
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u8 call_navi_stats_byte(u32 navi_id, u32 stat_index) {
+    NaviStatsByteResult result = find_curpet_navi_stats_byte(navi_id, stat_index);
+    return (u8)result.value;
 }
 
 /* Refresh a chip-use record: stamp the battle field/order list with the current
@@ -1957,8 +1956,8 @@ void refresh_chip_stats(SubMenu *me_addr) {
 
     u32 stat_index = slot * 2u + 0x56u;
     u8 navi_id = me_addr->PetSlot;
-    u8 atk  = navi_stats_byte(navi_id, stat_index);
-    u8 next = navi_stats_byte(navi_id, stat_index + 1u);
+    u8 atk  = call_navi_stats_byte(navi_id, stat_index);
+    u8 next = call_navi_stats_byte(navi_id, stat_index + 1u);
     me_addr->AltFlag = atk + next;
 }
 

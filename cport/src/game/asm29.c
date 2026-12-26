@@ -3006,13 +3006,10 @@ static inline call_battle_loadBeastOutFormParams_result call_battle_loadBeastOut
     return (call_battle_loadBeastOutFormParams_result){ object, dest };
 }
 
-typedef struct { u32 r2, r10, r11; } call_battle_beastOutTick_80A5B70_result;
-/* register form: generated wrapper: battle_beastOutTick_80A5B70 has no typed C interface yet */
-static inline call_battle_beastOutTick_80A5B70_result call_battle_beastOutTick_80A5B70(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_beastOutTick_80A5B70);
-    return (call_battle_beastOutTick_80A5B70_result){ R2, R10, R11 };
+beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6);
+/* generated wrapper: battle_beastOutTick_80A5B70 calls its typed function beast_out_tick_battle_beastOutTick_80A5B70 directly (C values, no guest registers) */
+static inline void call_battle_beastOutTick_80A5B70(u32 r5, u32 r6) {
+    beast_out_tick_battle_beastOutTick_80A5B70(0, r5, r6);
 }
 
 /* Registers battle_beastOutInit hands back. The original pops r4-r6 from its
@@ -3028,7 +3025,7 @@ typedef struct {
  * r4 holds the map entry pointer across the callees (they preserve it), so the
  * port tracks it in mapEntry instead of reading the r4 that a wrapper returns. */
 static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, u32 arg6) {
-    BeastOutInitRegs regs = { savedR4, (u32)(uintptr_t)beastOut, arg6 };
+    BeastOutInitRegs regs = { savedR4, (uintptr_t)beastOut, arg6 };
     Rec_beastOutInit_mapEntry *mapEntry;
     OverworldMapObject *obj = beastOut;   /* object pointer, follows the r5 the callees leave */
     Rec_load_beast_out_form_params_dest *param = G(Rec_load_beast_out_form_params_dest, arg6);     /* form parameter, follows the r6 the callees leave */
@@ -3036,17 +3033,17 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, 
 
     obj->Flags = 3;          /* beast-out phase = 3 */
 
-    mapEntry = call_battle_beastOutGetMapEntry((u32)(uintptr_t)obj).r0;
+    mapEntry = call_battle_beastOutGetMapEntry((uintptr_t)obj).r0;
     if (mapEntry == 0)
         return regs;      /* no map entry for this beast-out: nothing else to set up */
 
     /* Copy the three 16-bit header words into the upper halves of the object's words. */
-    obj->X = (u32)mapEntry->unk_00 << 16;
-    obj->Y = (u32)mapEntry->unk_02 << 16;
-    obj->Z = (u32)mapEntry->unk_04 << 16;
+    obj->X = mapEntry->unk_00 << 16;
+    obj->Y = mapEntry->unk_02 << 16;
+    obj->Z = mapEntry->unk_04 << 16;
 
     {
-        call_sprite_load_result_battle_beastOutInit_80A5AF8 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, (u32)(uintptr_t)obj);
+        call_sprite_load_result_battle_beastOutInit_80A5AF8 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, (uintptr_t)obj);
         obj = G(OverworldMapObject, loaded.r5);
     }
 
@@ -3057,17 +3054,17 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, 
     call_sprite_setAnimation_battle_beastOutInit_80A5AF8(formId, ((ObjectHeader *)obj));
 
     {
-        call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8 anim = call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((u32)(uintptr_t)obj);
+        call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8 anim = call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((uintptr_t)obj);
         obj = G(OverworldMapObject, anim.r5);
     }
     call_sprite_noShadow_battle_beastOutInit_80A5AF8(((ObjectHeader *)obj));
 
     {
         call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8 layer =
-            call_applyLayerEffectToOWObject_8035694_battle_beastOutInit_80A5AF8((u32)(uintptr_t)obj + 0x0C);
+            call_applyLayerEffectToOWObject_8035694_battle_beastOutInit_80A5AF8((uintptr_t)obj + 0x0C);
         obj = G(OverworldMapObject, layer.r5);
         param = G(Rec_load_beast_out_form_params_dest, layer.r6);
-        call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(layer.r0, (u32)(uintptr_t)obj);
+        call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(layer.r0, (uintptr_t)obj);
     }
 
     /* Map entry byte 7 becomes the object's byte 6; the object is then marked active. */
@@ -3084,14 +3081,14 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, 
             call_TestEventFlagFromImmediate_battle_beastOutInit_80A5AF8(5, 0xF2);
         if (!flagTest) {
             call_battle_loadBeastOutFormParams_result form =
-                call_battle_loadBeastOutFormParams((u32)(uintptr_t)obj, (u32)(uintptr_t)param);
+                call_battle_loadBeastOutFormParams((uintptr_t)obj, (uintptr_t)param);
             obj = G(OverworldMapObject, form.object);
             param = G(Rec_load_beast_out_form_params_dest, form.dest);
         }
     }
 
     obj->CurState = 4;      /* beast-out phase = 4 */
-    call_battle_beastOutTick_80A5B70((u32)(uintptr_t)obj, (u32)(uintptr_t)param);
+    call_battle_beastOutTick_80A5B70((uintptr_t)obj, (uintptr_t)param);
     return regs;
 }
 
@@ -3203,17 +3200,12 @@ static inline call_sprite_update_result_battle_beastOutTick_80A5B70 call_sprite_
  * EVENT_PET_DISABLED = (0x17, 0x07), EVENT_L_MESSAGE_ACTIVE = (0x17, 0x28),
  * EVENT_5F2 = (0x05, 0xF2), EVENT_5F3 = (0x05, 0xF3), EVENT_5F4 = (0x05, 0xF4). */
 
-typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} beast_out_regs;
 
 /* One tick of the beast-out sequence. The original pushes and pops r4-r6, so
  * they come back as they went in; the callees' updated object and AI pointers
  * are used only inside this function. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+beast_out_regs beast_out_tick_battle_beastOutTick_80A5B70(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -3313,7 +3305,7 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
 }
 
 Next battle_beastOutTick_80A5B70(void) {
-    beast_out_regs out = beast_out_tick(R4, R5, R6);
+    beast_out_regs out = beast_out_tick_battle_beastOutTick_80A5B70(R4, R5, R6);
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;
@@ -11756,29 +11748,41 @@ Next npc_syncScreenPosToCamera(void) {
 }
 
 /* ── battleObject_dispatchUpdateByCurAction_80A8654 ── */
+/* the handlers of off_80A8668 (typed functions, called directly) */
+SpriteUpdateResult beast_sp_setup(OverworldMapObject *beast, u32 soundParam);
+SpriteUpdateResult battle_beastSP_updateOrInit(OverworldMapObject *beast, u32 soundParam);
+UnscalableResult forward_to_FreeOverworldMapObject(OverworldMapObject *object);
 /* Handler table indexed by the current action byte of the battle object.
  * The original indexes it with that byte directly, so the same is done here. */
 
-/* register form: the handler is reached through a code address from the jump table
- * (mov lr, pc; bx rN). The first argument is the handler address, the second is the dispatch index;
- * the other inputs pass through unchanged to the handler. */
-static void call_action_handler_battleObject_dispatchUpdateByCurAction_80A8654(u32 handler, u32 index) {
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80A8668 (a byte offset; the ROM words, in order: 0x080a8675, 0x080a86a1, 0x080a86ad). */
+enum {
+    RUN_BATTLE_OBJECT_BEAST_SP_INIT_SPRITE_80A8674 = 0,
+    RUN_BATTLE_BEAST_SP_UPDATE_OR_INIT_80A86A0 = 4,
+    RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A86AC = 8,
+};
 
 /* Look up the handler for the object's current action and run it.
  * The handler is passed the dispatch index (the current action) as the original does. */
-static void dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(BattleObject *obj) {
+static u32 dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(BattleObject *obj, u32 soundParam) {
     u8 cur_action = obj->CurState;
     /* Handler table in ROM, indexed by the raw action byte */
-    u32 handler = off_80A8668[cur_action / sizeof(*off_80A8668)];
-    call_action_handler_battleObject_dispatchUpdateByCurAction_80A8654(handler, cur_action);
+    switch (cur_action) {
+    case RUN_BATTLE_OBJECT_BEAST_SP_INIT_SPRITE_80A8674:
+        return beast_sp_setup((OverworldMapObject *)obj, soundParam).r2;
+    case RUN_BATTLE_BEAST_SP_UPDATE_OR_INIT_80A86A0:
+        return battle_beastSP_updateOrInit((OverworldMapObject *)obj, soundParam).r2;
+    case RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A86AC:
+        return forward_to_FreeOverworldMapObject((OverworldMapObject *)obj).pass_or_after;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b5f0) */
+        return soundParam;
+    }
 }
 
 /* battleObject_dispatchUpdateByCurAction_80A8654: 080A8654-080A8674 THUMB, bn6f asm29.s:6942
  * inputs: r2 r5 r10 lr; outputs: r2 r4 r5 r6 r10 r11; preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
-    dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(G(BattleObject, R5));
+    R2 = dispatch_cur_action_battleObject_dispatchUpdateByCurAction_80A8654(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -14182,13 +14186,10 @@ static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 obj) {
     load_tornado_params(G(OverworldMapObject, obj));
 }
 
-typedef struct { u32 r2, r10, r11; } call_owMapObject_weatherTornado_active_80A8F08_result;
-/* register form: generated wrapper: owMapObject_weatherTornado_active_80A8F08 has no typed C interface yet */
-static inline call_owMapObject_weatherTornado_active_80A8F08_result call_owMapObject_weatherTornado_active_80A8F08(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(owMapObject_weatherTornado_active_80A8F08);
-    return (call_owMapObject_weatherTornado_active_80A8F08_result){ R2, R10, R11 };
+void tornado_active_logic(OverworldMapObject *obj, u32 data);
+/* generated wrapper: owMapObject_weatherTornado_active_80A8F08 calls its typed function tornado_active_logic directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_active_80A8F08(u32 obj, u32 data) {
+    tornado_active_logic(G(OverworldMapObject, obj), data);
 }
 
 /* Initialize the weather-tornado overworld map object: load its sprite and
@@ -14379,7 +14380,7 @@ static inline call_owMapObject_weatherTornado_saveState_80A9218_result call_owMa
  * last wrapper call in the sequence; this helper computes the values needed
  * for internal routing only. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void tornado_active_logic(OverworldMapObject *obj, u32 data) {
+void tornado_active_logic(OverworldMapObject *obj, u32 data) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -14539,13 +14540,10 @@ static inline bool call_TestEventFlagFromImmediate_owMapObject_weatherTornado_ca
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r10, r11; } call_owMapObject_weatherTornado_active_80A8F08_result_owMapObject_weatherTornado_caught_80A8FA0;
-/* register form: generated wrapper: owMapObject_weatherTornado_active_80A8F08 has no typed C interface yet */
-static inline call_owMapObject_weatherTornado_active_80A8F08_result_owMapObject_weatherTornado_caught_80A8FA0 call_owMapObject_weatherTornado_active_80A8F08_owMapObject_weatherTornado_caught_80A8FA0(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(owMapObject_weatherTornado_active_80A8F08);
-    return (call_owMapObject_weatherTornado_active_80A8F08_result_owMapObject_weatherTornado_caught_80A8FA0){ R4, R5, R6, R10, R11 };
+void tornado_active_logic(OverworldMapObject *obj, u32 data);
+/* generated wrapper: owMapObject_weatherTornado_active_80A8F08 calls its typed function tornado_active_logic directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_active_80A8F08_owMapObject_weatherTornado_caught_80A8FA0(u32 obj, u32 data) {
+    tornado_active_logic(G(OverworldMapObject, obj), data);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_owMapObject_weatherTornado_caught_80A8FA0;

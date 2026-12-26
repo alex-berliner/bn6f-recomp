@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Direct calls over the whole tree: every register-style call that can be a typed C call becomes one. No model.
 
-  tools/direct_calls.py run [-j N]        the whole pass on cport/src/game of this checkout (which must be HEAD's text)
+  tools/direct_calls.py run [-j N] [--from-tree]
+                                          the whole pass on cport/src/game of this checkout, which must be HEAD's text;
+                                          --from-tree starts from the text as it is (build/direct-calls/head keeps it)
   tools/direct_calls.py farm [NAME...]    the function test on the parts that differ from HEAD (HEAD's text for the ones that fail)
   tools/direct_calls.py changed           the parts that differ from HEAD
 
@@ -43,6 +45,7 @@ HOLD = ROOT / "tools" / "direct_calls.tsv"
 REFUSED = ROOT / "build-claude-convert" / "_unwrap" / "refused.json"     # unwrap.refused(): part -> calls left alone
 DIFFTEST = ROOT / "cport" / "build-wf-host" / "difftest"
 JOBS = 6
+FROM_TREE = "DIRECT_CALLS_FROM_TREE"      # set (for the child processes too): the text the run started from stands for HEAD
 
 
 def say(*x) -> None:
@@ -56,6 +59,8 @@ def git(*a: str) -> str:
 def texts(ref: str = "") -> dict[str, str]:
     """Part -> its text, in the tree or at REF."""
     import layout
+    if ref == "HEAD" and os.environ.get(FROM_TREE):
+        return texts_in(WORK / "head" / "game")
     out = {}
     for f in sorted(GAME.glob("*.c")):
         t = git("show", f"{ref}:cport/src/game/{f.name}") if ref else f.read_text(errors="replace")
@@ -138,7 +143,7 @@ def refuse(bad: set[str], direct: dict[str, dict[str, str]]) -> set[str]:
 
 def not_given_back(game: Path, only: set[str]) -> dict[str, dict[str, list[str]]]:
     """Part (of ONLY) -> callee -> registers of r4-r11 the callee's original gives back, its typed function called directly
-    does not, and the part's own exit may show. preserves.py's report is about the part's original alone: a jump-table
+    does not, and the part's own exit may show to a caller that reads it. preserves.py's report is about the part's original alone: a jump-table
     dispatcher may change r5, as some of its handlers do, so it lets a handler through that has to give r5 back
     (battleObject_dispatchWaitOrDestroyPhase_80BF9B0, sub_812BFF4: the function test found those two)."""
     import farm as convert
@@ -152,13 +157,14 @@ def not_given_back(game: Path, only: set[str]) -> dict[str, dict[str, list[str]]
     for entry, c in unwrap.callees(game).items():
         typed.setdefault(c.new_name or c.typed, []).append(entry)
     saved, out = {f"r{i}" for i in range(4, 12)}, {}
+    free = unwrap.clobbers()        # what no caller reads after the entry (contract_outputs.py), as the function test compares
     for _, ps in unwrap.parts_by_file(game).values():
         for p in ps:
             if p.owner not in only:
                 continue
             code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", p.text, flags=re.S)
             own = {p.owner, *re.findall(r"^Next (\w+)\(void\)", code, re.M)}
-            shown = {r for n in own for r in (an.changed(n) or {})} & saved
+            shown = {r for n in own for r in (an.changed(n) or {}) if r not in free.get(n, ())} & saved
             for t in set(re.findall(r"\b(\w+)\(", code)) & set(typed) if shown else ():
                 if set(typed[t]) & own:
                     continue
@@ -380,7 +386,7 @@ def dead() -> None:
 
 
 def run() -> None:
-    if git("status", "--porcelain", "--", "cport/src/game", "cport/include/typed_calls.h").strip():
+    if not os.environ.get(FROM_TREE) and git("status", "--porcelain", "--", "cport/src/game", "cport/include/typed_calls.h").strip():
         raise SystemExit("cport/src/game or typed_calls.h differs from HEAD")
     WORK.mkdir(parents=True, exist_ok=True)
     save("head")
@@ -424,7 +430,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-j", type=int, default=JOBS)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("run")
+    sub.add_parser("run").add_argument("--from-tree", action="store_true")
     sub.add_parser("changed")
     sub.add_parser("farm").add_argument("names", nargs="*")
     sub.add_parser("_round").add_argument("out")
@@ -434,6 +440,8 @@ def main() -> None:
     JOBS = a.j
     os.environ.setdefault("UNWRAP_JOBS", str(JOBS))
     if a.cmd == "run":
+        if a.from_tree:
+            os.environ[FROM_TREE] = "1"
         run()
     elif a.cmd == "_round":
         _round(a.out)

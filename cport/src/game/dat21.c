@@ -205,15 +205,10 @@ Next cutsceneObject_setTableEntry3_8082D38(void) {
 
 /* ── scene_resetForNewSceneAndReturn0_80834DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: scene_resetAllStateForNewScene_8005D88 has no typed C interface yet */
-static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(scene_resetAllStateForNewScene_8005D88);
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+/* generated wrapper: scene_resetAllStateForNewScene_8005D88 calls its typed function reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88 directly (C values, no guest registers) */
+static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(entry_r4, entry_r6, entry_r7, entry_r9, entry_r11, entry_r12);
 }
 
 /* Reset all scene state before entering a new scene. Callers pass the scene

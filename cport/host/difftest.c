@@ -62,6 +62,7 @@ typedef struct { const char *name; GuestFn hand, lifted; u32 compare_regs; int c
 /* Optional structured input generator: fills guest RAM/registers in place. */
 typedef void (*GenFn)(Cpu *in, u32 (*rnd)(void));
 GenFn difftest_generator(const char *name);
+int difftest_selector_outside(const char *name, const Cpu *in);
 GenFn difftest_snap_mutator(const char *name);
 #define PAIR(n, regs, flags, returns) { #n, n, L_##n, regs, flags, returns },
 static const Pair kPairs[] = {
@@ -724,6 +725,12 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
          * two differ, as on the CPU oracle (tools/verify/oracle_triage.md). Captured calls are real game
          * states, so they stay compared. */
         if (why && !label && ra->misaligned) { (*pcrashes)++; return; }
+        /* A filled-in call whose made-up selector byte is past the function's jump table: the original jumps through the
+         * word that follows the table, now and then to code. Random inputs get a selector the table has. */
+        if (why && filled) {
+            load_mem(mem_in);
+            if (difftest_selector_outside(p->name, &in)) { (*pcrashes)++; return; }
+        }
         if (why && !label && stack_bound(p, c, &in, mem_in, n, ra, out_a)) { (*pcrashes)++; return; }
         COV_TRIAL_END(p->name, label, t);      /* compared: what the original reached counts */
         if (why) {

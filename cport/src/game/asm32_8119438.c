@@ -730,7 +730,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_npc_cl
 /* Tail-forwarder: the original saves lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A
  * with r5 = the sprite, then returns. The callee's r0-r7 and flags are left as the call
  * produced them, so nothing is copied back here. */
-static void clear_sprite_scale_counter_npc_clearSpriteScaleCounter_8119804(S2008450 *sprite) {
+void clear_sprite_scale_counter_npc_clearSpriteScaleCounter_8119804(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_npc_clearSpriteScaleCounter_8119804(sprite);
 }
 
@@ -3656,12 +3656,11 @@ static inline void call_sprite_setPositionByFlags_811A5BC(S2008450 *sprite) {
     sprite_setPositionByFlags(sprite);
 }
 
-typedef struct { u32 r5, r10, r11; } call_sub_811A640_result;
-/* register form: generated wrapper: submenu_dispatchInputAction_811A640 has no typed C interface yet */
-static inline call_sub_811A640_result call_sub_811A640(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_dispatchInputAction_811A640);
-    return (call_sub_811A640_result){ R5, R10, R11 };
+void dispatch_submenu_input_action(u32 caller);
+/* generated wrapper: submenu_dispatchInputAction_811A640 calls its typed function dispatch_submenu_input_action directly (C values, no guest registers) */
+static inline u32 call_sub_811A640(u32 caller) {
+    dispatch_submenu_input_action(caller);
+    return caller;
 }
 
 typedef struct { u32 r2, r3, r10, r11; } call_sub_811A4DC_result;
@@ -3711,7 +3710,7 @@ static u32 setup_submenu_sprite(S2008450 *entry_sprite) {
     call_sprite_setPositionByFlags_811A5BC(G(S2008450, sprite));
 
     if (LD8(sprite + 4) != 0)
-        sprite = call_sub_811A640(sprite).r5;
+        sprite = call_sub_811A640(sprite);
 
     ST8(sprite + 8, 4);
     call_sub_811A4DC(G(Rec_sub_811A4DC_5, sprite));   /* leaves r2, r3, r10, r11 as the original does */
@@ -4109,7 +4108,7 @@ static void dispatch_submenu_input_action_inner(u32 caller) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_submenu_input_action(u32 caller) {
+void dispatch_submenu_input_action(u32 caller) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = caller;
@@ -7631,12 +7630,11 @@ static inline void call_sub_811B6E0_sub_811B6B8(u32 obj) {
     update_object_state_sub_811B6E0(G(S2008450, obj));
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_loadQueuedTextGlyph_result_sub_811B6B8;
-/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
-static inline call_battle_loadQueuedTextGlyph_result_sub_811B6B8 call_battle_loadQueuedTextGlyph_sub_811B6B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_loadQueuedTextGlyph);
-    return (call_battle_loadQueuedTextGlyph_result_sub_811B6B8){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void load_queued_text_glyph(Rec_load_queued_text_glyph_glyphObj *glyphObj);
+/* generated wrapper: battle_loadQueuedTextGlyph calls its typed function load_queued_text_glyph directly (C values, no guest registers) */
+static inline u32 call_battle_loadQueuedTextGlyph_sub_811B6B8(u32 glyphObj) {
+    load_queued_text_glyph(G(Rec_load_queued_text_glyph_glyphObj, glyphObj));
+    return glyphObj;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_text_renderListEntry_result_sub_811B6B8;
@@ -7658,7 +7656,7 @@ static inline void call_battle_setupObjectSpriteFromEntry_sub_811B6B8(u32 sprite
 static void finish_text_entry_setup(u32 entry) {
     ST8(entry + 0xA, 0);
     call_sub_811B6E0_sub_811B6B8(entry);
-    entry = call_battle_loadQueuedTextGlyph_sub_811B6B8(entry).r5;
+    entry = call_battle_loadQueuedTextGlyph_sub_811B6B8(entry);
     entry = call_text_renderListEntry_sub_811B6B8(entry).r5;
     call_battle_setupObjectSpriteFromEntry_sub_811B6B8(entry);
     ST8(A_unk_2037780 + 0xC, 0);

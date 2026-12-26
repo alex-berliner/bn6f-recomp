@@ -1731,13 +1731,10 @@ Next loadGfxAndSetWord74_809A3BC(void) {
 
 /* ── chipTrader_stepValue74Down_809A3CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A3CC;
-/* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
-static inline call_menu_drawTraderTilesAndText_809A80C_result_sub_809A3CC call_menu_drawTraderTilesAndText_809A80C_sub_809A3CC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(menu_drawTraderTilesAndText_809A80C);
-    return (call_menu_drawTraderTilesAndText_809A80C_result_sub_809A3CC){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A3CC(u32 tile_column, u32 trader) {
+    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
 }
 
 /* Step the trader menu's scroll position down by 2, clamped to a floor of 0x15.
@@ -1805,13 +1802,10 @@ Next sub_809A3EC(void) {
 
 /* ── chipTrader_waitFlag8ThenRunScript33_809A404 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A404;
-/* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
-static inline call_menu_drawTraderTilesAndText_809A80C_result_sub_809A404 call_menu_drawTraderTilesAndText_809A80C_sub_809A404(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(menu_drawTraderTilesAndText_809A80C);
-    return (call_menu_drawTraderTilesAndText_809A80C_result_sub_809A404){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A404(u32 tile_column, u32 trader) {
+    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
 }
 
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A404;
@@ -2002,13 +1996,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_809A4B8 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_809A4B8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A4B8;
-/* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
-static inline call_menu_drawTraderTilesAndText_809A80C_result_sub_809A4B8 call_menu_drawTraderTilesAndText_809A80C_sub_809A4B8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(menu_drawTraderTilesAndText_809A80C);
-    return (call_menu_drawTraderTilesAndText_809A80C_result_sub_809A4B8){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A4B8(u32 tile_column, u32 trader) {
+    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
 }
 
 /* Trader menu step counter lives at +0x74 of the menu object (r5). */
@@ -2628,13 +2619,10 @@ static inline call_chatbox_GetState_8045F4C_result_sub_809A6EC call_chatbox_GetS
     return (call_chatbox_GetState_8045F4C_result_sub_809A6EC){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A6EC;
-/* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
-static inline call_menu_drawTraderTilesAndText_809A80C_result_sub_809A6EC call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(menu_drawTraderTilesAndText_809A80C);
-    return (call_menu_drawTraderTilesAndText_809A80C_result_sub_809A6EC){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
+/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(u32 tile_column, u32 trader) {
+    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A6EC;

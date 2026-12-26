@@ -4582,14 +4582,10 @@ typedef struct {
     u32 savedContext, savedObject, savedEnemySetup, savedBattleContext;
 } call_battle_spawnNaviOnPanel_800753C_result;
 
-/* register form: generated wrapper: battle_spawnNaviOnPanel_800753C has no typed C interface yet */
-static inline call_battle_spawnNaviOnPanel_800753C_result call_battle_spawnNaviOnPanel_800753C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_spawnNaviOnPanel_800753C);
-    return (call_battle_spawnNaviOnPanel_800753C_result){ R4, R5, R6, R7 };
+void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3);
+/* generated wrapper: battle_spawnNaviOnPanel_800753C calls its typed function spawn_battle_object directly (C values, no guest registers) */
+static inline void call_battle_spawnNaviOnPanel_800753C(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
+    spawn_battle_object(panel_x, panel_y, alliance, entry_r3);
 }
 
 /* spawnMegaMan_80073CC: 080073CC-080073E2 THUMB, bn6f asm00_1.s:9260 */
@@ -5305,7 +5301,7 @@ static void helper_add_to_alliance_list(u32 ai, u32 obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
+void spawn_battle_object(u32 panel_x, u32 panel_y, u32 alliance, u32 entry_r3) {
     /* the guest calls below take these registers from here */
     R1 = panel_y;
     R2 = alliance;

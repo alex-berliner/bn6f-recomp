@@ -1092,6 +1092,12 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     as the original does, and gets a `register form:` note. `results [NAMES]` returns registers that callers read. `tidy`
     takes the settings out again when no guest call needs them. No model. Order: `apply`, `results`, function tests,
     `direct_calls.py run`, `tidy`, function tests. Tests: `python3 -m pytest -q tools/test_close_interfaces.py tools/test_unwrap.py`.
+  - Adapters read in part (2026-12-25). `tools/adapters.py` no longer drops an adapter for one register it cannot follow: that
+    register is unknown, and only a caller that needs it keeps the guest call. An input that the original only saves and gives
+    back is no input (`contract_outputs.real_inputs()`). `tools/dispatch_direct.py` hands no register on as `argN` or `valueN`:
+    such a dispatcher stays. `close_interfaces.py apply --named` makes no `entry_rN`. Count and reasons:
+    `python3 tools/dispatch_direct.py stats`. The difftest leaves out a filled-in call whose selector is past the jump table
+    (`cport/host/jump_tables.h`, rewritten by `python3 tools/abi/jump_tables.py`).
   Refused: a callee that reads a register around its typed function (`reads_around`), and a register or flag that
   reaches a caller who reads it. After a landing rebuild the host difftest (`make -C cport/host BUILD=../build-wf-host`):
   farm.py's candidates link against the exported functions.

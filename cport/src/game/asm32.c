@@ -30888,22 +30888,36 @@ Next sprite_clearScaleAndMakeUnscalable_8116E08(void) {
 }
 
 /* ── stateDispatcher_3states_8116E10 ── */
+/* the handlers of off_8116E24 (typed functions, called directly) */
+void battle_object_setup_and_update(S2008450 *obj);
+void update_object_by_kind(S2008450 *object);
+void battleObject_stateMakeSpriteUnscalable(S2008450 *sprite_object);
 /* Byte offset of the object's state index (ldrb r1, [r5,#8]). */
 #define OBJECT_STATE_INDEX_OFFSET 8
 
-/* register form: a call through a code address (mov lr, pc; bx rN) has no typed
- * equivalent, so this one-call helper makes that call. The handler runs with R1 holding
- * the state index and R5 still pointing at the object. Its results (r2, r3, r5, r10, r11)
- * are left in the registers by the call itself. */
-static void call_state_handler_stateDispatcher_3states_8116E10(u32 handler, u32 state_index) {
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_8116E24 (a byte offset; the ROM words, in order: 0x08116e31, 0x08116f35, 0x08116fd5). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_8116E30 = 0,
+    RUN_BATTLE_OBJECT_UPDATE_BY_KIND_8116F34 = 4,
+    RUN_BATTLE_OBJECT_STATE_MAKE_SPRITE_UNSCALABLE_8116FD4 = 8,
+};
 
 /* Look up the handler for the object's state byte and call it. */
 static void dispatch_object_state_stateDispatcher_3states_8116E10(S2008450 *object) {
     u32 state_index = object->CurState;
-    u32 handler = off_8116E24[state_index / sizeof(*off_8116E24)];
-    call_state_handler_stateDispatcher_3states_8116E10(handler, state_index);
+    switch (state_index) {
+    case RUN_BATTLE_OBJECT_INIT_8116E30:
+        battle_object_setup_and_update(object);
+        break;
+    case RUN_BATTLE_OBJECT_UPDATE_BY_KIND_8116F34:
+        update_object_by_kind(object);
+        break;
+    case RUN_BATTLE_OBJECT_STATE_MAKE_SPRITE_UNSCALABLE_8116FD4:
+        battleObject_stateMakeSpriteUnscalable(object);
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2023b500) */
+        break;
+    }
 }
 
 /* stateDispatcher_3states_8116E10: calls the state handler for the object in r5,
@@ -31018,7 +31032,10 @@ static u32 load_team_ptr(u32 *table_addr, u32 team) {
 /* Initialize a battle object: pick sprite kind from [obj+4], set up the GUI sprite using the
  * team-indexed workspace at [obj+5], apply per-team/per-object sprite parameters, mark the
  * object ready (state = 4), then run the per-kind update. */
-static void battle_object_setup_and_update(S2008450 *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void battle_object_setup_and_update(S2008450 *obj) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
     u8 flag   = obj->Param1;
     u8 team   = obj->Param2;
 
@@ -31104,7 +31121,7 @@ static void call_kind_handler(u32 handler) { /* register form: calls through a g
 /* Assumes the handler leaves r5 holding the object, as the original's
  * sprite_update call expects; the parameter below is that object. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_object_by_kind(S2008450 *object) {
+void update_object_by_kind(S2008450 *object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
     u32 kind = object->Param1;                         /* byte at +4 selects the routine */
@@ -31254,7 +31271,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle
 /* Tail-call wrapper: makes the sprite unscalable. The leaf routine takes the
  * sprite object in r5 and leaves its results in the guest registers, which
  * the wrapper call preserves. */
-static void battleObject_stateMakeSpriteUnscalable(S2008450 *sprite_object) {
+void battleObject_stateMakeSpriteUnscalable(S2008450 *sprite_object) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battleObject_stateMakeSpriteUnscalable_8116FD4(sprite_object);
 }
 
@@ -38502,7 +38519,10 @@ static void finalize_sprite(void) {
 
 /* --- typed implementation --- */
 
-static void init_battle_sprite_sub_8119384(Rec_init_battle_sprite_sub_8119384_obj *obj) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void init_battle_sprite_sub_8119384(Rec_init_battle_sprite_sub_8119384_obj *obj) {
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)obj;
     /* Read character index; clear the "forced" bit (0x10) if set */
     u8 char_idx = obj->unk_04;
     if (char_idx & 0x10) {

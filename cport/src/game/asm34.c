@@ -947,19 +947,10 @@ static inline call_battle_confirmSelectionEntry_result call_battle_confirmSelect
     return (call_battle_confirmSelectionEntry_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline u32 call_menu_moveCursorUpDown_811FA22(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+    return move_cursor_up_down(keys, count, options, index).index;
 }
 
 void copy_bg_tiles_to_block0(void);
@@ -996,10 +987,10 @@ void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirm
         u32 heldDpad = LD16(joypad + oJoypad_LowSensitivityHeld);
         u32 cursorPos = LD16(work + 0x34);
 
-        call_menu_moveCursorUpDown_811FA22_result moved =
+        u32 moved =
             call_menu_moveCursorUpDown_811FA22(heldDpad, 7, 1, cursorPos,
                                                confirm.r4, confirm.r5, confirm.r6, work);
-        ST16(work + 0x34, moved.r0);
+        ST16(work + 0x34, moved);
     }
 
     call_copyBgTilesToBlock0_submenu_updateCursorAndTiles();

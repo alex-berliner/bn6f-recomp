@@ -4497,19 +4497,12 @@ static inline u32 call_sub_803DD60(void) {
     return check_mode_or_link_state().is_set;
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate){ R0, R2, R3, R4, R5, R6, R7, R10 };
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+typedef struct { u32 index; u32 value; u32 value2; u32 value3; } call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate;
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(u32 keys, u32 count, u32 options, u32 index, u32 r4, u32 r5, u32 unused_r6, u32 unused_r7) {
+    CursorMove result = move_cursor_up_down(keys, count, options, index);
+    return (call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate){ result.index, result.r2, r4, r5 };
 }
 
 void load_cutscene_text_glyphs(void);
@@ -4552,8 +4545,8 @@ static u32 choice_script(u32 choice) {
 
 void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox *chatbox, u32 callerR6) {
     Rec_unk_2037780 *choice = call_sub_81312EC();   /* choice menu state; selected index at +0xC */
-    u32 ctxR4 = (u32)(uintptr_t)entryBase;             /* r4 as passed to runScript */
-    u32 ctxR5 = (u32)(uintptr_t)choice;                /* r5 as passed to runScript */
+    u32 ctxR4 = (uintptr_t)entryBase;             /* r4 as passed to runScript */
+    u32 ctxR5 = (uintptr_t)choice;                /* r5 as passed to runScript */
     u32 sfxArg2 = 0;                   /* r2 as passed to PlaySoundEffect */
 
     if (chatbox->unk_1B & CHAT_FLAG_SCRIPT) {
@@ -4563,7 +4556,7 @@ void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, R
             return;
         chatbox->unk_1B = chatbox->unk_1B & ~CHAT_FLAG_SCRIPT;
         call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-            choice_script(choice->unk_0C), (u32)(uintptr_t)entryBase, (u32)(uintptr_t)choice);
+            choice_script(choice->unk_0C), (uintptr_t)entryBase, (uintptr_t)choice);
         return;
     }
 
@@ -4571,8 +4564,8 @@ void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, R
     Rec_step_link_match_states *entry = entryBase;
     u32 dd = call_sub_803DD60();
     if (dd != 0)
-        entry = G(Rec_step_link_match_states, (u32)(uintptr_t)entryBase + 0x10);
-    if ((u32)entry->unk_0A > CHOICE_ENTRY_LIMIT)
+        entry = G(Rec_step_link_match_states, (uintptr_t)entryBase + 0x10);
+    if (entry->unk_0A > CHOICE_ENTRY_LIMIT)
         return;
 
     u32 state = chatbox->unk_26;
@@ -4583,20 +4576,20 @@ void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, R
         u32 cursor = choice->unk_0C;
         u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
         call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate moved =
-            call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(held, 3, 1, cursor, cursor, (u32)(uintptr_t)choice, callerR6, (u32)(uintptr_t)chatbox);
+            call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(held, 3, 1, cursor, cursor, (uintptr_t)choice, callerR6, (uintptr_t)chatbox);
 
-        if (moved.r4 != moved.r0) {
+        if (moved.value2 != moved.index) {
             /* Selection changed: store it, run its script, refresh the glyphs. */
-            ST8(moved.r5 + 0xC, moved.r0);
+            ST8(moved.value3 + 0xC, moved.index);
             call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-                choice_script(moved.r0), moved.r4, moved.r5);
+                choice_script(moved.index), moved.value2, moved.value3);
             call_init_loadCutsceneTextGlyphs();
             return;
         }
         /* Selection unchanged: fall through to the buttons. */
-        sfxArg2 = moved.r2;
-        ctxR4 = moved.r4;
-        ctxR5 = moved.r5;
+        sfxArg2 = moved.value;
+        ctxR4 = moved.value2;
+        ctxR5 = moved.value3;
     }
 
     /* Buttons: B cancels, A confirms. */
@@ -6806,19 +6799,12 @@ static inline call_get_globalState_result call_get_globalState(void) {
     return (call_get_globalState_result){ result, state_base };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r10; } call_menu_moveCursorUpDown_811FA22_result_sub_81320AC;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result_sub_81320AC call_menu_moveCursorUpDown_811FA22_sub_81320AC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result_sub_81320AC){ R0, R1, R2, R4, R5, R10 };
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+typedef struct { u32 index; u32 value; u32 value2; u32 value3; u32 value4; } call_menu_moveCursorUpDown_811FA22_result_sub_81320AC;
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline call_menu_moveCursorUpDown_811FA22_result_sub_81320AC call_menu_moveCursorUpDown_811FA22_sub_81320AC(u32 keys, u32 count, u32 options, u32 index, u32 r4, u32 r5, u32 unused_r6, u32 unused_r7) {
+    CursorMove result = move_cursor_up_down(keys, count, options, index);
+    return (call_menu_moveCursorUpDown_811FA22_result_sub_81320AC){ result.index, result.r1, result.r2, r4, r5 };
 }
 
 /* Byte offsets in the menu state struct at r5, and the values written to it. */
@@ -6874,14 +6860,14 @@ static JackInMenuResult update_jack_in_menu(u32 r1, u32 r2, u32 r3, u32 r4,
         u32 oldCursor = menu->unk_0D;
         call_menu_moveCursorUpDown_811FA22_result_sub_81320AC moved =
             call_menu_moveCursorUpDown_811FA22_sub_81320AC(pressed, optionCount, 1, oldCursor,
-                                               optionCount, (u32)(uintptr_t)menu, r6, r7);
-        if (moved.r0 != oldCursor)
-            ST8(moved.r5 + MENU_CURSOR, moved.r0);
+                                               optionCount, (uintptr_t)menu, r6, r7);
+        if (moved.index != oldCursor)
+            ST8(moved.value4 + MENU_CURSOR, moved.index);
 
-        loopEnd = moved.r4;
-        result.r0 = moved.r0;
-        result.r1 = moved.r1;
-        result.r2 = moved.r2;
+        loopEnd = moved.value3;
+        result.r0 = moved.index;
+        result.r1 = moved.value;
+        result.r2 = moved.value2;
         result.r3 = oldCursor;
     }
 
@@ -7681,7 +7667,7 @@ static inline void call_CopyWords_sub_81323B0(u32 src, u32 dest, u32 size) {
  *
  * Output registers: r2 is always set (0xFC when the second record is invalid, else
  * the slot offset). r3 is set to the counter only when the second record is valid;
- * otherwise it keeps whatever the CopyWords calls left in it. */
+ * otherwise it stays as the caller left it (CopyWords gives r3 back). */
 
 #define RECORD_SIZE        0x10
 #define SLOT_SIZE_sub_81323B0          0x20          /* a slot holds two records */
@@ -7718,7 +7704,7 @@ SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj) {
         load_record(record, 0);
 
     if (!record_is_valid(second)) {
-        /* No second record: count it; r3 keeps the callee's value. */
+        /* No second record: count it; r3 stays as the caller left it. */
         advance_slot_counter(obj);
         res.result = SLOT_NOT_FOUND;
         res.r2 = INVALID_R2;
@@ -7747,13 +7733,13 @@ SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj) {
     return res;
 }
 
-/* Thin adapter: r0 = record, r5 = battle object. R3 is read after the scan, when it
- * holds the callee's leftover value, and the mask picks which value it keeps. */
+/* Thin adapter: r0 = record, r5 = battle object. The mask picks the counter or the caller's r3. */
 Next link_storeRecordsAndGetCounterSlot_81323B0(void) {
+    u32 entry_r3 = R3;
     SlotScanResult_sub_81323B0 res = scan_and_advance(R0, G(SubMenu, R5));
     R0 = res.result;
     R2 = res.r2;
-    R3 = (res.r3 & res.r3_mask) | (R3 & ~res.r3_mask);
+    R3 = (res.r3 & res.r3_mask) | (entry_r3 & ~res.r3_mask);
     RETURN_TO_CALLER();
 }
 
@@ -12195,19 +12181,12 @@ static inline call_battleObject_selectAIDataHandler_81347A4_result call_battleOb
     return (call_battleObject_selectAIDataHandler_81347A4_result){ R4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+typedef struct { u32 index; u32 value; } call_menu_moveCursorUpDown_811FA22_result;
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 r5, u32 unused_r6, u32 unused_r7) {
+    CursorMove result = move_cursor_up_down(keys, count, options, index);
+    return (call_menu_moveCursorUpDown_811FA22_result){ result.index, r5 };
 }
 
 typedef struct { SubMenu *r5; } call_copyBackgroundTiles_sub_813471C_result;
@@ -12300,9 +12279,9 @@ static u32 submenu_stepCursorFromJoypad(SubMenu *obj, Toolkit *toolkit, u32 extr
     u32 cursorRow = obj->CursorRow;
 
     call_menu_moveCursorUpDown_811FA22_result moved =
-        call_menu_moveCursorUpDown_811FA22(heldKeys, 7, 1, cursorRow, extra4, (u32)(uintptr_t)obj, extra6, extra7);
-    ST16(moved.r5 + 0x34, moved.r0);
-    return moved.r5;
+        call_menu_moveCursorUpDown_811FA22(heldKeys, 7, 1, cursorRow, extra4, (uintptr_t)obj, extra6, extra7);
+    ST16(moved.value + 0x34, moved.index);
+    return moved.value;
 }
 
 /* Per-frame update for the battle submenu. Start/B closes it; otherwise the AI data step
@@ -12325,8 +12304,8 @@ static void battleObject_submenuLoopStep(u32 ctxA, SubMenu *obj, u32 aiArg) {
         obj = call_battleObject_submenuRenderAngerGauge_8134740(obj).r5;
     }
 
-    obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuLoopStep_8133944((u32)(uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944((u32)(uintptr_t)obj).r5);
+    obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_battleObject_submenuLoopStep_8133944((uintptr_t)obj).r5);
+    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_battleObject_submenuLoopStep_8133944((uintptr_t)obj).r5);
     obj = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_battleObject_submenuLoopStep_8133944(obj).r5);
     obj = G(SubMenu, call_object_resolveTableEntryWrapper_8134548_battleObject_submenuLoopStep_8133944(obj).r5);
     obj = call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuLoopStep_8133944(obj).r5;
@@ -12343,33 +12322,36 @@ Next battleObject_submenuLoopStep_8133944(void) {
 }
 
 /* ── sub_813399C ── */
+/* the handlers of off_81339B4 (typed functions, called directly) */
+void refresh_pet_navi_stats(SubMenu *state);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_menu_drawSubmenuBox_8134490_result_sub_813399C;
-/* register form: generated wrapper: menu_drawSubmenuBox_8134490 has no typed C interface yet */
-static inline call_menu_drawSubmenuBox_8134490_result_sub_813399C call_menu_drawSubmenuBox_8134490_sub_813399C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_drawSubmenuBox_8134490);
-    return (call_menu_drawSubmenuBox_8134490_result_sub_813399C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void draw_submenu_box(Rec_draw_submenu_box_battle_object *submenu);
+/* generated wrapper: menu_drawSubmenuBox_8134490 calls its typed function draw_submenu_box directly (C values, no guest registers) */
+static inline void call_menu_drawSubmenuBox_8134490_sub_813399C(u32 submenu) {
+    draw_submenu_box(G(Rec_draw_submenu_box_battle_object, submenu));
 }
 
-/* Calls the handler found in the state table through its code address
- * (the original's `mov lr, pc; bx r0`). r0 = handler, r1 = state index.
- * Returns r5 as the handler left it, because the menu call that follows
- * takes r5 as its argument. */
-/* register form: the handler's r5 result is the argument of the next call */
-static u32 call_state_handler_sub_813399C(u32 handler, u32 state) {
-    R0 = handler;
-    R1 = state;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
+/* Selectors of off_81339B4 (a byte offset; the ROM words, in order: 0x081339bd, 0x081339bd). */
+enum {
+    RUN_PET_NAVI_PER_FRAME_UPDATE_81339BC = 0,
+    RUN_PET_NAVI_PER_FRAME_UPDATE_81339BC_AT_4 = 4,
+};
 
 /* Runs the per-state handler for the object in r5, then draws the submenu box
  * for that object. The state index is the byte at object + 2. */
 static void run_state_handler_and_draw_box(SubMenu *object) {
     u32 state = object->JumpOffset02;
-    u32 handler = off_81339B4[state / sizeof(*off_81339B4)];
-    u32 object_after_handler = call_state_handler_sub_813399C(handler, state);
+    u32 object_after_handler;
+    switch (state) {
+    case RUN_PET_NAVI_PER_FRAME_UPDATE_81339BC:
+    case RUN_PET_NAVI_PER_FRAME_UPDATE_81339BC_AT_4:
+        refresh_pet_navi_stats(object);
+        object_after_handler = (uintptr_t)object;
+        break;
+    default:   /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b500) */
+        object_after_handler = (uintptr_t)object;
+        break;
+    }
     call_menu_drawSubmenuBox_8134490_sub_813399C(object_after_handler);
 }
 
@@ -12468,7 +12450,8 @@ static void sub_8134548_call(void) {
 /* Per-frame PET/Navi update: drive the update pipeline, and while a screen fade
  * is active, refresh the current PET/Navi stats from `state` and reset its
  * small header fields. */
-static void refresh_pet_navi_stats(SubMenu *state) {
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+static void refresh_pet_navi_stats_inner(SubMenu *state) {
     sub_81340FC_call();
     entity_runAllUpdateHandlers_80465BC_call();
     sub_80465F8_call();
@@ -12526,6 +12509,15 @@ static void refresh_pet_navi_stats(SubMenu *state) {
     sub_8134538_call();
     sub_81345B0_call();
     sub_8134548_call();
+}
+
+/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+void refresh_pet_navi_stats(SubMenu *state) {
+    u32 kept_r5 = R5;
+    /* the guest calls below take these registers from here */
+    R5 = (u32)(uintptr_t)state;
+    refresh_pet_navi_stats_inner(state);
+    R5 = kept_r5;
 }
 
 Next petNavi_perFrameUpdate_81339BC(void) {
@@ -22102,43 +22094,34 @@ Next battleObject_requeueOamEntry_8136BE8(void) {
 /* ── battle_refreshPETNaviStats_8136C24 ── */
 /* Register-form helpers for the PET Navi stats API (no typed C interface yet). */
 
-/* register form: calls GetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static u32 get_pet_navi_byte(u32 navi, u32 stat) {
-    R0 = navi;
-    R1 = stat;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return R0;
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u32 call_get_pet_navi_byte(u32 navi, u32 stat) {
+    return find_curpet_navi_stats_byte(navi, stat).value;
 }
 
-/* register form: calls GetCurPETNaviStatsHword outside this file, which has no typed C interface yet */
-static u32 get_pet_navi_hword(u32 navi, u32 stat) {
-    R0 = navi;
-    R1 = stat;
-    GUEST_CALL(GetCurPETNaviStatsHword);
-    return R0;
+NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
+/* generated wrapper: GetCurPETNaviStatsHword calls its typed function get_cur_pet_navi_stats_hword directly (C values, no guest registers) */
+static inline u32 call_get_pet_navi_hword(u32 navi, u32 stat) {
+    return get_cur_pet_navi_stats_hword(navi, stat).value;
 }
 
-/* register form: calls SetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static void set_pet_navi_byte(u32 navi, u32 stat, u32 value) {
-    R0 = navi;
-    R1 = stat;
-    R2 = value;
-    GUEST_CALL(SetCurPETNaviStatsByte);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline void call_set_pet_navi_byte(u32 navi, u32 stat, u32 value) {
+    store_cur_pet_navi_stats_byte(navi, stat, (u8)value);
 }
 
-/* register form: calls SetCurPETNaviStatsHword outside this file, which has no typed C interface yet */
-static void set_pet_navi_hword(u32 navi, u32 stat, u32 value) {
-    R0 = navi;
-    R1 = stat;
-    R2 = value;
-    GUEST_CALL(SetCurPETNaviStatsHword);
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
+/* generated wrapper: SetCurPETNaviStatsHword calls its typed function set_cur_pet_navi_stats_hword directly (C values, no guest registers) */
+static inline void call_set_pet_navi_hword(u32 navi, u32 stat, u32 value) {
+    set_cur_pet_navi_stats_hword(navi, stat, value);
 }
 
-/* register form: calls GetNaviStatsIndexGivenCurPETNavi outside this file, which has no typed C interface yet */
-static u32 get_pet_navi_stats_index(u32 navi) {
-    R0 = navi;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
-    return R0;
+u32 get_navi_stats_index(u32 pet_navi);
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_get_pet_navi_stats_index(u32 navi) {
+    return get_navi_stats_index(navi);
 }
 
 /* register form: calls init_8013B4E outside this file, which has no typed C interface yet */
@@ -22180,21 +22163,21 @@ static void save_restore_pet_navi_stats(u32 entry_r4, u32 entry_r6, u32 entry_r7
     /* Snapshot all PET Navi (index 0) stats into the local buffer. */
     for (i = 0; i < NAVI_SAVED_STAT_COUNT; i++) {
         if (SAVED_NAVI_STAT_IS_HWORD[i])
-            snap[i] = get_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i]);
+            snap[i] = call_get_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i]);
         else
-            snap[i] = get_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i]);
+            snap[i] = call_get_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i]);
     }
 
     /* Run the per-navi stats initialization (e.g. apply equipment/Cross-Flavor). */
-    u32 stats_index = get_pet_navi_stats_index(0);
+    u32 stats_index = call_get_pet_navi_stats_index(0);
     init_pet_navi_stats(stats_index, 0);
 
     /* Restore the saved stat block so the navi's battle values survive init. */
     for (i = 0; i < NAVI_SAVED_STAT_COUNT; i++) {
         if (SAVED_NAVI_STAT_IS_HWORD[i])
-            set_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
+            call_set_pet_navi_hword(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
         else
-            set_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
+            call_set_pet_navi_byte(0, SAVED_NAVI_STAT_OFFSET[i], snap[i]);
     }
 }
 
@@ -28601,12 +28584,10 @@ static inline call_TryUpdateEachOverworldNPCObject_800461E_result call_TryUpdate
     return (call_TryUpdateEachOverworldNPCObject_800461E_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 map_a, map_b, map_c, map_d, map_e, map_f, map_g, map_h, map_i; } call_TryUpdateEachOverworldMapObject_80048D2_result;
-/* register form: generated wrapper: TryUpdateEachOverworldMapObject_80048D2 has no typed C interface yet */
-static inline call_TryUpdateEachOverworldMapObject_80048D2_result call_TryUpdateEachOverworldMapObject_80048D2(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(TryUpdateEachOverworldMapObject_80048D2);
-    return (call_TryUpdateEachOverworldMapObject_80048D2_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void update_overworld_map_objects(u32 entry_r2);
+/* generated wrapper: TryUpdateEachOverworldMapObject_80048D2 calls its typed function update_overworld_map_objects directly (C values, no guest registers) */
+static inline void call_TryUpdateEachOverworldMapObject_80048D2(u32 entry_r2) {
+    update_overworld_map_objects(entry_r2);
 }
 
 typedef struct { u32 interaction_a, interaction_b, interaction_c, interaction_d; } call_checkOWObjectInteractions_80037f4_result;

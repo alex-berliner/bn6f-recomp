@@ -49,6 +49,7 @@ Results and the old parts are kept in build-claude-convert/_unwrap/NAME (result.
 from __future__ import annotations
 
 import argparse
+import bisect
 import dataclasses
 import json
 import os
@@ -148,7 +149,7 @@ def callees(game: Path = GAME) -> dict[str, Callee]:
         if f.kind == "next" or f.exception:      # longer glue, or registers it puts back: adapters.read() tells (2026-12-24)
             general_callee(f, count, typed, by_name, texts, game, out)
             continue
-        m = re.fullmatch(r"\{(.*?)\s*RETURN_TO_CALLER\(\);\s*\}", f.text.strip(), re.S)
+        m = re.fullmatch(r"\{(.*?)\s*(?:RETURN_TO_CALLER\(\)|return DONE);\s*\}", f.text.strip(), re.S)
         stmts = [" ".join(s.split()) for s in re.findall(r"[^;]+;", m[1])] if m else []
         if not stmts:
             continue
@@ -354,7 +355,7 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
     struct type that can move to typed_calls.h. callees() puts the plain form over it for a simple adapter."""
     import adapters
     try:
-        a = adapters.read(f.name, f.text)
+        a = adapters.read(f.name, f.text, lambda n: g.text if (g := by_name.get((f.file, n))) is not None and g.kind == "typed" else None)
     except adapters.Unread as e:
         WHY_NOT[f.name] = str(e)
         return
@@ -387,6 +388,10 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
     if len(params) != len(a.args):
         WHY_NOT[f.name] = "the call and the definition disagree"
         return
+    guest, writes = uses_guest(t, by_name), touches_guest(t, by_name)
+    late = {x for x in a.late if not leaves(f.name, ENTRY_FLAGS.get(x, x))}
+    unsure = late and writes and (guest or f.kind == "next" or f.exception or any(x in late for x in ENTRY_FLAGS))
+    a.settle(late if unsure else set())         # its typed function may change them: nobody can say what they are
     if bad := visible(a, text, {x[0] for x in types}):
         WHY_NOT[f.name] = f"uses {bad}, which only its own part knows"
         return
@@ -399,12 +404,9 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
             ret, params = put(ret), [put(p) for p in params]
             a.args, a.out, a.outs = [put(x) for x in a.args], {r: put(x) for r, x in a.out.items()}, [put(x) for x in a.outs]
     sig = f"{ret}{'' if ret.endswith('*') else ' '}{new or a.typed}({', '.join(params) or 'void'})"
-    guest, writes = uses_guest(t, by_name), touches_guest(t, by_name)
-    late = {x for x in a.late if not leaves(f.name, ENTRY_FLAGS.get(x, x))}
-    if late and writes and (guest or f.kind == "next" or f.exception or any(x in late for x in ENTRY_FLAGS)):
-        WHY_NOT[f.name] = f"reads {', '.join(sorted(late))} after its typed function, which may change it"
-        return
-    guest = guest and not self_contained(f.name, t, by_name)
+    # a register the adapter sets for the guest calls of its typed function, which a direct call would not set
+    # (uses_guest() looks at the reads before the first guest call: `spawned.r6`, given back by object_spawnType1, is one after)
+    guest = guest and not self_contained(f.name, t, by_name) or bool(a.before and a.before & reads_below(t, by_name))
     out[f.name] = Callee(f.name, a.typed, [], f.file, bool(m[1]), sig, guest, writes,
                          a, a, tuple(types), new)
 
@@ -496,12 +498,17 @@ _INPUTS: dict[str, set[str]] = {}
 
 
 def contract_inputs() -> dict[str, set[str]]:
-    """Function -> the registers its lifted contract reads (`inputs:` of the cport/src/lifted headers)."""
+    """Function -> the registers its lifted contract reads (`inputs:` of the cport/src/lifted headers) and that the
+    original's code may use (contract_outputs.real_inputs(): the lifter counts pushes, and every register at a jump table)."""
+    import contract_outputs
     if not _INPUTS:
         for f in sorted((ROOT / "cport" / "src" / "lifted").glob("*.c")):
             for m in re.finditer(r"\n/\* (\w+): [0-9A-F]{8}-[0-9A-F]{8} [^\n]*\n/\*   inputs:([^\n]*)\n",
                                  f.read_text(errors="replace")):
                 _INPUTS[m[1]] = set(m[2].split())
+        for name, (reads, _) in contract_outputs.all_real_inputs().items():
+            if reads is not None and name in _INPUTS:       # what the original's code reads (2026-12-25): a push is no use
+                _INPUTS[name] &= {*reads, "sp", "lr", "r10"}
     return _INPUTS
 
 
@@ -528,10 +535,37 @@ GIVEN_BACK = {
 }
 
 
-def left_reads(text: str) -> frozenset[str]:
+_PART_LINES: dict[str, tuple[list[int], list[str], list[str]]] = {}
+
+
+def indirect_reads(f) -> set[str]:
+    """What the calls through a code address in the lint function F may take from registers and flags (`R5`, `c`): what the
+    handlers read that the original of F's part reaches through an address, and the functions the part names as
+    `A_X | 1`. Everything when the original has no such call."""
+    import contract_outputs
+    if f.file not in _PART_LINES:
+        t = (GAME / f.file).read_text(errors="replace")
+        ms = list(re.finditer(r"^/\* ── (\w+) ── \*/$", t, re.M))
+        ends = [m.start() for m in ms[1:]] + [len(t)]
+        _PART_LINES[f.file] = ([t.count("\n", 0, m.start()) + 1 for m in ms], [m[1] for m in ms], [t[m.start():e] for m, e in zip(ms, ends)])
+    lines, owners, parts = _PART_LINES[f.file]
+    i = bisect.bisect_right(lines, f.line) - 1
+    every = {f"R{n}" for n in range(13)} | {"nz", "c", "v"}
+    name = lambda r: r.upper() if r[0] == "r" and r[1:].isdigit() else r
+    if i < 0:
+        return every
+    found = contract_outputs.all_real_inputs()
+    out = {name(r) for r in found[owners[i]][1]} if owners[i] in found else every
+    for x in re.findall(r"\bA_(\w+)\s*[+|]\s*1u?\b", parts[i]):
+        out |= {name(r) for r in found[x][0]} if x in found and found[x][0] is not None else every
+    return out & every
+
+
+def left_reads(text: str, indirect: set[str] | None = None, calls: dict[str, frozenset[str]] | None = None) -> frozenset[str]:
     """The registers and flags (`R4`, `c`) the function TEXT takes from guest state as its caller left it: read before
     they are set, or an input of a guest call it makes that it does not set first. A call through an address that is not
-    a known function may read every register. A register saved only to be put back counts too: self_contained() asks
+    a known function reads INDIRECT (indirect_reads()), or every register. CALLS: C function -> what it takes itself; a
+    register that TEXT has set on every path before the call (a statement of the body, under no branch) is not left. A register saved only to be put back counts too: self_contained() asks
     whether the original has it as an input at all."""
     import contract_outputs
     code = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
@@ -546,6 +580,13 @@ def left_reads(text: str) -> frozenset[str]:
         if not re.fullmatch(REG, m[1]) and len(re.findall(rf"\b{m[1]}\b", body)) == 1 + (
                 back := len(re.findall(rf"\b{m[2]}\s*=\s*{m[1]}\s*[;,]", body))) and back:
             body = body[:m.start(2)] + " " * len(m[2]) + body[m.end(2):]
+    always: list[tuple[int, str]] = []          # sets under no branch, from the end of their statement
+    for m in re.finditer(rf"(?<![\w.>])({REG})\s*=(?!=)", body) if calls else ():
+        lead = body[max(body.rfind(x, 0, m.start()) for x in ";{}") + 1:m.start()]
+        if body.count("{", 0, m.start()) == body.count("}", 0, m.start()) and re.fullmatch(rf"\s*(?:{REG}\s*=\s*)*", lead):
+            always.append((body.find(";", m.end()), m[1]))
+    for m in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", body) if calls else ():
+        out |= calls.get(m[1], frozenset()) - {r for at, r in always if at <= m.start()}
     pending: list[tuple[int, str]] = []         # `R5 = f(R5)` reads before it sets: a set counts from the end of its statement
     for m in pat.finditer(body):
         have |= {r for at, r in pending if at <= m.start()}
@@ -575,7 +616,7 @@ def left_reads(text: str) -> frozenset[str]:
                 ch = contract_outputs.may_change(name)
                 new = every if ch is None else {r.upper() if r[0] == "r" and r[1:].isdigit() else r for r in ch}
             else:
-                need = new = every
+                need, new = every if indirect is None else indirect, every
             out |= need - have
             have |= new
     return frozenset(out - LEFT_OUT)
@@ -599,22 +640,26 @@ def self_contained(entry: str, t, by_name: dict) -> bool:
 
 
 def reads_below(t, by_name: dict) -> set[str]:
-    """left_reads() of T and of every function under it that is reached without an adapter."""
-    out: set[str] = set()
-    seen, todo = set(), [t]
-    while todo:
-        f = todo.pop()
-        if key(f) in seen:
-            continue
-        seen.add(key(f))
-        if (r := _LEFT_READS.get(id(f))) is None:
-            r = _LEFT_READS[id(f)] = left_reads(f.text)
-        out |= r
+    """left_reads() of T with what the functions under it, reached without an adapter, take from T's own caller."""
+    def walk(f, above: tuple) -> tuple[frozenset[str], bool]:
+        """(the reads of F, whether a function of ABOVE is called again under it: then they hold for this walk only)"""
+        if (have := _LEFT_READS.get(id(f))) is not None:
+            return have, False
+        calls, loop = {}, False
         for c in calls_of(f):
             g = resolve(by_name, f, c)
-            if g is not None and key(g) not in seen and g.kind not in ("adapter", "next"):
-                todo.append(g)
-    return out
+            if g is None or g.kind in ("adapter", "next"):
+                continue
+            if key(g) in above or key(g) == key(f):
+                loop |= key(g) in above
+                continue
+            calls[c], again = walk(g, (*above, key(f)))
+            loop |= again
+        r = left_reads(f.text, indirect_reads(f) if "GUEST_CALL_ADDR" in f.text else None, calls)
+        if not loop:
+            _LEFT_READS[id(f)] = r
+        return r, loop
+    return set(walk(t, ())[0])
 
 
 def leaks_guest(text: str) -> bool:
@@ -1226,6 +1271,8 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
 
     def register(n: int) -> str:
         r = f"R{n}"
+        if a.out.get(r) == adapters.UNKNOWN:
+            raise Limit(f"a caller reads the result's fields: guest {r}, which the adapter works out in a way that is not read")
         if r in a.out:
             return over(a.out[r], f"R{n} after {callee.name}")
         if r in a.kept or not callee.writes:
@@ -1415,6 +1462,8 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
     name_result = lambda e: re.sub(r"(?<![\w.>])result\b", result, e)
 
     def register(r: str) -> str:
+        if a.out.get(r) == adapters.UNKNOWN:
+            raise Limit(f"a caller reads the result's fields: guest {r}, which the adapter works out in a way that is not read")
         if r in a.out:
             return name_result(over(a.out[r], f"{r} after {callee.name}"))
         if (r in a.kept or not callee.writes or leaves(callee.name, r)) and r[1:].isdigit() and int(r[1:]) in env:

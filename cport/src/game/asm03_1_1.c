@@ -8598,12 +8598,10 @@ Next submenu_updateFadeWaitState_803A79A(void) {
 
 /* ── sub_803A7B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sub_803BA64_result_sub_803A7B8;
-/* register form: generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 has no typed C interface yet */
-static inline call_sub_803BA64_result_sub_803A7B8 call_sub_803BA64_sub_803A7B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_copyScriptExpandEndMarkersSet30_803BA64);
-    return (call_sub_803BA64_result_sub_803A7B8){ R5 };
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
+/* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
+static inline u32 call_sub_803BA64_sub_803A7B8(u32 r5_in) {
+    return copy_chatbox_script_standard_frame(G(u8, r5_in)).r5;
 }
 
 u32 copy_chatbox_script_end_markers(u8 *chatbox_buffer);
@@ -8664,7 +8662,7 @@ static void battle_setup_sequence(BattleObject *r5) {
     call_sub_803BAE2_result sAe2;
     call_sub_803B674_result_sub_803A7B8 s674a, s674b;
 
-    r5 = G(BattleObject, call_sub_803BA64_sub_803A7B8((uintptr_t)r5).r5);
+    r5 = G(BattleObject, call_sub_803BA64_sub_803A7B8((uintptr_t)r5));
 
     s74 = call_sub_803BA74_sub_803A7B8((uintptr_t)r5);
     r5 = G(BattleObject, s74.chatbox_buffer);
@@ -16891,7 +16889,7 @@ static void call_post_item_hook(void) {
 /* Add quantity of a key item to inventory, clamping to per-item maximum.
  * Returns: 0 = normal add, 1 = already at max (no change), 2 = capped at max. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r5 = R5, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;

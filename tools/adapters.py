@@ -11,8 +11,12 @@ same values into a `call_X` wrapper without any guest register, whatever the sha
 only `[R0 =] typed(R0, ...);` with SET_FLAGS_NZ/CMP of registers was understood, and 1,500 of 1,900 clean functions
 stayed below level 3 because of one other callee).
 
-Refused (Unread, with the reason): a branch or a return, a memory access or a second call in the adapter, a value that
-is read before the typed call writes it.
+A value read() cannot say (a memory read, a flag worked out by a helper after the call) is UNKNOWN: the adapter is still
+read, and only a caller that needs that register or flag keeps the guest call (2026-12-25; before, one such value kept
+every caller of the function on guest registers, though nobody read it).
+
+Refused (Unread, with the reason): a branch or a return, a memory access that reaches the typed call's arguments, a second
+call that may do more than work out a value, a value that is read before the typed call writes it.
 """
 from __future__ import annotations
 
@@ -30,6 +34,8 @@ CALL = re.compile(r"(?<![\w.>])([A-Za-z_]\w*)\s*\(")
 DECL = re.compile(r"(?:static |const |struct )*[A-Za-z_]\w*(?: \*+|\*+ | )(?=[A-Za-z_]\w*\s*(?:=(?!=)|,|$))")
 SCALAR = {"u32", "s32", "int", "unsigned", "uintptr_t"}      # a value kept in one of these is the 32-bit value itself
 NOT_CALLS = {"G", "sizeof"}
+UNKNOWN = "?"          # a value read() cannot say: whoever needs it keeps the guest call
+LATE = "LATE_"         # `LATE_R2`: what R2 or a flag (`LATE_ENTRY_CARRY`) holds after the typed call, which may have changed it
 MACROS = {"SET_FLAGS_NZ": 1, "SET_FLAGS_CMP": 2, "SET_FLAGS_ADD": 2}
 
 
@@ -50,6 +56,16 @@ class Adapter:
     c: tuple | None = None                       # and C: as CV, or ('is', x) after `cpu.c = x`
     outs: list[str] = dataclasses.field(default_factory=list)     # declarations of locals the call fills (`&x`)
     late: set[str] = dataclasses.field(default_factory=set)       # entry registers and flags read after the typed call
+    before: set[str] = dataclasses.field(default_factory=set)     # registers and flags the adapter sets before the typed call
+
+    def settle(self, changed: set[str]) -> None:
+        """Say what the late reads are: the entry's value, or UNKNOWN for the names in CHANGED."""
+        def one(x: str) -> str:
+            if any(re.search(rf"\b{LATE}{n}\b", x) for n in changed):
+                return UNKNOWN
+            return re.sub(rf"\b{LATE}", "", x)
+        self.out = {r: one(x) for r, x in self.out.items()}
+        self.nz, self.cv, self.c = (f and (f[0], *map(one, f[1:])) for f in (self.nz, self.cv, self.c))
 
 
 def clean(text: str) -> str:
@@ -98,16 +114,42 @@ def substitute(expr: str, values: dict[str, str]) -> str:
     return IDENT.sub(one, expr)
 
 
-def read(name: str, text: str) -> Adapter:
-    """The adapter NAME from its body TEXT (`{ ... }`)."""
+def helper_kind(text: str, functions=None, seen: tuple = ()) -> str | None:
+    """What a function an adapter calls after its typed call does, from its TEXT: `value` (it works out a value, and
+    writes at most through its pointer parameters), `flags` (it sets the flags and nothing else), None (anything more).
+    FUNCTIONS: name -> the text of a function it calls."""
+    code = clean(text)
+    code = code[code.find("{"):]
+    kind = "value"
+    if re.search(r"\bSET_FLAGS_\w+\(|\bcpu\s*\.\s*[cv]\s*=(?!=)", code):
+        kind, code = "flags", re.sub(r"\bcpu\s*\.\s*[cv]\s*=(?!=)|\bSET_FLAGS_", " ", code)
+    if REG.search(code) or re.search(r"\bcpu\b|\bGUEST_CALL|\bswi_call\b|\bST(?:8|16|32)\b|\bG\(|\]\s*[-+|&]?=(?!=)|->\s*\w+\s*[-+|&]?=(?!=)", code):
+        return None
+    for c in CALL.finditer(code):
+        if c[1] in NOT_CALLS or c[1] in ("if", "for", "while", "switch", "return") or c[1].endswith("_FLAG") or c[1] in ("NZ", "CMP", "ADD") \
+                or re.fullmatch(r"LDS?(?:8|16|32)|[us](?:8|16|32)", c[1]):
+            continue
+        sub = functions(c[1]) if functions and c[1] not in seen else None
+        below = helper_kind(sub, functions, (*seen, c[1])) if sub else None
+        if below is None:
+            return None
+        if below == "flags":
+            kind = "flags"
+    return kind
+
+
+def read(name: str, text: str, functions=None) -> Adapter:
+    """The adapter NAME from its body TEXT (`{ ... }`). FUNCTIONS: name -> the text of a function of its file (for what it
+    calls after the typed function: helper_kind()), or None."""
     body = clean(text)
     if not (body.startswith("{") and body.endswith("}")):
         raise Unread("no body")
-    m = re.fullmatch(r"\{(.*?)\s*RETURN_TO_CALLER\(\);\s*\}", body)
+    m = re.fullmatch(r"\{(.*?)\s*(?:RETURN_TO_CALLER\(\)|return DONE);\s*\}", body)
     if not m:
         raise Unread("does not end in one RETURN_TO_CALLER()")
     code = re.sub(r"\b(ZERO|NEGATIVE|CARRY|OVERFLOW)_FLAG\(\)", r"ENTRY_\1", m[1])      # a flag as the entry's caller left it
     late: set[str] = set()
+    before: set[str] = set()
     env: dict[str, str] = {}          # a register or local -> its value text; a register not in it holds its entry value
     out: dict[str, str] = {}
     kept: set[str] = set()
@@ -121,28 +163,39 @@ def read(name: str, text: str) -> Adapter:
 
     def value(expr: str, ctype: str = "u32") -> str:
         """EXPR over the entry registers and `result`; runs the typed call when EXPR is or holds it."""
-        nonlocal typed, args, rettype, result_local
+        nonlocal typed, args, rettype, result_local, nz, cv, carry
         filled = re.findall(r"(?<=[(,])\s*&\s*(R\d+)\b(?=\s*[,)])", expr)      # `f(a, &R1)`: a local the call may fill
         for r in filled:
             outs.append(f"u32 left_{r.lower()} = {env.get(r, r)};")
             expr = re.sub(rf"&\s*{r}\b", f"&left_{r.lower()}", expr)
         calls = [c for c in CALL.finditer(expr) if c[1] not in NOT_CALLS and not re.fullmatch(r"[us](?:8|16|32)", c[1])]
         if re.search(r"\b(?:LDS?|ST)(?:8|16|32)\b|->|\[", expr):
-            raise Unread("reads or writes memory itself")
+            if re.search(r"\bST(?:8|16|32)\b", expr) or any(not re.fullmatch(r"LDS?(?:8|16|32)", c[1]) for c in calls):
+                raise Unread("reads or writes memory itself")
+            return UNKNOWN
         for am in re.finditer(r"(?:^|[(,=])\s*&\s*(\w+)\b", expr):      # the operator, not a bitwise and
             if am[1] in env:                 # `u32 r = R2; f(a, &r);`: a local with a first value that the call may change
                 if typed or am[1] not in kinds or "result" in env[am[1]]:
                     raise Unread("the address of a local it has set")
                 outs.append(f"{kinds[am[1]]}{'' if kinds[am[1]].endswith('*') else ' '}{am[1]} = {env[am[1]]};")
                 given.append(am[1])
-        if "?" in expr:
-            raise Unread("a conditional value")
         for x in re.findall(r"\bENTRY_[A-Z]+\b", expr):
             if (carry if x == "ENTRY_CARRY" else cv if x == "ENTRY_OVERFLOW" else nz) is not None:
-                raise Unread("a flag it has set")
+                if calls:
+                    raise Unread("a flag it has set")
+                return UNKNOWN
         if typed:
-            late.update(x for x in re.findall(r"\bENTRY_[A-Z]+\b|(?<![\w.>])R\d+\b", expr) if x not in env)
+            new = {x for x in re.findall(r"\bENTRY_[A-Z]+\b|(?<![\w.>])R\d+\b", expr) if x not in env}
+            late.update(new)
+            expr = substitute(expr, {x: LATE + x for x in new})
         if calls:
+            if typed and not filled and all(functions and (t := functions(c[1])) and helper_kind(t, functions) for c in calls):
+                if any(helper_kind(functions(c[1]), functions) == "flags" for c in calls):
+                    nz, cv, carry = ("nz", UNKNOWN), ("is", UNKNOWN), ("is", UNKNOWN)
+                for x in re.findall(r"&\s*(\w+)", expr):
+                    if x in open_locals or x in env:
+                        env[x] = UNKNOWN
+                return UNKNOWN
             if len(calls) != 1 or typed:
                 raise Unread("calls more than one function")
             c = calls[0]
@@ -155,6 +208,10 @@ def read(name: str, text: str) -> Adapter:
             if c[1].startswith("call_") or re.fullmatch(r"[A-Z_0-9]+", c[1]):
                 raise Unread(f"calls {c[1]}")
             typed = c[1]
+            if any(env.get(x) == UNKNOWN for a in split_top(expr[c.end():i], ",") for x in IDENT.findall(a)):
+                raise Unread("its typed function takes a value read from memory")
+            before.update(r for r, v in out.items() if v != r)
+            before.update(n for n, f in (("nz", nz), ("c", carry), ("v", cv)) if f is not None)
             args = [a if a.lstrip("& ") in given else substitute(a, env) for a in split_top(expr[c.end():i], ",")]
             for x in given:
                 env[x] = x
@@ -166,6 +223,8 @@ def read(name: str, text: str) -> Adapter:
         for x in IDENT.findall(expr):
             if x in open_locals and x not in env and not calls:
                 raise Unread(f"{x} is read before it is set")
+        if any(env.get(x) == UNKNOWN for x in IDENT.findall(expr)):
+            return UNKNOWN
         v = substitute(expr, env)
         if ctype not in SCALAR and ctype and not v.startswith("result"):
             v = f"({ctype})({v})" if not atom(v) else f"({ctype}){v}"
@@ -236,8 +295,9 @@ def read(name: str, text: str) -> Adapter:
             env[a[1]] = value(a[2])
             continue
         if CALL.match(st):
+            had = typed
             v = value(st, "")
-            if v != "result":
+            if v != "result" and not (had and v == UNKNOWN):
                 raise Unread("a call with something around it")
             continue
         if st.startswith("(void)"):
@@ -253,7 +313,7 @@ def read(name: str, text: str) -> Adapter:
         raise Unread("changes SP or LR")
     used = " ".join(args + list(out.values()) + [x for f in (nz, cv, carry) if f for x in f[1:]])
     outs = [o for o in outs if re.search(rf"\b{re.escape(o.split('=')[0].rstrip('; ').split()[-1].lstrip('*'))}\b", used)]
-    return Adapter(name, typed, args, rettype, out, kept, nz, cv, carry, outs, late)
+    return Adapter(name, typed, args, rettype, out, kept, nz, cv, carry, outs, late, before - {"SP", "LR"})
 
 
 def number(x: str) -> int | None:
@@ -265,6 +325,8 @@ def flag(f: tuple | None, which: str) -> str:
     """The C expression (bool) of flag WHICH (z n c v) after F, an Adapter's nz or cv."""
     if f is None:
         raise Unread("a flag the adapter does not set")
+    if UNKNOWN in f[1:]:
+        raise Unread("a flag the adapter works out in a way that is not read")
     if f[0] == "is":
         n = number(f[1])
         return f"{paren(f[1])} != 0" if n is None else "true" if n else "false"
@@ -294,10 +356,12 @@ def flag(f: tuple | None, which: str) -> str:
 def all_adapters(game: Path = ROOT / "cport" / "src" / "game"):
     """(lint function, Adapter or the reason it is not read) for every adapter of the tree."""
     import lint
-    for f in lint.lint([str(game)]):
+    fns = lint.lint([str(game)])
+    texts = {(f.file, f.name): f.text for f in fns if f.kind == "typed"}
+    for f in fns:
         if f.kind == "adapter" and not f.static and not f.exception:
             try:
-                yield f, read(f.name, f.text)
+                yield f, read(f.name, f.text, lambda n, f=f: texts.get((f.file, n)))
             except Unread as e:
                 yield f, str(e)
 

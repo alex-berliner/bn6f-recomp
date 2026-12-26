@@ -186,6 +186,18 @@ static void gen_jump_table(Cpu *in, u32 (*rnd)(void)) {
     U8(area + g_jump_table->off) = (u8)((rnd() % g_jump_table->entries) * 4);
 }
 
+/* Whether NAME jumps through a table and the state (loaded) has a selector the table does not have: a filled-in call
+ * (tools/claude_convert.py) may, with a made-up selector byte. The same domain as gen_jump_table's. */
+int difftest_selector_outside(const char *name, const Cpu *in) {
+    for (size_t i = 0; i < sizeof kJumpTables / sizeof kJumpTables[0]; i++)
+        if (!strcmp(name, kJumpTables[i].name)) {
+            u32 at = in->r[kJumpTables[i].base] + kJumpTables[i].off;
+            if (at - 0x02000000u >= 0x40000u && at - 0x03000000u >= 0x8000u) return 0;
+            return U8(at) % 4 || U8(at) / 4 >= kJumpTables[i].entries;
+        }
+    return 0;
+}
+
 /* scriptListRun_8001158 walks {command, argument} pairs to a zero command, queueing each through
  * sprite_queueOamEntryThunk_802FE28 (sprite_queueOamEntry). Random memory has no zero for kilobytes: the walk runs into the
  * guest stack, where the original stops on a zero it pushed itself and the port, which pushes no

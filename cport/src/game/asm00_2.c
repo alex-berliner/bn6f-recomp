@@ -10305,10 +10305,6 @@ Next battle_detachOrTeardownObject_8011438(void) {
  * clobbers: nz c v r0 r4 lr
  */
 
-typedef struct {
-    u32 r1;
-    u32 r2;
-} AiDispatchRegs;
 
 /* register form: calls the handler through its code address. The original branches
  * with `bx r1`, so the handler address must be in r1 and the AI data pointer in r2
@@ -10326,7 +10322,7 @@ static AiDispatchRegs call_ai_handler(u32 handler, u32 related_object, u32 ai_da
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static AiDispatchRegs run_ai_handler(BattleObject *battle_object) {
+AiDispatchRegs run_ai_handler_battle_RunObjectActorEndHandler_8011450(BattleObject *battle_object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
     AIData *ai_data = battle_object->AIDataPtr;
@@ -10350,7 +10346,7 @@ static AiDispatchRegs run_ai_handler(BattleObject *battle_object) {
 
 /* battle_RunObjectActorEndHandler_8011450: thin adapter. Returns to the saved LR, like the original pop {pc}. */
 Next battle_RunObjectActorEndHandler_8011450(void) {
-    AiDispatchRegs regs = run_ai_handler(G(BattleObject, R5));
+    AiDispatchRegs regs = run_ai_handler_battle_RunObjectActorEndHandler_8011450(G(BattleObject, R5));
     R1 = regs.r1;
     R2 = regs.r2;
     RETURN_TO_CALLER();
