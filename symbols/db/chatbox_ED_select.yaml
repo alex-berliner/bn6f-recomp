@@ -1,14 +1,24 @@
 name: chatbox_ED_select
 address: '0x080412C8'
 kind: function
-status: probable
-summary: 'Handles a multiple-choice chatbox menu: moves the cursor on up and down input, plays sounds, and on confirm
-  starts the script branch for the chosen option.'
+status: confirmed
+summary: 'Runs the chatbox''s multiple-choice menu: it handles input while open, and A confirms, recording
+  the chosen option in the chatbox event flags and ending the command.'
+details: 'The summary before the check on recorded calls (2026-12-26): Handles a multiple-choice chatbox
+  menu: moves the cursor on up and down input, plays sounds, and on confirm starts the script branch for
+  the chosen option.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: directional input moves the
+  cursor with the cursor sound; B moves the cursor to the last option unless the script''s flags say otherwise;
+  continues the script (the script cursor position after confirming).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the joypad state and the choice cursor position, scans a key table, and writes the new cursor
-    position. A sound effect plays when the cursor changes, which is typical menu cursor behavior.
+  detail: It reads the joypad state and the choice cursor position, scans a key table, and writes the
+    new cursor position. A sound effect plays when the cursor changes, which is typical menu cursor behavior.
 - method: caller-analysis
   date: '2026-12-09'
   detail: It calls chatbox_setflags_3e with box-state bits, the same flag word used by the chatbox. PlaySoundEffect
@@ -17,16 +27,46 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When a choice is confirmed, it reads a script ID from the option table. If the ID is 0xff it sets the
-    script cursor and current script pointers directly. Otherwise it calls chatbox_config_80408D0 with that ID to
-    load the chosen branch. This is consistent with a choice menu that branches the text script.
+  detail: When a choice is confirmed, it reads a script ID from the option table. If the ID is 0xff it
+    sets the script cursor and current script pointers directly. Otherwise it calls chatbox_config_80408D0
+    with that ID to load the chosen branch. This is consistent with a choice menu that branches the text
+    script.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is chatbox_clearWorkBuffers_8040DDC, a buffer-zeroing routine. That link does
-    not clearly show a choice-menu role, so it is weak evidence.
+  detail: The only listed referrer is chatbox_clearWorkBuffers_8040DDC, a buffer-zeroing routine. That
+    link does not clearly show a choice-menu role, so it is weak evidence.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_ED_select
+  result: 5 predictions held on every call that met their condition (24 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 33 1338; beastsp_r6 212 400 740 744 989 1002 3030 3322 4224; beastsp_r7 30; beastsp_r8
+    348; scn_r3_boss1 88; scn_vm_1 61 62 65; scn_w4b_r9_c122 17; scn_w4m_unl 1 2 12 14; story8 29 59
+  predictions:
+  - when: Chatbox.CommandState == 1 and Chatbox.WaitTimer == 0 and Chatbox.JoypadPressed & 1 != 0
+    then: after(Chatbox.CommandState) == 0 and after(Chatbox.PrintDelay) == 4
+    round: 3
+  - when: Chatbox.CommandState == 1 and Chatbox.WaitTimer == 0 and Chatbox.JoypadPressed & 1 != 0
+    then: any_arg(chatbox_set_eFlags2009F38, 0, after(Chatbox.ChoiceCursorPos)) and any_arg(chatbox_set_eFlags2009F38,
+      0, 0x20)
+    round: 3
+  - when: Chatbox.CommandState == 0
+    then: after(Chatbox.CommandState) == 1 and any_arg(chatbox_setflags_3e, 0, 0x10)
+    round: 3
+  - when: Chatbox.CommandState == 1 and Chatbox.JoypadPressed & 3 == 0
+    then: calls(PlaySoundEffect) == (after(Chatbox.ChoiceCursorPos) != Chatbox.ChoiceCursorPos)
+    round: 3
+  - when: Chatbox.CommandState == 1 and Chatbox.JoypadPressed & 3 == 0
+    then: calls(chatbox_ED_select_8040944) == 1 and unchanged(Chatbox.CommandState) and out(r0) == 0
+    round: 3
 open_questions:
-- What the ED in the name refers to. The only listed caller is a buffer-clearing routine, so the calling context
-  of the choice menu is unclear. The tail of the function was cut off in the context.
+- What the ED in the name refers to. The only listed caller is a buffer-clearing routine, so the calling
+  context of the choice menu is unclear. The tail of the function was cut off in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +74,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handles a multiple-choice chatbox menu: moves the cursor on up and down input, plays
+    sounds, and on confirm starts the script branch for the chosen option.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,11 @@
 name: object_runTimedLife
 address: '0x080C802C'
 kind: function
-status: probable
-summary: Battle object state handler that keeps the object alive for a fixed duration, clearing its collision
-  region on hit and destroying it when the timer expires
+status: confirmed
+summary: 'Battle object state handler that gives an object a limited lifetime: each frame after the first
+  visit it counts Timer down, clearing the collision region if the collision data reports a hit. When
+  the timer runs out it clears the collision region and switches the object to its destroy state (CurState
+  8).'
 interface: (r5 = battle object, not passed in regs) -> r0 = destroyed? side effects only
 details: 'Reads oBattleObject_CurPhase: when 0, stores phase 4 and loads oBattleObject_Timer from a byte
   table (byte_80C8068) indexed by oBattleObject_Param1<<2... actually Param1<<1, all entries 0x48 (72
@@ -11,7 +13,18 @@ details: 'Reads oBattleObject_CurPhase: when 0, stores phase 4 and loads oBattle
   if nonzero, calls object_clearCollisionRegion to drop out of the collision grid immediately. It then
   decrements oBattleObject_Timer; when it reaches 0 it clears the collision region again and writes CUR_STATE_DESTROY
   to oBattleObject_CurStateActionPhaseAndPhaseInitialized, so the object removes itself. The unused Param1-based
-  table suggests variants were planned with different lifetimes.'
+  table suggests variants were planned with different lifetimes.
+
+
+  The summary before the check on recorded calls (2026-12-26): Battle object state handler that keeps
+  the object alive for a fixed duration, clearing its collision region on hit and destroying it when the
+  timer expires
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: on its first visit it loads
+  Timer from a table indexed by Param1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +40,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C802C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runTimedLife
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 73 146 176
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState,
+      BattleObject(r5).CurPhase)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0
+    then: calls(object_clearCollisionRegion) == (1 if CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0 else 0) + (1 if BattleObject(r5).Timer <= 1 else 0)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +82,11 @@ changes:
   what: rename sub_80C802C -> object_runTimedLife
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object state handler that keeps the object alive for a fixed duration, clearing
+    its collision region on hit and destroying it when the timer expires'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C802C

@@ -1,7 +1,7 @@
 name: battle_spawnDimRegionFromParams
 address: '0x080E9F9C'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object handler that spawns a dimming collision-region object using the object's own parameter
   fields.
 interface: (r5 = battle object ptr, implicit) -> r0 = object; no return value used
@@ -25,6 +25,23 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9F9C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnDimRegionFromParams
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_aie 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnDimmingCollisionRegion, 0) == BattleObject(r5).Param1 and arg(object_spawnDimmingCollisionRegion,
+      1) == BattleObject(r5).Param2
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +59,9 @@ changes:
   what: rename sub_80E9F9C -> battle_spawnDimRegionFromParams
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9F9C

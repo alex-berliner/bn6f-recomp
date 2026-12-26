@@ -1,16 +1,27 @@
 name: ai_attackChargeFront
 address: '0x081074D8'
 kind: function
-status: probable
-summary: 'Enemy AI attack state: charges while highlighting the front panel, then triggers the hit when
-  the timer runs out'
+status: confirmed
+summary: 'AI charge attack state: while AttackElement is nonzero, each frame it counts ChargeCycles up
+  and StepTimer down, highlights the panels in front during alternating groups of four frames, and when
+  the timer runs out sets HitElement to 0x10 and AttackElement to 0.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = next AI attack element; sets AttackElement/StepTimer/ChargeCycles/HitElement
-details: When AttackElement is 0 (attack start), sets AttackElement=4, copies AttackBoost2 into StepTimer
+details: 'When AttackElement is 0 (attack start), sets AttackElement=4, copies AttackBoost2 into StepTimer
   as the charge duration, and clears ChargeCycles. Each subsequent call increments ChargeCycles; every
   8th cycle (lsr r0,#3 carry) it computes the panel one tile in front via object_getFrontDirection and
   marks it with object_highlightPanelRegion (region type 2). StepTimer counts down each frame; when it
   reaches 0, HitElement is set to 0x10, which presumably spawns/resolves the attack hit. This is one entry
-  of the AI's attack dispatch table, executed during the 'battlesweep' AI phase.
+  of the AI''s attack dispatch table, executed during the ''battlesweep'' AI phase.
+
+
+  The summary before the check on recorded calls (2026-12-26): Enemy AI attack state: charges while highlighting
+  the front panel, then triggers the hit when the timer runs out
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: on first entry (AttackElement
+  0) it sets AttackElement to 4, loads StepTimer from the AttackBoost2 byte and zeroes ChargeCycles; Enemy.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +38,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081074D8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeFront
+  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 5 6 25 26 50
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) % 65536
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_highlightPanelRegion) == ((((AIAttackVars(r7).ChargeCycles + 1) >> 2) & 1) == 0)
+    round: 3
+  - when: calls(object_highlightPanelRegion) > 0
+    then: arg(object_highlightPanelRegion,0) == (BattleObject(r5).PanelX + result(object_getFrontDirection,0))
+      % 4294967296 and arg(object_highlightPanelRegion,1) == BattleObject(r5).PanelY and arg(object_highlightPanelRegion,2)
+      == 2
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +87,11 @@ changes:
   what: rename sub_81074D8 -> ai_attackChargeFront
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI attack state: charges while highlighting the front panel, then triggers the
+    hit when the timer runs out'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81074D8

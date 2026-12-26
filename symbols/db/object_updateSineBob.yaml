@@ -1,9 +1,10 @@
 name: object_updateSineBob
 address: '0x080DE350'
 kind: function
-status: probable
-summary: Adds a sine-wave bob offset (direction-scaled) to a battle object's position each frame, called
-  from object_updateCountedMovement.
+status: confirmed
+summary: 'Makes a battle object bob along Y: each call adds the speed byte at object+0x64 to the phase
+  byte at +0x65, then sets YCoord to the base height in ExtraWord68 plus the sine-table value for that
+  phase times 12*256 when the direction byte at +0x62 is 0.'
 interface: (r5 = battle object ptr) -> void; writes object+0x38 (position), advances object+0x65 (phase)
 details: 'Increments the phase byte at r5+0x65 by the step at r5+0x64, reads a halfword from math_sinTable
   at phase*2, multiplies it by 0xC then shifts left 8 (amplitude 0xC00 in fixed point), and multiplies
@@ -11,7 +12,16 @@ details: 'Increments the phase byte at r5+0x65 by the step at r5+0x64, reads a h
   The result is added to the base coordinate at r5+0x68 and stored into the position field r5+0x38. So
   it computes obj.x/y = base + dir * 0xC00 * sinTable[phase], a wobble superimposed on the object''s motion.
   Fields used: 0x38 position, 0x62 direction/sign, 0x64 phase step, 0x65 phase accumulator, 0x68 base
-  coordinate.'
+  coordinate.
+
+
+  The summary before the check on recorded calls (2026-12-26): Adds a sine-wave bob offset (direction-scaled)
+  to a battle object''s position each frame, called from object_updateCountedMovement.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 1 subtracts it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -31,6 +41,36 @@ evidence:
     used by the caller (object_updateCountedMovement) rather than ''object_updateSineBob''.; run wf investigate
     investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateSineBob
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: u8(r5 + 0x62) in [0, 1]
+    then: after(BattleObject(r5).YCoord) == (BattleObject(r5).ExtraWord68 + u16(u32(off_80DE3D8) + 2 *
+      ((u8(r5 + 0x65) + u8(r5 + 0x64)) % 256)) * 3072 * (1 if u8(r5 + 0x62) == 0 else -1)) & 0xffffffff
+    round: 3
+  - when: '1'
+    then: signed((after(BattleObject(r5).YCoord) - BattleObject(r5).ExtraWord68) & 0xffffffff, 32) % 3072
+      == 0
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 0x65)) == (u8(r5 + 0x65) + u8(r5 + 0x64)) % 256
+    round: 3
+  - when: u8(r5 + 0x62) == 0
+    then: signed((after(BattleObject(r5).YCoord) - BattleObject(r5).ExtraWord68) & 0xffffffff, 32) >=
+      0
+    round: 3
+  - when: '1'
+    then: only(BattleObject(r5), YCoord, YFraction, Y16, ExtraWord64)
+    round: 3
 open_questions:
 - Which coordinate (X or Y) field 0x38/0x68 hold, and the fixed-point format of the position fields
 - Why the caller (a snap-back-and-reverse mover) needs this wobble — exact object/behavior identity
@@ -49,5 +89,11 @@ changes:
   what: rename sub_80DE350 -> object_updateSineBob
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Adds a sine-wave bob offset (direction-scaled) to a battle object''s position each frame,
+    called from object_updateCountedMovement.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE350

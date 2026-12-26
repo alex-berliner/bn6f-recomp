@@ -1,16 +1,22 @@
 name: battle_reserveSurroundingPanels
 address: '0x08102CA0'
 kind: function
-status: probable
-summary: Reserves the 8 panels around an object's tile, using a table of signed x/y offsets.
+status: confirmed
+summary: Reserves the 8 panels around an object's tile.
 interface: (r5 = object whose tile coords are at +0x12 (x) and +0x13 (y)) -> r0 clobbered; reserves each
   adjacent panel via object_reservePanel
-details: Loops 8 times over a table of 8 two-byte entries at byte_8102CE8, reading each entry as two signed
-  bytes (dx, dy). Each iteration re-reads the object's tile coordinates from r5+0x12/+0x13, adds the current
-  dx/dy, and calls object_reservePanel to claim that panel for the object. Eight offsets around a center
-  point is the 8-neighbour ring, so this marks every panel adjacent to the object's tile as reserved.
-  The object pointer arrives in r5 (callee-saved), so the caller sub_8102C38 must set it up before the
-  call; the function itself never validates r5.
+details: 'Loops 8 times over a table of 8 two-byte entries at byte_8102CE8, reading each entry as two
+  signed bytes (dx, dy). Each iteration re-reads the object''s tile coordinates from r5+0x12/+0x13, adds
+  the current dx/dy, and calls object_reservePanel to claim that panel for the object. Eight offsets around
+  a center point is the 8-neighbour ring, so this marks every panel adjacent to the object''s tile as
+  reserved. The object pointer arrives in r5 (callee-saved), so the caller sub_8102C38 must set it up
+  before the call; the function itself never validates r5.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: using a table of signed x/y
+  offsets.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +31,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08102CA0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_reserveSurroundingPanels
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 1; scn_l_r11_f13_2 1; scn_r4_boss1 1
+  predictions:
+  - when: '1'
+    then: calls(object_reservePanel) == 8
+    round: 1
+  - when: u8(r5 + 0x12) >= 2
+    then: any_arg(object_reservePanel, 0, u8(r5 + 0x12) - 1) and any_arg(object_reservePanel, 0, u8(r5
+      + 0x12) + 1)
+    round: 1
+  - when: u8(r5 + 0x13) >= 2
+    then: any_arg(object_reservePanel, 1, u8(r5 + 0x13) - 1) and any_arg(object_reservePanel, 1, u8(r5
+      + 0x13) + 1)
+    round: 1
+  - when: '1'
+    then: any_arg(object_reservePanel, 0, u8(r5 + 0x12)) and any_arg(object_reservePanel, 1, u8(r5 + 0x13))
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +73,10 @@ changes:
   what: rename sub_8102CA0 -> battle_reserveSurroundingPanels
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reserves the 8 panels around an object''s tile, using a table of signed x/y offsets.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102CA0

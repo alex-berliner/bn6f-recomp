@@ -3,8 +3,14 @@ address: '0x08115272'
 kind: function
 previous_names:
 - sub_8115272
-status: probable
-summary: One step of an AI battle object's scripted panel-by-panel move along the field
+status: confirmed
+summary: 'One frame of an AI battle object''s panel-by-panel moving attack: when AttackElement is 0 it
+  sets it to 1 and checks the front panel, and if that passes it records the panel as the target and loads
+  StepTimer and ChargeCycles (half of StepTimer); it then moves the object in X, updates its panels and
+  collision halfway through the step, and counts StepTimer down. When the timer runs out it snaps the
+  object to the target panel and counts AttackBoost2 (steps left) down, starting another step or, at zero
+  steps or when the front panel check fails, ending the move by loading AttackDuration into StepTimer
+  and setting HitElement to 0xC (AttackElement to 0).'
 interface: (r5 = battleObject, r7 = aiAttackVars) -> void ; advances PanelXY/XY, decrements step counter,
   syncs collision
 details: "Called repeatedly during an AI scripted slide/walk. Each call:\n- If the cached collision flags\
@@ -20,7 +26,9 @@ details: "Called repeatedly during an AI scripted slide/walk. Each call:\n- If t
   \ the cached Unk_16/Unk_17,\n  recompute world coords (object_setCoordinatesFromPanels + object_setCollisionPanelsToCurrent),\n\
   \  decrement Unk_0c, and on the last sub-step clear Unk_01 so the next call resets the move.\n- If PanelXY\
   \ never advanced, the function writes 0 into Unk_10 and 0xc into Unk_00 (likely\n  an \"idle\" sub-state\
-  \ for the AI attack state machine).\n- Always calls sub_8115492 before returning.\n"
+  \ for the AI attack state machine).\n- Always calls sub_8115492 before returning.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): One step of an AI battle object's scripted panel-by-panel\
+  \ move along the field\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +50,60 @@ evidence:
   note: 'Proposed name (pending rename): ai_attackVars_runMoveStep_8115272
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackVars_runMoveStep_8115272
+  result: 10 predictions held on every call that met their condition (24 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 18; beastsp_r2b 1 2 6 13 14 16 18 27 28 29 30 31; beastsp_r6 1 2 3 5 16; beastsp_r9
+    28; scn_st_r11_ke 25 26 51 64 101
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 3
+  - when: '1'
+    then: calls(object_checkPanelParameters) == (AIAttackVars(r7).AttackElement == 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_checkPanelParameters) != 0
+    then: after(AIAttackVars(r7).TargetPanelX) == arg(object_checkPanelParameters, 0) and after(AIAttackVars(r7).TargetPanelY)
+      == BattleObject(r5).PanelY and arg(object_checkPanelParameters, 0) == (BattleObject(r5).PanelX +
+      result(object_getFrontDirection, 0)) & 0xFFFFFFFF
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_checkPanelParameters) != 0
+    then: after(AIAttackVars(r7).AttackElement) == 1 and after(AIAttackVars(r7).ChargeCycles) == (after(AIAttackVars(r7).StepTimer)
+      + 1) // 2
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_checkPanelParameters) == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration and after(AIAttackVars(r7).HitElement)
+      == 0xc and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_setPanelsFromCoordinates) == (AIAttackVars(r7).StepTimer == AIAttackVars(r7).ChargeCycles)
+      and calls(object_updateCollisionPanels) == (AIAttackVars(r7).StepTimer == AIAttackVars(r7).ChargeCycles)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
+      == AIAttackVars(r7).TargetPanelY and after(AIAttackVars(r7).AttackBoost2) == (AIAttackVars(r7).AttackBoost2
+      - 1) & 0xff
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0 and AIAttackVars(r7).AttackBoost2
+      != 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0 and AIAttackVars(r7).AttackBoost2
+      == 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration and after(AIAttackVars(r7).HitElement)
+      == 0xc and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: '1'
+    then: calls(ai_attackStepHighlightFrontPanel_8115492) == 1
+    round: 3
 open_questions:
 - Exact meaning of the cached flags 0x0c000000 (likely "currently moving" / "frozen" pair from OBJECT_FLAGS_2)
   - resolving would let the function lose the `_ADDRESS` suffix.
@@ -58,3 +120,8 @@ changes:
   what: rename sub_8115272 -> ai_attackVars_runMoveStep_8115272
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One step of an AI battle object''s scripted panel-by-panel move along the field'
+  where: recomp
+  tool: tools/func_claims.py promote

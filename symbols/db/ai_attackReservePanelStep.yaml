@@ -1,19 +1,32 @@
 name: ai_attackReservePanelStep
 address: '0x08105AF6'
 kind: function
-status: probable
-summary: AI attack step that picks/reserves the target panel for an incoming strike and plays the windup
-  animation
+status: confirmed
+summary: 'AI attack step: on its first run (AttackElement 0, then set to 4) it checks whether the object
+  can move, calls the attack''s PanelChooseCallback, saves its two results in AiAttackParam and PanelParamFlags2,
+  reserves the panel the object stands on (also recorded as its future panel), clears its collision region,
+  sets an object flag, starts animation 0x15 and sets StepTimer to 4. Later runs count StepTimer down
+  and, when it runs out, set HitElement to 8 and AttackElement to 0.'
 interface: () -> void; r5 = battle object, r7 = AI attack vars; r0/r1 from PanelChooseCallback stored
   as target panel and flags
-details: On first entry (oAIAttackVars_AttackElement == 0) it writes 4 there, then calls object_canMove;
+details: 'On first entry (oAIAttackVars_AttackElement == 0) it writes 4 there, then calls object_canMove;
   if the object is blocked it plays anim 0x14 and calls object_exitAttackState_801171C to abort. Otherwise
   it calls the stored PanelChooseCallback (in lr=pc mode), whose r0/r1 results go to oAIAttackVars_AiAttackParam
-  and oAIAttackVars_PanelParamFlags2, copies the object's PanelX/PanelY into FuturePanelX/FuturePanelY,
+  and oAIAttackVars_PanelParamFlags2, copies the object''s PanelX/PanelY into FuturePanelX/FuturePanelY,
   claims the panel with object_reservePanel, and removes the object from collision via object_clearCollisionRegion.
   It sets OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1, plays anim 0x15 (windup), and sets StepTimer=4.
   On subsequent calls it decrements oAIAttackVars_StepTimer, and at zero sets oAIAttackVars_HitElement=8,
-  handing off to the attack's damage step.
+  handing off to the attack''s damage step.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack step that picks/reserves the
+  target panel for an incoming strike and plays the windup animation
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: if it cannot move, it exits
+  the attack state instead; the flag set is the cannot-slide flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +44,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08105AF6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackReservePanelStep
+  result: 7 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 5; scn_bx_dust 5; scn_c11_1 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 2 5;
+    scn_w4p_cs5 1 2 5
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_reservePanel) > 0 and (AIAttackVars(r7).PanelChooseCallback
+      & 0xFFFFFFFE) == (sub_81064C4 & 0xFFFFFFFE)
+    then: calls(sub_81064C4) == 1 and after(AIAttackVars(r7).AiAttackParamWord) == result(sub_81064C4,
+      0) and after(AIAttackVars(r7).PanelParamFlags2) == result(sub_81064C4, 1)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_reservePanel) > 0
+    then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+      and after(BattleObject(r5).FuturePanelXY) == BattleObject(r5).PanelXY
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_reservePanel) > 0
+    then: calls(object_clearCollisionRegion) == 1 and calls(object_setFlag1) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_reservePanel) > 0
+    then: after(BattleObject(r5).CurAnim) == 0x15 and after(AIAttackVars(r7).StepTimer) == 4 and after(AIAttackVars(r7).AttackElement)
+      == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_canMove) == 1 and calls(object_exitAttackState_801171C) == (1 if calls(object_reservePanel)
+      == 0 else 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement) and calls(object_reservePanel) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
 open_questions:
 - which attack(s) use this handler (no known callers), so the exact element/attack (HitElement 8, AttackElement
   4) and the PanelChooseCallback behavior are unidentified
@@ -45,5 +98,11 @@ changes:
   what: rename sub_8105AF6 -> ai_attackReservePanelStep
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that picks/reserves the target panel for an incoming strike and plays
+    the windup animation'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105AF6

@@ -1,9 +1,12 @@
 name: battle_beastOutTimerTick
 address: '0x08136A0C'
 kind: function
-status: probable
-summary: Counts down the Beast Out timer each tick and, when it expires, tears down the beast-out state
-  (scales, e-struct effects, screen registers) back to normal form.
+status: confirmed
+summary: 'Per-tick step of the Beast Out countdown at r5+0x12: it sets the blend coefficient at Unk2009740+2
+  to a quarter of the count, and while the count is nonzero it decrements it and reapplies cross levels
+  (argument 3). On the tick that finds it already zero it sets the next state r5+3 to 0x28 and tears the
+  effect down (blend bytes, the scroll halfwords at RenderInfo+0x18 and +0x1A, window layers, effect records
+  0xA and 0xB, text box); r5+0x13 is cleared every tick.'
 interface: '(r0 = unused/ignored; r5 = beast-out state object: +0x12 countdown, +0x13 flag, +0x3 next
   state; r10 = toolkit) -> r0 = 0 written to r5+0x13; no meaningful return'
 details: 'Each call it stores counter r5+0x12 >> 2 into the struct at toolkit->Unk2009740+2 (likely remaining-time
@@ -13,7 +16,14 @@ details: 'Each call it stores counter r5+0x12 >> 2 into the struct at toolkit->U
   writes 0x2f/0x3f/0x3f to 200f3a0+9..0xb (screen blend/fade values), calls sub_8136B74, clears eStructArr2008450
   entries 0xA and 0xB via sub_8046696 (which also marks their sprites unscalable, undoing the beast-out
   enlargement), calls sub_8136BA0(0xB), and clears r5+0x13. The recorded ''beastsp'' route and the scale-clearing
-  callee match the Beast Out mechanic in BN6.'
+  callee match the Beast Out mechanic in BN6.
+
+
+  The summary before the check on recorded calls (2026-12-26): Counts down the Beast Out timer each tick
+  and, when it expires, tears down the beast-out state (scales, e-struct effects, screen registers) back
+  to normal form.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +40,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08136A0C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOutTimerTick
+  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 49; beastsp_r11 1 49; beastsp_r2a 1 49; beastsp_r2b 1; beastsp_r6 1 49; beastsp_r8
+    1 49
+  predictions:
+  - when: u8(r5 + 0x12) > 0
+    then: after(u8(r5 + 0x12)) == u8(r5 + 0x12) - 1 and calls(battle_beastOutReapplyCrossLevels) == 1
+      and arg(battle_beastOutReapplyCrossLevels, 0) == 3 and unchanged(u8(r5 + 3))
+    round: 3
+  - when: '1'
+    then: after(u8(Toolkit.Unk2009740_Ptr + 2)) == u8(r5 + 0x12) >> 2
+    round: 3
+  - when: u8(r5 + 0x12) == 0
+    then: after(u8(r5 + 3)) == 0x28 and after(u8(r5 + 0x12)) == 0 and calls(battle_beastOutReapplyCrossLevels)
+      == 0
+    round: 3
+  - when: u8(r5 + 0x12) == 0
+    then: after(u32(Toolkit.Unk2009740_Ptr)) == 0
+    round: 3
+  - when: u8(r5 + 0x12) == 0
+    then: after(u16(Toolkit.RenderInfoPtr + 0x18)) == 0 and after(u16(Toolkit.RenderInfoPtr + 0x1a)) ==
+      0
+    round: 3
+  - when: u8(r5 + 0x12) == 0
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x2f and after(u8(Toolkit.Unk200f3a0_Ptr + 10)) ==
+      0x3f and after(u8(Toolkit.Unk200f3a0_Ptr + 11)) == 0x3f
+    round: 3
+  - when: u8(r5 + 0x12) == 0
+    then: any_arg(sub_8046696, 0, 0xA) and any_arg(sub_8046696, 0, 0xB) and arg(renderTextBoxToBg3, 0)
+      == 0xB
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 0x13)) == 0
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -47,5 +99,11 @@ changes:
   what: rename sub_8136A0C -> battle_beastOutTimerTick
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Counts down the Beast Out timer each tick and, when it expires, tears down the beast-out
+    state (scales, e-struct effects, screen registers) back to normal form.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136A0C

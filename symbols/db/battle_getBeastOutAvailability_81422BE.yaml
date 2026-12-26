@@ -3,9 +3,11 @@ address: '0x081422BE'
 kind: function
 previous_names:
 - sub_81422BE
-status: probable
-summary: Returns 0 only when the current soul-weapon beast is unlocked and its required event flags are
-  set; otherwise 1.
+status: confirmed
+summary: Tells whether Beast Out is available for the current soul-weapon beast, returning 0 for available
+  and 1 otherwise. It returns 1 early after testing PET menu data flag 1, or when the beast's map index
+  is 0xFF. Otherwise it tests the beast's base event flag and, when that is set, returns 0 only if event
+  flag 0x686 + index is also set. It only reads memory.
 interface: '() -> r0 = bool (0 = beast available, 1 = unavailable) ; side effects: clobbers r0-r3,r4-r7'
 details: "Tests the PET menu data flag (bit 1 via TestPETMenuDataFlag with r0=1) and bails to \"unavailable\"\
   \ if not set.\n  Calls GetSoulWeaponsMapIndex to get the soul-weapon slot index (0..7, or 0xff if none);\
@@ -13,7 +15,10 @@ details: "Tests the PET menu data flag (bit 1 via TestPETMenuDataFlag with r0=1)
   \ to 1 on miss.\n  Uses the slot index (r4) doubled as a word offset into byte_81422F8 (the 0x0686..0x068D\
   \ story/event flags table,\n  exactly 8 entries x 2 bytes), reads the per-soul-weapon flag and tests\
   \ it; bails to 1 on miss.\n  Otherwise returns 0. The function looks like the gate used by the \"Beast\
-  \ Out\" PET menu option to decide\n  whether to show/enable beast transformation.\n"
+  \ Out\" PET menu option to decide\n  whether to show/enable beast transformation.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Returns 0 only when the current soul-weapon beast is unlocked\
+  \ and its required event flags are set; otherwise 1.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-26: a clear base event flag makes it return 1 (the base flag being required).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -38,6 +43,42 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getBeastOutAvailability_81422BE
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 657 658 1095 3090 13307 13308; beastsp_r2b 1 3 4 271
+  predictions:
+  - when: '1'
+    then: out(r0) == (0 if (calls(TestEventFlag) == 2 and event_flag(0x686 + result(GetSoulWeaponsMapIndex,
+      0))) else 1)
+    round: 3
+  - when: '1'
+    then: calls(TestPETMenuDataFlag) == 1 and arg(TestPETMenuDataFlag, 0) == 1
+    round: 3
+  - when: calls(GetSoulWeaponsMapIndex) == 0
+    then: out(r0) == 1 and calls(TestEventFlag) == 0
+    round: 3
+  - when: calls(GetSoulWeaponsMapIndex) == 1 and result(GetSoulWeaponsMapIndex, 0) == 0xff
+    then: out(r0) == 1 and calls(TestEventFlag) == 0 and calls(battle_getSoulWeaponBase_81427CE) == 0
+    round: 3
+  - when: calls(TestEventFlag) >= 1
+    then: arg(TestEventFlag, 0) == result(battle_getSoulWeaponBase_81427CE, 0)
+    round: 3
+  - when: calls(battle_getSoulWeaponBase_81427CE) == 1 and event_flag(result(battle_getSoulWeaponBase_81427CE,
+      0)) == 1
+    then: calls(TestEventFlag) == 2 and any_arg(TestEventFlag, 0, 0x686 + result(GetSoulWeaponsMapIndex,
+      0)) and out(r0) == 1 - event_flag(0x686 + result(GetSoulWeaponsMapIndex, 0))
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 open_questions:
 - Whether r10 (toolkit) is actually used by the function itself or only saved/restored as part of the
   calling convention. The function is a thin wrapper around three flag tests, so the in='r10' likely just
@@ -53,3 +94,9 @@ changes:
   what: rename sub_81422BE -> battle_getBeastOutAvailability_81422BE
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 0 only when the current soul-weapon beast is unlocked and its required event
+    flags are set; otherwise 1.'
+  where: recomp
+  tool: tools/func_claims.py promote

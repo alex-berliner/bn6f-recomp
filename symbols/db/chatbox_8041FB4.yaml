@@ -1,29 +1,37 @@
 name: chatbox_8041FB4
 address: '0x08041FB4'
 kind: function
-status: probable
-summary: 'Opens a text script command in the chatbox: it copies a 64-byte text string into the next free text slot
-  and records the cursors so the script can resume.'
+status: confirmed
+summary: 'A text script command that inserts a string from a text archive, chosen by the command bytes
+  or a chatbox text parameter, into the running script: it copies 64 bytes into the text slot numbered
+  by the counter at chatbox offset 0x64 and advances that counter. It then goes one script level deeper,
+  points the cursor at the copy, saves the position after the 4-byte command to resume from, and returns
+  1.'
+details: 'The summary before the check on recorded calls (2026-12-26): Opens a text script command in
+  the chatbox: it copies a 64-byte text string into the next free text slot and records the cursors so
+  the script can resume.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FA_print dispatches to this handler by the command byte and passes the 4-byte command in r4, which
-    matches the command read at offsets 2 and 3 here.
+  detail: chatbox_FA_print dispatches to this handler by the command byte and passes the 4-byte command
+    in r4, which matches the command read at offsets 2 and 3 here.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041FB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The handler increments a nesting depth byte, then picks a text table entry from the low nibble of the
-    command and adds a 16-bit offset. It copies 0x40 bytes with CopyBytes into the slot at chatboxTextSlots plus
-    slot index times 64, then increments the slot counter at chatbox+0x64.
+  detail: The handler increments a nesting depth byte, then picks a text table entry from the low nibble
+    of the command and adds a 16-bit offset. It copies 0x40 bytes with CopyBytes into the slot at chatboxTextSlots
+    plus slot index times 64, then increments the slot counter at chatbox+0x64.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The text table points to TextScript, ChipNames, FolderNames, NaviNames and reqBBS requestNames data, so
-    the strings it prints are game text such as chip, folder, navi and BBS request names.
+  detail: The text table points to TextScript, ChipNames, FolderNames, NaviNames and reqBBS requestNames
+    data, so the strings it prints are game text such as chip, folder, navi and BBS request names.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
@@ -32,10 +40,54 @@ evidence:
     and adjusts the text index with it. Some selector values also shift the result right by 2.
   refs:
   - cport/src/game/chatbox.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_8041FB4
+  result: 8 predictions held on every call that met their condition (24 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 62 68 111 112; beastsp_r2a 36 69; beastsp_r2b 1 5 183 184 187; beastsp_r6 1 2 96 97;
+    beastsp_r8 1 2; beastsp_r9 71; scn_w4m_bc 1; scn_w4m_ncs 1; scn_w4m_unl 1 5; story8 1 3
+  predictions:
+  - when: '1'
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 2) == 64 and arg(CopyBytes, 1) == chatboxTextSlots
+      + Chatbox(r5).TextScriptTimer * 64
+    round: 3
+  - when: '1'
+    then: after(Chatbox(r5).TextScriptTimer) == Chatbox(r5).TextScriptTimer + 1
+    round: 3
+  - when: (u8(r4 + 3) >> 4) == 0 and u8(r4 + 3) != 4
+    then: arg(CopyBytes, 0) == u32(off_8042064 + (u8(r4 + 3) & 15) * 4) + u16(u32(off_8042064 + (u8(r4
+      + 3) & 15) * 4) + u8(r4 + 2) * 2)
+    round: 3
+  - when: (u8(r4 + 3) >> 4) != 0 and u8(r4 + 3) != 0x14 and ((u8(r4 + 3) + ((u32(r5 + 0x4c + ((u8(r4 +
+      3) >> 4) - 1) * 4) >> 8) & 15)) & 15) not in [5, 6]
+    then: arg(CopyBytes, 0) == u32(off_8042064 + ((u8(r4 + 3) + ((u32(r5 + 0x4c + ((u8(r4 + 3) >> 4) -
+      1) * 4) >> 8) & 15)) & 15) * 4) + u16(u32(off_8042064 + ((u8(r4 + 3) + ((u32(r5 + 0x4c + ((u8(r4
+      + 3) >> 4) - 1) * 4) >> 8) & 15)) & 15) * 4) + (u32(r5 + 0x4c + ((u8(r4 + 3) >> 4) - 1) * 4) & 255)
+      * 2)
+    round: 3
+  - when: '1'
+    then: after(Chatbox(r5).TextScriptCursorPtr) == arg(CopyBytes, 1) and out(r4) == arg(CopyBytes, 1)
+    round: 3
+  - when: '1'
+    then: after(Chatbox(r5).ReturnScriptPtr) == r4 + 4 and after(u32(r5 + 0x140 + (Chatbox(r5).TextScriptDepth
+      - 1) * 4)) == r4 + 4
+    round: 3
+  - when: '1'
+    then: after(Chatbox(r5).TextScriptDepth) == Chatbox(r5).TextScriptDepth + 1
+    round: 3
+  - when: '1'
+    then: out(r0) == 1
+    round: 3
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- The exact meaning of each command code and of the saved-value adjustment path is not known. It is also unclear
-  which screen or menu uses each text table entry.
+- The exact meaning of each command code and of the saved-value adjustment path is not known. It is also
+  unclear which screen or menu uses each text table entry.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -43,3 +95,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Opens a text script command in the chatbox: it copies a 64-byte text string into the
+    next free text slot and records the cursors so the script can resume.'
+  where: recomp
+  tool: tools/func_claims.py promote

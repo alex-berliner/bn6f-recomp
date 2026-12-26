@@ -1,7 +1,7 @@
 name: object_destroyAfterClearRegion
 address: '0x080CF76C'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object routine that first removes the object from its collision region, then destroys
   it.
 interface: (r0 = battle object pointer, passed through to both callees) -> r0 = object_genericDestroy
@@ -27,6 +27,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CF76C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_destroyAfterClearRegion
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1 2; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1 and arg(object_clearCollisionRegion, 0) == r0
+    round: 1
+  - when: '1'
+    then: calls(object_genericDestroy) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_genericDestroy, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +62,9 @@ changes:
   what: rename sub_80CF76C -> object_destroyAfterClearRegion
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF76C

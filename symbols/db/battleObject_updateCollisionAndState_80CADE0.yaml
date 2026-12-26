@@ -3,9 +3,11 @@ address: '0x080CADE0'
 kind: function
 previous_names:
 - sub_80CADE0
-status: probable
-summary: 'Per-frame update for a battle object: removes its collision data, dispatches to an action handler,
-  and either destroys the object or refreshes its collision region for the current frame.'
+status: confirmed
+summary: 'Per-frame update of a battle object''s effect with collision: after removing its collision data
+  and spawning any collision effect, it sends the object to the destroy state (8), clearing its collision
+  region and returning 8, if the battle is over or it has been hit. Otherwise it runs the CurAction handler
+  and presents its collision data again, returning that call''s result.'
 interface: '(r5 = battleObject) -> r0 = some EWRAM ptr ; side effects: may mark object CUR_STATE_DESTROY
   (writes 0x8 to [r5,#0x8])'
 details: '1. push {lr} then tail-call object_removeCollisionData to tear down this object''s CollisionDataPtr
@@ -33,6 +35,14 @@ details: '1. push {lr} then tail-call object_removeCollisionData to tear down th
   8. If the action handler returns without destroying the object, the non-timestop branch falls through
   to object_presentCollisionData(), which re-adds the object to its collision region for the next frame,
   then pop {pc} returns.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update for a battle object: removes
+  its collision data, dispatches to an action handler, and either destroys the object or refreshes its
+  collision region for the current frame.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: skipped during time stop.
 
   '
 evidence:
@@ -64,6 +74,41 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_updateCollisionAndState_80CADE0
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateCollisionAndState_80CADE0
+  result: 6 predictions held on every call that met their condition (23 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1 75 107 691 692; beastsp_r1 1 2 75 77 122 401; beastsp_r2a 1 75 119 2336 2337; beastsp_r2b
+    1 2 75 77 274 551 3883
+  predictions:
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_clearCollisionRegion) >= 1 and calls(object_presentCollisionData)
+      == 0 and out(r0) == 8
+    round: 3
+  - when: calls(object_presentCollisionData) == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and calls(object_clearCollisionRegion)
+      >= 1 and calls(battleObject_runEffectTimerStep_80CAE28) == 0 and calls(battle_applyXMoveAndCheckDestroy_80CAE94)
+      == 0 and out(r0) == 8
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) == 1
+    round: 3
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_presentCollisionData) == 0
+    round: 3
+  - when: calls(object_presentCollisionData) == 1 and result(battle_isTimeStop, 0) == 0
+    then: calls(battleObject_runEffectTimerStep_80CAE28) == (BattleObject(r5).CurAction == 0) and calls(battle_applyXMoveAndCheckDestroy_80CAE94)
+      == (BattleObject(r5).CurAction == 4)
+    round: 3
+  - when: calls(object_presentCollisionData) == 1
+    then: out(r0) == result(object_presentCollisionData, 0)
+    round: 3
 open_questions:
 - The exact semantics of the two action handlers (sub_80CAE28 and battle_applyXMoveAndCheckDestroy_80CAE94)
   are not visible here; whether CurAction has more values than 0-1 is unclear (only 2 entries in the jump
@@ -81,6 +126,12 @@ changes:
   what: rename sub_80CADE0 -> battleObject_updateCollisionAndState_80CADE0
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object: removes its collision data, dispatches to an action
+    handler, and either destroys the object or refreshes its collision region for the current frame.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:24ab1a1eecbe1cf5
   range: 0x080CADE0-0x080CAE28

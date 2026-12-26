@@ -1,10 +1,10 @@
 name: battle_startIntro
 address: '0x08008D9C'
 kind: function
-status: probable
-summary: 'Per-frame battle-start state handler: polls both players'' virtual joypads, on first entry zeroes
-  the custom gauge and kicks off the battle-intro effect, then holds the state until the link partner
-  is ready.'
+status: confirmed
+summary: 'Per-frame battle-start state handler: updates both players'' virtual joypads and, on first entry,
+  resets and sets the custom gauge and starts the battle-intro effect. It keeps the battle in this state
+  while the link readiness check reports not ready, and otherwise sets the state word to 4.'
 interface: '(r5 = battle state struct: +0 word state, +3 byte substate, +4 byte flag, +8 halfword timer)
   -> r0 = clobbered; may set state word to 4'
 details: 'Runs each frame of the battlesweep route, first updating the virtual-joypad edge state for both
@@ -14,7 +14,18 @@ details: 'Runs each frame of the battlesweep route, first updating the virtual-j
   at battle start), and dispatches kind-0 effect 0 through battle_dispatchKindEffect — almost certainly
   the battle-intro animation. Every frame it then calls comm_checkCrossNetBattleReady; while the cross-net
   partner has not reached the expected mode (returns 0), it writes state 4 into the word at r5+0, effectively
-  waiting for the linked session before proceeding.'
+  waiting for the linked session before proceeding.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame battle-start state handler: polls
+  both players'' virtual joypads, on first entry zeroes the custom gauge and kicks off the battle-intro
+  effect, then holds the state until the link partner is ready.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: zeroes the custom gauge (the
+  value passed to SetCustGauge); sets up a 30 timer and substate 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +42,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08008D9C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_startIntro
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 60 61 120
+  predictions:
+  - when: result(comm_checkCrossNetBattleReady_801E754, 0) != 0
+    then: after(u8(r5)) == u8(r5)
+    round: 3
+  - when: result(comm_checkCrossNetBattleReady_801E754, 0) != 0 and u8(r5 + 3) != 0
+    then: unchanged(u32(r5))
+    round: 3
+  - when: result(comm_checkCrossNetBattleReady_801E754, 0) == 0
+    then: after(u32(r5)) == 4
+    round: 3
+  - when: '1'
+    then: calls(battle_updateNaviAIJoypad_8012DFC) == 2 and any_arg(battle_updateNaviAIJoypad_8012DFC,
+      0, 0) and any_arg(battle_updateNaviAIJoypad_8012DFC, 0, 1)
+    round: 3
+  - when: '1'
+    then: calls(SetCustGauge) == (u8(r5 + 3) == 0) and calls(battle_customGaugeResetForNewTurn) == (u8(r5
+      + 3) == 0)
+    round: 3
+  - when: '1'
+    then: calls(battle_dispatchKindEffect_801E792) == (u8(r5 + 3) == 0)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +91,12 @@ changes:
   what: rename sub_8008D9C -> battle_startIntro
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle-start state handler: polls both players'' virtual joypads, on first
+    entry zeroes the custom gauge and kicks off the battle-intro effect, then holds the state until the
+    link partner is ready.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8008D9C

@@ -1,19 +1,31 @@
 name: ai_startChargeAttack
 address: '0x0810AAE6'
 kind: function
-status: probable
-summary: 'AI attack-script step that begins a standing (non-sliding) attack: reserves the enemy''s own
-  panel, locks it in place, and sets up per-version damage/animation for attack 0xA.'
+status: confirmed
+summary: 'AI attack-script step that begins a standing attack when object_canMove allows it: it sets the
+  attack''s duration (0x30), step timer (0x14) and per-version damage values, reserves the object''s own
+  panel, sets its animation, sets an object flag and enters attack state 0xA. It returns 0.'
 interface: (r4 = battle object base, r5 = object struct, r6 = AI state struct, r7 = AI attack vars) ->
   r0 = 0; writes oAIState_ScriptId = 0; flags from object_canMove test
-details: If object_canMove says the object is blocked, the function does nothing but clear oAIState_ScriptId
+details: 'If object_canMove says the object is blocked, the function does nothing but clear oAIState_ScriptId
   to 0. Otherwise it sets oAIAttackVars_AttackDuration = 0x30 and loads Damage and ExtraDamage from two
   byte tables (byte_810AA20, byte_810AA28) indexed by oAIData_Version, so damage differs per game version.
-  It zeroes the byte at object+0x68, calls object_reservePanel on the object's own PanelX/PanelY, and
+  It zeroes the byte at object+0x68, calls object_reservePanel on the object''s own PanelX/PanelY, and
   picks CurAnim from a word table (byte_810AB38, values 1 or 2) indexed by the halfword at object+0x7C.
   It then sets oAIAttackVars_StepTimer = 0x14, ExtraVars = 1, ORs OBJECT_FLAGS_CANNOT_SLIDE into the object
   flags, and registers attack id 0xA via object_setAttack0. Reserving its own panel plus CANNOT_SLIDE
   suggests a stationary charge/stand-and-fire attack that runs for 0x30 frames with 0x14-frame substeps.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack-script step that begins a standing
+  (non-sliding) attack: reserves the enemy''s own panel, locks it in place, and sets up per-version damage/animation
+  for attack 0xA.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: charge attack (nothing shows
+  charging); locks it against sliding (which flag is set); If the object cannot move none of this happens.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +44,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810AAE6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_startChargeAttack
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2; beastsp_r6 1; scn_battles1_virus2 1 2
+  predictions:
+  - when: result(object_canMove, 0) != 0
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xA
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
+      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).Damage) == u8(u32(off_810AE18) + AIData(r4).Version_16) and after(AIAttackVars(r7).ExtraDamage)
+      == u8(u32(off_810AE1C) + AIData(r4).Version_16)
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).AttackDuration) == 0x30 and after(AIAttackVars(r7).StepTimer) == 0x14
+    round: 3
+  - when: result(object_canMove, 0) != 0 and u16(r5 + 0x7c) <= 1
+    then: after(BattleObject(r5).CurAnim) == u16(r5 + 0x7c) + 1 and after(u8(r5 + 0x68)) == 0 and after(BattleObject(r5).ExtraWord60)
+      == 1
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: calls(object_setFlag1) >= 1 and arg(object_setFlag1, 0) != 0 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & arg(object_setFlag1, 0) == arg(object_setFlag1, 0)
+    round: 3
+  - when: '1'
+    then: out(r0) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -52,5 +101,11 @@ changes:
   what: rename sub_810AAE6 -> ai_startChargeAttack
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-script step that begins a standing (non-sliding) attack: reserves the enemy''s
+    own panel, locks it in place, and sets up per-version damage/animation for attack 0xA.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810AAE6

@@ -46,7 +46,7 @@ open_questions:
 - The semantics of AIData Unk_0e (battle_object_struct has Element at 0xe; AIData also has
 - Unk_0e) are not pinned down — confirming which struct r6 points to in this caller would
 - settle whether the toggle means "Element-based" or "AI-version-based".
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Order:
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): Order:
   sub_811E202 is called first, then sprite_setCoordinates(0xCC, 0x1E), then sprite_update; the text puts
   the coordinate snap before the call'
 sources:

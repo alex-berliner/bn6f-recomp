@@ -1,10 +1,22 @@
 name: aiAttack_setLinkedByteAndWait10Frames_80F3E7A
 address: '0x080F3E7A'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_setLinkedByteAndWait10Frames_80F3E7A. Timed attack step: the first call
-  marks itself started, writes 2 to byte +0xB of the struct reached through ScratchVar and starts a 10-frame
-  timer; later calls count down and set the state at HitElement to 8 when the timer reaches zero or below.'
+status: confirmed
+summary: 'Proposed name: aiAttack_setLinkedByteAndWait10Frames_80F3E7A. Timed waiting step of an AI attack:
+  the first call (AttackElement 0) marks it started, writes 2 to byte 0xB of the object reached through
+  the pointer in ScratchVar, and sets StepTimer to 10. Later calls count StepTimer down and, when it runs
+  out, write the halfword 8 at HitElement, moving the attack to state 8 and clearing AttackElement.'
+details: 'Earlier reading by a model, judged not quite right: Runs one timed step of a second element
+  attack: on first entry it sets the attack element and a state value, starts a 0xA frame timer, and after
+  it expires sets the hit element to 8.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: aiAttack_setLinkedByteAndWait10Frames_80F3E7A.
+  Timed attack step: the first call marks itself started, writes 2 to byte +0xB of the struct reached
+  through ScratchVar and starts a 10-frame timer; later calls count down and set the state at HitElement
+  to 8 when the timer reaches zero or below.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -46,6 +58,40 @@ evidence:
     show what the linked byte means.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_setLinkedByteAndWait10Frames_80F3E7A
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 11 12 22
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(u8(u32(AIAttackVars(r7).ScratchVarWord) + 0xB)) == 2
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 10
+    round: 3
 open_questions:
 - What the struct behind ScratchVar is, and what 2 at +0xB does, is not shown.
 sources:
@@ -71,8 +117,13 @@ changes:
   what: rename sub_80F3E7A -> aiAttack_setLinkedByteAndWait10Frames_80F3E7A
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs one timed step of a second element
-  attack: on first entry it sets the attack element and a state value, starts a 0xA frame timer, and after
-  it expires sets the hit element to 8.'
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_setLinkedByteAndWait10Frames_80F3E7A. Timed attack step: the
+    first call marks itself started, writes 2 to byte +0xB of the struct reached through ScratchVar and
+    starts a 10-frame timer; later calls count down and set the state at HitElement to 8 when the timer
+    reaches zero or below.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3E7A

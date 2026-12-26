@@ -1,9 +1,10 @@
 name: ai_attackSpawnRegionStep
 address: '0x080F44E4'
 kind: function
-status: probable
-summary: AI attack state machine step for a boss/enemy that spawns a ground collision-region attack on
-  the panel in front of it, then waits for it to finish.
+status: confirmed
+summary: 'An enemy AI attack step (state in AttackElement): in state 1, when the step timer runs out,
+  it sets animation 0x11, spawns a collision region on the adjacent panel toward the enemy side with sound
+  0xB0 and an effect, then moves to state 2 with a wait of AttackDuration + 14 ticks.'
 interface: (r5 = battle object, r7 = AI attack vars struct) -> void; sets oAIAttackVars_StepTimer/AttackElement/HitElement
 details: 'Runs as a three-state script keyed by oAIAttackVars_AttackElement: state 0 initializes it to
   1 with a 10-frame StepTimer delay. State 1, once the timer expires, sets the object''s anim to 0x11,
@@ -13,7 +14,17 @@ details: 'Runs as a three-state script keyed by oAIAttackVars_AttackElement: sta
   and re-arms the timer to 14 + oAIAttackVars_AttackDuration before moving to state 2. State 2 counts
   the timer down and, at zero, writes HitElement = 0x18, presumably marking the attack''s element for
   the spawned region''s hit resolution. If oAIAttackVars_PanelParamFlags2 points at a structure, it also
-  stores 0x10 at offset 0x10.'
+  stores 0x10 at offset 0x10.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack state machine step for a boss/enemy
+  that spawns a ground collision-region attack on the panel in front of it, then waits for it to finish.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: it waits 10 ticks; When that
+  wait ends it writes the halfword 0x18 over HitElement and AttackElement, moving the attack on.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +42,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F44E4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackSpawnRegionStep
+  result: 4 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 11 12 13 85 86 96 211
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 1 and AIAttackVars(r7).StepTimer <= 1
+    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) ==
+      ((BattleObject(r5).PanelX + result(object_getEnemyDirection, 0)) & 0xFF) and (arg(object_spawnCollisionRegion,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 1 and AIAttackVars(r7).StepTimer <= 1
+    then: after(BattleObject(r5).CurAnim) == 0x11
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 1 and AIAttackVars(r7).StepTimer <= 1
+    then: any_arg(PlaySoundEffect, 0, 0xB0) and calls(ai_spawnEffectOnFrontPanel_80F4778) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 1 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).AttackElement) == 2 and after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).AttackDuration
+      + 14) & 0xFFFF)
+    round: 3
 open_questions:
 - exact attack identity (which boss/enemy) and meaning of the 0x705FF04 region descriptor
 - what sub_80F4778 does between the sound and the timer re-arm
@@ -49,5 +87,11 @@ changes:
   what: rename sub_80F44E4 -> ai_attackSpawnRegionStep
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state machine step for a boss/enemy that spawns a ground collision-region attack
+    on the panel in front of it, then waits for it to finish.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F44E4

@@ -3,9 +3,11 @@ address: '0x08028820'
 kind: function
 previous_names:
 - sub_8028820
-status: probable
-summary: 'Custom-menu chip-select dispatcher: routes per selected-slot index to a small handler that packs
-  (row,column) pair-coords into FIFO records.'
+status: confirmed
+summary: 'Draws the custom menu''s selection cursor: the kind of slot under the cursor (index at r5+7)
+  picks a routine giving the slot''s x, y and a sprite offset table (in r6). It then queues four sprite
+  records (attribute 0xB764 or 0xB765) 3 pixels up and left of that point, taken from one of the table''s
+  two four-word frames, chosen by bit 3 of the counter at r5+0x40 so the cursor animates.'
 interface: (r5 = active-chip-array base, r6 = out-pair-table base; saves r4-r6,lr) -> flags ; side effects
   writes records into the FIFO at dword_3002180 via fifo_pushRecord16_8009FF8
 details: "Reads Param4 (byte at [r5,#7]) of the active chip slot; looks it up via getLocOfActiveChips_8027E1C,\n\
@@ -15,7 +17,9 @@ details: "Reads Param4 (byte at [r5,#7]) of the active chip slot; looks it up vi
   \  with the encoded (row,column) pair. Loop runs while r6 >= 0, walking pointer by -4 each iteration.\n\
   \  Captured entry r2=0xffff / r3=0x02001cb4 come from the caller's packet; r0..r3 are not interpreted\n\
   \  meaningfully here. Four of the ten cases (5,6,3,4 in jt) reuse sub_8028894 / sub_8028938, so the\n\
-  \  handler is mostly about the two distinct cases (default and offset-with-load).\n"
+  \  handler is mostly about the two distinct cases (default and offset-with-load).\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Custom-menu chip-select dispatcher: routes per selected-slot\
+  \ index to a small handler that packs (row,column) pair-coords into FIFO records.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +45,50 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_custMenuDispatchSelection_8028820
+  result: 7 predictions held on every call that met their condition (17 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2801; beastsp_r2b 535 9758; beastsp_r5 285; beastsp_r6 26 96 696; scn_bx_dust 385
+    643; scn_bx_tom 368; scn_n_r11_ai3 1; scn_st_r11_gs 1 114; scn_w4b_r9_c122 1 114; story8 1 158
+  predictions:
+  - when: '1'
+    then: calls(fifo_pushRecord16_8009FF8) == 4 and arg(fifo_pushRecord16_8009FF8, 2) == 1 and arg(fifo_pushRecord16_8009FF8,
+      3) == 0
+    round: 3
+  - when: '1'
+    then: arg(getLocOfActiveChips_8027E1C, 0) == u8(r5 + 7)
+    round: 3
+  - when: '1'
+    then: calls(customMenu_getPairCoordParams_8028938) == (u8(result(getLocOfActiveChips_8027E1C, 0))
+      in [4, 5, 8, 9]) and calls(battleObject_computeBButtonOffsets_8028894) == (u8(result(getLocOfActiveChips_8027E1C,
+      0)) in [0, 6, 7]) and calls(loadConstArgsAndPairTable_80288D0) == (u8(result(getLocOfActiveChips_8027E1C,
+      0)) == 1)
+    round: 3
+  - when: '1'
+    then: arg(fifo_pushRecord16_8009FF8, 1) == 0xB764 + ((u32(r5 + 0x40) >> 3) & 1)
+    round: 3
+  - when: calls(customMenu_getPairCoordParams_8028938) == 1
+    then: arg(fifo_pushRecord16_8009FF8, 0) == ((u32(result(customMenu_getPairCoordParams_8028938, 6)
+      + ((u32(r5 + 0x40) >> 3) & 1) * 16 + 12) + ((result(customMenu_getPairCoordParams_8028938, 0) -
+      3) << 16) + result(customMenu_getPairCoordParams_8028938, 1) - 3) & 0xffffffff)
+    round: 3
+  - when: calls(battleObject_computeBButtonOffsets_8028894) == 1
+    then: arg(fifo_pushRecord16_8009FF8, 0) == ((u32(result(battleObject_computeBButtonOffsets_8028894,
+      6) + ((u32(r5 + 0x40) >> 3) & 1) * 16 + 12) + ((result(battleObject_computeBButtonOffsets_8028894,
+      0) - 3) << 16) + result(battleObject_computeBButtonOffsets_8028894, 1) - 3) & 0xffffffff)
+    round: 3
+  - when: calls(loadConstArgsAndPairTable_80288D0) == 1
+    then: any_arg(fifo_pushRecord16_8009FF8, 0, (u32(result(loadConstArgsAndPairTable_80288D0, 6) + ((u32(r5
+      + 0x40) >> 3) & 1) * 16) + ((result(loadConstArgsAndPairTable_80288D0, 0) - 3) << 16) + result(loadConstArgsAndPairTable_80288D0,
+      1) - 3) & 0xffffffff)
+    round: 3
 open_questions:
 - What each individual sub-handler in jt_802886C encodes (X vs Y direction, plus whether the offset table
   0xB764 stores "is this an ally vs enemy" panel pair). Disassembling sub_8028894 / sub_8028904 / sub_8028968
@@ -56,3 +104,9 @@ changes:
   what: rename sub_8028820 -> battle_custMenuDispatchSelection_8028820
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Custom-menu chip-select dispatcher: routes per selected-slot index to a small handler
+    that packs (row,column) pair-coords into FIFO records.'
+  where: recomp
+  tool: tools/func_claims.py promote

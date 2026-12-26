@@ -1,18 +1,27 @@
 name: battle_dimmingRegionAttackPhaseTick
 address: '0x080BFB74'
 kind: function
-status: probable
-summary: 'Per-frame phase handler for a battle attack: plays anim/sfx, then on frame 10 spawns an element-typed
-  collision region on the front panel with its effect and a camera shake, ending the phase after 30 frames.'
+status: confirmed
+summary: 'Per-frame attack phase of a battle object: on its first call it sets CurAnim to 5 and Timer
+  to 0, spawns a temporary attack object, plays sound 0xCE and marks the phase initialized. It counts
+  Timer up each frame, launching a dimming collision region attack when Timer is 10, and once Timer exceeds
+  30 it sets CurPhase to 8, uninitialized.'
 interface: (r5 = battle object) -> none; updates oBattleObject_Timer, CurAnim, CurPhaseAndPhaseInitialized
-details: Runs once per frame with the battle object in r5. On the first tick (PhaseInitialized==0) it
+details: 'Runs once per frame with the battle object in r5. On the first tick (PhaseInitialized==0) it
   sets CurAnim=5, clears Timer, spawns temp attack object kind 5 with r7=r5+0x60 (parent pointer), plays
   sfx 0xCE, and marks PhaseInitialized=4. When Timer hits 10 it computes the panel ahead (PanelX + object_getFrontDirection,
-  PanelY) and calls object_spawnDimmingCollisionRegion with the object's Element and params dword_80BFC20=0x405ff11
+  PanelY) and calls object_spawnDimmingCollisionRegion with the object''s Element and params dword_80BFC20=0x405ff11
   (likely damage/flags), converts those panels to pixel coords, and spawns an effect (kind 0, params 0x400+flip,
   offset 0x1b, subparam 0x10) via spawn_t1_0x0_EffectObject. It then triggers camera shake (magnitude
   2, 0x28 frames) and battle_spawnExtraVarsObject kind 0xA storing r5+0x60 as ExtraVars. Timer increments
   each frame; at >30 it writes phase 8 into CurPhaseAndPhaseInitialized to finish.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame phase handler for a battle attack:
+  plays anim/sfx, then on frame 10 spawns an element-typed collision region on the front panel with its
+  effect and a camera shake, ending the phase after 30 frames.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +40,45 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BFB74
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dimmingRegionAttackPhaseTick
+  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 11 31; scn_w4b_r9_c111 1 2 3 11 31
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(object_spawnDimmingCollisionRegion) == (BattleObject(r5).Timer == 10)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer + 1
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer >= 30
+    then: after(BattleObject(r5).CurPhase) == 8 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer < 30
+    then: unchanged(BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 5
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 1
+    round: 3
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 3
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xCE) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 3
 open_questions:
 - Which attack/boss uses this handler (sound 0xCE and anim 5 don't identify it without the animation/asset
   tables)
@@ -47,5 +95,12 @@ changes:
   what: rename sub_80BFB74 -> battle_dimmingRegionAttackPhaseTick
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame phase handler for a battle attack: plays anim/sfx, then on frame 10 spawns
+    an element-typed collision region on the front panel with its effect and a camera shake, ending the
+    phase after 30 frames.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFB74

@@ -3,8 +3,10 @@ address: '0x08142C20'
 kind: function
 previous_names:
 - sub_8142C20
-status: probable
-summary: counts active battle entries whose team byte matches the given team id
+status: confirmed
+summary: Counts the entries of a fixed 20-entry battle table (8 bytes each) that are live (nonzero halfword
+  at +4) and belong to the team given in r0 (byte at +6). It returns that count in r0 without changing
+  memory.
 interface: '(r0 = team id) -> r0 = count ; side effects: none (clobbers nzcv, r4-r7)'
 details: "Loads the EWRAM array at byte_2006670 (off_8142C8C) into r5. Iterates 0x14 (20) entries,\n \
   \ walking 8 bytes at a time via `add r5, #8`. Each iteration first reads a u16 at offset\n  +4 (Unk_04\
@@ -16,7 +18,8 @@ details: "Loads the EWRAM array at byte_2006670 (off_8142C8C) into r5. Iterates 
   \ table being\n  a small per-side roster (max 20 actors) used to derive a live-actor count.\n  All three\
   \ direct callers (sub_808985A, sub_80898FC, sub_80899F2) are inside the same\n  battle/AI tick routine\
   \ and use the returned count to gate chip-lockout or action\n  selection logic. Captured-call exit r0=6\
-  \ in the shown frames shows the live count\n  was 6 on that side.\n"
+  \ in the shown frames shows the live count\n  was 6 on that side.\n\nThe summary before the check on\
+  \ recorded calls (2026-12-26): counts active battle entries whose team byte matches the given team id\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +44,39 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_countAliveActorsOnTeam_8142C20
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 74; beastsp_r2b 21 125 156
+  predictions:
+  - when: '1'
+    then: out(r0) == (u16(u32(0x8142C8C)+4)!=0)*(u8(u32(0x8142C8C)+6)==r0) + (u16(u32(0x8142C8C)+12)!=0)*(u8(u32(0x8142C8C)+14)==r0)
+      + (u16(u32(0x8142C8C)+20)!=0)*(u8(u32(0x8142C8C)+22)==r0) + (u16(u32(0x8142C8C)+28)!=0)*(u8(u32(0x8142C8C)+30)==r0)
+      + (u16(u32(0x8142C8C)+36)!=0)*(u8(u32(0x8142C8C)+38)==r0) + (u16(u32(0x8142C8C)+44)!=0)*(u8(u32(0x8142C8C)+46)==r0)
+      + (u16(u32(0x8142C8C)+52)!=0)*(u8(u32(0x8142C8C)+54)==r0) + (u16(u32(0x8142C8C)+60)!=0)*(u8(u32(0x8142C8C)+62)==r0)
+      + (u16(u32(0x8142C8C)+68)!=0)*(u8(u32(0x8142C8C)+70)==r0) + (u16(u32(0x8142C8C)+76)!=0)*(u8(u32(0x8142C8C)+78)==r0)
+      + (u16(u32(0x8142C8C)+84)!=0)*(u8(u32(0x8142C8C)+86)==r0) + (u16(u32(0x8142C8C)+92)!=0)*(u8(u32(0x8142C8C)+94)==r0)
+      + (u16(u32(0x8142C8C)+100)!=0)*(u8(u32(0x8142C8C)+102)==r0) + (u16(u32(0x8142C8C)+108)!=0)*(u8(u32(0x8142C8C)+110)==r0)
+      + (u16(u32(0x8142C8C)+116)!=0)*(u8(u32(0x8142C8C)+118)==r0) + (u16(u32(0x8142C8C)+124)!=0)*(u8(u32(0x8142C8C)+126)==r0)
+      + (u16(u32(0x8142C8C)+132)!=0)*(u8(u32(0x8142C8C)+134)==r0) + (u16(u32(0x8142C8C)+140)!=0)*(u8(u32(0x8142C8C)+142)==r0)
+      + (u16(u32(0x8142C8C)+148)!=0)*(u8(u32(0x8142C8C)+150)==r0) + (u16(u32(0x8142C8C)+156)!=0)*(u8(u32(0x8142C8C)+158)==r0)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
+  - when: '1'
+    then: out(r0) <= 20 and calls(ReadOWPlayerObjectCoords) == 0
+    round: 3
+  - when: u16(u32(0x8142C8C)+4) != 0 and u8(u32(0x8142C8C)+6) == r0
+    then: out(r0) >= 1
+    round: 3
 open_questions:
 - The struct member at +6 is described as a team byte, but no project struct covers
 - byte_2006670; identifying it as one of the per-actor slot tables (e.g. extending
@@ -58,3 +94,8 @@ changes:
   what: rename sub_8142C20 -> battle_countAliveActorsOnTeam_8142C20
   where: bn6f 82358707
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: counts active battle entries whose team byte matches the given team id'
+  where: recomp
+  tool: tools/func_claims.py promote

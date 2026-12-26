@@ -3,9 +3,10 @@ address: '0x0801BCD0'
 kind: function
 previous_names:
 - sub_801BCD0
-status: probable
-summary: Refreshes a battle object's sprite animation index whenever CurAnim changes, then ticks the sprite
-  one frame.
+status: confirmed
+summary: 'Keeps a battle object''s sprite animating while bit 0x8 of its header flags is clear: it loads
+  the animation named by CurAnim when that differs from CurAnimCopy (then records it in CurAnimCopy),
+  and ticks the sprite one frame.'
 interface: (r5 = BattleObject* this, lr = return) -> (r0, r1, r2, r3 clobbered; r4, r5, lr preserved for
   tail-call; void return)
 details: "Reads the object's ObjectHeader.Flags byte at oBattleObject+0 (well-known start of the\n  embedded\
@@ -18,7 +19,9 @@ details: "Reads the object's ObjectHeader.Flags byte at oBattleObject+0 (well-kn
   \ same sprite_update() runs unconditionally when not STOP_SPRITE_UPDATE, including\n  the equal-CurAnim\
   \ path; the flag check is the only early-out.\n  Called from battleObject_updateSprite_80C4484, battle_EndObjectCurrentAnim_80C44D2,\
   \ and\n  several generic per-object update loops (sub_8014A38, sub_802D714, sub_802D926, sub_80C464C,\n\
-  \  t4_0x3c_80E4A1C); consistent with a per-frame battle-object sprite tick.\n"
+  \  t4_0x3c_80E4A1C); consistent with a per-frame battle-object sprite tick.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-26): Refreshes a battle object's sprite animation index whenever\
+  \ CurAnim changes, then ticks the sprite one frame.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +49,35 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateSpriteAnimIfChanged_801BCD0
+  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 13; scn_st2_r11_gn 1 2; scn_w4b_bxa_dustf3 1 4; scn_w4b_r9_c111 1
+    2; scn_w4b_r9_c121 1 3
+  predictions:
+  - when: '1'
+    then: calls(sprite_update) == ((BattleObject(r5).Flags & 8) == 0)
+    round: 3
+  - when: (BattleObject(r5).Flags & 8) == 0
+    then: calls(sprite_setAnimation) == (BattleObject(r5).CurAnim != BattleObject(r5).CurAnimCopy) and
+      calls(sprite_loadAnimationData) == calls(sprite_setAnimation)
+    round: 3
+  - when: (BattleObject(r5).Flags & 8) == 0 and BattleObject(r5).CurAnim != BattleObject(r5).CurAnimCopy
+    then: arg(sprite_setAnimation, 0) == BattleObject(r5).CurAnim
+    round: 3
+  - when: (BattleObject(r5).Flags & 8) == 0
+    then: after(BattleObject(r5).CurAnimCopy) == BattleObject(r5).CurAnim
+    round: 3
+  - when: BattleObject(r5).CurAnim == BattleObject(r5).CurAnimCopy
+    then: calls(sprite_setAnimation) == 0 and unchanged(BattleObject(r5).CurAnimCopy)
+    round: 3
 open_questions:
 - Whether the CurAnim path (when different) is supposed to load animation data itself; the
 - code clearly calls both sprite_setAnimation then sprite_loadAnimationData, so semantics look
@@ -65,3 +97,9 @@ changes:
   what: rename sub_801BCD0 -> battleObject_updateSpriteAnimIfChanged_801BCD0
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes a battle object''s sprite animation index whenever CurAnim changes, then ticks
+    the sprite one frame.'
+  where: recomp
+  tool: tools/func_claims.py promote

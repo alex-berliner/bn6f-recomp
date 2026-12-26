@@ -1,7 +1,7 @@
 name: battleObject_destroyWhenAnimEnds_80CCD30
 address: '0x080CCD30'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_destroyWhenAnimEnds_80CCD30. Moves a battle object to the destroy
   state once its sprite animation has reached its last frame.'
 evidence:
@@ -28,6 +28,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCD30|battleObject_destroyWhenAnimEnds_80CCD30'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_destroyWhenAnimEnds_80CCD30
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pg_r9_1 1 16 32
+  predictions:
+  - when: changed(BattleObject(r5).CurState)
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: '1'
+    then: only(BattleObject(r5), CurState, CurAction, CurPhase, PhaseInitialized, CurState_CurAction)
+    round: 1
+  - when: calls(sprite_getFrameParameters) > 0 and (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
+  - when: calls(sprite_getFrameParameters) > 0 and (result(sprite_getFrameParameters, 0) & 0x80) != 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Whether this is used only for falling objects or by other callers is not known from the context.
@@ -42,5 +64,9 @@ changes:
   what: rename sub_80CCD30 -> battleObject_destroyWhenAnimEnds_80CCD30
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CCD30

@@ -1,25 +1,41 @@
 name: object_countValidPanelsAhead
 address: '0x080E650A'
 kind: function
-status: probable
-summary: Iterates the two panels ahead of a battle object (alliance-flipped direction) and increments object+0x60
-  for each panel that matches the required tile-flag mask 0x0F880080, is unoccupied, and passes a sub_80E6720 check.
-interface: (r5 = battle object) -> [object+0x60] = number of valid forward panels (0..2); calls helper with panel
-  coords (r0/r1), offset (r2), packed panel-flag mask (r3 = 0x0F880080), alliance (r2); no meaningful r0 return
-details: Zeroes the counter at object+0x60, then loops r6 = 1..2. Each iteration calls sub_800D4D0 with the object's
-  alliance XOR 1, its DirectionFlip flag, and the loop offset to derive the coordinates of the panel that far ahead
-  of the object (the XOR makes 'ahead' correct for enemies). object_checkPanelParameters then verifies the panel's
-  tile flags against the packed mask 0x0F880080 (some bits required set, others clear, e.g. normal/empty ground),
-  and sub_800D668 (r2 = alliance) verifies the panel is not occupied. If both checks pass, sub_80E6720 is invoked
-  with the panel coords (r0/r1) and the object's Params pointer (r4), and the counter at [r5+0x60] is incremented.
+status: confirmed
+summary: Tries the three panels 1 to 3 steps ahead of the battle object in its facing direction, checking
+  them with object_checkPanelParameters (required 0x10, forbidden 0x0F880080) and sub_800D668 for the
+  object's alliance. It spawns type-51 battle objects with the object's parameters, giving each spawn
+  the next byte slot from object+0x60.
+interface: (r5 = battle object) -> [object+0x60] = number of valid forward panels (0..2); calls helper
+  with panel coords (r0/r1), offset (r2), packed panel-flag mask (r3 = 0x0F880080), alliance (r2); no
+  meaningful r0 return
+details: 'Zeroes the counter at object+0x60, then loops r6 = 1..2. Each iteration calls sub_800D4D0 with
+  the object''s alliance XOR 1, its DirectionFlip flag, and the loop offset to derive the coordinates
+  of the panel that far ahead of the object (the XOR makes ''ahead'' correct for enemies). object_checkPanelParameters
+  then verifies the panel''s tile flags against the packed mask 0x0F880080 (some bits required set, others
+  clear, e.g. normal/empty ground), and sub_800D668 (r2 = alliance) verifies the panel is not occupied.
+  If both checks pass, sub_80E6720 is invoked with the panel coords (r0/r1) and the object''s Params pointer
+  (r4), and the counter at [r5+0x60] is incremented.
+
+
+  The summary before the check on recorded calls (2026-12-26): Iterates the two panels ahead of a battle
+  object (alliance-flipped direction) and increments object+0x60 for each panel that matches the required
+  tile-flag mask 0x0F880080, is unoccupied, and passes a sub_80E6720 check.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: For each panel that exists;
+  spawns only when the panel passes object_checkPanelParameters and sub_800D668; spawns it there (at that
+  panel); Clears the word at object+0x60 (only byte +0x62 after two spawns was checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: str r0,[r7] with r7=r5+0x60 zero-initializes a counter, later add r7,#1 per accepted panel; ldrb alliance;
-    eor with 1 before sub_800D4D0 flips facing so offsets 1..2 are 'in front' for either side; bl object_checkPanelParameters
-    with r3=0xF880080 filters panels by tile-flag mask; beq skips on mismatch; bl sub_800D668 with alliance skips
-    panels already occupied by an object; loop bound cmp r6,#3 / ble means exactly two forward panels are examined
-    per call
+  detail: str r0,[r7] with r7=r5+0x60 zero-initializes a counter, later add r7,#1 per accepted panel;
+    ldrb alliance; eor with 1 before sub_800D4D0 flips facing so offsets 1..2 are 'in front' for either
+    side; bl object_checkPanelParameters with r3=0xF880080 filters panels by tile-flag mask; beq skips
+    on mismatch; bl sub_800D668 with alliance skips panels already occupied by an object; loop bound cmp
+    r6,#3 / ble means exactly two forward panels are examined per call
   refs:
   - bn6f/asm/asm31.s:101838
   - 0x080E64C4 sub_80E64C4
@@ -27,24 +43,60 @@ evidence:
   - 0x0800D4D0 sub_800D4D0
   - 0x0800D668 sub_800D668
   reproduce: python3 tools/asmcat.py 0x080E650A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
-    is mostly correct: r6 iterates 1..2 (loc_80E6516, cmp r6,#3 / ble), the counter at r5+0x60 is cleared and incremented,
-    and the panel checks use the flag mask 0x0F880080. However, the proposal misattributes the r2 argument to object_checkPanelParameters
-    as ''0x10'' offset — the asm shows mov r2,#0x10 passed before the mask, consistent with the helper''s (coord_x,
-    coord_y, offset, mask) signature, and sub_800D668 receives the Alliance in r2. The name ''object_countFreePanelsAhead''
-    is reasonable but ''free'' is inaccurate since panels must match specific tile flags, not merely be unoccupied.;
-    run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
-    by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The summary is mostly correct: r6 iterates 1..2 (loc_80E6516, cmp r6,#3 / ble), the counter at r5+0x60
+    is cleared and incremented, and the panel checks use the flag mask 0x0F880080. However, the proposal
+    misattributes the r2 argument to object_checkPanelParameters as ''0x10'' offset — the asm shows mov
+    r2,#0x10 passed before the mask, consistent with the helper''s (coord_x, coord_y, offset, mask) signature,
+    and sub_800D668 receives the Alliance in r2. The name ''object_countFreePanelsAhead'' is reasonable
+    but ''free'' is inaccurate since panels must match specific tile flags, not merely be unoccupied.;
+    run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_countValidPanelsAhead
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; scn_pg_r9_1 1 2 4
+  predictions:
+  - when: calls(battle_spawnType51Object) >= 1
+    then: arg(battle_spawnType51Object, 4) == BattleObject(r5).Params and calls(battle_spawnType51Object)
+      <= calls(sub_800D668) and calls(battle_spawnType51Object) <= 3
+    round: 3
+  - when: '1'
+    then: calls(object_getPanelInFlipDirection) == 3 and arg(object_getPanelInFlipDirection, 2) == 1 and
+      any_arg(object_getPanelInFlipDirection, 2, 2) and any_arg(object_getPanelInFlipDirection, 2, 3)
+      and arg(object_getPanelInFlipDirection, 1) == BattleObject(r5).DirectionFlip
+    round: 3
+  - when: calls(battle_spawnType51Object) >= 1
+    then: any_arg(object_checkPanelParameters, 2, 0x10) and any_arg(object_checkPanelParameters, 3, 0x0F880080)
+    round: 3
+  - when: calls(sub_800D668) >= 1
+    then: arg(sub_800D668, 2) == BattleObject(r5).Alliance
+    round: 3
+  - when: calls(battle_spawnType51Object) >= 1
+    then: arg(battle_spawnType51Object, 7) == r5 + 0x60
+    round: 3
+  - when: calls(battle_spawnType51Object) == 2
+    then: any_arg(battle_spawnType51Object, 7, r5 + 0x61) and after(u8(r5 + 0x62)) == 0
+    round: 3
 open_questions:
 - Exact panel-type bits encoded in 0x0F880080 (which flags must be set vs clear)
-- What sub_80E6720 records per accepted panel (does it store coordinates, or is [object+0x60] purely a count?)
-- Caller sub_80E64C4's purpose, to confirm the gameplay context (movement, AI target selection, attack placement)
-- 'The summary is mostly correct: r6 iterates 1..2 (loc_80E6516, cmp r6,#3 / ble), the counter at r5+0x60 is cleared
-  and incremented, and the panel checks use the flag mask 0x0F880080. However, the proposal misattributes the r2
-  argument to object_checkPanelParameters as ''0x10'' offset — the asm shows mov r2,#0x10 passed before the mask,
-  consistent with the helper''s (coord_x, coord_y, offset, mask) signature, and sub_800D668 receives the Alliance
-  in r2. The name ''object_countFreePanelsAhead'' is reasonable but ''free'' is inaccurate since panels must match
-  specific tile flags, not merely be unoccupied.'
+- What sub_80E6720 records per accepted panel (does it store coordinates, or is [object+0x60] purely a
+  count?)
+- Caller sub_80E64C4's purpose, to confirm the gameplay context (movement, AI target selection, attack
+  placement)
+- 'The summary is mostly correct: r6 iterates 1..2 (loc_80E6516, cmp r6,#3 / ble), the counter at r5+0x60
+  is cleared and incremented, and the panel checks use the flag mask 0x0F880080. However, the proposal
+  misattributes the r2 argument to object_checkPanelParameters as ''0x10'' offset — the asm shows mov
+  r2,#0x10 passed before the mask, consistent with the helper''s (coord_x, coord_y, offset, mask) signature,
+  and sub_800D668 receives the Alliance in r2. The name ''object_countFreePanelsAhead'' is reasonable
+  but ''free'' is inaccurate since panels must match specific tile flags, not merely be unoccupied.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -60,5 +112,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e4cd4d22
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Iterates the two panels ahead of a battle object (alliance-flipped direction) and increments
+    object+0x60 for each panel that matches the required tile-flag mask 0x0F880080, is unoccupied, and
+    passes a sub_80E6720 check.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E650A

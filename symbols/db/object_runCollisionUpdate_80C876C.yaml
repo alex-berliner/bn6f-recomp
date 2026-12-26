@@ -3,9 +3,11 @@ address: '0x080C876C'
 kind: function
 previous_names:
 - sub_80C876C
-status: probable
-summary: Per-frame collision update entry for a battle object — tears down stale collision, spawns effects,
-  and dispatches to a per-action handler (or marks the object destroyed when the battle is over).
+status: confirmed
+summary: 'Per-frame update of a battle object with collision: it removes the object''s collision data
+  and spawns any collision effect, then, if the battle is over, clears the collision region and puts the
+  object in the destroy state. Otherwise it clears the region if something was hit, runs the CurAction
+  handler (action 0 waits, then destroys the object) and presents the collision data again.'
 interface: '(r5 = BattleObject*) -> void ; side effects: modifies the object, calls other object_*/battle_*
   helpers, may clobber r0/r1/r2/r3/r4/r6/lr'
 details: "Pushes only {lr} so it can `pop {pc}` to return, and runs entirely off the `BattleObject*` kept\
@@ -23,7 +25,11 @@ details: "Pushes only {lr} so it can `pop {pc}` to return, and runs entirely off
   \ it loads `BattleObject.CurAction` (offset 0x9), uses `off_80C87B0/off_80C87B4` as a one-entry tail-call\
   \ jump table to `sub_80C87B8+1`, i.e. dispatches into a per-action collision script.\n\n  Contract:\
   \ only callee-saved r5/r7/r8/r10/lr are listed in `in`, and `out` lists r5/r7/r8, so callers see the\
-  \ object pointer and toolkit context still intact. No return value is documented.\n"
+  \ object pointer and toolkit context still intact. No return value is documented.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Per-frame collision update entry for a battle object — tears\
+  \ down stale collision, spawns effects, and dispatches to a per-action handler (or marks the object\
+  \ destroyed when the battle is over).\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-26: unless time is stopped and Param1 is not 4 (the case where the handler is skipped).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +61,40 @@ evidence:
 
     '
   result: battlesweep, beastsp, chips
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runCollisionUpdate_80C876C
+  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 3 27 28 91; beastsp_r2b 1 2 3 64; beastsp_r6 1 2 112 196 307 308
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(u16(r5
+      + 0xa)) == 0
+    round: 3
+  - when: result(battle_isBattleOver, 0) != 0
+    then: calls(object_clearCollisionRegion) >= 1 and calls(object_presentCollisionData) == 0 and calls(battle_stateWaitThenDestroy)
+      == 0
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).CurAction == 0 and (BattleObject(r5).Param1
+      == 4 or result(battle_isTimeStop, 0) == 0)
+    then: calls(battle_stateWaitThenDestroy) == 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0
+    then: calls(object_presentCollisionData) == 1
+    round: 3
 open_questions:
 - The exact meaning of `Param1 == 4` is not pinned down by the assembly; it may be a per-object "ignore
   timestop" flag set by spawn code. Reading all writers of offset 0x4 would settle it.
@@ -71,3 +111,10 @@ changes:
   what: rename sub_80C876C -> object_runCollisionUpdate_80C876C
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame collision update entry for a battle object — tears down stale collision, spawns
+    effects, and dispatches to a per-action handler (or marks the object destroyed when the battle is
+    over).'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,11 @@
 name: ow_loadEnterMapEntry
 address: '0x0809BFE8'
 kind: function
-status: probable
-summary: Selects a 0x1C-byte map-entry record from the table at byte_809BF24 by the index stored in the
-  caller's struct and copies its transition settings, including fade parameters for entering a map.
+status: confirmed
+summary: 'Cutscene step for entering a map: selects the 0x1C-byte map-entry record at byte_809BF24 by
+  the index at r5+4, stores its address at r5+0x34 and copies record bytes 0x13, 0x10 and 0x11 to r5+5,
+  r5+6 and r5+7. When record byte 0x12 is other than 0xFF, it makes that byte the map-entry fade type
+  with fade parameter 0x10; it returns 0.'
 interface: (r0-r4 unused; r5 = object/state struct with index at +0x4) -> r0 = 0; stores record pointer
   at [r5+0x34], bytes at [r5+5..7], and GameState fade params
 details: 'Reads an entry index from [r5+4], multiplies by 0x1C, and bases the record table byte_809BF24
@@ -11,7 +13,14 @@ details: 'Reads an entry index from [r5+4], multiplies by 0x1C, and bases the re
   copies record+0x13 to [r5+5], record+0x10 to [r5+6], and record+0x11 to [r5+7]. Record+0x12 is treated
   as a fade parameter: if it is 0xFF it is skipped, otherwise it is written to GameState_EnterMapFadeParam1
   with EnterMapFadeParam2 fixed at 0x10, then the function returns 0. The struct fields +5..+7 look like
-  stored map-entry attributes (e.g. map/area ids) consumed elsewhere.'
+  stored map-entry attributes (e.g. map/area ids) consumed elsewhere.
+
+
+  The summary before the check on recorded calls (2026-12-26): Selects a 0x1C-byte map-entry record from
+  the table at byte_809BF24 by the index stored in the caller''s struct and copies its transition settings,
+  including fade parameters for entering a map.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +33,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809BFE8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_loadEnterMapEntry
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x34)) == byte_809BF24 + u8(r5 + 4) * 0x1C
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 5)) == u8(byte_809BF24 + u8(r5 + 4) * 0x1C + 0x13)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 6)) == u8(byte_809BF24 + u8(r5 + 4) * 0x1C + 0x10)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 7)) == u8(byte_809BF24 + u8(r5 + 4) * 0x1C + 0x11)
+    round: 3
+  - when: u8(byte_809BF24 + u8(r5 + 4) * 0x1C + 0x12) != 0xFF
+    then: after(GameState.EnterMapFadeType) == u8(byte_809BF24 + u8(r5 + 4) * 0x1C + 0x12) and after(GameState.EnterMapFadeParam2)
+      == 0x10
+    round: 3
+  - when: '1'
+    then: out(r0) == 0
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -41,5 +81,12 @@ changes:
   what: rename sub_809BFE8 -> ow_loadEnterMapEntry
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Selects a 0x1C-byte map-entry record from the table at byte_809BF24 by the index stored
+    in the caller''s struct and copies its transition settings, including fade parameters for entering
+    a map.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809BFE8

@@ -1,10 +1,11 @@
 name: ai_chargeAttackUpdate
 address: '0x080F2142'
 kind: function
-status: probable
-summary: 'Battle attack state handler: counts down a charge timer while spawning charge-effect particles
-  at the object''s position, then after the timer expires waits for the A button to be released before
-  advancing the attack to its next phase.'
+status: confirmed
+summary: 'Battle attack state handler for a charged attack: while the byte at object offset 0x74 is nonzero,
+  it stores that value minus 1 at offset 0x75, sets animation 0x1D, spawns effect 0x5E at the object''s
+  position and sets the halfword at HitElement to 8. Once the byte is zero, it calls sub_80DFE1C with
+  the object''s word at offset 0x70 and can set that halfword to 0x10 (phase complete).'
 interface: (r5 = battle object, r7 = AI attack vars, r10 = toolkit) -> r0 = destroyed; sets oAIAttackVars_HitElement
   to 8 (charging) or 0x10 (phase complete)
 details: 'Reads a countdown byte at [r5+0x74]; while nonzero it decrements it into [r5+0x75], sets the
@@ -14,7 +15,18 @@ details: 'Reads a countdown byte at [r5+0x74]; while nonzero it decrements it in
   trigger), then polls the toolkit joypad: if A is still held it returns leaving the state unchanged,
   otherwise it writes 0x10 into oAIAttackVars_HitElement to signal the next phase. The A-button hold check
   suggests the player (or scripted attacker) must release A before the charged attack fires or the state
-  machine advances.'
+  machine advances.
+
+
+  The summary before the check on recorded calls (2026-12-26): Battle attack state handler: counts down
+  a charge timer while spawning charge-effect particles at the object''s position, then after the timer
+  expires waits for the A button to be released before advancing the attack to its next phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: sets the halfword to 0x10
+  only when the A button is not held (the held case was never tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,12 +45,46 @@ evidence:
     run wf investigate investigate-20261018-203615'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Reads the global joypad (oToolkit_JoypadPtr -> oJoypad_Held & JOYPAD_A): while A is held the charge state
-    continues; A released sets HitElement 0x10 (next step). Reached from PlayerObjectAIAttackJumptables[0xA] (a
-    MegaMan form attack), not from a chip.'
+  detail: 'Reads the global joypad (oToolkit_JoypadPtr -> oJoypad_Held & JOYPAD_A): while A is held the
+    charge state continues; A released sets HitElement 0x10 (next step). Reached from PlayerObjectAIAttackJumptables[0xA]
+    (a MegaMan form attack), not from a chip.'
   refs:
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w ai_chargeAttackUpdate; sed -n '131713,131773p' bn6f/asm/asm31.s
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w ai_chargeAttackUpdate; sed -n '131713,131773p'
+    bn6f/asm/asm31.s
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeAttackUpdate
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 17 23 40 42
+  predictions:
+  - when: u8(r5 + 0x74) != 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x5e and arg(spawn_t1_0x0_EffectObject,
+      1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and
+      arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
+    round: 3
+  - when: u8(r5 + 0x74) != 0
+    then: after(u8(r5 + 0x75)) == u8(r5 + 0x74) - 1
+    round: 3
+  - when: u8(r5 + 0x74) != 0
+    then: after(BattleObject(r5).CurAnim) == 0x1d
+    round: 3
+  - when: u8(r5 + 0x74) != 0
+    then: after(u16(r7)) == 8
+    round: 3
+  - when: u8(r5 + 0x74) == 0
+    then: calls(sub_80DFE1C) == 1 and arg(sub_80DFE1C, 0) == BattleObject(r5).ExtraWord70 and calls(spawn_t1_0x0_EffectObject)
+      == 0
+    round: 3
+  - when: u8(r5 + 0x74) == 0 and (Joypad.Held & 1) == 0
+    then: after(u16(r7)) == 0x10
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -56,5 +102,12 @@ changes:
   what: rename sub_80F2142 -> ai_chargeAttackUpdate
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle attack state handler: counts down a charge timer while spawning charge-effect
+    particles at the object''s position, then after the timer expires waits for the A button to be released
+    before advancing the attack to its next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F2142

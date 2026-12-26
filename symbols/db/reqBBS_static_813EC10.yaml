@@ -1,14 +1,25 @@
 name: reqBBS_static_813EC10
 address: '0x0813EC10'
 kind: function
-status: probable
-summary: 'Request BBS input: a B press calls reqBBS_static_813EC54 (close). Otherwise, if the halfword
-  at r5+0x1E is nonzero, an A press calls reqBBS_static_813EC6C. Failing that, Up, Down, L or R in the
-  joypad halfword at +4 calls menu_adjustCursorOrValue_811F7F8 (r1=8, r2=0, r3=0) and then stores the
-  low byte of r7 at r5+0x0B.'
+status: confirmed
+summary: 'Input handler of the Request BBS screen: with the halfword at r5+0x1E nonzero, an A press calls
+  reqBBS_static_813EC6C, and without an A or B press, held Up, Down, L or R calls menu_adjustCursorOrValue_811F7F8
+  (r1=8, r2=0, r3=0) to move the cursor and stores the low byte of the returned r7 at r5+0x0B.'
 details: 'Earlier reading by a model, judged not quite right: Handles button input on the BBS request
   screen. B calls one handler, A calls another when a value at offset 0x1e is nonzero, and Up, Down, L
-  or R move the cursor over 8 entries.'
+  or R move the cursor over 8 entries.
+
+
+  The summary before the check on recorded calls (2026-12-26): Request BBS input: a B press calls reqBBS_static_813EC54
+  (close). Otherwise, if the halfword at r5+0x1E is nonzero, an A press calls reqBBS_static_813EC6C. Failing
+  that, Up, Down, L or R in the joypad halfword at +4 calls menu_adjustCursorOrValue_811F7F8 (r1=8, r2=0,
+  r3=0) and then stores the low byte of r7 at r5+0x0B.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: a B press calls reqBBS_static_813EC54
+  to close it; nothing is done for A or the direction keys while the halfword at r5+0x1E is zero.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -52,6 +63,36 @@ evidence:
     calls the adjuster and does strb r7, [r5,#0xb].
   refs:
   - cport/src/game/reqBBS.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_static_813EC10
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 3 8 54 61
+  predictions:
+  - when: not (u16(Toolkit.JoypadPtr + 2) & 2)
+    then: calls(reqBBS_static_813EC54) == 0
+    round: 3
+  - when: not (u16(Toolkit.JoypadPtr + 2) & 3) and u16(r5 + 0x1E) != 0 and (u16(Toolkit.JoypadPtr + 4)
+      & 0x3C0) != 0
+    then: calls(menu_adjustCursorOrValue_811F7F8) == 1 and arg(menu_adjustCursorOrValue_811F7F8, 1) ==
+      8 and arg(menu_adjustCursorOrValue_811F7F8, 2) == 0 and arg(menu_adjustCursorOrValue_811F7F8, 3)
+      == 0
+    round: 3
+  - when: not (u16(Toolkit.JoypadPtr + 4) & 0x3C0)
+    then: calls(menu_adjustCursorOrValue_811F7F8) == 0
+    round: 3
+  - when: calls(menu_adjustCursorOrValue_811F7F8) == 1
+    then: after(u8(r5 + 0x0B)) == (result(menu_adjustCursorOrValue_811F7F8, 7) & 0xFF)
+    round: 3
+  - when: (u16(Toolkit.JoypadPtr + 2) & 3) == 1 and u16(r5 + 0x1E) != 0
+    then: calls(reqBBS_static_813EC6C) == 1 and calls(menu_adjustCursorOrValue_811F7F8) == 0
+    round: 3
 open_questions:
 - What the halfword at +0x1E counts and what the byte stored at +0x0B is used for are not shown. r7 held
   the joypad pointer before the call, and whether the callee changes it is not shown.
@@ -78,3 +119,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Request BBS input: a B press calls reqBBS_static_813EC54 (close). Otherwise, if the halfword
+    at r5+0x1E is nonzero, an A press calls reqBBS_static_813EC6C. Failing that, Up, Down, L or R in the
+    joypad halfword at +4 calls menu_adjustCursorOrValue_811F7F8 (r1=8, r2=0, r3=0) and then stores the
+    low byte of r7 at r5+0x0B.'
+  where: recomp
+  tool: tools/func_claims.py promote

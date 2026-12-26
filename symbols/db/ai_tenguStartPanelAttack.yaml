@@ -1,17 +1,23 @@
 name: ai_tenguStartPanelAttack
 address: '0x080F9154'
 kind: function
-status: probable
-summary: 'TenguMan AI: selects a target panel via a callback and starts his attack state with an RNG-chosen
-  duration.'
+status: confirmed
+summary: 'TenguMan AI: sets the panel-selection callback, stores the value picked by ai_tenguPickAnimationIndex_80F90BA
+  as the attack duration, and starts his attack number 9 through object_setAttack4.'
 interface: () -> r0 = destroyed; sets oAIAttackVars_PanelChooseCallback and oAIAttackVars_AttackDuration
   on the AI struct at r7, enters attack mode 4
-details: Stores a pointer to the sub_80F993A callback into the AI attack vars at [r7,#oAIAttackVars_PanelChooseCallback],
+details: 'Stores a pointer to the sub_80F993A callback into the AI attack vars at [r7,#oAIAttackVars_PanelChooseCallback],
   then calls sub_80F90BA (itself an RNG-gated TenguMan AI step) and stores its return value as oAIAttackVars_AttackDuration,
   i.e. how long the attack stays active. Finally sets attack mode 4 (with parameter 9) via object_setAttack4,
-  making TenguMan enter this attack's active state; the callback presumably runs each frame to position/drop
+  making TenguMan enter this attack''s active state; the callback presumably runs each frame to position/drop
   the tornado effect on the chosen panel. The caller (sub_80F9000) gates this behind GetPositiveSignedRNG&0xF<0xE,
   so it is a common AI move choice.
+
+
+  The summary before the check on recorded calls (2026-12-26): TenguMan AI: selects a target panel via
+  a callback and starts his attack state with an RNG-chosen duration.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +34,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F9154
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tenguStartPanelAttack
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      < 0x0A000000 and (after(AIAttackVars(r7).PanelChooseCallback) & 1) == 1
+    round: 3
+  - when: '1'
+    then: calls(ai_tenguPickAnimationIndex_80F90BA) == 1 and after(AIAttackVars(r7).AttackDuration) ==
+      (result(ai_tenguPickAnimationIndex_80F90BA, 0) & 0xFFFF)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +75,11 @@ changes:
   what: rename sub_80F9154 -> ai_tenguStartPanelAttack
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: TenguMan AI: selects a target panel via a callback and starts his attack state with an
+    RNG-chosen duration.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9154

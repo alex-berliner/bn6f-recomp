@@ -1,19 +1,27 @@
 name: battle_loadBeastOutFormParams
 address: '0x080A5FD0'
 kind: function
-status: probable
-summary: Loads one Beast Out form's byte parameters from the IWRAM table byte_2000EC0 into the transformation
-  struct and copies three table words into the battle object during Beast Out initialization.
+status: confirmed
+summary: 'Sets up the overworld map object at r5 from a ROM table: bytes chosen by its Param1 (+4) go
+  into +0x24, Param4 (+7) and Param3 (+6), and three fixed table words go into r6+0x88, +0x8C and +0x90.
+  If the new Param4 is zero, it also sets the object''s Flags byte to 1 and calls e_setFlagFromIndexTable.'
 interface: (r5 = beast-out struct (index at +4), r6 = battle object) -> r0 = undefined; fills r5+0x24,
   r5+6, r5+7, r6+0x88/0x8C/0x90
-details: Reads index r4 = byte [r5+4] (the Beast Out form/type) and fetches byte_2000EC0[0xA+r4] into
+details: 'Reads index r4 = byte [r5+4] (the Beast Out form/type) and fetches byte_2000EC0[0xA+r4] into
   r5+0x24 (stored as a word, likely a duration or counter), [0xE+r4] into r5+7, and [0x12+r4] into r5+6
   — three parallel per-form byte arrays. If the byte at 0xE+index is zero it stores 1 to byte [r5+0] and
-  calls e_setFlagFromIndexTable, which resolves a flag ID using the caller's struct, so a form with that
+  calls e_setFlagFromIndexTable, which resolves a flag ID using the caller''s struct, so a form with that
   byte clear is treated as an activated/raised case. It then copies the three fixed words at byte_2000EC0+0xD4/0xD8/0xDC
   into r6+0x88/0x8C/0x90, three consecutive fields of the battle object (possibly pointers or stat/color
   words shared by all forms). No return value is produced. The table lives in IWRAM at 0x2000EC0, so its
   contents are populated at runtime, not from ROM.
+
+
+  The summary before the check on recorded calls (2026-12-26): Loads one Beast Out form''s byte parameters
+  from the IWRAM table byte_2000EC0 into the transformation struct and copies three table words into the
+  battle object during Beast Out initialization.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A5FD0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_loadBeastOutFormParams
+  result: 5 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 4; beastsp_r2b 1 2 3
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x24)) == u8(u32(off_80A604C) + 0xa + u8(r5 + 4))
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 7)) == u8(u32(off_80A604C) + 0xe + u8(r5 + 4)) and after(u8(r5 + 6)) == u8(u32(off_80A604C)
+      + 0x12 + u8(r5 + 4))
+    round: 3
+  - when: '1'
+    then: after(u32(r6 + 0x88)) == u32(u32(off_80A604C) + 0xd4) and after(u32(r6 + 0x8c)) == u32(u32(off_80A604C)
+      + 0xd8) and after(u32(r6 + 0x90)) == u32(u32(off_80A604C) + 0xdc)
+    round: 3
+  - when: u8(u32(off_80A604C) + 0xe + u8(r5 + 4)) == 0
+    then: after(u8(r5)) == 1 and calls(e_setFlagFromIndexTable) == 1
+    round: 3
+  - when: u8(u32(off_80A604C) + 0xe + u8(r5 + 4)) != 0
+    then: unchanged(u8(r5)) and calls(e_setFlagFromIndexTable) == 0
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -48,5 +85,11 @@ changes:
   what: rename sub_80A5FD0 -> battle_loadBeastOutFormParams
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads one Beast Out form''s byte parameters from the IWRAM table byte_2000EC0 into the
+    transformation struct and copies three table words into the battle object during Beast Out initialization.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A5FD0

@@ -3,10 +3,10 @@ address: '0x0800EB6C'
 kind: function
 previous_names:
 - sub_800EB6C
-status: probable
-summary: Returns 0 if the opposing alliance of `r0` has a player who's been blinded; else 1 (treats r0
-  as the requester's alliance bit, flips it, looks up that player, and tests for OBJECT_FLAGS_BLIND on
-  the found player).
+status: confirmed
+summary: 'Checks whether the opposing player is blinded, for the requester alliance in r0: returns 0 when
+  battle_networkInvert returns nonzero and the player of the opposite alliance (r0 ^ 1) is found with
+  the blind object flag set. In every other case it returns 1.'
 interface: '(r0 = requesterAlliance: bool) -> r0 = 0 when the opposing player is blind, 1 otherwise ;
   side effects: clobbers r4/r5, also calls battle_networkInvert/battle_findPlayer/object_getFlag'
 details: "Reads Toolkit (via r10) to grab the BattleState pointer into r4 for the network-invert call.\n\
@@ -20,18 +20,20 @@ details: "Reads Toolkit (via r10) to grab the BattleState pointer into r4 for th
   \ If blind, returns r0=0; else falls through to r0=1.\n  Net return semantics: r0 = 0 iff (XORed alliance)\
   \ player exists AND is blinded, else r0 = 1. Captured calls show this function is invoked from action\
   \ dispatchers (chargeShotChargeObject_update, sub_80C9726 etc.) to decide whether the opposite-side\
-  \ player can be targeted.\n"
+  \ player can be targeted.\n\nThe summary before the check on recorded calls (2026-12-26): Returns 0\
+  \ if the opposing alliance of `r0` has a player who's been blinded; else 1 (treats r0 as the requester's\
+  \ alliance bit, flips it, looks up that player, and tests for OBJECT_FLAGS_BLIND on the found player).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `battle_findPlayerByAlliance_800EB6C` reads `[r10,#oToolkit_BattleStatePtr]` to get BattleState* into r4 before invert.
-    - `bl battle_networkInvert` then `tst r0,r0 ; beq loc_800EB9A` short-circuits to return 1 when invert
-    gives 0. - `mov r1,#1 ; eor r0,r1` flips the alliance bit; `bl battle_findPlayer` looks up that side''s
-    player object. - `bl object_getFlag` reads the OBJ_FLAGS1 word, compared against `dword_800ECE4 =
-    0x2000` which equals OBJECT_FLAGS_BLIND in CollisionData.inc. - Return values observed: r0=1 across
-    all 40 captured calls, indicating the test for blind opponent generally failed. - Captured call site
-    (`lr=080e0e59` -> `chargeShotChargeObject_update_80E0E20`) and `sub_80C9726` (battle-object action
-    dispatcher) confirm this is a per-action gating check.'
+  detail: '- `battle_findPlayerByAlliance_800EB6C` reads `[r10,#oToolkit_BattleStatePtr]` to get BattleState*
+    into r4 before invert. - `bl battle_networkInvert` then `tst r0,r0 ; beq loc_800EB9A` short-circuits
+    to return 1 when invert gives 0. - `mov r1,#1 ; eor r0,r1` flips the alliance bit; `bl battle_findPlayer`
+    looks up that side''s player object. - `bl object_getFlag` reads the OBJ_FLAGS1 word, compared against
+    `dword_800ECE4 = 0x2000` which equals OBJECT_FLAGS_BLIND in CollisionData.inc. - Return values observed:
+    r0=1 across all 40 captured calls, indicating the test for blind opponent generally failed. - Captured
+    call site (`lr=080e0e59` -> `chargeShotChargeObject_update_80E0E20`) and `sub_80C9726` (battle-object
+    action dispatcher) confirm this is a per-action gating check.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0800EB6C
@@ -47,6 +49,40 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_findPlayerByAlliance_800EB6C
+  result: 7 predictions held on every call that met their condition (11 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 23013 55497 55498; beastsp_r6 108518 108519; scn_battles1_virus2 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1946 1948; scn_w4m_cs_ug 1
+  predictions:
+  - when: calls(object_getFlag) == 1
+    then: out(r0) == (0 if result(object_getFlag, 0) & u32(dword_800ECE4) else 1)
+    round: 3
+  - when: out(r0) == 0
+    then: result(object_getFlag, 0) & u32(dword_800ECE4) != 0 and arg(battle_findPlayer, 0) == r0 ^ 1
+    round: 3
+  - when: '1'
+    then: calls(battle_findPlayer) == (1 if result(battle_networkInvert, 0) != 0 else 0)
+    round: 3
+  - when: calls(battle_findPlayer) == 1
+    then: arg(battle_findPlayer, 0) == r0 ^ 1
+    round: 3
+  - when: calls(battle_findPlayer) == 1 and result(battle_findPlayer, 0) != 0
+    then: calls(object_getFlag) == 1 and arg(object_getFlag, 5) == result(battle_findPlayer, 0)
+    round: 3
+  - when: calls(object_getFlag) == 0
+    then: out(r0) == 1
+    round: 3
+  - when: calls(object_getFlag) == 1 and result(object_getFlag, 0) & u32(dword_800ECE4) == 0
+    then: out(r0) == 1
+    round: 3
 open_questions:
 - The exact intended meaning of the boolean return (is the answer "opponent is blind so act differently"
   or "can the action proceed?"); 40/40 returns of 1 hint callers treat 0 as a negative/exception case.
@@ -63,3 +99,10 @@ changes:
   what: rename sub_800EB6C -> battle_findPlayerByAlliance_800EB6C
   where: bn6f e008e389
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 0 if the opposing alliance of `r0` has a player who''s been blinded; else 1 (treats
+    r0 as the requester''s alliance bit, flips it, looks up that player, and tests for OBJECT_FLAGS_BLIND
+    on the found player).'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,12 @@ address: '0x0801AEB0'
 kind: function
 previous_names:
 - sub_801AEB0
-status: probable
-summary: Translate the HitModifierFinal byte of a battle object's collision data into ObjectFlags2 side-effects
-  and Unk_0f updates.
+status: confirmed
+summary: Turns the HitModifierFinal byte of a battle object's collision data (r7) into hit reactions.
+  Bit 0 sets ObjectFlags2 flag 4 (unless an object flag in the mask dword_801AF40 blocks it) and bit 1
+  sets flag 2; if any of bits 0x3C is set, then with bit 0x40 it sets flag 0x100, clears flag 4 and sets
+  ContactState to 1, and without it sets flag 0x10 and ContactState to 1 unless an object flag in the
+  mask dword_801AF38 blocks it.
 interface: (r5 = BattleObject*, r7 = ?, lr) -> void (returns nothing to callers; r0/r1/r2/r4 are scratch
   and r4/r7/lr are restored)
 details: "Reads BattleObject_Unk_0f at offset oCollisionData_HitModifierFinal (which is\nCollisionData+0xF,\
@@ -21,7 +24,9 @@ details: "Reads BattleObject_Unk_0f at offset oCollisionData_HitModifierFinal (w
   \ has super-armor or anger.\nSide effects: ObjectFlags2 bit 0x04/0x02/0x10/0x100 may be set/cleared,\
   \ plus a\nscratch flag in object_getFlag; HitModifierFinal/oUnk_0f may be written to 1.\nCallers all\
   \ share a per-frame post-collision pipeline (the three\nbattleObject_processCollisionResults* callers),\
-  \ and this is the per-object step that\npropagates the precomputed hit modifier into flag state.\n"
+  \ and this is the per-object step that\npropagates the precomputed hit modifier into flag state.\n\n\
+  The summary before the check on recorded calls (2026-12-26): Translate the HitModifierFinal byte of\
+  \ a battle object's collision data into ObjectFlags2 side-effects and Unk_0f updates.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +46,48 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_applyHitModifierFlags_801AEB0
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyHitModifierFlags_801AEB0
+  result: 7 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 37165 43246 57821 78156 78234; beastsp_r6 668 19511 19913 49069; scn_bl_tom 8602;
+    scn_c11_1 5437; scn_n_r11_ai3 1 472 4910 9670; scn_nc_1 4032; scn_pg_r9_1 980; scn_st_r11_gs 68; scn_w4b_bxa_dustf3
+    1 1095 1120; scn_w4b_r9_c122 2446; scn_w4p_cs5 3057; scn_x_r11_2 3285
+  predictions:
+  - when: CollisionData(r7).HitModifierFinal & 0x40 == 0
+    then: any_arg(object_setFlag2, 0, 4) == (CollisionData(r7).HitModifierFinal & 1 != 0 and result(object_getFlag,
+      0) & u32(dword_801AF40) == 0)
+    round: 3
+  - when: '1'
+    then: any_arg(object_setFlag2, 0, 2) == (CollisionData(r7).HitModifierFinal & 2 != 0)
+    round: 3
+  - when: CollisionData(r7).HitModifierFinal & 0x3c != 0 and CollisionData(r7).HitModifierFinal & 0x40
+      != 0
+    then: any_arg(object_setFlag2, 0, 0x100) and any_arg(object_clearFlag2, 0, 4) and after(BattleObject(r5).ContactState)
+      == 1
+    round: 3
+  - when: CollisionData(r7).HitModifierFinal & 0x3c != 0 and CollisionData(r7).HitModifierFinal & 0x40
+      == 0
+    then: any_arg(object_setFlag2, 0, 0x10) == (result(object_getFlag, 0) & u32(dword_801AF38) == 0)
+    round: 3
+  - when: CollisionData(r7).HitModifierFinal & 0x3c != 0 and CollisionData(r7).HitModifierFinal & 0x40
+      == 0
+    then: (after(BattleObject(r5).ContactState) == 1 if result(object_getFlag, 0) & u32(dword_801AF38)
+      == 0 else unchanged(BattleObject(r5).ContactState)) and calls(object_clearFlag2) == 0
+    round: 3
+  - when: CollisionData(r7).HitModifierFinal & 0x3c == 0
+    then: calls(object_clearFlag2) == 0 and unchanged(BattleObject(r5).ContactState) and not any_arg(object_setFlag2,
+      0, 0x10) and not any_arg(object_setFlag2, 0, 0x100)
+    round: 3
+  - when: CollisionData(r7).HitModifierFinal & 0x7f == 0
+    then: calls(object_setFlag2) == 0
+    round: 3
 open_questions:
 - Why HitModifierFinal is written to 1 in two places back-to-back in the bit-0x40- set branch (likely
   an aliased field write); and the exact name of bits 2/0x10/ 0x100 in ObjectFlags2 (semantically unknown
@@ -59,6 +106,12 @@ changes:
   what: rename sub_801AEB0 -> battleObject_applyHitModifierFlags_801AEB0
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Translate the HitModifierFinal byte of a battle object''s collision data into ObjectFlags2
+    side-effects and Unk_0f updates.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:188d67f6b18858db
   range: 0x0801AEB0-0x0801AF0E

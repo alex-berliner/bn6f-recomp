@@ -1,19 +1,31 @@
 name: main_static_screen_fade_8000454
 address: '0x08000454'
 kind: function
-status: probable
-summary: Main-loop soft-reset (A+B+Select+Start) handler that runs while a screen fade is active and triggers a
-  toolkit reboot on the combo.
-interface: void main_softResetHandler_8000454(void); /* reads toolkit via r10, returns final r3 = 0xF on idle paths
-  or callee leftover on reboot; caller writes subindex 0xA via strb after the reboot path */
+status: confirmed
+summary: 'Main-loop soft-reset check: it calls the screen-fade check, and does nothing when the 0x200bc50
+  check is not reached or the main jumptable index is 0x10. Holding A+B+Select+Start with at least one
+  newly pressed and no cooldown running reboots the game by reinitialising it. A reboot starts a cooldown
+  of 10, which later checks count down.'
+interface: void main_softResetHandler_8000454(void); /* reads toolkit via r10, returns final r3 = 0xF
+  on idle paths or callee leftover on reboot; caller writes subindex 0xA via strb after the reboot path
+  */
 details: 'Invoked from the main loop while a screen fade is active. Guards: bails (leaving r3 = IsScreenFadeActive''s
-  leftover) if test0x200bc50_0x5_813D60C is nonzero, or if the main jumptable index byte equals 0x10 ("static screen"
-  state). Otherwise reads the joypad pressed/held words via oToolkit_JoypadPtr. Treats the byte at MainJumptableIndexPtr
-  + 4 as a countdown: while positive it is decremented and stored back; once it hits 0, it watches for the soft-reset
-  combo (all four low-nibble keys held, at least one newly pressed). If the combo is not yet held it writes 0 and
-  returns with r3 = 0xF. On the combo it calls start_800023C, main_initToolkitAndOtherSubsystems and clear_e200AD04
-  (rebooting the toolkit), then writes subindex 0xA back to that same counter byte and returns the final callee-leftover
-  r3. Preserves r4-r7 via push/pop around the reboot path''s callee clobbers.
+  leftover) if test0x200bc50_0x5_813D60C is nonzero, or if the main jumptable index byte equals 0x10 ("static
+  screen" state). Otherwise reads the joypad pressed/held words via oToolkit_JoypadPtr. Treats the byte
+  at MainJumptableIndexPtr + 4 as a countdown: while positive it is decremented and stored back; once
+  it hits 0, it watches for the soft-reset combo (all four low-nibble keys held, at least one newly pressed).
+  If the combo is not yet held it writes 0 and returns with r3 = 0xF. On the combo it calls start_800023C,
+  main_initToolkitAndOtherSubsystems and clear_e200AD04 (rebooting the toolkit), then writes subindex
+  0xA back to that same counter byte and returns the final callee-leftover r3. Preserves r4-r7 via push/pop
+  around the reboot path''s callee clobbers.
+
+
+  The summary before the check on recorded calls (2026-12-26): Main-loop soft-reset (A+B+Select+Start)
+  handler that runs while a screen fade is active and triggers a toolkit reboot on the combo.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: how the screen-fade check''s
+  result gates the run; that a nonzero 0x200bc50 check result blocks the reset.
 
   '
 evidence:
@@ -23,15 +35,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/main.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 51' --file inbox_farm_51.c main_static_screen_fade_8000454
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 51' --file inbox_farm_51.c
+    main_static_screen_fade_8000454
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function main_static_screen_fade_8000454
 
     ./wf verify --function main_static_screen_fade_8000454 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261011-003728-verify-7)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261011-003728-verify-7)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,26 +61,70 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-003728-verify-7)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
-    story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08000454 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check main_static_screen_fade_8000454
+  result: 7 predictions held on every call that met their condition (20 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 27978 535402; beastsp_r3 5282 5283; beastsp_r6 1 182 319 52377 408192; beastsp_r8
+    317 54720; scn_n_r11_ai3 1; scn_st_r11_gs 173; scn_vm_1 1; scn_w4b_bxa_dustf3 7275; scn_w4m_unl 1
+    9; scn_w4p_cs5 884; story8 1 182
+  predictions:
+  - when: calls(test0x200bc50_0x5_813D60C) == 1 and result(test0x200bc50_0x5_813D60C) == 0 and u8(Toolkit.MainJumptableIndexPtr)
+      != 0x10 and u8(Toolkit.MainJumptableIndexPtr + 4) <= 1 and (Joypad(Toolkit.JoypadPtr).Held & 0xF)
+      == 0xF and (Joypad(Toolkit.JoypadPtr).Pressed & 0xF) != 0
+    then: calls(entryRomInit_800023C) == 1
+    round: 3
+  - when: (Joypad(Toolkit.JoypadPtr).Held & 0xF) != 0xF or (Joypad(Toolkit.JoypadPtr).Pressed & 0xF) ==
+      0 or u8(Toolkit.MainJumptableIndexPtr + 4) > 1
+    then: calls(entryRomInit_800023C) == 0
+    round: 3
+  - when: '1'
+    then: calls(IsScreenFadeActive) == 1
+    round: 3
+  - when: calls(test0x200bc50_0x5_813D60C) == 0
+    then: stores() == 0 and calls(entryRomInit_800023C) == 0
+    round: 3
+  - when: calls(entryRomInit_800023C) >= 1
+    then: after(u8(Toolkit.MainJumptableIndexPtr + 4)) == 10
+    round: 3
+  - when: calls(entryRomInit_800023C) == 0 and stores() > 0
+    then: after(u8(Toolkit.MainJumptableIndexPtr + 4)) == u8(Toolkit.MainJumptableIndexPtr + 4) - 1
+    round: 3
+  - when: u8(Toolkit.MainJumptableIndexPtr) == 0x10
+    then: stores() == 0 and calls(entryRomInit_800023C) == 0
+    round: 3
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/main.c
   where: recomp 7abf99b
   tool: tools/wf convert (hyper/glm-5.3-flash)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/main.c after review against the assembly (the lifted original runs
-    again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
-    The store on the soft-reset path is missing. After the three reboot calls the original does `pop {r1}; mov r4,
-    #0xa; loc_80004A0: strb r4, [r1]`, writing 0xA to the byte at (old [r10+oToolkit_MainJumptableIndexPtr]) + 4.
-    In the C, run_static_screen_fade returns `call_clear_e200AD04()` right after the calls, and the adapter writes
-    no memory. RESET_SUBINDEX is defined but never used (the comment ''ca...'
+  what: 'readable C taken out of cport/src/game/main.c after review against the assembly (the lifted original
+    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from
+    the original: The store on the soft-reset path is missing. After the three reboot calls the original
+    does `pop {r1}; mov r4, #0xa; loc_80004A0: strb r4, [r1]`, writing 0xA to the byte at (old [r10+oToolkit_MainJumptableIndexPtr])
+    + 4. In the C, run_static_screen_fade returns `call_clear_e200AD04()` right after the calls, and the
+    adapter writes no memory. RESET_SUBINDEX is defined but never used (the comment ''ca...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Main-loop soft-reset (A+B+Select+Start) handler that runs while a screen fade is active
+    and triggers a toolkit reboot on the combo.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -91,9 +148,10 @@ coverage:
 open_questions:
 - Exact semantics of test0x200bc50_0x5_813D60C (why bit 5 blocks this handler).
 - Whether state 0x10 is actually "static screen fade" or a different main state that owns fade handling.
-- What start_800023C, main_initToolkitAndOtherSubsystems and clear_e200AD04 actually do on the reboot path.
-- Why r3 = 0xF is the deliberate return value on the "combo not held yet" path (vs. the fade-leftover r3 on the
-  other early-out paths).
+- What start_800023C, main_initToolkitAndOtherSubsystems and clear_e200AD04 actually do on the reboot
+  path.
+- Why r3 = 0xF is the deliberate return value on the "combo not held yet" path (vs. the fade-leftover
+  r3 on the other early-out paths).
 sources:
 - tools/wf run convert-20261011-003728
 - recomp 7abf99b
@@ -121,9 +179,10 @@ signature:
   - 'r8: captures: 40 calls, int 0x0'
   - 'r9: captures: 40 calls, ram sub_3005FC0+0x1 or NULL'
   - 'r11: captures: 40 calls, int 0x0'
-  - 'model minimax/MiniMax-M3: Own code only reads r10 (toolkit) and derives everything else from toolkit fields.
-    r5/r6/r8/r9/r11 from upper bound are saved/restored stack values from caller, not arguments. Drop all.'
+  - 'model minimax/MiniMax-M3: Own code only reads r10 (toolkit) and derives everything else from toolkit
+    fields. r5/r6/r8/r9/r11 from upper bound are saved/restored stack values from caller, not arguments.
+    Drop all.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

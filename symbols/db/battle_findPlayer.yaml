@@ -1,9 +1,18 @@
 name: battle_findPlayer
 address: '0x080103BC'
 kind: function
-status: probable
-summary: Returns the first actor on the given side whose unpacked actor type is 2 (player), or NULL if
-  none matches.
+status: confirmed
+summary: 'Looks up the player on the side given in r0: returns that side''s actor object if its unpacked
+  actor type is 2 (player), otherwise NULL. It changes no memory.'
+details: 'The summary before the check on recorded calls (2026-12-26): Returns the first actor on the
+  given side whose unpacked actor type is 2 (player), or NULL if none matches.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: the actor is taken from that
+  side''s first actor slot; only that first slot is examined and re-read on each pass; a player in a later
+  slot is not found.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -22,6 +31,40 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_findPlayer' bn6f | grep -v '// symdb:'
   result: '152 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
     and 1 more'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_findPlayer
+  result: 6 predictions held on every call that met their condition (15 different calls from 9 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 373788; scn_n_r11_ai3 1 1122; scn_st_r11_gs 1 1472; scn_vm_1 2 168; scn_vm_2 1; scn_w4b_bxa_dustf3
+    1 1122; scn_w4b_r9_c122 1 1130; scn_w4m_cs_ug 1 2; story8 1
+  predictions:
+  - when: out(r0) != 0
+    then: BattleObject(out(r0)).Alliance == r0
+    round: 3
+  - when: out(r0) != 0
+    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(out(r0)).NameID and result(unpackVerActorTyAndAIIdx_800F29C,
+      0) == 2
+    round: 3
+  - when: calls(unpackVerActorTyAndAIIdx_800F29C) == 0 or result(unpackVerActorTyAndAIIdx_800F29C, 0)
+      != 2
+    then: out(r0) == 0
+    round: 3
+  - when: '1'
+    then: calls(unpackVerActorTyAndAIIdx_800F29C) in [0, 1, 4]
+    round: 3
+  - when: calls(unpackVerActorTyAndAIIdx_800F29C) >= 1
+    then: calls(unpackVerActorTyAndAIIdx_800F29C) == (1 if result(unpackVerActorTyAndAIIdx_800F29C, 0)
+      == 2 else 4)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - The slot pointer r6 is never advanced in the loop, so in practice only the first slot is tested. It
@@ -37,3 +80,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the first actor on the given side whose unpacked actor type is 2 (player), or
+    NULL if none matches.'
+  where: recomp
+  tool: tools/func_claims.py promote

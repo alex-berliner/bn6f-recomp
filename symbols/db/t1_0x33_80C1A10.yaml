@@ -1,28 +1,66 @@
 name: t1_0x33_80C1A10
 address: '0x080C1A10'
 kind: function
-status: probable
-summary: 'Handler for a battle enemy object: state 0 initializes enemy 438, state 1 runs its current action, state
-  2 frees the slot, and the sprite animation is advanced on every call unless time stop applies.'
+status: confirmed
+summary: 'Per-frame handler of the type-1 battle object of kind 0x33: by CurState it runs its current
+  action (4) or frees it (8). It then calls object_updateSpriteTimestop to animate its sprite in a time-stop-aware
+  way.'
+details: 'The summary before the check on recorded calls (2026-12-26): Handler for a battle enemy object:
+  state 0 initializes enemy 438, state 1 runs its current action, state 2 frees the slot, and the sprite
+  animation is advanced on every call unless time stop applies.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: initializes the object (0,
+  battle_initEnemy438).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The routine jumps through a table indexed by CurState: battle_initEnemy438, battle_objectRunCurrentAction,
-    and object_freeMemory. After the jump it always calls object_updateSpriteTimestop, so animation keeps running
-    on every state.'
+    and object_freeMemory. After the jump it always calls object_updateSpriteTimestop, so animation keeps
+    running on every state.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The init callee is specific to enemy 438 and sets the name ID 0x1B6, so this handler is tied to one enemy
-    type rather than a generic object.
+  detail: The init callee is specific to enemy 438 and sets the name ID 0x1B6, so this handler is tied
+    to one enemy type rather than a generic object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this routine together with the two other per-type handlers, which fits a dispatch
-    on object type.
+  detail: sub_8003C7A refers to this routine together with the two other per-type handlers, which fits
+    a dispatch on object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x33_80C1A10' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x33_80C1A10
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3 258; scn_w4b_r9_c121 1 2 3 258
+  predictions:
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_initEnemy438) == 0 and calls(battle_objectRunCurrentAction) >= 1
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_objectRunCurrentAction) >= 1
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) >= 1 and calls(battle_initEnemy438) == 0 and calls(battle_objectRunCurrentAction)
+      == 0
+    round: 3
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) >= 1
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: arg(object_updateSpriteTimestop, 5) == r5
+    round: 3
 open_questions:
-- What the enemy's actions do in game terms, since only the dispatcher is visible here, and whether this handler
-  is the only one used for enemy 438.
+- What the enemy's actions do in game terms, since only the dispatcher is visible here, and whether this
+  handler is the only one used for enemy 438.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handler for a battle enemy object: state 0 initializes enemy 438, state 1 runs its current
+    action, state 2 frees the slot, and the sprite animation is advanced on every call unless time stop
+    applies.'
+  where: recomp
+  tool: tools/func_claims.py promote

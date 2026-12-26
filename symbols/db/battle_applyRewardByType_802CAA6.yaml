@@ -3,14 +3,26 @@ address: '0x0802CAA6'
 kind: function
 previous_names:
 - sub_802CAA6
-status: probable
-summary: 'Proposed name: battle_applyRewardByType_802CAA6. Applies a battle reward: type 0 = GiveChips
-  (or TakeChips when the state nibble is 2), type 1 = GiveZenny, type 2 = nothing (HP), type 3 = bug frags
-  , called from eStruct200A008_redrawOnDirtyFlags_802CA82 when the reward is given on leaving the result
-  screen.'
+status: confirmed
+summary: 'Proposed name: battle_applyRewardByType_802CAA6. Grants a battle reward by the type in r0: 1
+  gives r1 zenny, 3 gives r1 bug fragments, and 0 (without battle effect flag 0x8) gives one copy of chip
+  r1 with code r2; other types return at once.'
 details: 'Body (asm03_0.s:13877-13920): r0 = reward type, r1/r2 = id/count arguments. Type 0 with effects
   bit 8 and state nibble 1 -> return (nothing); nibble 2 -> TakeChips; else GiveChips(idx, searchItem,
-  1). Type 1 -> GiveZenny. Type 2 -> return. Type 3 -> bug-frag give.'
+  1). Type 1 -> GiveZenny. Type 2 -> return. Type 3 -> bug-frag give.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: battle_applyRewardByType_802CAA6.
+  Applies a battle reward: type 0 = GiveChips (or TakeChips when the state nibble is 2), type 1 = GiveZenny,
+  type 2 = nothing (HP), type 3 = bug frags , called from eStruct200A008_redrawOnDirtyFlags_802CA82 when
+  the reward is given on leaving the result screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: type 2 is HP; With battle
+  effect flag 0x8, the chip case follows battle_getStateByteNibbles: 1 gives the chip, 2 takes it away
+  with TakeChips, any other value returns at once.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -38,6 +50,35 @@ evidence:
     second argument, and each callee has a clear grant meaning.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyRewardByType_802CAA6
+  result: 4 predictions held on every call that met their condition (19 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3; beastsp_r2b 1 2 28; beastsp_r5 1; beastsp_r6 1 4 55 79 81; beastsp_r8 1 2; beastsp_r9
+    4 71; scn_co_r11_own 1; story5 3; story8 1; story9 9
+  predictions:
+  - when: r0 == 1
+    then: calls(GiveZenny) == 1 and arg(GiveZenny, 0) == r1 and calls(GiveBugfrags) == 0 and calls(GiveChips)
+      == 0
+    round: 3
+  - when: r0 == 3
+    then: calls(GiveBugfrags) == 1 and arg(GiveBugfrags, 0) == r1 and calls(GiveZenny) == 0 and calls(GiveChips)
+      == 0
+    round: 3
+  - when: r0 == 0 and (result(GetBattleEffects, 0) & 8) == 0
+    then: calls(GiveChips) == 1 and arg(GiveChips, 0) == r1 and arg(GiveChips, 1) == r2 and arg(GiveChips,
+      2) == 1 and calls(TakeChips) == 0
+    round: 3
+  - when: r0 not in [0, 1, 3]
+    then: stores() == 0 and calls(GiveZenny) == 0 and calls(GiveChips) == 0 and calls(GiveBugfrags) ==
+      0 and calls(TakeChips) == 0
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:
@@ -59,3 +100,11 @@ changes:
   what: rename sub_802CAA6 -> battle_applyRewardByType_802CAA6
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_applyRewardByType_802CAA6. Applies a battle reward: type 0 = GiveChips
+    (or TakeChips when the state nibble is 2), type 1 = GiveZenny, type 2 = nothing (HP), type 3 = bug
+    frags , called from eStruct200A008_redrawOnDirtyFlags_802CA82 when the reward is given on leaving
+    the result screen.'
+  where: recomp
+  tool: tools/func_claims.py promote

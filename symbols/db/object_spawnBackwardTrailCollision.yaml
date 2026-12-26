@@ -1,17 +1,23 @@
 name: object_spawnBackwardTrailCollision
 address: '0x080C8FA0'
 kind: function
-status: probable
-summary: Spawns a row of three collision regions trailing behind a battle object, opposite its facing
-  direction.
+status: confirmed
+summary: Spawns three collision regions for a battle object, including ones one and two panels behind
+  it, opposite its facing direction.
 interface: (r5 = oBattleObject*; r0 not used) -> r0 = 0 or pointer to last spawned collision region; no
   flags of interest
-details: Iterating r4 = 0..2, it computes an offset of -getFrontDirection() * r4 and adds it to the object's
-  PanelX, keeping PanelY fixed, so three consecutive panels are targeted going backwards from the object's
+details: 'Iterating r4 = 0..2, it computes an offset of -getFrontDirection() * r4 and adds it to the object''s
+  PanelX, keeping PanelY fixed, so three consecutive panels are targeted going backwards from the object''s
   facing. Each iteration calls object_spawnCollisionRegion(x, PanelY, Element, 0, 0x4050101, DamageAndStaminaDamageCounterDisabler,
-  3), reusing the spawner's damage field and passing constant 0x4050101 and 3. If a region was created
-  (nonzero r0), the object's Param2 is copied into the new object's Timer field, likely its lifetime or
-  delay. The three regions are therefore a trail of damaging panels left behind the moving/facing object.
+  3), reusing the spawner''s damage field and passing constant 0x4050101 and 3. If a region was created
+  (nonzero r0), the object''s Param2 is copied into the new object''s Timer field, likely its lifetime
+  or delay. The three regions are therefore a trail of damaging panels left behind the moving/facing object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: all three regions lie in the
+  object''s row (Y checked on the first spawn only); the third region also trails behind the object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +34,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C8FA0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_spawnBackwardTrailCollision
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 3
+    round: 1
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0 or (out(r0) >= 0x02000000 and out(r0) < 0x04000000)
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnCollisionRegion, 0, (BattleObject(r5).PanelX - result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF)
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnCollisionRegion, 0, (BattleObject(r5).PanelX - 2 * signed(result(object_getFrontDirection,
+      0), 32)) & 0xFFFFFFFF)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +81,11 @@ changes:
   what: rename sub_80C8FA0 -> object_spawnBackwardTrailCollision
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a row of three collision regions trailing behind a battle object, opposite its
+    facing direction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C8FA0

@@ -1,44 +1,85 @@
 name: aiAttack_highlightPanelsAndWaitStep_8102A1C
 address: '0x08102A1C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_highlightPanelsAndWaitStep_8102A1C. AI attack step: on first run sets animation
-  0x10, gives TempAttackObject animation 0x29 with sound 0x191 (0x2C and 0x193 if difficulty tier is nonzero); from
-  tick 5 calls sub_8102B34 (proposed panel highlight) on ticks with bit 1 set, and sets HitElement to 0x10 once
-  the incremented timer reaches AiAttackParam+5.'
+status: confirmed
+summary: 'Proposed name: aiAttack_highlightPanelsAndWaitStep_8102A1C. AI attack wind-up step, run once
+  per frame after its setup (AttackElement nonzero): it flashes a panel highlight through sub_8102B34
+  when StepTimer is at least 5 and has bit 1 set, then counts StepTimer up by one. The attack stays in
+  this step while the new StepTimer is below AiAttackParam+5.'
+details: 'Earlier reading by a model, judged not quite right: Runs the firing phase of an enemy attack:
+  sets the fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count
+  is reached.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: aiAttack_highlightPanelsAndWaitStep_8102A1C.
+  AI attack step: on first run sets animation 0x10, gives TempAttackObject animation 0x29 with sound 0x191
+  (0x2C and 0x193 if difficulty tier is nonzero); from tick 5 calls sub_8102B34 (proposed panel highlight)
+  on ticks with bit 1 set, and sets HitElement to 0x10 once the incremented timer reaches AiAttackParam+5.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which suggests it
-    is one stage of an enemy attack sequence.
+  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which
+    suggests it is one stage of an enemy attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A1C|aiAttack_fireShotAndWaitStepTick_8102A1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object (animation
-    0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect. It then
-    calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam plus 5.
+  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object
+    (animation 0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect.
+    It then calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam
+    plus 5.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When AttackElement is 0: CurAnim = 0x10, battle_setObjectAnim on AIData TempAttackObjectPtr, PlaySoundEffect,
-    StepTimer = 0, AttackElement = 4. AiDifficultyTier selects the animation and sound pair. sub_8102B34 is called
-    when StepTimer >= 5 and the carry from lsr #2 (bit 1 of StepTimer) is set. That callee highlights panels from
-    an offset table. StepTimer is incremented, and when it is >= AiAttackParam + 5, HitElement = 0x10.'
+  detail: 'When AttackElement is 0: CurAnim = 0x10, battle_setObjectAnim on AIData TempAttackObjectPtr,
+    PlaySoundEffect, StepTimer = 0, AttackElement = 4. AiDifficultyTier selects the animation and sound
+    pair. sub_8102B34 is called when StepTimer >= 5 and the carry from lsr #2 (bit 1 of StepTimer) is
+    set. That callee highlights panels from an offset table. StepTimer is incremented, and when it is
+    >= AiAttackParam + 5, HitElement = 0x10.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first-run block picks the animation and sound by AiDifficultyTier, clears StepTimer and stores 4 in
-    AttackElement.
+  detail: The first-run block picks the animation and sound by AiDifficultyTier, clears StepTimer and
+    stores 4 in AttackElement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The call to sub_8102B34 is gated by StepTimer >= 5 and by the carry from lsr #2, which is bit 1. HitElement
-    gets 0x10 when the new timer is not less than AiAttackParam+5.'
+  detail: 'The call to sub_8102B34 is gated by StepTimer >= 5 and by the carry from lsr #2, which is bit
+    1. HitElement gets 0x10 when the new timer is not less than AiAttackParam+5.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The highlight role rests on the callee description, which is still a hypothesis and says it calls object_highlightPanel
-    over a set of offsets.
+  detail: The highlight role rests on the callee description, which is still a hypothesis and says it
+    calls object_highlightPanel over a set of offsets.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_highlightPanelsAndWaitStep_8102A1C
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_bass 2 3 6 7 8 9 18 34
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer + 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(sub_8102B34) == (1 if AIAttackVars(r7).StepTimer >= 5 and (AIAttackVars(r7).StepTimer
+      & 2) != 0 else 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer + 1 < AIAttackVars(r7).AiAttackParamWord
+      + 5
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer + 1 >= AIAttackVars(r7).AiAttackParam
+      + 5
+    then: not unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement, BattleObject(r5).CurAction,
+      BattleObject(r5).CurPhase)
+    round: 3
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -67,7 +108,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs the firing phase of an enemy attack: sets the
-  fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count is reached.'
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_highlightPanelsAndWaitStep_8102A1C. AI attack step: on first
+    run sets animation 0x10, gives TempAttackObject animation 0x29 with sound 0x191 (0x2C and 0x193 if
+    difficulty tier is nonzero); from tick 5 calls sub_8102B34 (proposed panel highlight) on ticks with
+    bit 1 set, and sets HitElement to 0x10 once the incremented timer reaches AiAttackParam+5.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102A1C

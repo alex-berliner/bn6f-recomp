@@ -42,7 +42,7 @@ open_questions:
 - Why HitElement is set to 4 here is not clear from this function alone, since element 4 maps to the hidden
   hitbox handler.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''returns
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''returns
   4 in r0 with N/Z flags set'': the last flag-setting instruction is mov r0,#4, which leaves both N and
   Z clear.'
 sources:

@@ -1,15 +1,20 @@
 name: e_getFlagTotal
 address: '0x081433CA'
 kind: function
-status: probable
-summary: returns the stored total flag count (byte at +8 of eStruct2001010) that callers compare against
-  a counted number of set flags
+status: confirmed
+summary: Returns the stored total flag count, the byte at +8 of eStruct2001010, without changing memory.
 interface: () -> r0 = u8 total count stored at eStruct2001010+8; preserves r4-r7
 details: 'A trivial getter: loads the pointer to eStruct2001010 from a literal pool and returns the byte
   at offset 0x8. Its only caller, sub_8143198, calls it twice — first to get a loop count, then to return
   it in r1 alongside r4, the number of flags found set. The caller obtains a base flag index from sub_81430B6,
   then loops TestEventFlag over that many consecutive flags, counting set ones. So the byte at eStruct2001010+8
-  is the length of a flag range, and the caller reports how many of them are set versus the total.'
+  is the length of a flag range, and the caller reports how many of them are set versus the total.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: that callers compare against
+  a counted number of set flags.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -23,6 +28,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081433CA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_getFlagTotal
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(eStruct2001010 + 8)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
 open_questions:
 - what eStruct2001010 represents and which game feature counts these flags (sub_81430B6's meaning is unknown)
 - what the caller of sub_8143198 does with the (set, total) pair
@@ -37,5 +61,11 @@ changes:
   what: rename sub_81433CA -> e_getFlagTotal
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: returns the stored total flag count (byte at +8 of eStruct2001010) that callers compare
+    against a counted number of set flags'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81433CA

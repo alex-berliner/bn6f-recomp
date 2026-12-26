@@ -1,45 +1,68 @@
 name: object_runUpdateIfBattleActive
 address: '0x080E9498'
 kind: function
-status: probable
-summary: Object update wrapper that destroys the object if the battle is over, skips updating while time-stopped,
-  and otherwise invokes the object's per-frame update (sub_80E94B4).
+status: confirmed
+summary: Object update wrapper that skips updating while time is stopped and otherwise, with the battle
+  not over, invokes the object's per-frame update (sub_80E94B4).
 interface: (r5 = battle object) -> r0 = result of battle_isBattleOver/battle_isTimeStop; writes CUR_STATE_DESTROY
   to r5->oBattleObject_CurStateActionPhaseAndPhaseInitialized when the battle is over
-details: This is a standard object-update wrapper using r5 as the current battle object (set up by the caller, typical
-  of the engine's object dispatch). It first calls battle_isBattleOver; if true, it stores CUR_STATE_DESTROY into
-  the object's CurState/phase word so the object gets torn down. Otherwise it calls battle_isTimeStop; when time-stop
-  is active (battle flags bit 2) it returns without updating, and only when the battle is running normally does
-  it call sub_80E94B4, which is presumably the object's actual per-frame update behavior.
+details: 'This is a standard object-update wrapper using r5 as the current battle object (set up by the
+  caller, typical of the engine''s object dispatch). It first calls battle_isBattleOver; if true, it stores
+  CUR_STATE_DESTROY into the object''s CurState/phase word so the object gets torn down. Otherwise it
+  calls battle_isTimeStop; when time-stop is active (battle flags bit 2) it returns without updating,
+  and only when the battle is running normally does it call sub_80E94B4, which is presumably the object''s
+  actual per-frame update behavior.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: destroys the object if the
+  battle is over.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'bl battle_isBattleOver / tst r0,r0 / bne -> stores #CUR_STATE_DESTROY to [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized];
-    bl battle_isTimeStop / bne locret skips the update while time-stop is active; falls through to bl sub_80E94B4
-    only when battle is running and not time-stopped; r5 is not initialized here, so the caller supplies the battle
-    object, matching an object-update dispatch pattern'
+    bl battle_isTimeStop / bne locret skips the update while time-stop is active; falls through to bl
+    sub_80E94B4 only when battle is running and not time-stopped; r5 is not initialized here, so the caller
+    supplies the battle object, matching an object-update dispatch pattern'
   refs:
   - bn6f/asm/asm31.s:107694
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   - 0x080E94B4 sub_80E94B4
   reproduce: python3 tools/asmcat.py 0x080E9498
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The wrapper
-    logic matches: calls battle_isBattleOver, on true writes CUR_STATE_DESTROY to the object''s state word; otherwise
-    checks battle_isTimeStop and skips update if time-stopped, else calls sub_80E94B4. However the interface claim
-    that r5 holds the battle object isn''t strictly justified by the code — r5 is just untouched here (set up by
-    caller), and there are no known callers listed, so we can''t confirm it. A name focused on the dispatch role
-    is fine, but ''object_updateCheckBattleOver'' reads oddly.; run wf investigate investigate-20261019-003606;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The wrapper logic matches: calls battle_isBattleOver, on true writes CUR_STATE_DESTROY to the object''s
+    state word; otherwise checks battle_isTimeStop and skips update if time-stopped, else calls sub_80E94B4.
+    However the interface claim that r5 holds the battle object isn''t strictly justified by the code
+    — r5 is just untouched here (set up by caller), and there are no known callers listed, so we can''t
+    confirm it. A name focused on the dispatch role is fine, but ''object_updateCheckBattleOver'' reads
+    oddly.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runUpdateIfBattleActive
+  result: 2 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_6 1 2 48
+  predictions:
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) != 0
+    then: calls(sub_80E94B4) == 0 and stores() == 0
+    round: 1
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: calls(sub_80E94B4) == 1
+    round: 1
 open_questions:
-- What sub_80E94B4 does (the object's actual update) and which object type(s) use this wrapper; callers are unknown
-  so the r5 object structure assignment is inferred
-- 'The wrapper logic matches: calls battle_isBattleOver, on true writes CUR_STATE_DESTROY to the object''s state
-  word; otherwise checks battle_isTimeStop and skips update if time-stopped, else calls sub_80E94B4. However the
-  interface claim that r5 holds the battle object isn''t strictly justified by the code — r5 is just untouched here
-  (set up by caller), and there are no known callers listed, so we can''t confirm it. A name focused on the dispatch
-  role is fine, but ''object_updateCheckBattleOver'' reads oddly.'
+- What sub_80E94B4 does (the object's actual update) and which object type(s) use this wrapper; callers
+  are unknown so the r5 object structure assignment is inferred
+- 'The wrapper logic matches: calls battle_isBattleOver, on true writes CUR_STATE_DESTROY to the object''s
+  state word; otherwise checks battle_isTimeStop and skips update if time-stopped, else calls sub_80E94B4.
+  However the interface claim that r5 holds the battle object isn''t strictly justified by the code —
+  r5 is just untouched here (set up by caller), and there are no known callers listed, so we can''t confirm
+  it. A name focused on the dispatch role is fine, but ''object_updateCheckBattleOver'' reads oddly.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -55,5 +78,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object update wrapper that destroys the object if the battle is over, skips updating
+    while time-stopped, and otherwise invokes the object''s per-frame update (sub_80E94B4).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9498

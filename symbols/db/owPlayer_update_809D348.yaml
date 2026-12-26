@@ -3,15 +3,15 @@ address: '0x0809D348'
 kind: function
 previous_names:
 - sub_809D348
-status: probable
-summary: 'Per-frame update of the overworld player: resets the movement-step state, runs the movement-state
-  jumptable handler, resolves collisions/slip-run, updates layer and sprite priority, and feeds the walk/encounter
-  counters.'
+status: confirmed
+summary: 'Per-frame update of the overworld player: shifts the front-trigger history, saves the previous
+  Z position, then handles collisions, input, layer and sprite priority. When the encounter step accumulator
+  changes, it grows by the frame''s StepIncrement.'
 interface: 'void owPlayer_update(u32 r5 /* OWPlayerObject */) : r5 -> [r4 r5 r8 r9 r10 r11 r12] (captured
   exits r0 = 0x80 is caller residue, not a return)'
-details: 'Zeroes oGameState_Unk_11 (via toolkit) and oOWPlayerObject_StepIncrement (twice), shifts the step history
-  Unk_0e->0x0f, Unk_0d->0x0e, clears Unk_0d, and copies X/Y/Z into NextX/NextY/NextZ. Then dispatches
-  off_809D450[oOWPlayerObject_ActionState] (the six movement handlers ending in ow_player_processAction_809D75E)
+details: 'Zeroes oGameState_Unk_11 (via toolkit) and oOWPlayerObject_StepIncrement (twice), shifts the
+  step history Unk_0e->0x0f, Unk_0d->0x0e, clears Unk_0d, and copies X/Y/Z into NextX/NextY/NextZ. Then
+  dispatches off_809D450[oOWPlayerObject_ActionState] (the six movement handlers ending in ow_player_processAction_809D75E)
   via mov lr,pc / bx. When oOWPlayerObject_wallCollision_0c is set: clampPlayerPosition_809E3D6, checkCollision_8030b6a
   on the Coords block; on a collision with EVENT_1716 set it manages the SlipRun flags (sets EVENT_173F,
   clears EVENT_IN_SLIPRUN_STATE and EVENT_173E) and calls sub_809DE60. Always runs overworld_CheckPlayerAdvanceForwardTrigger_809E46E
@@ -22,6 +22,16 @@ details: 'Zeroes oGameState_Unk_11 (via toolkit) and oOWPlayerObject_StepIncreme
   and no cutscene script active: adds Unk_13 to the walk counter at S2001c04+0x12 and subtracts it, clamped
   at 0, from the counters at +0x24 and +0x28 (SneakRun / LocEnemy step counters). Finally sub_809DFC0
   and sub_809DE98.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update of the overworld player:
+  resets the movement-step state, runs the movement-state jumptable handler, resolves collisions/slip-run,
+  updates layer and sprite priority, and feeds the walk/encounter counters.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: runs the handler for ActionState;
+  slip-run; While the player is moving outside a cutscene (the condition); counts the sneak-run and encounter-gate
+  counters down by it, stopping at zero.
 
   '
 evidence:
@@ -38,8 +48,8 @@ evidence:
   result: the body read as described above
 - method: caller-analysis
   date: '2026-10-14'
-  detail: One direct bl site (bn6f/asm/ow_player.s:237) plus the .word owPlayer_update_809D348+1 table entry at :143;
-    the caller is sub_809D270 in the same file.
+  detail: One direct bl site (bn6f/asm/ow_player.s:237) plus the .word owPlayer_update_809D348+1 table
+    entry at :143; the caller is sub_809D270 in the same file.
   reproduce: 'grep -n ''bl owPlayer_update_809D348'' bn6f/asm/ow_player.s
 
     '
@@ -53,6 +63,47 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_update_809D348
+  result: 8 predictions held on every call that met their condition (24 different calls from 13 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 20574; beastsp_r11 7360; beastsp_r2b 21642 22121; beastsp_r6 3460 3461 3498 7336;
+    beastsp_r8 2191; beastsp_r9 61253; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 141; scn_w4b_r9_c122 5 129;
+    scn_w4m_unl 140 994; story5 2444; story6 5005; story8 859 864 5300 5301 5399 10416
+  predictions:
+  - when: '1'
+    then: calls(owPlayer_isMoving_809DFA0) >= 1 and calls(owPlayer_checkJumpLandingAccumulateFacing_809DFC0)
+      == 1 and calls(owPlayer_resetSneakRunAndCheckBButton_809DE98) == 1
+    round: 3
+  - when: '1'
+    then: after(OWPlayerObject(r5).DelayedFrontTriggerValue) == OWPlayerObject(r5).PrevFrontTriggerValue
+      and after(OWPlayerObject(r5).PrevFrontTriggerValue) == OWPlayerObject(r5).FrontTriggerValue
+    round: 3
+  - when: '1'
+    then: after(OWPlayerObject(r5).PreviousZ) == OWPlayerObject(r5).Z
+    round: 3
+  - when: after(OWPlayerObject(r5).wallCollision_0c) != 0
+    then: calls(checkCollision_8030b6a) >= 1
+    round: 3
+  - when: after(OWPlayerObject(r5).LayerIndexOverride) == 0
+    then: calls(applyLayerEffectToOWObject_8035694) >= 1
+    round: 3
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) >= 1
+    round: 3
+  - when: '1'
+    then: calls(owPlayerInputTick_809DB60) == 1
+    round: 3
+  - when: changed(S2001c04.EncounterStepAccumulator)
+    then: after(S2001c04.EncounterStepAccumulator) == (S2001c04.EncounterStepAccumulator + after(OWPlayerObject(r5).StepIncrement))
+      & 0xFFFF
+    round: 3
 related:
 - ow_player_processAction_809D75E
 - owPlayerInputTick_809DB60
@@ -70,3 +121,10 @@ changes:
   what: rename sub_809D348 -> owPlayer_update_809D348
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update of the overworld player: resets the movement-step state, runs the movement-state
+    jumptable handler, resolves collisions/slip-run, updates layer and sprite priority, and feeds the
+    walk/encounter counters.'
+  where: recomp
+  tool: tools/func_claims.py promote

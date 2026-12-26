@@ -1,8 +1,8 @@
 name: groundmanMinigame_getEntryFlagPair_8143B5E
 address: '0x08143B5E'
 kind: function
-status: probable
-summary: 'Returns the two event flag ids of Groundman minigame entry r0 on the current minigame map: (table1[map]
+status: confirmed
+summary: 'Returns the pair of ids for Groundman minigame entry r0 on the current minigame map: (table1[map]
   + r0, table2[map] + r0).'
 interface: (r0 = entry index) -> r0 = event flag id = halfword table dword_8143B7C[map index] + r0, r1
   = event flag id = halfword table dword_8143B84[map index] + r0; r4-r7 preserved
@@ -12,7 +12,13 @@ details: 'Calls GetGroundmanMinigameMapIndex (0 or 1: GroundmanMinigameMaps list
   SetEventFlag or ClearEventFlagRange as an event flag id (object_revealOnFlag, groundmanMinigameFindActiveEntry,
   countSetEventFlags, ow_resetGroundmanMinigameProgress); sub_8143482 tests r0 and, when it is clear,
   calls ClearEventFlag on r1. What the two flag families mean in the game is not established here, so
-  the name stays at the table-lookup level.'
+  the name stays at the table-lookup level.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: that the two returned ids
+  are event flag ids.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
@@ -39,16 +45,49 @@ evidence:
 - method: runtime
   date: '2026-12-04'
   detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    376456 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0
-    differing frames. No anchor changed in any intervention (skip, return:0, return:1: 0
-    differing frames; the null run is deterministic with 0). It returns event flag ids to its
-    caller, a RAM-only result; the return value is ignored or the minigame state is not reached
-    in the window. The entry stays probable. Screenshots were not available in the run
-    directory; the verdict rests on the anchor diffs.'
+    376456 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
+    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
+    is deterministic with 0). It returns event flag ids to its caller, a RAM-only result; the return value
+    is ignored or the minigame state is not reached in the window. The entry stays probable. Screenshots
+    were not available in the run directory; the verdict rests on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function groundmanMinigame_getEntryFlagPair_8143B5E --intervention skip --route beastsp_r2
-  result: 'no anchor changed in any intervention'
+  reproduce: ./wf intervene --function groundmanMinigame_getEntryFlagPair_8143B5E --intervention skip
+    --route beastsp_r2
+  result: no anchor changed in any intervention
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check groundmanMinigame_getEntryFlagPair_8143B5E
+  result: 7 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: (out(r0) - r0) in [u16(dword_8143B7C), u16(dword_8143B7C + 2), u16(dword_8143B7C + 4), u16(dword_8143B7C
+      + 6)]
+    round: 1
+  - when: '1'
+    then: (out(r1) - r0) in [u16(dword_8143B84), u16(dword_8143B84 + 2), u16(dword_8143B84 + 4), u16(dword_8143B84
+      + 6)]
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: out(r0) - r0 == u16(dword_8143B7C + 2 * result(GetGroundmanMinigameMapIndex, 0))
+    round: 1
+  - when: '1'
+    then: out(r1) - r0 == u16(dword_8143B84 + 2 * result(GetGroundmanMinigameMapIndex, 0))
+    round: 1
+  - when: '1'
+    then: calls(GetGroundmanMinigameMapIndex) == 1
+    round: 1
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -58,5 +97,11 @@ changes:
   what: rename sub_8143B5E -> groundmanMinigame_getEntryFlagPair_8143B5E
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the two event flag ids of Groundman minigame entry r0 on the current minigame
+    map: (table1[map] + r0, table2[map] + r0).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143B5E

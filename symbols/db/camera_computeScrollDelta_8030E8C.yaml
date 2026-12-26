@@ -3,9 +3,12 @@ address: '0x08030E8C'
 kind: function
 previous_names:
 - sub_8030E8C
-status: probable
-summary: Given a camera struct (or two) and source/dest fields, returns a (deltaX, deltaY) pair to apply
-  when scrolling between battlefield positions; returns 0,0 when the source/dest are aligned.
+status: confirmed
+summary: 'Boundary correction against the line through (r2,r4) and (r3,r5): if the point at r0 (x, then
+  y at +4) is on the line''s negative side and, unless r6 is 1, the point at r0+0xC is on its non-negative
+  side, returns in r0 the X offset (at the same Y) that brings the first point onto the line, and in r1
+  a Y offset, both computed with battleObject_collisionProjectRay_8031048. Otherwise it returns 0,0; it
+  writes no memory outside its stack.'
 interface: '(r0 = cameraStructPtr, r1 = ?, r2 = destField1, r3 = destField2, r4 = srcField1, r5 = srcField2,
   r6 = out_ptr_or_field?, r12 = ?) -> r0 = deltaX, r1 = deltaY ; side effects: writes r8/r9 (return regs
   preserved through callees)'
@@ -19,7 +22,11 @@ details: "Captured entry shows r0 = 0x0200f3e0 (EWRAM, camera-ish or scroll stru
   \  twice with the negated sign products to iteratively correct r8/r9, which the callers\n  (sub_8031478\
   \ \"two-axis scroll\" and camera_initAndActivate_803123E) then feed to\n  camera_moveByDelta_80310B0.\n\
   \n  When the sign test matches, exits with r0=r1=0 (already-aligned case). Otherwise returns\n  the\
-  \ corrected (r9, r8) pair as the scroll delta.\n"
+  \ corrected (r9, r8) pair as the scroll delta.\n\nThe summary before the check on recorded calls (2026-12-26):\
+  \ Given a camera struct (or two) and source/dest fields, returns a (deltaX, deltaY) pair to apply when\
+  \ scrolling between battlefield positions; returns 0,0 when the source/dest are aligned.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-26: the Y offset (at the same X) brings\
+  \ the first point onto the line.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -29,10 +36,10 @@ evidence:
     "other edge" definition. - "cmp r5,#0 ; bge loc_8030EFE" -> short-circuit when the sign matches the
     reference edge; loc_8030EFE does "mov r0,#0 ; mov r1,#0 ; pop {pc}". - callee sub_8031048 called twice
     with negated partial products, returning refined scalars that are assembled into r8/r9. - caller camera_initAndActivate_803123E
-    summary: "snaps it to its current center (halved coords from camera_computeScrollDelta_8030E8C) via camera_moveByDelta_80310B0"
-    — confirms r0/r1 are a (dx,dy) delta. - caller sub_8031478 summary: "Two-axis camera scroll during
-    battle transitions … accumulates scroll-state bits in r12" — consistent with camera_computeScrollDelta_8030E8C producing
-    per-axis deltas per pass.'
+    summary: "snaps it to its current center (halved coords from camera_computeScrollDelta_8030E8C) via
+    camera_moveByDelta_80310B0" — confirms r0/r1 are a (dx,dy) delta. - caller sub_8031478 summary: "Two-axis
+    camera scroll during battle transitions … accumulates scroll-state bits in r12" — consistent with
+    camera_computeScrollDelta_8030E8C producing per-axis deltas per pass.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08030E8C
@@ -48,6 +55,44 @@ evidence:
     '
   result: battle, battles1, battles2, beastsp, fuzz, maps, menus2, story1, story2, story3, story4, story5,
     story6, story8, story9, wander
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check camera_computeScrollDelta_8030E8C
+  result: 6 predictions held on every call that met their condition (24 different calls from 11 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 84; beastsp_r2b 1 5 75 92; beastsp_r5 192; beastsp_r6 1 9 14 78; beastsp_r8 3 53;
+    scn_r4_boss4 1 9; scn_vm_1 1; scn_w4b_bxa_dustf3 1 5 13; scn_w4m_bc 1; scn_w4m_unl 1; story8 1 19
+    149 152
+  predictions:
+  - when: r4 != r5 and signed(r3*r4 - r2*r5 + u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3), 32) < 0 and (r6 ==
+      1 or signed(r3*r4 - r2*r5 + u32(r0+12)*(r5-r4) + u32(r0+16)*(r2-r3), 32) >= 0)
+    then: abs(signed(r3*r4 - r2*r5 + (u32(r0) + out(r0))*(r5-r4) + u32(r0+4)*(r2-r3), 32)) <= abs(signed(r5-r4,
+      32))
+    round: 3
+  - when: signed(r3*r4 - r2*r5 + u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3), 32) >= 0
+    then: out(r0) == 0 and out(r1) == 0 and calls(battleObject_collisionProjectRay_8031048) == 0
+    round: 3
+  - when: r6 != 1 and signed(r3*r4 - r2*r5 + u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3), 32) < 0 and signed(r3*r4
+      - r2*r5 + u32(r0+12)*(r5-r4) + u32(r0+16)*(r2-r3), 32) < 0
+    then: out(r0) == 0 and out(r1) == 0 and calls(battleObject_collisionProjectRay_8031048) == 0
+    round: 3
+  - when: calls(battleObject_collisionProjectRay_8031048) > 0
+    then: calls(battleObject_collisionProjectRay_8031048) == 2 and arg(battleObject_collisionProjectRay_8031048,
+      6) == ((-(u32(r0)*(r5-r4) + r3*r4 - r2*r5)) & 0xFFFFFFFF) and arg(battleObject_collisionProjectRay_8031048,
+      7) == ((r2-r3) & 0xFFFFFFFF) and out(r1) == ((result(battleObject_collisionProjectRay_8031048, 7)
+      - u32(r0+4)) & 0xFFFFFFFF)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
+  - when: r6 == 1 and signed(r3*r4 - r2*r5 + u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3), 32) < 0
+    then: calls(battleObject_collisionProjectRay_8031048) == 2
+    round: 3
 open_questions:
 - Exact identity of the struct at r0 (camera? a separate "scroll bounds" struct?), the meaning of r6's
   "1 vs other" branch, and the precise role of sub_8031048 (line/edge intersection? iterative solve?).
@@ -63,3 +108,9 @@ changes:
   what: rename sub_8030E8C -> camera_computeScrollDelta_8030E8C
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Given a camera struct (or two) and source/dest fields, returns a (deltaX, deltaY) pair
+    to apply when scrolling between battlefield positions; returns 0,0 when the source/dest are aligned.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,10 +3,11 @@ address: '0x080C54E0'
 kind: function
 previous_names:
 - sub_80C54E0
-status: probable
-summary: 'Per-frame update for the SnakeArm battle object: tears down last-frame collision, conditionally
-  clears the panel highlight, dispatches to a CurAction update routine, refreshes collision data, and
-  re-highlights the panel; if the battle is over, destroys the object.'
+status: confirmed
+summary: 'Per-frame update of the SnakeArm battle object: it removes last frame''s collision data and
+  spawns any collision effect, then, while the battle is running, clears its collision region if it has
+  hit something, runs its action routine (battleObject_snakeArmUpdate_80C552A for CurAction 0), presents
+  its collision data again and highlights its panel.'
 interface: (r5 = oBattleObject, r10 = toolkit) -> r0 = pointer to object_snakeArmUpdate_80C552A+1; returns
   void-like (only r5/r8 may_write)
 details: 'Step 1: bl object_removeCollisionData — drops the object''s old collision presence.
@@ -31,6 +32,16 @@ details: 'Step 1: bl object_removeCollisionData — drops the object''s old coll
   Reads/writes the BattleObject at offsets oBattleObject_CollisionDataPtr (0x54), oBattleObject_CurAction
   (0x9), oBattleObject_PanelX/PanelY (0x12/0x13), and oBattleObject_CurStateActionPhaseAndPhaseInitialized
   (0x8). Reads oCollisionData_FlagsFromCollision (0x70). Uses r5 as the BattleObject and r7 as its CollisionDataPtr.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update for the SnakeArm battle
+  object: tears down last-frame collision, conditionally clears the panel highlight, dispatches to a CurAction
+  update routine, refreshes collision data, and re-highlights the panel; if the battle is over, destroys
+  the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: Once the battle is over it
+  instead clears its collision region and goes to the destroy state.
 
   '
 evidence:
@@ -59,6 +70,36 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_snakeArmUpdate_80C54E0
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_snakeArmUpdate_80C54E0
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 15; beastsp_r2b 1 261; beastsp_r3 1 6; beastsp_r6 1 15; scn_w4b_bxa_dustf3 1 44;
+    story6 1 267
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) == 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).CurAction == 0
+    then: calls(battleObject_snakeArmUpdate_80C552A) == 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0
+    then: any_arg(object_highlightPanel, 0, after(BattleObject(r5).PanelX)) and any_arg(object_highlightPanel,
+      1, after(BattleObject(r5).PanelY))
+    round: 3
 open_questions:
 - What battleObject_snakeArmUpdate_80C552A actually does — by convention it is the CurAction-specific
   SnakeArm update, but this function only owns the frame "shell" around it. Seeing the contents of 80C552A
@@ -74,6 +115,14 @@ changes:
   what: rename sub_80C54E0 -> battleObject_snakeArmUpdate_80C54E0
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for the SnakeArm battle object: tears down last-frame collision, conditionally
+    clears the panel highlight, dispatches to a CurAction update routine, refreshes collision data, and
+    re-highlights the panel; if the battle is over, destroys the object.; taken out as wrong against the
+    assembly: runs the routine for its CurAction, for actions other than 0'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:fdf550acffd84942
   range: 0x080C54E0-0x080C552A

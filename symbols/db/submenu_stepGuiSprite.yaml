@@ -1,9 +1,10 @@
 name: submenu_stepGuiSprite
 address: '0x08118D60'
 kind: function
-status: probable
-summary: 'Dispatches the sSubmenu GUI-sprite state machine: calls the init, update, or third handler selected
-  by the entry''s state byte.'
+status: confirmed
+summary: Steps a submenu GUI sprite entry according to the state byte at r5+8. In state 0 it sets up the
+  entry's sprite through spawn_initGuiSpriteEntry (with sSubmenu in r6), goes on into the update and moves
+  the state to 4.
 interface: (r5 = sSubmenu entry, [r5,#8] = state index 0-2) -> calls handler in r6 context; no direct
   return value used
 details: 'Loads sSubmenu into r6, then reads a byte at [r5,#8] used both as the index into off_8118D74
@@ -11,7 +12,17 @@ details: 'Loads sSubmenu into r6, then reads a byte at [r5,#8] used both as the 
   and sub_8118E1C (+1, Thumb). The call is a tail-style ''mov lr, pc; bx r0'' so the handler returns straight
   back here, and r6 (the sSubmenu pointer) is left set for the callee to use as context. This is a classic
   per-frame state-machine stepper: state 0 initializes the sprite entry, state 1 updates it, state 2 does
-  the third step.'
+  the third step.
+
+
+  The summary before the check on recorded calls (2026-12-26): Dispatches the sSubmenu GUI-sprite state
+  machine: calls the init, update, or third handler selected by the entry''s state byte.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: calling the handler selected
+  by the state byte (for states other than 0).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +36,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08118D60
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_stepGuiSprite
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1; beastsp_r4 1; beastsp_r8 1; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_initGuiSpriteEntry) == (u8(r5 + 8) == 0)
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: arg(spawn_initGuiSpriteEntry, 6) == sSubmenu
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: calls(spawn_initGuiSpriteEntry) == 1 and arg(spawn_initGuiSpriteEntry, 5) == r5
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: calls(spawn_updateGuiSpriteEntry) == 1
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: after(u8(r5 + 8)) == 4
+    round: 3
 open_questions:
 - what sub_8118E1C (state 2) does
 - what r5 points to exactly (an entry within sSubmenu or sSubmenu itself) and the semantics of field 8's
@@ -40,5 +78,11 @@ changes:
   what: rename sub_8118D60 -> submenu_stepGuiSprite
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches the sSubmenu GUI-sprite state machine: calls the init, update, or third handler
+    selected by the entry''s state byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118D60

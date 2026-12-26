@@ -3,9 +3,12 @@ address: '0x0801CC94'
 kind: function
 previous_names:
 - sub_801CC94
-status: probable
-summary: AI tick that, when any allied Navi bonus is active, randomly queues one or two "PwrAtk" button
-  presses (with a 12-tick inter-press delay) into AIData and refreshes a 0x20-byte blank GFX region.
+status: confirmed
+summary: 'AI tick that makes a computer-controlled actor use its Power Attack: with no press pending (PwrAtkState
+  0) it counts down the halfword at AIData+0x38 and on expiry reloads it to 20, queuing one or two presses
+  at random if byte +0x15 is 0 and PwrAtkButton is set, or, when +0x15 is 0 with no button or +0x17 is
+  0xFF, if a Navi bonus is active. While presses are pending it counts down the byte at +0xF and every
+  12 ticks uses up one press.'
 interface: '(r5 = *mut AIData, r10 = *Toolkit, lr) -> void ; side effects: writes AIData+PwrAtkState (0x1d),
   AIData+Unk_15/Unk_0f/PwrAtkButton/Unk_38 areas; may call QueueEightWordAlignedGFXTransfer(0x20 zeros
   -> 0x030016d0); pushes/pops r5; calls r10-anchored helpers'
@@ -19,7 +22,11 @@ details: "Operating on the AIData pointer in r5 (the actor's AI block), the rout
   \ = 0x14 (20).\n  During the active phase, each tick decrements Unk_0f; when it reaches 0 the function\n\
   \  decrements PwrAtkState and re-arms Unk_0f to 0xc. Every other Unk_0f tick (bit 1 set, ie\n  every\
   \ 4th frame) it queues an 8-word aligned 0x20-byte zero GFX transfer from\n  byte_801CDA4 to byte_30016D0,\
-  \ presumably to clear the chip/PwrAtk display strip in battle.\n"
+  \ presumably to clear the chip/PwrAtk display strip in battle.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-26): AI tick that, when any allied Navi bonus is active, randomly queues one or two\
+  \ \"PwrAtk\" button presses (with a 12-tick inter-press delay) into AIData and refreshes a 0x20-byte\
+  \ blank GFX region.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-26: no\
+  \ presses are queued on expiry when byte +0x15 is nonzero and +0x17 is not 0xFF.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +54,43 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_ai_tickPwrAtkPresses_801CC94
+  result: 6 predictions held on every call that met their condition (19 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 17105; beastsp_r2b 7413; scn_c11_7 3280 3312; scn_n_r11_ai3 120 132; scn_st_r11_gs
+    1 120 121 122 132; scn_w4b_bxa_dustf3 1 120 121 122; scn_w4b_r2_dust_b 120; scn_w4b_r9_c122 120; scn_w4m_cs_ug
+    6; story8 120
+  predictions:
+  - when: u8(r5+0x1d) == 0 and u16(r5+0x38) != 1
+    then: after(u16(r5+0x38)) == ((u16(r5+0x38)-1) & 0xffff) and unchanged(u8(r5+0x1d), u8(r5+0xf)) and
+      calls(GetPositiveSignedRNGSecondary) == 0
+    round: 3
+  - when: u8(r5+0x1d) == 0 and u16(r5+0x38) == 1
+    then: after(u16(r5+0x38)) == 20
+    round: 3
+  - when: u8(r5+0x1d) == 0 and u16(r5+0x38) == 1 and u8(r5+0x15) == 0 and u8(r5+0x1e) != 0
+    then: calls(countActiveNaviBonuses_800FE52) == 0 and calls(GetPositiveSignedRNGSecondary) == 1 and
+      after(u8(r5+0x1d)) == (result(GetPositiveSignedRNGSecondary,0) & 1) + 1 and after(u8(r5+0xf)) ==
+      12
+    round: 3
+  - when: u8(r5+0x1d) == 0 and u16(r5+0x38) == 1 and ((u8(r5+0x15) == 0 and u8(r5+0x1e) == 0) or (u8(r5+0x15)
+      != 0 and u8(r5+0x17) == 0xff))
+    then: calls(countActiveNaviBonuses_800FE52) == 1 and calls(GetPositiveSignedRNGSecondary) == (result(countActiveNaviBonuses_800FE52,0)
+      != 0) and (after(u8(r5+0x1d)) in [1,2]) == (result(countActiveNaviBonuses_800FE52,0) != 0)
+    round: 3
+  - when: u8(r5+0x1d) != 0 and u8(r5+0xf) == 1
+    then: after(u8(r5+0x1d)) == u8(r5+0x1d) - 1 and after(u8(r5+0xf)) == 12
+    round: 3
+  - when: u8(r5+0x1d) != 0 and u8(r5+0xf) != 1
+    then: after(u8(r5+0xf)) == ((u8(r5+0xf)-1) & 0xff) and unchanged(u8(r5+0x1d))
+    round: 3
 open_questions:
 - What AIData+0x15/0x17 conditions actually represent (Unk_15 is 0/non-zero; Version_17 0xff).
 - Why exactly 0x14 is written to AIData+0x38 and what consumer reads it. The semantic mapping
@@ -63,3 +107,10 @@ changes:
   what: rename sub_801CC94 -> battle_ai_tickPwrAtkPresses_801CC94
   where: bn6f e008e389
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI tick that, when any allied Navi bonus is active, randomly queues one or two "PwrAtk"
+    button presses (with a 12-tick inter-press delay) into AIData and refreshes a 0x20-byte blank GFX
+    region.'
+  where: recomp
+  tool: tools/func_claims.py promote

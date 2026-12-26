@@ -1,10 +1,11 @@
 name: sprite_transformPieceOffsets
 address: '0x03006594'
 kind: function
-status: probable
-summary: Computes the OAM draw offsets for one sprite piece, applying optional flip-sign plus per-size
-  anchoring (0x100 path) or an affine rotation/scaling using word_200A6F0 (0x300 path), returning (r0=x,
-  r1=y) and updating r6 with the affine index (or 0x02000000 when r7==1).
+status: confirmed
+summary: Computes where one sprite piece is drawn relative to its object, from the piece record at r2
+  and the object header at r5, returning the Y offset in r0 and the X offset in r1. For pieces with r6
+  & 0x300 zero these are the piece's signed bytes (X at +1, Y at +2), mirrored using the piece's size
+  when the object's flip bits (0x10 X, 0x20 Y of header byte 0x13) are set.
 interface: (r2 = piece struct ptr, r5 = object struct ptr, r6 = piece flags, r7 = flip/variant flag) ->
   r0, r1 = transformed piece offsets; r6/r7 preserved (r6 gets 0x02000000 set and rotation index+0x10
   when r7==1).
@@ -17,7 +18,15 @@ details: 'Early-returns the plain path when r6 has no 0x300 bits: it reads signe
   rotated (x'' = dx*scale*cos + dy*scale*sin, y'' = dx*scale*(-cos) + dy*scale*sin, each >>12), and re-anchored.
   If r7==1 the rotation slot index is bumped by 0x10 (mirrored set) and flag 0x02000000 is ORed into r6.
   Both results are pushed and popped into r0/r1 (r1 from the r2+1 axis, r0 from the r2+2 axis). Called
-  only by sprite_queueFramePieces, consistent with preparing each animation-frame piece''s OAM position.'
+  only by sprite_queueFramePieces, consistent with preparing each animation-frame piece''s OAM position.
+
+
+  The summary before the check on recorded calls (2026-12-26): Computes the OAM draw offsets for one sprite
+  piece, applying optional flip-sign plus per-size anchoring (0x100 path) or an affine rotation/scaling
+  using word_200A6F0 (0x300 path), returning (r0=x, r1=y) and updating r6 with the affine index (or 0x02000000
+  when r7==1).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -41,6 +50,37 @@ evidence:
     not ''r1 from r2+1, r0 from r2+2'' as written.; run wf investigate investigate-20261018-212108; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_transformPieceOffsets
+  result: 5 predictions held on every call that met their condition (19 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 643498; beastsp_r2b 8108045; beastsp_r4 672898; beastsp_r6 1884 3518930 3518931; scn_n_r11_ai3
+    1 12488; scn_sb_r11_1 140274; scn_st_r11_gs 12488; scn_w4b_bxa_dustf3 1 9838; scn_w4b_r9_c122 1 3211;
+    scn_w4m_comm 49601; scn_w4m_cs_ug 7; scn_w4m_unl 1; story5 11611; story8 42158
+  predictions:
+  - when: (r6 & 0x300) == 0 and (u8(r5 + 0x13) & 0x10) == 0
+    then: signed(out(r1), 32) == s8(r2 + 1)
+    round: 3
+  - when: (r6 & 0x300) == 0 and (u8(r5 + 0x13) & 0x20) == 0
+    then: signed(out(r0), 32) == s8(r2 + 2)
+    round: 3
+  - when: (r6 & 0x300) == 0 and (u8(r5 + 0x13) & 0x10) != 0
+    then: signed(out(r1), 32) == s8(byte_300670C + (u8(r2 + 4) & 15) * 4 + (u8(r2 + 3) & 15)) - s8(r2
+      + 1)
+    round: 3
+  - when: (r6 & 0x300) == 0 and (u8(r5 + 0x13) & 0x20) != 0
+    then: signed(out(r0), 32) == s8(byte_3006718 + (u8(r2 + 4) & 15) * 4 + (u8(r2 + 3) & 15)) - s8(r2
+      + 2)
+    round: 3
+  - when: (r6 & 0x300) == 0
+    then: stores() == 0 and out(r6) == r6 and out(r7) == r7
+    round: 3
 coverage:
 - battle
 - battles1
@@ -84,5 +124,12 @@ changes:
   what: rename sub_3006594 -> sprite_transformPieceOffsets
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes the OAM draw offsets for one sprite piece, applying optional flip-sign plus
+    per-size anchoring (0x100 path) or an affine rotation/scaling using word_200A6F0 (0x300 path), returning
+    (r0=x, r1=y) and updating r6 with the affine index (or 0x02000000 when r7==1).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006594

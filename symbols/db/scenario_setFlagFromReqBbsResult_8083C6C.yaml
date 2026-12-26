@@ -3,10 +3,12 @@ address: '0x08083C6C'
 kind: function
 previous_names:
 - sub_8083C6C
-status: probable
-summary: 'Proposed name: scenario_setFlagFromReqBbsResult_8083C6C. If EVENT_4E9 is clear and reqBBS_81409E4
-  returns 0x60 to 0x68, stores the result minus 0x60 at byte +4 of the scenario state block. If that index''s
-  event flag (table chosen by GameState byte +5: 0, 1 or other) is clear, sets that flag and EVENT_4E9.'
+status: confirmed
+summary: 'Proposed name: scenario_setFlagFromReqBbsResult_8083C6C. Turns a request-BBS result into story
+  progress: while event flag 0x4E9 is clear it calls reqBBS_81409E4, and for a result of 0x60 to 0x68
+  stores result-0x60 at byte +4 of the scenario state block; if the event flag listed for that index (table
+  chosen by GameState byte +5) is clear, it sets that flag and flag 0x4E9. A result outside that range
+  is returned unchanged.'
 interface: (r0 = unused, r1 = 0x40, r2 = 0, r3 = pointer/word 0x02001d25) -> r0 = 0, NZ+C+ flags cleared
   ; no other caller-visible state
 details: 'Behaviour inferred from captured-call snapshots (r0=0, r1=0x40, r2=0, r3=0x02001d25 fixed across
@@ -43,7 +45,15 @@ details: 'Behaviour inferred from captured-call snapshots (r0=0, r1=0x40, r2=0, 
   Earlier reading by a model, judged not quite right: If EVENT_4E9 is clear, calls reqBBS_81409E4, and
   for a result of 0x60 to 0x68 stores result-0x60 at byte +4 of the scenario state block, looks up an
   event flag in one of three tables chosen by byte +5 of the structure at r10+0x3c (0, 1 or other), and
-  if that flag is clear sets it and EVENT_4E9.'
+  if that flag is clear sets it and EVENT_4E9.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: scenario_setFlagFromReqBbsResult_8083C6C.
+  If EVENT_4E9 is clear and reqBBS_81409E4 returns 0x60 to 0x68, stores the result minus 0x60 at byte
+  +4 of the scenario state block. If that index''s event flag (table chosen by GameState byte +5: 0, 1
+  or other) is clear, sets that flag and EVENT_4E9.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -111,6 +121,45 @@ evidence:
     is not supported here.
   refs:
   - cport/src/game/dat21.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check scenario_setFlagFromReqBbsResult_8083C6C
+  result: 6 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 24 71 905 1486 1506 1742 2039; beastsp_r2b 1 282 390 431 505; story5 1346 2416 5188;
+    story6 1047 4430
+  predictions:
+  - when: '1'
+    then: calls(reqBBS_81409E4) == (event_flag(0x4E9) == 0)
+    round: 3
+  - when: event_flag(0x4E9) == 0 and result(reqBBS_81409E4, 0) >= 0x60 and result(reqBBS_81409E4, 0) <=
+      0x68
+    then: after(u8(u32(u32(off_8083CD0)) + 4)) == result(reqBBS_81409E4, 0) - 0x60
+    round: 3
+  - when: event_flag(0x4E9) == 0 and result(reqBBS_81409E4, 0) >= 0x60 and result(reqBBS_81409E4, 0) <=
+      0x68
+    then: calls(TestEventFlag) == 1 and arg(TestEventFlag, 0) == u16((byte_8083CD4 if GameState.MapNumber
+      == 0 else (byte_8083CE0 if GameState.MapNumber == 1 else byte_8083CF2)) + 2 * (result(reqBBS_81409E4,
+      0) - 0x60))
+    round: 3
+  - when: event_flag(0x4E9) == 0 and result(reqBBS_81409E4, 0) >= 0x60 and result(reqBBS_81409E4, 0) <=
+      0x68
+    then: calls(SetEventFlag) == (0 if event_flag(arg(TestEventFlag, 0)) else 1)
+    round: 3
+  - when: calls(SetEventFlag) > 0
+    then: arg(SetEventFlag, 0) == arg(TestEventFlag, 0) and calls(SetEventFlagFromImmediate) == 1 and
+      after(event_flag(0x4E9)) == 1
+    round: 3
+  - when: event_flag(0x4E9) == 0 and (result(reqBBS_81409E4, 0) < 0x60 or result(reqBBS_81409E4, 0) >
+      0x68)
+    then: out(r0) == result(reqBBS_81409E4, 0) and calls(TestEventFlag) == 0 and calls(SetEventFlag) ==
+      0
+    round: 3
 open_questions:
 - What reqBBS_81409E4 returns in game terms, and what the flags and EVENT_4E9 stand for, is not shown.
 sources:
@@ -145,3 +194,11 @@ changes:
   what: rename sub_8083C6C -> scenario_setFlagFromReqBbsResult_8083C6C
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: scenario_setFlagFromReqBbsResult_8083C6C. If EVENT_4E9 is clear and reqBBS_81409E4
+    returns 0x60 to 0x68, stores the result minus 0x60 at byte +4 of the scenario state block. If that
+    index''s event flag (table chosen by GameState byte +5: 0, 1 or other) is clear, sets that flag and
+    EVENT_4E9.'
+  where: recomp
+  tool: tools/func_claims.py promote

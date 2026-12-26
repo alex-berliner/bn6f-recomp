@@ -1,7 +1,7 @@
 name: get_eStruct2001010Field10
 address: '0x08143F60'
 kind: function
-status: probable
+status: confirmed
 summary: Trivial getter returning the dword at offset 0x10 of the eStruct2001010 structure.
 interface: () -> r0 = *(u32*)(eStruct2001010+0x10)
 details: Loads the base pointer of eStruct2001010 from a literal pool (off_81440D4) and returns the word
@@ -21,6 +21,22 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check get_eStruct2001010Field10
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u32(eStruct2001010 + 0x10)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What field 0x10 of eStruct2001010 means in game terms (a counter, pointer, state flag?)
 - What caller sub_8143D4C does with the returned value, which would reveal the field's semantic and a
@@ -36,5 +52,9 @@ changes:
   what: rename sub_8143F60 -> get_eStruct2001010Field10
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143F60

@@ -1,10 +1,20 @@
 name: battleObject_spawnFrontChipEffectWait_80E7C40
 address: '0x080E7C40'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnFrontChipEffectWait_80E7C40. Spawns a chip effect on the panel
-  in front of the object if that panel passes a parameter check, then counts down a 60-frame timer before
-  setting the action to 0xC and resetting the phase.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnFrontChipEffectWait_80E7C40. On its first frame, checks the
+  panel in front of the object against the flags 0x0F880080 and, when the check passes, spawns a chip
+  effect there, passing on the object''s element, parameters and damage word plus the halfword saved in
+  Z16Save. It then holds the object on a 60-frame countdown.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: battleObject_spawnFrontChipEffectWait_80E7C40.
+  Spawns a chip effect on the panel in front of the object if that panel passes a parameter check, then
+  counts down a 60-frame timer before setting the action to 0xC and resetting the phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: no spawn when the front panel
+  has any of the flags 0x0F880080 (both tested calls spawned).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -32,6 +42,43 @@ evidence:
   date: '2026-12-15'
   detail: The mask table byte_80E7C98 is indexed by alliance, which supplies the panel-check masks for
     object_checkPanelParameters. This is consistent with the summary, though the masks are not named.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnFrontChipEffectWait_80E7C40
+  result: 7 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 60 61; scn_c12_2 1 3 60; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(battle_spawnChipEffectObject) == (result(object_checkPanelParameters, 0) != 0)
+    round: 3
+  - when: calls(battle_spawnChipEffectObject) == 1
+    then: arg(battle_spawnChipEffectObject, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) and arg(battle_spawnChipEffectObject, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: arg(object_checkPanelParameters, 2) == 0 and arg(object_checkPanelParameters, 3) == 0x0F880080
+    round: 3
+  - when: calls(battle_spawnChipEffectObject) == 1
+    then: arg(battle_spawnChipEffectObject, 2) == BattleObject(r5).Element and arg(battle_spawnChipEffectObject,
+      4) == BattleObject(r5).Params
+    round: 3
+  - when: calls(battle_spawnChipEffectObject) == 1
+    then: arg(battle_spawnChipEffectObject, 6) == ((BattleObject(r5).Damage + BattleObject(r5).StaminaDamageCounterDisabler
+      * 65536 + BattleObject(r5).Z16Save) & 0xffffffff)
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 3
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+      and calls(battle_spawnChipEffectObject) == 0
+    round: 3
 open_questions:
 - The exact chip effect spawned and the meaning of the 0xC action code are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -54,5 +101,12 @@ changes:
   what: rename sub_80E7C40 -> battleObject_spawnFrontChipEffectWait_80E7C40
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnFrontChipEffectWait_80E7C40. Spawns a chip effect on
+    the panel in front of the object if that panel passes a parameter check, then counts down a 60-frame
+    timer before setting the action to 0xC and resetting the phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7C40

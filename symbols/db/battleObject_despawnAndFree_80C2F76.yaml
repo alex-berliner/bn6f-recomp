@@ -1,7 +1,7 @@
 name: battleObject_despawnAndFree_80C2F76
 address: '0x080C2F76'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_despawnAndFree_80C2F76. Despawns a battle object by clearing the
   flag its second extra var points to, then frees the object slot.'
 evidence:
@@ -33,6 +33,22 @@ evidence:
   detail: The wrapper's only real work is the clear-then-free sequence, which matches a despawn routine.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_despawnAndFree_80C2F76
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c12_2 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: BattleObject(r5).ExtraWord64 != 0
+    then: after(u8(BattleObject(r5).ExtraWord64)) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == 1
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What the cleared byte signals to its owner is not confirmed by the context.
@@ -47,5 +63,9 @@ changes:
   what: rename sub_80C2F76 -> battleObject_despawnAndFree_80C2F76
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2F76

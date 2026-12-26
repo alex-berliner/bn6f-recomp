@@ -3,8 +3,11 @@ address: '0x080103F8'
 kind: function
 previous_names:
 - sub_80103F8
-status: probable
-summary: Finds the closest enemy BattleObject to a panel (panel coords passed via stack) and returns it
+status: confirmed
+summary: 'Targeting helper: searches the four-slot battle actor list of the side given in r0 (the opposing
+  side) and returns the actor with the smallest squared panel distance to self (r5), or 0 if none qualifies.
+  Only actor types 0, 1 and 2 qualify, the returned actor is not in state 8, and it changes no lasting
+  memory.'
 interface: '(r0 = actorIndex 0..3 [OpponentActors slot index], r5 = self BattleObject*) -> r0 = closest
   enemy BattleObject* (or NULL); side effects: stack scratch for two (X,Y) pairs'
 details: "Saves PanelX/PanelY of self (r5) into [sp+0]/[sp+4] as the \"self panel\" probe.\n  Loads BattleStatePtr\
@@ -19,7 +22,10 @@ details: "Saves PanelX/PanelY of self (r5) into [sp+0]/[sp+4] as the \"self pane
   \ can be compared with ble. Ties are not replaced\n  (the ble keeps the earlier one in r7). At the end\
   \ r7 (= the winning BattleObject*) is\n  returned in r0, with NULL meaning no live candidate was found.\n\
   \  Used by many enemy-virus/AI step functions (Mettaur, Swordy, Puffy, ...) to pick a target\n  object\
-  \ for the next AI decision.\n"
+  \ for the next AI decision.\n\nThe summary before the check on recorded calls (2026-12-26): Finds the\
+  \ closest enemy BattleObject to a panel (panel coords passed via stack) and returns it\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-26: skips empty slots; skips objects in\
+  \ state 8 (no skipped candidate is shown); keeps the earlier actor on a tie.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +52,54 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, menus2, story2, story4, story5, story6, story8,
     story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_findClosestEnemyBattleObject_80103F8
+  result: 10 predictions held on every call that met their condition (16 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_battles1_virus2 8; scn_battles1_virus3 3; scn_hp_r11_bass
+    7; scn_st2_r11_gn 1; scn_st_r11_ed 1 73; scn_vm_1 1 2 3 61 62; scn_vm_pc 4; story8 1
+  predictions:
+  - when: out(r0) != 0 and calls(get_sqDistToPoint) >= 1
+    then: (BattleObject(out(r0)).PanelX - BattleObject(r5).PanelX) * (BattleObject(out(r0)).PanelX - BattleObject(r5).PanelX)
+      + (BattleObject(out(r0)).PanelY - BattleObject(r5).PanelY) * (BattleObject(out(r0)).PanelY - BattleObject(r5).PanelY)
+      <= (arg(get_sqDistToPoint, 0) - BattleObject(r5).PanelX) * (arg(get_sqDistToPoint, 0) - BattleObject(r5).PanelX)
+      + (arg(get_sqDistToPoint, 1) - BattleObject(r5).PanelY) * (arg(get_sqDistToPoint, 1) - BattleObject(r5).PanelY)
+    round: 3
+  - when: calls(get_sqDistToPoint) == 1
+    then: out(r0) != 0 and BattleObject(out(r0)).PanelX == arg(get_sqDistToPoint, 0) and BattleObject(out(r0)).PanelY
+      == arg(get_sqDistToPoint, 1)
+    round: 3
+  - when: out(r0) != 0
+    then: any_arg(get_sqDistToPoint, 0, BattleObject(out(r0)).PanelX) and any_arg(get_sqDistToPoint, 1,
+      BattleObject(out(r0)).PanelY) and calls(get_sqDistToPoint) % 2 == 1
+    round: 3
+  - when: out(r0) != 0 and r0 != BattleObject(r5).Alliance
+    then: BattleObject(out(r0)).Alliance == r0
+    round: 3
+  - when: '1'
+    then: (out(r0) == 0) == (calls(get_sqDistToPoint) == 0)
+    round: 3
+  - when: out(r0) != 0
+    then: BattleObject(out(r0)).CurState != 8
+    round: 3
+  - when: calls(unpackVerActorTyAndAIIdx_800F29C) == 1
+    then: (out(r0) != 0) == (result(unpackVerActorTyAndAIIdx_800F29C, 0) in [0, 1, 2])
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
+  - when: '1'
+    then: calls(unpackVerActorTyAndAIIdx_800F29C) <= 4 and calls(get_sqDistToPoint) <= 7
+    round: 3
+  - when: calls(unpackVerActorTyAndAIIdx_800F29C) == 0
+    then: out(r0) == 0 and calls(get_sqDistToPoint) <= 1
+    round: 3
 open_questions:
 - The exact distance metric sub_8010460 uses (manhattan vs straight-line) is not known
 - from this caller alone; reverse engineering sub_8010460 would settle it. Whether ties
@@ -61,3 +115,9 @@ changes:
   what: rename sub_80103F8 -> battleObject_findClosestEnemyBattleObject_80103F8
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Finds the closest enemy BattleObject to a panel (panel coords passed via stack) and returns
+    it'
+  where: recomp
+  tool: tools/func_claims.py promote

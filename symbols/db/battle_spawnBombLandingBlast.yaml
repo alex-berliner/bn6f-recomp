@@ -1,7 +1,7 @@
 name: battle_spawnBombLandingBlast
 address: '0x080D5EDE'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns the bomb's lingering explosion hitbox on the panel where the lobbed bomb lands.
 interface: (r5 = battle object) -> r0 = spawned collision region (or 0); sets its oBattleObject_Timer
   to 5
@@ -26,6 +26,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D5EDE
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnBombLandingBlast
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == BattleObject(r5).PanelX and after(BattleObject(out(r0)).PanelY)
+      == BattleObject(r5).PanelY
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Timer) == 5
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +62,9 @@ changes:
   what: rename sub_80D5EDE -> battle_spawnBombLandingBlast
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D5EDE

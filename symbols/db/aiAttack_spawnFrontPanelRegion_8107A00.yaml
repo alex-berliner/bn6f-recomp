@@ -43,7 +43,7 @@ evidence:
 open_questions:
 - The context does not show what the bytes of the table words (02 FF 05 04 and 04 FF 05 04) or the value
   1 in r7 mean.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''element
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''element
   from the InitFlag byte'': r2 is loaded with ldrb from [r7,#oAIAttackVars_HitElementFlags], so the element
   comes from the HitElementFlags byte, not an InitFlag byte'
 sources:

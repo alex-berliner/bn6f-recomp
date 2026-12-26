@@ -3,10 +3,11 @@ address: '0x08005462'
 kind: function
 previous_names:
 - sub_8005462
-status: probable
-summary: 'Per-frame main state handler of the PET menu subsystem (game state 0x18): runs the PET scene
-  pipeline each tick and handles the exit modes - fade-out back to main state 0x28, or the final return
-  to the overworld.'
+status: confirmed
+summary: 'Per-frame handler of the PET menu: each tick it updates and draws the scene, then handles the
+  two ways of leaving, chosen by byte 1 of ePETMenuData. In mode 4 it starts screen fade 0xC (speed 0x10)
+  and, after checking the fade, resets the game toward main state 0x28; in mode 8 it returns to the overworld
+  (SubsystemIndex 4), clearing CoordInteractionValue and event flags 0x742, 0x743, 0x962 and 0x963.'
 interface: 'void pet_menuUpdateAndHandleExit(u32 r5 /* GameState */) : r5 -> [r4 r5 r6 r8 r9 r10 r11 r12]
   (captured exits r0 = 0)'
 details: 'One-time gate: when ePETMenuData byte 0x8 (byte_200DF28) is 0 it stores 1 and calls sub_811EC50
@@ -20,6 +21,16 @@ details: 'One-time gate: when ePETMenuData byte 0x8 (byte_200DF28) is 0 it store
   after ho_811ED1C); mode 8 is the final exit to the overworld: writes 4 into oGameState_SubsystemIndex
   (r5), 0 into oGameState+0xE, clears the OW player state bytes 0xD-0xF (owPlayer_ClearStateBytes_D_E_F_809E04C)
   and clears event flags 742, 743, 962, 963.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame main state handler of the PET
+  menu subsystem (game state 0x18): runs the PET scene pipeline each tick and handles the exit modes -
+  fade-out back to main state 0x28, or the final return to the overworld.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: draws the PET screen (the
+  helper''s name does not show what it draws); once the fade check passes (only that the check is called
+  was tested).
 
   '
 evidence:
@@ -36,8 +47,8 @@ evidence:
   result: the body read as described above
 - method: caller-analysis
   date: '2026-10-14'
-  detail: 'Reached through the game-state dispatch: .word pet_menuUpdateAndHandleExit_8005462+1 in the cbGameState_80050EC jumptable
-    (bn6f/asm/asm00_1.s:4419); captured calls lr=080050fc.'
+  detail: 'Reached through the game-state dispatch: .word pet_menuUpdateAndHandleExit_8005462+1 in the
+    cbGameState_80050EC jumptable (bn6f/asm/asm00_1.s:4419); captured calls lr=080050fc.'
   reproduce: 'grep -n ''pet_menuUpdateAndHandleExit_8005462+1'' bn6f/asm/asm00_1.s
 
     '
@@ -51,6 +62,43 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_menuUpdateAndHandleExit_8005462
+  result: 7 predictions held on every call that met their condition (21 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 28 29 44; scn_n_r11_ai3 1 2; scn_st_r11_gs 33; scn_w4b_r9_c122 1 2 30; scn_w4m_bc
+    240 241 256; scn_w4m_unl 1 2 24 25 40 67; story8 70 71 86
+  predictions:
+  - when: '1'
+    then: calls(object_dispatchByType_8003AFA) == 1 and calls(owMapObject_renderAll_8003BF4) == 1 and
+      calls(npc_drawSprites_800467C) == 1 and calls(sprite_finalizeBattleSpriteGroupQueue_8004298) ==
+      1
+    round: 3
+  - when: '1'
+    then: calls(ho_811ED1C) == (0 if calls(mainState_resetGameAndGoto28_8005524) else 1)
+    round: 3
+  - when: calls(mainState_resetGameAndGoto28_8005524) == 0 and after(u8(ePETMenuData + 1)) == 4
+    then: calls(SetScreenFade) >= 1 and any_arg(SetScreenFade, 0, 0xC) and any_arg(SetScreenFade, 1, 0x10)
+    round: 3
+  - when: calls(mainState_resetGameAndGoto28_8005524) > 0
+    then: u8(ePETMenuData + 1) == 4 and calls(IsScreenFadeActive) >= 1 and calls(ho_811ED1C) == 0
+    round: 3
+  - when: calls(mainState_resetGameAndGoto28_8005524) == 0 and after(u8(ePETMenuData + 1)) == 8
+    then: after(GameState.SubsystemIndex) == 4
+    round: 3
+  - when: calls(mainState_resetGameAndGoto28_8005524) == 0 and after(u8(ePETMenuData + 1)) == 8
+    then: after(GameState.CoordInteractionValue) == 0
+    round: 3
+  - when: calls(mainState_resetGameAndGoto28_8005524) == 0 and after(u8(ePETMenuData + 1)) == 8
+    then: after(event_flag(0x742)) == 0 and after(event_flag(0x743)) == 0 and after(event_flag(0x962))
+      == 0 and after(event_flag(0x963)) == 0
+    round: 3
 related:
 - gamestate_openPetMenuOnStartPress_8005AF4
 - pet_prepareMenuOnReturn_811F6C0
@@ -68,3 +116,10 @@ changes:
   what: rename sub_8005462 -> pet_menuUpdateAndHandleExit_8005462
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame main state handler of the PET menu subsystem (game state 0x18): runs the PET
+    scene pipeline each tick and handles the exit modes - fade-out back to main state 0x28, or the final
+    return to the overworld.'
+  where: recomp
+  tool: tools/func_claims.py promote

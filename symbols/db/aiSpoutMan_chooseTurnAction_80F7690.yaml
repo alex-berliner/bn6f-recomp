@@ -3,9 +3,20 @@ address: '0x080F7690'
 kind: function
 previous_names:
 - sub_80F7690
-status: probable
-summary: 'Proposed name: aiSpoutMan_chooseTurnAction_80F7690. SpoutMan AI step: GetPositiveSignedRNG &
-  0xF < 0xC gates the attack (a second roll follows).'
+status: confirmed
+summary: 'Proposed name: aiSpoutMan_chooseTurnAction_80F7690. SpoutMan''s turn chooser: it either rolls
+  the RNG twice, where the second roll picks sub_80F7856 (8 or more) or ai_spoutmanInitAttack (below 8),
+  or, without rolling, takes ai_initSpoutManAttack or the sub_80F78C4 path, starting the latter only if
+  battle_checkAlliancePanelPair succeeds.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: aiSpoutMan_chooseTurnAction_80F7690.
+  SpoutMan AI step: GetPositiveSignedRNG & 0xF < 0xC gates the attack (a second roll follows).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: a first roll below 12 out
+  of 16 advances his turn counter; Once the counter has reached 4 it resets it; alternates between ai_initSpoutManAttack
+  and sub_80F78C4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -35,6 +46,39 @@ evidence:
     8 or higher), which the neighbouring names describe as starting attack variants.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiSpoutMan_chooseTurnAction_80F7690
+  result: 6 predictions held on every call that met their condition (21 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 3 4 7 10 12 14 17 20 21; beastsp_r6 1 2 3 5 7 8 10 15 21 33
+  predictions:
+  - when: '1'
+    then: calls(sub_80F7856) + calls(ai_spoutmanInitAttack) + calls(ai_initSpoutManAttack) + calls(battle_checkAlliancePanelPair)
+      == 1
+    round: 3
+  - when: calls(GetPositiveSignedRNG) >= 1
+    then: calls(GetPositiveSignedRNG) == 2 and calls(sub_80F7856) + calls(ai_spoutmanInitAttack) == 1
+      and calls(ai_initSpoutManAttack) + calls(sub_80F78C4) == 0
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 2 and calls(sub_80F7856) == 1
+    then: arg(sub_80F7856, 0) >= 8 and arg(sub_80F7856, 0) <= 15
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 2 and calls(ai_spoutmanInitAttack) == 1
+    then: arg(ai_spoutmanInitAttack, 0) >= 0 and arg(ai_spoutmanInitAttack, 0) < 8
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 0
+    then: calls(ai_initSpoutManAttack) + calls(battle_checkAlliancePanelPair) == 1 and calls(sub_80F7856)
+      + calls(ai_spoutmanInitAttack) == 0
+    round: 3
+  - when: calls(battle_checkAlliancePanelPair) == 1
+    then: calls(sub_80F78C4) == (1 if result(battle_checkAlliancePanelPair, 0) != 0 else 0)
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -55,3 +99,9 @@ changes:
   what: rename sub_80F7690 -> aiSpoutMan_chooseTurnAction_80F7690
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiSpoutMan_chooseTurnAction_80F7690. SpoutMan AI step: GetPositiveSignedRNG
+    & 0xF < 0xC gates the attack (a second roll follows).'
+  where: recomp
+  tool: tools/func_claims.py promote

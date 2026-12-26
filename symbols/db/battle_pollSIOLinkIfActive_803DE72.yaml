@@ -3,8 +3,9 @@ address: '0x0803DE72'
 kind: function
 previous_names:
 - sub_803DE72
-status: probable
-summary: Polls the SIO link library once per frame when SIO comms are enabled (battle)
+status: confirmed
+summary: 'Keeps the serial (SIO) link serviced: while the gate word at 0x200A284 is non-zero, it polls
+  the link library by calling libSIOControlPoll_81445F8.'
 interface: (no args) -> no return ; reads globals `unk_200A284` and calls `libSIOControlPoll_81445F8`
   when that word is non-zero
 details: "Thumb wrapper used inside the battle main loop. On entry it loads the address of the\n  global\
@@ -18,7 +19,9 @@ details: "Thumb wrapper used inside the battle main loop. On entry it loads the 
   \ touch them.\ndetails_quirks: |\n  The pool literal after the function resolves to the EWRAM address\
   \ 0x0200A284 (the\n  pointer `unk_200A284` referenced in this pool). Two captured samples return\n \
   \ r0=0 (skip branch) and two later samples return r0=0x0803DE81 (just past the `bl`,\n  i.e. the call\
-  \ was taken). That is consistent with the `tst`/`beq` predicate.\n"
+  \ was taken). That is consistent with the `tst`/`beq` predicate.\n\nThe summary before the check on\
+  \ recorded calls (2026-12-26): Polls the SIO link library once per frame when SIO comms are enabled\
+  \ (battle)\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,25 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pollSIOLinkIfActive_803DE72
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl
+    1
+  predictions:
+  - when: u32(0x200A284) != 0
+    then: calls(libSIOControlPoll_81445F8) == 1
+    round: 3
+  - when: u32(0x200A284) == 0
+    then: calls(libSIOControlPoll_81445F8) == 0 and stores() == 0
+    round: 3
 open_questions:
 - The exact role/size of the global at 0x0200A284 (only known to be "enable SIO poll" for this site);
   not in the structs provided.
@@ -61,6 +83,11 @@ changes:
   what: rename sub_803DE72 -> battle_pollSIOLinkIfActive_803DE72
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Polls the SIO link library once per frame when SIO comms are enabled (battle)'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:af54e98cdb56f6e7
   range: 0x0803DE72-0x0803DE88

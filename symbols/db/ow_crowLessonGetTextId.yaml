@@ -1,15 +1,21 @@
 name: ow_crowLessonGetTextId
 address: '0x081430DC'
 kind: function
-status: probable
-summary: Returns one of two text/message IDs (0x96E/0x96F) for the Cybercrow lesson spot, chosen by a
-  state value from a helper.
+status: confirmed
+summary: Returns one of two text/message IDs (0x96E/0x96F), taken from the table at dword_81430F0, for
+  the Cybercrow lesson spot.
 interface: () -> r0 = message/text ID (halfword 0x96E or 0x96F from table dword_81430F0); no flag guarantees
 details: 'Calls sub_8143088 with no arguments and treats its r0 result as an index: lsl r0,r0,#1 then
   ldrh from dword_81430F0 indexed by r0. The table holds two consecutive halfwords, 0x096E and 0x096F,
   matching the game''s text-archive ID range, so the function maps some crow-lesson state/progress value
   (returned by sub_8143088) onto one of two dialogue lines. It clobbers nothing beyond the call (r4-r7
-  saved/restored). Only two entries exist, so indexes other than 0/1 read out-of-range garbage.'
+  saved/restored). Only two entries exist, so indexes other than 0/1 read out-of-range garbage.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: chosen by a state value from
+  a helper.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +31,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081430DC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_crowLessonGetTextId
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) in [0x96E, 0x96F]
+    round: 1
+  - when: '1'
+    then: out(r0) in [u16(dword_81430F0), u16(dword_81430F0 + 2)]
+    round: 1
 open_questions:
 - What sub_8143088 returns (state/progress selector) and its valid range
 - Whether 0x96E/0x96F are indeed text archive IDs vs another ID table; callers sub_8142ECC/sub_81434BA
@@ -40,5 +62,11 @@ changes:
   what: rename sub_81430DC -> ow_crowLessonGetTextId
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns one of two text/message IDs (0x96E/0x96F) for the Cybercrow lesson spot, chosen
+    by a state value from a helper.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81430DC

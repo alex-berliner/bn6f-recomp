@@ -1,11 +1,11 @@
 name: spawnParamDimRegion
 address: '0x080E9F64'
 kind: function
-status: probable
-summary: Spawns a dimming collision-region object configured from the calling battle object's Param1/Param2/Element
-  fields, with a per-Param3 variant word from a small lookup table.
+status: confirmed
+summary: Spawns a dimming collision-region object configured from the calling battle object's Param1,
+  Param2 and Element fields.
 interface: (r5 = battle object ptr, r4 = obj ptr base) -> r0 = spawned object; no flags of note
-details: Reads oBattleObject_Param3, multiplies by 4, and indexes byte_80E9F8C to get a 32-bit word (values
+details: 'Reads oBattleObject_Param3, multiplies by 4, and indexes byte_80E9F8C to get a 32-bit word (values
   0x1, 0x1001, 0x2001, 0x3001 — byte-pairs 1 / 0,0x10..0x30) into r7. It then packs r0=Param1, r1=Param2,
   r2=Element, r3=0, and pushes r4=0xB05FF01, r6=(oBattleObject_StaminaDamageCounterDisabler<<16), r7=table
   word as stack arguments to object_spawnDimmingCollisionRegion, returning its result. The table is a
@@ -13,6 +13,12 @@ details: Reads oBattleObject_Param3, multiplies by 4, and indexes byte_80E9F8C t
   a size or offset in half-panels/pixels per variant. The 0xB05FF01 word looks like a packed template/ID
   pair for the spawned region object. Effectively a thin parametrized wrapper over the dim-region spawner
   for an attack or trap whose variant comes from Param3.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: with a per-Param3 variant
+  word from a small lookup table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9F64
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnParamDimRegion
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_aie 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnDimmingCollisionRegion, 0) == BattleObject(r5).Param1 and arg(object_spawnDimmingCollisionRegion,
+      1) == BattleObject(r5).Param2
+    round: 1
+  - when: '1'
+    then: arg(object_spawnDimmingCollisionRegion, 2) == BattleObject(r5).Element
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnDimmingCollisionRegion, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +75,11 @@ changes:
   what: rename sub_80E9F64 -> spawnParamDimRegion
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a dimming collision-region object configured from the calling battle object''s
+    Param1/Param2/Element fields, with a per-Param3 variant word from a small lookup table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9F64

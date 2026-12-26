@@ -3,9 +3,11 @@ address: '0x080DA886'
 kind: function
 previous_names:
 - sub_80DA886
-status: probable
-summary: 'Battle-object UPDATE handler that handles the moment the object takes a killing hit: tears down
-  its collision, spawns a destruction effect, plays a death SFX, and transitions the object to CUR_STATE_DESTROY.'
+status: confirmed
+summary: 'Per-frame update of a destructible battle object: it removes its collision data, spawns any
+  collision effect and processes damage, and on a killing hit (such as a negative damage result) it spawns
+  a destruction effect, plays sound 0x85, clears its collision region and enters CUR_STATE_DESTROY. Otherwise
+  it runs the handler for CurAction (skipped during time stop) and presents its collision data again.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: writes oBattleObject_CurStateActionPhaseAndPhaseInitialized,
   plays SFX 0x85, may spawn effect object, tears down collision.'
 details: "1. Calls object_removeCollisionData to clear this object's collision registration (r5).\n  2.\
@@ -19,7 +21,10 @@ details: "1. Calls object_removeCollisionData to clear this object's collision r
   \ words from r5+0x34 (X, Y, Z 16.16 coords), spawns a type-4 effect object (spawn_t1_0x0_EffectObject)\
   \ at that position, plays SOUND_UNK_85, clears the collision region, and writes CUR_STATE_DESTROY (0x08)\
   \ to CurStateActionPhaseAndPhaseInitialized.\n  8. Final pop {pc} is a \"return\" via the saved LR —\
-  \ this is an action/phase function called from the action state machine entry in battle_initObject_80DA834.\n"
+  \ this is an action/phase function called from the action state machine entry in battle_initObject_80DA834.\n\
+  \nThe summary before the check on recorded calls (2026-12-26): Battle-object UPDATE handler that handles\
+  \ the moment the object takes a killing hit: tears down its collision, spawns a destruction effect,\
+  \ plays a death SFX, and transitions the object to CUR_STATE_DESTROY.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +54,54 @@ evidence:
 
     '
   result: beastsp, fuzz, menus3, story2, story6, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectDestructOnHitPhase_80DA886
+  result: 10 predictions held on every call that met their condition (22 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 82 357; beastsp_r2b 1 82 176; beastsp_r4 448 1304; beastsp_r6 1 82 143 1112 1399
+    7952 7953; beastsp_r7 114 235; beastsp_r8 1 348; menus3 1333 1334; scn_w4b_r2_dust_b 915
+  predictions:
+  - when: signed(result(basicHandleBattleObjectDamage_801156A, 0), 32) < 0
+    then: after(u32(r5 + 8)) == 8 and calls(object_presentCollisionData) == 0
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1 and calls(basicHandleBattleObjectDamage_801156A)
+      >= 1 and arg(basicHandleBattleObjectDamage_801156A, 0) == 0
+    round: 3
+  - when: signed(result(basicHandleBattleObjectDamage_801156A, 0), 32) < 0
+    then: calls(spawn_t1_0x0_EffectObject) >= 1
+    round: 3
+  - when: signed(result(basicHandleBattleObjectDamage_801156A, 0), 32) < 0
+    then: any_arg(PlaySoundEffect, 0, 0x85)
+    round: 3
+  - when: signed(result(basicHandleBattleObjectDamage_801156A, 0), 32) < 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: calls(spawn_t1_0x0_EffectObject) == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 3
+  - when: calls(object_presentCollisionData) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 4
+    then: calls(battleObject_destroyOrDazzle_PHASE_80DA908) == 1
+    round: 3
+  - when: calls(object_presentCollisionData) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 12
+    then: calls(battle_objectLingerThenDestroyPhase_80DA974) == 1
+    round: 3
+  - when: calls(object_presentCollisionData) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(battle_objectForceAction4OnStateBit) == 1
+    round: 3
+  - when: calls(object_presentCollisionData) >= 1 and result(battle_isTimeStop, 0) != 0
+    then: calls(battleObject_destroyOrDazzle_PHASE_80DA908) + calls(battle_objectLingerThenDestroyPhase_80DA974)
+      + calls(battle_objectForceAction4OnStateBit) + calls(object_spawnDestroyEffectAndDie) == 0
+    round: 3
 open_questions:
 - Which CurAction values (0..3) correspond to which sub-handler, and what those sub-handlers actually
   do. The exact semantics of the 0x3f800000 FlagsFromCollision bit (which damage effect triggers immediate
@@ -64,3 +117,10 @@ changes:
   what: rename sub_80DA886 -> battle_objectDestructOnHitPhase_80DA886
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object UPDATE handler that handles the moment the object takes a killing hit:
+    tears down its collision, spawns a destruction effect, plays a death SFX, and transitions the object
+    to CUR_STATE_DESTROY.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,17 +1,29 @@
 name: battle_objectTimerDestroyTick
 address: '0x080C0072'
 kind: function
-status: probable
-summary: 'Per-frame update for a short-lived battle object: animates its sprite, counts down a lifetime
-  timer, then signals its spawner and marks itself for destruction.'
+status: confirmed
+summary: 'Per-frame update of a short-lived battle object: it syncs from its related object, updates the
+  related sprite and counts its lifetime Timer down. When the Timer reaches 0, it calls the spawner notification
+  and switches to the destroy state.'
 interface: (r5 = battle object ptr, implicit) -> void; destroys the object when its Timer reaches 0
-details: Runs an object-specific hook (sub_80C00CE) first, then bails out entirely while the battle is
+details: 'Runs an object-specific hook (sub_80C00CE) first, then bails out entirely while the battle is
   time-stopped. Each live frame it advances the related sprite via sprite_updateRelatedObjectIfActive
   and decrements oBattleObject_Timer. When the timer reaches zero it follows oAIData_SpawnedSourceObjectPtr
   on its AI data and calls sub_80E1A86, which writes 8 to offset 8 of the spawning source object — a notification
   that the spawned object expired. Finally it stores CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  so the object is torn down next state pass. Looks like a generic 'effect with a lifetime' or projectile-expiry
+  so the object is torn down next state pass. Looks like a generic ''effect with a lifetime'' or projectile-expiry
   tick whose exact identity depends on the object script that installs it.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update for a short-lived battle
+  object: animates its sprite, counts down a lifetime timer, then signals its spawner and marks itself
+  for destruction.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: counts down only while time
+  is not stopped (the time-stopped case).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +40,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C0072
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectTimerDestroyTick
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 32 64; beastsp_r6 1 2 32 95
+  predictions:
+  - when: result(battle_isTimeStop, 0) == 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
+    round: 3
+  - when: '1'
+    then: calls(battle_syncFromRelatedAndAdvanceYZ) == 1
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0
+    then: calls(sprite_updateRelatedObjectIfActive) == 1
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
+  - when: BattleObject(r5).Timer != 1
+    then: unchanged(BattleObject(r5).CurState)
+    round: 3
+  - when: result(battle_isTimeStop, 0) == 0
+    then: calls(battle_notifySpawnerIfPresent_80E1A86) == (BattleObject(r5).Timer == 1)
+    round: 3
 open_questions:
 - What sub_80C00CE does (per-object hook) and which object scripts install this update — needed to name
   the specific effect
@@ -47,5 +90,11 @@ changes:
   what: rename sub_80C0072 -> battle_objectTimerDestroyTick
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a short-lived battle object: animates its sprite, counts down a
+    lifetime timer, then signals its spawner and marks itself for destruction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C0072

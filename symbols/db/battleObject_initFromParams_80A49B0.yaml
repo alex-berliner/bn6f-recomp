@@ -3,10 +3,11 @@ address: '0x080A49B0'
 kind: function
 previous_names:
 - sub_80A49B0
-status: probable
-summary: 'Initialise an OverworldNPCObject-style object (r5) from a per-object parameter table (r7): load
-  its sprite, set animation/no-shadow, then conditionally apply Z-coord/layer priority and a sprite priority/palette,
-  before stamping CurState=4 and calling the post-event hook event_80A4A08.'
+status: confirmed
+summary: 'Initialises the overworld map object in r5 from the parameter table at r7: loads its sprite
+  (category 0x80, bytes 0 and 1), sets the animation (byte 2), removes the shadow, sets the priority (byte
+  3, or when that is 0xFF one derived from the object''s coordinates, keeping its Z), the script parameter
+  (word at 4) and the palette (byte 8). It then sets CurState to 4, clears byte 6 and calls event_80A4A08.'
 interface: '(r5 = object base, r7 = params table) -> void ; side effects: mutates r5''s header/sprite
   and writes object field 0x8 = 4, 0x6 = 0, 0x7 = 0'
 details: "- `push {lr}` only (no callee-saved frame): the contract reports r4/r5/r8/r9/r10/r12/r2/r3 in\
@@ -28,7 +29,11 @@ details: "- `push {lr}` only (no callee-saved frame): the contract reports r4/r5
   \ or `overworld_player_object_struct`.\n  - Callee `event_80A4A08` shares the same `(r5,r10,lr)` input\
   \ contract, suggesting it is the per-event continuation invoked right after this init.\n  - The `pop\
   \ {pc}` (no `bx`/link) and absence of stack-frame setup indicate this is a tail-called leaf in a wider\
-  \ per-event dispatcher; r4/r8/r9/r10/r12 are spill registers the caller already preserved.\n"
+  \ per-event dispatcher; r4/r8/r9/r10/r12 are spill registers the caller already preserved.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-26): Initialise an OverworldNPCObject-style object (r5)\
+  \ from a per-object parameter table (r7): load its sprite, set animation/no-shadow, then conditionally\
+  \ apply Z-coord/layer priority and a sprite priority/palette, before stamping CurState=4 and calling\
+  \ the post-event hook event_80A4A08.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -56,6 +61,52 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initFromParams_80A49B0
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initFromParams_80A49B0
+  result: 10 predictions held on every call that met their condition (11 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 11; beastsp_r8 483; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1 4; story8 20
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == u8(r7) and
+      arg(sprite_load, 2) == u8(r7 + 1)
+    round: 3
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == u8(r7 + 2)
+    round: 3
+  - when: '1'
+    then: calls(sprite_noShadow) >= 1
+    round: 3
+  - when: u8(r7 + 3) != 0xFF
+    then: arg(sprite_setPriority_8002E14, 0) == u8(r7 + 3) and calls(applyLayerEffectToOWObject_8035694)
+      == 0
+    round: 3
+  - when: u8(r7 + 3) == 0xFF
+    then: arg(checkZCoordModifiers_8031612, 0) == r5 + 0xC and arg(sprite_setPriority_8002E14, 0) == result(applyLayerEffectToOWObject_8035694,
+      0) and unchanged(OverworldMapObject(r5).Z)
+    round: 3
+  - when: '1'
+    then: arg(sprite_setUnk0x2c, 0) == u32(r7 + 4)
+    round: 3
+  - when: '1'
+    then: arg(sprite_setPalette, 0) == u8(r7 + 8)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 6)) == 0
+    round: 3
+  - when: '1'
+    then: calls(event_80A4A08) == 1
+    round: 3
 open_questions:
 - Whether `r5` points to `OverworldNPCObject` (size 0xd8) or `OWPlayerObject` (size 0xc8) — both put `CurState`
   at +8; we cannot tell from the assembly alone.
@@ -78,6 +129,13 @@ changes:
   what: rename sub_80A49B0 -> battleObject_initFromParams_80A49B0
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialise an OverworldNPCObject-style object (r5) from a per-object parameter table
+    (r7): load its sprite, set animation/no-shadow, then conditionally apply Z-coord/layer priority and
+    a sprite priority/palette, before stamping CurState=4 and calling the post-event hook event_80A4A08.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:479ed4569397af3d
   range: 0x080A49B0-0x080A4A08

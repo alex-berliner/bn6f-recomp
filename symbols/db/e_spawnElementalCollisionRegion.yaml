@@ -1,7 +1,7 @@
 name: e_spawnElementalCollisionRegion
 address: '0x080D532C'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle collision region for an enemy object, passing along the object's element.
 interface: (r0/r1 = set by caller, likely object ptr/params; r5 = battle object) -> calls object_spawnCollisionRegion(r2
   = element, r3 = 0, r4 = 0x605FF01 packed extents, r6 = 0, r7 = 0); returns its result
@@ -25,6 +25,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D532C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_spawnElementalCollisionRegion
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion,2) == BattleObject(r5).Element
+    round: 1
+  - when: '1'
+    then: arg(object_spawnCollisionRegion,3) == 0 and arg(object_spawnCollisionRegion,4) == 0x605FF01
+      and arg(object_spawnCollisionRegion,6) == 0 and arg(object_spawnCollisionRegion,7) == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_spawnCollisionRegion,0)
+    round: 1
+  - when: '1'
+    then: BattleObject(r5).Alliance == 1
+    round: 1
 open_questions:
 - exact meaning of 0x605FF01 (region width/height/offset packing) needs object_spawnCollisionRegion's
   signature
@@ -40,5 +66,9 @@ changes:
   what: rename sub_80D532C -> e_spawnElementalCollisionRegion
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D532C

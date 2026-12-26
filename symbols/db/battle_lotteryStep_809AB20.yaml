@@ -3,9 +3,10 @@ address: '0x0809AB20'
 kind: function
 previous_names:
 - sub_809AB20
-status: probable
-summary: 'Step the lottery/reward mini-screen: decrement a counter, play unselect SFX, run chatbox scripts,
-  and award chips/items/NaviCust on a winning draw.'
+status: confirmed
+summary: 'Step of the lottery (number trader) code entry: returns 1 until the chatbox signals (flag mask
+  8) that the player''s code is entered, then checks the secret code, runs the matching text script, gives
+  the prize chip, item or NaviCust program for a winning code and returns 0.'
 interface: '(r2 = eventFlagValue, r5 = localLotteryStatePtr, r7..r12 = preserved scratch from callers)
   -> r0 = 0 to indicate "tick processed", 1 to indicate "chatbox still busy" ; side effects: text scripts
   played, chip/item/NaviCust grants fired, counter/state bytes clobbered'
@@ -29,7 +30,11 @@ details: "- At entry, r5 points to a small per-frame lottery struct in EWRAM (si
   \ a small struct at `r5+0x7c..0x80` (clearing two halfwords + bytes at +5/+6), then calls `decompAndCopyData(dword_809AC2C)`\
   \ to preload a chip/folder GFX asset pair into `unk_2034E00/unk_2036500` (used by the chip-select screen).\
   \ Sets dialog id 0xF, state byte 3.\n  - In all \"done\" branches, returns 0; the busy branch at `loc_809AC24`\
-  \ returns 1.\n"
+  \ returns 1.\n\nThe summary before the check on recorded calls (2026-12-26): Step the lottery/reward\
+  \ mini-screen: decrement a counter, play unselect SFX, run chatbox scripts, and award chips/items/NaviCust\
+  \ on a winning draw.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-26: While\
+  \ event flag 0x1725 is set, pressing B instead cancels the entry with sound 0x68 and script 0xB and\
+  \ returns 0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -62,6 +67,40 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_lotteryStep_809AB20
+  result: 6 predictions held on every call that met their condition (14 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 22 23 30 31 280 475 742 982 4716 5303 7923 8716
+  predictions:
+  - when: calls(chatbox_mask_eFlags2009F38) == 1 and result(chatbox_mask_eFlags2009F38,0) == 0
+    then: out(r0) == 1 and calls(chatbox_runScript) == 0 and calls(ow_checkSecretCode) == 0
+    round: 3
+  - when: calls(chatbox_mask_eFlags2009F38) == 1 and result(chatbox_mask_eFlags2009F38,0) != 0
+    then: arg(chatbox_mask_eFlags2009F38,0) == 8 and calls(ow_checkSecretCode) == 1 and arg(CopyWords,0)
+      == Toolkit.ChatboxPtr + 0x4c and arg(CopyWords,2) == 8 and out(r0) == 0
+    round: 3
+  - when: calls(ow_checkSecretCode) == 1 and result(ow_checkSecretCode,0) == 1
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript,1) == 0xE and after(u8(r5 + 8)) in [0,
+      3]
+    round: 3
+  - when: calls(ow_checkSecretCode) == 1 and result(ow_checkSecretCode,0) == 1
+    then: calls(GiveNaviCustPrograms) == (result(ow_checkSecretCode,1) == 3) and calls(GiveChips) == (result(ow_checkSecretCode,1)
+      not in [1, 2, 3]) and (calls(GiveItem) >= 1 if result(ow_checkSecretCode,1) in [1, 2] else 1)
+    round: 3
+  - when: calls(ow_checkSecretCode) == 1 and result(ow_checkSecretCode,0) != 1
+    then: arg(chatbox_runScript,1) == (0x14 if result(ow_checkSecretCode,0) == 2 else 0xD) and after(u8(r5
+      + 8)) == 1 and calls(GiveChips) + calls(GiveNaviCustPrograms) + calls(GiveItem) == 0
+    round: 3
+  - when: '1'
+    then: arg(TestEventFlagFromImmediate,0) == 0x17 and arg(TestEventFlagFromImmediate,1) == 0x25
+    round: 3
 open_questions:
 - The exact layout of the lottery record at r5 beyond offsets 5,6,8,0x74,0x78,0x7c,0x80,0x84 (which fields
   are state/dialog-id/timer vs. prize cache). A labelled `oLotteryState` macro would settle it.
@@ -83,3 +122,9 @@ changes:
   what: rename sub_809AB20 -> battle_lotteryStep_809AB20
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Step the lottery/reward mini-screen: decrement a counter, play unselect SFX, run chatbox
+    scripts, and award chips/items/NaviCust on a winning draw.'
+  where: recomp
+  tool: tools/func_claims.py promote

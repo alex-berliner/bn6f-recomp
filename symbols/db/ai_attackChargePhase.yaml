@@ -1,47 +1,92 @@
 name: ai_attackChargePhase
 address: '0x080F94A2'
 kind: function
-status: probable
-summary: 'AI attack charge-phase handler: on first call sets AttackElement=4, CurAnim=0x15, loads duration from
-  AttackBoost2 into StepTimer; each tick increments ChargeCycles and when bit 3 carries calls sub_80F99FC; when
-  StepTimer reaches 0 writes 0xC to HitElement.'
-interface: (r7 = object's oAIAttackVars, r5 = battle object) -> r0 clobbered; writes AttackElement, CurAnim, StepTimer,
-  ChargeCycles, HitElement
-details: 'First invocation (AttackElement == 0) performs setup: AttackElement = 4, sets the object''s CurAnim to
-  0x15, loads the attack duration from oAIAttackVars_AttackBoost2 into StepTimer, and clears ChargeCycles. Each
-  later call increments ChargeCycles and, when bit 3 carries (every 8 frames), calls sub_80F99FC, presumably a charge
-  effect or sound. Meanwhile StepTimer counts down each frame; when it hits 0 the handler stores 0xC into oAIAttackVars_HitElement,
-  which the surrounding AI state machine presumably reads to transition to the attack-hit step. Uses r7 (attack-vars
-  base) and r5 (battle object) from caller-set registers; no arguments in r0. The meaning of element constant 4
-  and hit element 0xC depends on the element enum used by oAIAttackVars.'
+status: confirmed
+summary: 'Charge phase of an AI attack, run each tick: on its first tick (AttackElement 0) it sets AttackElement
+  to 4, animation 0x15, StepTimer from AttackBoost2 and ChargeCycles to 0. Each later tick counts ChargeCycles
+  up and StepTimer down, blinking a highlight on the panels in front of the attacker (shown while bit
+  2 of ChargeCycles is clear), and when StepTimer runs out it sets HitElement to 0xC and clears AttackElement.'
+interface: (r7 = object's oAIAttackVars, r5 = battle object) -> r0 clobbered; writes AttackElement, CurAnim,
+  StepTimer, ChargeCycles, HitElement
+details: 'First invocation (AttackElement == 0) performs setup: AttackElement = 4, sets the object''s
+  CurAnim to 0x15, loads the attack duration from oAIAttackVars_AttackBoost2 into StepTimer, and clears
+  ChargeCycles. Each later call increments ChargeCycles and, when bit 3 carries (every 8 frames), calls
+  sub_80F99FC, presumably a charge effect or sound. Meanwhile StepTimer counts down each frame; when it
+  hits 0 the handler stores 0xC into oAIAttackVars_HitElement, which the surrounding AI state machine
+  presumably reads to transition to the attack-hit step. Uses r7 (attack-vars base) and r5 (battle object)
+  from caller-set registers; no arguments in r0. The meaning of element constant 4 and hit element 0xC
+  depends on the element enum used by oAIAttackVars.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack charge-phase handler: on first
+  call sets AttackElement=4, CurAnim=0x15, loads duration from AttackBoost2 into StepTimer; each tick
+  increments ChargeCycles and when bit 3 carries calls sub_80F99FC; when StepTimer reaches 0 writes 0xC
+  to HitElement.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / bne: nonzero means attack already started, so zero branch
-    is the init path; init stores element 4, anim 0x15 to oBattleObject_CurAnim, AttackBoost2 to StepTimer, 0 to
-    ChargeCycles; lsr r0,r0,#3 / bcs ... bl sub_80F99FC: effect callback fires every 8 charge frames; StepTimer
-    decrement with bgt loop and final strh #0xc to oAIAttackVars_HitElement marks the attack firing; runs in recorded
-    battlesweep route, matching a battle AI attack-state handler'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / bne: nonzero means attack already started, so zero
+    branch is the init path; init stores element 4, anim 0x15 to oBattleObject_CurAnim, AttackBoost2 to
+    StepTimer, 0 to ChargeCycles; lsr r0,r0,#3 / bcs ... bl sub_80F99FC: effect callback fires every 8
+    charge frames; StepTimer decrement with bgt loop and final strh #0xc to oAIAttackVars_HitElement marks
+    the attack firing; runs in recorded battlesweep route, matching a battle AI attack-state handler'
   refs:
   - bn6f/asm/asm31.s:139974
   - 0x080F99FC sub_80F99FC
   reproduce: python3 tools/asmcat.py 0x080F94A2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
-    matches the summary: it initializes AttackElement=4 and CurAnim=0x15 on first call, ticks ChargeCycles and calls
-    sub_80F99FC when bit 3 carries, decrements StepTimer, and on expiry writes 0xC to HitElement. However, the summary
-    says ''HitElement'' but the asm stores with strh to oAIAttackVars_HitElement, and the name should reflect this
-    is one phase of AI attack dispatch.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The code matches the summary: it initializes AttackElement=4 and CurAnim=0x15 on first call, ticks
+    ChargeCycles and calls sub_80F99FC when bit 3 carries, decrements StepTimer, and on expiry writes
+    0xC to HitElement. However, the summary says ''HitElement'' but the asm stores with strh to oAIAttackVars_HitElement,
+    and the name should reflect this is one phase of AI attack dispatch.; run wf investigate investigate-20261018-222121;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargePhase
+  result: 6 predictions held on every call that met their condition (15 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2 3 5 6 25 26 50; scn_n_r11_ai8 1 2 3 5 6 25 26 50
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(aiAttack_highlightPanelsInFront_80F99FC) == (1 if ((AIAttackVars(r7).ChargeCycles + 1)
+      & 4) == 0 else 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x15 and after(AIAttackVars(r7).StepTimer)
+      == AIAttackVars(r7).AttackBoost2 and after(AIAttackVars(r7).ChargeCycles) == 0 and calls(aiAttack_highlightPanelsInFront_80F99FC)
+      == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) % 65536
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
 - purpose of sub_80F99FC (charge sound vs. effect object spawn) not verified
-- which enemy/attack uses element 4 with hit element 0xC; no callers visible to identify the state machine owner
+- which enemy/attack uses element 4 with hit element 0xC; no callers visible to identify the state machine
+  owner
 - exact semantics of HitElement 0xC downstream (does it trigger hit application or state change)
-- 'The code matches the summary: it initializes AttackElement=4 and CurAnim=0x15 on first call, ticks ChargeCycles
-  and calls sub_80F99FC when bit 3 carries, decrements StepTimer, and on expiry writes 0xC to HitElement. However,
-  the summary says ''HitElement'' but the asm stores with strh to oAIAttackVars_HitElement, and the name should
-  reflect this is one phase of AI attack dispatch.'
+- 'The code matches the summary: it initializes AttackElement=4 and CurAnim=0x15 on first call, ticks
+  ChargeCycles and calls sub_80F99FC when bit 3 carries, decrements StepTimer, and on expiry writes 0xC
+  to HitElement. However, the summary says ''HitElement'' but the asm stores with strh to oAIAttackVars_HitElement,
+  and the name should reflect this is one phase of AI attack dispatch.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -57,5 +102,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack charge-phase handler: on first call sets AttackElement=4, CurAnim=0x15, loads
+    duration from AttackBoost2 into StepTimer; each tick increments ChargeCycles and when bit 3 carries
+    calls sub_80F99FC; when StepTimer reaches 0 writes 0xC to HitElement.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F94A2

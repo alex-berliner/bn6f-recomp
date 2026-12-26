@@ -1,21 +1,27 @@
 name: battle_initProjectileAttack
 address: '0x080D7420'
 kind: function
-status: probable
+status: confirmed
 summary: 'First-state routine for a battle attack object: loads its sprite on the current panel, sets
-  a table-driven velocity toward the enemy side, computes how long it should fly, plays a sound, and hands
-  control to the update state.'
+  an X velocity (positive for an unflipped Alliance 0 object), computes how long it should fly, plays
+  a sound, and hands control to the update state.'
 interface: (r5 = battle object) -> r0 = destroyed?(never read); sets oBattleObject velocities, Timer,
   CurState
-details: Converts panel position to pixel coordinates, then tries to load sprite 0x6050300 or 0x6050100
+details: 'Converts panel position to pixel coordinates, then tries to load sprite 0x6050300 or 0x6050100
   (chosen by Param3) plus collision data; if the panel is invalid or the load fails, it spawns an effect
   object at oBattleObject+0x34 and frees itself via object_freeMemory. On success it sets flag bit1, applies
   palette Param1 via sprite_setPalette, and takes YVelocity from word table byte_80D74D4[Param2] (0xC0000),
   XVelocity = YVelocity * object_getFrontDirection(), nudging X by 2*facing. It requests hit-effect 0xA
   and computes Timer = (0x280000*dist - 2*YVelocity)/YVelocity + 1 via SWI div, where dist is 3 by default
-  or, when Param4 != 0, the panel distance from the opposite side's back column (7*(alliance^1) - PanelX)
+  or, when Param4 != 0, the panel distance from the opposite side''s back column (7*(alliance^1) - PanelX)
   — i.e. it flies a fixed panel distance at its current speed. Finally it plays SFX 0x120, sets CurState
   = CUR_STATE_UPDATE, and calls sub_80D74DC.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: table-driven velocity; toward
+  the enemy side for Alliance 1 or a flipped object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +39,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D7420
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initProjectileAttack
+  result: 7 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_c11_4 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: BattleObject(r5).Alliance == 0 and BattleObject(r5).DirectionFlip == 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) > 0
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) > 0
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 1
+  - when: signed(after(BattleObject(r5).XVelocity), 32) > 0
+    then: after(BattleObject(r5).Timer) * signed(after(BattleObject(r5).XVelocity), 32) >= (100 * 65536)
+      - signed(after(BattleObject(r5).XCoord), 32)
+    round: 1
 open_questions:
 - No caller is known, so which attack/object in the game uses this routine is unidentified
 - Effect ID and behavior of spawn_t1_0x0_EffectObject call and of sub_80D74DC are unknown
@@ -48,5 +86,12 @@ changes:
   what: rename sub_80D7420 -> battle_initProjectileAttack
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: First-state routine for a battle attack object: loads its sprite on the current panel,
+    sets a table-driven velocity toward the enemy side, computes how long it should fly, plays a sound,
+    and hands control to the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D7420

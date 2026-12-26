@@ -1,16 +1,28 @@
 name: ai_attackPhaseUpdate
 address: '0x080FC118'
 kind: function
-status: probable
-summary: 'Advances an enemy''s two-phase attack timer: first the wind-up/step phase, then the active attack
-  phase which ends via object_exitAttackState.'
+status: confirmed
+summary: Times an enemy's two-phase attack, with the phase kept in AttackElement and counted down on StepTimer.
+  When the wind-up (phase 0) runs out it sets animation 0, clears object flag 0x40, sets an object flag,
+  loads StepTimer from AttackDuration and enters phase 4; when that active phase runs out it ends the
+  attack with object_exitAttackState.
 interface: (r0 unused/overwritten; r5 = battle object, r7 = oAIAttackVars) -> void; no meaningful return
 details: 'Reads oAIAttackVars_AttackElement to pick a phase. Phase 0 (wind-up): decrements StepTimer;
   when it hits 0, resets the object''s CurAnim to 0, clears collision flag 0x40, sets the ObjectFlags1
   ''currently moving'' bit, reloads StepTimer from AttackDuration, and writes AttackElement = 4 as a sentinel
   meaning ''attack active''. Any nonzero element (i.e. phase 4): just decrements StepTimer and, on expiry,
   calls object_exitAttackState to end the attack. All state lives in the oAIAttackVars block addressed
-  off r7 plus the object header at r5.'
+  off r7 plus the object header at r5.
+
+
+  The summary before the check on recorded calls (2026-12-26): Advances an enemy''s two-phase attack timer:
+  first the wind-up/step phase, then the active attack phase which ends via object_exitAttackState.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: the flag it sets is the moving
+  flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +39,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FC118
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackPhaseUpdate
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 23; scn_w4b_r9_c111 1 3 4 23; scn_w4b_r9_c121 3; scn_w4b_r9_c122 1 4
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackElement,
+      BattleObject(r5).CurAnim) and calls(object_exitAttackState) == 0 and calls(object_setFlag1) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+      and calls(object_exitAttackState) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1
+    then: calls(object_clearFlag) >= 1 and arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1)
+      == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer <= 1) and calls(object_setFlag1)
+      == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +88,11 @@ changes:
   what: rename sub_80FC118 -> ai_attackPhaseUpdate
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances an enemy''s two-phase attack timer: first the wind-up/step phase, then the active
+    attack phase which ends via object_exitAttackState.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC118

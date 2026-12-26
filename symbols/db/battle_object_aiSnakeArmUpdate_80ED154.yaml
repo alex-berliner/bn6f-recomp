@@ -3,10 +3,12 @@ address: '0x080ED154'
 kind: function
 previous_names:
 - sub_80ED154
-status: probable
-summary: 'Per-frame AI helper for the SnakeArm (object 0x2B) held by a battle object: on first call sets
-  up the arm, then each tick hits the front panel with damage = AIAttackVars.Damage + AttackBoost, spawning
-  hit effects/projectiles, and tears the arm down after Unk_0c frames.'
+status: confirmed
+summary: 'Per-frame AI step of a battle object''s SnakeArm attack: the first call (AttackElement 0) spawns
+  the arm and sets up the attack; each later call counts StepTimer up and, once it exceeds the duration
+  byte AttackBoost2, releases the arm and exits the attack state. Before that, a qualifying hit on the
+  object strikes the front panel once (AttackVariant 0-2: damage word Damage/ExtraDamage plus AttackBoost,
+  sound 0xC5; variant 3: no strike).'
 interface: (r5 = owner BattleObject, r7 = AIAttackVars ptr, lr) -> side effects only
 details: "Initialization branch (Unk_01 == 0): reads NameID, Alliance and DirectionFlip, calls\n  getBattleArmPositionMaybe_8018810\
   \ with slot index 6 to get the (x,y) mount offset\n  (stored in r3,r1 shifted into 16.16: r3=r1<<16,\
@@ -25,7 +27,12 @@ details: "Initialization branch (Unk_01 == 0): reads NameID, Alliance and Direct
   \  object_exitAttackState).\n  Owner is r5 throughout, AIAttackVars in r7, captured r3 = 0x02034880\
   \ (battle state?) and\n  r1 = 0x080ed155 (Thumb address, points into the function for nested call);\
   \ contract\n  says r1/r5/r10 are the only preserved outputs, so this is effectively a void tick\n  routine\
-  \ driven by AIState.\n"
+  \ driven by AIState.\n\nThe summary before the check on recorded calls (2026-12-26): Per-frame AI helper\
+  \ for the SnakeArm (object 0x2B) held by a battle object: on first call sets up the arm, then each tick\
+  \ hits the front panel with damage = AIAttackVars.Damage + AttackBoost, spawning hit effects/projectiles,\
+  \ and tears the arm down after Unk_0c frames.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-26: variant 4: another attack object; or releases the arm if collision flag 2 is\
+  \ set.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +62,52 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_object_aiSnakeArmUpdate_80ED154
+  result: 8 predictions held on every call that met their condition (17 different calls from 9 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 31; beastsp_r2a 99; beastsp_r2b 1 62; beastsp_r6 1 61; scn_bx_tom 22; scn_w4b_bxa_dustf3
+    1 46 106; scn_w4b_bxa_tengu 2; story8 1 2 24 62; story9 29 91
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer + 1) & 0xffff
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (((AIAttackVars(r7).StepTimer + 1) & 0xffff) > AIAttackVars(r7).AttackBoost2)
+    round: 3
+  - when: calls(object_exitAttackState) > 0
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0 and any_arg(object_clearFlag, 0, 1)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_spawnLinkedObjectType2B_80C97E0) == 1 and calls(object_setFlag1) >= 2 and any_arg(object_setAnimation,
+      0, 0) and after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 0
+      and after(AIAttackVars(r7).ScratchVarWord) == 0
+    round: 3
+  - when: '1'
+    then: calls(battle_spawnAndInitObject2F_80C9CDA) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).AttackVariant
+      <= 2 and AIAttackVars(r7).ScratchVarWord == 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).HitFlipMask
+      & (1 << BattleObject(r5).DirectionFlip)) != 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      & 2) == 0)
+    round: 3
+  - when: calls(battle_spawnAndInitObject2F_80C9CDA) > 0
+    then: any_arg(PlaySoundEffect, 0, 0xc5) and after(AIAttackVars(r7).ScratchVarWord) == 1
+    round: 3
+  - when: calls(battle_spawnAndInitObject2F_80C9CDA) > 0
+    then: arg(battle_spawnAndInitObject2F_80C9CDA, 6) == (u32(r7 + 8) + AIAttackVars(r7).AttackBoost)
+      & 0xffffffff and arg(battle_spawnAndInitObject2F_80C9CDA, 0) & 0xff == (BattleObject(r5).PanelX
+      + result(object_getFrontDirection, 0)) & 0xff and arg(battle_spawnAndInitObject2F_80C9CDA, 1) ==
+      BattleObject(r5).PanelY
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).AttackVariant == 3
+    then: calls(battle_spawnAndInitObject2F_80C9CDA) == 0 and calls(battle_SpawnAndInitObjectType3_80C4FFE)
+      == 0 and calls(PlaySoundEffect) == 0
+    round: 3
 open_questions:
 - What `Unk_03` values 0..2 vs 3 vs 4 mean for an actual chip/attack (scripted behaviour); the assembly
   only distinguishes <=2 (regular chip projectile), 3 (sub_802E032 wide effect), 4 (battle_SpawnAndInitObjectType3
@@ -75,3 +128,10 @@ changes:
   what: rename sub_80ED154 -> battle_object_aiSnakeArmUpdate_80ED154
   where: bn6f 82358707
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI helper for the SnakeArm (object 0x2B) held by a battle object: on first
+    call sets up the arm, then each tick hits the front panel with damage = AIAttackVars.Damage + AttackBoost,
+    spawning hit effects/projectiles, and tears the arm down after Unk_0c frames.'
+  where: recomp
+  tool: tools/func_claims.py promote

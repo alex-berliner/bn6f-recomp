@@ -1,9 +1,12 @@
 name: submenu_rebuildKeyItemList
 address: '0x08135D9C'
 kind: function
-status: probable
-summary: Rebuilds the key-item/chip list buffer for a list menu (Navi Customizer screen context), then
-  re-clamps the menu's cursor and scroll offsets to the new entry count.
+status: confirmed
+summary: Rebuilds the key-item list in word_201DA80 for a 4-row scrolling menu (surplus collector when
+  the menu's first byte is 0x28, count collector otherwise), stores the entry count at r5+0x1e and returns
+  the maximum scroll (count minus 4, or 0). With fewer than 4 entries it caps the cursor (r5+0x20) at
+  the count, zeroes the scroll (r5+0x24) and copies these to r5+0x38 and r5+0x3a; with 4 or more and a
+  scroll within the maximum, cursor and scroll are left as they are.
 interface: (r5 = list-state struct, set by caller) -> r0 = entry count; list buffer word_201DA80 rewritten,
   struct fields +0x1e/+0x20/+0x24/+0x38/+0x3a updated
 details: 'Zero-fills 0xBC<<2 = 752 bytes (188 word-sized entries) at word_201DA80, then fills that buffer
@@ -12,7 +15,19 @@ details: 'Zero-fills 0xBC<<2 = 752 bytes (188 word-sized entries) at word_201DA8
   list: if count >= 4 it caps [r5+0x24] (+ its copy at +0x3a) at count-4 (max scroll) and adjusts [r5+0x20]
   (+0x38) accordingly; otherwise it sets [r5+0x20]/+0x38 to min(count, old) and resets [r5+0x24]/+0x3a
   to 0. The paired fields (+0x20/+0x38, +0x24/+0x3a) look like current vs. saved cursor/scroll for the
-  same list.'
+  same list.
+
+
+  The summary before the check on recorded calls (2026-12-26): Rebuilds the key-item/chip list buffer
+  for a list menu (Navi Customizer screen context), then re-clamps the menu''s cursor and scroll offsets
+  to the new entry count.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: a scroll past the maximum
+  is pulled back to it; then the cursor is reduced by that maximum if the result exceeds 4; the changed
+  values are copied to r5+0x38 and r5+0x3a in that case.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +48,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08135D9C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_rebuildKeyItemList
+  result: 7 predictions held on every call that met their condition (11 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 5; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1;
+    beastsp_r9 17 38
+  predictions:
+  - when: '1'
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == word_201DA80
+    round: 3
+  - when: '1'
+    then: calls(battle_collectKeyItemSurplus) == (u8(r5) == 0x28) and calls(battle_collectKeyItemCounts)
+      == (u8(r5) != 0x28)
+    round: 3
+  - when: u8(r5) != 0x28
+    then: after(u16(r5 + 0x1e)) == ((result(battle_collectKeyItemCounts, 6) - word_201DA80) >> 2)
+    round: 3
+  - when: u8(r5) == 0x28
+    then: after(u16(r5 + 0x1e)) == ((result(battle_collectKeyItemSurplus, 6) - word_201DA80) >> 2)
+    round: 3
+  - when: '1'
+    then: out(r0) == max(after(u16(r5 + 0x1e)) - 4, 0)
+    round: 3
+  - when: after(u16(r5 + 0x1e)) < 4
+    then: after(u16(r5 + 0x20)) == min(u16(r5 + 0x20), after(u16(r5 + 0x1e))) and after(u16(r5 + 0x24))
+      == 0 and after(u16(r5 + 0x38)) == after(u16(r5 + 0x20)) and after(u16(r5 + 0x3a)) == 0
+    round: 3
+  - when: after(u16(r5 + 0x1e)) >= 4 and u16(r5 + 0x24) <= after(u16(r5 + 0x1e)) - 4
+    then: after(u16(r5 + 0x20)) == u16(r5 + 0x20) and after(u16(r5 + 0x24)) == u16(r5 + 0x24)
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -50,5 +101,11 @@ changes:
   what: rename sub_8135D9C -> submenu_rebuildKeyItemList
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Rebuilds the key-item/chip list buffer for a list menu (Navi Customizer screen context),
+    then re-clamps the menu''s cursor and scroll offsets to the new entry count.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8135D9C

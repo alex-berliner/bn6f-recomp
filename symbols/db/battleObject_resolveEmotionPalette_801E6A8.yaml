@@ -3,9 +3,11 @@ address: '0x0801E6A8'
 kind: function
 previous_names:
 - sub_801E6A8
-status: probable
-summary: Looks up the emotion palette/effect index for a battle object's current emotion/transformation,
-  with special-cased boosts for BeastOut/transformed states.
+status: confirmed
+summary: 'Returns in r0 the emotion palette/effect index for the side of the battle object pointed to
+  at r5+0x48: an untransformed navi gets an index mapped from its current emotion, and a transformed one
+  gets its form''s index, raised by 5 for forms 1-10 when the mapped emotion is 2 and by 1 for the BeastOut
+  forms 11-12 when it is 3.'
 interface: '(r5 = BattleObject*) -> r0 = emotion/pose id, r1 = r3 (some flag from caller) ; side effects:
   clobbers r4, r6'
 details: "- Loads the battle object's AIDataPtr-equivalent field at [r5+0x48] then reads `Alliance` byte\n\
@@ -20,7 +22,9 @@ details: "- Loads the battle object's AIDataPtr-equivalent field at [r5+0x48] th
   \ table yields 3, bump once;\n    if r4 in 1..0xA and the table yields 2, bump by 5 (so the table value\
   \ branches the look).\n  - Final return: r0 = chosen pose id, r1 = r3 (caller's r3, presumably the beast-out\
   \ counter).\n  - Callers (advance-battle-object-anim and sub_801CC34) use the returned pair (pose id,\
-  \ side\n    flag) to pick battle-animation palette/pose info.\n"
+  \ side\n    flag) to pick battle-animation palette/pose info.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-26): Looks up the emotion palette/effect index for a battle object's current emotion/transformation,\
+  \ with special-cased boosts for BeastOut/transformed states.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +50,45 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_resolveEmotionPalette_801E6A8
+  result: 6 predictions held on every call that met their condition (21 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 26150 26319; beastsp_r2a 835 12341; beastsp_r2b 1435 4135 15221 30125; beastsp_r3
+    420; beastsp_r5 2196; beastsp_r6 263 1692 2746 9516; scn_bx_dust 1899; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
+    1 2012 3256; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (u8(byte_801E6F4 + result(callPossiblyGetBattleEmotion_8015B54, 0)) if result(callPossiblyGetBattleEmotion_8015B54,
+      1) == 0 else u8(byte_801E700 + result(callPossiblyGetBattleEmotion_8015B54, 1)) + ((u8(byte_801E6F4
+      + result(callPossiblyGetBattleEmotion_8015B54, 0)) == 3) if result(callPossiblyGetBattleEmotion_8015B54,
+      1) in [11, 12] else (5 * (u8(byte_801E6F4 + result(callPossiblyGetBattleEmotion_8015B54, 0)) ==
+      2) if result(callPossiblyGetBattleEmotion_8015B54, 1) <= 10 else 0)))
+    round: 3
+  - when: '1'
+    then: arg(callPossiblyGetBattleEmotion_8015B54, 0) == u8(u32(r5 + 0x48) + 0x16)
+    round: 3
+  - when: result(callPossiblyGetBattleEmotion_8015B54, 1) == 0 and result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 0
+    then: out(r0) == 0
+    round: 3
+  - when: result(callPossiblyGetBattleEmotion_8015B54, 1) >= 1 and result(callPossiblyGetBattleEmotion_8015B54,
+      1) <= 10
+    then: out(r0) == 5 + (result(callPossiblyGetBattleEmotion_8015B54, 1) - 1) % 5 + 5 * (result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 1)
+    round: 3
+  - when: result(callPossiblyGetBattleEmotion_8015B54, 1) in [11, 12]
+    then: out(r0) == 0x14 + (result(callPossiblyGetBattleEmotion_8015B54, 0) == 2)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 open_questions:
 - Exact game-mechanic meaning of the r0 output (pose index vs emotion palette bank) - the caller
 - pairs it with r3 (beast-out counter) but doesn't reveal the use site. Settling would require
@@ -61,3 +104,9 @@ changes:
   what: rename sub_801E6A8 -> battleObject_resolveEmotionPalette_801E6A8
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up the emotion palette/effect index for a battle object''s current emotion/transformation,
+    with special-cased boosts for BeastOut/transformed states.'
+  where: recomp
+  tool: tools/func_claims.py promote

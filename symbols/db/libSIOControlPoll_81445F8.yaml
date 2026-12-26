@@ -3,8 +3,10 @@ address: '0x081445F8'
 kind: function
 previous_names:
 - sub_81445F8
-status: probable
-summary: link-cable SIO control tick (EWRAM at eTimerEnable200F460) polled each frame by the global handler
+status: confirmed
+summary: 'Link-cable SIO timeout tick on the control block at 0x200F460: while flag byte 0 is clear and
+  state byte 1 is 2 or 4, it advances the timeout byte at 0x200F450. Once that passes 6 in state 2, it
+  gives up by zeroing bytes 2, 3 and 0x11. With the flag clear it only does this waiting and timeout bookkeeping.'
 interface: '() -> ; side effects: mutates EWRAM bytes eTimerEnable200F450/454/460..474 and (via libSIOControlStart)
   the SIO hardware'
 details: "The function is the registered global handler (unk_200A284 dispatcher at 0x0803de72) that\n\
@@ -15,7 +17,10 @@ details: "The function is the registered global handler (unk_200A284 dispatcher 
   \ F462/F463/F471. With F461==4 the\n  branch consults F46D/F472 first, sets F475=1 when both conditions\
   \ hold, then falls into the\n  libSIOControlStart/bump/clear path. The disabled branch (F460==0) handles\
   \ F461==2|4 by just\n  bumping F450 and on >6 stamping F475 with state-dependent values (2 when F461==4)\
-  \ before\n  clearing F462/F463/F471. Caller restores its own lr from a table at 0x0803DE81.\n"
+  \ before\n  clearing F462/F463/F471. Caller restores its own lr from a table at 0x0803DE81.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-26): link-cable SIO control tick (EWRAM at eTimerEnable200F460)\
+  \ polled each frame by the global handler\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-26: in state 4 giving up sets byte 0x15 to 2.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +45,34 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check libSIOControlPoll_81445F8
+  result: 5 predictions held on every call that met their condition (14 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 291 297; beastsp_r8 291 297; scn_n_r11_ai3 1; scn_st_r11_ed 5986; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8 291 297; title_mash_a 286
+  predictions:
+  - when: u8(0x200F460) == 0 and u8(0x200F461) in [2, 4]
+    then: after(u8(0x200F450)) == (u8(0x200F450) + 1) % 256
+    round: 3
+  - when: u8(0x200F460) == 0 and u8(0x200F461) in [2, 4] and (u8(0x200F450) + 1) % 256 <= 6
+    then: stores() == 1
+    round: 3
+  - when: u8(0x200F460) == 0 and u8(0x200F461) == 2 and (u8(0x200F450) + 1) % 256 > 6
+    then: after(u8(0x200F462)) == 0 and after(u8(0x200F463)) == 0 and after(u8(0x200F471)) == 0 and unchanged(u8(0x200F475))
+    round: 3
+  - when: u8(0x200F460) == 0 and u8(0x200F461) not in [2, 4]
+    then: stores() == 0
+    round: 3
+  - when: u8(0x200F460) == 0
+    then: calls(libSIOControlStart) == 0
+    round: 3
 open_questions:
 - what each F46x byte actually represents (would settle it by reading the sibling libSIO routine 81444xx
   and the SIO register map); the captured traces all show r1=0 and a fixed lr=0x0803de81 so we don't see
@@ -55,3 +88,9 @@ changes:
   what: rename sub_81445F8 -> libSIOControlPoll_81445F8
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: link-cable SIO control tick (EWRAM at eTimerEnable200F460) polled each frame by the global
+    handler'
+  where: recomp
+  tool: tools/func_claims.py promote

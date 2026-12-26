@@ -1,9 +1,11 @@
 name: object_planPanelMove
 address: '0x0810FF68'
 kind: function
-status: probable
-summary: Reserves the panel under battle object r5, runs three movement/validity checks that may yield
-  new panel coordinates, then releases the panel reservation and returns the chosen coordinates.
+status: confirmed
+summary: 'Chooses a panel for battle object r5 to move to, returned in r0 = panel X, r1 = panel Y: it
+  reserves the object''s current panel, asks sub_810FF9C, then battle_pickRandomPanelIgnoringColumn, then
+  battle_pickPanelByAllianceEffect, stopping at an earlier picker that succeeds, and releases the reservation.
+  The object''s panel position stays as it was.'
 interface: (r5 = battle object) -> r0 = panel X, r1 = panel Y on the all-checks-fail path; on an early
   exit r0/r1 are whatever the succeeding check returned; calls object_reservePanel and object_removePanelReserve
 details: 'The function first reads oBattleObject_PanelX/PanelY from the object in r5 and calls object_reservePanel
@@ -14,7 +16,18 @@ details: 'The function first reads oBattleObject_PanelX/PanelY from the object i
   previous reservation, pops r0/r1 back, and returns. The structure strongly suggests a per-object relocation
   step: try candidate destinations via the three checks, fall back to the current panel, and always release
   the old reservation. The checks'' meaning and the exact contents returned on the early-exit path are
-  not visible from this routine alone.'
+  not visible from this routine alone.
+
+
+  The summary before the check on recorded calls (2026-12-26): Reserves the panel under battle object
+  r5, runs three movement/validity checks that may yield new panel coordinates, then releases the panel
+  reservation and returns the chosen coordinates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: falling back on the current
+  panel; the panel from battle_pickPanelByAllianceEffect being returned when it succeeds.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +46,47 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810FF68
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_planPanelMove
+  result: 8 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 3; beastsp_r4 1; beastsp_r6 1 2 3 4; scn_st2_r11_ed 1 2 3; scn_st_r11_ed 1 15
+  predictions:
+  - when: result(sub_810FF9C, 0) != 0
+    then: out(r0) == result(sub_810FF9C, 0) and out(r1) == result(sub_810FF9C, 1)
+    round: 3
+  - when: '1'
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
+      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: '1'
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: '1'
+    then: calls(sub_810FF9C) == 1
+    round: 3
+  - when: '1'
+    then: (calls(battle_pickRandomPanelIgnoringColumn) > 0) == (result(sub_810FF9C, 0) == 0)
+    round: 3
+  - when: calls(battle_pickRandomPanelIgnoringColumn) > 0 and result(battle_pickRandomPanelIgnoringColumn,
+      0) != 0
+    then: out(r0) == result(battle_pickRandomPanelIgnoringColumn, 0) and out(r1) == result(battle_pickRandomPanelIgnoringColumn,
+      1) and calls(battle_pickPanelByAllianceEffect) == 0
+    round: 3
+  - when: calls(battle_pickRandomPanelIgnoringColumn) > 0 and result(battle_pickRandomPanelIgnoringColumn,
+      0) == 0
+    then: calls(battle_pickPanelByAllianceEffect) == 1
+    round: 3
+  - when: '1'
+    then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +104,11 @@ changes:
   what: rename sub_810FF68 -> object_planPanelMove
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reserves the panel under battle object r5, runs three movement/validity checks that may
+    yield new panel coordinates, then releases the panel reservation and returns the chosen coordinates.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FF68

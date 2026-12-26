@@ -3,9 +3,10 @@ address: '0x0812A008'
 kind: function
 previous_names:
 - sub_812A008
-status: probable
-summary: SubMenu state handler — draws the sub-menu sprite, then runs `sub_81465BC` and on success (r0
-  != 0) resets the eLink state, sets the sub-menu phase byte to 4 and the sub-menu counter to 3.
+status: confirmed
+summary: 'SubMenu state handler for starting a wireless link: draws the sub-menu sprite if its flag is
+  set and tries to start a link session with rfu_initLinkSession. When that succeeds it resets the link
+  state, sets the byte at SubMenu+2 to 4 and the halfword at SubMenu+0x28 to 3, and returns 3.'
 interface: '(r5 = *SubMenu, r10 = *Toolkit) -> r0 = result of sub_81465BC (0 if unchanged, 3 otherwise)
   ; side effects: may reset eLink state and patch [r5+2] = 4, [r5+0x28] = 3'
 details: '1. Pushes only lr (leaf-ish; r5/r10 are callee-saved and restored implicitly by the absence
@@ -34,6 +35,15 @@ details: '1. Pushes only lr (leaf-ish; r5/r10 are callee-saved and restored impl
   the [r5+2] / [r5+0x28] writes and the eLink reset makes this a "link-battle / PET-link sub-menu: confirm
   & initialize" handler at jumptable index 0.
 
+
+  The summary before the check on recorded calls (2026-12-26): SubMenu state handler — draws the sub-menu
+  sprite, then runs `sub_81465BC` and on success (r0 != 0) resets the eLink state, sets the sub-menu phase
+  byte to 4 and the sub-menu counter to 3.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: otherwise it returns 0; the
+  link reset, the SubMenu writes and the return of 3 happen only on success (no failing call was tested).
+
   '
 evidence:
 - method: assembly-reading
@@ -60,6 +70,36 @@ evidence:
   note: 'Proposed name (pending rename): menu_subMenu_dispatchByIndex_812A008
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check menu_subMenu_dispatchByIndex_812A008
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2; scn_w4m_comm 1 2
+  predictions:
+  - when: '1'
+    then: calls(rfu_initLinkSession) == 1
+    round: 3
+  - when: '1'
+    then: calls(sprite_drawIfFlagSet_812B504) == 1
+    round: 3
+  - when: result(rfu_initLinkSession, 0) != 0
+    then: calls(eLinkState_ResetForNewUse_803DE88) >= 1
+    round: 3
+  - when: result(rfu_initLinkSession, 0) != 0
+    then: after(u8(r5 + 2)) == 4
+    round: 3
+  - when: result(rfu_initLinkSession, 0) != 0
+    then: after(u16(r5 + 0x28)) == 3
+    round: 3
+  - when: '1'
+    then: out(r0) == (3 if result(rfu_initLinkSession, 0) != 0 else 0)
+    round: 3
 open_questions:
 - The exact meaning of `sub_81465BC` (unnamed) — it gates the rest of the function and likely checks some
   "are we in a state to launch the link battle / link PET" precondition. Reading it would settle whether
@@ -77,6 +117,12 @@ changes:
   what: rename sub_812A008 -> menu_subMenu_dispatchByIndex_812A008
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: SubMenu state handler — draws the sub-menu sprite, then runs `sub_81465BC` and on success
+    (r0 != 0) resets the eLink state, sets the sub-menu phase byte to 4 and the sub-menu counter to 3.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:b71dffa4cc92f840
   range: 0x0812A008-0x0812A028

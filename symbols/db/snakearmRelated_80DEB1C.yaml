@@ -1,9 +1,20 @@
 name: snakearmRelated_80DEB1C
 address: '0x080DEB1C'
 kind: function
-status: probable
-summary: 'Per-frame update for a snake arm: clears old collision, spawns hit effects, ends the object
-  when the battle is over, runs the current action handler, and refreshes its panel highlight.'
+status: confirmed
+summary: 'Per-frame update of a snake arm attack object: it removes its old collision data and spawns
+  collision effects. With the battle on and time running it runs the handler for CurAction 0 or 4, presents
+  the new collision data and highlights the panels under it.'
+details: 'The summary before the check on recorded calls (2026-12-26): Per-frame update for a snake arm:
+  clears old collision, spawns hit effects, ends the object when the battle is over, runs the current
+  action handler, and refreshes its panel highlight.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: while the battle is on, clears
+  the collision region on a hit flagged in mask 0xFF800000; the handler for CurAction 8; handlers, presentation
+  and highlighting are skipped when time is not running.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -20,6 +31,45 @@ evidence:
   date: '2026-12-09'
   detail: It dispatches on the current action byte through a table holding the handlers for actions 0,
     4 and 8. Skipping the dispatch during time stop matches the time stop check in the code.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmRelated_80DEB1C
+  result: 7 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 11; scn_c11_5 1 2 3 18 19; scn_c11_6 1 2 3 18 19
+  predictions:
+  - when: BattleObject(r5).CurAction == 0 and result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop,
+      0) == 0
+    then: calls(snakearmRelated_action0x0_80DEB70) == 1 and calls(snakearmRelated_action0x4_80DEB94) ==
+      0
+    round: 3
+  - when: BattleObject(r5).CurAction == 4 and result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop,
+      0) == 0
+    then: calls(snakearmRelated_action0x4_80DEB94) == 1 and calls(snakearmRelated_action0x0_80DEB70) ==
+      0
+    round: 3
+  - when: BattleObject(r5).CurAction == 8 and result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop,
+      0) == 0
+    then: calls(snakearmRelated_action0x0_80DEB70) == 0 and calls(snakearmRelated_action0x4_80DEB94) ==
+      0
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1
+    round: 3
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: calls(object_highlightCurrentCollisionPanels) >= 1
+    round: 3
 open_questions:
 - What the collision flag mask 0xFF800000 represents is not stated. The exact game events behind actions
   0, 4 and 8 are only partly known from the handler names.
@@ -33,3 +83,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a snake arm: clears old collision, spawns hit effects, ends the
+    object when the battle is over, runs the current action handler, and refreshes its panel highlight.'
+  where: recomp
+  tool: tools/func_claims.py promote

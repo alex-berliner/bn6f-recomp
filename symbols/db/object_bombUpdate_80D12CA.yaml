@@ -3,10 +3,10 @@ address: '0x080D12CA'
 kind: function
 previous_names:
 - sub_80D12CA
-status: probable
-summary: 'Per-frame update for the type-1 "bomb" battle object: tears down its collision on death/explode,
-  plays the bomb-hit SFX, spawns an explosion effect object, drives a phase jump table (0x0 prep/spawning,
-  0x8 broken/damaged delay, 0xc hit/react), or dest_explodes the bomb.'
+status: confirmed
+summary: 'Per-frame update of the type-1 bomb object: if the battle is over or the over-hole check fails,
+  it explodes (effect, sound, collision region cleared) and goes to the destroy state. Otherwise it runs
+  the current action''s handler and presents its collision.'
 interface: '(r5 = &oBattleObject self) -> void ; side effects: spawns a type-4 effect object, plays SOUND_HIT_BOMB_1,
   mutates the object''s CurAction/Timer/CurState/ExtraVars[8], refreshes its collision when time-stop
   is inactive.'
@@ -39,7 +39,14 @@ details: "Steps:\n1. First thing on entry: calls object_removeCollisionData() an
   \ is the high bits of FlagsFromCollision — these look like OBJECT_FLAGS_FROZEN/IMMOBILIZED bits (Frozen=0x10000,\
   \ Immobilized=0x4000, SuperArmor=0x20000, MoveComplete=0x80000 — see CollisionData.inc) ⇒ while in those\
   \ states, the bomb decides to detonate now.\n- The \"isTimeStop\" branch is the standard helper that\
-  \ handles per-frame collision aging for time-frozen bombs.\n"
+  \ handles per-frame collision aging for time-frozen bombs.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-26): Per-frame update for the type-1 \"bomb\" battle object: tears down its collision\
+  \ on death/explode, plays the bomb-hit SFX, spawns an explosion effect object, drives a phase jump table\
+  \ (0x0 prep/spawning, 0x8 broken/damaged delay, 0xc hit/react), or dest_explodes the bomb.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-26: explodes if certain collision flags\
+  \ are hit; the sound is the bomb-hit sound; a destroying hit sets off the effect and sends it to action\
+  \ 0xC; a change in HP sends it to the damaged delay (action 8); the action handler is skipped in time\
+  \ stop.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -62,6 +69,45 @@ evidence:
   note: 'Proposed name (pending rename): object_bombUpdate_80D12CA
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_bombUpdate_80D12CA
+  result: 6 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 4; scn_battles1_virus4 1 5 6 17; scn_c11_2 1 14 28 42; scn_c11_3 1 14 28; scn_c11_4
+    1 14 16 28 42; scn_w4b_r9_c114 1 14 28 42
+  predictions:
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and calls(spawn_t1_0x0_EffectObject)
+      >= 1 and calls(PlaySoundEffect) >= 1 and calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: calls(object_bombCheckOverHole) > 0 and result(object_bombCheckOverHole, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and arg(spawn_t1_0x0_EffectObject,
+      1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 3) == ((BattleObject(r5).ZCoord
+      + 0x100000) & 0xFFFFFFFF) and arg(spawn_t1_0x0_EffectObject, 4) == 0x14 and calls(object_clearCollisionRegion)
+      >= 1 and calls(PlaySoundEffect) >= 1
+    round: 3
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) == 0 and result(basicHandleBattleObjectDamage_801156A,
+      0) != 0xFFFFFFFF and after(BattleObject(r5).HP) == BattleObject(r5).ExtraWord68 and BattleObject(r5).CurAction
+      == 0
+    then: calls(object_leapAirborneStep) == 1
+    round: 3
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) == 0 and result(basicHandleBattleObjectDamage_801156A,
+      0) != 0xFFFFFFFF and after(BattleObject(r5).HP) == BattleObject(r5).ExtraWord68 and BattleObject(r5).CurAction
+      == 4
+    then: calls(object_stepXByVelocityDestroyOffPanel_80D13F6) == 1
+    round: 3
+  - when: calls(battle_isTimeStop) > 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1
+    round: 3
 open_questions:
 - Exact chip/object ID this is (Bomb, Mine, or TimeBomb) isn't pinned down by anything in the function;
   only that it is a T1 battle object that explodes via spawn_t1_0x0_EffectObject, has HP, plays bomb-hit
@@ -80,3 +126,10 @@ changes:
   what: rename sub_80D12CA -> object_bombUpdate_80D12CA
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for the type-1 "bomb" battle object: tears down its collision on death/explode,
+    plays the bomb-hit SFX, spawns an explosion effect object, drives a phase jump table (0x0 prep/spawning,
+    0x8 broken/damaged delay, 0xc hit/react), or dest_explodes the bomb.'
+  where: recomp
+  tool: tools/func_claims.py promote

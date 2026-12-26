@@ -3,9 +3,20 @@ address: '0x080FDE04'
 kind: function
 previous_names:
 - sub_80FDE04
-status: probable
-summary: 'Proposed name: aiDiveMan_advanceTurnAndPickAttack_80FDE04. DiveMan AI step: guards on the state
-  byte (cmp 2, cmp 3), then rolls GetPositiveSignedRNG & 0xF < 6 to attack.'
+status: confirmed
+summary: 'Proposed name: aiDiveMan_advanceTurnAndPickAttack_80FDE04. DiveMan''s AI decision step, which
+  queues exactly one next action: ordinary action 9 (object_setAttack4), or an attack through object_setAttack0
+  (0xA or 0xC by a random roll, or 0xB without a roll). It stores his difficulty tier as the attack variant,
+  and for actions 9 and 0xA targets the opposing player.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  DiveMan AI step: guards on the state byte (cmp 2, cmp 3), then rolls GetPositiveSignedRNG & 0xF < 6
+  to attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: according to his turn counter;
+  on his periodic special turn; after three rolled specials.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -35,6 +46,38 @@ evidence:
     helper routines before calling object_setAttack0.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiDiveMan_advanceTurnAndPickAttack_80FDE04
+  result: 6 predictions held on every call that met their condition (21 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: battle 1 3 6 9; beastsp_r1 1 2 3 6 12; beastsp_r2a 1 3 12 18; beastsp_r2b 1 2 3 6 9 12 28 34
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) + calls(object_setAttack4) == 1
+    round: 3
+  - when: calls(object_setAttack4) == 1
+    then: arg(object_setAttack4, 0) == 9 and calls(GetPositiveSignedRNG) == 0
+    round: 3
+  - when: calls(GetPositiveSignedRNG) >= 1
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == (0xC if (result(GetPositiveSignedRNG,
+      0) & 0xF) >= 6 else 0xA)
+    round: 3
+  - when: calls(object_setAttack0) == 1 and calls(GetPositiveSignedRNG) == 0
+    then: arg(object_setAttack0, 0) == 0xB and after(AIAttackVars(r7).HitElementFlags) == 2
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackVariant) == (result(battle_getAiDifficultyTier_800FE36, 0) & 0xFF)
+    round: 3
+  - when: calls(object_setAttack4) == 1 or any_arg(object_setAttack0, 0, 0xA)
+    then: arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^ 1) and after(AIAttackVars(r7).TargetObjectPtr)
+      == result(battle_findPlayer, 0)
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related: []
@@ -54,3 +97,9 @@ changes:
   what: rename sub_80FDE04 -> aiDiveMan_advanceTurnAndPickAttack_80FDE04
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiDiveMan_advanceTurnAndPickAttack_80FDE04. DiveMan AI step: guards on
+    the state byte (cmp 2, cmp 3), then rolls GetPositiveSignedRNG & 0xF < 6 to attack.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,8 @@
 name: object_lerpPoint
 address: '0x080C9B36'
 kind: function
-status: probable
-summary: Returns the point partway along a straight line from (r0,r1) to (r2,r3) at fraction r6/r7, used
-  for mid-hop object positions
+status: confirmed
+summary: Returns the point partway along a straight line from (r0,r1) to (r2,r3) at fraction r6/r7.
 interface: (r0 = start x, r1 = start y, r2 = end x, r3 = end y, r6 = numerator, r7 = denominator) -> r0
   = interpolated x, r1 = interpolated y; clobbers r2-r3
 details: 'Computes dx = r2-r0 and dy = r3-r1, multiplies each by r6 (the progress numerator held in a
@@ -11,7 +10,12 @@ details: 'Computes dx = r2-r0 and dy = r3-r1, multiplies each by r6 (the progres
   two quotients are stacked temporarily, then the scaled deltas are added back to the start point and
   returned in r0/r1. It is a generic 2D linear-interpolation helper whose fraction is passed in r6/r7
   rather than on the stack. Quirks: it divides twice with the BIOS routine, so r7 must be nonzero, and
-  only the quotient (integer part) of each division is used.'
+  only the quotient (integer part) of each division is used.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: used for mid-hop object positions.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +30,24 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C9B36
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_lerpPoint
+  result: 2 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r6 1 2; beastsp_r8 1
+  predictions:
+  - when: r7 != 0
+    then: abs((signed(out(r0), 32) - signed(r0, 32)) * signed(r7, 32) - (signed(r2, 32) - signed(r0, 32))
+      * signed(r6, 32)) <= abs(signed(r7, 32)) * max(1, abs(signed(r6, 32)))
+    round: 1
+  - when: r7 != 0
+    then: abs((signed(out(r1), 32) - signed(r1, 32)) * signed(r7, 32) - (signed(r3, 32) - signed(r1, 32))
+      * signed(r6, 32)) <= abs(signed(r7, 32)) * max(1, abs(signed(r6, 32)))
+    round: 1
 open_questions:
 - exact semantics the caller gives r6/r7 (e.g. timer progress vs total hop time, and any sign conventions)
   could be confirmed from the hop handler's call site
@@ -40,5 +62,11 @@ changes:
   what: rename sub_80C9B36 -> object_lerpPoint
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the point partway along a straight line from (r0,r1) to (r2,r3) at fraction r6/r7,
+    used for mid-hop object positions'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C9B36

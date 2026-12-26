@@ -3,9 +3,11 @@ address: '0x0801AD12'
 kind: function
 previous_names:
 - sub_801AD12
-status: probable
-summary: Tear down / wind down a battle object's collision after a hit, applying the flag-0x100 shield
-  effect when applicable, then recompute final damage and spawn the hit spark.
+status: confirmed
+summary: 'Winds down a battle object''s collision after a hit: it clears the sprite''s final palette and,
+  when battle flag bit 0 is set, removes the object''s collision data. After that removal, with the battle
+  not over and the object lacking flag 0x100, it recalculates the final damage and spawns the hit effect;
+  with flag 0x100 it does neither.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: clears sprite final-palette high
   nibble, frees or mutates CollisionData, sets ObjectFlags2 bits 0x100 / clears bit 0x4, writes object/0x0F
   = 1, recomputes FinalDamage, may spawn hit effect'
@@ -34,6 +36,15 @@ details: '1. sprite_clearFinalPalette(r5) - clears the high nibble of the object
   Callers are 12 unnamed subroutines in the 0x080cbc38-0x080da108 range; all share the (r2,r4,r5,r8..r12,lr)
   entry contract typical of battle-object collision response handlers that iterate the battle-object list.
 
+
+  The summary before the check on recorded calls (2026-12-26): Tear down / wind down a battle object''s
+  collision after a hit, applying the flag-0x100 shield effect when applicable, then recompute final damage
+  and spawn the hit spark.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: no damage recalculation or
+  hit effect when the battle is over.
+
   '
 evidence:
 - method: assembly-reading
@@ -58,6 +69,33 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_finishCollisionHitReaction_801AD12
+  result: 4 predictions held on every call that met their condition (13 different calls from 8 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai17 28; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1; scn_pa_r9_2 1; scn_pa_r9_3
+    84 85; scn_w4b_r9_c122 1 1701 1702; scn_w4b_r9_tier 1 280 281
+  predictions:
+  - when: result(battle_getFlags, 0) & 1 and calls(battle_isBattleOver) >= 1 and result(battle_isBattleOver,
+      0) == 0 and result(object_getFlag, 0) & 0x100 == 0
+    then: calls(object_calculateFinalDamage2) == 1 and calls(object_spawnHiteffect) == 1
+    round: 3
+  - when: '1'
+    then: calls(sprite_clearFinalPalette) == 1 and after(BattleObject(r5).OamPalettePriority) == BattleObject(r5).OamPalettePriority
+      & 0x0F
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) == (result(battle_getFlags, 0) & 1)
+    round: 3
+  - when: calls(object_getFlag) >= 1 and result(object_getFlag, 0) & 0x100 != 0
+    then: calls(object_calculateFinalDamage2) == 0 and calls(object_spawnHiteffect) == 0
+    round: 3
 open_questions:
 - The exact semantic meaning of OBJECT_FLAGS_2 bit 0x08 (0x100) and the cleared bit 0x04 is unclear; naming
   it "finishCollisionHitReaction" reflects the inferred role of "end-of-collision handling that updates
@@ -74,3 +112,9 @@ changes:
   what: rename sub_801AD12 -> object_finishCollisionHitReaction_801AD12
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tear down / wind down a battle object''s collision after a hit, applying the flag-0x100
+    shield effect when applicable, then recompute final damage and spawn the hit spark.'
+  where: recomp
+  tool: tools/func_claims.py promote

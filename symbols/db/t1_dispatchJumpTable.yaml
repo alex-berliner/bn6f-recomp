@@ -1,10 +1,10 @@
 name: t1_dispatchJumpTable
 address: '0x03005CDA'
 kind: function
-status: probable
-summary: 'Tail-dispatches via shared state index: calls eStruct200BC30_getJumpOffset00 to fetch an index
-  from field 00 of the struct at 0x200BC30, then tail-calls iJumpTable3005D10[index] so the handler returns
-  directly to this function''s caller.'
+status: confirmed
+summary: 'Per-frame link interrupt work: it runs the handler selected by the jump offset byte at 0x200BC30
+  (0: cable link poll, 4: wireless VBlank handler), then processes the pending DMA0 request. The game
+  frame counter changes during the call.'
 interface: (r0 = don't care/ignored on entry) -> control transferred to handler at iJumpTable3005D10[index],
   whose return value passes through and whose return goes to this function's caller; flags clobbered
 details: 'It calls eStruct200BC30_getJumpOffset00_pushpop to obtain an index/offset from field 00 of the
@@ -15,7 +15,14 @@ details: 'It calls eStruct200BC30_getJumpOffset00_pushpop to obtain an index/off
   effectively replaces this function on the call stack). No argument setup is visible beyond r0 = table
   pointer at the moment of the call, so handlers likely receive the table pointer or ignore r0. The struct
   and jump table are shared with other code (the dedicated getJumpOffset00 helper and pushpop wrapper
-  exist), suggesting a common state-machine/selector pattern used across battle, menu, and story routes.'
+  exist), suggesting a common state-machine/selector pattern used across battle, menu, and story routes.
+
+
+  The summary before the check on recorded calls (2026-12-26): Tail-dispatches via shared state index:
+  calls eStruct200BC30_getJumpOffset00 to fetch an index from field 00 of the struct at 0x200BC30, then
+  tail-calls iJumpTable3005D10[index] so the handler returns directly to this function''s caller.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +47,35 @@ evidence:
     essence is a tail-call via a shared state-machine index; also ''eStruct200BC30'' is the callee, not
     this function.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_dispatchJumpTable
+  result: 5 predictions held on every call that met their condition (9 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 10668 10669; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_comm 3119
+    3120; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(eStruct200BC30_getJumpOffset00_pushpop) == 1 and result(eStruct200BC30_getJumpOffset00_pushpop,
+      0) == u8(0x200BC30)
+    round: 3
+  - when: '1'
+    then: calls(battle_pollSIOLinkIfActive_803DE72) == (u8(0x200BC30) == 0)
+    round: 3
+  - when: '1'
+    then: calls(rfu_callVBlankHandler_813D5DC) == (u8(0x200BC30) == 4)
+    round: 3
+  - when: '1'
+    then: calls(dma0_processPendingRequest) == 1
+    round: 3
+  - when: '1'
+    then: changed(u8(gameFrameCounter))
+    round: 3
 coverage:
 - battle
 - battles1
@@ -83,5 +119,12 @@ changes:
   what: rename sub_3005CDA -> t1_dispatchJumpTable
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tail-dispatches via shared state index: calls eStruct200BC30_getJumpOffset00 to fetch
+    an index from field 00 of the struct at 0x200BC30, then tail-calls iJumpTable3005D10[index] so the
+    handler returns directly to this function''s caller.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3005CDA

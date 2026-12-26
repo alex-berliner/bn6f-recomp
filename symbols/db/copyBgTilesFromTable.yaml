@@ -1,18 +1,28 @@
 name: copyBgTilesFromTable
 address: '0x08119AA0'
 kind: function
-status: probable
-summary: Copies a column of background tiles (up to 10) from a static halfword table at hword_811992C
-  into a starting (j,i) background position, one tile per iteration, terminating early if the i extent
-  is exhausted.
+status: confirmed
+summary: Draws a horizontal run of r2 background pieces, each 1 tile wide and 2 tall, on background block
+  0, starting at column r0, row r1. Each successive piece goes one column further and takes its tile ids
+  from the next 4 bytes of hword_811992C.
 interface: (r0 = starting background j index, r1 = ?) -> void; calls CopyBackgroundTiles(j, i, tile_block=0/1?,
   tile_ids from table, j_size, i_size=2)
-details: Loops 10 times (counter r4 from 0 to 9), each iteration calling CopyBackgroundTiles with a destination
+details: 'Loops 10 times (counter r4 from 0 to 9), each iteration calling CopyBackgroundTiles with a destination
   index that increments in lockstep with the source pointer, which walks the table at hword_811992C four
   bytes per step, i.e. two u16 tile entries per call (j_size/i_size = 2). The push/pop of r0-r4 around
   the call keeps the loop state intact across CopyBackgroundTiles. The table is a static array of 20 halfwords
-  near the function, so this whole routine is a fixed 'blit this predefined 10x2 tile strip' helper. Which
-  background/layer and which screen uses it is not visible from the function alone.
+  near the function, so this whole routine is a fixed ''blit this predefined 10x2 tile strip'' helper.
+  Which background/layer and which screen uses it is not visible from the function alone.
+
+
+  The summary before the check on recorded calls (2026-12-26): Copies a column of background tiles (up
+  to 10) from a static halfword table at hword_811992C into a starting (j,i) background position, one
+  tile per iteration, terminating early if the i extent is exhausted.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: at least 1; at most 10.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +42,39 @@ evidence:
     j_size=1 (r4=1). The name should reflect copying bg tiles from a static table.; run wf investigate
     investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check copyBgTilesFromTable
+  result: 6 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4; beastsp_r2a 4; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == max(1, min(signed(r2, 32), 10))
+    round: 3
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 0) == r0 and arg(CopyBackgroundTiles, 1) == r1
+    round: 3
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) == 0 and arg(CopyBackgroundTiles, 4) == 1 and arg(CopyBackgroundTiles,
+      5) == 2
+    round: 3
+  - when: signed(r2, 32) >= 2
+    then: any_arg(CopyBackgroundTiles, 0, r0 + 1) and any_arg(CopyBackgroundTiles, 0, r0 + min(signed(r2,
+      32), 10) - 1) and not any_arg(CopyBackgroundTiles, 0, r0 + min(signed(r2, 32), 10))
+    round: 3
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 3) == hword_811992C
+    round: 3
+  - when: signed(r2, 32) >= 2
+    then: any_arg(CopyBackgroundTiles, 3, hword_811992C + 4) and any_arg(CopyBackgroundTiles, 3, hword_811992C
+      + 4 * (min(signed(r2, 32), 10) - 1))
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -56,5 +99,12 @@ changes:
   what: rename sub_8119AA0 -> copyBgTilesFromTable
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies a column of background tiles (up to 10) from a static halfword table at hword_811992C
+    into a starting (j,i) background position, one tile per iteration, terminating early if the i extent
+    is exhausted.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8119AA0

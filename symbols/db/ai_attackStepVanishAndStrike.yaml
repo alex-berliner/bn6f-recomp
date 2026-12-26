@@ -1,19 +1,31 @@
 name: ai_attackStepVanishAndStrike
 address: '0x08106274'
 kind: function
-status: probable
-summary: 'AI attack step: if no attack element is set yet, claims element 4, drops the object offscreen
-  (Z=0xFF) clearing its collision region and starts a 30-frame wait; once the timer expires it sets hit
-  element 0xC to deliver the strike.'
+status: confirmed
+summary: 'AI attack step that makes the attacker vanish: on its first call (byte 1 of the attack variables
+  is 0) it sets that byte to 4, removes the object''s collision region, moves it out of sight (Z16 = 0xFF)
+  and starts a 30-frame timer. Later calls count the timer down; on a call where it runs out, the attack
+  advances to step 0xC (byte 0) and the started mark is cleared.'
 interface: () -> void; reads r7 = AI attack vars struct, r5 = battle object; uses oAIAttackVars_AttackElement,
   StepTimer, HitElement and oBattleObject_Z16
-details: This is one step of an enemy AI attack routine, presumably dispatched via a jump table with r5/r7
-  preloaded to the object and its AI attack vars. On the first invocation (AttackElement == 0) it claims
-  the attack by setting AttackElement to 4, calls object_clearCollisionRegion so the (now hidden) body
-  no longer occupies a collision region, writes 0xFF to the object's Z (hiding it or sending it underground/offscreen),
-  and arms StepTimer to 30 frames. On later invocations it merely counts the timer down; when it reaches
-  zero it writes HitElement = 0xC, which some other part of the AI/battle code presumably reads to apply
-  the attack. It returns without otherwise touching the object.
+details: 'This is one step of an enemy AI attack routine, presumably dispatched via a jump table with
+  r5/r7 preloaded to the object and its AI attack vars. On the first invocation (AttackElement == 0) it
+  claims the attack by setting AttackElement to 4, calls object_clearCollisionRegion so the (now hidden)
+  body no longer occupies a collision region, writes 0xFF to the object''s Z (hiding it or sending it
+  underground/offscreen), and arms StepTimer to 30 frames. On later invocations it merely counts the timer
+  down; when it reaches zero it writes HitElement = 0xC, which some other part of the AI/battle code presumably
+  reads to apply the attack. It returns without otherwise touching the object.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack step: if no attack element is
+  set yet, claims element 4, drops the object offscreen (Z=0xFF) clearing its collision region and starts
+  a 30-frame wait; once the timer expires it sets hit element 0xC to deliver the strike.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: before striking; the advance
+  waits until the timer runs out (no call with StepTimer above 1).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +41,36 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepVanishAndStrike
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_falzar 1 2 3 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and unchanged(AIAttackVars(r7).HitElement)
+    round: 3
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (AIAttackVars(r7).AttackElement == 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).Z16) == 0xFF
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == ((AIAttackVars(r7).StepTimer - 1) & 0xFFFF)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
 open_questions:
 - which enemy/attack this step belongs to (no caller known) — the jump table selecting it would identify
   the attack
@@ -44,5 +86,12 @@ changes:
   what: rename sub_8106274 -> ai_attackStepVanishAndStrike
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step: if no attack element is set yet, claims element 4, drops the object offscreen
+    (Z=0xFF) clearing its collision region and starts a 30-frame wait; once the timer expires it sets
+    hit element 0xC to deliver the strike.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106274

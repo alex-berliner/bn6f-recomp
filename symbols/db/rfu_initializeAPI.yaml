@@ -1,36 +1,85 @@
 name: rfu_initializeAPI
 address: '0x08149220'
 kind: function
-status: probable
-summary: Sets up the wireless adapter (RFU) API on a caller-supplied work buffer, checking its address and size,
-  carving it into link, slot and data areas, and resetting the connection state.
+status: confirmed
+summary: Sets up the wireless adapter (RFU) API on a work buffer (r0, size r1), carving it into link,
+  slot and data areas. It then initialises the STWI layer and the API variables, copies a fast-copy routine
+  into the buffer and returns 0.
+details: 'The summary before the check on recorded calls (2026-12-26): Sets up the wireless adapter (RFU)
+  API on a caller-supplied work buffer, checking its address and size, carving it into link, slot and
+  data areas, and resetting the connection state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: requires a word-aligned buffer
+  of at least 0x504 bytes, or at least 0xE64 bytes and outside EWRAM when r3 is nonzero (no rejected call
+  was tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code checks that the work area is word aligned and that it is not in EWRAM when interrupt code is
-    copied in. It then checks the size against 0xE64 or 0x504 and returns 0, 1 or 2 in r0. On success it stores
-    the area addresses in the globals and builds the slot and NI data tables.
+  detail: The code checks that the work area is word aligned and that it is not in EWRAM when interrupt
+    code is copied in. It then checks the size against 0xE64 or 0x504 and returns 0, 1 or 2 in r0. On
+    success it stores the area addresses in the globals and builds the slot and NI data tables.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls STWI_init_all for the low-level driver, then rfu_STC_clearAPIVariables. It zeroes fields in each
-    slot and NI block, and copies a block of halfwords from the rfu_STC_fastCopy region to a destination in the
-    work area. Finally it writes 9 to a field in the driver struct.
+  detail: It calls STWI_init_all for the low-level driver, then rfu_STC_clearAPIVariables. It zeroes fields
+    in each slot and NI block, and copies a block of halfwords from the rfu_STC_fastCopy region to a destination
+    in the work area. Finally it writes 9 to a field in the driver struct.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is rfu_initLinkSession, which the context describes as initializing the wireless
-    adapter API on a fixed work buffer and installing its timer interrupt before resetting link state. That matches
-    the setup done here.
+  detail: The only listed caller is rfu_initLinkSession, which the context describes as initializing the
+    wireless adapter API on a fixed work buffer and installing its timer interrupt before resetting link
+    state. That matches the setup done here.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_initializeAPI' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check rfu_initializeAPI
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: r0 & 3 == 0 and r0 >> 24 == 3 and (r1 & 0xffff) >= 0xe64
+    then: out(r0) == 0
+    round: 3
+  - when: out(r0) == 0
+    then: r0 & 3 == 0 and (r1 & 0xffff) >= (0xe64 if r3 & 0xff else 0x504) and not (r3 & 0xff and (r0
+      >> 24) & 0xf == 2)
+    round: 3
+  - when: out(r0) == 0
+    then: after(u32(dword_2010CC0)) == r0 and after(u32(dword_2010CC4)) == r0 + 0xb4 and after(u32(dword_2010CC8))
+      == r0 + 0xdc
+    round: 3
+  - when: out(r0) == 0
+    then: after(u32(rfuConnectionSlots)) == r0 + 0x1bc and after(u32(rfuConnectionSlots + 12)) == r0 +
+      0x30c and after(u32(off_2010CA0)) == r0 + 0x37c and after(u32(off_2010CA0 + 12)) == r0 + 0x3d0
+    round: 3
+  - when: out(r0) == 0
+    then: calls(STWI_init_all) == 1 and arg(STWI_init_all, 0) == r0 + 0x3ec and arg(STWI_init_all, 1)
+      == r2 and arg(STWI_init_all, 2) == r3 & 0xff
+    round: 3
+  - when: out(r0) == 0
+    then: calls(rfu_STC_clearAPIVariables) == 1
+    round: 3
+  - when: out(r0) == 0
+    then: after(u32(r0 + 0xe0)) == r0 + 0xe5 and after(u16(r0 + 0xe4)) == u16(rfu_STC_fastCopy & ~1)
+    round: 3
 readable_c: cport/src/game/libs.c
 open_questions:
-- The exact meaning of the 0x9 written to the driver struct, and why the helper code block is copied from rfu_STC_fastCopy.
+- The exact meaning of the 0x9 written to the driver struct, and why the helper code block is copied from
+  rfu_STC_fastCopy.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,3 +87,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets up the wireless adapter (RFU) API on a caller-supplied work buffer, checking its
+    address and size, carving it into link, slot and data areas, and resetting the connection state.'
+  where: recomp
+  tool: tools/func_claims.py promote

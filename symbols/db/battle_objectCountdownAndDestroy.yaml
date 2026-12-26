@@ -1,17 +1,26 @@
 name: battle_objectCountdownAndDestroy
 address: '0x080D9C54'
 kind: function
-status: probable
-summary: State handler that ticks a battle object's lifetime timer down, plays a sound near the end, and
-  on expiry releases its reserved panel and moves it to the destroy state.
+status: confirmed
+summary: State handler that counts down a battle object's Timer; on the call that starts with Timer 2
+  it spawns an extra object, plays sound 0x1BD and spawns a collision region using byte 2 of the data
+  its ExtraVars pointer points to and the object's damage. When the timer runs out it clears its collision
+  region, releases its reserved panel, clears object flag 2 and moves to the destroy state.
 interface: (r5 = battle object ptr) -> void; on timer expiry sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY
-details: r5 points at a battle object. While the object's Timer is 2 it triggers sub_80E11E0 with r4=0x601,
-  plays sound 0x1BD, and calls sub_80D9CE4 with the object's ExtraVars byte 2 and its DamageAndStaminaDamageCounterDisabler.
+details: 'r5 points at a battle object. While the object''s Timer is 2 it triggers sub_80E11E0 with r4=0x601,
+  plays sound 0x1BD, and calls sub_80D9CE4 with the object''s ExtraVars byte 2 and its DamageAndStaminaDamageCounterDisabler.
   The Timer is then decremented each frame; when it reaches 0, if ExtraVars byte 3 is nonzero it calls
-  sub_80D9CE4 again with r1=0, clears the object's collision region, frees the panel reserved at FuturePanelX/FuturePanelY
+  sub_80D9CE4 again with r1=0, clears the object''s collision region, frees the panel reserved at FuturePanelX/FuturePanelY
   via object_removePanelReserve, sets the state to CUR_STATE_DESTROY, and clears flag bit 2 in oObjectHeader_Flags.
   Objects with this handler are temporary panel-occupying effects that vanish after a fixed lifetime.
+
+
+  The summary before the check on recorded calls (2026-12-26): State handler that ticks a battle object''s
+  lifetime timer down, plays a sound near the end, and on expiry releases its reserved panel and moves
+  it to the destroy state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +38,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D9C54
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectCountdownAndDestroy
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 60 61 121 122
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState)
+    round: 3
+  - when: BattleObject(r5).Timer == 1
+    then: after(u32(r5 + 8)) == 8
+    round: 3
+  - when: '1'
+    then: calls(battle_spawnExtraVarsObject) == (BattleObject(r5).Timer == 2)
+    round: 3
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x1BD) == (BattleObject(r5).Timer == 2)
+    round: 3
+  - when: BattleObject(r5).Timer == 2
+    then: arg(battleObject_spawnCollisionRegionAtPanel_80D9CE4, 0) == u8(BattleObject(r5).ExtraWord60
+      + 2) and arg(battleObject_spawnCollisionRegionAtPanel_80D9CE4, 1) == u32(r5 + 0x2c)
+    round: 3
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (BattleObject(r5).Timer == 1)
+    round: 3
+  - when: BattleObject(r5).Timer == 1
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).FuturePanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).FuturePanelY
+    round: 3
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags & ~2
+    round: 3
 coverage:
 - battlesweep
 - chips
@@ -47,5 +94,11 @@ changes:
   what: rename sub_80D9C54 -> battle_objectCountdownAndDestroy
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State handler that ticks a battle object''s lifetime timer down, plays a sound near the
+    end, and on expiry releases its reserved panel and moves it to the destroy state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D9C54

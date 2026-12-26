@@ -1,9 +1,9 @@
 name: object_destroyWithExplosion
 address: '0x080C734E'
 kind: function
-status: probable
-summary: 'Shared destruction handler for a battle object: spawns a hit-bomb explosion effect at its position,
-  plays the hit sound, cleans up references to it, and switches its state to CUR_STATE_DESTROY.'
+status: confirmed
+summary: 'Destroys a battle object: spawns an effect object at its position, plays a sound, and switches
+  its state to CUR_STATE_DESTROY.'
 interface: (no args; r5 = battle object pointer) -> void; sets object's state word to CUR_STATE_DESTROY
 details: 'Takes no arguments; it operates on the current object in r5. It copies the three words at r5+0x34
   (the object''s position/coords) and spawns a type-1 effect object (effect type 0, the standard explosion)
@@ -12,7 +12,13 @@ details: 'Takes no arguments; it operates on the current object in r5. It copies
   or clearing an attached sub-object/handler). It then follows the pointer at oBattleObject_ExtraVars:
   if that structure''s first word points back to this object, it stores 0 there, removing the object from
   it (likely an owner/target/linked reference). Finally it writes CUR_STATE_DESTROY into the state/phase
-  word, which makes the engine run the destroy state and free the object.'
+  word, which makes the engine run the destroy state and free the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: Shared destruction handler;
+  hit-bomb explosion (the kind of effect); the hit sound (which sound); cleans up references to it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C734E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_destroyWithExplosion
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai2 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) >= 1
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
+      2) == BattleObject(r5).YCoord
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +76,11 @@ changes:
   what: rename sub_80C734E -> object_destroyWithExplosion
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Shared destruction handler for a battle object: spawns a hit-bomb explosion effect at
+    its position, plays the hit sound, cleans up references to it, and switches its state to CUR_STATE_DESTROY.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C734E

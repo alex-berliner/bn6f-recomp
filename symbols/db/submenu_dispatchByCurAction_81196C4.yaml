@@ -3,10 +3,11 @@ address: '0x081196C4'
 kind: function
 previous_names:
 - sub_81196C4
-status: probable
-summary: Submenu object action dispatcher — reads `oBattleObject+9` (CurAction) and jumps through a small
-  thunk table to one of the submenu sub-actions (panel chip info, generic step, NPC chain state, sprite
-  zoom-shrink), then calls `sprite_setUnk0x2cFromLoader_81198E8` to store the sprite's `0x2C` loader addr.
+status: confirmed
+summary: 'Action dispatcher for a submenu sprite object: runs the sub-action selected by CurAction (0
+  refresh panel chip info, 4 set up a scaled sprite, 8 clear the busy flag and set the mode, 16 zoom-shrink
+  the sprite out). It then calls sprite_setUnk0x2cFromLoader_81198E8 to update the sprite''s 0x2C loader
+  value.'
 interface: '(r5 = battleObjectPtr, r10 = toolkit, lr = return) -> r0 = 0x40000000 ; side effects: dispatches
   to one of 5 submenu action handlers; sprite unk0x2c is written by the `sprite_setUnk0x2cFromLoader`
   follow-up.'
@@ -21,7 +22,12 @@ details: "- `push {lr}`; load the dispatch table base via `off_81196D8 -> [off_8
   \ call lives inside `0x081196E0`-ish code). It writes the sprite's `+0x2C` loader address based on whether\
   \ `oBattleObject+0xC` is `0xFF` (use `0x40000000` base) or `0` otherwise.\n  - Exit value `r0 = 0x40000000`\
   \ and `----` flags are seen on every captured call (the `bl sprite_setUnk0x2cFromLoader` is what writes\
-  \ that base address into r0 before returning).\n"
+  \ that base address into r0 before returning).\n\nThe summary before the check on recorded calls (2026-12-26):\
+  \ Submenu object action dispatcher — reads `oBattleObject+9` (CurAction) and jumps through a small thunk\
+  \ table to one of the submenu sub-actions (panel chip info, generic step, NPC chain state, sprite zoom-shrink),\
+  \ then calls `sprite_setUnk0x2cFromLoader_81198E8` to store the sprite's `0x2C` loader addr.\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-26: 12 step the NPC chain state,\
+  \ move to action 16 and go straight on into the zoom-shrink.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -30,9 +36,10 @@ evidence:
     lists 5 entries; the named callees match submenu/npc/sprite helpers and the leading thunk target is
     `submenu_updatePanelChipInfoIfDirty_81196F0`. - `curAction == 0` -> submenu panel-chip-info updater;
     `curAction == 4` -> sprite zoom-shrink-out — consistent with submenu page actions. - Captured entry
-    `r0 = 0x081196c5` (i.e. `submenu_dispatchByCurAction_81196C4 | 1`, the Thumb dispatch thunk) confirms callers invoke this
-    function via a Thumb-branch pointer. - Captured exit `r0 = 0x40000000`, flags `----`, mirrors `sprite_setUnk0x2cFromLoader`''s
-    "use base 0x40000000" branch when `oBattleObject+0xC == 0xFF`.'
+    `r0 = 0x081196c5` (i.e. `submenu_dispatchByCurAction_81196C4 | 1`, the Thumb dispatch thunk) confirms
+    callers invoke this function via a Thumb-branch pointer. - Captured exit `r0 = 0x40000000`, flags
+    `----`, mirrors `sprite_setUnk0x2cFromLoader`''s "use base 0x40000000" branch when `oBattleObject+0xC
+    == 0xFF`.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081196C4
@@ -46,6 +53,40 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story2, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_dispatchByCurAction_81196C4
+  result: 6 predictions held on every call that met their condition (16 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 4; beastsp_r6 1 2 3 4 5; scn_n_r11_ai3 1 22 23 24; scn_st_r11_gs 21; story8 1 2 3
+    4 5
+  predictions:
+  - when: u8(r5 + 9) == 0
+    then: calls(submenu_updatePanelChipInfoIfDirty_81196F0) == 1 and calls(sprite_stepZoomShrinkOut_811976C)
+      == 0
+    round: 3
+  - when: u8(r5 + 9) == 4
+    then: calls(sprite_setupScaledSprite_8119730) == 1
+    round: 3
+  - when: u8(r5 + 9) == 8
+    then: calls(submenu_clearBusyFlagAndSetMode_811974C) == 1
+    round: 3
+  - when: u8(r5 + 9) == 16
+    then: calls(sprite_stepZoomShrinkOut_811976C) == 1 and calls(npc_stepChainSetState0x10_811975C) ==
+      0
+    round: 3
+  - when: u8(r5 + 9) == 16
+    then: calls(submenu_updatePanelChipInfoIfDirty_81196F0) == 0 and calls(submenu_clearBusyFlagAndSetMode_811974C)
+      == 0 and calls(sprite_setupScaledSprite_8119730) == 0
+    round: 3
+  - when: '1'
+    then: calls(sprite_setUnk0x2cFromLoader_81198E8) == 1
+    round: 3
 open_questions:
 - The exact meaning of every dispatch slot — slot indices 1,2,3 land in unnamed helpers (`sub_8119730`,
   `sub_811974C`, `npc_stepChainSetState0x10_811975C`); what triggers them vs. the named panel-chip-info
@@ -64,3 +105,11 @@ changes:
   what: rename sub_81196C4 -> submenu_dispatchByCurAction_81196C4
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Submenu object action dispatcher — reads `oBattleObject+9` (CurAction) and jumps through
+    a small thunk table to one of the submenu sub-actions (panel chip info, generic step, NPC chain state,
+    sprite zoom-shrink), then calls `sprite_setUnk0x2cFromLoader_81198E8` to store the sprite''s `0x2C`
+    loader addr.'
+  where: recomp
+  tool: tools/func_claims.py promote

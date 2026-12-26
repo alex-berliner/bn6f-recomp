@@ -1,30 +1,45 @@
 name: ai_runTurnCycleAttackStep_80F48E8
 address: '0x080F48E8'
 kind: function
-status: probable
-summary: 'Proposed name: ai_runTurnCycleAttackStep_80F48E8. AI step: while TurnCounter is below 5, increments it,
-  starts a random panel attack and increments ExtraVars+0x10; otherwise zeroes both, then if AttackCounter is 4
-  or more resets it and calls battle_initAiAttack, else increments it and either adds 1 or 2 at random to StepCounter
-  and calls battle_startAiAttackA (StepCounter below 2) or zeroes StepCounter and calls sub_80F4AFE.'
+status: confirmed
+summary: 'Proposed name: ai_runTurnCycleAttackStep_80F48E8. AI step that runs a cycle of attacks: for
+  five turns it counts the turn in ExtraVars+0x10 and starts a random panel attack, then it zeroes the
+  count and starts a different attack (battle_startAiAttackA after a random draw, or another starter).'
+details: 'Earlier reading by a model, judged not quite right: Advances the AI turn counter and, every
+  fifth turn, either resets the attack cycle or moves to the next step, otherwise starts a random panel
+  attack.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: ai_runTurnCycleAttackStep_80F48E8.
+  AI step: while TurnCounter is below 5, increments it, starts a random panel attack and increments ExtraVars+0x10;
+  otherwise zeroes both, then if AttackCounter is 4 or more resets it and calls battle_initAiAttack, else
+  increments it and either adds 1 or 2 at random to StepCounter and calls battle_startAiAttackA (StepCounter
+  below 2) or zeroes StepCounter and calls sub_80F4AFE.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: normally battle_startAiAttackA.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80F48C8 is listed as the state dispatcher that calls this function for the current AI script state,
-    so it is one state step of the enemy AI script.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8|ai_runTurnCycleAttackStep_80F48E8' bn6f |
-    grep -v '// symdb:'
+  detail: sub_80F48C8 is listed as the state dispatcher that calls this function for the current AI script
+    state, so it is one state step of the enemy AI script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8|ai_runTurnCycleAttackStep_80F48E8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
   detail: The function counts turns in oAIState_TurnCounter and, below five turns, calls ai_startRandomPanelAttack.
-    At five turns it resets the counter and either chooses a random step via battle_startAiAttackA, or calls battle_initAiAttack
-    when the attack counter reaches four.
+    At five turns it resets the counter and either chooses a random step via battle_startAiAttackA, or
+    calls battle_initAiAttack when the attack counter reaches four.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '''cmp r0, #5; blt loc_80F4936'' selects the path that increments oAIState_TurnCounter, calls ai_startRandomPanelAttack,
-    then adds 1 to oBattleObject_ExtraVars+0x10. The other path clears TurnCounter and ExtraVars+0x10, then tests
-    AttackCounter against 4 and StepCounter against 2. The StepCounter increment comes from byte_80F494C indexed
-    by GetPositiveSignedRNG & 0xF. The table has eight 2s and eight 1s.'
+  detail: '''cmp r0, #5; blt loc_80F4936'' selects the path that increments oAIState_TurnCounter, calls
+    ai_startRandomPanelAttack, then adds 1 to oBattleObject_ExtraVars+0x10. The other path clears TurnCounter
+    and ExtraVars+0x10, then tests AttackCounter against 4 and StepCounter against 2. The StepCounter
+    increment comes from byte_80F494C indexed by GetPositiveSignedRNG & 0xF. The table has eight 2s and
+    eight 1s.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -37,10 +52,44 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path tests AttackCounter against 4 and StepCounter against 2 as described. The table at byte_80F494C
-    has eight 2s and eight 1s, indexed by the RNG value masked with 0xF.
+  detail: The other path tests AttackCounter against 4 and StepCounter against 2 as described. The table
+    at byte_80F494C has eight 2s and eight 1s, indexed by the RNG value masked with 0xF.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_runTurnCycleAttackStep_80F48E8
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 6 12 18 30 42
+  predictions:
+  - when: '1'
+    then: calls(ai_startRandomPanelAttack) + calls(battle_startAiAttackA) + calls(sub_80F4AFE) + calls(battle_initAiAttack)
+      >= 1
+    round: 3
+  - when: BattleObject(r5).ExtraWord70 < 5
+    then: calls(ai_startRandomPanelAttack) == 1
+    round: 3
+  - when: BattleObject(r5).ExtraWord70 == 5
+    then: calls(ai_startRandomPanelAttack) == 0
+    round: 3
+  - when: calls(ai_startRandomPanelAttack) > 0
+    then: after(BattleObject(r5).ExtraWord70) == BattleObject(r5).ExtraWord70 + 1
+    round: 3
+  - when: calls(ai_startRandomPanelAttack) == 0
+    then: after(BattleObject(r5).ExtraWord70) == 0
+    round: 3
+  - when: calls(ai_startRandomPanelAttack) == 0
+    then: calls(battle_startAiAttackA) + calls(sub_80F4AFE) + calls(battle_initAiAttack) >= 1
+    round: 3
+  - when: calls(battle_startAiAttackA) > 0 and calls(ai_startRandomPanelAttack) == 0
+    then: calls(GetPositiveSignedRNG) >= 1
+    round: 3
 open_questions:
 - The context does not show what sub_80F4AFE does or what the word at ExtraVars+0x10 is used for.
 sources:
@@ -70,7 +119,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Advances the AI turn counter and, every fifth turn,
-  either resets the attack cycle or moves to the next step, otherwise starts a random panel attack.'
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_runTurnCycleAttackStep_80F48E8. AI step: while TurnCounter is below
+    5, increments it, starts a random panel attack and increments ExtraVars+0x10; otherwise zeroes both,
+    then if AttackCounter is 4 or more resets it and calls battle_initAiAttack, else increments it and
+    either adds 1 or 2 at random to StepCounter and calls battle_startAiAttackA (StepCounter below 2)
+    or zeroes StepCounter and calls sub_80F4AFE.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F48E8

@@ -3,9 +3,10 @@ address: '0x080E386A'
 kind: function
 previous_names:
 - sub_80E386A
-status: probable
-summary: Battle object step that toggles the pause-update flag bit via `RelatedObject1Ptr->CurAction`/param
-  and dispatches via the jump table at off_80E38B4
+status: confirmed
+summary: 'Update step of a battle object tied to a parent (RelatedObject1Ptr): while Param1 is 4 or the
+  parent''s CurAction is 0x0B, it runs the handler chosen by its own CurAction. Otherwise it puts itself
+  into the destroy state (CurState 8, with action and phase cleared).'
 interface: (r5 = this BattleObject*, r10 = toolkit, lr = return) -> void ; no return value, side effect
   on r5's `oObjectHeader_Flags` and possibly state
 details: "- Reads r5->oBattleObject_Param1; if equal to 4, jumps to loc_80E387C; otherwise loads r5->oBattleObject_RelatedObject1Ptr.\n\
@@ -19,7 +20,12 @@ details: "- Reads r5->oBattleObject_Param1; if equal to 4, jumps to loc_80E387C;
   \ tail-calls via `mov lr,pc ; bx r1`.\n  - `snap_beastsp_0150000_*.bin` entry shows r1 = 0x080e386b\
   \ (i.e. lr pointing one past the function entry), r5 holds the caller's BattleObject*, and exits set\
   \ N/C flag in various ways reflecting which branch was taken.\n  - The contract says nothing is returned,\
-  \ so callers treat it as void-like (Tail call or fall through to pop {pc}).\n"
+  \ so callers treat it as void-like (Tail call or fall through to pop {pc}).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-26): Battle object step that toggles the pause-update flag bit via\
+  \ `RelatedObject1Ptr->CurAction`/param and dispatches via the jump table at off_80E38B4\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-26: it copies the parent's header flag\
+  \ bit 0x02 to itself (no Flags change appears in Did); an object with Param1 other than 4 skips the\
+  \ handler while time is stopped.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +54,45 @@ evidence:
 
     '
   result: battlesweep, beastsp, chips
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runObjectFlagStateMachine_80E386A
+  result: 6 predictions held on every call that met their condition (21 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 10 34 62 143 360; beastsp_r6 1 7 14 36 64 146 875; scn_c12_1 1 10 40 68; scn_w4b_r9_c121
+    1 10 40 68
+  predictions:
+  - when: BattleObject(r5).Param1 == 4 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction ==
+      11
+    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
+      & 2)
+    round: 3
+  - when: BattleObject(r5).Param1 != 4 and BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      != 11
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0 and calls(battle_isTimeStop) == 0
+    round: 3
+  - when: (BattleObject(r5).Param1 == 4 or (BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 11 and result(battle_isTimeStop, 0) == 0)) and BattleObject(r5).CurAction == 0
+    then: calls(battle_objWaitThenSetAnim3Action4) == 1
+    round: 3
+  - when: (BattleObject(r5).Param1 == 4 or (BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 11 and result(battle_isTimeStop, 0) == 0)) and BattleObject(r5).CurAction == 8
+    then: calls(object_animSwap) >= 1
+    round: 3
+  - when: (BattleObject(r5).Param1 == 4 or (BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 11 and result(battle_isTimeStop, 0) == 0)) and BattleObject(r5).CurAction == 12
+    then: calls(battle_statePlayAnim3ThenDestroy) == 1
+    round: 3
+  - when: (BattleObject(r5).Param1 == 4 or (BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 11 and result(battle_isTimeStop, 0) == 0)) and BattleObject(r5).CurAction == 4
+    then: calls(battle_objectPhaseInit) == 1
+    round: 3
 open_questions:
 - What each of the 5 sub-states does (would need to follow into sub_80E38C8..sub_80E3950).
 - The exact game-term role of CurAction 0xB and Param1 0x4; both look like BattleObject flag/state-machine
@@ -66,3 +111,9 @@ changes:
   what: rename sub_80E386A -> battleObject_runObjectFlagStateMachine_80E386A
   where: bn6f c2454a87
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object step that toggles the pause-update flag bit via `RelatedObject1Ptr->CurAction`/param
+    and dispatches via the jump table at off_80E38B4'
+  where: recomp
+  tool: tools/func_claims.py promote

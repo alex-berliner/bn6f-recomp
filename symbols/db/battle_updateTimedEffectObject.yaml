@@ -1,9 +1,10 @@
 name: battle_updateTimedEffectObject
 address: '0x080DE924'
 kind: function
-status: probable
-summary: 'Per-frame update for a short-lived battle effect object: advances an animation counter (4 or
-  6 frames), destroys itself when a helper reports done, and keeps its panel position in sync.'
+status: confirmed
+summary: 'Per-frame update of a circling battle effect object: it spawns an illusion object when its frame
+  counter (ExtraWord68) is 1, advances that counter in a short repeating cycle, and moves the object along
+  its circular path. Every call ends by updating its panel position and collision panels.'
 interface: (r5 = battle object) -> void; destroys via oBattleObject_CurStateActionPhaseAndPhaseInitialized
   = CUR_STATE_DESTROY
 details: 'Runs on the object in r5 (BN6 battle-object convention: no register args). It increments the
@@ -13,7 +14,18 @@ details: 'Runs on the object in r5 (BN6 battle-object convention: no register ar
   and calls object_clearCollisionRegion to drop it out of collision. If ExtraVars+8 was 1 on entry it
   first calls sub_80DE9E4, likely a one-shot setup on the second frame. Finally it always refreshes PanelX/PanelY
   from world position (object_setPanelsFromCoordinates) and syncs collision panels/facing (object_updateCollisionPanels),
-  typical of a moving or drifting effect entity.'
+  typical of a moving or drifting effect entity.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update for a short-lived battle
+  effect object: advances an animation counter (4 or 6 frames), destroys itself when a helper reports
+  done, and keeps its panel position in sync.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: when the movement tick returns
+  0 it puts the object into the destroy state and clears its collision region.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +43,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DE924
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateTimedEffectObject
+  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 6 8 40 60
+  predictions:
+  - when: result(battle_effectObjectCircularMoveTick_80DE984, 0) != 0
+    then: changed(BattleObject(r5).XCoord) or changed(BattleObject(r5).YCoord) or changed(BattleObject(r5).ZCoord)
+    round: 3
+  - when: '1'
+    then: calls(battle_effectObjectCircularMoveTick_80DE984) == 1
+    round: 3
+  - when: '1'
+    then: calls(battle_spawnObjectIllusion) == (BattleObject(r5).ExtraWord68 == 1)
+    round: 3
+  - when: BattleObject(r5).ExtraWord68 < 3
+    then: after(BattleObject(r5).ExtraWord68) == BattleObject(r5).ExtraWord68 + 1
+    round: 3
+  - when: BattleObject(r5).Param2 == 0 and BattleObject(r5).ExtraWord68 == 3
+    then: after(BattleObject(r5).ExtraWord68) == 0
+    round: 3
+  - when: result(battle_effectObjectCircularMoveTick_80DE984, 0) != 0
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState and calls(object_clearCollisionRegion)
+      == 0
+    round: 3
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 3
 open_questions:
 - sub_80DE984's check is unknown — likely remaining lifetime or a parent/attack still active; reading
   it would confirm why the object self-destructs
@@ -47,5 +93,11 @@ changes:
   what: rename sub_80DE924 -> battle_updateTimedEffectObject
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a short-lived battle effect object: advances an animation counter
+    (4 or 6 frames), destroys itself when a helper reports done, and keeps its panel position in sync.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE924

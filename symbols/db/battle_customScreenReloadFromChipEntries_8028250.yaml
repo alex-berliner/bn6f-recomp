@@ -3,9 +3,10 @@ address: '0x08028250'
 kind: function
 previous_names:
 - sub_8028250
-status: probable
-summary: Reloads the Custom-screen chip grid from the ten active chip entries, then either redraws the
-  BG tile block or recolors the chip icons.
+status: confirmed
+summary: Reloads the Custom screen's chip grid by running handlers for entries of the active chip list,
+  such as queueing a chip's icon graphics. It then redraws BG tile block 3 and recolors the chip icons
+  when reloadKind is 0, and otherwise only recolors the icons.
 interface: '(r0 = reloadKind: 0=redraw BG tile block 3, !=0=recolor chip icon OBPals) -> void ; side effects:
   VRAM BG tile block 3, sprite OBPals, r10 implicitly read'
 details: "Push {r4-r7,lr}; push {r0} — saves r0 (=reloadKind) on the stack as the sole stack arg.\n  Calls\
@@ -21,23 +22,27 @@ details: "Push {r4-r7,lr}; push {r0} — saves r0 (=reloadKind) on the stack as 
   \ the first entry path\n  (r0=0, callers from customScreen_ExitSequence_8028E32) redraws the BG tiles;\
   \ the second\n  path (r0=1, callers from sub_8026840, the custom-screen init/init-update) recolors\n\
   \  icons. Captured traces match: r0=0 in r1=0x020365C0 (chip-entries table) calls and\n  r0=1 in the\
-  \ no-args (r1=0x20) traces produce the corresponding followup call.\n"
+  \ no-args (r1=0x20) traces produce the corresponding followup call.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-26): Reloads the Custom-screen chip grid from the ten active chip entries,\
+  \ then either redraws the BG tile block or recolors the chip icons.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-26: running a handler for each of the twelve entries (only\
+  \ at most 12 icon/null handler calls was checked); the handler is chosen per entry type.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r4-r7,lr}` then `push {r0}` at battle_customScreenReloadFromChipEntries_8028250 saves r0 across the call to getLocOfActiveChips.
-    - `mov r0, #0; bl getLocOfActiveChips_8027E1C` returns the active-chip entries array base into r4.
-    - Loop counter `mov r7, #0xc` and `add r4, #0xc` each iteration (12 bytes per chip entry, consistent
-    with active-chip slot size). - `ldr r1, dword_8028358 // =0x6009c20` is loaded once before the loop
-    and is BG tile block 3 VRAM (0x06000000 + 0x9C20 = block 3 base offset). - `ldrb r0, [r4]; lsl r0,
-    r0, #2; ldr r2, off_802836C; ldr r0, [r2,r0]; mov lr,pc; bx r0` — per-chip dispatch table. - After
-    the loop, `pop {r0}; cmp r0, #0; bne loc_802827E; bl bg_ReloadTileBlock3Screen_80283B0` else `bl sub_80283C8`.
-    - Captured r0=0 with r1=0x020365C0 traces (snap_story2_10/11/13) come from lr=0x08028E4B inside customScreen_ExitSequence_8028E32
-    → enters reload path with r0=0 (BG redraw). - Captured r0=1 with r1=0x20 traces (snap_story2_0/1/12)
-    come from lr=0x0802696D inside sub_8026840 → enters recolor path with r0=1. - sub_80283C8 is documented
-    as "Sets the OBPalette index on each of the ten active-chip icon sprites", confirming the recolor
-    branch. - bg_ReloadTileBlock3Screen_80283B0 is documented as loading the 15x6 chip-screen tilemap
-    into tile block 3.'
+  detail: '- `push {r4-r7,lr}` then `push {r0}` at battle_customScreenReloadFromChipEntries_8028250 saves
+    r0 across the call to getLocOfActiveChips. - `mov r0, #0; bl getLocOfActiveChips_8027E1C` returns
+    the active-chip entries array base into r4. - Loop counter `mov r7, #0xc` and `add r4, #0xc` each
+    iteration (12 bytes per chip entry, consistent with active-chip slot size). - `ldr r1, dword_8028358
+    // =0x6009c20` is loaded once before the loop and is BG tile block 3 VRAM (0x06000000 + 0x9C20 = block
+    3 base offset). - `ldrb r0, [r4]; lsl r0, r0, #2; ldr r2, off_802836C; ldr r0, [r2,r0]; mov lr,pc;
+    bx r0` — per-chip dispatch table. - After the loop, `pop {r0}; cmp r0, #0; bne loc_802827E; bl bg_ReloadTileBlock3Screen_80283B0`
+    else `bl sub_80283C8`. - Captured r0=0 with r1=0x020365C0 traces (snap_story2_10/11/13) come from
+    lr=0x08028E4B inside customScreen_ExitSequence_8028E32 → enters reload path with r0=0 (BG redraw).
+    - Captured r0=1 with r1=0x20 traces (snap_story2_0/1/12) come from lr=0x0802696D inside sub_8026840
+    → enters recolor path with r0=1. - sub_80283C8 is documented as "Sets the OBPalette index on each
+    of the ten active-chip icon sprites", confirming the recolor branch. - bg_ReloadTileBlock3Screen_80283B0
+    is documented as loading the 15x6 chip-screen tilemap into tile block 3.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08028250
@@ -53,6 +58,41 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_customScreenReloadFromChipEntries_8028250
+  result: 7 predictions held on every call that met their condition (23 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 62 63; beastsp_r6 252 253; scn_c11_4 7 8; scn_n_r11_ai3 1 2; scn_nc_2 1 2 3; scn_nc_3
+    1 2; scn_pa_r9_2 37; scn_st_r11_gs 1 2; scn_w4b_bxa_dustf3 1 2 127 128; scn_w4b_r9_c122 37; story8
+    1 2
+  predictions:
+  - when: '1'
+    then: calls(getLocOfActiveChips_8027E1C) >= 1 and arg(getLocOfActiveChips_8027E1C, 0) == 0
+    round: 3
+  - when: '1'
+    then: calls(chipSelect_QueueEntryIconGfx_8028284) + calls(nullsub_14) <= 12
+    round: 3
+  - when: '1'
+    then: changed(u8(eGfxTransferQueueCount))
+    round: 3
+  - when: '1'
+    then: calls(bg_ReloadTileBlock3Screen_80283B0) == (r0 == 0)
+    round: 3
+  - when: r0 != 0
+    then: calls(recolorActiveChipIcons_80283C8) == 1 and calls(bg_ReloadTileBlock3Screen_80283B0) == 0
+    round: 3
+  - when: r0 == 0
+    then: calls(recolorActiveChipIcons_80283C8) == 1
+    round: 3
+  - when: calls(chipSelect_QueueEntryIconGfx_8028284) > 0
+    then: calls(QueueEightWordAlignedGFXTransfer) >= calls(chipSelect_QueueEntryIconGfx_8028284)
+    round: 3
 open_questions:
 - The exact contents of the per-chip-kind dispatch table at off_8028370 are not enumerated here; resolving
   them would settle what each chip-kind helper actually does to VRAM/OBPal in the loop. The semantic difference
@@ -69,3 +109,9 @@ changes:
   what: rename sub_8028250 -> battle_customScreenReloadFromChipEntries_8028250
   where: bn6f 82358707
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reloads the Custom-screen chip grid from the ten active chip entries, then either redraws
+    the BG tile block or recolors the chip icons.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,10 +3,10 @@ address: '0x08003400'
 kind: function
 previous_names:
 - sub_8003400
-status: probable
-summary: Inserts a freshly-spawned battle object into the doubly-linked list just before the node held
-  in eUnkBattleObjectLinkedList, falling back to UpdateBattleObjectLinkedList when there is no previous
-  entry.
+status: confirmed
+summary: Inserts a battle object's list node (0x10 bytes before r5) into the doubly linked battle object
+  list just after the node held in eUnkBattleObjectLinkedList, and returns the inserted node. If no node
+  is held, or the held node is the object's own, it calls UpdateBattleObjectLinkedList instead.
 interface: '(r5 = pointer to new BattleObject payload) -> r0 = same pointer ; side effects: rewrites the
   Prev/Next fields of three list nodes (new node, U node, and U''s old Next)'
 details: "- Called from object_spawnType1/3/4 right after a successful spawn, before the type-specific\
@@ -19,7 +19,9 @@ details: "- Called from object_spawnType1/3/4 right after a successful spawn, be
   \ are oBattleObject_LinkedList_Prev / oBattleObject_LinkedList_Next and oUnkBattleObjectLinkedList_Next.\n\
   \  - Returns the BattleObject pointer (r0) and is void-like in the sense that no caller-visible state\
   \ besides the list linkage and the returned pointer is produced; flags are clobbered by the tail-call\
-  \ path.\n"
+  \ path.\n\nThe summary before the check on recorded calls (2026-12-26): Inserts a freshly-spawned battle\
+  \ object into the doubly-linked list just before the node held in eUnkBattleObjectLinkedList, falling\
+  \ back to UpdateBattleObjectLinkedList when there is no previous entry.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +49,32 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_attachToEUnkBattleObjectLinkedList_8003400
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 6; scn_vm_1 1 5; scn_w4b_r9_c122 1 4; scn_w4m_cs_ug 1
+  predictions:
+  - when: u32(eUnkBattleObjectLinkedList) != 0 and u32(eUnkBattleObjectLinkedList) != r5 - 0x10
+    then: after(u32(u32(eUnkBattleObjectLinkedList) + 4)) == r5 - 0x10 and after(u32(r5 - 0x10)) == u32(eUnkBattleObjectLinkedList)
+    round: 3
+  - when: u32(eUnkBattleObjectLinkedList) != 0 and u32(eUnkBattleObjectLinkedList) != r5 - 0x10
+    then: after(u32(r5 - 0xC)) == u32(u32(eUnkBattleObjectLinkedList) + 4) and after(u32(u32(r5 - 0xC)))
+      == r5 - 0x10
+    round: 3
+  - when: '1'
+    then: calls(UpdateBattleObjectLinkedList) == (u32(eUnkBattleObjectLinkedList) == 0 or u32(eUnkBattleObjectLinkedList)
+      == r5 - 0x10)
+    round: 3
+  - when: u32(eUnkBattleObjectLinkedList) != 0 and u32(eUnkBattleObjectLinkedList) != r5 - 0x10
+    then: out(r0) == r5 - 0x10
+    round: 3
 open_questions:
 - Why eUnkBattleObjectLinkedList tracks a "previous" pointer distinct from the list tail sentinel is unclear;
   resolving it would need to see what writes to eUnkBattleObjectLinkedList and what reads it elsewhere.
@@ -61,3 +89,10 @@ changes:
   what: rename sub_8003400 -> object_attachToEUnkBattleObjectLinkedList_8003400
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Inserts a freshly-spawned battle object into the doubly-linked list just before the node
+    held in eUnkBattleObjectLinkedList, falling back to UpdateBattleObjectLinkedList when there is no
+    previous entry.'
+  where: recomp
+  tool: tools/func_claims.py promote

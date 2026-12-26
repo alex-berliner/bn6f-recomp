@@ -1,11 +1,11 @@
 name: ai_pickRandomPanelTarget
 address: '0x080CED78'
 kind: function
-status: probable
-summary: Battle-AI helper that, if the object's Param2 is clear and its current panel is valid returns
-  that panel, otherwise builds a candidate list of four fixed x,y pairs (x flipped on enemy alliance)
-  plus panels gathered by scanning forward columns via object_getPanelsInColumnFiltered, then uses GetPositiveSignedRNG
-  + svc 6 to pick one entry and returns its x in r1 and y in r0.
+status: confirmed
+summary: 'Battle-AI helper that returns a target panel (x in r0, y in r1): if Param2 is 0 and the object''s
+  current panel is valid, it is the panel of the object pointed to by ExtraWord60. With Param2 nonzero
+  it picks at random, from the four fixed panels (2,1), (2,3), (3,2), (1,2) when object_getPanelsInColumnFiltered,
+  which it calls with alliance-dependent column and filters, finds none.'
 interface: '(r0 implicit: r5 = battle object) -> r0 = panel id (x in high nibble, y in low 3 bits, x mirrored
   for enemy alliance); flags clobbered.'
 details: 'If the object''s Param2 is clear, it first checks the object''s current panel via object_isCurrentPanelValid
@@ -17,7 +17,21 @@ details: 'If the object''s Param2 is clear, it first checks the object''s curren
   panel IDs while the column stays in 1..6. Finally GetPositiveSignedRNG plus svc 6 picks a random entry
   modulo the list count, and the entry''s low 3 bits (y) and high nibble (x) are returned. The byte_80CEE28
   table is 0x20,0 for alliance 0 and 0,0x20 pattern shifted for the other side, acting as the scan''s
-  base panel data.'
+  base panel data.
+
+
+  The summary before the check on recorded calls (2026-12-26): Battle-AI helper that, if the object''s
+  Param2 is clear and its current panel is valid returns that panel, otherwise builds a candidate list
+  of four fixed x,y pairs (x flipped on enemy alliance) plus panels gathered by scanning forward columns
+  via object_getPanelsInColumnFiltered, then uses GetPositiveSignedRNG + svc 6 to pick one entry and returns
+  its x in r1 and y in r0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: plus any panels object_getPanelsInColumnFiltered
+  finds (their inclusion in the random pool); the random pick when Param2 is 0 and the current panel is
+  invalid; the search column and filters for both alliances (only one call checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -44,6 +58,40 @@ evidence:
     block re-splits into r1 (x high nibble) and r0 (y low 3 bits).; run wf investigate investigate-20261018-155607;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickRandomPanelTarget
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r5 1 2 3
+  predictions:
+  - when: calls(GetPositiveSignedRNG) == 1 and result(object_getPanelsInColumnFiltered, 0) == 0
+    then: out(r1) * 16 + out(r0) == (0x12 if result(GetPositiveSignedRNG, 0) % 4 == 0 else (0x32 if result(GetPositiveSignedRNG,
+      0) % 4 == 1 else (0x23 if result(GetPositiveSignedRNG, 0) % 4 == 2 else 0x21)))
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 1
+    then: out(r0) in [1, 2, 3, 4, 5, 6] and out(r1) in [1, 2, 3]
+    round: 3
+  - when: BattleObject(r5).Param2 == 0 and calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid,
+      0) != 0
+    then: out(r0) == BattleObject(BattleObject(r5).ExtraWord60).PanelX and out(r1) == BattleObject(BattleObject(r5).ExtraWord60).PanelY
+      and calls(GetPositiveSignedRNG) == 0 and stores() == 0
+    round: 3
+  - when: BattleObject(r5).Param2 != 0
+    then: calls(GetPositiveSignedRNG) == 1 and calls(object_isCurrentPanelValid) == 0
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 1
+    then: arg(object_getPanelsInColumnFiltered, 0) == (3 if BattleObject(r5).Alliance == 0 else 4)
+    round: 3
+  - when: calls(GetPositiveSignedRNG) == 1
+    then: arg(object_getPanelsInColumnFiltered, 2) == (0x20 if BattleObject(r5).Alliance == 0 else 0)
+      and arg(object_getPanelsInColumnFiltered, 3) == (0 if BattleObject(r5).Alliance == 0 else 0x20)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -68,5 +116,13 @@ changes:
   what: rename sub_80CED78 -> ai_pickRandomPanelTarget
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-AI helper that, if the object''s Param2 is clear and its current panel is valid
+    returns that panel, otherwise builds a candidate list of four fixed x,y pairs (x flipped on enemy
+    alliance) plus panels gathered by scanning forward columns via object_getPanelsInColumnFiltered, then
+    uses GetPositiveSignedRNG + svc 6 to pick one entry and returns its x in r1 and y in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CED78

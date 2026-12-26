@@ -3,9 +3,10 @@ address: '0x080A7C84'
 kind: function
 previous_names:
 - sub_80A7C84
-status: probable
-summary: Dispatches a battle object's CurAction byte to one of three handlers via a 3-entry thumb-function
-  table (tail-call bx).
+status: confirmed
+summary: 'Per-frame dispatcher of the overworld map object that handles a Beast SP encounter: it runs
+  the handler chosen by the state byte at r5+8. State 0 spawns the encounter object and also runs the
+  encounter update in the same frame, and state 4 runs the update alone.'
 interface: '(r5 = BattleObjectPtr, r10 = Toolkit) -> r0 = handler return; side effects: jumps to the function
   pointer at off_80A7C98[r5+8] with r0=tableBase and r1=byte at r5+8, then returns whatever that handler
   returns.'
@@ -17,7 +18,9 @@ details: "1. Pushes {r4-r7,lr} (saves lr because the bx will never return throug
   \ {r4-r7,pc}, returning the callee's r0 directly to the caller.\n  The CurAction byte is also passed\
   \ in r1 to the callee; the table base address is passed in r0, so each handler gets (tableBase, CurAction).\n\
   \  The three handlers are sub_80A7CA4 (idx 0), sub_80A7CEA (idx 1), sub_80A7CF6 (idx 2) — all referenced\
-  \ with +1 (Thumb bit set), confirming they are Thumb.\n"
+  \ with +1 (Thumb bit set), confirming they are Thumb.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-26): Dispatches a battle object's CurAction byte to one of three handlers via a 3-entry thumb-function\
+  \ table (tail-call bx).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,34 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchCurAction_80A7C84
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 854
+  predictions:
+  - when: u8(r5 + 8) in [0, 4]
+    then: calls(spawnBeastSpEncounterObject) == (u8(r5 + 8) == 0) and calls(owMapObject_updateBeastSpEncounter_80A7CEA)
+      >= (u8(r5 + 8) == 4)
+    round: 3
+  - when: u8(r5 + 8) == 0
+    then: calls(spawnBeastSpEncounterObject) == 1 and calls(owMapObject_updateBeastSpEncounter_80A7CEA)
+      == 1
+    round: 3
+  - when: u8(r5 + 8) == 4
+    then: calls(owMapObject_updateBeastSpEncounter_80A7CEA) == 1 and calls(spawnBeastSpEncounterObject)
+      == 0
+    round: 3
+  - when: u8(r5 + 8) == 4
+    then: arg(owMapObject_updateBeastSpEncounter_80A7CEA, 1) == 4 and arg(owMapObject_updateBeastSpEncounter_80A7CEA,
+      5) == r5
+    round: 3
 open_questions:
 - The exact semantics of each of the three handlers (sub_80A7CA4/CEA/CF6) is not determined here; they
   would need to be analyzed to know what CurAction values 0/1/2 mean (probably CUR_STATE_INITIALIZE/UPDATE/DESTROY-style
@@ -61,3 +92,9 @@ changes:
   what: rename sub_80A7C84 -> battleObject_dispatchCurAction_80A7C84
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches a battle object''s CurAction byte to one of three handlers via a 3-entry thumb-function
+    table (tail-call bx).'
+  where: recomp
+  tool: tools/func_claims.py promote

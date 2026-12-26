@@ -1,17 +1,28 @@
 name: ai_setupMeleeAttack
 address: '0x08113EAC'
 kind: function
-status: probable
-summary: 'AI routine that sets up a melee/step attack: reserves the panel ahead, loads damage/timing by
-  AI version, and blocks sliding during the attack.'
+status: confirmed
+summary: 'AI routine that starts attack action 0xA when object_canMove allows it: it records and reserves
+  the object''s current panel, loads attack duration, damage, extra damage and step timer by AI version,
+  and sets an object flag. It clears the AI script id and returns 0.'
 interface: (r4 = AIData ptr with Version byte at +16, r5 = BattleObject, r6 = AIState, r7 = AIAttackVars)
   -> r0 = 0; AIState_ScriptId cleared to 0; failure path clears BattleObject_ExtraVars
-details: If object_canMove fails, it writes 0 to BattleObject_ExtraVars and exits. Otherwise it copies
-  the object's PanelX/PanelY into ExtraVars offset 0x64/0x65 (saving the origin panel), reserves that
+details: 'If object_canMove fails, it writes 0 to BattleObject_ExtraVars and exits. Otherwise it copies
+  the object''s PanelX/PanelY into ExtraVars offset 0x64/0x65 (saving the origin panel), reserves that
   panel via object_reservePanel, then indexes per-version tables byte_8113DB8/8113D90/8113D98/8113DA0
   by oAIData_Version_16 to fill AIAttackVars AttackDuration, Damage, ExtraDamage and StepTimer. It sets
-  AttackBoost2 = 1, ORs OBJECT_FLAGS_CANNOT_SLIDE into the object's flags, sets attack via object_setAttack0(0xA),
+  AttackBoost2 = 1, ORs OBJECT_FLAGS_CANNOT_SLIDE into the object''s flags, sets attack via object_setAttack0(0xA),
   clears AttackElement (normal element), and resets oAIState_ScriptId to 0 to end the AI script step.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI routine that sets up a melee/step attack:
+  reserves the panel ahead, loads damage/timing by AI version, and blocks sliding during the attack.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: melee/step (kind of attack);
+  if the object cannot move it clears ExtraWord60 instead; cannot-slide (which flag is set).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +40,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08113EAC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_setupMeleeAttack
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == (result(object_canMove, 0) != 0) and calls(object_reservePanel)
+      == (result(object_canMove, 0) != 0)
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: after(u8(r5 + 0x64)) == BattleObject(r5).PanelX and after(u8(r5 + 0x65)) == BattleObject(r5).PanelY
+      and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).AttackDuration) == u8(byte_8113DB8 + AIData(r4).Version_16) and after(AIAttackVars(r7).Damage)
+      == u8(byte_8113D90 + AIData(r4).Version_16) and after(AIAttackVars(r7).ExtraDamage) == u8(byte_8113D98
+      + AIData(r4).Version_16) and after(AIAttackVars(r7).StepTimer) == u8(byte_8113DA0 + AIData(r4).Version_16)
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).AttackBoost2) == 1 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) &
+      (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & arg(object_setFlag1, 0)) == arg(object_setFlag1, 0)
+    round: 3
+  - when: result(object_canMove, 0) != 0
+    then: arg(object_setAttack0, 0) == 0xA
+    round: 3
+  - when: '1'
+    then: after(u8(r6)) == 0
+    round: 3
+  - when: '1'
+    then: out(r0) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +98,11 @@ changes:
   what: rename sub_8113EAC -> ai_setupMeleeAttack
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI routine that sets up a melee/step attack: reserves the panel ahead, loads damage/timing
+    by AI version, and blocks sliding during the attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113EAC

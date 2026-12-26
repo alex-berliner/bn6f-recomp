@@ -1,11 +1,17 @@
 name: battleObject_selectDirectionTableValue_80A59B8
 address: '0x080A59B8'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_selectDirectionTableValue_80A59B8. Picks one of two word table entries
-  by the object''s angle to the target (index 1 for angle 0x20 or 0xA0), switches to a second table when
-  joypad low nibble is 2 or event flag 0x1716 is set, stores the alternate value at obj+0x34 in that case,
-  and returns the chosen value.'
+status: confirmed
+summary: 'Proposed name: battleObject_selectDirectionTableValue_80A59B8. Picks an object''s movement speed
+  from the angle from its position to its target point: normally it returns 0x10000, or 0x8000 at angle
+  0x20 or 0xA0. While B is held (low button nibble equal to 2) or event flag 0x1716 is set, it returns
+  double that (0x20000 or 0x10000) and also stores it at obj+0x34.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: battleObject_selectDirectionTableValue_80A59B8.
+  Picks one of two word table entries by the object''s angle to the target (index 1 for angle 0x20 or
+  0xA0), switches to a second table when joypad low nibble is 2 or event flag 0x1716 is set, stores the
+  alternate value at obj+0x34 in that case, and returns the chosen value.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -54,6 +60,37 @@ evidence:
     overworld code, so the battleObject prefix in the name is not confirmed by the context.
   refs:
   - cport/src/game/asm29.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_selectDirectionTableValue_80A59B8
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 5 39 190; beastsp_r2b 1 2 18 19 29 45
+  predictions:
+  - when: (Joypad.Held & 0xF) != 2 and not event_flag(0x1716)
+    then: out(r0) == (0x8000 if result(calcAngle_800117C, 0) in [0x20, 0xA0] else 0x10000)
+    round: 3
+  - when: (Joypad.Held & 0xF) == 2 or event_flag(0x1716)
+    then: out(r0) == (0x10000 if result(calcAngle_800117C, 0) in [0x20, 0xA0] else 0x20000)
+    round: 3
+  - when: '1'
+    then: arg(calcAngle_800117C, 0) == ((u32(r5 + 0x24) - u32(r5 + 0xc)) & 0xFFFFFFFF) and arg(calcAngle_800117C,
+      1) == ((u32(r5 + 0x28) - u32(r5 + 0x10)) & 0xFFFFFFFF)
+    round: 3
+  - when: (Joypad.Held & 0xF) == 2 or event_flag(0x1716)
+    then: after(u32(r5 + 0x34)) == out(r0)
+    round: 3
+  - when: (Joypad.Held & 0xF) != 2 and not event_flag(0x1716)
+    then: unchanged(u32(r5 + 0x34)) and stores() == 0
+    round: 3
+  - when: '1'
+    then: calls(TestEventFlagFromImmediate) == ((Joypad.Held & 0xF) != 2)
+    round: 3
 readable_c: cport/src/game/asm29.c
 open_questions:
 - The exact game meaning of the two tables and of the 0x34 field is not shown in the context.
@@ -76,5 +113,13 @@ changes:
   what: rename sub_80A59B8 -> battleObject_selectDirectionTableValue_80A59B8
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_selectDirectionTableValue_80A59B8. Picks one of two word
+    table entries by the object''s angle to the target (index 1 for angle 0x20 or 0xA0), switches to a
+    second table when joypad low nibble is 2 or event flag 0x1716 is set, stores the alternate value at
+    obj+0x34 in that case, and returns the chosen value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A59B8

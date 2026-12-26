@@ -177,7 +177,7 @@ related:
 open_questions:
 - What the four table bytes stand for and what flag 0x02 at r7+0x1B means. The proposed description of
   sub_811A718 suggests text rendering, but that is not confirmed here.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Loads
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''Loads
   byte r1 of the table'' does not always hold: when r1 is 2 and bit 0x02 of the byte at r7+0x1B is clear,
   it loads byte r1+1 (index 3). r1 is still passed unchanged.'
 sources:

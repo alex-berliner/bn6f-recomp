@@ -3,9 +3,11 @@ address: '0x081196F0'
 kind: function
 previous_names:
 - sub_81196F0
-status: probable
-summary: Refreshes the active submenu panel's chip visuals/text and copies status fields forward when
-  the chip selection has changed.
+status: confirmed
+summary: 'Keeps the submenu''s chip info panel up to date: after battleObject_checkPwrAtkTargetSwitch_8119880,
+  when no redraw happens and the current selection values (halfword +0xE, byte +0xC, halfword +0x18 of
+  the r5 struct) differ from the recorded copies (+0x10, +0xD, +0x1A), it records them and sets the state
+  byte +9 to 4 to request a refresh; when they match it leaves these alone.'
 interface: '(r5 = SubMenu*, r10 = Toolkit*) -> r5 preserved ; side effects: may redraw chip gfx/text via
   chipPanel_renderChipGfxAndText_8119438 and writes fields (+0x9, +0x10, +0x1a) on the submenu struct.'
 details: "Called when the nz flag is set coming in (i.e. the caller's compare in sub_8119880 came back\
@@ -20,7 +22,11 @@ details: "Called when the nz flag is set coming in (i.e. the caller's compare in
   \ and return. Captured calls show exit r0 of 0x04 in the\n  dirty path and 0xff in the unchanged path,\
   \ matching the literal `mov r0, #4 ; strb r0,[r5,#9]` block.\n  Given the chipPanel_renderChipGfxAndText\
   \ callee, r5 is the active SubMenu panel struct (around 0x1c+ bytes used here);\n  `sub_8119880` is\
-  \ implicitly a dirty-check against the currently displayed chip vs the new chip.\n"
+  \ implicitly a dirty-check against the currently displayed chip vs the new chip.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Refreshes the active submenu panel's chip visuals/text and\
+  \ copies status fields forward when the chip selection has changed.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-26: If a switch is reported, it redraws the chip graphics\
+  \ and text at once and records the values.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +52,38 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story2, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_updatePanelChipInfoIfDirty_81196F0
+  result: 5 predictions held on every call that met their condition (16 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 473; beastsp_r2b 85 3200; beastsp_r6 1 2 24 2896 8312; beastsp_r9 1696; scn_n_r11_ai3
+    1 20; scn_n_r11_ai5 68; story8 1 2 31; story9 1621
+  predictions:
+  - when: calls(chipPanel_renderChipGfxAndText_8119438) == 0 and (u16(r5 + 0xE) != u16(r5 + 0x10) or u8(r5
+      + 0xC) != u8(r5 + 0xD) or u16(r5 + 0x18) != u16(r5 + 0x1A))
+    then: after(u8(r5 + 9)) == 4 and after(u16(r5 + 0x10)) == u16(r5 + 0xE) and after(u8(r5 + 0xD)) ==
+      u8(r5 + 0xC) and after(u16(r5 + 0x1A)) == u16(r5 + 0x18)
+    round: 3
+  - when: '1'
+    then: calls(battleObject_checkPwrAtkTargetSwitch_8119880) == 1
+    round: 3
+  - when: '1'
+    then: after(u16(r5 + 0x10)) == after(u16(r5 + 0xE)) and after(u8(r5 + 0xD)) == after(u8(r5 + 0xC))
+      and after(u16(r5 + 0x1A)) == after(u16(r5 + 0x18))
+    round: 3
+  - when: calls(chipPanel_renderChipGfxAndText_8119438) == 0 and u16(r5 + 0xE) == u16(r5 + 0x10) and u8(r5
+      + 0xC) == u8(r5 + 0xD) and u16(r5 + 0x18) == u16(r5 + 0x1A)
+    then: unchanged(u8(r5 + 9), u16(r5 + 0x10), u8(r5 + 0xD), u16(r5 + 0x1A))
+    round: 3
+  - when: '1'
+    then: out(r5) == r5
+    round: 3
 open_questions:
 - The exact semantics of r5+0x9=0x04; it looks like a CurAction kick (compare with sub_menu_struct CurAction
   enum) but the struct mapping to SubMenu offsets above is thin, so the meaning is inferred.
@@ -65,6 +103,12 @@ changes:
   what: rename sub_81196F0 -> submenu_updatePanelChipInfoIfDirty_81196F0
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes the active submenu panel''s chip visuals/text and copies status fields forward
+    when the chip selection has changed.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:e09ddf3b2112b657
   range: 0x081196F0-0x08119730

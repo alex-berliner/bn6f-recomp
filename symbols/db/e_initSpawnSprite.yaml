@@ -1,7 +1,7 @@
 name: e_initSpawnSprite
 address: '0x080D5D78'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object state handler that positions an object at its panel's front offset, loads its battle
   sprite (shadow, animation, palette, flip) and transitions state to CUR_STATE_UPDATE; returns r0=CUR_STATE_UPDATE.
 interface: (r5 = battle object) -> r0 = 0; sets oBattleObject state field to CUR_STATE_UPDATE
@@ -35,6 +35,43 @@ evidence:
     merely initializes its sprite/position, but it''s close enough.; run wf investigate investigate-20261018-155607;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_initSpawnSprite
+  result: 9 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: out(r0) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_hasShadow) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_loadAnimationData) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) == 1
+    round: 1
+  - when: (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) == 1
+    then: signed(after(BattleObject(r5).XCoord), 32) < (BattleObject(r5).PanelX * 40 - 140) * 65536
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -59,5 +96,9 @@ changes:
   what: rename sub_80D5D78 -> e_initSpawnSprite
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D5D78

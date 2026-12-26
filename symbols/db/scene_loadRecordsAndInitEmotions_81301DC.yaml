@@ -1,9 +1,21 @@
 name: scene_loadRecordsAndInitEmotions_81301DC
 address: '0x081301DC'
 kind: function
-status: probable
-summary: 'Proposed name: scene_loadRecordsAndInitEmotions_81301DC. Loads the scene''s eStruct records
-  from a fixed table, then initialises one emotion table entry for each slot counted by the toolkit.'
+status: confirmed
+summary: 'Proposed name: scene_loadRecordsAndInitEmotions_81301DC. Sets up a scene: spawns its eStruct
+  records from the fixed table at 0x812F044, then initialises emotion table entry 0x1F for slot indices
+  from 0 up to the count in byte 5 of the toolkit''s S2001c04 structure (at least index 0), passing the
+  index and the index shifted left by 8.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: scene_loadRecordsAndInitEmotions_81301DC.
+  Loads the scene''s eStruct records from a fixed table, then initialises one emotion table entry for
+  each slot counted by the toolkit.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: initialises emotion table
+  entry 0x1F exactly once for each slot index (only a lower bound on the call count and the first and
+  last indices were tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -34,6 +46,39 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: t4_sceneInit calls this function during scene setup, which fits a scene-loading role.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check scene_loadRecordsAndInitEmotions_81301DC
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_folder.a 0 1 3; link_folder.b 1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 1 and arg(battle_spawnEStructRecordsFromTable_80465A0,
+      0) == 0x812F044
+    round: 3
+  - when: '1'
+    then: any_arg(battle_initEmotionTableEntry_8046670, 0, 0x1f)
+    round: 3
+  - when: '1'
+    then: calls(battle_initEmotionTableEntry_8046670) >= max(u8(Toolkit.S2001c04_Ptr + 5), 1)
+    round: 3
+  - when: '1'
+    then: any_arg(battle_initEmotionTableEntry_8046670, 1, max(u8(Toolkit.S2001c04_Ptr + 5), 1) - 1)
+    round: 3
+  - when: '1'
+    then: any_arg(battle_initEmotionTableEntry_8046670, 2, (max(u8(Toolkit.S2001c04_Ptr + 5), 1) - 1)
+      << 8) and any_arg(battle_initEmotionTableEntry_8046670, 3, (max(u8(Toolkit.S2001c04_Ptr + 5), 1)
+      - 1) << 8)
+    round: 3
+  - when: '1'
+    then: any_arg(battle_initEmotionTableEntry_8046670, 1, 0)
+    round: 3
 open_questions:
 - The contents of byte_812F044 and the meaning of the toolkit count at offset 5 are not established here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,5 +101,11 @@ changes:
   what: rename sub_81301DC -> scene_loadRecordsAndInitEmotions_81301DC
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: scene_loadRecordsAndInitEmotions_81301DC. Loads the scene''s eStruct records
+    from a fixed table, then initialises one emotion table entry for each slot counted by the toolkit.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81301DC

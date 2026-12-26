@@ -3,9 +3,11 @@ address: '0x0801AAC0'
 kind: function
 previous_names:
 - sub_801AAC0
-status: probable
-summary: 'Per-frame collision/damage processing pipeline for a battle object: the navi-AI variant that
-  skips battle_tickAiSelfDrain when the battle mode is 0xA, and applies the status effect unconditionally.'
+status: confirmed
+summary: 'Per-frame collision and damage pipeline for a battle object: it clears the sprite''s final palette
+  and, when battle flag 1 is set, removes the collision data and then, unless the battle is over, processes
+  impacts, status effects, damage and hit effects. Within that pipeline the AI self-drain tick runs in
+  every battle mode except 0xA.'
 interface: 'void battleObject_processCollisionResultsByMode(u32 r5 /* battle object */) : r5 -> [r4 r5
   r10]'
 details: 'Family variant dispatched as the action-phase handler of navi AI indexes 12-17 (entries 12-17
@@ -19,6 +21,15 @@ details: 'Family variant dispatched as the action-phase handler of navi AI index
   object_calculateFinalDamage1, sub_801A420, battle_objectClearPendingHitIfCollisionProcessed_8010198,
   battle_clearInvisFlashTimer_801A648, object_spawnHiteffect.
 
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame collision/damage processing pipeline
+  for a battle object: the navi-AI variant that skips battle_tickAiSelfDrain when the battle mode is 0xA,
+  and applies the status effect unconditionally.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: or object flag 0x100 is set;
+  processes barrier and panel statuses.
+
   '
 evidence:
 - method: assembly-reading
@@ -27,7 +38,8 @@ evidence:
     and the full tail chain with the unconditional battleObject_applyStatusEffect_801A554.'
   refs:
   - bn6f/asm/asm00_2.s
-  reproduce: 'awk ''/battleObject_processCollisionResultsByMode_801AAC0:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm00_2.s
+  reproduce: 'awk ''/battleObject_processCollisionResultsByMode_801AAC0:/{f=1} f{print} f&&/thumb_func_end/{exit}''
+    bn6f/asm/asm00_2.s
 
     '
   result: the body read as described above
@@ -48,6 +60,38 @@ evidence:
 
     '
   result: battle, battlesweep, beastsp, chips, story7
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_processCollisionResultsByMode_801AAC0
+  result: 6 predictions held on every call that met their condition (18 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1016; beastsp_r1 1 314 1811; beastsp_r2a 1301; beastsp_r2b 1 788 2713; beastsp_r3 1 618
+    3824; beastsp_r6 1 745 2863; scn_n_r11_aie 1 330; scn_r4_boss3 1 337
+  predictions:
+  - when: calls(object_getFlag) > 0 and result(object_getFlag, 0) & 0x100 == 0
+    then: calls(battleObject_handleImpact_802CFF8) == 1
+    round: 3
+  - when: calls(battleObject_handleImpact_802CFF8) > 0
+    then: calls(battleObject_applyStatusEffect_801A554) == 1 and calls(object_calculateFinalDamage1) >=
+      1 and calls(object_spawnHiteffect) >= 1
+    round: 3
+  - when: '1'
+    then: calls(object_removeCollisionData) == (1 if result(battle_getFlags, 0) & 1 else 0)
+    round: 3
+  - when: calls(battle_isBattleOver) > 0 and result(battle_isBattleOver, 0) != 0
+    then: calls(battleObject_handleImpact_802CFF8) == 0 and calls(object_spawnHiteffect) == 0
+    round: 3
+  - when: calls(battleObject_handleImpact_802CFF8) > 0
+    then: calls(battle_tickAiSelfDrain_8010230) == (result(GetBattleMode, 0) != 0xA)
+    round: 3
+  - when: '1'
+    then: calls(sprite_clearFinalPalette) >= 1
+    round: 3
 related:
 - battleObject_processCollisionResults_801A9B8
 - battleObject_processCollisionResultsForEnemy_801ABB8
@@ -65,3 +109,9 @@ changes:
   what: rename sub_801AAC0 -> battleObject_processCollisionResultsByMode_801AAC0
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame collision/damage processing pipeline for a battle object: the navi-AI variant
+    that skips battle_tickAiSelfDrain when the battle mode is 0xA, and applies the status effect unconditionally.'
+  where: recomp
+  tool: tools/func_claims.py promote

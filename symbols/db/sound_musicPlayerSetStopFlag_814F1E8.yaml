@@ -3,9 +3,10 @@ address: '0x0814F1E8'
 kind: function
 previous_names:
 - sub_814F1E8
-status: probable
-summary: Sets the "stop" flag magic on a music player struct and, if it was just toggled on this call,
-  kicks the per-channel bank tear-down.
+status: confirmed
+summary: 'Stops the channels of a music player that holds the ''Smsh'' magic in its +0x34 word: it stops
+  the channels of each of its tracks (count in the byte at +8, 0x50-byte entries from the pointer at +0x2C),
+  leaving the magic in place.'
 interface: '(r0 = musicPlayerStruct*) -> void ; side effect: writes `0x68736D53` (`"Smsh"` little-endian)
   into `[r0+0x34]`, may OR `0x80000000` into `[r0+4]`, and stops `r4 = [r0+8]` banks of channels pointed
   at by `[r0+0x2C]` (each 0x50 bytes) via `sound_stopAllChannelsInBank_814E4DC`.'
@@ -18,7 +19,12 @@ details: "Identical caller signature to `sound_tickAllMusicPlayers_814EA58` (it 
   \ to the constant.\n  The double-write of the magic (`0x34 = X`, branch-if-set path, then `0x34 = X`\
   \ again) is a single-shot guard: increment then compare-on-entry was probably coded as test-magic/stop-work\
   \ on re-entry. The function tail `pop {r4-r6}; pop {r0}; bx r0` is the standard \"caller saved lr into\
-  \ r0, then bx r0 to return\" TailCall ABI used throughout the sound module.\n"
+  \ r0, then bx r0 to return\" TailCall ABI used throughout the sound module.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-26): Sets the \"stop\" flag magic on a music player struct and, if\
+  \ it was just toggled on this call, kicks the per-channel bank tear-down.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-26: sets the stop bit (bit 31) of the status word at\
+  \ +4 (Changes: nothing, so it was already set on every call); only acts on a player holding the 'Smsh'\
+  \ magic (other values not tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +51,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sound_musicPlayerSetStopFlag_814F1E8
+  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2; scn_vm_1 1 2; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1
+    2
+  predictions:
+  - when: u32(r0 + 0x34) == 0x68736D53
+    then: calls(sound_stopAllChannelsInBank_814E4DC) == u8(r0 + 8)
+    round: 3
+  - when: u32(r0 + 0x34) == 0x68736D53 and u8(r0 + 8) > 0
+    then: arg(sound_stopAllChannelsInBank_814E4DC, 0) == r0 and arg(sound_stopAllChannelsInBank_814E4DC,
+      1) == u32(r0 + 0x2c)
+    round: 3
+  - when: u32(r0 + 0x34) == 0x68736D53 and u8(r0 + 8) > 1
+    then: any_arg(sound_stopAllChannelsInBank_814E4DC, 1, u32(r0 + 0x2c) + 0x50 * (u8(r0 + 8) - 1))
+    round: 3
+  - when: u32(r0 + 0x34) == 0x68736D53
+    then: after(u32(r0 + 4)) == (u32(r0 + 4) | 0x80000000)
+    round: 3
+  - when: u32(r0 + 0x34) == 0x68736D53
+    then: after(u32(r0 + 0x34)) == 0x68736D53
+    round: 3
 open_questions:
 - Exact semantic of the magic string `"Smsh"` (some m4a/mp2k build artifact vs. an explicit "MusicPlayerStop
   pending" sentinel) — seeing how `sub_814E9F0` and the two `814EA58` callers treat this field across
@@ -62,3 +97,9 @@ changes:
   what: rename sub_814F1E8 -> sound_musicPlayerSetStopFlag_814F1E8
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the "stop" flag magic on a music player struct and, if it was just toggled on this
+    call, kicks the per-channel bank tear-down.'
+  where: recomp
+  tool: tools/func_claims.py promote

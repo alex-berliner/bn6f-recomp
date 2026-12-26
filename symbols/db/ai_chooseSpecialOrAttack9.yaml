@@ -1,37 +1,72 @@
 name: ai_chooseSpecialOrAttack9
 address: '0x08110ED8'
 kind: function
-status: probable
-summary: 'AI tick for an enemy/boss: if a check passes, runs a special action and switches AI script state to 4,
-  otherwise queues attack 9 with an 80-frame step timer.'
-interface: (r6 = enemy object, r7 = its AI attack vars) -> sets r6->AIState_ScriptId = 4 or r7->StepTimer = 0x50
-  with attack 9; r0 = condition result from sub_8110F8C
-details: The routine first calls sub_8110F8C, whose return value acts as a boolean condition (tst r0,r0 / beq).
-  On the true path it calls sub_8111030 (likely starting a special move or spawning something) and writes 4 into
-  the object's AI state/script field at r6+oAIState_ScriptId. On the false path it stores 0x50 into r7+oAIAttackVars_StepTimer
-  and calls object_setAttack0 with r0=9, arming attack id 9 with an 80-frame delay. It is a standard per-frame AI
-  state handler reached from the recorded beastsp/battlesweep routes, so the condition and special action likely
-  relate to that boss's behavior.
+status: confirmed
+summary: AI tick that runs the check in ai_tryActionElsePickAdjacentPanel_8110F8C and, when it passes,
+  runs aiAttack_aimAtTargetPanel_8111030 and switches the AI script state (the byte at r6) to 4.
+interface: (r6 = enemy object, r7 = its AI attack vars) -> sets r6->AIState_ScriptId = 4 or r7->StepTimer
+  = 0x50 with attack 9; r0 = condition result from sub_8110F8C
+details: 'The routine first calls sub_8110F8C, whose return value acts as a boolean condition (tst r0,r0
+  / beq). On the true path it calls sub_8111030 (likely starting a special move or spawning something)
+  and writes 4 into the object''s AI state/script field at r6+oAIState_ScriptId. On the false path it
+  stores 0x50 into r7+oAIAttackVars_StepTimer and calls object_setAttack0 with r0=9, arming attack id
+  9 with an 80-frame delay. It is a standard per-frame AI state handler reached from the recorded beastsp/battlesweep
+  routes, so the condition and special action likely relate to that boss''s behavior.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI tick for an enemy/boss: if a check passes,
+  runs a special action and switches AI script state to 4, otherwise queues attack 9 with an 80-frame
+  step timer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: it does not launch the special
+  action when the check fails (the check passed on every tested call); the user is an enemy or boss.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl sub_8110F8C; tst r0,r0; beq loc_8110EEC — branch on a boolean check from a callee; strb r0(=4), [r6,#oAIState_ScriptId]
-    — writes the AI script/state field, so r6 is the AI-controlled object; mov r0,#0x50; strh r0,[r7,#oAIAttackVars_StepTimer]
-    — sets a step timer of 80 frames before acting; mov r0,#9; bl object_setAttack0 — queues attack id 9 via the
-    known object helper; routes beastsp/battlesweep execute it — consistent with an in-battle enemy AI update
+  detail: bl sub_8110F8C; tst r0,r0; beq loc_8110EEC — branch on a boolean check from a callee; strb r0(=4),
+    [r6,#oAIState_ScriptId] — writes the AI script/state field, so r6 is the AI-controlled object; mov
+    r0,#0x50; strh r0,[r7,#oAIAttackVars_StepTimer] — sets a step timer of 80 frames before acting; mov
+    r0,#9; bl object_setAttack0 — queues attack id 9 via the known object helper; routes beastsp/battlesweep
+    execute it — consistent with an in-battle enemy AI update
   refs:
   - bn6f/asm/asm32.s:6338
   - 0x08011680 object_setAttack0
   - 0x08110F8C sub_8110F8C
   - 0x08111030 sub_8111030
   reproduce: python3 tools/asmcat.py 0x08110ED8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chooseSpecialOrAttack9
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_aimAtTargetPanel_8111030) == (result(ai_tryActionElsePickAdjacentPanel_8110F8C,
+      0) != 0)
+    round: 3
+  - when: result(ai_tryActionElsePickAdjacentPanel_8110F8C, 0) != 0
+    then: after(u8(r6)) == 4
+    round: 3
+  - when: '1'
+    then: calls(ai_tryActionElsePickAdjacentPanel_8110F8C) == 1
+    round: 3
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- What sub_8110F8C tests (position, HP, timer?) and what sub_8111030 does would pin down which boss/move this is
+- What sub_8110F8C tests (position, HP, timer?) and what sub_8111030 does would pin down which boss/move
+  this is
 - Whether the same handler pattern is shared by other bosses (attack id 9 meaning) is unknown
 sources:
 - wf investigate investigate-20261018-203615
@@ -48,5 +83,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 083f1e58
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI tick for an enemy/boss: if a check passes, runs a special action and switches AI script
+    state to 4, otherwise queues attack 9 with an 80-frame step timer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8110ED8

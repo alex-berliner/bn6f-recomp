@@ -1,10 +1,18 @@
 name: battleObject_runDimChipNameSequence_80E35C4
 address: '0x080E35C4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the current step of the screen-dimming
-  chip intro for a battle object by calling the handler at its CurAction offset in a 4-entry table: dim
-  screen, draw chip name, timed dim wait, undim screen.'
+  chip intro for a battle object, chosen by its CurAction: 0 dims the screen, 4 draws the chip name, 8
+  runs the timed dim wait.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: battleObject_runDimChipNameSequence_80E35C4.
+  Runs the current step of the screen-dimming chip intro for a battle object by calling the handler at
+  its CurAction offset in a 4-entry table: dim screen, draw chip name, timed dim wait, undim screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 12 undims the screen.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -38,6 +46,31 @@ evidence:
     idea that this routine is one step of a larger sequence.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runDimChipNameSequence_80E35C4
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r4_ai18 1 2 18 19 78 79 139 140
+  predictions:
+  - when: BattleObject(r5).CurAction in [0, 4, 8, 12]
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battleObject_runTimedDimWaitStep_80E35E8)
+      + calls(object_undimScreen) == 1
+    round: 3
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and calls(object_undimScreen) == 0
+    round: 3
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 3
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battleObject_runTimedDimWaitStep_80E35E8) == 1
+    round: 3
 open_questions:
 - The exact on-screen effect of the chip name step and whether the sequence runs once per round are not
   shown in the context.
@@ -61,5 +94,12 @@ changes:
   what: rename sub_80E35C4 -> battleObject_runDimChipNameSequence_80E35C4
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the current step of
+    the screen-dimming chip intro for a battle object by calling the handler at its CurAction offset in
+    a 4-entry table: dim screen, draw chip name, timed dim wait, undim screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E35C4

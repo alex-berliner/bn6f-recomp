@@ -1,11 +1,20 @@
 name: aiAttack_dispatchHitElementHandler_80F3428
 address: '0x080F3428'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Dispatcher for the attack step handlers.
-  It reads HitElement as a byte offset into a table of word pointers, loads the handler at that offset,
-  and calls it. The table entries are 4 bytes apart, so HitElement values 0x00 to 0x20 in steps of 4 select
-  the handlers.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Runs the current stage of a multi-stage
+  AI attack, using the HitElement byte as the stage offset into a handler table: 0x00 aiAttack_resetAttackVars_80F3460,
+  0x08 ai_attackCommitStepMove, 0x0C ai_attackStepSubstepHitBranch, 0x10 sub_80F3546, 0x14 ai_stepRowAttackSweep,
+  0x18 sub_80F35E4, 0x1C ai_attackCycleStrikes, 0x20 aiAttack_tickDurationOrExit_80F367E.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: aiAttack_dispatchHitElementHandler_80F3428.
+  Dispatcher for the attack step handlers. It reads HitElement as a byte offset into a table of word pointers,
+  loads the handler at that offset, and calls it. The table entries are 4 bytes apart, so HitElement values
+  0x00 to 0x20 in steps of 4 select the handlers.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 0x04 ai_attackStepTargetPanel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +42,42 @@ evidence:
   detail: It calls the selected handler with 'mov lr, pc; bx r1', so it works as a jump-table dispatch.
     The table lists nine handlers, including the probable callees ai_attackStepTargetPanel, ai_attackCommitStepMove,
     ai_attackStepSubstepHitBranch, ai_stepRowAttackSweep and ai_attackCycleStrikes.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementHandler_80F3428
+  result: 8 predictions held on every call that met their condition (18 different calls from 1 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 4 7 8 12 13 43 44 62 63 93 103 104 173 174 214
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0x08
+    then: calls(ai_attackCommitStepMove) == 1 and calls(ai_attackStepTargetPanel) == 0
+    round: 3
+  - when: '1'
+    then: calls(ai_attackStepSubstepHitBranch) == (AIAttackVars(r7).HitElement == 0x0C)
+    round: 3
+  - when: '1'
+    then: calls(sub_80F3546) == (AIAttackVars(r7).HitElement == 0x10)
+    round: 3
+  - when: '1'
+    then: calls(ai_stepRowAttackSweep) == (AIAttackVars(r7).HitElement == 0x14)
+    round: 3
+  - when: '1'
+    then: calls(sub_80F35E4) == (AIAttackVars(r7).HitElement == 0x18)
+    round: 3
+  - when: '1'
+    then: calls(ai_attackCycleStrikes) == (AIAttackVars(r7).HitElement == 0x1C)
+    round: 3
+  - when: '1'
+    then: calls(aiAttack_tickDurationOrExit_80F367E) == (AIAttackVars(r7).HitElement == 0x20)
+    round: 3
+  - when: '1'
+    then: calls(aiAttack_resetAttackVars_80F3460) == (AIAttackVars(r7).HitElement == 0)
+    round: 3
 open_questions:
 - The byte-index into a word table looks odd, so the exact indexing scheme should be checked. The caller
   sub_80F2A1E is not named in this context.
@@ -56,5 +101,13 @@ changes:
   what: rename sub_80F3428 -> aiAttack_dispatchHitElementHandler_80F3428
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Dispatcher for the attack
+    step handlers. It reads HitElement as a byte offset into a table of word pointers, loads the handler
+    at that offset, and calls it. The table entries are 4 bytes apart, so HitElement values 0x00 to 0x20
+    in steps of 4 select the handlers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3428

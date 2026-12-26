@@ -3,9 +3,10 @@ address: '0x0801DB84'
 kind: function
 previous_names:
 - sub_801DB84
-status: probable
-summary: Claims a free slot in dword_20352E0's 6-slot custom-arm table for this battle object's NameID
-  and stores its mirrored arm attachment offset, then links the battle object into it.
+status: confirmed
+summary: 'Registers a battle object''s custom arm: it claims the first free 8-byte slot at 0x020352E0,
+  storing status 1, the arm position looked up from NameID, Alliance and DirectionFlip (x, and -y-8),
+  the network-inverted Alliance in byte 3 and the object pointer, and returns 1.'
 interface: '(r5 = battleObject) -> r0 = 1 ; side effects: writes to the 6-slot table at 0x020352E0 (per-entry
   8 bytes: status, x, y, ptr)'
 details: "Entry: r5 is the caller's battle object; r10 is the toolkit (per project convention).\n  - Reads\
@@ -22,7 +23,12 @@ details: "Entry: r5 is the caller's battle object; r10 is the toolkit (per proje
   \ the negation+sub 8 produces a\n    hand-side Y offset that flips with the object's DirectionFlip.\n\
   \  - Always returns 1 in r0.\n  Callers: playerObject_init_80172F0 and sub_8016F56 (object init paths)\
   \ use it to register the\n  player/navi's per-Navi custom arm attachment. Network-invert of Alliance\
-  \ makes the slot's\n  side-encoding agree with the network's perspective rather than the local side.\n"
+  \ makes the slot's\n  side-encoding agree with the network's perspective rather than the local side.\n\
+  \nThe summary before the check on recorded calls (2026-12-26): Claims a free slot in dword_20352E0's\
+  \ 6-slot custom-arm table for this battle object's NameID and stores its mirrored arm attachment offset,\
+  \ then links the battle object into it.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-26: 6 slots in total; returns 1 when all slots are full; for an already registered object\
+  \ it returns early without writing, leaving the inverted Alliance in r0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +57,41 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_registerCustomArm_801DB84
+  result: 6 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2; scn_st_r11_gs 2; scn_vm_1 1 2; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 2;
+    scn_w4m_cs_ug 2
+  predictions:
+  - when: u8(0x020352E0) == 0 and calls(getBattleArmPositionMaybe_8018810) == 1
+    then: after(u8(0x020352E0)) == 1 and after(u32(0x020352E4)) == r5
+    round: 3
+  - when: u8(0x020352E0) != 0 and u32(0x020352E4) != r5 and u8(0x020352E8) == 0
+    then: after(u8(0x020352E8)) == 1 and after(u32(0x020352EC)) == r5 and unchanged(u32(0x020352E0), u32(0x020352E4))
+    round: 3
+  - when: calls(getBattleArmPositionMaybe_8018810) == 1
+    then: arg(getBattleArmPositionMaybe_8018810, 0) == BattleObject(r5).NameID and arg(getBattleArmPositionMaybe_8018810,
+      1) == 3 and arg(getBattleArmPositionMaybe_8018810, 2) == BattleObject(r5).Alliance and arg(getBattleArmPositionMaybe_8018810,
+      3) == BattleObject(r5).DirectionFlip
+    round: 3
+  - when: u8(0x020352E0) == 0 and calls(getBattleArmPositionMaybe_8018810) == 1
+    then: after(u8(0x020352E1)) == (result(getBattleArmPositionMaybe_8018810, 0) & 0xFF) and after(u8(0x020352E2))
+      == ((-result(getBattleArmPositionMaybe_8018810, 1) - 8) & 0xFF)
+    round: 3
+  - when: u8(0x020352E0) == 0 and calls(getBattleArmPositionMaybe_8018810) == 1
+    then: arg(battle_networkInvert, 0) == BattleObject(r5).Alliance and after(u8(0x020352E3)) == (result(battle_networkInvert,
+      0) & 0xFF)
+    round: 3
+  - when: calls(getBattleArmPositionMaybe_8018810) == 1
+    then: out(r0) == 1
+    round: 3
 open_questions:
 - What 0x020352E0 is officially called (it lives next to other battle state buffers; likely a
 - per-battle custom-arm slot table).  Settled by checking which routine consumes [slot+1] and
@@ -74,3 +115,9 @@ changes:
   what: rename sub_801DB84 -> battleObject_registerCustomArm_801DB84
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Claims a free slot in dword_20352E0''s 6-slot custom-arm table for this battle object''s
+    NameID and stores its mirrored arm attachment offset, then links the battle object into it.'
+  where: recomp
+  tool: tools/func_claims.py promote

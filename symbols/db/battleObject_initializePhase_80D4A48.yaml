@@ -3,7 +3,7 @@ address: '0x080D4A48'
 kind: function
 previous_names:
 - sub_80D4A48
-status: probable
+status: confirmed
 summary: 'Initialize-phase handler for a battle object: refreshes pixel coords from panels, installs its
   sprite/collision, then transitions to Update state.'
 interface: '(r5 = battleObjectPtr) -> r0 = init result from battleObject_initSpriteAndCollision ; side
@@ -49,6 +49,25 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initializePhase_80D4A48
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initializePhase_80D4A48
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2
+  predictions:
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) >= 1 and calls(object_createCollisionData) >= 1
+    round: 1
 open_questions:
 - Why the init can fail in a way that spawns an effect at the object's location and frees itself is not
   visible here; would settle by looking at battleObject_initSpriteAndCollision_8011504's failure mode
@@ -65,3 +84,7 @@ changes:
   what: rename sub_80D4A48 -> battleObject_initializePhase_80D4A48
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

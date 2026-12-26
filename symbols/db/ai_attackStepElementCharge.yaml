@@ -1,39 +1,87 @@
 name: ai_attackStepElementCharge
 address: '0x081072B8'
 kind: function
-status: probable
-summary: 'AI attack step: arms an element-4 attack with animation, sound and a front-panel effect, then counts down
-  20 frames before firing via sub_8107A00.'
-interface: (r0 = attack context/object passed through to callees, r5 = battle object, r7 = AI attack vars struct)
-  -> r0 = 0 after spawn call, clobbered; flags from timer compare
-details: 'State machine keyed on oAIAttackVars_AttackElement: on first invocation (element 0) it sets element 4,
-  switches the battle object''s CurAnim to 0xC, calls object_setCounterTime(0x18), plays M4A sound effect 0x1C5
-  (0xC6+0xFF), and spawns front-panel effect kind 0 on the panel in front of the object via object_spawnFrontPanelEffect,
-  then loads oAIAttackVars_StepTimer with 0x14. On later ticks it decrements StepTimer; when it reaches 0x11 it
-  calls sub_8107A00 (presumably the attack''s actual hit/projectile spawn), and when it reaches 0 it stores 0x18
-  into oAIAttackVars_HitElement, likely signaling the attack phase''s end or clearing the hit element. The element
-  value 4 suggests a specific elemental attack chosen elsewhere.'
+status: confirmed
+summary: 'AI attack step: its first tick (attack-variable byte AttackElement zero) sets that byte to 4,
+  sets animation 12 and counter time 0x18, plays sound 0x1C5, spawns a front-panel effect and starts a
+  20-frame timer. Later ticks count that timer down.'
+interface: (r0 = attack context/object passed through to callees, r5 = battle object, r7 = AI attack vars
+  struct) -> r0 = 0 after spawn call, clobbered; flags from timer compare
+details: 'State machine keyed on oAIAttackVars_AttackElement: on first invocation (element 0) it sets
+  element 4, switches the battle object''s CurAnim to 0xC, calls object_setCounterTime(0x18), plays M4A
+  sound effect 0x1C5 (0xC6+0xFF), and spawns front-panel effect kind 0 on the panel in front of the object
+  via object_spawnFrontPanelEffect, then loads oAIAttackVars_StepTimer with 0x14. On later ticks it decrements
+  StepTimer; when it reaches 0x11 it calls sub_8107A00 (presumably the attack''s actual hit/projectile
+  spawn), and when it reaches 0 it stores 0x18 into oAIAttackVars_HitElement, likely signaling the attack
+  phase''s end or clearing the hit element. The element value 4 suggests a specific elemental attack chosen
+  elsewhere.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack step: arms an element-4 attack
+  with animation, sound and a front-panel effect, then counts down 20 frames before firing via sub_8107A00.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: element-4 charge (the byte
+  set to 4 is also what marks the first tick as done, and nothing shows it acting as an element); while
+  the charge plays out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne: re-entrant state machine, first entry is the setup
-    branch; strb #4 to oAIAttackVars_AttackElement and strb #0xC to oBattleObject_CurAnim: sets element and attack
-    animation; bl object_setCounterTime with r0=0x18 and bl PlaySoundEffect with 0xC6+0xFF=0x1C5; bl object_spawnFrontPanelEffect
-    with r0=0 then StepTimer=0x14: telegraph effect plus 20-frame countdown; timer==0x11 calls sub_8107A00; timer==0
-    stores 0x18 into oAIAttackVars_HitElement'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne: re-entrant state machine, first entry is
+    the setup branch; strb #4 to oAIAttackVars_AttackElement and strb #0xC to oBattleObject_CurAnim: sets
+    element and attack animation; bl object_setCounterTime with r0=0x18 and bl PlaySoundEffect with 0xC6+0xFF=0x1C5;
+    bl object_spawnFrontPanelEffect with r0=0 then StepTimer=0x14: telegraph effect plus 20-frame countdown;
+    timer==0x11 calls sub_8107A00; timer==0 stores 0x18 into oAIAttackVars_HitElement'
   refs:
   - bn6f/asm/asm31.s:167802
   - 0x080005CC PlaySoundEffect
   - 0x08107A30 object_spawnFrontPanelEffect
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x081072B8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepElementCharge
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 4 21 22 25
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_spawnFrontPanelEffect)
+      == 0 and calls(PlaySoundEffect) == 0 and calls(object_setCounterTime) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 12
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0x18
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x1C5)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_spawnFrontPanelEffect) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 20
+    round: 3
 coverage:
 - battlesweep
 open_questions:
 - What sub_8107A00 does (presumed the actual attack spawn at 17 frames)
-- Which attack/element value 4 corresponds to in the enemy's attack table and why HitElement gets 0x18 at the end
+- Which attack/element value 4 corresponds to in the enemy's attack table and why HitElement gets 0x18
+  at the end
 - Which caller dispatches this routine among the AI attack table entries
 sources:
 - wf investigate investigate-20261018-182231
@@ -50,5 +98,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step: arms an element-4 attack with animation, sound and a front-panel effect,
+    then counts down 20 frames before firing via sub_8107A00.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81072B8

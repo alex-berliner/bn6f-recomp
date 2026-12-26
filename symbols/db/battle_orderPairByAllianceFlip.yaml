@@ -1,18 +1,30 @@
 name: battle_orderPairByAllianceFlip
 address: '0x080E5208'
 kind: function
-status: probable
-summary: Reorders two input values in r0,r1 so their low nibbles are ascending when the caller's r5 object's
-  Alliance XOR DirectionFlip is nonzero, or descending when zero (full-word tiebreak).
+status: confirmed
+summary: 'Orders a pair of values in r0 and r1 by their low nibble (coordinate or index): when the r5
+  object''s Alliance XOR DirectionFlip is zero, the value with the larger low nibble is returned in r0.
+  Values with equal low nibbles are returned in ascending order by full word, and r3 is preserved.'
 interface: (r0 = value A (low nibble = coordinate/index), r1 = value B) -> r0, r1 = pair ordered per r5
   object's alliance^flip (ascending if nonzero, descending if zero); r3 preserved via stack
-details: Loads oBattleObject_Alliance and oBattleObject_DirectionFlip from the object in r5 (set up by
+details: 'Loads oBattleObject_Alliance and oBattleObject_DirectionFlip from the object in r5 (set up by
   the caller) and EORs them to pick a sort direction. If the EOR is zero, the low nibbles of r0 and r1
   are compared and the pair is returned so the low nibble of r0 is >= that of r1 (ties broken by full-word
-  descending order). If the EOR is nonzero, the pair is instead normalized so r0's nibble is <= r1's (ties
-  broken ascending). In other words it canonicalizes a coordinate pair (likely panel coordinates packed
-  with other bits in the high nibble) relative to which way the acting object faces, so range/area calculations
-  read left-to-right or right-to-left correctly.
+  descending order). If the EOR is nonzero, the pair is instead normalized so r0''s nibble is <= r1''s
+  (ties broken ascending). In other words it canonicalizes a coordinate pair (likely panel coordinates
+  packed with other bits in the high nibble) relative to which way the acting object faces, so range/area
+  calculations read left-to-right or right-to-left correctly.
+
+
+  The summary before the check on recorded calls (2026-12-26): Reorders two input values in r0,r1 so their
+  low nibbles are ascending when the caller''s r5 object''s Alliance XOR DirectionFlip is nonzero, or
+  descending when zero (full-word tiebreak).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: for the r5 object''s side
+  (no call had Alliance XOR DirectionFlip nonzero with differing low nibbles).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +44,34 @@ evidence:
     suffix is wrong since the flag is Alliance^DirectionFlip, not facing alone.; run wf investigate investigate-20261018-222121;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_orderPairByAllianceFlip
+  result: 5 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 6; scn_st_r11_ed 1 2; scn_st_r11_gs 1 2 3 4 5 6; scn_st_r11_ke 1 5 6; scn_w4p_cs5
+    1 2
+  predictions:
+  - when: '1'
+    then: (out(r0) == r0 and out(r1) == r1) or (out(r0) == r1 and out(r1) == r0)
+    round: 3
+  - when: (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) == 0 and (r0 & 15) < (r1 & 15)
+    then: out(r0) == r1 and out(r1) == r0
+    round: 3
+  - when: (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) == 0 and (r0 & 15) > (r1 & 15)
+    then: out(r0) == r0 and out(r1) == r1
+    round: 3
+  - when: (r0 & 15) == (r1 & 15)
+    then: signed(out(r0), 32) <= signed(out(r1), 32)
+    round: 3
+  - when: '1'
+    then: out(r3) == r3 and stores() == 0
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -53,5 +93,11 @@ changes:
   what: rename sub_80E5208 -> battle_orderPairByAllianceFlip
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reorders two input values in r0,r1 so their low nibbles are ascending when the caller''s
+    r5 object''s Alliance XOR DirectionFlip is nonzero, or descending when zero (full-word tiebreak).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5208

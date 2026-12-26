@@ -1,10 +1,23 @@
 name: aiSpoutMan_runScriptById_80F7670
 address: '0x080F7670'
 kind: function
-status: probable
-summary: 'Proposed name: aiSpoutMan_runScriptById_80F7670. Sets r6 = AIDataPtr + 0x80 and r7 = AIDataPtr
-  + 0xA0, then calls the handler in off_80F768C at the byte offset given by the AI state''s ScriptId.
-  The one entry shown is aiSpoutMan_chooseTurnAction_80F7690.'
+status: confirmed
+summary: 'Proposed name: aiSpoutMan_runScriptById_80F7670. SpoutMan AI entry: points r6 at AIData + 0x80
+  (AI state) and r7 at AIData + 0xA0 (attack variables), then runs aiSpoutMan_chooseTurnAction_80F7690,
+  which chooses SpoutMan''s turn action.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the AI script id in a small jump
+  table and runs the matching SpoutMan AI step.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: aiSpoutMan_runScriptById_80F7670.
+  Sets r6 = AIDataPtr + 0x80 and r7 = AIDataPtr + 0xA0, then calls the handler in off_80F768C at the byte
+  offset given by the AI state''s ScriptId. The one entry shown is aiSpoutMan_chooseTurnAction_80F7690.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: runs the current script''s
+  handler (selection among script handlers).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +51,30 @@ evidence:
     name rests on that probable neighbour's proposed name.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiSpoutMan_runScriptById_80F7670
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(aiSpoutMan_chooseTurnAction_80F7690) == 1
+    round: 3
+  - when: '1'
+    then: arg(aiSpoutMan_chooseTurnAction_80F7690,6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 3
+  - when: '1'
+    then: arg(aiSpoutMan_chooseTurnAction_80F7690,7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 3
+  - when: '1'
+    then: arg(aiSpoutMan_chooseTurnAction_80F7690,0) == 0
+    round: 3
 open_questions:
 - Why battle_spawnBlockerIfPanelAheadSolid refers to this function is not shown.
 sources:
@@ -63,7 +100,12 @@ changes:
   what: rename sub_80F7670 -> aiSpoutMan_runScriptById_80F7670
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the AI script id in a small jump
-  table and runs the matching SpoutMan AI step.'
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiSpoutMan_runScriptById_80F7670. Sets r6 = AIDataPtr + 0x80 and r7 =
+    AIDataPtr + 0xA0, then calls the handler in off_80F768C at the byte offset given by the AI state''s
+    ScriptId. The one entry shown is aiSpoutMan_chooseTurnAction_80F7690.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F7670

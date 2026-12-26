@@ -3,9 +3,9 @@ address: '0x08009158'
 kind: function
 previous_names:
 - sub_8009158
-status: probable
-summary: Top-level battle driver — dispatches the current BattleState sub-phase via a table jump keyed
-  off Index_01, and checks if the player HP dropped below 1/4 to play a low-HP BGM cue.
+status: confirmed
+summary: 'Top-level battle driver: each call runs the handler for the current battle phase, chosen by
+  BattleState.PhaseIndex, and reads the battle effects.'
 interface: '(r5 = BattleStatePtr, r10 = ToolkitPtr, lr = ...) -> r0 = 0x049e2 (battle effects helper return)
   ; side effects: may play/clear cue sounds, scratch r0-r7/r10, no callee-saved restore (r4-r6, r8-r10
   are live out)'
@@ -36,6 +36,15 @@ details: '1. `push {lr}` then read `BattleState.Index_01` (`oBattleState_PhaseIn
   The `Unk_20` field is a sticky latch for "low-HP music/SFX currently active" toggled by HP crossing
   the 25% threshold.
 
+
+  The summary before the check on recorded calls (2026-12-26): Top-level battle driver — dispatches the
+  current BattleState sub-phase via a table jump keyed off Index_01, and checks if the player HP dropped
+  below 1/4 to play a low-HP BGM cue.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: when effect bit 8 is set,
+  updates the low-HP alert according to whether the player''s HP is at or below a quarter of the maximum.
+
   '
 evidence:
 - method: assembly-reading
@@ -61,6 +70,35 @@ evidence:
   note: 'Proposed name (pending rename): battle_runBattlePhase_8009158
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runBattlePhase_8009158
+  result: 5 predictions held on every call that met their condition (24 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 4333 4334 28445 28446 31375 31376; beastsp_r6 4316; menus2 8996; scn_n_r11_ai3 1 53
+    54 267; scn_st_r11_gs 1 117 118 331 5861; scn_w4b_bxa_dustf3 1 53 267; scn_w4b_r9_c121 8943; scn_w4b_r9_c122
+    7487; scn_w4m_cs_ug 292; story8 709
+  predictions:
+  - when: BattleState(r5).PhaseIndex == 8
+    then: calls(battle_endSequenceTickAndAdvance_8009338) == 1
+    round: 3
+  - when: BattleState(r5).PhaseIndex == 12
+    then: calls(battle_stepRunAndDecideResult_800938A) == 1
+    round: 3
+  - when: BattleState(r5).PhaseIndex == 16
+    then: calls(battle_DispatchStatePhase_800945C) == 1
+    round: 3
+  - when: BattleState(r5).PhaseIndex == 24
+    then: calls(battle_tutFullSynchroTextStep) == 1
+    round: 3
+  - when: '1'
+    then: calls(GetBattleEffects) >= 1
+    round: 3
 open_questions:
 - Which exact Index_01 value triggers which phase (the table uses +1 Thumb offsets but the surrounding
   phase functions already have confirmed names); whether effect bit 3 is "low-HP BGM enabled" vs. something
@@ -76,6 +114,12 @@ changes:
   what: rename sub_8009158 -> battle_runBattlePhase_8009158
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Top-level battle driver — dispatches the current BattleState sub-phase via a table jump
+    keyed off Index_01, and checks if the player HP dropped below 1/4 to play a low-HP BGM cue.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:21225ac1b3981aa3
   range: 0x08009158-0x080091F0

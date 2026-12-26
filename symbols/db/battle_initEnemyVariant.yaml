@@ -49,7 +49,7 @@ open_questions:
   itself on failure (it frees the passed-in object via object_freeMemory), and a better name would reflect
   it's an enemy variant initialiser. The proposal's name 'battle_initVariantEnemy' is reasonable but lacks
   the 'battle_' alignment with sibling functions; 'battle_initEnemyVariant' is more idiomatic.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "a nonzero
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): "a nonzero
   Timer": Timer is just twice byte 0 of the Param1-indexed 4-byte table entry (ldrb; lsl #1), and the
   code has no check or forcing that makes it nonzero'
 sources:

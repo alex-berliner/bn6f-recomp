@@ -1,10 +1,10 @@
 name: battle_scanPanelColumnForMatch
 address: '0x0800D15A'
 kind: function
-status: probable
-summary: Walks rows of a column from a starting row by step r4, tracking the last row whose panel passes
-  object_checkPanelParameters, and returns the original column (with last matching row) unless only the
-  start row ever matched, in which case it returns 0.
+status: confirmed
+summary: 'Searches along a column for a matching panel: from the start row it steps by r4 while the row
+  stays a valid panel, testing rows with object_checkPanelParameters (masks r2, r3). It returns the column
+  in r0 and a matching row beyond the start in r1, or r0 = 0 and the start row if none is found.'
 interface: (r0 = column, r1 = start row, r4 = row step [not saved by this func]) -> r0 = column if some
   later row matched else 0, r1 = last matching row; flags clobbered by tst/cmp
 details: 'Loops from the starting cell: object_checkPanelParameters(r0, r1) tests the panel''s flag mask
@@ -13,7 +13,19 @@ details: 'Loops from the starting cell: object_checkPanelParameters(r0, r1) test
   grid. On return r1 holds the last row that matched, and r0 holds the original column unless no row beyond
   the start row ever matched, in which case r0 = 0. r6/r7 are callee-saved, but r4 is used without being
   saved, suggesting the caller is expected to have set it (possibly a misattributed fragment or an inlined
-  step value).'
+  step value).
+
+
+  The summary before the check on recorded calls (2026-12-26): Walks rows of a column from a starting
+  row by step r4, tracking the last row whose panel passes object_checkPanelParameters, and returns the
+  original column (with last matching row) unless only the start row ever matched, in which case it returns
+  0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: that the matching panel returned
+  is the farthest one; that r1 is the last passing row.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +49,44 @@ evidence:
     is backwards — it returns 0 when no later row matched, and the original column otherwise. Minor wording
     fix needed.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scanPanelColumnForMatch
+  result: 8 predictions held on every call that met their condition (7 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 3 96; beastsp_r7 5; beastsp_r8 1 2 10
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) == r0 and out(r1) != r1 and any_arg(object_checkPanelParameters,1,out(r1)) and signed(out(r1)-r1,32)*signed(r4,32)
+      > 0 and out(r1) in [1,2,3]
+    round: 3
+  - when: calls(object_checkPanelParameters) == 2 and out(r0) != 0
+    then: out(r1) == ((r1+r4)&0xFFFFFFFF)
+    round: 3
+  - when: '1'
+    then: arg(object_checkPanelParameters,0) == r0 and arg(object_checkPanelParameters,1) == r1 and arg(object_checkPanelParameters,2)
+      == r2 and arg(object_checkPanelParameters,3) == r3
+    round: 3
+  - when: calls(object_checkPanelParameters) >= 2
+    then: any_arg(object_checkPanelParameters,1,(r1+r4)&0xFFFFFFFF)
+    round: 3
+  - when: r0 in [1,2,3,4,5,6] and r1 in [1,2,3] and r4 == 1
+    then: calls(object_checkPanelParameters) == 4-r1
+    round: 3
+  - when: r0 in [1,2,3,4,5,6] and r1 in [1,2,3] and r4 == 0xFFFFFFFF
+    then: calls(object_checkPanelParameters) == r1
+    round: 3
+  - when: out(r0) == 0
+    then: out(r1) == r1
+    round: 3
+  - when: calls(object_checkPanelParameters) == 1
+    then: out(r0) == 0 and out(r1) == r1
+    round: 3
 open_questions:
 - Where r4 comes from — it is read without being initialized or saved here, so the true row step (and
   direction) is unknown
@@ -60,5 +110,12 @@ changes:
   what: rename sub_800D15A -> battle_scanPanelColumnForMatch
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Walks rows of a column from a starting row by step r4, tracking the last row whose panel
+    passes object_checkPanelParameters, and returns the original column (with last matching row) unless
+    only the start row ever matched, in which case it returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800D15A

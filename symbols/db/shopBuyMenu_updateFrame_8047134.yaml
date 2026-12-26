@@ -3,9 +3,11 @@ address: '0x08047134'
 kind: function
 previous_names:
 - sub_8047134
-status: probable
-summary: 'Per-frame update/render of the shop buy menu: runs the entity/state updates, rebuilds and draws
-  the 5-row purchasable-item list, draws the cursor and scroll arrows, and refreshes the background.'
+status: confirmed
+summary: 'Per-frame update and drawing of the shop buy menu: runs the entity, sprite record and state
+  handlers, at times rebuilds the purchasable item list and redraws the five visible rows, and scrolls
+  the background by one pixel on both axes each frame. Outside states 4, 0xC and 0x10 it draws the selection
+  cursor and, for lists of five or more, the up and down scroll arrows when there are rows above or below.'
 interface: 'void shopBuyMenu_updateFrame(u32 r5 /* menu state */) : r5 -> [r1-r10 r12] (callee-saved restored;
   no caller-live return)'
 details: 'Runs one shop-menu frame from the menu state struct in r5 (toolkit in r10): (1) with r5 temporarily
@@ -23,6 +25,15 @@ details: 'Runs one shop-menu frame from the menu state struct in r5 (toolkit in 
   sub_804722C(0x50, 0x55, 1) - the up/down arrow marks of a scrolling 5-row list. Callers are the chatbox
   shop session handlers (chatbox_confirmShopPurchase_8046ED2, chatbox_stepContextScript_8047028, dialogueEnd_unlockPlayer_8046E48,
   battle_objectAdvanceCounterToState8_8046DDC, scramblePanel_tick_8046E06).
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame update/render of the shop buy
+  menu: runs the entity/state updates, rebuilds and draws the 5-row purchasable-item list, draws the cursor
+  and scroll arrows, and refreshes the background.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: the rows are redrawn when
+  the menu state requires it.
 
   '
 evidence:
@@ -51,6 +62,48 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, story2
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check shopBuyMenu_updateFrame_8047134
+  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 161; beastsp_r6 1 11 21 30 55 123 132 133 610 770 2353 2377 2392 2415 2765 2955 2956
+    2979 3004 3586 3619 3639 3667
+  predictions:
+  - when: '1'
+    then: calls(entity_runAllUpdateHandlers_80465BC) >= 1 and calls(battle_updateEStructSprites_80465F8)
+      >= 1 and calls(dispatchStateHandler_81179AE) >= 1
+    round: 3
+  - when: calls(shop_buildFilteredList_8047B88) >= 1
+    then: after(u8(r5 + 13)) == 0 and after(u16(r5 + 18)) == (result(shop_buildFilteredList_8047B88, 0)
+      & 0xFFFF)
+    round: 3
+  - when: calls(menu_clampListScrollAfterCountChange_8047CB6) >= 1
+    then: calls(drawChipListFiveRows_8047594) == 1 and arg(drawChipListFiveRows_8047594, 0) == after(u16(r5
+      + 24)) and arg(drawChipListFiveRows_8047594, 1) == 0x2019A00
+    round: 3
+  - when: '1'
+    then: after(RenderInfo.BG1ScrollX) == ((RenderInfo.BG1ScrollX - 1) & 0xFFFF) and after(RenderInfo.BG1ScrollY)
+      == ((RenderInfo.BG1ScrollY - 1) & 0xFFFF)
+    round: 3
+  - when: calls(mail_redrawSelectedEntry_804758C) >= 1
+    then: (calls(sprite_emitColumnEntry_80472E8) >= 1) == (after(u8(r5)) not in [4, 12, 16])
+    round: 3
+  - when: calls(sprite_emitColumnEntry_80472E8) == 1
+    then: arg(sprite_emitColumnEntry_80472E8, 1) == after(u16(r5 + 20)) * 16 + 8
+    round: 3
+  - when: calls(sprite_emitColumnEntry_80472E8) >= 1 and after(u16(r5 + 18)) >= 5
+    then: calls(shopBuyMenu_queueScrollArrowOam_804722C) == (after(u16(r5 + 24)) != 0) + (after(u16(r5
+      + 18)) - after(u16(r5 + 24)) > 5)
+    round: 3
+  - when: after(u16(r5 + 18)) < 5
+    then: calls(shopBuyMenu_queueScrollArrowOam_804722C) == 0
+    round: 3
 related:
 - sub_8047B88
 - drawChipListFiveRows_8047594
@@ -69,3 +122,10 @@ changes:
   what: rename sub_8047134 -> shopBuyMenu_updateFrame_8047134
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update/render of the shop buy menu: runs the entity/state updates, rebuilds
+    and draws the 5-row purchasable-item list, draws the cursor and scroll arrows, and refreshes the background.;
+    taken out as wrong against the assembly: the list is rebuilt when its rebuild flag is set'
+  where: recomp
+  tool: tools/func_claims.py promote

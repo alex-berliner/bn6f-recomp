@@ -1,12 +1,13 @@
 name: customScreen_shuffleAnimationTick
 address: '0x0802723A'
 kind: function
-status: probable
-summary: 'Per-frame tick for the battle Custom screen''s shuffle animation: every 4th frame performs one
-  shuffle step (or finishes the shuffle and flags the selected chip), advances the exit animation, and
-  plays a tick sound.'
+status: confirmed
+summary: 'Per-frame tick of the battle Custom screen''s shuffle animation: it counts StepTimer up, and
+  on every 4th count performs one folder shuffle step, advances the exit animation and plays sound 0x113.
+  From count 32 it refills the folder from the shuffle in place of the step, counts one more shuffle use,
+  looks up active-chip record 8, and moves the Custom menu to state 4.'
 interface: () -> void; uses r5 = battle/custom-screen state struct; no return value
-details: Increments the frame counter at [r5,#0x40] and only acts every 4th frame (counter & 3 == 0).
+details: 'Increments the frame counter at [r5,#0x40] and only acts every 4th frame (counter & 3 == 0).
   If counter>>2 < 8, calls sub_8029688 to perform one shuffle step of the eligible hand chips. Once 8
   steps have elapsed, it calls sub_802983C to write the final shuffled snapshot back into eBattleFolder,
   bumps the state byte [r5,#0x16], then fetches active-chip slot 8 via getLocOfActiveChips (12-byte entries),
@@ -14,6 +15,17 @@ details: Increments the frame counter at [r5,#0x40] and only acts every 4th fram
   the chip-picker effect dispatcher 8028476. It then sets [r5,#1] = 4 and [r5,#2] = 0 to move to the next
   screen state with a fresh timer. On every 4th frame it also ticks customScreen_ExitSequence_8028E32
   and plays sound effect 0x13 (the shuffle tick/cursor sound).
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame tick for the battle Custom screen''s
+  shuffle animation: every 4th frame performs one shuffle step (or finishes the shuffle and flags the
+  selected chip), advances the exit animation, and plays a tick sound.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: counts down the uses of active-chip
+  record 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +44,44 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check customScreen_shuffleAnimationTick
+  result: 7 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 4 32; scn_bx_dust 4 32; scn_bx_tom 4; scn_nc_1 1 4 32; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu
+    1 32
+  predictions:
+  - when: (S20364C0(r5).StepTimer + 1) % 4 == 0
+    then: calls(customScreen_ExitSequence_8028E32) == 1 and any_arg(PlaySoundEffect, 0, 0x113)
+    round: 3
+  - when: '1'
+    then: after(S20364C0(r5).StepTimer) == S20364C0(r5).StepTimer + 1
+    round: 3
+  - when: (S20364C0(r5).StepTimer + 1) % 4 != 0
+    then: calls(PlaySoundEffect) == 0 and calls(customScreen_ExitSequence_8028E32) == 0 and calls(customScreen_shuffleBattleFolderStep_8029688)
+      == 0 and calls(customScreen_refillFolderFromShuffle_802983C) == 0 and only(S20364C0(r5), StepTimer)
+    round: 3
+  - when: (S20364C0(r5).StepTimer + 1) % 4 == 0 and S20364C0(r5).StepTimer + 1 < 32
+    then: calls(customScreen_shuffleBattleFolderStep_8029688) == 1 and calls(customScreen_refillFolderFromShuffle_802983C)
+      == 0
+    round: 3
+  - when: (S20364C0(r5).StepTimer + 1) % 4 == 0 and S20364C0(r5).StepTimer + 1 >= 32
+    then: calls(customScreen_refillFolderFromShuffle_802983C) == 1 and calls(customScreen_shuffleBattleFolderStep_8029688)
+      == 0 and after(S20364C0(r5).ShuffleUseCount) == (S20364C0(r5).ShuffleUseCount + 1) % 256
+    round: 3
+  - when: (S20364C0(r5).StepTimer + 1) % 4 == 0 and S20364C0(r5).StepTimer + 1 >= 32
+    then: after(S20364C0(r5).CustMenuState) == 4 and after(S20364C0(r5).StateHandled) == 0 and after(S20364C0(r5).CustMenuStep)
+      == 0
+    round: 3
+  - when: (S20364C0(r5).StepTimer + 1) % 4 == 0 and S20364C0(r5).StepTimer + 1 >= 32
+    then: any_arg(getLocOfActiveChips_8027E1C, 0, 8)
+    round: 3
 open_questions:
 - exact meaning of active-chip slot 8's count byte (+4) and flag byte (+7)
 - which caller drives the r5 struct and what states 0x16 values enumerate
@@ -47,5 +97,12 @@ changes:
   what: rename sub_802723A -> customScreen_shuffleAnimationTick
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick for the battle Custom screen''s shuffle animation: every 4th frame performs
+    one shuffle step (or finishes the shuffle and flags the selected chip), advances the exit animation,
+    and plays a tick sound.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802723A

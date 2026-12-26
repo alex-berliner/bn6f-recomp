@@ -1,7 +1,7 @@
 name: battleObject_initSpriteRaisedOnPanel_80D6810
 address: '0x080D6810'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initSpriteRaisedOnPanel_80D6810. Sets up a battle object''s sprite,
   animation, flip, palette and timer, raises it onto its panel, plays a sound effect and moves it into
   the update state.'
@@ -49,6 +49,43 @@ evidence:
     into the update state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteRaisedOnPanel_80D6810
+  result: 9 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1 or changed(BattleObject(r5).CurAnim)
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) > 0
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: signed(after(BattleObject(r5).ZCoord), 32) > 0
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 1
 open_questions:
 - The game-level meaning of the 0xBD sound and of the object type that uses this state is not shown in
   the context.
@@ -72,5 +109,9 @@ changes:
   what: rename sub_80D6810 -> battleObject_initSpriteRaisedOnPanel_80D6810
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D6810

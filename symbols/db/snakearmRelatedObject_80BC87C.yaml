@@ -1,24 +1,61 @@
 name: snakearmRelatedObject_80BC87C
 address: '0x080BC87C'
 kind: function
-status: probable
-summary: 'Per-frame controller for a snake arm battle object. Ends the object when the battle is over, then runs
-  the handler for its current state: init, update, or free.'
+status: confirmed
+summary: 'Per-frame controller for a snake arm battle object: it checks whether the battle is over and
+  runs the handler for the current state, where state 0 initialises the object, state 4 updates it and
+  state 8 frees it.'
+details: 'The summary before the check on recorded calls (2026-12-26): Per-frame controller for a snake
+  arm battle object. Ends the object when the battle is over, then runs the handler for its current state:
+  init, update, or free.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: if the battle is over it puts
+  the object in its destroy state (8).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_isBattleOver first. If the battle is over, it writes CUR_STATE_DESTROY into
-    the object's state field. It then indexes a three-entry table by CurState, which holds init, update, and object_freeMemory
-    in that order.
+  detail: The function calls battle_isBattleOver first. If the battle is over, it writes CUR_STATE_DESTROY
+    into the object's state field. It then indexes a three-entry table by CurState, which holds init,
+    update, and object_freeMemory in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee list confirms the three state handlers,
-    so the dispatch role is consistent with the callees.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_80BC87C' bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee list confirms the three
+    state handlers, so the dispatch role is consistent with the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_80BC87C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmRelatedObject_80BC87C
+  result: 4 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 3 182 651 652; beastsp_r4 1 2 78; beastsp_r6 1 2 92 93 1581; scn_c11_4 1 2 64;
+    scn_c11_5 1 2 64; scn_st2_r11_ed 1 2 76
+  predictions:
+  - when: '1'
+    then: calls(battle_isBattleOver) >= 1
+    round: 3
+  - when: result(battle_isBattleOver,0) == 0 and BattleObject(r5).CurState == 0
+    then: calls(snakearmRelatedObject_init_80BC8A8) == 1 and calls(object_freeMemory) == 0
+    round: 3
+  - when: result(battle_isBattleOver,0) == 0 and BattleObject(r5).CurState == 4
+    then: calls(snakearmRelatedObject_update_80BC8EC) == 1 and calls(snakearmRelatedObject_init_80BC8A8)
+      == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1 and calls(snakearmRelatedObject_init_80BC8A8) == 0
+    round: 3
 open_questions:
-- The caller sub_8003C7A has no description, so the way this object is scheduled is unknown. The snake arm identity
-  comes only from the name. The code does not show what the object looks like in the battle.
+- The caller sub_8003C7A has no description, so the way this object is scheduled is unknown. The snake
+  arm identity comes only from the name. The code does not show what the object looks like in the battle.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +63,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame controller for a snake arm battle object. Ends the object when the battle is
+    over, then runs the handler for its current state: init, update, or free.'
+  where: recomp
+  tool: tools/func_claims.py promote

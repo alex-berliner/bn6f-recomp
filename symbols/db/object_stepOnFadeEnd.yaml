@@ -1,10 +1,9 @@
 name: object_stepOnFadeEnd
 address: '0x08017274'
 kind: function
-status: probable
+status: confirmed
 summary: 'Object step: if no screen fade is active, writes CUR_STATE_DESTROY to terminate the object;
-  otherwise, if bit 2 of the fade state is set, forces the sprite palette white, presumably to blend with
-  an in-progress white-out fade.'
+  while a fade is active, the object''s state is left as it is.'
 interface: (r0 = fade state bitfield from IsScreenFadeActive, r5 = battle object) -> writes r5->curStateActionPhase
   (oBattleObject_CurStateActionPhaseAndPhaseInitialized) = CUR_STATE_DESTROY, or forces sprite palette
   white; flags clobbered
@@ -14,7 +13,13 @@ details: 'Reads IsScreenFadeActive''s result in r0 as a bitfield. If r0 == 0 (no
   the handler does nothing this tick, when set it calls sprite_forceWhitePalette so the object''s sprite
   renders fully white and blends into the white fade screen. r5 must already hold the object pointer when
   this handler is entered, i.e. it is an object-state/AI step invoked with r5 as the object context. The
-  bit-2 test means it only whitens during fade-out-to-white transitions, not other fades.'
+  bit-2 test means it only whitens during fade-out-to-white transitions, not other fades.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: presumably to blend with an
+  in-progress white-out fade.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -36,6 +41,31 @@ evidence:
     fade. Suggested name reflects the object''s self-cleanup role.; run wf investigate investigate-20261019-003606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_stepOnFadeEnd
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 2; beastsp_r2b 64
+  predictions:
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 1
+  - when: '1'
+    then: calls(IsScreenFadeActive) == 1
+    round: 1
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: unchanged(BattleObject(r5).CurState)
+    round: 1
+  - when: result(IsScreenFadeActive, 0) != 0 and result(IsScreenFadeActive, 0) & 4 == 0
+    then: stores() == 0
+    round: 1
+  - when: result(IsScreenFadeActive, 0) != 0 and result(IsScreenFadeActive, 0) & 4 == 0
+    then: unchanged(BattleObject(r5).ColorShader, BattleObject(r5).PaletteIndex)
+    round: 1
 open_questions:
 - 'No callers known: unclear which object/script spawns this handler and whether bit 2 of the fade state
   is specifically ''fade to white'' vs another fade subtype'
@@ -56,5 +86,13 @@ changes:
   what: rename sub_8017274 -> object_stepOnFadeEnd
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object step: if no screen fade is active, writes CUR_STATE_DESTROY to terminate the object;
+    otherwise, if bit 2 of the fade state is set, forces the sprite palette white, presumably to blend
+    with an in-progress white-out fade.; taken out as wrong against the assembly: otherwise, if bit 2
+    of the fade state is set, forces the sprite palette white'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8017274

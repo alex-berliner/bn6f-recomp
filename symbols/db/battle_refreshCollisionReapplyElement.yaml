@@ -1,19 +1,24 @@
 name: battle_refreshCollisionReapplyElement
 address: '0x080C6726'
 kind: function
-status: probable
-summary: Refreshes the battle object's collision record with fixed hit parameters, then re-writes the
-  object's stored element into the collision data.
+status: confirmed
+summary: Refreshes the battle object's collision record, then re-writes the object's stored element into
+  the collision data.
 interface: (r0 = BattleObject ptr, r5 = same BattleObject ptr) -> r0 = result of setElement call; no meaningful
   flags
-details: Calls object_updateCollisionData with r1=4, r2=5, r3=1 — presumably hit modifier 4, pending damage
-  5, and flag bit 1 (marking bit 16 while time stopped per the callee's known behavior). It then loads
-  BattleObject.Element (oBattleObject_Element from r5) and passes it to battleObject_setElement_8019F8C,
+details: 'Calls object_updateCollisionData with r1=4, r2=5, r3=1 — presumably hit modifier 4, pending
+  damage 5, and flag bit 1 (marking bit 16 while time stopped per the callee''s known behavior). It then
+  loads BattleObject.Element (oBattleObject_Element from r5) and passes it to battleObject_setElement_8019F8C,
   which re-splits the packed nibbles into Element and CollisionData.Primary/SecondaryElement. The second
-  call exists because object_updateCollisionData's refresh resets the collision record's element fields,
-  so this wrapper re-applies the object's own element afterward. The hardcoded 4/5/1 values match the
-  caller's bomb attack (bomb break-panel phase), so this is a per-hit collision tick for that attack,
+  call exists because object_updateCollisionData''s refresh resets the collision record''s element fields,
+  so this wrapper re-applies the object''s own element afterward. The hardcoded 4/5/1 values match the
+  caller''s bomb attack (bomb break-panel phase), so this is a per-hit collision tick for that attack,
   not a generic helper — the constants are baked in.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: with fixed hit parameters.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +34,25 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_refreshCollisionReapplyElement
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_c12_1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_updateCollisionData) == 1
+    round: 1
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement) == BattleObject(r5).Element
+    round: 1
+  - when: '1'
+    then: unchanged(BattleObject(r5).Element)
+    round: 1
 open_questions:
 - exact meaning of object_updateCollisionData's r1/r2/r3 arguments (hit modifier, pending damage, flag
   word) needs confirmation from that callee's body
@@ -45,5 +69,11 @@ changes:
   what: rename sub_80C6726 -> battle_refreshCollisionReapplyElement
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes the battle object''s collision record with fixed hit parameters, then re-writes
+    the object''s stored element into the collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C6726

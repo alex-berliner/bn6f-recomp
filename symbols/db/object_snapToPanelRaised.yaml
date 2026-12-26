@@ -31,7 +31,7 @@ evidence:
 open_questions:
 - which specific object type(s) the four callers belong to (would confirm the 'hovering/standing on' interpretation)
 - exact semantics of oBattleObject_Z sign convention (is 0x80000 up or down in engine terms)
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''At
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''At
   its panel''s pixel position but raised 8 px'': the code also adds 0x80000 (8 px) to YFraction, besides
   setting Z to 0x80000, so Y is not the panel''s pixel Y'
 sources:

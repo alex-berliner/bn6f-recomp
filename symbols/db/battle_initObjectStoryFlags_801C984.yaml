@@ -3,9 +3,10 @@ address: '0x0801C984'
 kind: function
 previous_names:
 - sub_801C984
-status: probable
-summary: Initializes an AIData struct's BLeftAbility (offset 0x7) and Unk_09 (offset 0x9) from story flags
-  0 and 1.
+status: confirmed
+summary: 'Initializes two bytes of the battle structure in r5 (eStruct2035280) after reading story flags
+  0 and 1 with battle_getStoryFlagFromBattleState_802CE60: offset 7 becomes 1 if flag 0 is set, otherwise
+  0, and offset 9 is set to 0 or 1.'
 interface: '(r5 = AIDataPtr, r10 = ToolkitPtr) -> void ; side effects: writes [r5+7] and [r5+9]'
 details: "The function reads two story-flag values via battle_getStoryFlagFromBattleState_802CE60 and\
   \ stores their boolean\n  state (0/1) into bytes at offsets 7 and 9 of the AIData struct pointed at\
@@ -14,22 +15,25 @@ details: "The function reads two story-flag values via battle_getStoryFlagFromBa
   \ lr 0x0801BEF8 — strongly suggesting it is invoked during story-battle object construction\n  (snap_story2_*.bin\
   \ frames), where each actor's AI data needs to remember which story-flags the player has already\n \
   \ triggered (e.g., tutorial/intro flags 0 and 1). It is a leaf void helper called once per battle object\
-  \ created.\n"
+  \ created.\n\nThe summary before the check on recorded calls (2026-12-26): Initializes an AIData struct's\
+  \ BLeftAbility (offset 0x7) and Unk_09 (offset 0x9) from story flags 0 and 1.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-26: offset 9 becomes 1 if flag 1 is set, otherwise\
+  \ 0 (only that offset 9 ends as 0 or 1, equal to the returned r0, was tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `battle_initObjectStoryFlags_801C984` body uses r5 as a struct pointer (`strb r0, [r5,#7]` and `strb r0, [r5,#9]`).
-    - Two identical patterns: `mov r0, #0 / bl battle_getStoryFlagFromBattleState_802CE60 / cmp r0, #0
-    / beq / mov r0, #1`, then store byte to r5 offset. - The first call uses r0=0 (story flag 0); although
-    r0 is not explicitly reloaded between the two calls in the disasm, the callee contract (`in=[''r0'',''r10'',''lr'']`)
-    consumes r0, and captured calls show r1=0x64, r2=0x19, r3=0x64 indicating story-flag reads 0 and 0x19
-    (or possibly 0 and 1 — the captured values are parameters to the *caller*, not the callee here). -
-    Only direct callee is `battle_getStoryFlagFromBattleState_802CE60`, called twice with different r0
-    values (0 then 1, per the symmetric pattern). - Stored offsets 0x7 and 0x9 match the AIData struct
-    fields `BLeftAbility` and `Unk_09` in `include/structs/AIData.inc`. - `push {lr}` / `pop {pc}` indicates
-    a tail-call/leaf with r5/r10 saved implicitly; contract shows no out registers, consistent with void
-    helper. - 40 captured calls all show identical entry r1=0x64/r2=0x19/r3=0x64/lr=0x0801BEF8, suggesting
-    it is called in a tight loop from a single story-battle init site.'
+  detail: '- `battle_initObjectStoryFlags_801C984` body uses r5 as a struct pointer (`strb r0, [r5,#7]`
+    and `strb r0, [r5,#9]`). - Two identical patterns: `mov r0, #0 / bl battle_getStoryFlagFromBattleState_802CE60
+    / cmp r0, #0 / beq / mov r0, #1`, then store byte to r5 offset. - The first call uses r0=0 (story
+    flag 0); although r0 is not explicitly reloaded between the two calls in the disasm, the callee contract
+    (`in=[''r0'',''r10'',''lr'']`) consumes r0, and captured calls show r1=0x64, r2=0x19, r3=0x64 indicating
+    story-flag reads 0 and 0x19 (or possibly 0 and 1 — the captured values are parameters to the *caller*,
+    not the callee here). - Only direct callee is `battle_getStoryFlagFromBattleState_802CE60`, called
+    twice with different r0 values (0 then 1, per the symmetric pattern). - Stored offsets 0x7 and 0x9
+    match the AIData struct fields `BLeftAbility` and `Unk_09` in `include/structs/AIData.inc`. - `push
+    {lr}` / `pop {pc}` indicates a tail-call/leaf with r5/r10 saved implicitly; contract shows no out
+    registers, consistent with void helper. - 40 captured calls all show identical entry r1=0x64/r2=0x19/r3=0x64/lr=0x0801BEF8,
+    suggesting it is called in a tight loop from a single story-battle init site.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801C984
@@ -45,6 +49,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initObjectStoryFlags_801C984
+  result: 5 predictions held on every call that met their condition (11 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 630; scn_c12_1 5649; scn_hp_r11_bass 1; scn_n_r4_ai18 4087; scn_st_r11_gs 1; scn_vm_1
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 5743; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 190
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 7)) == (result(battle_getStoryFlagFromBattleState_802CE60, 0) != 0)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 9)) == out(r0) and out(r0) in [0, 1]
+    round: 3
+  - when: '1'
+    then: out(Z) == (after(u8(r5 + 9)) == 0)
+    round: 3
+  - when: '1'
+    then: calls(battle_getStoryFlagFromBattleState_802CE60) == 2 and arg(battle_getStoryFlagFromBattleState_802CE60,
+      0) == 0 and any_arg(battle_getStoryFlagFromBattleState_802CE60, 0, 1)
+    round: 3
+  - when: '1'
+    then: stores() == changed(u8(r5 + 7)) + changed(u8(r5 + 9))
+    round: 3
 open_questions:
 - 'Whether r0 for the second call is literally 1 vs. some other flag index — the disassembly does not
   show an explicit `mov r0, #1` between the two bl''s, but the function pattern strongly implies two different
@@ -62,6 +95,12 @@ changes:
   what: rename sub_801C984 -> battle_initObjectStoryFlags_801C984
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes an AIData struct''s BLeftAbility (offset 0x7) and Unk_09 (offset 0x9) from
+    story flags 0 and 1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:bc79bc3edbb3a8c6
   range: 0x0801C984-0x0801C9A4

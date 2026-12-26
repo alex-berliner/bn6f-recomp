@@ -1,9 +1,9 @@
 name: battle_spawnObjectIllusion
 address: '0x080DE9E4'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns an illusion (clone/afterimage) object copying the given battle object's position, animation
-  and facing, choosing between two sprite sets.
+  and facing.
 interface: (r5 = battle object ptr; r0 = ?) -> r0 = spawned illusion object or 0; clobbers r4,r6,r7
 details: 'Reads the battle object''s effective flip via object_getFlip and composes a packed word: flip<<24
   | 0x450C | CurAnim<<16, which spawnIllusionObject_80E33FA interprets (0x450C likely palette/render flags).
@@ -29,6 +29,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DE9E4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObjectIllusion
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) != r5 and after(BattleObject(out(r0)).Flags) & 1 != 0
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).XCoord) == BattleObject(r5).XCoord and after(BattleObject(out(r0)).YCoord)
+      == BattleObject(r5).YCoord
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).CurAnim) == BattleObject(r5).CurAnim
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    round: 1
 open_questions:
 - Exact meaning of the 0x450C field and the r7=0xE argument inside spawnIllusionObject_80E33FA
 - What sprite ids 0x83E0 and 0xA1EF depict (which effect uses this)
@@ -44,5 +67,12 @@ changes:
   what: rename sub_80DE9E4 -> battle_spawnObjectIllusion
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns an illusion (clone/afterimage) object copying the given battle object''s position,
+    animation and facing, choosing between two sprite sets.; taken out as wrong against the assembly:
+    choosing between two sprite sets'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE9E4

@@ -36,6 +36,11 @@ open_questions:
   would need the type-3 initializer or spawn table
 - Where r6's damage word originates (set before this call by the caller, or a field of the parent)
 - Whether the byte table at 80C68D4 belongs to this hit's animation or a neighboring function
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''index
+  17 or 0x17'': the index is 0x11 (decimal 17) passed to object_spawnType3, never 0x17; ''inherits the
+  parent''s panel position, element and damage'': panel X/Y and element come from the caller''s r0-r2
+  and damage from the caller''s r6, not read from the parent''s fields; only alliance is loaded from the
+  parent'
 sources:
 - wf investigate investigate-20261019-010606
 changes:

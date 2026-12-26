@@ -1,17 +1,27 @@
 name: ow_initSlipRunDirs
 address: '0x0809DE60'
 kind: function
-status: probable
-summary: Initializes the overworld player object's per-facing-direction slip-run delta values (Unk_38/Unk_3c)
-  by indexing a map-group-dependent table (byte_809CFBC or byte_809D0DC) with the player's facing direction
-  (dir*12).
+status: confirmed
+summary: 'Sets up the overworld player''s slip-run movement: it copies the second and third words of the
+  12-byte entry picked by FacingDirection, from byte_809CFBC or byte_809D0DC, into Unk_38 and VelocityY.'
 interface: (r5 = overworld player object) -> void; writes oOWPlayerObject_Unk_38 and Unk_3c from the direction-indexed
   table entry
-details: Reads the current map group from the game state; if it is >= 0x80 it takes a selector byte from
+details: 'Reads the current map group from the game state; if it is >= 0x80 it takes a selector byte from
   eStruct2000aa0+3 to pick one of two 12-byte-stride tables (byte_809CFBC / byte_809D0DC), otherwise uses
-  the first. It indexes by the player's facing direction (dir*12) and copies the words at entry+4 and
-  entry+8 into the player object's fields 0x38 and 0x3c, which the slip-run logic (its only caller, oowExitSlipRun_809DDF0)
+  the first. It indexes by the player''s facing direction (dir*12) and copies the words at entry+4 and
+  entry+8 into the player object''s fields 0x38 and 0x3c, which the slip-run logic (its only caller, oowExitSlipRun_809DDF0)
   uses as per-direction movement deltas while slip-running.
+
+
+  The summary before the check on recorded calls (2026-12-26): Initializes the overworld player object''s
+  per-facing-direction slip-run delta values (Unk_38/Unk_3c) by indexing a map-group-dependent table (byte_809CFBC
+  or byte_809D0DC) with the player''s facing direction (dir*12).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: byte_809D0DC can only be chosen
+  on map groups 0x80 and up.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +43,28 @@ evidence:
     initializes/resets per-direction slip-run values rather than setting a velocity, and it lacks an established
     ''ow_'' action verb.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_initSlipRunDirs
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_r4_boss3 1; scn_r4_boss4 1
+  predictions:
+  - when: '1'
+    then: (after(OWPlayerObject(r5).Unk_38) == u32(byte_809CFBC + 12 * OWPlayerObject(r5).FacingDirection
+      + 4) and after(OWPlayerObject(r5).VelocityY) == u32(byte_809CFBC + 12 * OWPlayerObject(r5).FacingDirection
+      + 8)) or (after(OWPlayerObject(r5).Unk_38) == u32(byte_809D0DC + 12 * OWPlayerObject(r5).FacingDirection
+      + 4) and after(OWPlayerObject(r5).VelocityY) == u32(byte_809D0DC + 12 * OWPlayerObject(r5).FacingDirection
+      + 8))
+    round: 3
+  - when: '1'
+    then: only(OWPlayerObject(r5), Unk_38, VelocityY)
+    round: 3
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +89,12 @@ changes:
   what: rename sub_809DE60 -> ow_initSlipRunDirs
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the overworld player object''s per-facing-direction slip-run delta values
+    (Unk_38/Unk_3c) by indexing a map-group-dependent table (byte_809CFBC or byte_809D0DC) with the player''s
+    facing direction (dir*12).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809DE60

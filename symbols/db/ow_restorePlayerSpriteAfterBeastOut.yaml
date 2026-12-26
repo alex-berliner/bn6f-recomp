@@ -1,9 +1,8 @@
 name: ow_restorePlayerSpriteAfterBeastOut
 address: '0x0809E31A'
 kind: function
-status: probable
-summary: Reloads the player's normal overworld sprite and clears beast-out state (event flags and control
-  lockout).
+status: confirmed
+summary: Reloads the player's overworld sprite and clears beast-out state (event flags and control lockout).
 interface: () -> void; touches GameState.Unk_09 (set to 0), event flags EVENT_68E (set) / EVENT_68F (cleared),
   eStruct2000aa0 fields 0x4 and 0x8 (zeroed)
 details: 'Zeros two state bytes in eStruct2000aa0 (offsets 0x4 and 0x8), then loads a sprite (args 0x80,
@@ -12,7 +11,13 @@ details: 'Zeros two state bytes in eStruct2000aa0 (offsets 0x4 and 0x8), then lo
   and runs sprite_update. It then clears GameState''s Unk_09 byte via gameState_setUnk09_8001172, the
   ''can''t jack out / control message'' flag, and swaps event flags: sets EVENT_68E and clears EVENT_68F.
   This matches a beast-out (or similar temporary overworld form) ending: special sprite removed, normal
-  form animation restored, control restriction lifted, and the active-form flags flipped back.'
+  form animation restored, control restriction lifted, and the active-form flags flipped back.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: the reloaded sprite is the
+  player''s normal one.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809E31A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_restorePlayerSpriteAfterBeastOut
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1
+    round: 1
+  - when: '1'
+    then: after(GameState.JackOutLockState) == 0
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x68E)) == 1
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x68F)) == 0
+    round: 1
+  - when: '1'
+    then: after(u8(eStruct2000aa0 + 4)) == 0 and after(u8(eStruct2000aa0 + 8)) == 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -49,5 +79,11 @@ changes:
   what: rename sub_809E31A -> ow_restorePlayerSpriteAfterBeastOut
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reloads the player''s normal overworld sprite and clears beast-out state (event flags
+    and control lockout).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809E31A

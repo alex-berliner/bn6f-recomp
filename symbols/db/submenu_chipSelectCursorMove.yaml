@@ -1,19 +1,32 @@
 name: submenu_chipSelectCursorMove
 address: '0x0803AFC2'
 kind: function
-status: probable
-summary: Moves the chip-select/folder grid cursor in response to the D-pad and returns which button (B/A/Start/L/R)
-  was pressed for the caller's state dispatcher.
+status: confirmed
+summary: 'Handles input on the chip-select grid: it saves the cursor slot (r5+8) to r5+9, returns 3 for
+  Start without moving, and, when no button action is taken, returns 0 and moves the cursor to the up,
+  down, left or right neighbor that the table byte_803B05C (four bytes per slot) lists for the held D-pad
+  direction. It plays a sound when the slot changes.'
 interface: '(r0 = cursor-table index (0..1, callers pass 0); r5 = menu-state object: cursor slot at +8,
   previous slot at +9; joypad via toolkit at r10) -> r0 = 0 if no action, else 1=B, 2=A, 3=Start, 4=L,
   5=R; flags clobbered'
-details: Saves the current cursor slot (byte r5+8) into the previous-slot field (r5+9), then reads the
+details: 'Saves the current cursor slot (byte r5+8) into the previous-slot field (r5+9), then reads the
   joypad. L/R/A/B and held Start map to action codes 1-5 which the caller (sub_8049808) uses to tail-dispatch
   into a 5-entry handler table; if a D-pad key was pressed, it picks a direction index (Up=0, Down=1,
   Left=2, Right=3) and loads the new slot from a per-slot 4-byte neighbor table at byte_803B05C, selected
   via off_803B054[r0] with r6=r0*4. Slot values run 0x00-0x40, with 0x37,0x37 as no-move edges and 0x3D-0x40
-  as wrap/special targets, matching the chip-select screen's grid plus its special slots. If the slot
+  as wrap/special targets, matching the chip-select screen''s grid plus its special slots. If the slot
   changed it plays SOUND_MENU_CUR_MOVE, then returns the action code.
+
+
+  The summary before the check on recorded calls (2026-12-26): Moves the chip-select/folder grid cursor
+  in response to the D-pad and returns which button (B/A/Start/L/R) was pressed for the caller''s state
+  dispatcher.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: returns 1 for B; returns 2
+  for A.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +45,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803AFC2
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_chipSelectCursorMove
+  result: 6 predictions held on every call that met their condition (21 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1 4 81 93 139 150 210 219 254 371 382; menus3 1 2 10 24 51 86 280 374; scn_w4m_comm
+    1 2
+  predictions:
+  - when: (Joypad.LowSensitivityHeld & 0x303) == 0 and (Joypad.Pressed & 8) == 0 and (Joypad.LowSensitivityHeld
+      & 0xF0) != 0
+    then: after(u8(r5 + 8)) == u8(byte_803B05C + u8(r5 + 8) * 4 + (0 if Joypad.LowSensitivityHeld & 0x40
+      else 1 if Joypad.LowSensitivityHeld & 0x80 else 2 if Joypad.LowSensitivityHeld & 0x20 else 3))
+    round: 3
+  - when: (Joypad.LowSensitivityHeld & 0x3F3) == 0 and (Joypad.LowSensitivityHeld & 0xF0) == 0 and (Joypad.Pressed
+      & 8) == 0
+    then: after(u8(r5 + 8)) == u8(r5 + 8)
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 9)) == u8(r5 + 8)
+    round: 3
+  - when: '1'
+    then: calls(PlaySoundEffect) == (after(u8(r5 + 8)) != u8(r5 + 8))
+    round: 3
+  - when: (Joypad.LowSensitivityHeld & 3) == 0 and (Joypad.Pressed & 8) != 0
+    then: out(r0) == 3 and after(u8(r5 + 8)) == u8(r5 + 8)
+    round: 3
+  - when: (Joypad.LowSensitivityHeld & 0x303) == 0 and (Joypad.Pressed & 8) == 0
+    then: out(r0) == 0
+    round: 3
 coverage:
 - battles2
 - maps
@@ -52,5 +99,11 @@ changes:
   what: rename sub_803AFC2 -> submenu_chipSelectCursorMove
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Moves the chip-select/folder grid cursor in response to the D-pad and returns which button
+    (B/A/Start/L/R) was pressed for the caller''s state dispatcher.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803AFC2

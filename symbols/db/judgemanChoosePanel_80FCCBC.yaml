@@ -2,16 +2,68 @@ name: judgemanChoosePanel_80FCCBC
 address: '0x080FCCBC'
 kind: function
 previous_names: []
-status: probable
-summary: 'ProtoMan-family panel chooser (misnamed after JudgeMan in the disassembly): GetPositiveSignedRNG & 0xF
-  < 0xC gates the choice, a second roll follows; called from the ProtoMan AI path.'
+status: confirmed
+summary: 'Random target-panel chooser: a random roll decides whether it first tries the six panels two
+  rows above or below the object (same column or one to either side) or a panel region list, falling back
+  to the other source if the first is empty, with both filtered by the panel conditions in r2 and r3.
+  It returns a randomly picked candidate''s column in r0 and row in r1, or r0 = 0 if there is none.'
+details: 'The summary before the check on recorded calls (2026-12-26): ProtoMan-family panel chooser (misnamed
+  after JudgeMan in the disassembly): GetPositiveSignedRNG & 0xF < 0xC gates the choice, a second roll
+  follows; called from the ProtoMan AI path.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: for a ProtoMan-family attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
-  reproduce: awk 'index($0,"judgemanChoosePanel_80FCCBC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: str r0,[sp], bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at body line
-    70
+  reproduce: awk 'index($0,"judgemanChoosePanel_80FCCBC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
+    bn6f/asm/asm31.s
+  result: str r0,[sp], bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xc; second roll at
+    body line 70
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check judgemanChoosePanel_80FCCBC
+  result: 8 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 33; scn_w4b_r9_c111 1 5 6; scn_w4b_r9_c114 11 12 13; scn_w4b_r9_c121 4; scn_w4b_r9_c122
+    1 2 5 28 29 31 32; scn_w4b_r9_tier 9
+  predictions:
+  - when: out(r0) != 0
+    then: calls(GetPositiveSignedRNG) == 2 and out(r0) in [1,2,3,4,5,6] and out(r1) in [1,2,3]
+    round: 3
+  - when: out(r0) != 0 and calls(object_getPanelRegion) == 0
+    then: abs(out(r1) - BattleObject(r5).PanelY) == 2 and abs(out(r0) - BattleObject(r5).PanelX) <= 1
+    round: 3
+  - when: (result(GetPositiveSignedRNG, 0) & 15) < 12
+    then: calls(object_checkPanelParameters) >= 6 and signed(arg(object_checkPanelParameters, 0), 32)
+      == BattleObject(r5).PanelX - 1 and signed(arg(object_checkPanelParameters, 1), 32) == BattleObject(r5).PanelY
+      - 2
+    round: 3
+  - when: (result(GetPositiveSignedRNG, 0) & 15) >= 12
+    then: calls(object_getPanelRegion) == 1
+    round: 3
+  - when: out(r0) == 0
+    then: calls(object_getPanelRegion) == 1 and calls(object_checkPanelParameters) >= 6
+    round: 3
+  - when: calls(object_checkPanelParameters) >= 1
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 3
+  - when: calls(object_getPanelRegion) >= 1
+    then: arg(object_getPanelRegion, 0) == BattleObject(r5).PanelX and arg(object_getPanelRegion, 1) ==
+      BattleObject(r5).PanelY and arg(object_getPanelRegion, 2) == r2 and arg(object_getPanelRegion, 3)
+      == r3
+    round: 3
+  - when: out(r0) == 0
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 3
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -24,3 +76,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: ProtoMan-family panel chooser (misnamed after JudgeMan in the disassembly): GetPositiveSignedRNG
+    & 0xF < 0xC gates the choice, a second roll follows; called from the ProtoMan AI path.'
+  where: recomp
+  tool: tools/func_claims.py promote

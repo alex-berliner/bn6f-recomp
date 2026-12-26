@@ -3,8 +3,9 @@ address: '0x0800C488'
 kind: function
 previous_names:
 - sub_800C488
-status: probable
-summary: Picks a panel-grid dimension constant for the player-side battle grid based on battle mode.
+status: confirmed
+summary: Asks GetBattleMode and, for a mode other than 1, returns the battle constant 0x258 in r1. The
+  caller's r0, r2 and r3 are preserved.
 interface: '(r10 = toolkit) -> r1 = 0x1E0 if GetBattleMode()==1 else 0x258, r0 unchanged; side effects:
   flags N set on the r0==1 branch'
 details: "Pushes r0/r2/r3/lr, then loads r1 with the default 0x258 (\"longer\"/5×8 column-major\n  panel\
@@ -14,7 +15,10 @@ details: "Pushes r0/r2/r3/lr, then loads r1 with the default 0x258 (\"longer\"/5
   \ the caller's frame.\n  No memory writes. The returned r1 is consumed by `battle_buildPlayerPanelGrid_800C4BC`\n\
   \  as the panel-data stride/column count; `panelObject_update_800C380` calls it inline\n  before its\
   \ own panel-array fill loop. The off-by-one between captured calls (flags Z\n  was sometimes set before,\
-  \ sometimes not) shows the path is conditional on\n  GetBattleMode() result, not the call-site context.\n"
+  \ sometimes not) shows the path is conditional on\n  GetBattleMode() result, not the call-site context.\n\
+  \nThe summary before the check on recorded calls (2026-12-26): Picks a panel-grid dimension constant\
+  \ for the player-side battle grid based on battle mode.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-26: the constant depends on the battle mode (mode 1 behaviour).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +43,28 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_panelGridFinalizeOrPickDimension_800C488
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: result(GetBattleMode, 0) != 1
+    then: out(r1) == 0x258
+    round: 3
+  - when: '1'
+    then: calls(GetBattleMode) == 1
+    round: 3
+  - when: '1'
+    then: out(r0) == r0 and out(r2) == r2 and out(r3) == r3
+    round: 3
 open_questions:
 - What the two constants (0x258 vs 0x1E0) actually represent — likely panel stride
 - bytes for "long" vs "short" player grids; would settle by reading how r1 is used
@@ -55,6 +81,12 @@ changes:
   what: rename sub_800C488 -> battle_panelGridFinalizeOrPickDimension_800C488
   where: bn6f e008e389
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a panel-grid dimension constant for the player-side battle grid based on battle
+    mode.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:db24ea277dd580fc
   range: 0x0800C488-0x0800C4BC

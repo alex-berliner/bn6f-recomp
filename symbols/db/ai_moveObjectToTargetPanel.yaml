@@ -1,21 +1,32 @@
 name: ai_moveObjectToTargetPanel
 address: '0x080FB650'
 kind: function
-status: probable
-summary: 'AI/behavior state handler that instantly moves a battle object onto its stored target panel:
-  it commits the target coordinates, updates collision/panel state, flags it as currently moving, waits
-  10 frames, then advances the state machine to state 8.'
+status: confirmed
+summary: 'AI attack step that instantly moves a battle object onto its destination panel (FuturePanelX/Y):
+  on its first run it sets animation 3, releases the panel reservation, updates the panel position, coordinates,
+  collision panels and object flags, and starts a 10-frame timer that later runs count down.'
 interface: '(r5 = battle object, r7 = behavior/state struct: [r7,#1] phase byte, [r7,#0x10] timer halfword,
   [r7,#0] next-state halfword) -> void'
-details: On the first entry (phase byte at [r7,#1] == 0) it sets the phase to 4 and writes 3 to [r5,#0x10],
+details: 'On the first entry (phase byte at [r7,#1] == 0) it sets the phase to 4 and writes 3 to [r5,#0x10],
   then copies the target panel bytes at [r5,#0x14]/[#0x15] into the current panel slots [r5,#0x12]/[#0x13].
-  It calls object_removePanelReserve to free the object's reserved panel, recomputes pixel coordinates
+  It calls object_removePanelReserve to free the object''s reserved panel, recomputes pixel coordinates
   from the new panel coords, and syncs the collision record via object_updateCollisionPanels. It clears
   ObjectFlags1 bit 0x40 (likely an in-progress-move/reserve flag) and sets the 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1
   bit, then stores a 10-frame timer at [r7,#0x10]. On later entries it decrements the timer and, when
   it reaches zero, writes 8 into [r7,#0], the next state of the state machine. The copy of target panels
   into current panels suggests this is a teleport-style or scripted repositioning rather than a step-by-step
   move.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI/behavior state handler that instantly
+  moves a battle object onto its stored target panel: it commits the target coordinates, updates collision/panel
+  state, flags it as currently moving, waits 10 frames, then advances the state machine to state 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: When the timer runs out it
+  advances the AI attack state to 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +43,49 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FB650
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_moveObjectToTargetPanel
+  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 11 12
+  predictions:
+  - when: u8(r7 + 1) == 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).FuturePanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).FuturePanelY
+    round: 3
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == (u8(r7 + 1) == 0)
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: calls(object_updateCollisionPanels) == 1
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: calls(object_clearFlag) == 1 and arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1)
+      == 1
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 3
+  - when: u8(r7 + 1) == 0
+    then: after(u16(r7 + 0x10)) == 10 and after(u8(r7 + 1)) == 4 and unchanged(u8(r7))
+    round: 3
+  - when: u8(r7 + 1) != 0
+    then: after(u16(r7 + 0x10)) == (u16(r7 + 0x10) - 1) & 0xFFFF and unchanged(BattleObject(r5).PanelX,
+      BattleObject(r5).PanelY)
+    round: 3
+  - when: u8(r7 + 1) != 0
+    then: after(u16(r7)) == (8 if u16(r7 + 0x10) <= 1 else u16(r7))
+    round: 3
 coverage:
 - battlesweep
 - chips
@@ -51,5 +105,12 @@ changes:
   what: rename sub_80FB650 -> ai_moveObjectToTargetPanel
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI/behavior state handler that instantly moves a battle object onto its stored target
+    panel: it commits the target coordinates, updates collision/panel state, flags it as currently moving,
+    waits 10 frames, then advances the state machine to state 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FB650

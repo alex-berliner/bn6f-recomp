@@ -1,33 +1,82 @@
 name: ai_attackChargeStep
 address: '0x081103A0'
 kind: function
-status: probable
-summary: 'AI attack state handler: charges up an attack (effect + sounds), telegraphs the panel in front of the
-  attacker, then advances to the strike sub_8110416 when the timer runs out.'
+status: confirmed
+summary: 'AI attack step that charges a Doll Thunder strike: on the first visit (AttackElement 0) it sets
+  animation 1, spawns the charge effect and an owned object and plays sounds 0x12E and 0x8A. It counts
+  StepTimer down, flashes the panel in front of the attacker during the last 16 ticks (when timer bit
+  2 is clear), and when the timer runs out releases the strike.'
 interface: (r5 = attacker battle object, r7 = oAIAttackVars) -> r0 = clobbered; flags from timer compare
-details: On first entry (AttackElement==0) it marks the attack as element 1, switches the object to animation 1,
-  spawns an effect object of type 1 (0x45, size copied from the object's 0x34 block) and calls sub_80C4038 (0x200000,
-  0x10011104 args) storing the result through the PanelChooseCallback, then plays two sound effects (0x2E and 0x8A,
-  charge-style). While StepTimer <= 0x10 and on alternating ticks (bit 2), it highlights the panel directly in front
-  of the object (front direction applied to PanelX, Alliance^DirectionFlip as side) as an attack warning. It decrements
-  StepTimer each frame; when it reaches zero it sets the object counter time to 0x1E, sets HitElement to 4, and
-  calls sub_8110416 to continue the attack.
+details: 'On first entry (AttackElement==0) it marks the attack as element 1, switches the object to animation
+  1, spawns an effect object of type 1 (0x45, size copied from the object''s 0x34 block) and calls sub_80C4038
+  (0x200000, 0x10011104 args) storing the result through the PanelChooseCallback, then plays two sound
+  effects (0x2E and 0x8A, charge-style). While StepTimer <= 0x10 and on alternating ticks (bit 2), it
+  highlights the panel directly in front of the object (front direction applied to PanelX, Alliance^DirectionFlip
+  as side) as an attack warning. It decrements StepTimer each frame; when it reaches zero it sets the
+  object counter time to 0x1E, sets HitElement to 4, and calls sub_8110416 to continue the attack.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack state handler: charges up an
+  attack (effect + sounds), telegraphs the panel in front of the attacker, then advances to the strike
+  sub_8110416 when the timer runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: sets a counter time of 0x1E.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: first-entry block sets oAIAttackVars_AttackElement=1, CurAnim=1, spawns effect and plays two PlaySoundEffect
-    calls (charge); mid-phase calls highlightPanelIfSomeCondition_8109660 with object_getFrontDirection added to
-    PanelX, telegraphing the front panel; timer expiry sets oAIAttackVars_HitElement=4, object_setCounterTime(0x1E)
+  detail: first-entry block sets oAIAttackVars_AttackElement=1, CurAnim=1, spawns effect and plays two
+    PlaySoundEffect calls (charge); mid-phase calls highlightPanelIfSomeCondition_8109660 with object_getFrontDirection
+    added to PanelX, telegraphing the front panel; timer expiry sets oAIAttackVars_HitElement=4, object_setCounterTime(0x1E)
     and tail-calls sub_8110416 as the next attack step; r7 offsets oAIAttackVars_AttackElement/StepTimer/HitElement/PanelChooseCallback
-    identify it as an AI attack-variable state machine; recorded route is battlesweep (boss AI attack execution)
+    identify it as an AI attack-variable state machine; recorded route is battlesweep (boss AI attack
+    execution)
   refs:
   - bn6f/asm/asm32.s:4900
   - 0x080005CC PlaySoundEffect
   - 0x08109660 highlightPanelIfSomeCondition_8109660
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x081103A0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeStep
+  result: 7 predictions held on every call that met their condition (9 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3 17 61 62 63 66 76
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_releaseDollThunderStrike_8110416) == (1 if AIAttackVars(r7).StepTimer <= 1 else
+      0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).AttackElement) == 1 and after(BattleObject(r5).CurAnim) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(spawn_t1_0x0_EffectObject, 4) == 0x45 and calls(battle_spawnOwnedObject54) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x12E) and any_arg(PlaySoundEffect, 0, 0x8A)
+    round: 3
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 3
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: calls(highlightPanelIfSomeCondition_8109660) == (AIAttackVars(r7).StepTimer <= 16 and (AIAttackVars(r7).StepTimer
+      & 4) == 0)
+    round: 3
+  - when: calls(highlightPanelIfSomeCondition_8109660) >= 1
+    then: (arg(highlightPanelIfSomeCondition_8109660, 0) & 0xFF) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFF) and arg(highlightPanelIfSomeCondition_8109660, 1) == BattleObject(r5).PanelY
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -49,5 +98,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state handler: charges up an attack (effect + sounds), telegraphs the panel
+    in front of the attacker, then advances to the strike sub_8110416 when the timer runs out.; taken
+    out as wrong against the assembly: leaving HitElement at 8'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81103A0

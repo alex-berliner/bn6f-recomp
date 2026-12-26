@@ -48,6 +48,10 @@ open_questions:
   the actor's row toward the target. Also r0 and r1 are not unused — they hold TargetPanelX and PanelY
   at entry for the first callee. The overall behavior matches (highlights target region plus intermediate
   row panels), but the order is reversed in the summary.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''walks
+  the actor''s row toward the target column'': the walk steps in the actor''s front direction (object_getFrontDirection),
+  whatever side the target is on. It stops only when x equals TargetPanelX or after 5 steps, so a target
+  behind the actor or in its own column is walked away from.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

@@ -1,17 +1,23 @@
 name: battle_bombBreakPanelExecPhase
 address: '0x080C667C'
 kind: function
-status: probable
-summary: 'phase-state dispatcher for the bomb-break-panel battle object: jumps to the handler matching
-  the object''s current phase'
+status: confirmed
+summary: 'Phase dispatcher of the bomb-break-panel battle object: CurPhase 0 runs the panel-breaking bomb
+  phase and CurPhase 4 runs the bomb blast tick.'
 interface: (r5 = battle object, phase in [r5,#oBattleObject_CurPhase]) -> calls handler for that phase
   via jump table off_80C6690; r0 passed through to handler (phase byte read)
-details: Loads the battle object's current phase byte at [r5,#oBattleObject_CurPhase], uses it to index
+details: 'Loads the battle object''s current phase byte at [r5,#oBattleObject_CurPhase], uses it to index
   a two-entry jump table at off_80C6690, and tail-dispatches to that handler with `mov lr, pc; bx r1`
   (ARM/Thumb interworking call). Phase 0 resolves to battle_bombBreakPanelPhase and phase 1 to sub_80C66E4,
-  so the object's state machine has at least two steps; a phase value above 1 would index out of the table.
-  r5 is not set up here, so it is expected to already hold the object pointer from the caller (typical
+  so the object''s state machine has at least two steps; a phase value above 1 would index out of the
+  table. r5 is not set up here, so it is expected to already hold the object pointer from the caller (typical
   battle object update context). The pattern is the standard per-object phase runner used by battle objects.
+
+
+  The summary before the check on recorded calls (2026-12-26): phase-state dispatcher for the bomb-break-panel
+  battle object: jumps to the handler matching the object''s current phase
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +30,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C667C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_bombBreakPanelExecPhase
+  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 9; scn_w4b_r9_c121 1 3 9
+  predictions:
+  - when: BattleObject(r5).CurPhase in [0, 4]
+    then: calls(battle_bombBreakPanelPhase) == (BattleObject(r5).CurPhase == 0) and (calls(object_bombBlastTick)
+      >= 1) == (BattleObject(r5).CurPhase == 4)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_bombBreakPanelPhase) == 1
+    round: 3
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(object_bombBlastTick) >= 1 and calls(battle_bombBreakPanelPhase) == 0
+    round: 3
 open_questions:
 - no callers known, so r5's exact producer and the game context that runs this object are unconfirmed
 - what sub_80C66E4 (phase 1) does and whether the table should have more entries
@@ -38,5 +66,11 @@ changes:
   what: rename sub_80C667C -> battle_bombBreakPanelExecPhase
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: phase-state dispatcher for the bomb-break-panel battle object: jumps to the handler matching
+    the object''s current phase'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C667C

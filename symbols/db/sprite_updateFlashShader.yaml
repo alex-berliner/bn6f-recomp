@@ -1,14 +1,13 @@
 name: sprite_updateFlashShader
 address: '0x0811B8C8'
 kind: function
-status: probable
-summary: Each frame, while a shared counter (word_20377A0) plus 2 is below the per-object threshold byte
-  at r5+0x4, applies the constant shader 0xA108 via sprite_setColorShader; once it reaches the threshold,
-  applies one of eight halfword shaders from byte_811B904 indexed by (curFrame & 0xF)>>1, alternating
-  a flash sequence.
+status: confirmed
+summary: Sprite update that clears the sprite's colour shader and sets a new one, which is the constant
+  shader 0xA108 when the shared halfword counter at 0x20377A0 plus 2 differs from the object's byte at
+  r5+4.
 interface: (r0 = object/sprite handle passed to sprite_zeroColorShader; r5 = state struct, byte +0x4 =
   threshold) -> r0 = result of sprite_setColorShader; no meaningful flags
-details: The routine first zeroes the target's color-shader halfword via sprite_zeroColorShader, then
+details: 'The routine first zeroes the target''s color-shader halfword via sprite_zeroColorShader, then
   reads the counter at word_20377A0+0x20 (shared state at unk_2037780), adds 2, and compares it to a byte
   at r5+0x4. While the counter has not reached that byte, it applies the constant shader id 0xA108 every
   call. Once the counter matches, it instead indexes byte_811B904 with (curFrame & 0xF)>>1<<1 — i.e. selects
@@ -17,6 +16,19 @@ details: The routine first zeroes the target's color-shader halfword via sprite_
   units of two frames and is incremented elsewhere; the table values look like palette-effect/shader halfwords
   rather than raw colors. r5 is not set inside this function, so it is supplied by the caller (or a shared
   register convention).
+
+
+  The summary before the check on recorded calls (2026-12-26): Each frame, while a shared counter (word_20377A0)
+  plus 2 is below the per-object threshold byte at r5+0x4, applies the constant shader 0xA108 via sprite_setColorShader;
+  once it reaches the threshold, applies one of eight halfword shaders from byte_811B904 indexed by (curFrame
+  & 0xF)>>1, alternating a flash sequence.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: for a flash effect; clears
+  and then sets (order); the constant shader is used only while the counter plus 2 differs (the equal
+  case was not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -45,17 +57,39 @@ evidence:
     (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x26 (off_804646C+0x98):
-    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
-    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
-    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
-    0x16, 0x1C, 0x20, 0x27 only), type 0x26 comes only from submenu_spawnEStructRecordsFromTable (byte_812DA94),
-    under the Comm submenu states 0x10-0x48 (link-excluded), which follow a made connection (submenu_waitCancelButton);
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type
+    0x26 (off_804646C+0x98): every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0
+    = type) or battle_spawnEStructRecordsFromTable_80465A0 (0xFF-terminated {type, slot, u16} records),
+    called only by bl (no word points at either); of the 83 call sites (constant r0, a literal table,
+    or a computed table resolved to its callers'' literal tables: types 5, 7, 8, 0x16, 0x1C, 0x20, 0x27
+    only), type 0x26 comes only from submenu_spawnEStructRecordsFromTable (byte_812DA94), under the Comm
+    submenu states 0x10-0x48 (link-excluded), which follow a made connection (submenu_waitCancelButton);
     no entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why sprite_updateFlashShader;
-    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
-    run it, so it is left out of the coverage target'
+    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version
+    cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why sprite_updateFlashShader
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_updateFlashShader
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_program.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: u16(0x20377A0) + 2 != u8(r5 + 4)
+    then: arg(sprite_setColorShader, 0) == 0xA108
+    round: 3
+  - when: '1'
+    then: calls(sprite_zeroColorShader) == 1
+    round: 3
+  - when: '1'
+    then: calls(sprite_setColorShader) == 1
+    round: 3
 open_questions:
 - what object/state r5 points to and what byte +0x4 means (duration in 2-frame units?) is set only by
   the unknown caller sub_811B570
@@ -79,5 +113,13 @@ changes:
   what: rename sub_811B8C8 -> sprite_updateFlashShader
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Each frame, while a shared counter (word_20377A0) plus 2 is below the per-object threshold
+    byte at r5+0x4, applies the constant shader 0xA108 via sprite_setColorShader; once it reaches the
+    threshold, applies one of eight halfword shaders from byte_811B904 indexed by (curFrame & 0xF)>>1,
+    alternating a flash sequence.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811B8C8

@@ -1,10 +1,19 @@
 name: battle_updateSpriteIfRelatedActive_80C1466
 address: '0x080C1466'
 kind: function
-status: probable
-summary: 'Proposed name: battle_updateSpriteIfRelatedActive_80C1466. Updates an object''s sprite only
-  when its related object is alive, not frozen by collision flags, and the battle is not paused or in
-  time stop'
+status: confirmed
+summary: 'Proposed name: battle_updateSpriteIfRelatedActive_80C1466. Updates a battle object''s sprite
+  after calling the battle pause and time-stop checks, skipping the update when its related object has
+  no HP left or is frozen by its collision flags. Returns 1 if the sprite was updated, else 0.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: battle_updateSpriteIfRelatedActive_80C1466.
+  Updates an object''s sprite only when its related object is alive, not frozen by collision flags, and
+  the battle is not paused or in time stop
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: the sprite is withheld when
+  the battle is paused; the sprite is withheld when time is stopped.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -31,6 +40,41 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1466|battle_updateSpriteIfRelatedActive_80C1466'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateSpriteIfRelatedActive_80C1466
+  result: 7 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 2 389 390; scn_st2_r11_ed 1 2 1553 1554 1809 1810; scn_st_r11_ed 1 2 577 578
+  predictions:
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) == 0
+    then: calls(UpdateBattleObjectSprite) == 1
+    round: 3
+  - when: '1'
+    then: calls(battle_isPaused) == 1
+    round: 3
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: calls(UpdateBattleObjectSprite) == 0 and calls(battle_isTimeStop) == 0 and out(r0) == 0
+    round: 3
+  - when: CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & u32(dword_80C1560) != 0
+    then: calls(UpdateBattleObjectSprite) == 0 and calls(battle_isTimeStop) == 0 and out(r0) == 0
+    round: 3
+  - when: calls(UpdateBattleObjectSprite) > 0
+    then: CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & u32(dword_80C1560) == 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).HP > 0
+    round: 3
+  - when: calls(UpdateBattleObjectSprite) > 0
+    then: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
+    round: 3
+  - when: '1'
+    then: out(r0) == calls(UpdateBattleObjectSprite)
+    round: 3
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Exactly which collision flags 0x80110C00 represent in game terms.
@@ -45,5 +89,12 @@ changes:
   what: rename sub_80C1466 -> battle_updateSpriteIfRelatedActive_80C1466
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_updateSpriteIfRelatedActive_80C1466. Updates an object''s sprite
+    only when its related object is alive, not frozen by collision flags, and the battle is not paused
+    or in time stop'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C1466

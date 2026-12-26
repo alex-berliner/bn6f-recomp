@@ -1,21 +1,26 @@
 name: battle_isAllianceActiveAndAiFlag0x4000_802DD2A
 address: '0x0802DD2A'
 kind: function
-status: probable
-summary: Returns 1 only when the battle object's navi-stats alliance byte (0x29) is set AND the AI-data flag word
-  has bit 0x4000 set, else 0.
-interface: 'bool sub_802DD2A(BattleObject* obj /* r0 */); // out: r0 = 0/1, r1/r3 clobbered, flags set by final
-  adds r0,r7,#0'
-details: 'Pure predicate over two pieces of per-battle state. First it reads navi-stats byte index 0x29 from the
-  battle object passed in r0 via GetBattleNaviStatsByte_AllianceFromBattleObject (the caller-visible alliance/ partner
-  field); if that byte is zero it returns 0 immediately. Otherwise it calls GetAIDataUnk0x48Flag (a flag word in
-  the AI data, addressed around offset 0x48) and tests it against the mask 0x4000 (dword_802DE54). Only when that
-  bit is also set does it return 1, and on this success path it leaves the constant 0x2000 in r1 (off_802DE58, an
-  original-game leftover with no effect on the result). Both callees are invoked with r7 = 0; r7 doubles as the
-  result flag and is saved/restored for the caller. The final Thumb "mov r0, r7" is really "adds r0, r7, #0", so
-  the outgoing Z flag also reflects the boolean result (C=0, V=0). Given the alliance byte and a behavior flag,
-  this likely gates whether the AI treats the object''s partner/ cross-navi interaction as active for the current
-  AI tick.
+status: confirmed
+summary: Returns 1 when the navi stats of the battle object's side (object in r5) have a nonzero NaviIndex
+  byte (offset 0x29) and the object's AI-data flag word has bit 0x4000 set, else 0. It is a read-only
+  check.
+interface: 'bool sub_802DD2A(BattleObject* obj /* r0 */); // out: r0 = 0/1, r1/r3 clobbered, flags set
+  by final adds r0,r7,#0'
+details: 'Pure predicate over two pieces of per-battle state. First it reads navi-stats byte index 0x29
+  from the battle object passed in r0 via GetBattleNaviStatsByte_AllianceFromBattleObject (the caller-visible
+  alliance/ partner field); if that byte is zero it returns 0 immediately. Otherwise it calls GetAIDataUnk0x48Flag
+  (a flag word in the AI data, addressed around offset 0x48) and tests it against the mask 0x4000 (dword_802DE54).
+  Only when that bit is also set does it return 1, and on this success path it leaves the constant 0x2000
+  in r1 (off_802DE58, an original-game leftover with no effect on the result). Both callees are invoked
+  with r7 = 0; r7 doubles as the result flag and is saved/restored for the caller. The final Thumb "mov
+  r0, r7" is really "adds r0, r7, #0", so the outgoing Z flag also reflects the boolean result (C=0, V=0).
+  Given the alliance byte and a behavior flag, this likely gates whether the AI treats the object''s partner/
+  cross-navi interaction as active for the current AI tick.
+
+
+  The summary before the check on recorded calls (2026-12-26): Returns 1 only when the battle object''s
+  navi-stats alliance byte (0x29) is set AND the AI-data flag word has bit 0x4000 set, else 0.
 
   '
 evidence:
@@ -25,15 +30,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c battle_isAllianceActiveAndAiFlag0x4000_802DD2A
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
+    battle_isAllianceActiveAndAiFlag0x4000_802DD2A
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function battle_isAllianceActiveAndAiFlag0x4000_802DD2A
 
     ./wf verify --function battle_isAllianceActiveAndAiFlag0x4000_802DD2A --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,6 +58,41 @@ evidence:
   date: '2026-10-09'
   detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
   reproduce: grep -l '^0802dd2a ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_isAllianceActiveAndAiFlag0x4000_802DD2A
+  result: 6 predictions held on every call that met their condition (12 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3662; beastsp_r2a 1055; beastsp_r2b 1890; beastsp_r6 1; scn_nv_r2_dust2 1; scn_st_r11_gs
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r2_dust_b 1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == ((result(GetBattleNaviStatsByte_AllianceFromBattleObject,0) & 0xFF) != 0 and (AIData(BattleObject(r5).AIDataPtr).Flags
+      & 0x4000) != 0)
+    round: 3
+  - when: calls(GetAIDataUnk0x48Flag) == 1
+    then: out(r0) == ((result(GetAIDataUnk0x48Flag,0) & 0x4000) != 0)
+    round: 3
+  - when: (result(GetBattleNaviStatsByte_AllianceFromBattleObject,0) & 0xFF) == 0
+    then: out(r0) == 0
+    round: 3
+  - when: '1'
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == 1 and arg(GetBattleNaviStatsByte_AllianceFromBattleObject,1)
+      == 0x29
+    round: 3
+  - when: '1'
+    then: calls(GetAIDataUnk0x48Flag) == ((result(GetBattleNaviStatsByte_AllianceFromBattleObject,0) &
+      0xFF) != 0)
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -66,22 +107,29 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-12'
-  what: 'readable C taken out of cport/src/game/asm03_0_80299B6.c (the lifted original runs again); status confirmed
-    -> probable, as the checks that confirmed it ran code that differs from the original: when the navi stats byte
-    is non-zero and AI flag bit 0x4000 is clear, the original leaves r1 = 0x4000 (ldr r1, =0x4000; tst r0, r1),
-    a contract output; the readable C leaves GetAIDataUnk0x48Flag''s r1 (tools/blockcov''s branch coverage pilot
-    reached a block no check ran, with an input the original runs cleanly (mGBA and the lifted original), and both
-    the difftest and the CPU oracle differ there: r1 0x203CE00 against 0x4000)'
+  what: 'readable C taken out of cport/src/game/asm03_0_80299B6.c (the lifted original runs again); status
+    confirmed -> probable, as the checks that confirmed it ran code that differs from the original: when
+    the navi stats byte is non-zero and AI flag bit 0x4000 is clear, the original leaves r1 = 0x4000 (ldr
+    r1, =0x4000; tst r0, r1), a contract output; the readable C leaves GetAIDataUnk0x48Flag''s r1 (tools/blockcov''s
+    branch coverage pilot reached a block no check ran, with an input the original runs cleanly (mGBA
+    and the lifted original), and both the difftest and the CPU oracle differ there: r1 0x203CE00 against
+    0x4000)'
   tool: 'review (Claude, workstream N: branch coverage pilot, tools/blockcov)'
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 only when the battle object''s navi-stats alliance byte (0x29) is set AND the
+    AI-data flag word has bit 0x4000 set, else 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -114,6 +162,6 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

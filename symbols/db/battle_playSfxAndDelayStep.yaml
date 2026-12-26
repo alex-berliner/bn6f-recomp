@@ -1,16 +1,24 @@
 name: battle_playSfxAndDelayStep
 address: '0x080D715C'
 kind: function
-status: probable
-summary: 'One phase step of a battle object''s action state machine: plays sound effect 0xB8, waits 10
-  frames, then ends the action.'
+status: confirmed
+summary: 'An action step of a battle object that plays sound effect 0xB8 and holds for a short delay:
+  the first tick sets Timer to 10 and CurPhase to 4, and later ticks count Timer down. On the tick where
+  Timer drops below zero the step ends by setting CurAction to 4 and resetting CurPhase and PhaseInitialized
+  to 0.'
 interface: (r5 = battle object) -> r0 = clobbered; touches oBattleObject_CurPhase, oBattleObject_Timer,
   oBattleObject_CurAction, oBattleObject_CurPhaseAndPhaseInitialized
-details: r5 holds a battle object, not r0 (the routine is a thunk-style state handler). On phase 0 it
+details: 'r5 holds a battle object, not r0 (the routine is a thunk-style state handler). On phase 0 it
   stores phase 4, plays M4A sound effect 0xB8, and sets oBattleObject_Timer to 10. Each later call decrements
   the timer; once it goes negative, it writes CurAction = 4 and clears CurPhaseAndPhaseInitialized to
-  0, signalling the object's action (action id 4) is finished. The phase is never explicitly re-zeroed
+  0, signalling the object''s action (action id 4) is finished. The phase is never explicitly re-zeroed
   on entry, so the decrement branch relies on CurPhase being nonzero from a previous step.
+
+
+  The summary before the check on recorded calls (2026-12-26): One phase step of a battle object''s action
+  state machine: plays sound effect 0xB8, waits 10 frames, then ends the action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +32,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D715C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_playSfxAndDelayStep
+  result: 7 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 13 24; beastsp_r2b 1 12 13; beastsp_r6 1 3
+  predictions:
+  - when: '1'
+    then: calls(PlaySoundEffect) == (BattleObject(r5).CurPhase == 0)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: arg(PlaySoundEffect, 0) == 0xB8 and unchanged(BattleObject(r5).CurAction)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) == 10 and after(BattleObject(r5).CurPhase) == 4
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 3
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -40,5 +81,11 @@ changes:
   what: rename sub_80D715C -> battle_playSfxAndDelayStep
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One phase step of a battle object''s action state machine: plays sound effect 0xB8, waits
+    10 frames, then ends the action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D715C

@@ -3,9 +3,11 @@ address: '0x080089CC'
 kind: function
 previous_names:
 - sub_80089CC
-status: probable
-summary: 'Per-frame post-move phase driver: unpauses, ticks AI joypad, advances phase state, and dispatches
-  to a "wait for ready" / chip-lockout / move-result state machine.'
+status: confirmed
+summary: 'Per-frame battle flow step: it updates both sides'' navi AI joypads, unpauses, sets battle flag
+  1 and updates the phase state, then picks the next flow state in *r5. Phase mode 1 gives state 8, adds
+  a round and sets the Custom gauge; where no phase mode case applies it checks for a pending flow flag
+  and a full Custom gauge, and keeps the flow state while neither is there.'
 interface: '(r10 = toolkit, r5 = some scratch object/state ptr) -> void ; side effects: writes *r5, advances
   BattleState counters, sets CustGauge, sets/clears paused flag'
 details: "- Early: calls battle_updateNaviAIJoypad for both navis (r0=0 then 1), then UnpauseBattle, then\
@@ -22,7 +24,9 @@ details: "- Early: calls battle_updateNaviAIJoypad for both navis (r0=0 then 1),
   \ state / mode / counter\" triple used by a state machine that drives battle sequencing after movement.\
   \ Three bytes at +5 (sub-state), +0 (next state), are visible.\n  - The dword at 0x8008A74 (`10 00 25\
   \ 33 64 00 00 00`) appears unused by this function (it's a literal pool entry after `locret_8008A60`);\
-  \ possibly an inline data table or uninitialized padding for the next function.\n"
+  \ possibly an inline data table or uninitialized padding for the next function.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Per-frame post-move phase driver: unpauses, ticks AI joypad,\
+  \ advances phase state, and dispatches to a \"wait for ready\" / chip-lockout / move-result state machine.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +54,45 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_advancePostMovePhase_80089CC
+  result: 8 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2 954 2511; scn_w4b_r2_m7_idle 1 2 3123
+  predictions:
+  - when: '1'
+    then: calls(battle_updateNaviAIJoypad_8012DFC) == 2 and any_arg(battle_updateNaviAIJoypad_8012DFC,
+      0, 0) and any_arg(battle_updateNaviAIJoypad_8012DFC, 0, 1)
+    round: 3
+  - when: '1'
+    then: calls(UnpauseBattle) == 1
+    round: 3
+  - when: '1'
+    then: any_arg(battle_setFlags, 0, 1)
+    round: 3
+  - when: '1'
+    then: calls(battle_updatePhaseState_800AE0C) == 1
+    round: 3
+  - when: result(battle_getPhaseMode_800A152, 0) == 1
+    then: after(u32(r5)) == 8
+    round: 3
+  - when: result(battle_getPhaseMode_800A152, 0) == 1
+    then: after(BattleState.RoundsWon) == (BattleState.RoundsWon + 1) % 256
+    round: 3
+  - when: result(battle_getPhaseMode_800A152, 0) == 1
+    then: calls(SetCustGauge) == 1
+    round: 3
+  - when: calls(battle_isCustGaugeFull_800A21C) == 1 and result(battle_isCustGaugeFull_800A21C, 0) ==
+      0
+    then: unchanged(u32(r5)) and calls(PauseBattle) == 0 and calls(battle_checkFlowAdvanceFlags_800A046)
+      == 1
+    round: 3
 open_questions:
 - What *exactly* the small state pointed to by r5 represents (sub-state, next state, counter). Only the
   byte at +5 is named (sub-flag) and the word at +0 is the next state constant.
@@ -68,3 +111,9 @@ changes:
   what: rename sub_80089CC -> battle_advancePostMovePhase_80089CC
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame post-move phase driver: unpauses, ticks AI joypad, advances phase state, and
+    dispatches to a "wait for ready" / chip-lockout / move-result state machine.'
+  where: recomp
+  tool: tools/func_claims.py promote

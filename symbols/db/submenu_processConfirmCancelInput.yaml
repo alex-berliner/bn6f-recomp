@@ -1,10 +1,10 @@
 name: submenu_processConfirmCancelInput
 address: '0x0812D690'
 kind: function
-status: probable
-summary: 'Per-frame input handler for a menu screen: calls sub_812D6F8 to get the menu state, and when
-  its [r7+0x28] flag is set, adjusts a cursor via menu_adjustCursorOrValue_811F7F8, then sets state [r7+0x26]=8
-  (or |=1 of [r7+0x1b]) on B or A-with-condition, or state 4 on A otherwise, playing SFX 0x81/0x83.'
+status: confirmed
+summary: 'Per-frame input handler of a menu screen: when the halfword at +0x28 of the submenu work area
+  is set, it moves the cursor from the low-sensitivity held buttons. It then polls B for cancel and A
+  for confirm, leaving the menu state and flags unchanged when neither is pressed.'
 interface: (r0/r5 = menu state struct) -> void; writes state word [r5+0x26] = 4 or 8 and flag byte [r5+0x1b]
   |= 1
 details: 'First calls sub_812D6F8 and checks a flag word [r7+0x28]; when set, it exits early if state
@@ -13,7 +13,19 @@ details: 'First calls sub_812D6F8 and checks a flag word [r7+0x28]; when set, it
   index. Then it reads A/B via IsButtonPressed: B, or A when byte [r5+0x11] is nonzero, sets [r5+0x1b]
   |= 1 and state 8; A with [r5+0x11]==0 sets state 4. State 4 plays SFX 0x81 (confirm) and state 8 plays
   0x83 (cancel). r5 is the menu/slot state struct with 0x26 = current menu mode, 0x1b = result flag bits,
-  0x11 = a condition flag that makes A act as cancel.'
+  0x11 = a condition flag that makes A act as cancel.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame input handler for a menu screen:
+  calls sub_812D6F8 to get the menu state, and when its [r7+0x28] flag is set, adjusts a cursor via menu_adjustCursorOrValue_811F7F8,
+  then sets state [r7+0x26]=8 (or |=1 of [r7+0x1b]) on B or A-with-condition, or state 4 on A otherwise,
+  playing SFX 0x81/0x83.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: returns at once when submenu_toggle
+  reports nonzero; skips the cursor move when the halfword at +0x28 is zero.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,18 +51,48 @@ evidence:
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
-    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection: the run code writes the
-    state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
-    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
-    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
-    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
-    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
-    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
-    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_processConfirmCancelInput). A single player
-    of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
+    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection:
+    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
+    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
+    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
+    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
+    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
+    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
+    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
+    --why submenu_processConfirmCancelInput). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_processConfirmCancelInput
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_processConfirmCancelInput
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_trade.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: Joypad.Pressed & 3 == 0 and calls(menu_adjustCursorOrValue_811F7F8) > 0
+    then: any_arg(IsButtonPressed, 0, 2) and any_arg(IsButtonPressed, 0, 1)
+    round: 3
+  - when: calls(menu_adjustCursorOrValue_811F7F8) > 0
+    then: arg(menu_adjustCursorOrValue_811F7F8, 0) == Joypad.LowSensitivityHeld and arg(menu_adjustCursorOrValue_811F7F8,
+      1) == 7 and arg(menu_adjustCursorOrValue_811F7F8, 2) == 0 and arg(menu_adjustCursorOrValue_811F7F8,
+      3) == 10
+    round: 3
+  - when: calls(menu_adjustCursorOrValue_811F7F8) > 0
+    then: arg(menu_adjustCursorOrValue_811F7F8, 5) == result(submenu_getWork, 0)
+    round: 3
+  - when: calls(menu_adjustCursorOrValue_811F7F8) > 0
+    then: u16(result(submenu_getWork, 0) + 0x28) != 0 and u16(r5 + 0x26) != 4 and u16(r5 + 0x26) != 8
+    round: 3
+  - when: Joypad.Pressed & 3 == 0
+    then: unchanged(u16(r5 + 0x26), u8(r5 + 0x1b))
+    round: 3
 open_questions:
 - Which menu screen uses this struct (identity of sub_812D6F8/sub_812D700 and field 0x11's meaning)
 - 'The flow matches: sub_812D6F8 returns r7, [r7+0x28] gates input handling, A/B are checked via IsButtonPressed,
@@ -69,5 +111,14 @@ changes:
   what: rename sub_812D690 -> submenu_processConfirmCancelInput
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame input handler for a menu screen: calls sub_812D6F8 to get the menu state, and
+    when its [r7+0x28] flag is set, adjusts a cursor via menu_adjustCursorOrValue_811F7F8, then sets state
+    [r7+0x26]=8 (or |=1 of [r7+0x1b]) on B or A-with-condition, or state 4 on A otherwise, playing SFX
+    0x81/0x83.; taken out as wrong against the assembly: returns at once when the menu state at r5+0x26
+    is already 4 or 8'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812D690

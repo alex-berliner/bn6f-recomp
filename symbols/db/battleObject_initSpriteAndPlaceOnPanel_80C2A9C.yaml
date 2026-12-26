@@ -1,7 +1,7 @@
 name: battleObject_initSpriteAndPlaceOnPanel_80C2A9C
 address: '0x080C2A9C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initSpriteAndPlaceOnPanel_80C2A9C. Sets up a battle object''s sprite,
   animation, flip, palette and shader, places it on its panel, and switches it to the update state.'
 evidence:
@@ -36,6 +36,37 @@ evidence:
     setup step that hands off to the regular tick.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndPlaceOnPanel_80C2A9C
+  result: 7 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_2 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1 or calls(object_setAnimation) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setColorShader) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game meaning of the spawn data in r7 and the 0x80/8/0xB sprite ids is not shown in the context.
@@ -50,5 +81,9 @@ changes:
   what: rename sub_80C2A9C -> battleObject_initSpriteAndPlaceOnPanel_80C2A9C
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2A9C

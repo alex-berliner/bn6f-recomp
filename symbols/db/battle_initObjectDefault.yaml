@@ -47,7 +47,7 @@ open_questions:
   str r0, [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`). However, the proposed name ''battle_initObjectSprite''
   is misleading: this routine resets the entire battle object state (state phase, animation, palette,
   flip), not just its sprite, so a name reflecting ''reset object to default state'' fits better.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "loads
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): "loads
   sprite 0x80": 0x80 is only the first argument (r0) of sprite_load, apparently a load mode or flag. The
   sprite is selected by r1 = 8 and r2 = 6.'
 sources:

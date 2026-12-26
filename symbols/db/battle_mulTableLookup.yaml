@@ -1,7 +1,7 @@
 name: battle_mulTableLookup
 address: '0x0800FCFC'
 kind: function
-status: probable
+status: confirmed
 summary: Returns tableA[r0] multiplied by tableB[battle object's Param1], a lookup-and-scale helper.
 interface: (r0 = index into byte_80212BB; r5 = battle object whose Param1 indexes byte_800FD5C) -> r0
   = byte_80212BB[r0] * byte_800FD5C[obj->Param1]; flags from mul
@@ -24,6 +24,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0800FCFC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_mulTableLookup
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_2 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(byte_80212BB + r0) * u8(byte_800FD5C + BattleObject(r5).Param1)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - Contents of byte_80212BB and byte_800FD5C are needed to say what quantity is being scaled
 - sub_80C2A9C's purpose and what r0 index it passes would confirm the game meaning (e.g. damage multiplier
@@ -39,5 +55,9 @@ changes:
   what: rename sub_800FCFC -> battle_mulTableLookup
   where: bn6f efc3f1a6
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800FCFC

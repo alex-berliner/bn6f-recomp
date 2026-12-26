@@ -3,29 +3,35 @@ address: '0x0808CC34'
 kind: function
 previous_names:
 - sub_808CC34
-status: probable
-summary: Picks one of four BattleState-related init/data pointer pairs based on event flag 9D4 and three sub-checks,
-  returning (ptr0, ptr1) to its caller.
-interface: '() -> r0 = chosen byte_* pointer (4-way switch result), r1 = secondary chosen word (0 or sub-call return);
-  side effects: may read EVENT_9D4, may call sub_808CC10/sub_808CF8C/sub_808D084/sub_808CDC4'
+status: confirmed
+summary: 'Picks a ROM data table by game progress and returns it in r0 with a secondary word in r1: byte_808CA48,
+  byte_808C428 or byte_808C74C according to the first of several further checks that succeeds, else 0.
+  The secondary word is the map group''s AI mode for byte_808C428, the locked-event table check''s r1
+  for byte_808C74C, and 0 otherwise.'
+interface: '() -> r0 = chosen byte_* pointer (4-way switch result), r1 = secondary chosen word (0 or sub-call
+  return); side effects: may read EVENT_9D4, may call sub_808CC10/sub_808CF8C/sub_808D084/sub_808CDC4'
 details: "At entry, r4 and r6 are zeroed to serve as the (r0,r1) return pair.\n  Tests EVENT_9D4 via TestEventFlagFromImmediate;\
-  \ if set, r0 = byte_808C930 and falls through (r6 stays 0).\n  Otherwise calls sub_808CC10; on non-zero (likely\
-  \ \"is X true?\" branch), r0 = byte_808CA48 and falls through.\n  Else calls sub_808CF8C; on non-zero, r0 = byte_808C428,\
-  \ then calls sub_808D084 and stores its r0 into r1 (r6).\n  Else calls sub_808CDC4; on non-zero, r0 = byte_808C74C\
-  \ and stores its r1 into r1 (r6).\n  Final epilogue moves r4 -> r0 and r6 -> r1, then pops. The four byte_* blobs\
-  \ (0x808C930, 0x808CA48, 0x808C428, 0x808C74C) are different BattleState init/data tables used at battle entry;\
-  \ sub_808D084 and sub_808CDC4 contribute the second word (likely a count or sibling table).\n  Lives in sub_808CB0C's\
-  \ call chain, which appears to initialise BattleState for a new battle.\n"
+  \ if set, r0 = byte_808C930 and falls through (r6 stays 0).\n  Otherwise calls sub_808CC10; on non-zero\
+  \ (likely \"is X true?\" branch), r0 = byte_808CA48 and falls through.\n  Else calls sub_808CF8C; on\
+  \ non-zero, r0 = byte_808C428, then calls sub_808D084 and stores its r0 into r1 (r6).\n  Else calls\
+  \ sub_808CDC4; on non-zero, r0 = byte_808C74C and stores its r1 into r1 (r6).\n  Final epilogue moves\
+  \ r4 -> r0 and r6 -> r1, then pops. The four byte_* blobs (0x808C930, 0x808CA48, 0x808C428, 0x808C74C)\
+  \ are different BattleState init/data tables used at battle entry; sub_808D084 and sub_808CDC4 contribute\
+  \ the second word (likely a count or sibling table).\n  Lives in sub_808CB0C's call chain, which appears\
+  \ to initialise BattleState for a new battle.\n\nThe summary before the check on recorded calls (2026-12-26):\
+  \ Picks one of four BattleState-related init/data pointer pairs based on event flag 9D4 and three sub-checks,\
+  \ returning (ptr0, ptr1) to its caller.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-26: byte_808C930 if event flag 0x9D4 is set.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `movflag EVENT_9D4` / `bl TestEventFlagFromImmediate` then `beq loc_808CC48` at 0x808CC3E-0x808CC46:
-    primary gate on story/event flag 9D4. - Four off_808CC74/78/7C/80 -> byte_808CA48 / byte_808C74C / byte_808C428
-    / byte_808C930 loaded into r4 on each branch: 4-way table select. - `bl sub_808D084` then `mov r6, r0` at 0x808CC62-0x808CC68
-    and `bl sub_808CDC4` / `mov r6, r1` at 0x808CC68-0x808CC6A: r6 picks up either r0 or r1 from those subroutines,
-    suggesting those calls yield a matching second table value. - `mov r0, r4` / `mov r1, r6` / `pop {r4,r6,pc}`
-    at 0x808CC6C-0x808CC70: explicit (r0, r1) return pair. - Caller contract (sub_808CB0C): in only r10/lr, so this
-    helper takes no input parameters.'
+    primary gate on story/event flag 9D4. - Four off_808CC74/78/7C/80 -> byte_808CA48 / byte_808C74C /
+    byte_808C428 / byte_808C930 loaded into r4 on each branch: 4-way table select. - `bl sub_808D084`
+    then `mov r6, r0` at 0x808CC62-0x808CC68 and `bl sub_808CDC4` / `mov r6, r1` at 0x808CC68-0x808CC6A:
+    r6 picks up either r0 or r1 from those subroutines, suggesting those calls yield a matching second
+    table value. - `mov r0, r4` / `mov r1, r6` / `pop {r4,r6,pc}` at 0x808CC6C-0x808CC70: explicit (r0,
+    r1) return pair. - Caller contract (sub_808CB0C): in only r10/lr, so this helper takes no input parameters.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0808CC34
@@ -39,10 +45,43 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickBattleStateInitPtr_808CC34
+  result: 6 predictions held on every call that met their condition (17 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 102 818 3621; beastsp_r2a 2 21 1080 1519 1887; beastsp_r2b 1 2 55 224 379 432
+    843
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, byte_808C930, byte_808CA48, byte_808C428, byte_808C74C]
+    round: 3
+  - when: event_flag(0x9D4) == 0 and calls(battle_chatbox_setCursorTextFromEventFlag_808CF8C) == 0
+    then: out(r0) == byte_808CA48 and out(r1) == 0
+    round: 3
+  - when: calls(battle_chatbox_setCursorTextFromEventFlag_808CF8C) == 1 and calls(battle_checkLockedEventTable_808CDC4)
+      == 0
+    then: out(r0) == byte_808C428 and out(r1) == result(ai_getAIModeForMapGroup_808D084, 0)
+    round: 3
+  - when: out(r0) == byte_808C74C
+    then: calls(battle_checkLockedEventTable_808CDC4) == 1 and out(r1) == result(battle_checkLockedEventTable_808CDC4,
+      1)
+    round: 3
+  - when: calls(battle_checkLockedEventTable_808CDC4) == 1
+    then: out(r0) in [0, byte_808C74C]
+    round: 3
+  - when: out(r0) == 0
+    then: out(r1) == 0 and calls(battle_checkLockedEventTable_808CDC4) == 1
+    round: 3
 open_questions:
-- What the four byte_* blobs actually represent (init tables vs. data pointers vs. jump tables) and what sub_808CC10
-  / sub_808CF8C / sub_808CDC4 / sub_808D084 return — naming them as "init ptr + secondary" is inferred only from
-  the paired-pointer convention; concrete struct fields are unknown.
+- What the four byte_* blobs actually represent (init tables vs. data pointers vs. jump tables) and what
+  sub_808CC10 / sub_808CF8C / sub_808CDC4 / sub_808D084 return — naming them as "init ptr + secondary"
+  is inferred only from the paired-pointer convention; concrete struct fields are unknown.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -62,3 +101,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f eb748819
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks one of four BattleState-related init/data pointer pairs based on event flag 9D4
+    and three sub-checks, returning (ptr0, ptr1) to its caller.'
+  where: recomp
+  tool: tools/func_claims.py promote

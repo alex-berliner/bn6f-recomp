@@ -1,9 +1,9 @@
 name: init_loadScreenAssets
 address: '0x081288FC'
 kind: function
-status: probable
-summary: Builds a decompAndCopyData reference list (with one pointer resolved via the keyed-table lookup),
-  decompresses/copies the screen's graphics into VRAM/RAM, then copies a 30x20 background tilemap.
+status: confirmed
+summary: Decompresses/copies the screen's graphics with decompAndCopyData, then copies a 30x20 background
+  tilemap.
 interface: () -> void; no meaningful return value
 details: 'Iterates a 4-entry descriptor table at off_8128950: for each entry it calls getKeyedTableEntry_811FB84
   on the first two words (a keyed pointer, e.g. palette_3001960 selected by toolkit S2001c04 byte 6),
@@ -13,7 +13,13 @@ details: 'Iterates a 4-entry descriptor table at off_8128950: for each entry it 
   tiles), CompText873DE4C into eDecompBuffer2013A00/unk_201C1B0, and comp_86D64F0 likewise. Finally CopyBackgroundTiles
   copies a 30x20 tilemap from eTextScript201BA00 into tile block 1, with tile ids referencing 0x6014840/0x6014800
   BG tiles. Overall this is the asset/graphics-loading step of a screen initializer; the keyed lookup
-  makes one asset (palette) selection-dependent.'
+  makes one asset (palette) selection-dependent.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: Builds a decompAndCopyData
+  reference list.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +39,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081288FC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check init_loadScreenAssets
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: menus3 1; scn_w4m_bc 1 2
+  predictions:
+  - when: '1'
+    then: calls(decompAndCopyData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1
+    round: 1
+  - when: '1'
+    then: arg(CopyBackgroundTiles,4) == 30 and arg(CopyBackgroundTiles,5) == 20
+    round: 1
 coverage:
 - menus3
 open_questions:
@@ -50,5 +75,12 @@ changes:
   what: rename sub_81288FC -> init_loadScreenAssets
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds a decompAndCopyData reference list (with one pointer resolved via the keyed-table
+    lookup), decompresses/copies the screen''s graphics into VRAM/RAM, then copies a 30x20 background
+    tilemap.; taken out as wrong against the assembly: with one pointer resolved via the keyed-table lookup'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81288FC

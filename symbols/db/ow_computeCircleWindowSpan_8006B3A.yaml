@@ -1,10 +1,20 @@
 name: ow_computeCircleWindowSpan_8006B3A
 address: '0x08006B3A'
 kind: function
-status: probable
-summary: 'Proposed name: ow_computeCircleWindowSpan_8006B3A. Computes the left and right screen edges
-  of a circular window on one scanline, packed as a WINxH value, or returns 0 or an off-screen value when
-  the line misses the circle.'
+status: confirmed
+summary: 'Proposed name: ow_computeCircleWindowSpan_8006B3A. Computes one scanline of a circular screen
+  window from the centre X (r0), the line''s distance from the circle''s centre (r1) and the radius (r2),
+  using a half-width of sqrt(r2² - (r1+1)²). Returns a WINxH value with the left edge (not below 0) in
+  the high byte and the right edge in the low byte, or 0 when r1 >= r2.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: ow_computeCircleWindowSpan_8006B3A.
+  Computes the left and right screen edges of a circular window on one scanline, packed as a WINxH value,
+  or returns 0 or an off-screen value when the line misses the circle.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: right edge clipped to 240;
+  0xFF00 when the span lies wholly off the screen.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +40,36 @@ evidence:
     WINxH format of a GBA window register.
   refs:
   - cport/src/game/asm00_1_8005C04.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_computeCircleWindowSpan_8006B3A
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_cs_ug 1 2 14 15 26 27 28 29
+  predictions:
+  - when: 0 <= signed(r1,32) and signed(r1,32) < signed(r2,32) and signed(r2,32) < 4096 and out(r0) !=
+      0xFF00 and (out(r0) & 255) < 240 and (out(r0) & 255) > 0
+    then: ((out(r0) & 255) - signed(r0,32)) * ((out(r0) & 255) - signed(r0,32)) <= r2*r2 - (r1+1)*(r1+1)
+      and ((out(r0) & 255) - signed(r0,32) + 1) * ((out(r0) & 255) - signed(r0,32) + 1) > r2*r2 - (r1+1)*(r1+1)
+    round: 3
+  - when: 0 <= signed(r1,32) and signed(r1,32) < signed(r2,32) and signed(r2,32) < 4096 and out(r0) !=
+      0xFF00 and (out(r0) & 255) < 240 and (out(r0) & 255) > 0
+    then: (out(r0) >> 8) == max(2*signed(r0,32) - (out(r0) & 255), 0)
+    round: 3
+  - when: '1'
+    then: out(r0) == 0xFF00 or ((out(r0) & 255) <= 240 and (out(r0) >> 8) < 240)
+    round: 3
+  - when: signed(r1,32) >= signed(r2,32) and abs(signed(r1,32)) < 0x10000 and abs(signed(r2,32)) < 0x10000
+    then: out(r0) == 0
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 readable_c: cport/src/game/asm00_1_8005C04.c
 open_questions:
 - The exact overworld effect that uses the window is not visible in this context, so the name stays generic
@@ -45,5 +85,12 @@ changes:
   what: rename sub_8006B3A -> ow_computeCircleWindowSpan_8006B3A
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_computeCircleWindowSpan_8006B3A. Computes the left and right screen
+    edges of a circular window on one scanline, packed as a WINxH value, or returns 0 or an off-screen
+    value when the line misses the circle.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8006B3A

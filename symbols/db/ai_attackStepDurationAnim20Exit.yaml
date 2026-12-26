@@ -1,9 +1,10 @@
 name: ai_attackStepDurationAnim20Exit
 address: '0x08105E3C'
 kind: function
-status: probable
-summary: 'AI attack state-machine tick: starts an attack step (element 4, anim 0x14, timer = AttackDuration)
-  on first call, then counts down and exits the attack state when the timer expires'
+status: confirmed
+summary: 'Timed animation step of an AI attack: on the first call (step byte at AIAttackVars+1 is 0) it
+  sets that byte to 4, sets animation 0x14 and loads StepTimer from AttackDuration. Later calls count
+  StepTimer down and, when it runs out, end the attack through object_exitAttackState_801171C.'
 interface: (no args; r7 = object AI-attack-vars, r5 = battle object) -> r0 clobbered; sets/clears attack
   state via object_exitAttackState_801171C
 details: 'Reads oAIAttackVars_AttackElement: if it is still 0, it ''begins'' the attack by writing element=4,
@@ -12,7 +13,14 @@ details: 'Reads oAIAttackVars_AttackElement: if it is still 0, it ''begins'' the
   object_exitAttackState_801171C, which clears the attack scratch, does mode-specific cleanup, and clears
   the using-action/power-atk state. It is thus the per-frame updater for the attack''s active window.
   Element value 4 likely denotes a default/neutral attack element chosen when the AI hasn''t picked one.
-  Runs during battlesweep routes on battle objects.'
+  Runs during battlesweep routes on battle objects.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack state-machine tick: starts an
+  attack step (element 4, anim 0x14, timer = AttackDuration) on first call, then counts down and exits
+  the attack state when the timer expires
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +37,39 @@ evidence:
     run wf investigate investigate-20261018-203615; the run''s proposed name ai_attackStepTick was contested;
     tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
     agreed)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepDurationAnim20Exit
+  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 31; scn_c11_1 1 31; scn_w4b_bxa_dustf3 1 2 31; scn_w4p_cs2 2; scn_w4p_cs5 1 2
+    31
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState_801171C) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      <= 1)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: changed(BattleObject(r5).CurAction)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x14
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration and unchanged(BattleObject(r5).CurAction)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(BattleObject(r5).CurAnim,
+      BattleObject(r5).CurAction, AIAttackVars(r7).AttackElement)
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +87,11 @@ changes:
   what: rename sub_8105E3C -> ai_attackStepDurationAnim20Exit
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state-machine tick: starts an attack step (element 4, anim 0x14, timer = AttackDuration)
+    on first call, then counts down and exits the attack state when the timer expires'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105E3C

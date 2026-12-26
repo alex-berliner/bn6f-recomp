@@ -1,11 +1,16 @@
 name: aiAttack_runDurationTimerThenExit_8100F38
 address: '0x08100F38'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Waits out an attack''s duration. The
-  first call sets the attack element to 4 and arms the step timer from the attack duration. Later calls
-  count the timer down, and when it reaches zero the animation is cleared and the object leaves its attack
-  state.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Holds an AI attack for its duration:
+  the first call marks the attack as started (phase byte AttackElement = 4) and loads StepTimer from AttackDuration.
+  Later calls count StepTimer down and, when it runs out, clear the animation and leave the attack state.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: aiAttack_runDurationTimerThenExit_8100F38.
+  Waits out an attack''s duration. The first call sets the attack element to 4 and arms the step timer
+  from the attack duration. Later calls count the timer down, and when it reaches zero the animation is
+  cleared and the object leaves its attack state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +45,35 @@ evidence:
     one such phase handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runDurationTimerThenExit_8100F38
+  result: 5 predictions held on every call that met their condition (7 different calls from 3 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2a 1 2 3 4; beastsp_r2b 4; beastsp_r6 2 3
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      <= 1)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration and unchanged(BattleObject(r5).CurAnim,
+      BattleObject(r5).CurAction)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer >= 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 3
 open_questions:
 - The caller sub_8100E9C is unnamed, so the exact attack type that uses this timer is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -62,5 +96,13 @@ changes:
   what: rename sub_8100F38 -> aiAttack_runDurationTimerThenExit_8100F38
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Waits out an attack''s duration.
+    The first call sets the attack element to 4 and arms the step timer from the attack duration. Later
+    calls count the timer down, and when it reaches zero the animation is cleared and the object leaves
+    its attack state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100F38

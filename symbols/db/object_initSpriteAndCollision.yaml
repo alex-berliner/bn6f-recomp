@@ -51,7 +51,7 @@ open_questions:
   flags with bit 1'' — that OR happens after the call, where bit 1 is set on oObjectHeader_Flags. The
   proposed name is reasonable but ''spawn_initSpriteAndCollision'' mixes ''spawn'' prefix with init semantics;
   a simpler ''object_initSpriteAndCollision'' or ''object_spawnInit'' fits the prefix list better.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''resource
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-26): ''resource
   0x80'': sprite_load gets r0=0x80, r1=8, r2=0xF, so the sprite is selected by 8/0xF. 0x80 is the same
   first argument used to load a different sprite (0x14/0x14) elsewhere.'
 sources:

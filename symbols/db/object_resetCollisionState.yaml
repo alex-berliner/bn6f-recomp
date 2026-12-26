@@ -1,9 +1,8 @@
 name: object_resetCollisionState
 address: '0x080F4964'
 kind: function
-status: probable
-summary: Resets the current battle object's flags, status-list slot, collision data and panel reservation,
-  likely when the object finishes or is recycled.
+status: confirmed
+summary: Resets the current battle object's flag 0x40, collision region and panel reservation.
 interface: (implicit current battle object in r5) -> void; clears ObjectFlags1 bit 0x40, collision region
   set to 1
 details: 'Operates on the ''current'' battle object (helpers take no object pointer; fields are read via
@@ -14,7 +13,13 @@ details: 'Operates on the ''current'' battle object (helpers take no object poin
   stored as the collision record''s SelfDamage halfword and also as a byte into oCollisionData_StaminaDamageCounterDisabler
   (same value written twice — likely the field packs both values, or one store is redundant). Finally
   it reads the target panel X/Y at AIData+0xA0 and releases that panel reservation. Quirk: no return value;
-  callers unknown so the triggering context is unseen.'
+  callers unknown so the triggering context is unseen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: status-list slot; likely when
+  the object finishes or is recycled.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F4964
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_resetCollisionState
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai3 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(object_clearFlag, 0, 0x40)
+    round: 1
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & 0x40 == 0
+    round: 1
+  - when: '1'
+    then: any_arg(object_setCollisionRegion, 0, 1)
+    round: 1
+  - when: BattleObject(r5).CollisionDataPtr != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_removePanelReserve) >= 1
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -51,5 +81,11 @@ changes:
   what: rename sub_80F4964 -> object_resetCollisionState
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Resets the current battle object''s flags, status-list slot, collision data and panel
+    reservation, likely when the object finishes or is recycled.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4964

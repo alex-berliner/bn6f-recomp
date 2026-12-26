@@ -1,9 +1,10 @@
 name: chipFolder_initEntryList
 address: '0x08123D24'
 kind: function
-status: probable
-summary: Fills the entry list for the chip folder screen, creating one list entry per count byte in the
-  screen state and flagging the currently selected one.
+status: confirmed
+summary: Fills the entry list for the chip folder screen, creating one entry (type 0x15, slots from 7
+  up) per item counted in S2001c04 byte 5, and always at least one. The entry whose index equals the screen
+  state's byte at +0xC is flagged as selected.
 interface: (r5 = state struct whose +0xC holds the selected/current entry index; count read from [S2001c04+5])
   -> fills entries in the 0x58-byte array at 0x02008450; r0 result not used
 details: 'Reads an entry count from byte 5 of the toolkit''s S2001c04 structure and loops that many times.
@@ -12,7 +13,14 @@ details: 'Reads an entry count from byte 5 of the toolkit''s S2001c04 structure 
   (entry type), r1=7+i (entry id/parameter) and that flags word, so each slot gets type 0x15, the fixed
   0x09 tag, and the flags. Note the input arrives in r5, a callee-saved register set up by the caller
   rather than r0 — a quirk of the call convention here. The shared 0x02008450 array is evidently reused
-  as a generic list-entry table, not just emotion data.'
+  as a generic list-entry table, not just emotion data.
+
+
+  The summary before the check on recorded calls (2026-12-26): Fills the entry list for the chip folder
+  screen, creating one list entry per count byte in the screen state and flagging the currently selected
+  one.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,38 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chipFolder_initEntryList
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_initEmotionTableEntry_8046670) == max(u8(Toolkit.S2001c04_Ptr + 5), 1)
+    round: 3
+  - when: '1'
+    then: arg(battle_initEmotionTableEntry_8046670, 0) == 0x15 and arg(battle_initEmotionTableEntry_8046670,
+      1) == 7
+    round: 3
+  - when: '1'
+    then: any_arg(battle_initEmotionTableEntry_8046670, 1, 6 + max(u8(Toolkit.S2001c04_Ptr + 5), 1))
+    round: 3
+  - when: '1'
+    then: arg(battle_initEmotionTableEntry_8046670, 2) == (0x10000 | (u8(r5 + 0xC) == 0))
+    round: 3
+  - when: u8(r5 + 0xC) < u8(Toolkit.S2001c04_Ptr + 5)
+    then: any_arg(battle_initEmotionTableEntry_8046670, 2, 0x10001 | (u8(r5 + 0xC) << 8))
+    round: 3
+  - when: u8(Toolkit.S2001c04_Ptr + 5) >= 2
+    then: any_arg(battle_initEmotionTableEntry_8046670, 2, 0x10000 | ((u8(Toolkit.S2001c04_Ptr + 5) -
+      1) << 8) | (u8(r5 + 0xC) == u8(Toolkit.S2001c04_Ptr + 5) - 1))
+    round: 3
 coverage:
 - battles1
 - battles2
@@ -58,5 +98,11 @@ changes:
   what: rename sub_8123D24 -> chipFolder_initEntryList
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Fills the entry list for the chip folder screen, creating one list entry per count byte
+    in the screen state and flagging the currently selected one.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8123D24

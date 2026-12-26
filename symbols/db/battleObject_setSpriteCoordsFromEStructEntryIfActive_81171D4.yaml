@@ -3,9 +3,9 @@ address: '0x081171D4'
 kind: function
 previous_names:
 - sub_81171D4
-status: probable
-summary: If the eStructArr2008450 entry `r2` is in use, copies the saved (r0, r1) position into the object's
-  sprite sub-entry X/Y fields via sprite_setCoordinates.
+status: confirmed
+summary: 'Moves the sprite of the eStructArr2008450 entry with index r2 to the position (r0, r1): it looks
+  the entry up with getStructFrom2008450 and passes the position and the entry''s sprite object to sprite_setCoordinates.'
 interface: '(r0 = posX/u16, r1 = posY/u16, r2 = eStructArr2008450 index, lr = return) -> r0 = r0 (unchanged),
   flags unknown; side effects: writes object sprite X/Y for object at eStructArr2008450[r2] when its in-use
   flag is non-zero'
@@ -18,7 +18,10 @@ details: "Pushes r4-r7/lr, allocates 8 bytes of stack scratch, saves r0 at [sp+0
   \ the r5 live-out is\n  why the contract lists r5 as an output. Restores stack, pops r4-r7/pc.\n  Net\
   \ effect: gate sprite X/Y assignment on whether the eStruct entry is currently active.\n  Caller `battle_alignRowCheck_81348DC`\
   \ passes the desired panel/screen coordinates and the\n  object's eStructArr index after a row-alignment\
-  \ check.\n"
+  \ check.\n\nThe summary before the check on recorded calls (2026-12-26): If the eStructArr2008450 entry\
+  \ `r2` is in use, copies the saved (r0, r1) position into the object's sprite sub-entry X/Y fields via\
+  \ sprite_setCoordinates.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-26:\
+  \ only for an entry that is in use (the unused-entry case was never exercised).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +45,28 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; beastsp_r9 1
+  predictions:
+  - when: u8(eStructArr2008450 + r2 * 0x58) != 0
+    then: calls(sprite_setCoordinates) == 1 and (arg(sprite_setCoordinates, 0) & 0xffff) == (r0 & 0xffff)
+      and (arg(sprite_setCoordinates, 1) & 0xffff) == (r1 & 0xffff)
+    round: 3
+  - when: '1'
+    then: calls(getStructFrom2008450) == 1 and arg(getStructFrom2008450, 0) == r2
+    round: 3
+  - when: calls(sprite_setCoordinates) == 1
+    then: arg(sprite_setCoordinates, 5) == result(getStructFrom2008450, 1)
+    round: 3
 open_questions:
 - The semantic role of the in-use byte (what "active" means for eStructArr2008450 entries) is not pinned
   down here; r5 is forwarded to sprite_setCoordinates but the callee's use of it is opaque from this function.
@@ -56,3 +81,9 @@ changes:
   what: rename sub_81171D4 -> battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: If the eStructArr2008450 entry `r2` is in use, copies the saved (r0, r1) position into
+    the object''s sprite sub-entry X/Y fields via sprite_setCoordinates.'
+  where: recomp
+  tool: tools/func_claims.py promote

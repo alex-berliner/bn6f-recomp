@@ -1,7 +1,7 @@
 name: battleObject_initTimedCollisionSpawner_80C681C
 address: '0x080C681C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initTimedCollisionSpawner_80C681C. Sets up a timed collision spawner
   object: loads its sprite without a shadow, places it on its panel, plays its sound and starts its update
   state.'
@@ -31,6 +31,31 @@ evidence:
     then calls battle_updateTimedCollisionSpawner once.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initTimedCollisionSpawner_80C681C
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_bomb 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_noShadow) == 1 and calls(sprite_hasShadow) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact purpose of the spawner in gameplay terms is not in the context. The C comment names it as
@@ -46,5 +71,9 @@ changes:
   what: rename sub_80C681C -> battleObject_initTimedCollisionSpawner_80C681C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C681C

@@ -1,9 +1,9 @@
 name: battle_setStraightShotMotion
 address: '0x080DD062'
 kind: function
-status: probable
-summary: Gives a battle object a forward X velocity (speed picked by Param1) and sets its Timer to the
-  number of frames until it flies off the far edge of the field.
+status: confirmed
+summary: Gives a battle object a forward X velocity and sets its Timer to the number of frames until it
+  flies off the far edge of the field.
 interface: (r5 = battle object) -> r0 = object's oBattleObject_Timer value; writes oBattleObject_XVelocity
   and oBattleObject_Timer
 details: 'Reads the facing multiplier via object_getFrontDirection and multiplies it by a speed word from
@@ -13,7 +13,12 @@ details: 'Reads the facing multiplier via object_getFrontDirection and multiplie
   scaling by 0x28<<16 (40 px per battle panel, 16.16). SWI 6 (Div, r0/r1) divides that distance by the
   speed to get the frame count, which is stored (halfword) to oBattleObject_Timer, presumably expiring
   the shot when it counts down. Quirk: the object pointer is passed in r5, not r0, and r1 still holds
-  the speed word when the division happens.'
+  the speed word when the division happens.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: speed picked by Param1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +34,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DD062
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setStraightShotMotion
+  result: 7 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XVelocity) != 0
+    round: 1
+  - when: calls(object_getFrontDirection) > 0
+    then: signed(after(BattleObject(r5).XVelocity),32) * signed(result(object_getFrontDirection,0),32)
+      > 0
+    round: 1
+  - when: '1'
+    then: only(BattleObject(r5), XVelocity, Timer)
+    round: 1
+  - when: '1'
+    then: abs(signed(after(BattleObject(r5).XVelocity),32)) >= 65536
+    round: 1
+  - when: '1'
+    then: abs(signed(BattleObject(r5).XCoord,32) + signed(after(BattleObject(r5).XVelocity),32) * after(BattleObject(r5).Timer))
+      >= 120 * 65536
+    round: 1
+  - when: after(BattleObject(r5).Timer) > 1
+    then: abs(signed(BattleObject(r5).XCoord,32) + signed(after(BattleObject(r5).XVelocity),32) * (after(BattleObject(r5).Timer)
+      - 2)) <= 180 * 65536
+    round: 1
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).Timer)
+    round: 1
 open_questions:
 - Which attack/object uses this (caller sub_80DCFF4 is undocumented) — needed to confirm it is a straight-flying
   projectile handler
@@ -44,5 +83,11 @@ changes:
   what: rename sub_80DD062 -> battle_setStraightShotMotion
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Gives a battle object a forward X velocity (speed picked by Param1) and sets its Timer
+    to the number of frames until it flies off the far edge of the field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD062

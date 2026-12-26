@@ -1,35 +1,84 @@
 name: cutscene_8034BB8
 address: '0x08034BB8'
 kind: function
-status: probable
-summary: Per-frame overworld step that either runs the active cutscene script or checks the overworld triggers that
-  could start a new one.
+status: confirmed
+summary: 'Per-frame overworld cutscene step: when no cutscene script is active it runs the continuous
+  map script and the coordinate interaction update and, if the player''s forward check passes, tries the
+  overworld triggers that can start a cutscene. It then runs the secondary map script and, if a script
+  is now active, runs it and clears four event flags.'
+details: 'The summary before the check on recorded calls (2026-12-26): Per-frame overworld step that either
+  runs the active cutscene script or checks the overworld triggers that could start a new one.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'If a cutscene script is already set, the function skips straight to the secondary continuous map script.
-    Otherwise it runs about a dozen overworld trigger checks: coordinate interaction, doors, NPCs, jack-in or jack-out,
-    the L-button message, ghost Navi, notifications and the BBS GUI.'
+  detail: 'If a cutscene script is already set, the function skips straight to the secondary continuous
+    map script. Otherwise it runs about a dozen overworld trigger checks: coordinate interaction, doors,
+    NPCs, jack-in or jack-out, the L-button message, ghost Navi, notifications and the BBS GUI.'
   refs:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If a script is set after that, it calls RunCutscene and clears event flags 742, 743, 962 and 963. The
-    function then restores r2, r8, r9 and r12 from the stack.
+  detail: If a script is set after that, it calls RunCutscene and clears event flags 742, 743, 962 and
+    963. The function then restores r2, r8, r9 and r12 from the stack.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: gamestate_OnMapUpdate_8005268 is the per-frame overworld tick and is described as advancing cutscenes.
-    That matches this function's role as the cutscene driver.
+  detail: gamestate_OnMapUpdate_8005268 is the per-frame overworld tick and is described as advancing
+    cutscenes. That matches this function's role as the cutscene driver.
   refs:
   - cport/src/game/asm03_1_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscene_8034BB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_8034BB8
+  result: 8 predictions held on every call that met their condition (20 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 300 2730; scn_n_r11_ai3 1 2; scn_vm_1 1; scn_w4b_bxa_dustf3 1 297 459; scn_w4b_r9_c122
+    1 129 130 520; scn_w4m_bc 149; scn_w4m_cs_ug 1; scn_w4m_unl 1 11 16 994; story8 744 745
+  predictions:
+  - when: CutsceneState.CutsceneScriptPos != 0
+    then: calls(RunCutscene) == 1
+    round: 3
+  - when: CutsceneState.CutsceneScriptPos != 0
+    then: calls(RunContinuousMapScript) == 0 and calls(playerAdvanceForwardCheck_8034C6E) == 0 and calls(cutscene_runTriggeredOverworldCutscene_8034DB0)
+      == 0
+    round: 3
+  - when: CutsceneState.CutsceneScriptPos == 0
+    then: calls(RunContinuousMapScript) == 1 and calls(overworldCoordInteractionUpdate_809C968) == 1 and
+      calls(playerAdvanceForwardCheck_8034C6E) == 1
+    round: 3
+  - when: CutsceneState.CutsceneScriptPos == 0 and result(playerAdvanceForwardCheck_8034C6E, 0) == 0
+    then: calls(HandleCoordinateInteractionCutscene) == 0 and calls(cutscene_runTriggeredOverworldCutscene_8034DB0)
+      == 0 and calls(cutscene_tryJackInOrJackOut_8034CB6) == 0 and calls(tryStartBbsGuiCutscene_809CF2C)
+      == 0
+    round: 3
+  - when: CutsceneState.CutsceneScriptPos == 0 and result(playerAdvanceForwardCheck_8034C6E, 0) != 0
+    then: calls(HandleCoordinateInteractionCutscene) == 1 and calls(cutscene_runTriggeredOverworldCutscene_8034DB0)
+      == 1 and calls(cutscene_tryJackInOrJackOut_8034CB6) == 1 and calls(tryStartBbsGuiCutscene_809CF2C)
+      == 1
+    round: 3
+  - when: '1'
+    then: calls(RunSecondaryContinuousMapScript) == 1
+    round: 3
+  - when: calls(RunCutscene) == 1
+    then: calls(ClearEventFlagFromImmediate) >= 4
+    round: 3
+  - when: calls(RunCutscene) == 0
+    then: after(CutsceneState.CutsceneScriptPos) == 0
+    round: 3
 readable_c: cport/src/game/asm03_1_0.c
 open_questions:
-- The readable C calls a cutscene_frame helper that is not in the callee list and does not appear in the assembly.
-  The assembly was used here as the authority.
+- The readable C calls a cutscene_frame helper that is not in the callee list and does not appear in the
+  assembly. The assembly was used here as the authority.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,3 +86,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame overworld step that either runs the active cutscene script or checks the overworld
+    triggers that could start a new one.'
+  where: recomp
+  tool: tools/func_claims.py promote

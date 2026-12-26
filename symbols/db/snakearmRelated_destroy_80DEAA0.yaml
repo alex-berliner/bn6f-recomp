@@ -1,22 +1,40 @@
 name: snakearmRelated_destroy_80DEAA0
 address: '0x080DEAA0'
 kind: function
-status: probable
-summary: 'Destroy state for the snake arm object: a thin wrapper that calls the generic battle object destructor.'
+status: confirmed
+summary: 'Destroy state for the snake arm object: a thin wrapper that calls the generic battle object
+  destructor.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is a call to object_genericDestroy with no other work, so it only forwards the destroy
-    request.
+  detail: The whole body is a call to object_genericDestroy with no other work, so it only forwards the
+    destroy request.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as the third state entry in the table used by sandwormObject_80DEA7C, which is where the destroy
-    state is selected.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_destroy_80DEAA0' bn6f | grep -v '// symdb:'
+  detail: Listed as the third state entry in the table used by sandwormObject_80DEA7C, which is where
+    the destroy state is selected.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_destroy_80DEAA0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmRelated_destroy_80DEAA0
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c11_4 1; scn_c11_5 1; scn_c11_6 1
+  predictions:
+  - when: '1'
+    then: calls(object_genericDestroy) == 1
+    round: 1
+  - when: '1'
+    then: arg(object_genericDestroy,5) == r5 and arg(object_genericDestroy,0) == r0
+    round: 1
 open_questions:
-- Whether anything else is done for this object before the generic destructor runs, which would show up only if
-  the caller set up extra state first.
+- Whether anything else is done for this object before the generic destructor runs, which would show up
+  only if the caller set up extra state first.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

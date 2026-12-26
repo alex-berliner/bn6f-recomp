@@ -1,12 +1,12 @@
 name: object_initSpawnOnCurrentPanel
 address: '0x080D387C'
 kind: function
-status: probable
-summary: 'State-entry for an object materializing on its current panel: sets up its sprite, hitbox, appear
-  sound, and hands control to the update state, freeing the object if the panel is invalid.'
+status: confirmed
+summary: 'State-entry for an object materializing on its current panel: sets up its sprite, hitbox and
+  appear sound, and hands control to the update state.'
 interface: (r5 = battle object) -> r0 = destroyed; spawns sprite 0x2E, collision 4x5, sound 0xB8, sets
   CurState=CUR_STATE_UPDATE
-details: Reads the object from r5. If object_isCurrentPanelValid fails, calls object_freeMemory and returns.
+details: 'Reads the object from r5. If object_isCurrentPanelValid fails, calls object_freeMemory and returns.
   Otherwise ORs flag bits 0x3 into oObjectHeader_Flags, loads sprite 0x2E (sprite_load/sprite_noShadow),
   resets CurAnim/CurAnimCopy to 0 and loads animation data, applies object_getFlip via sprite_setFlip,
   and positions via object_setCoordinatesFromPanels with Z=0. Shifts oBattleObject_X forward by 0x140000
@@ -14,6 +14,12 @@ details: Reads the object from r5. If object_isCurrentPanelValid fails, calls ob
   with r3=1), sets hit effect 0xFF, copies oBattleObject_Param2 to oBattleObject_Timer2, sets collision
   region 2, presents the collision data, plays sound 0xB8, and stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
   before calling sub_80D390A.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: freeing the object if the
+  panel is invalid.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D387C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initSpawnOnCurrentPanel
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: calls(object_freeMemory) == 0 and calls(object_genericDestroy) == 0
+    then: calls(sprite_load) == 1 and 0x2E in [arg(sprite_load,1), arg(sprite_load,2)]
+    round: 1
+  - when: calls(object_setupCollisionData) >= 1
+    then: arg(object_setupCollisionData,1) == 4 and arg(object_setupCollisionData,2) == 5
+    round: 1
+  - when: calls(object_freeMemory) == 0 and calls(object_genericDestroy) == 0
+    then: any_arg(PlaySoundEffect,0,0xB8)
+    round: 1
+  - when: calls(object_freeMemory) == 0 and calls(object_genericDestroy) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
 open_questions:
 - No known caller, so the object type owning this state entry is unknown; a caller or the sprite-0x2E
   identity would confirm which enemy/obstacle spawns this way
@@ -45,5 +73,11 @@ changes:
   what: rename sub_80D387C -> object_initSpawnOnCurrentPanel
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State-entry for an object materializing on its current panel: sets up its sprite, hitbox,
+    appear sound, and hands control to the update state, freeing the object if the panel is invalid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D387C

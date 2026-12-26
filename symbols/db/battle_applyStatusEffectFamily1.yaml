@@ -1,9 +1,10 @@
 name: battle_applyStatusEffectFamily1
 address: '0x0801A58E'
 kind: function
-status: probable
-summary: Applies a status effect of family 1 to a battle object, writing a value into its collision data
-  and setting flags2 bits from a per-subtype table.
+status: confirmed
+summary: 'Inflicts a family 1 status effect on a battle object when the high nibble of its collision data''s
+  StatusEffectFinal is 1: the low nibble picks an 8-byte entry of the family''s table, whose duration
+  is written to the entry''s timer field in the collision data and whose flags2 bits are set through object_setFlag2.'
 interface: (r5 = battle object) -> r0 = flags2 bits passed to object_setFlag2; modifies object's collision
   data
 details: 'Reads the object''s StatusEffectFinal byte from its collision data; if zero or if the high nibble
@@ -12,7 +13,14 @@ details: 'Reads the object''s StatusEffectFinal byte from its collision data; if
   8 selects an 8-byte entry within that table. Each entry holds a word (flags2 OR mask at +0), a halfword
   value (+4), and a byte offset (+6); the halfword is stored into the collision data at that offset and
   the word is ORed into the object''s flags2 via object_setFlag2. This looks like one family handler of
-  a larger status-effect dispatcher keyed by the high nibble, with the other families handled elsewhere.'
+  a larger status-effect dispatcher keyed by the high nibble, with the other families handled elsewhere.
+
+
+  The summary before the check on recorded calls (2026-12-26): Applies a status effect of family 1 to
+  a battle object, writing a value into its collision data and setting flags2 bits from a per-subtype
+  table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +36,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801A58E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyStatusEffectFamily1
+  result: 4 predictions held on every call that met their condition (7 different calls from 7 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_c12_1 1220; scn_dc_5 6446; scn_w4b_bxa_tengu 5540; scn_w4p_cs5
+    1; scn_x_r11_2 4568
+  predictions:
+  - when: '1'
+    then: calls(object_setFlag2) == ((CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal
+      >> 4) == 1)
+    round: 3
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal >> 4) != 1
+    then: stores() == 0
+    round: 3
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal >> 4) == 1
+    then: after(u16(BattleObject(r5).CollisionDataPtr + u8(u32(u32(off_801A7B4)) + 8 * (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal
+      & 15) + 6))) == u16(u32(u32(off_801A7B4)) + 8 * (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal
+      & 15) + 4)
+    round: 3
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal >> 4) == 1
+    then: arg(object_setFlag2, 0) == u32(u32(u32(off_801A7B4)) + 8 * (CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectFinal
+      & 15))
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +83,11 @@ changes:
   what: rename sub_801A58E -> battle_applyStatusEffectFamily1
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Applies a status effect of family 1 to a battle object, writing a value into its collision
+    data and setting flags2 bits from a per-subtype table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801A58E

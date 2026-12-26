@@ -1,9 +1,14 @@
 name: ow_setPlayerStateEventFlag_808FC34
 address: '0x0808FC34'
 kind: function
-status: probable
-summary: 'Proposed name: ow_setPlayerStateEventFlag_808FC34. Sets the story event flag selected by the
-  overworld player state''s flag index byte.'
+status: confirmed
+summary: 'Proposed name: ow_setPlayerStateEventFlag_808FC34. Sets the story event flag that a ROM table
+  of flag numbers assigns to the index byte (offset 0xC) of an overworld state structure, and returns
+  0.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: ow_setPlayerStateEventFlag_808FC34.
+  Sets the story event flag selected by the overworld player state''s flag index byte.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -28,6 +33,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FC34|ow_setPlayerStateEventFlag_808FC34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_setPlayerStateEventFlag_808FC34
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(SetEventFlag) == 1 and after(event_flag(arg(SetEventFlag, 0))) == 1
+    round: 3
+  - when: '1'
+    then: arg(SetEventFlag, 0) == u16(byte_808FC50 + 2 * u8(u32(u32(off_808FCE0)) + 0xc))
+    round: 3
+  - when: '1'
+    then: out(r0) == 0
+    round: 3
 readable_c: cport/src/game/asm25.c
 open_questions:
 - The exact meaning of the player state byte at offset 0xC and which flags the table holds are not shown
@@ -43,5 +69,11 @@ changes:
   what: rename sub_808FC34 -> ow_setPlayerStateEventFlag_808FC34
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_setPlayerStateEventFlag_808FC34. Sets the story event flag selected
+    by the overworld player state''s flag index byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_808FC34

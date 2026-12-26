@@ -1,28 +1,58 @@
 name: snakearmRelated_80DEAA8
 address: '0x080DEAA8'
 kind: function
-status: probable
-summary: 'Sets up a new snake arm object: loads its sprite and palette, places it on the battle grid, builds its
-  collision data, and hands it to the per-frame update.'
+status: confirmed
+summary: 'Sets up a new battle object: loads its sprite and palette, places it on the battle grid, builds
+  its collision data, and hands it to the per-frame update.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-26: snake arm (the identity
+  of the object).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sandwormObject_80DEA7C, which fits a parent sandworm spawning a snake arm child. The
-    function runs once as setup, not every frame.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_80DEAA8' bn6f | grep -v '// symdb:'
+  detail: The only caller is sandwormObject_80DEA7C, which fits a parent sandworm spawning a snake arm
+    child. The function runs once as setup, not every frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_80DEAA8' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads sprite 0x80, disables the shadow, sets the animation to 1, sets the palette from a stored byte,
-    and places the object from its panel coordinates. If collision data allocation fails it frees the object and
-    returns early.
+  detail: It loads sprite 0x80, disables the shadow, sets the animation to 1, sets the palette from a
+    stored byte, and places the object from its panel coordinates. If collision data allocation fails
+    it frees the object and returns early.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On success it sets up collision data, presents it, calls snakearm_initMoveToFrontPanel, sets the flip,
-    sets the state to UPDATE, and calls snakearmRelated_80DEB1C once to run the first update.
+  detail: On success it sets up collision data, presents it, calls snakearm_initMoveToFrontPanel, sets
+    the flip, sets the state to UPDATE, and calls snakearmRelated_80DEB1C once to run the first update.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmRelated_80DEAA8
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c11_4 1; scn_c11_5 1; scn_c11_6 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
 open_questions:
-- The meaning of the palette byte at offset 0x62 and of the collision parameters (10, 5, 3) is not known from the
-  context. The name is generic and could be renamed to something like snakearm init.
+- The meaning of the palette byte at offset 0x62 and of the collision parameters (10, 5, 3) is not known
+  from the context. The name is generic and could be renamed to something like snakearm init.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets up a new snake arm object: loads its sprite and palette, places it on the battle
+    grid, builds its collision data, and hands it to the per-frame update.'
+  where: recomp
+  tool: tools/func_claims.py promote

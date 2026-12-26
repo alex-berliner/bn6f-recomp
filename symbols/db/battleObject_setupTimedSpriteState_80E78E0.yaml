@@ -1,7 +1,7 @@
 name: battleObject_setupTimedSpriteState_80E78E0
 address: '0x080E78E0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_setupTimedSpriteState_80E78E0. Initializes a timed battle object:
   places it from its panel grid, loads its sprite and animation, disables its shadow, sets its palette
   and flip, loads its timer from Param1, and switches it to the update state.'
@@ -36,6 +36,40 @@ evidence:
   date: '2026-12-15'
   detail: t4_0x62_80E78BC is a probable per-frame handler for timed objects that runs the current state
     and despawns on timer end. That fits the timer and update state set here.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setupTimedSpriteState_80E78E0
+  result: 8 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1 2; scn_c11_6 1
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) == 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Param1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
 open_questions:
 - The exact game role of the timed object (the 0x62 type) is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +92,9 @@ changes:
   what: rename sub_80E78E0 -> battleObject_setupTimedSpriteState_80E78E0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E78E0

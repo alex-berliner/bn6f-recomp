@@ -3,10 +3,12 @@ address: '0x08014E08'
 kind: function
 previous_names:
 - sub_8014E08
-status: probable
-summary: AI step 3 for a battle object's attack vars — plays the load/charge-in animation, sets a 10-frame
-  counter, plays a sound, and on expiry runs the turn-open / sprite-restoration cleanup and sets the next
-  state to 0xC.
+status: confirmed
+summary: A step of a battle navi's form-change sequence, run with the navi flashed white. On its first
+  frame (AttackElement 0) it loads the new form's sprite with animation 0, records the new Transformation
+  stat, plays sound 0x100 and starts a countdown (timer 9 after that frame, AttackElement 4). On the countdown's
+  last frame it begins the turn-open process, marks the action used (setting Mood to 0xFF if the emotion
+  is 2), clears invulnerability and the related object's final palette, and goes to step 0xC.
 interface: (r5 = battle object, r7 = AI attack vars, r10 = toolkit, lr = ret) -> void ; no return value
   to callers
 details: "Guarded by AIAttackVars_Unk_01: if non-zero, falls through to the counter-expiry branch immediately;\
@@ -27,7 +29,12 @@ details: "Guarded by AIAttackVars_Unk_01: if non-zero, falls through to the coun
   \ on it (saving/restoring r5 around the call). Finally sets `AIAttackVars_Unk_00 = 0x0C` (the next AI\
   \ state) and returns.\n  Notable: only `push {r4,lr}` is used so r4 is callee-saved across the function\
   \ (it's used to carry 0x30E00 into `sub_80E11E0`). The two extra `push {r0}` / `push {r1}` slots are\
-  \ short-lived temporaries (class byte and the transformation==2 boolean).\n"
+  \ short-lived temporaries (class byte and the transformation==2 boolean).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-26): AI step 3 for a battle object's attack vars — plays the load/charge-in\
+  \ animation, sets a 10-frame counter, plays a sound, and on expiry runs the turn-open / sprite-restoration\
+  \ cleanup and sets the next state to 0xC.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-26: Third step of the sequence; the countdown running down between its start and its last\
+  \ frame.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -58,6 +65,53 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_ai_attackVars_step3_8014E08
+  result: 10 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 10; beastsp_r2a 1 10 30 80; beastsp_r2b 1 10; beastsp_r4 1 10; beastsp_r6 1 10;
+    scn_bl_tom 1 2 10
+  predictions:
+  - when: '1'
+    then: calls(sprite_forceWhitePalette) >= 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(sprite_load) >= 1 and any_arg(object_setAnimation, 0, 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 9 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(SetBattleNaviStatsByte_AllianceFromBattleObject, 1, 0x2c) and arg(SetBattleNaviStatsByte_AllianceFromBattleObject,
+      2) == result(battle_ai_getActorInfo_801595E, 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x100)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: calls(battle_beginTurnOpenProcess_80144C0) == 1 and calls(battleObject_markUsedAction_80143A6)
+      == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_clearInvulnerableTime) >= 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1 and BattleObject(r5).RelatedObject2Ptr
+      != 0
+    then: any_arg(sprite_clearFinalPalette, 5, BattleObject(r5).RelatedObject2Ptr)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1 and result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 2
+    then: any_arg(battle_setPlayerNaviStatsField0E_8015BEC, 1, 0xFF)
+    round: 3
 open_questions:
 - The semantic identity of the AI step ("enter" animation that charges in, then resolves turn open) is
   inferred from the sequence; AIAttackVars_Unk_01 going 0→4 then Unk_00 going to 0xC strongly suggests
@@ -78,3 +132,10 @@ changes:
   what: rename sub_8014E08 -> battle_ai_attackVars_step3_8014E08
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI step 3 for a battle object''s attack vars — plays the load/charge-in animation, sets
+    a 10-frame counter, plays a sound, and on expiry runs the turn-open / sprite-restoration cleanup and
+    sets the next state to 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,10 +3,13 @@ address: '0x080A55D4'
 kind: function
 previous_names:
 - sub_80A55D4
-status: probable
-summary: 'BBS Overworld object per-frame step: ticking a down-counter, picking a BBS message id, drifting
-  the camera, projecting it onto the screen and playing a "new request" jingle when a message becomes
-  available.'
+status: confirmed
+summary: 'Per-frame step of a request-BBS overworld object that drifts across the view. It runs an 18-frame
+  counter, and unless paused (Param3==1) it moves by a step from pickBBSMsgForMapGroup_80A5764 (Param4
+  0: X plus, 1: Y plus, 2: X minus, otherwise Y minus). While in view it sets Param2=1. When out of view
+  it switches to state 8 if event flag 0x4EB is set or the byte at r6+8 is 2, and otherwise, if it had
+  been in view, jumps back to its start position, pauses and plays sound 0x17F (rate-limited by the byte
+  at r6+0xF).'
 interface: (r5 = BBS object ptr, r6 = ?, r10 = toolkit) -> side effects only; r0/flags side effects from
   callees
 details: "Called from `sub_80A5588` (the BBS handler's update routine), once per frame while the BBS\n\
@@ -36,7 +39,11 @@ details: "Called from `sub_80A5588` (the BBS handler's update routine), once per
   \ one-shot-play the chime and lock in the message.\n  Struct-wise, `r5` looks like an `OWMapObject`-ish\
   \ entity (header at +0; matching the +0x2c timer,\n  +0x6 / +0x7 / +0x8 / +0x18-0x28 scratchpad layout\
   \ used here), and `r6` is a sibling 0x10-byte\n  object whose `+8` and `+0xf` slots appear to be BBS-side\
-  \ bookkeeping.\n"
+  \ bookkeeping.\n\nThe summary before the check on recorded calls (2026-12-26): BBS Overworld object\
+  \ per-frame step: ticking a down-counter, picking a BBS message id, drifting the camera, projecting\
+  \ it onto the screen and playing a \"new request\" jingle when a message becomes available.\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-26: an 18-frame counter ends any\
+  \ pause (only the counter's decrement and reload are tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -64,6 +71,55 @@ evidence:
 
     '
   result: beastsp, story5, story6
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_updateBobbingCameraAndPlayChime_80A55D4
+  result: 9 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2 73 86 88 106 132 158 448 459 491 666 1008; beastsp_r2b 78 83 253 523 685 717 892
+    1072 1119; story5 56 1443; story6 1455
+  predictions:
+  - when: calls(pickBBSMsgForMapGroup_80A5764) == 1 and after(OverworldMapObject(r5).Param3) != 1
+    then: after(OverworldMapObject(r5).X) == (OverworldMapObject(r5).X + (result(pickBBSMsgForMapGroup_80A5764,
+      0) if OverworldMapObject(r5).Param4 == 0 else (-result(pickBBSMsgForMapGroup_80A5764, 0) if OverworldMapObject(r5).Param4
+      == 2 else 0))) & 0xFFFFFFFF
+    round: 3
+  - when: calls(pickBBSMsgForMapGroup_80A5764) == 1 and after(OverworldMapObject(r5).Param3) != 1
+    then: after(OverworldMapObject(r5).Y) == (OverworldMapObject(r5).Y + (result(pickBBSMsgForMapGroup_80A5764,
+      0) if OverworldMapObject(r5).Param4 == 1 else (0 if OverworldMapObject(r5).Param4 in [0, 2] else
+      -result(pickBBSMsgForMapGroup_80A5764, 0)))) & 0xFFFFFFFF
+    round: 3
+  - when: '1'
+    then: after(OverworldMapObject(r5).ExtraWord2c) == (18 if OverworldMapObject(r5).ExtraWord2c == 1
+      else (OverworldMapObject(r5).ExtraWord2c - 1) & 0xFFFFFFFF)
+    round: 3
+  - when: OverworldMapObject(r5).Param3 == 1 and OverworldMapObject(r5).ExtraWord2c != 1
+    then: calls(pickBBSMsgForMapGroup_80A5764) == 0 and unchanged(OverworldMapObject(r5).X, OverworldMapObject(r5).Y)
+    round: 3
+  - when: calls(cameraProjectObject_8003694) == 1 and result(cameraProjectObject_8003694, 2) != 0
+    then: after(OverworldMapObject(r5).Param2) == 1 and calls(TestEventFlagFromImmediate) == 0
+    round: 3
+  - when: calls(TestEventFlagFromImmediate) == 1 and not event_flag(0x4EB) and u8(r6 + 8) != 2 and OverworldMapObject(r5).Param2
+      != 0
+    then: after(OverworldMapObject(r5).X) == u32(r5 + 0x24) and after(OverworldMapObject(r5).Y) == u32(r5
+      + 0x28) and after(OverworldMapObject(r5).Param2) == 0 and after(OverworldMapObject(r5).Param3) ==
+      1
+    round: 3
+  - when: calls(TestEventFlagFromImmediate) == 1 and not event_flag(0x4EB) and u8(r6 + 8) != 2 and OverworldMapObject(r5).Param2
+      != 0
+    then: calls(PlaySoundEffect) == (u8(r6 + 0xF) == 0)
+    round: 3
+  - when: calls(PlaySoundEffect) == 1
+    then: arg(PlaySoundEffect, 0) == 0x17F and after(u8(r6 + 0xF)) == 10
+    round: 3
+  - when: calls(TestEventFlagFromImmediate) == 1 and (event_flag(0x4EB) or u8(r6 + 8) == 2)
+    then: after(OverworldMapObject(r5).CurState) == 8
+    round: 3
 open_questions:
 - The exact roles of `[r6+0x8]` ("==2 aborts posting") and `[r6+0xf]` ("chime-already-played
 - flag", with sentinel 0xa) are inferred from the assembly pattern; identifying `r6`'s struct
@@ -81,3 +137,10 @@ changes:
   what: rename sub_80A55D4 -> reqBBS_updateBobbingCameraAndPlayChime_80A55D4
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: BBS Overworld object per-frame step: ticking a down-counter, picking a BBS message id,
+    drifting the camera, projecting it onto the screen and playing a "new request" jingle when a message
+    becomes available.'
+  where: recomp
+  tool: tools/func_claims.py promote

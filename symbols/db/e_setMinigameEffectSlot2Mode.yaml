@@ -1,7 +1,7 @@
 name: e_setMinigameEffectSlot2Mode
 address: '0x081433D2'
 kind: function
-status: probable
+status: confirmed
 summary: Sets the mode/flag byte of the minigame effect slot 2 struct to the given value.
 interface: (r0 = mode) -> void; writes eStruct2001010+0x9
 details: A trivial setter that stores a single byte passed in r0 into offset 0x9 of the shared structure
@@ -21,6 +21,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081433D2
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_setMinigameEffectSlot2Mode
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(eStruct2001010 + 9)) == (r0 & 0xFF)
+    round: 1
+  - when: '1'
+    then: stores() == (u8(eStruct2001010 + 9) != (r0 & 0xFF))
+    round: 1
 open_questions:
 - What values the +0x9 mode field takes elsewhere and how sub_8143406/343A consume it
 sources:
@@ -34,5 +50,9 @@ changes:
   what: rename sub_81433D2 -> e_setMinigameEffectSlot2Mode
   where: bn6f fe6f6c70
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81433D2

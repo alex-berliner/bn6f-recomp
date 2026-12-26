@@ -3,9 +3,9 @@ address: '0x0800B460'
 kind: function
 previous_names:
 - sub_800B460
-status: probable
-summary: Clears the two EWRAM link-sync tracking words at 0x203F4A0 and 0x203F5A0 to zero; called at the
-  end of a battle phase and before/after waiting on link sync.
+status: confirmed
+summary: 'Resets link-battle synchronisation by clearing two 32-bit EWRAM words to zero: the first word
+  of the link transfer buffer at 0x203F4A0 and the word at 0x203F5A0.'
 interface: () -> void ; writes 0x00000000 to EWRAM word 0x203F4A0 and EWRAM word 0x203F5A0
 details: "Three-instruction routine: r0 := 0, then store r0 to the word at the address loaded from\n \
   \ off_800B658 (resolves to dword_203F4A0) and to the word at off_800B65C (dword_203F5A0), and\n  return\
@@ -16,7 +16,10 @@ details: "Three-instruction routine: r0 := 0, then store r0 to the word at the a
   \ The two 0x100-apart words (0x203F4A0 vs\n  0x203F5A0) are consistent with a \"shared last-seen tracked\
   \ ID\" pair for the two link peers used\n  by battle_waitLinkSync_8009478 to confirm both GBAs see the\
   \ same value. Captured-call exit\n  shows r0=0 and Z set, matching the `mov r0, #0` immediately before\
-  \ return; the may_write=['r0',\n  'r1'] in the contract is just the side effect of using r0/r1 as scratch.\n"
+  \ return; the may_write=['r0',\n  'r1'] in the contract is just the side effect of using r0/r1 as scratch.\n\
+  \nThe summary before the check on recorded calls (2026-12-26): Clears the two EWRAM link-sync tracking\
+  \ words at 0x203F4A0 and 0x203F5A0 to zero; called at the end of a battle phase and before/after waiting\
+  \ on link sync.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +45,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_resetLinkSyncFlags_800B460
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: after(u32(0x203F4A0)) == 0
+    round: 3
+  - when: '1'
+    then: after(u32(0x203F5A0)) == 0
+    round: 3
+  - when: '1'
+    then: unchanged(u32(0x203F4A4), u32(0x203F5A4)) and stores() <= 8
+    round: 3
+  - when: '1'
+    then: calls(ZeroFillByWord) == 0 and out(r0) == 0 and out(r1) == 0x203F5A0
+    round: 3
 open_questions:
 - The exact semantic of dword_203F4A0 / dword_203F5A0 (e.g. "last sync ID seen by peer A / peer B") is
   inferred from caller context only; resolving it would require reading battle_waitLinkSync_8009478 and
@@ -57,6 +85,12 @@ changes:
   what: rename sub_800B460 -> battle_resetLinkSyncFlags_800B460
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Clears the two EWRAM link-sync tracking words at 0x203F4A0 and 0x203F5A0 to zero; called
+    at the end of a battle phase and before/after waiting on link sync.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:ba92a9fbaeac7714
   range: 0x0800B460-0x0800B46C

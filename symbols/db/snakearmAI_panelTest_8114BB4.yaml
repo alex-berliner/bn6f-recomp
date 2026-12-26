@@ -1,28 +1,70 @@
 name: snakearmAI_panelTest_8114BB4
 address: '0x08114BB4'
 kind: function
-status: probable
-summary: Checks whether the panels around the snakearm are valid for it. It picks one of two relative-offset tables
-  based on a computed index, looks up the alliance-dependent entry, and runs the filtered panel test.
+status: confirmed
+summary: 'Panel test for the snakearm around the panel given in r0, r1: it checks the panels two columns
+  to either side when r0 equals r2*5+1, and one column to either side otherwise, using the alliance-dependent
+  panel filter from the table at 0x8114C70. It returns the panel test''s result, and the test draws on
+  the random number seed.'
+details: 'The summary before the check on recorded calls (2026-12-26): Checks whether the panels around
+  the snakearm are valid for it. It picks one of two relative-offset tables based on a computed index,
+  looks up the alliance-dependent entry, and runs the filtered panel test.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine computes r2 times 5 plus 1 and compares it with r0. If they differ, it uses the table byte_8114BE4,
-    otherwise it uses byte_8114BD4. Both tables are short lists of relative values ending in 0x7F.
+  detail: The routine computes r2 times 5 plus 1 and compares it with r0. If they differ, it uses the
+    table byte_8114BE4, otherwise it uses byte_8114BD4. Both tables are short lists of relative values
+    ending in 0x7F.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls GetAllianceDependentPanelParamArgs with byte_8114C70 and then calls panelFlagCheck_8015D80. The
-    panelFlagCheck_8015D80 description says it walks a relative-offset candidate list with a 0x7F terminator, which
-    fits the tables here.
+  detail: It calls GetAllianceDependentPanelParamArgs with byte_8114C70 and then calls panelFlagCheck_8015D80.
+    The panelFlagCheck_8015D80 description says it walks a relative-offset candidate list with a 0x7F
+    terminator, which fits the tables here.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_8114AF0. sub_8114AF0 is also the gate called at the start of snakearmAI_update_0x8_8114910,
     so this routine is part of the decision of whether the attack can start.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_panelTest_8114BB4' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_panelTest_8114BB4' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_panelTest_8114BB4
+  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1 2 4
+  predictions:
+  - when: '1'
+    then: calls(panelFlagCheck_8015D80) == 1 and arg(panelFlagCheck_8015D80, 0) == r0 and arg(panelFlagCheck_8015D80,
+      1) == r1
+    round: 3
+  - when: '1'
+    then: arg(panelFlagCheck_8015D80, 4) == (0x8114BD4 if r0 == r2 * 5 + 1 else 0x8114BE4)
+    round: 3
+  - when: '1'
+    then: s8(arg(panelFlagCheck_8015D80, 4)) == (2 if r0 == r2 * 5 + 1 else 1) and s8(arg(panelFlagCheck_8015D80,
+      4) + 2) == (-2 if r0 == r2 * 5 + 1 else -1)
+    round: 3
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3)
+      == 0x8114C70
+    round: 3
+  - when: '1'
+    then: out(r0) == result(panelFlagCheck_8015D80, 0)
+    round: 3
+  - when: '1'
+    then: changed(u32(ePrimaryRngSeed))
+    round: 3
 open_questions:
-- The meaning of the inputs r0 and r2 is not clear from the context. The result that panelFlagCheck_8015D80 returns
-  and how sub_8114AF0 uses it are not shown.
+- The meaning of the inputs r0 and r2 is not clear from the context. The result that panelFlagCheck_8015D80
+  returns and how sub_8114AF0 uses it are not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +72,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks whether the panels around the snakearm are valid for it. It picks one of two relative-offset
+    tables based on a computed index, looks up the alliance-dependent entry, and runs the filtered panel
+    test.'
+  where: recomp
+  tool: tools/func_claims.py promote

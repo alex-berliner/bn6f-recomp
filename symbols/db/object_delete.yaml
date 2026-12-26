@@ -1,16 +1,20 @@
 name: object_delete
 address: '0x080E7BF0'
 kind: function
-status: probable
-summary: Marks an object for deletion by writing the 'deleted/free' state (8) into its state field, skipping
-  null pointers.
+status: confirmed
+summary: Marks an object for deletion by writing the 'deleted/free' state (8) into its state field.
 interface: (r0 = object pointer, may be null) -> r0 unchanged; no flags of interest
-details: Takes an object pointer, returns immediately if null, otherwise stores the constant 8 into the
-  object's field at offset +8. Given the sole caller is object_deleteIfNotNull ('deletes/frees the given
-  object if non-null'), this is the actual delete routine, and offset +8 is the object's state/mode field
-  with value 8 being the deleted (or free-pending) state that the object engine acts on. The null check
-  here makes the wrapper's 'if not null' behavior; a bare call still needs a valid object to have any
-  effect.
+details: 'Takes an object pointer, returns immediately if null, otherwise stores the constant 8 into the
+  object''s field at offset +8. Given the sole caller is object_deleteIfNotNull (''deletes/frees the given
+  object if non-null''), this is the actual delete routine, and offset +8 is the object''s state/mode
+  field with value 8 being the deleted (or free-pending) state that the object engine acts on. The null
+  check here makes the wrapper''s ''if not null'' behavior; a bare call still needs a valid object to
+  have any effect.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: skipping null pointers.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +28,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E7BF0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_delete
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2
+  predictions:
+  - when: r0 != 0
+    then: after(BattleObject(r0).CurState) == 8
+    round: 1
+  - when: r0 != 0
+    then: only(BattleObject(r0), CurState)
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
 open_questions:
 - exact meaning of state value 8 in the object structure (immediate free vs. flagged-for-update-loop deletion)
   needs the object update loop
@@ -38,5 +61,11 @@ changes:
   what: rename sub_80E7BF0 -> object_delete
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Marks an object for deletion by writing the ''deleted/free'' state (8) into its state
+    field, skipping null pointers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7BF0

@@ -3,9 +3,9 @@ address: '0x080C91FE'
 kind: function
 previous_names:
 - sub_80C91FE
-status: probable
-summary: Battle object action dispatcher that either runs a per-action sub-handler (selected by CurAction
-  on the related object) or destroys the object, with time-stop and battle-over guards.
+status: confirmed
+summary: 'Per-frame update of a panel-sweep battle object: it runs the panel sweep tick while the battle
+  is not over, time is not stopped and either its Param1 is 4 or its related object is in action 0x0C.'
 interface: (r5 = BattleObject*) -> side effects on r5 (CurStateActionPhaseAndPhaseInitialized), or jumps
   into per-action handler via table at off_80C9234; flags Z/C/V from sub-handler may be visible to caller
 details: "- On entry pushes lr, then calls battle_isBattleOver. If the battle is over, branches to loc_80C922A\
@@ -23,7 +23,11 @@ details: "- On entry pushes lr, then calls battle_isBattleOver. If the battle is
   \ is free to clobber caller-saved registers; this function itself only touches r0/r1 and writes the\
   \ destroy value via r5.\n  - 40 captured invocations from beastSP replay all came from lr=080c91ac (the\
   \ caller's tail), with r0=4 (Param1==4) on entry and r0 in {6,7,8,9} on return, consistent with the\
-  \ \"Param1==4\" branch always being taken here.\n"
+  \ \"Param1==4\" branch always being taken here.\n\nThe summary before the check on recorded calls (2026-12-26):\
+  \ Battle object action dispatcher that either runs a per-action sub-handler (selected by CurAction on\
+  \ the related object) or destroys the object, with time-stop and battle-over guards.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-26: Once the battle is over it sets the object\
+  \ to the destroy state (8); for its current action.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +55,38 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchActionByParam1_80C91FE
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 91 92 323
+  predictions:
+  - when: (BattleObject(r5).Param1 == 4 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 0xC) and BattleObject(r5).CurAction == 0
+    then: calls(battleObject_runPanelSweepTick_80C9238) == (result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop,
+      0) == 0)
+    round: 3
+  - when: calls(battleObject_runPanelSweepTick_80C9238) >= 1
+    then: BattleObject(r5).Param1 == 4 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction ==
+      0xC
+    round: 3
+  - when: calls(battleObject_runPanelSweepTick_80C9238) >= 1
+    then: result(battle_isBattleOver, 0) == 0
+    round: 3
+  - when: calls(battleObject_runPanelSweepTick_80C9238) >= 1
+    then: result(battle_isTimeStop, 0) == 0
+    round: 3
+  - when: (BattleObject(r5).Param1 == 4 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
+      == 0xC) and calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and result(battle_isBattleOver,
+      0) == 0
+    then: calls(battleObject_runPanelSweepTick_80C9238) >= 1
+    round: 3
 open_questions:
 - What action 0xc on RelatedObject1Ptr actually represents (likely a "follow-up" or "secondary" action
   triggered by the parent object).
@@ -68,3 +104,9 @@ changes:
   what: rename sub_80C91FE -> battleObject_dispatchActionByParam1_80C91FE
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object action dispatcher that either runs a per-action sub-handler (selected by
+    CurAction on the related object) or destroys the object, with time-stop and battle-over guards.'
+  where: recomp
+  tool: tools/func_claims.py promote

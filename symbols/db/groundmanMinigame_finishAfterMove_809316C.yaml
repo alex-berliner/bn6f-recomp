@@ -1,10 +1,20 @@
 name: groundmanMinigame_finishAfterMove_809316C
 address: '0x0809316C'
 kind: function
-status: probable
-summary: 'Proposed name: groundmanMinigame_finishAfterMove_809316C. GroundMan minigame step that shifts
-  the player and returns 1 until the countdown expires, then sets the fixed animation from the facing
-  direction, enables wall collision, sets byte r5+8 to 1 and returns 0.'
+status: confirmed
+summary: 'Proposed name: groundmanMinigame_finishAfterMove_809316C. Minigame step that runs the player
+  movement routine (sub_8093258) and returns 1 while the countdown is still running. When the countdown
+  expires, it fixes the player''s animation according to the facing direction, enables wall collision,
+  sets the byte at r5+8 to 1 and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: groundmanMinigame_finishAfterMove_809316C.
+  GroundMan minigame step that shifts the player and returns 1 until the countdown expires, then sets
+  the fixed animation from the facing direction, enables wall collision, sets byte r5+8 to 1 and returns
+  0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: GroundMan minigame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +45,37 @@ evidence:
   date: '2026-12-22'
   detail: On expiry it passes the facing direction to the fixed animation setter, enables wall collision,
     stores 1 at r5+8 and returns 0.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check groundmanMinigame_finishAfterMove_809316C
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 17 34
+  predictions:
+  - when: '1'
+    then: calls(sub_8093258) == 1 and calls(e_countdownExpired) == 1
+    round: 3
+  - when: calls(GetOWPlayerFacingDirection) == 0
+    then: out(r0) == 1 and calls(owPlayer_enableWallCollision_809e248) == 0 and unchanged(u8(r5 + 8))
+    round: 3
+  - when: out(r0) == 0
+    then: calls(owPlayer_setS200ace0_fixedAnimationSelect_809e13c) == 1 and arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+      0) == result(GetOWPlayerFacingDirection, 0)
+    round: 3
+  - when: '1'
+    then: calls(owPlayer_enableWallCollision_809e248) == (out(r0) == 0)
+    round: 3
+  - when: out(r0) == 0
+    then: after(u8(r5 + 8)) == 1
+    round: 3
+  - when: calls(GetOWPlayerFacingDirection) == 1
+    then: out(r0) == 0
+    round: 3
 open_questions:
 - How the reader of byte r5+8 uses the values 0 and 1 is not shown.
 sources:
@@ -60,5 +101,12 @@ changes:
   what: rename sub_809316C -> groundmanMinigame_finishAfterMove_809316C
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: groundmanMinigame_finishAfterMove_809316C. GroundMan minigame step that
+    shifts the player and returns 1 until the countdown expires, then sets the fixed animation from the
+    facing direction, enables wall collision, sets byte r5+8 to 1 and returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809316C

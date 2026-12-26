@@ -1,10 +1,13 @@
 name: battleObject_initPanelObject_80C71C4
 address: '0x080C71C4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initPanelObject_80C71C4. Sets up a new battle object on its panel:
-  places it, loads its sprite and collision data, sets its HP from a table, and switches it to the update
-  state.'
+  places it, loads its sprite and collision data, gives it HP, and switches it to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-26: sets its HP from a
+  table (only that HP is nonzero was checked).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,6 +38,31 @@ evidence:
     plays a sound, sets the can-not-slide flag, and writes CUR_STATE_UPDATE as the new state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initPanelObject_80C71C4
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai2 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).HP) > 0
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact game object type and the meaning of the HP table are not visible in this context.
@@ -49,5 +77,12 @@ changes:
   what: rename sub_80C71C4 -> battleObject_initPanelObject_80C71C4
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initPanelObject_80C71C4. Sets up a new battle object on its
+    panel: places it, loads its sprite and collision data, sets its HP from a table, and switches it to
+    the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C71C4

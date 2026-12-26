@@ -1,9 +1,10 @@
 name: ai_judgeManChargeAttack
 address: '0x080FFF24'
 kind: function
-status: probable
-summary: 'JudgeMan AI attack state: picks a random target panel once, then charges while highlighting
-  that panel each 8 frames until the step timer expires and sets the hit element.'
+status: confirmed
+summary: 'AI charge step that warns of the coming attack: while its step timer runs, each run counts StepTimer
+  down and ChargeCycles up and highlights the target panel in alternating 4-frame spans, so that the panel
+  blinks.'
 interface: (no args; r5/r7 = battle object base and oAIAttackVars) -> void; flags clobbered
 details: 'On first entry (AttackElement==0) it sets AttackElement=4 and calls the JudgeMan picker (sub_8100144)
   which returns a target panel X in r0 and Y in r1 via RNG over candidates; if no candidate is found it
@@ -12,7 +13,17 @@ details: 'On first entry (AttackElement==0) it sets AttackElement=4 and calls th
   and if the pointer in ScratchVar is non-null calls sub_80D29B2 (likely a one-shot sound/effect). While
   charging it decrements StepTimer; on reaching zero it writes HitElement=4 to trigger the hit, otherwise
   it increments ChargeCycles and every 8th frame (lsr #3 carry) calls object_highlightPanel on the target
-  X/Y.'
+  X/Y.
+
+
+  The summary before the check on recorded calls (2026-12-26): JudgeMan AI attack state: picks a random
+  target panel once, then charges while highlighting that panel each 8 frames until the step timer expires
+  and sets the hit element.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: that the step belongs to JudgeMan.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +41,45 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FFF24
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_judgeManChargeAttack
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r3 1 2 3 5 6 19; beastsp_r4 1 2 3 5 6 19
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: calls(object_highlightPanel) == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
+    round: 3
+  - when: calls(object_highlightPanel) > 0
+    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel,
+      1) == AIAttackVars(r7).TargetPanelY
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) & 0xFFFF
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and (AIAttackVars(r7).ChargeCycles
+      & 7) in [3,4,5,6]
+    then: calls(object_highlightPanel) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and (AIAttackVars(r7).ChargeCycles
+      & 7) in [7,0,1,2]
+    then: calls(object_highlightPanel) == 1
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and ((AIAttackVars(r7).ChargeCycles
+      + 1) & 4) == 0
+    then: calls(object_highlightPanel) == 1 and arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX
+      and arg(object_highlightPanel, 1) == AIAttackVars(r7).TargetPanelY
+    round: 3
 open_questions:
 - What sub_80D29B2 does (likely charge sound/effect) is unknown
 - Which element value 4 maps to and how HitElement is consumed downstream
@@ -45,5 +95,11 @@ changes:
   what: rename sub_80FFF24 -> ai_judgeManChargeAttack
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: JudgeMan AI attack state: picks a random target panel once, then charges while highlighting
+    that panel each 8 frames until the step timer expires and sets the hit element.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FFF24

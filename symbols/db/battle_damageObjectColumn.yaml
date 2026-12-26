@@ -1,9 +1,11 @@
 name: battle_damageObjectColumn
 address: '0x080B903A'
 kind: function
-status: probable
-summary: Hits every valid panel in the battle object's own column (rows y-1..y+1) with a fixed 4-damage
-  element attack, alliance-dependent.
+status: confirmed
+summary: 'Attacks up to three rows around a battle object: for each of rows y-1 to y+1 that is a valid
+  panel in the object''s column, it spawns a battle_spawnObject21 attack object in that row, starting
+  at column 0 (alliance 0) or column 7 (otherwise). Each gets the object''s element and damage, the parameter
+  value 4 and settings chosen by alliance.'
 interface: (r5 = battle object) -> r0 = clobbered; no meaningful return
 details: 'Treats r5 as a battle object and loops r7 = 0..2, forming coordinates (oBattleObject_PanelX,
   oBattleObject_PanelY - 1 + r7), i.e. the three rows of the object''s own column. Each coordinate is
@@ -12,7 +14,13 @@ details: 'Treats r5 as a battle object and loops r7 = 0..2, forming coordinates 
   and r4 = alliance-dependent constant: alliance 0 gives r0=0 / r4=0x104, any other alliance gives r0=7
   / r4=0x4 (0x100 bit set only for alliance 0). The 3 seems to be the damage/flag payload, with 0x100
   likely a flag distinguishing the two alliances'' attack (e.g. heal-vs-damage or target-side selection).
-  The effect resembles a column-sweeping attack (hits its whole lane), such as an enemy''s signature move.'
+  The effect resembles a column-sweeping attack (hits its whole lane), such as an enemy''s signature move.
+
+
+  The summary before the check on recorded calls (2026-12-26): Hits every valid panel in the battle object''s
+  own column (rows y-1..y+1) with a fixed 4-damage element attack, alliance-dependent.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +37,45 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B903A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_damageObjectColumn
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: BattleObject(r5).PanelX in [1,2,3,4,5,6] and BattleObject(r5).PanelY == 2
+    then: calls(battle_spawnObject21) == 3 and any_arg(battle_spawnObject21, 1, 1) and any_arg(battle_spawnObject21,
+      1, 2) and any_arg(battle_spawnObject21, 1, 3)
+    round: 3
+  - when: BattleObject(r5).PanelX in [1,2,3,4,5,6] and BattleObject(r5).PanelY in [1,3]
+    then: calls(battle_spawnObject21) == 2 and any_arg(battle_spawnObject21, 1, 2) and any_arg(battle_spawnObject21,
+      1, BattleObject(r5).PanelY)
+    round: 3
+  - when: '1'
+    then: calls(object_isValidPanel) == 3 and arg(object_isValidPanel, 0) == BattleObject(r5).PanelX and
+      any_arg(object_isValidPanel, 1, BattleObject(r5).PanelY + 1)
+    round: 3
+  - when: calls(battle_spawnObject21) > 0
+    then: arg(battle_spawnObject21, 0) == (7 if BattleObject(r5).Alliance else 0)
+    round: 3
+  - when: calls(battle_spawnObject21) > 0
+    then: arg(battle_spawnObject21, 6) == u32(r5 + 0x2c)
+    round: 3
+  - when: calls(battle_spawnObject21) > 0
+    then: arg(battle_spawnObject21, 2) == BattleObject(r5).Element
+    round: 3
+  - when: calls(battle_spawnObject21) > 0
+    then: arg(battle_spawnObject21, 3) == 4 and (arg(battle_spawnObject21, 4) & 0xff) == 4
+    round: 3
+  - when: calls(battle_spawnObject21) > 0
+    then: arg(battle_spawnObject21, 4) == (4 if BattleObject(r5).Alliance else 0x104)
+    round: 3
 open_questions:
 - 'sub_80C8514 is undocumented: its exact semantics (damage vs panel terrain change, meaning of r0=0/7
   and the 0x100 flag in r4) are unknown'
@@ -44,5 +91,11 @@ changes:
   what: rename sub_80B903A -> battle_damageObjectColumn
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Hits every valid panel in the battle object''s own column (rows y-1..y+1) with a fixed
+    4-damage element attack, alliance-dependent.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B903A

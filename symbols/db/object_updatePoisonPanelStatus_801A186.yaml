@@ -3,9 +3,11 @@ address: '0x0801A186'
 kind: function
 previous_names:
 - sub_801A186
-status: probable
-summary: Ticks the per-object poison-panel timer on the current battle object and heals +1 HP per tick
-  when standing on a Holy Panel (panel type 6, element Wood=4) outside of pause/time-stop.
+status: confirmed
+summary: 'Applies per-frame panel effects to a battle object with an active collision region: on a poison
+  panel it counts down the poison timer and, when the timer is already 0, reloads it to 6 and adds 1 to
+  PanelDamage6 (poison damage). On other panels it resets the timer to 0, and a wood-element object on
+  a grass panel heals 1 HP when the battle''s panel effect counter is 0.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> r0 = 2 (constant return after `bl battle_isTimeStop`
   falls through) ; side effects: writes to oCollisionData_PoisonPanelTimer and the halfword at oBattleObject+0x8c,
   may call object_addHP(1)'
@@ -26,7 +28,12 @@ details: "Early-out guards: returns immediately if `battle_isTimeStop` is true O
   \ to heal the actor.\n  Otherwise the poison timer is cleared and the function exits.\n  Notable quirk:\
   \ the captured-call memory dump shows the same EWRAM buffer (`0x02001b80`) every snapshot, which strongly\
   \ indicates these snapshots are taken from the same object across consecutive frames rather than from\
-  \ independent battle scenarios.\n"
+  \ independent battle scenarios.\n\nThe summary before the check on recorded calls (2026-12-26): Ticks\
+  \ the per-object poison-panel timer on the current battle object and heals +1 HP per tick when standing\
+  \ on a Holy Panel (panel type 6, element Wood=4) outside of pause/time-stop.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-26: poison handling is skipped with object flags\
+  \ 0x8000028 set; the heal counter is PanelTurnStepCounter if HP is 9 or less, else PanelEffectTimer\
+  \ (both choices not shown to be exercised).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -60,6 +67,51 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updatePoisonPanelStatus_801A186
+  result: 7 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 11149; beastsp_r2a 54307; beastsp_r2b 2299 4415 47759 136110 136112; beastsp_r6 3551
+    5914 29141 29145 32923 38435 38449 85939; scn_n_r11_ai3 1 116 2135 3392; scn_st_r11_gs 1 2157; scn_w4b_bxa_dustf3
+    2032; scn_w4b_r9_c122 530 13362
+  predictions:
+  - when: calls(object_getFlag) == 1 and result(object_getFlag, 0) & 0x8000028 == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer
+      > 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer) == CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer
+      - 1 and unchanged(CollisionData(BattleObject(r5).CollisionDataPtr).PanelDamage6)
+    round: 3
+  - when: calls(object_getFlag) == 1 and result(object_getFlag, 0) & 0x8000028 == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer
+      == 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer) == 6 and after(CollisionData(BattleObject(r5).CollisionDataPtr).PanelDamage6)
+      == CollisionData(BattleObject(r5).CollisionDataPtr).PanelDamage6 + 1
+    round: 3
+  - when: calls(object_getPanelDataOffset) == 1 and result(object_getPanelDataOffset, 0) != 0 and u8(result(object_getPanelDataOffset,
+      0) + 2) != 4
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PoisonPanelTimer) == 0 and unchanged(CollisionData(BattleObject(r5).CollisionDataPtr).PanelDamage6)
+    round: 3
+  - when: calls(object_getPanelDataOffset) == 1 and result(object_getPanelDataOffset, 0) != 0 and u8(result(object_getPanelDataOffset,
+      0) + 2) == 6 and BattleObject(r5).Element & 15 == 4
+    then: calls(object_addHP) == ((u8(u32(r10 + 0x18) + 0x16 * 0 + (16 if BattleObject(r5).HP <= 9 else
+      14)) if 0 else (BattleState.PanelTurnStepCounter if BattleObject(r5).HP <= 9 else BattleState.PanelEffectTimer))
+      == 0)
+    round: 3
+  - when: calls(object_addHP) >= 1
+    then: arg(object_addHP, 0) == 1 and u8(result(object_getPanelDataOffset, 0) + 2) == 6 and BattleObject(r5).Element
+      & 15 == 4
+    round: 3
+  - when: calls(object_getPanelDataOffset) == 1 and result(object_getPanelDataOffset, 0) != 0 and (u8(result(object_getPanelDataOffset,
+      0) + 2) != 6 or BattleObject(r5).Element & 15 != 4)
+    then: calls(object_addHP) == 0 and unchanged(BattleObject(r5).HP)
+    round: 3
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region == 0
+    then: stores() == 0 and calls(object_getPanelDataOffset) == 0
+    round: 3
 open_questions:
 - The 40 capture-snapshot calls all hit the early-exit path (r0==2 == battle-paused-true) so the poison/Holy
   branches are not directly observed; the "panel damage tick" and "holy heal" path is inferred from the
@@ -77,3 +129,9 @@ changes:
   what: rename sub_801A186 -> object_updatePoisonPanelStatus_801A186
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Ticks the per-object poison-panel timer on the current battle object and heals +1 HP
+    per tick when standing on a Holy Panel (panel type 6, element Wood=4) outside of pause/time-stop.'
+  where: recomp
+  tool: tools/func_claims.py promote

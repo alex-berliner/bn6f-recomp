@@ -1,9 +1,9 @@
 name: getBattleDropEntry
 address: '0x080E543C'
 kind: function
-status: probable
-summary: 'Returns two words from drop[index] in the battle state: word at entry+0 in r0 and word at entry+8
-  in r1; r0 is scaled by 4 and added to the Drop offset.'
+status: confirmed
+summary: Looks up a battle drop by index in a table in the battle state (4 bytes per index), returning
+  the word at that index in r0 and the word 8 bytes further on in r1.
 interface: (r0 = drop index) -> r0 = word at drop[idx]+0, r1 = word at drop[idx]+8; flags not meaningful
   (last load sets them)
 details: 'Fetches the current battle state via the toolkit''s oToolkit_BattleStatePtr (r10), then indexes
@@ -11,7 +11,18 @@ details: 'Fetches the current battle state via the toolkit''s oToolkit_BattleSta
   and [entry+8]. It is a pure getter — no writes, no calls. The 12-byte-ish stride implied by reading
   +0 and +8 while indexing by 4 suggests r0 may actually be a byte/word offset or the entries overlap;
   the exact drop-record layout (likely item ID plus amount/count, given this is the post-battle drop table)
-  needs the struct definition to confirm.'
+  needs the struct definition to confirm.
+
+
+  The summary before the check on recorded calls (2026-12-26): Returns two words from drop[index] in the
+  battle state: word at entry+0 in r0 and word at entry+8 in r1; r0 is scaled by 4 and added to the Drop
+  offset.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: that the table read is specifically
+  the battle state''s Drop table (its offset within the structure is not pinned down).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +41,28 @@ evidence:
     but a clearer prefix convention is ''get'' (e.g., getBattleDropEntry), and the function is a pure
     getter with no flags involved.; run wf investigate investigate-20261018-212108; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getBattleDropEntry
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: (out(r2) - u32(r10 + 0x18) - r0 * 4) % 4 == 0 and out(r2) - u32(r10 + 0x18) - r0 * 4 >= 0 and
+      out(r2) - u32(r10 + 0x18) - r0 * 4 < 0x100
+    round: 3
+  - when: '1'
+    then: out(r0) == u32(out(r2))
+    round: 3
+  - when: '1'
+    then: out(r1) == u32(out(r2) + 8)
+    round: 3
 coverage:
 - battlesweep
 - beastsp
@@ -54,5 +87,11 @@ changes:
   what: rename sub_80E543C -> getBattleDropEntry
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns two words from drop[index] in the battle state: word at entry+0 in r0 and word
+    at entry+8 in r1; r0 is scaled by 4 and added to the Drop offset.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E543C

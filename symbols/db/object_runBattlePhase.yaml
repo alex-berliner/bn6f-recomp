@@ -1,16 +1,27 @@
 name: object_runBattlePhase
 address: '0x080D4DCC'
 kind: function
-status: probable
-summary: 'Per-frame phase dispatcher for a battle object: reads the phase byte and tail-calls the handler
-  from off_80D4DE0 (vanish, unknown, animation, or kill).'
+status: confirmed
+summary: 'Per-frame phase dispatcher for a battle object: its CurPhase byte selects one handler (including
+  0: the vanish phase, 12: the object kill), which it calls, returning that handler''s result.'
 interface: (r5 = battle object) -> r0 = whatever the chosen phase handler returns; flags from handler
-details: Loads the phase byte at oBattleObject_CurPhase from the object in r5, indexes off_80D4DE0 (a
+details: 'Loads the phase byte at oBattleObject_CurPhase from the object in r5, indexes off_80D4DE0 (a
   table of 4 thumb handler pointers), and jumps to the selected handler as a tail call. The handlers are
   object_runVanishPhase (phase 0), sub_80D4E64 (phase 1, unknown), battle_spawnAnimFrameEffect (phase
   2), and object_kill (phase 3), which implies the object plays an effect and then removes itself. r5
   is left as the object pointer for the callee, so handlers receive it implicitly. No result is processed
   here.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame phase dispatcher for a battle
+  object: reads the phase byte and tail-calls the handler from off_80D4DE0 (vanish, unknown, animation,
+  or kill).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 4: sub_80D4E64 (the phase
+  4 dispatch and its returned result).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -30,6 +41,34 @@ evidence:
     behavior, and there''s no caller to confirm.; run wf investigate investigate-20261019-055111; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runBattlePhase
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_3 1 3 81 117 118 159
+  predictions:
+  - when: BattleObject(r5).CurPhase in [0, 4, 12]
+    then: (calls(object_runVanishPhase) >= 1) == (BattleObject(r5).CurPhase == 0) and (calls(sub_80D4E64)
+      >= 1) == (BattleObject(r5).CurPhase == 4)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_runVanishPhase) == 1 and calls(sub_80D4E64) == 0
+    round: 3
+  - when: BattleObject(r5).CurPhase == 12
+    then: calls(object_kill) == 1 and calls(object_runVanishPhase) == 0 and calls(sub_80D4E64) == 0
+    round: 3
+  - when: BattleObject(r5).CurPhase == 0
+    then: out(r0) == result(object_runVanishPhase, 0)
+    round: 3
+  - when: BattleObject(r5).CurPhase == 12
+    then: out(r0) == result(object_kill, 0)
+    round: 3
 open_questions:
 - No callers known, so the object type and how the phase byte advances (inside the handlers vs. caller)
   is unconfirmed
@@ -50,5 +89,11 @@ changes:
   what: rename sub_80D4DCC -> object_runBattlePhase
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame phase dispatcher for a battle object: reads the phase byte and tail-calls the
+    handler from off_80D4DE0 (vanish, unknown, animation, or kill).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D4DCC

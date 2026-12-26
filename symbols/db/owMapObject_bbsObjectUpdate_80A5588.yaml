@@ -3,30 +3,36 @@ address: '0x080A5588'
 kind: function
 previous_names:
 - sub_80A5588
-status: probable
-summary: 'Per-frame update for the BBS overworld object (spawned by sub_80A5514): poll cutscene/chatbox/player-busy
-  gates, run sub-state 4 BBS request logic and sprite animation.'
-interface: '(r5 = owMapObjectPtr, r6 = ???, r10 = toolkitPtr, lr) -> void ; side effects: events flags EVENT_4EA/EVENT_4EB
-  tested/possibly set, sprite updated'
+status: confirmed
+summary: 'Per-frame update of the overworld BBS map object: unless the chatbox is up or the player is
+  busy or in a cutscene, it runs the BBS bobbing and chime update and updates the object''s sprite. It
+  also runs the BBS request-flag check (checkBbsReqFlag_80A5744), only while event flags 0x4EA and 0x4EB
+  are both clear and the byte at r6+8 is not 2.'
+interface: '(r5 = owMapObjectPtr, r6 = ???, r10 = toolkitPtr, lr) -> void ; side effects: events flags
+  EVENT_4EA/EVENT_4EB tested/possibly set, sprite updated'
 details: "- Bails out immediately if any of these conditions hold:\n    1. `cutscene_checkOriginalCutsceneScriptPos_8036F40`\
   \ returns TRUE (cutscene script not the L-Message sentinel)\n    2. `cutscene_checkOriginalCutsceneScriptPos_8036F58`\
-  \ returns TRUE (cutscene script matches the \"AskJackOut\" sentinel)\n    3. `chatbox_mask_eFlags2009F38` reports\
-  \ bit 0x80 is set\n    4. `owPlayer_isBusyOrCutsceneActive_809E462` returns TRUE (player is busy or a cutscene\
-  \ is active)\n    If any holds, the function skips straight to `sprite_update` and returns.\n  - Otherwise calls\
-  \ the sub-state helper `sub_80A55D4`, then runs `checkBbsReqFlag_80A5744` only when neither `EVENT_4EA` nor `EVENT_4EB`\
-  \ is set *and* `r6` byte offset 0x8 is not equal to 2 (so a CurAction of 2 gates BBS flag checks).\n  - Always\
-  \ falls through to `sprite_update` once either the conditional BBS block is left (loc_80A55C6) or after the bail-out\
-  \ (locret_80A55CA).\n  - Captured entry R5/R6 are the standard overworld object callee-saved pair, matching how\
-  \ the caller (sub_80A5514) tail-dispatches.\n"
+  \ returns TRUE (cutscene script matches the \"AskJackOut\" sentinel)\n    3. `chatbox_mask_eFlags2009F38`\
+  \ reports bit 0x80 is set\n    4. `owPlayer_isBusyOrCutsceneActive_809E462` returns TRUE (player is\
+  \ busy or a cutscene is active)\n    If any holds, the function skips straight to `sprite_update` and\
+  \ returns.\n  - Otherwise calls the sub-state helper `sub_80A55D4`, then runs `checkBbsReqFlag_80A5744`\
+  \ only when neither `EVENT_4EA` nor `EVENT_4EB` is set *and* `r6` byte offset 0x8 is not equal to 2\
+  \ (so a CurAction of 2 gates BBS flag checks).\n  - Always falls through to `sprite_update` once either\
+  \ the conditional BBS block is left (loc_80A55C6) or after the bail-out (locret_80A55CA).\n  - Captured\
+  \ entry R5/R6 are the standard overworld object callee-saved pair, matching how the caller (sub_80A5514)\
+  \ tail-dispatches.\n\nThe summary before the check on recorded calls (2026-12-26): Per-frame update\
+  \ for the BBS overworld object (spawned by sub_80A5514): poll cutscene/chatbox/player-busy gates, run\
+  \ sub-state 4 BBS request logic and sprite animation.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {lr}` ... `pop {pc}` frame matches a void leaf dispatch entry. - Four sequential `bl` calls before
-    the first `bne locret_80A55CA`: each followed by `bne` to the early return — assembly confirms these are independent
-    guard conditions. - `movflag EVENT_4EA` / `movflag EVENT_4EB` macros followed by `TestEventFlagFromImmediate`
-    show which flags gate the BBS request check. - `ldrb r0, [r6,#8]` with `cmp r0, #2` / `beq loc_80A55C6` proves
-    r6 has a byte at offset 0x8 (likely CurAction or CurPhase) used to bypass the BBS request handling. - Caller
-    summary for sub_80A5514: "advances the object''s sub-state to 4 and tail-dispatches to owMapObject_bbsObjectUpdate_80A5588" — consistent
+  detail: '- `push {lr}` ... `pop {pc}` frame matches a void leaf dispatch entry. - Four sequential `bl`
+    calls before the first `bne locret_80A55CA`: each followed by `bne` to the early return — assembly
+    confirms these are independent guard conditions. - `movflag EVENT_4EA` / `movflag EVENT_4EB` macros
+    followed by `TestEventFlagFromImmediate` show which flags gate the BBS request check. - `ldrb r0,
+    [r6,#8]` with `cmp r0, #2` / `beq loc_80A55C6` proves r6 has a byte at offset 0x8 (likely CurAction
+    or CurPhase) used to bypass the BBS request handling. - Caller summary for sub_80A5514: "advances
+    the object''s sub-state to 4 and tail-dispatches to owMapObject_bbsObjectUpdate_80A5588" — consistent
     with this being the sub-state-4 handler.'
   refs:
   - bn6f/asm/asm00_2.s
@@ -41,9 +47,45 @@ evidence:
 
     '
   result: beastsp, story5, story6
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_bbsObjectUpdate_80A5588
+  result: 7 predictions held on every call that met their condition (22 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 446 491 977 3141 3143 3144; beastsp_r2b 1 25 521 522 526 1695 1696 1697; story5
+    1 5 918; story6 1 446 3892 4388
+  predictions:
+  - when: GameState.OWPlayerBusyOrCutscene == 0 and calls(chatbox_mask_eFlags2009F38) >= 1 and result(chatbox_mask_eFlags2009F38,
+      0) == 0
+    then: calls(reqBBS_updateBobbingCameraAndPlayChime_80A55D4) == 1 and calls(sprite_update) == 1
+    round: 3
+  - when: calls(chatbox_mask_eFlags2009F38) >= 1 and result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: calls(reqBBS_updateBobbingCameraAndPlayChime_80A55D4) == 0 and calls(sprite_update) == 0
+    round: 3
+  - when: calls(chatbox_mask_eFlags2009F38) >= 1
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 3
+  - when: GameState.OWPlayerBusyOrCutscene != 0
+    then: calls(reqBBS_updateBobbingCameraAndPlayChime_80A55D4) == 0 and calls(sprite_update) == 0
+    round: 3
+  - when: event_flag(0x4EA) == 1 or event_flag(0x4EB) == 1
+    then: calls(checkBbsReqFlag_80A5744) == 0
+    round: 3
+  - when: u8(r6 + 8) == 2
+    then: calls(checkBbsReqFlag_80A5744) == 0
+    round: 3
+  - when: calls(reqBBS_updateBobbingCameraAndPlayChime_80A55D4) > 0 and event_flag(0x4EA) == 0 and event_flag(0x4EB)
+      == 0 and u8(r6 + 8) != 2
+    then: calls(checkBbsReqFlag_80A5744) == 1
+    round: 3
 open_questions:
-- The exact meaning of r6 (which overworld object class it points to); confirmed only by the byte read at offset
-  0x8.
+- The exact meaning of r6 (which overworld object class it points to); confirmed only by the byte read
+  at offset 0x8.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -59,6 +101,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7d779321
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for the BBS overworld object (spawned by sub_80A5514): poll cutscene/chatbox/player-busy
+    gates, run sub-state 4 BBS request logic and sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:66f749220b37f1c7
   range: 0x080A5588-0x080A55CC

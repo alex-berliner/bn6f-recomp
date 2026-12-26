@@ -1,10 +1,18 @@
 name: ai_dispatchMoveAttackStep_80F5B84
 address: '0x080F5B84'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchMoveAttackStep_80F5B84. Dispatches the current step of a move-to-attack
-  sequence (dash to target, arrive, or pause then attack) through a three-entry jump table indexed by
-  the HitElement byte.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchMoveAttackStep_80F5B84. Runs the current step of an AI move-to-attack
+  sequence, chosen by the HitElement byte of the attack variables: 0 dashes to the target (ai_attackDashToTarget)
+  and 8 pauses and then attacks (ai_attackStepPauseThenAttack).'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: ai_dispatchMoveAttackStep_80F5B84.
+  Dispatches the current step of a move-to-attack sequence (dash to target, arrive, or pause then attack)
+  through a three-entry jump table indexed by the HitElement byte.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: 4 runs the arrival step (ai_attackStepArrive).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +40,29 @@ evidence:
     which match the dash, arrive and pause-then-attack phases in the proposed meaning.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchMoveAttackStep_80F5B84
+  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 3 5 6 48; scn_w4b_r11_erase 2 48
+  predictions:
+  - when: AIAttackVars(r7).HitElement in [0, 4, 8]
+    then: calls(ai_attackDashToTarget) == (AIAttackVars(r7).HitElement == 0)
+    round: 3
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackDashToTarget) == 1 and calls(ai_attackStepArrive) == 0 and arg(ai_attackDashToTarget,
+      7) == r7
+    round: 3
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackStepPauseThenAttack) == 1 and calls(ai_attackStepArrive) == 0 and calls(ai_attackDashToTarget)
+      == 0
+    round: 3
 open_questions:
 - Whether this dispatcher is used only for the illusion entity or for other enemy attacks is not shown
   in the context.
@@ -55,5 +86,12 @@ changes:
   what: rename sub_80F5B84 -> ai_dispatchMoveAttackStep_80F5B84
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchMoveAttackStep_80F5B84. Dispatches the current step of a move-to-attack
+    sequence (dash to target, arrive, or pause then attack) through a three-entry jump table indexed by
+    the HitElement byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5B84

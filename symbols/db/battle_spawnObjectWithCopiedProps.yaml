@@ -1,7 +1,7 @@
 name: battle_spawnObjectWithCopiedProps
 address: '0x080E6F10'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object type 0x57 and initializes its panel position, element, and assorted combat
   fields from the caller's arguments and a source object.
 interface: (r0 = panel X, r1 = panel Y, r2 = element, r5 = source battle object ptr, r6 = damage/stamina-counter
@@ -30,6 +30,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E6F10
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObjectWithCopiedProps
+  result: 6 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: any_arg(object_spawnType1, 0, 0x57) or any_arg(object_spawnType3, 0, 0x57) or any_arg(object_spawnType4,
+      0, 0x57)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(u32(out(r0) + 0x2c)) == r6
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 1
 open_questions:
 - what battle object id 0x57 actually is in-game (its initializer/behavior is not shown)
 - what caller sub_81010DA passes in r5/r6/r7, which would pin down the exact gameplay meaning of the copied
@@ -45,5 +75,9 @@ changes:
   what: rename sub_80E6F10 -> battle_spawnObjectWithCopiedProps
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E6F10

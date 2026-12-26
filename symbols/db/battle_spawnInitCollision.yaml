@@ -1,7 +1,7 @@
 name: battle_spawnInitCollision
 address: '0x080D1B68'
 kind: function
-status: probable
+status: confirmed
 summary: 'Spawn-phase state handler for a battle object: allocates and initializes its collision data,
   then advances it to the update state.'
 interface: (r5 = battle object ptr, implicit) -> r0 = collision data ptr on success; object state set
@@ -30,6 +30,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D1B68
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnInitCollision
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: calls(object_setupCollisionData) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: out(r0) != 0 and out(r0) == after(BattleObject(r5).CollisionDataPtr)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +70,9 @@ changes:
   what: rename sub_80D1B68 -> battle_spawnInitCollision
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D1B68

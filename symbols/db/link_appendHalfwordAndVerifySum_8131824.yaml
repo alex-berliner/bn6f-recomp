@@ -1,11 +1,25 @@
 name: link_appendHalfwordAndVerifySum_8131824
 address: '0x08131824'
 kind: function
-status: probable
-summary: 'Proposed name: link_appendHalfwordAndVerifySum_8131824. Appends the halfword at r0+8 to the
-  buffer at unk_202527C at the byte count in r5+0x3C. Once the count reaches the size at r5+0x34, it checks
-  the sum of the first 0x3C bytes (as halfwords) against the word at +0x3C: a match calls t3_setStateAndFadeScreen,
-  a mismatch calls npc_eventShowDialogState24.'
+status: confirmed
+summary: 'Proposed name: link_appendHalfwordAndVerifySum_8131824. Collects an incoming block of data one
+  halfword per call: stores the halfword at r0+8 into the buffer unk_202527C at the byte offset kept at
+  r5+0x3C and advances that offset by 2.'
+details: 'Earlier reading by a model, judged not quite right: Stores an incoming halfword from link data
+  into a buffer, and once the buffer is full, checks its sum against a stored value to decide the next
+  link step.
+
+
+  The summary before the check on recorded calls (2026-12-26): Proposed name: link_appendHalfwordAndVerifySum_8131824.
+  Appends the halfword at r0+8 to the buffer at unk_202527C at the byte count in r5+0x3C. Once the count
+  reaches the size at r5+0x34, it checks the sum of the first 0x3C bytes (as halfwords) against the word
+  at +0x3C: a match calls t3_setStateAndFadeScreen, a mismatch calls npc_eventShowDialogState24.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: filling the block toward the
+  size held at r5+0x34.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -50,6 +64,30 @@ evidence:
   detail: The only listed caller is a per-frame link state tick, which supports the link_ prefix.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check link_appendHalfwordAndVerifySum_8131824
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: after(u16(unk_202527C + u32(r5 + 0x3C) - 2)) == u16(r0 + 8)
+    round: 3
+  - when: '1'
+    then: after(u32(r5 + 0x3C)) == u32(r5 + 0x3C) + 2
+    round: 3
+  - when: u32(r5 + 0x3C) + 2 < u32(r5 + 0x34)
+    then: stores() <= 3 and unchanged(u32(r5 + 0x34))
+    round: 3
+  - when: u32(r5 + 0x3C) + 2 < u32(r5 + 0x34)
+    then: calls(t3_setStateAndFadeScreen) == 0 and calls(npc_eventShowDialogState24) == 0
+    round: 3
 open_questions:
 - What the received block holds. unk_20252BC is loaded into r7, but this function does not use it, and
   the context does not show whether a callee does.
@@ -76,8 +114,13 @@ changes:
   what: rename sub_8131824 -> link_appendHalfwordAndVerifySum_8131824
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Stores an incoming halfword from link data
-  into a buffer, and once the buffer is full, checks its sum against a stored value to decide the next
-  link step.'
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: link_appendHalfwordAndVerifySum_8131824. Appends the halfword at r0+8
+    to the buffer at unk_202527C at the byte count in r5+0x3C. Once the count reaches the size at r5+0x34,
+    it checks the sum of the first 0x3C bytes (as halfwords) against the word at +0x3C: a match calls
+    t3_setStateAndFadeScreen, a mismatch calls npc_eventShowDialogState24.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8131824

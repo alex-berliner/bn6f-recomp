@@ -1,16 +1,23 @@
 name: ai_updateAttackStep
 address: '0x08100E78'
 kind: function
-status: probable
-summary: 'Per-frame AI attack tick: primes the attack element/timer on first call, counts down the step
-  timer, and exits the attack state when it expires'
+status: confirmed
+summary: 'Timed hold step of a battle AI attack: the first call (AttackElement 0) sets AttackElement to
+  4 and loads StepTimer from AttackDuration. Each later call counts StepTimer down, and when it runs out
+  the object''s animation is reset to 0 and the attack state is exited.'
 interface: (r0 = unused/garbage, r5 = battle object, r7 = object's oAIAttackVars) -> r0 = clobbered; updates
   AttackElement, StepTimer, CurAnim
-details: If oAIAttackVars_AttackElement is 0, it writes 4 into it and copies oAIAttackVars_AttackDuration
+details: 'If oAIAttackVars_AttackElement is 0, it writes 4 into it and copies oAIAttackVars_AttackDuration
   into oAIAttackVars_StepTimer, priming the attack. Otherwise it decrements StepTimer each frame while
-  it stays positive. When the timer reaches 0, it sets the battle object's oBattleObject_CurAnim (r5)
+  it stays positive. When the timer reaches 0, it sets the battle object''s oBattleObject_CurAnim (r5)
   to 0 and calls object_exitAttackState to end the attack. Element value 4 is hardcoded, so this state
-  is for a specific element's attack behavior. No other registers or fields are touched.
+  is for a specific element''s attack behavior. No other registers or fields are touched.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame AI attack tick: primes the attack
+  element/timer on first call, counts down the step timer, and exits the attack state when it expires
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +32,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08100E78
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_updateAttackStep
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 37; beastsp_r6 1 2 3 33
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer >= 2 and AIAttackVars(r7).StepTimer
+      < 32768
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackElement,
+      BattleObject(r5).CurAnim, BattleObject(r5).CurAction) and stores() <= 2
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer <= 1 or AIAttackVars(r7).StepTimer
+      > 32768)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and calls(object_exitAttackState) == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration and unchanged(BattleObject(r5).CurAnim)
+    round: 3
 open_questions:
 - Which enemy/attack uses this (no callers known), and what element constant 4 maps to in this AI attack
   struct
@@ -39,5 +76,11 @@ changes:
   what: rename sub_8100E78 -> ai_updateAttackStep
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI attack tick: primes the attack element/timer on first call, counts down
+    the step timer, and exits the attack state when it expires'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100E78

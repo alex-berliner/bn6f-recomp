@@ -1,30 +1,68 @@
 name: riskyHoneyObject_update_0x0_sub_80D343C
 address: '0x080D343C'
 kind: function
-status: probable
-summary: Handles horizontal movement of the honey object. When it reaches the turn point it either reverses its
-  sideways motion, or it stops moving sideways and starts moving vertically at a set speed.
+status: confirmed
+summary: 'Turns the honey object during its sideways flight: once its PanelX reaches the turn column in
+  r0 (in the direction of XVelocity), it advances the Param3 cycle counter. When it turns, off row r1,
+  it stops the sideways movement and sets YVelocity to the speed in ExtraWord64, directed toward row r1.'
+details: 'The summary before the check on recorded calls (2026-12-26): Handles horizontal movement of
+  the honey object. When it reaches the turn point it either reverses its sideways motion, or it stops
+  moving sideways and starts moving vertically at a set speed.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: While cycles remain.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: This is the mirror of sub_80D3404 on the X axis. It reads PanelX and XVelocity, negates the bounds when
-    XVelocity is not negative, and returns early when r0 is greater than r2.
+  detail: This is the mirror of sub_80D3404 on the X axis. It reads PanelX and XVelocity, negates the
+    bounds when XVelocity is not negative, and returns early when r0 is greater than r2.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After object_incParam3CycleCounter, it compares r1 with PanelY. When they match, XVelocity is negated
-    (loc_80D346C). Otherwise YVelocity is set to ExtraVars+4 times plus or minus 1 (loc_80D3460) and XVelocity is
-    zeroed.
+  detail: After object_incParam3CycleCounter, it compares r1 with PanelY. When they match, XVelocity is
+    negated (loc_80D346C). Otherwise YVelocity is set to ExtraVars+4 times plus or minus 1 (loc_80D3460)
+    and XVelocity is zeroed.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from riskyHoneyObject_update_0x0_sub_80D3326 alongside sub_80D3404, so the two together give
-    the object its zigzag or turning path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D343C' bn6f | grep
-    -v '// symdb:'
+  detail: It is called from riskyHoneyObject_update_0x0_sub_80D3326 alongside sub_80D3404, so the two
+    together give the object its zigzag or turning path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D343C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x0_sub_80D343C
+  result: 5 predictions held on every call that met their condition (13 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 4 5 6 7; scn_c11_4 1; scn_w4b_r9_c113 1 2 3 4 7; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_incParam3CycleCounter) == ((BattleObject(r5).PanelX >= signed(r0,32)) if signed(BattleObject(r5).XVelocity,32)
+      >= 0 else (BattleObject(r5).PanelX <= signed(r0,32)))
+    round: 3
+  - when: calls(object_incParam3CycleCounter) == 1
+    then: changed(BattleObject(r5).Param3)
+    round: 3
+  - when: changed(BattleObject(r5).YVelocity)
+    then: after(BattleObject(r5).XVelocity) == 0 and after(BattleObject(r5).YVelocity) == (BattleObject(r5).ExtraWord64
+      * (1 if signed(r1,32) > BattleObject(r5).PanelY else -1)) & 0xFFFFFFFF
+    round: 3
+  - when: changed(BattleObject(r5).YVelocity)
+    then: BattleObject(r5).PanelY != r1 and calls(object_incParam3CycleCounter) == 1
+    round: 3
+  - when: calls(object_incParam3CycleCounter) == 0
+    then: unchanged(BattleObject(r5).XVelocity, BattleObject(r5).YVelocity, BattleObject(r5).Param3)
+    round: 3
 open_questions:
-- The caller sets r0 and r1 before this call, and the context does not show those values. The Param3 counter meaning
-  is inferred from the callee's description, and the separate ExtraVars+4 speed is not confirmed as a vertical speed
-  in the context.
+- The caller sets r0 and r1 before this call, and the context does not show those values. The Param3 counter
+  meaning is inferred from the callee's description, and the separate ExtraVars+4 speed is not confirmed
+  as a vertical speed in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +70,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Handles horizontal movement of the honey object. When it reaches the turn point it either
+    reverses its sideways motion, or it stops moving sideways and starts moving vertically at a set speed.'
+  where: recomp
+  tool: tools/func_claims.py promote

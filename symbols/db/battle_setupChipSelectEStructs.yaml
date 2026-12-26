@@ -1,9 +1,9 @@
 name: battle_setupChipSelectEStructs
 address: '0x081340AC'
 kind: function
-status: probable
-summary: Spawns the chip-select screen's eStruct records from table byte_813313C, positions their sprites
-  at a fixed spot, and links each record to the first one.
+status: confirmed
+summary: Spawns eStruct records from table byte_813313C, positions their sprites on screen, and links
+  records to the first one.
 interface: () -> void; spawns records into eStructArr2008450 and writes record[0]'s pointer to each record's
   +0x14 field
 details: 'Calls battle_spawnEStructRecordsFromTable_80465A0 on the 0xFF-terminated table at byte_813313C,
@@ -12,7 +12,14 @@ details: 'Calls battle_spawnEStructRecordsFromTable_80465A0 on the 0xFF-terminat
   and r1=0x58 — identical arguments each iteration — and stores the index-0 record''s pointer into each
   record at offset 0x14, making record 0 the group head. r4 and r6''s higher purpose is unused/unseen;
   r7 caches the first record''s pointer. The fixed position and shared link suggest the three records
-  form one positioned screen element (e.g. a chip-select UI sprite group).'
+  form one positioned screen element (e.g. a chip-select UI sprite group).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: these are the chip-select
+  screen''s records; the sprite position is a fixed spot; each record, beyond the one link checked, is
+  linked to the first.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +38,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081340AC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setupChipSelectEStructs
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r8 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 1 and arg(battle_spawnEStructRecordsFromTable_80465A0,
+      0) == byte_813313C
+    round: 1
+  - when: '1'
+    then: calls(sprite_setCoordinates) >= 1
+    round: 1
+  - when: '1'
+    then: after(u32(eStructArr2008450 + 0x14)) == eStructArr2008450
+    round: 1
+  - when: '1'
+    then: arg(sprite_setCoordinates, 0) < 240 and arg(sprite_setCoordinates, 1) < 160
+    round: 1
+  - when: '1'
+    then: u8(arg(battle_spawnEStructRecordsFromTable_80465A0, 0)) != 0xFF and calls(sprite_setCoordinates)
+      >= 2
+    round: 1
 coverage:
 - battles1
 - battles2
@@ -57,5 +91,11 @@ changes:
   what: rename sub_81340AC -> battle_setupChipSelectEStructs
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns the chip-select screen''s eStruct records from table byte_813313C, positions their
+    sprites at a fixed spot, and links each record to the first one.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81340AC

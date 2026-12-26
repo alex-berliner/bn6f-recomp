@@ -1,32 +1,49 @@
 name: eStruct200BC30_getRef
 address: '0x0803EBF4'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the address of the global struct eStruct200BC30 in r0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a literal pointer to eStruct200BC30 into r0 and returns through lr. It does no other
-    work, so it is a plain getter for one global.
+  detail: The function loads a literal pointer to eStruct200BC30 into r0 and returns through lr. It does
+    no other work, so it is a plain getter for one global.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers cover battle finishing, link input sync, and the text state handler. The struct is therefore
-    shared state used by battle, link play and text code, but the callers do not show what the struct holds.
+  detail: Its callers cover battle finishing, link input sync, and the text state handler. The struct
+    is therefore shared state used by battle, link play and text code, but the callers do not show what
+    the struct holds.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200BC30_getRef' bn6f | grep -v '// symdb:'
-  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s, and
-    5 more'
+  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s,
+    and 5 more'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The body loads a literal pool word holding eStruct200BC30 into r0 and returns with mov pc, lr, so the
-    return value is the struct's address.
+  detail: The body loads a literal pool word holding eStruct200BC30 into r0 and returns with mov pc, lr,
+    so the return value is the struct's address.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200BC30_getRef' bn6f | grep -v '// symdb:'
-  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s, and
-    5 more'
+  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s,
+    and 5 more'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callers listed in the context are battle_finishBattle_8007850 and battle_update_8007A44, both probable.
-    The context does not show what they do with the address, so the claim that other code reads or writes the struct
-    is not confirmed here.
+  detail: The callers listed in the context are battle_finishBattle_8007850 and battle_update_8007A44,
+    both probable. The context does not show what they do with the address, so the claim that other code
+    reads or writes the struct is not confirmed here.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check eStruct200BC30_getRef
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0 3
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x200BC30
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What fields eStruct200BC30 holds and which subsystem owns it.
 sources:
@@ -44,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

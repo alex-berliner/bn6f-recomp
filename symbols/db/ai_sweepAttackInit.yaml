@@ -1,18 +1,30 @@
 name: ai_sweepAttackInit
 address: '0x08111438'
 kind: function
-status: probable
-summary: 'Enemy-AI attack routine: counts ticks, picks a move target and closest enemy, then queues attack
-  0xB with per-version parameters.'
+status: confirmed
+summary: 'Enemy-AI sweep attack starter: adds 1 to the tick counter at object offset 0x67 and picks a
+  move target (ai_pickMoveTargetFromClosestEnemy when the counter reaches 4, otherwise ai_sweepTargetSelect).
+  When a target is found, it records the closest enemy, loads the attack parameters (some from per-version
+  tables), queues attack 0xB and runs its first step, sets the AI state''s ScriptId to 0 and returns 0.'
 interface: (r4 = AI data (oAIData_Version_16 read), r5 = battle object, r6 = AI state, r7 = oAIAttackVars)
   -> r0 = 0; sets AI state ScriptId to 0
-details: Increments a counter at object+0x67; once it reaches 4 it calls ai_pickMoveTargetFromClosestEnemy,
+details: 'Increments a counter at object+0x67; once it reaches 4 it calls ai_pickMoveTargetFromClosestEnemy,
   otherwise sub_81114C8, and on failure aborts by resetting the AI script id. Whichever check succeeded,
   its thumb pointer is stored as oAIAttackVars_PanelChooseCallback. It then finds the closest BattleObject
   of the opposite alliance (Alliance eor 1) and stores it as oAIAttackVars_TargetObjectPtr, sets AttackDuration
   from byte_811136C[version], AiDifficultyTier=3, AttackBoost2=0x14, TimerOrCycles=0x15, and SubStepIndex/AttackStepIndex
   (3/3 if byte object+0x68 set, else 0/4). Finally it loads ScratchVar/AiAttackParam from byte_8111364[version],
   invokes object_setAttack0(0xB) and sub_8109974, and clears the AI state script.
+
+
+  The summary before the check on recorded calls (2026-12-26): Enemy-AI attack routine: counts ticks,
+  picks a move target and closest enemy, then queues attack 0xB with per-version parameters.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: in every case (the path where
+  no target is found was never run).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +41,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08111438
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_sweepAttackInit
+  result: 8 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2 7 11; beastsp_r4 1 2 4
+  predictions:
+  - when: (u8(r5 + 0x67) != 3 and result(ai_sweepTargetSelect, 0) != 0) or (u8(r5 + 0x67) == 3 and result(ai_pickMoveTargetFromClosestEnemy,
+      0) != 0)
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xB and calls(ai_sweepAttackRunStep)
+      == 1
+    round: 3
+  - when: '1'
+    then: after(u8(r5 + 0x67)) == ((u8(r5 + 0x67) + 1) & 0xFF)
+    round: 3
+  - when: u8(r5 + 0x67) == 3
+    then: calls(ai_pickMoveTargetFromClosestEnemy) >= 1
+    round: 3
+  - when: u8(r5 + 0x67) != 3
+    then: calls(ai_sweepTargetSelect) >= 1
+    round: 3
+  - when: calls(object_setAttack0) >= 1
+    then: arg(battleObject_findClosestEnemyBattleObject_80103F8, 0) == (BattleObject(r5).Alliance ^ 1)
+      and after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 3
+  - when: calls(object_setAttack0) >= 1
+    then: after(AIAttackVars(r7).AttackDuration) == u8(0x811136C + AIData(r4).Version_16) and after(u32(r7
+      + 0x34)) == u8(0x8111364 + AIData(r4).Version_16) and after(AIAttackVars(r7).AttackVariant) == 3
+      and after(AIAttackVars(r7).AttackBoost2) == 0x14
+    round: 3
+  - when: '1'
+    then: after(u8(r6)) == 0
+    round: 3
+  - when: '1'
+    then: out(r0) == 0
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -49,5 +103,11 @@ changes:
   what: rename sub_8111438 -> ai_sweepAttackInit
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy-AI attack routine: counts ticks, picks a move target and closest enemy, then queues
+    attack 0xB with per-version parameters.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8111438

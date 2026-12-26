@@ -1,9 +1,9 @@
 name: pet_addCurNaviHPCapped
 address: '0x0803CF74'
 kind: function
-status: probable
-summary: Adds an amount to the current PET navi's HP stat (0x40), clamping it at the navi's max (stat
-  0x42).
+status: confirmed
+summary: 'Raises the current PET navi''s HP: it reloads the navi''s stat boosts through reloadCurNaviStatBoosts_813c3ac,
+  then adds r1 to CurHP.'
 interface: (r0 = navi slot index, r1 = amount to add) -> r0 = undefined (destroyed); no meaningful flags.
 details: 'Saves r0 in r4 and r1 in r7, gets the currently selected PET navi, and calls reloadCurNaviStatBoosts_813c3ac
   first so boosts/max are fresh. It then reads the u16 stat field 0x40 for that navi via GetCurPETNaviStatsHword,
@@ -12,7 +12,17 @@ details: 'Saves r0 in r4 and r1 in r7, gets the currently selected PET navi, and
   leaving stat 0x42 untouched. Stat 0x40 is HP: the callee reloadCurNaviStatBoosts_813c3ac is described
   as healing/clamping the current navi''s HP to MaxHP. The caller pet_addCurNaviStat0x3ECapped_803CF3C
   performs the same read/add/cap-1000/write pattern on stat 0x3E and then calls this routine with the
-  same arguments, so 0x3E and 0x40 are updated in tandem (0x3E likely a parallel boost/half value).'
+  same arguments, so 0x3E and 0x40 are updated in tandem (0x3E likely a parallel boost/half value).
+
+
+  The summary before the check on recorded calls (2026-12-26): Adds an amount to the current PET navi''s
+  HP stat (0x40), clamping it at the navi''s max (stat 0x42).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: capped at MaxHP; as after
+  a max HP gain; which brings MaxHP up to date.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +40,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803CF74
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_addCurNaviHPCapped
+  result: 2 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1 2 6; beastsp_r2b 1 2 3; beastsp_r4 1; story2 1; story5 1
+  predictions:
+  - when: '1'
+    then: after(u16(Toolkit.NaviStatsPtr + result(GetCurPETNavi, 0) * 0x64 + 0x40)) == min(u16(Toolkit.NaviStatsPtr
+      + result(GetCurPETNavi, 0) * 0x64 + 0x40) + r1, after(u16(Toolkit.NaviStatsPtr + result(GetCurPETNavi,
+      0) * 0x64 + 0x42)))
+    round: 3
+  - when: '1'
+    then: calls(reloadCurNaviStatBoosts_813c3ac) == 1
+    round: 3
 coverage:
 - beastsp
 - maps
@@ -49,5 +79,11 @@ changes:
   what: rename sub_803CF74 -> pet_addCurNaviHPCapped
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Adds an amount to the current PET navi''s HP stat (0x40), clamping it at the navi''s
+    max (stat 0x42).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803CF74

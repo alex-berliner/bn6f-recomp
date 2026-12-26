@@ -1,16 +1,22 @@
 name: ow_crowLessonSubtractCounter
 address: '0x081433F6'
 kind: function
-status: probable
-summary: Subtracts r0 from the crow-lesson counter at eStruct2001010+0x9, clamping the result at zero.
+status: confirmed
+summary: Subtracts r0 from the byte counter at eStruct2001010+0x9.
 interface: (r0 = amount to subtract) -> r0 preserved; counter at byte_2001019 becomes max(counter - r0,
   0); flags set by the SUB
-details: Loads eStruct2001010, reads the byte at +0x9, computes counter - r0, and if the result would
+details: 'Loads eStruct2001010, reads the byte at +0x9, computes counter - r0, and if the result would
   go negative stores 0 instead, otherwise stores the subtraction result. It writes nothing else and calls
   nothing, so it is purely a clamped counter-decrement helper. The counter byte at 0x2001019 belongs to
   the state structure used by ow_crowLessonInteraction, the Cybercrow lesson overworld handler, so it
-  presumably tracks some lesson progress quantity (e.g. crows remaining or a step count). r0's meaning
+  presumably tracks some lesson progress quantity (e.g. crows remaining or a step count). r0''s meaning
   (a fixed constant vs. a variable amount) depends on the caller.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: clamping the result at zero;
+  that the counter belongs to the crow lesson.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -23,6 +29,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081433F6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_crowLessonSubtractCounter
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: r0 < 256 and u8(eStruct2001010 + 9) >= r0
+    then: after(u8(eStruct2001010 + 9)) == u8(eStruct2001010 + 9) - r0
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
 open_questions:
 - what the +0x9 counter counts in the lesson (crows, dialogue steps, timer)
 - what value(s) ow_crowLessonInteraction passes in r0
@@ -37,5 +62,11 @@ changes:
   what: rename sub_81433F6 -> ow_crowLessonSubtractCounter
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Subtracts r0 from the crow-lesson counter at eStruct2001010+0x9, clamping the result
+    at zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81433F6

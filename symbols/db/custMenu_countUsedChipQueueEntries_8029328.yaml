@@ -1,10 +1,15 @@
 name: custMenu_countUsedChipQueueEntries_8029328
 address: '0x08029328'
 kind: function
-status: probable
-summary: 'Proposed name: custMenu_countUsedChipQueueEntries_8029328. Counts how many of the first length
-  halfwords in the list at dword_2033000 + record offset + 0x3C have any of bits 1-7 set (bit 0 and the
-  high byte are ignored), and returns that count in r0.'
+status: confirmed
+summary: 'Proposed name: custMenu_countUsedChipQueueEntries_8029328. Counts how many of the first r2 halfwords
+  of the chip queue list at dword_2033000 + r1 (record offset) + 0x3C are in use, meaning any of bits
+  1-7 is set. Returns the count in r0.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: custMenu_countUsedChipQueueEntries_8029328.
+  Counts how many of the first length halfwords in the list at dword_2033000 + record offset + 0x3C have
+  any of bits 1-7 set (bit 0 and the high byte are ignored), and returns that count in r0.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -49,6 +54,48 @@ evidence:
     chip-use command queue at dword_2033000, which supports the name's reference to a chip queue.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check custMenu_countUsedChipQueueEntries_8029328
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: r2 >= 1 and r2 <= 30
+    then: out(r0) == (r2 > 0) * ((u16(dword_2033000 + r1 + 0x3C) & 0xFE) != 0) + (r2 > 1) * ((u16(dword_2033000
+      + r1 + 0x3E) & 0xFE) != 0) + (r2 > 2) * ((u16(dword_2033000 + r1 + 0x40) & 0xFE) != 0) + (r2 > 3)
+      * ((u16(dword_2033000 + r1 + 0x42) & 0xFE) != 0) + (r2 > 4) * ((u16(dword_2033000 + r1 + 0x44) &
+      0xFE) != 0) + (r2 > 5) * ((u16(dword_2033000 + r1 + 0x46) & 0xFE) != 0) + (r2 > 6) * ((u16(dword_2033000
+      + r1 + 0x48) & 0xFE) != 0) + (r2 > 7) * ((u16(dword_2033000 + r1 + 0x4A) & 0xFE) != 0) + (r2 > 8)
+      * ((u16(dword_2033000 + r1 + 0x4C) & 0xFE) != 0) + (r2 > 9) * ((u16(dword_2033000 + r1 + 0x4E) &
+      0xFE) != 0) + (r2 > 10) * ((u16(dword_2033000 + r1 + 0x50) & 0xFE) != 0) + (r2 > 11) * ((u16(dword_2033000
+      + r1 + 0x52) & 0xFE) != 0) + (r2 > 12) * ((u16(dword_2033000 + r1 + 0x54) & 0xFE) != 0) + (r2 >
+      13) * ((u16(dword_2033000 + r1 + 0x56) & 0xFE) != 0) + (r2 > 14) * ((u16(dword_2033000 + r1 + 0x58)
+      & 0xFE) != 0) + (r2 > 15) * ((u16(dword_2033000 + r1 + 0x5A) & 0xFE) != 0) + (r2 > 16) * ((u16(dword_2033000
+      + r1 + 0x5C) & 0xFE) != 0) + (r2 > 17) * ((u16(dword_2033000 + r1 + 0x5E) & 0xFE) != 0) + (r2 >
+      18) * ((u16(dword_2033000 + r1 + 0x60) & 0xFE) != 0) + (r2 > 19) * ((u16(dword_2033000 + r1 + 0x62)
+      & 0xFE) != 0) + (r2 > 20) * ((u16(dword_2033000 + r1 + 0x64) & 0xFE) != 0) + (r2 > 21) * ((u16(dword_2033000
+      + r1 + 0x66) & 0xFE) != 0) + (r2 > 22) * ((u16(dword_2033000 + r1 + 0x68) & 0xFE) != 0) + (r2 >
+      23) * ((u16(dword_2033000 + r1 + 0x6A) & 0xFE) != 0) + (r2 > 24) * ((u16(dword_2033000 + r1 + 0x6C)
+      & 0xFE) != 0) + (r2 > 25) * ((u16(dword_2033000 + r1 + 0x6E) & 0xFE) != 0) + (r2 > 26) * ((u16(dword_2033000
+      + r1 + 0x70) & 0xFE) != 0) + (r2 > 27) * ((u16(dword_2033000 + r1 + 0x72) & 0xFE) != 0) + (r2 >
+      28) * ((u16(dword_2033000 + r1 + 0x74) & 0xFE) != 0) + (r2 > 29) * ((u16(dword_2033000 + r1 + 0x76)
+      & 0xFE) != 0)
+    round: 3
+  - when: r2 >= 1
+    then: out(r1) == (u16(dword_2033000 + r1 + 0x3C + 2 * (r2 - 1)) & 0xFE)
+    round: 3
+  - when: r2 >= 1
+    then: out(r2) == 0 and out(r3) == 0xFE and out(r0) <= r2
+    round: 3
+  - when: '1'
+    then: stores() == 0
+    round: 3
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The meaning of bits 1 to 7 in each list entry is not known, and the caller may use the count for something
@@ -72,5 +119,12 @@ changes:
   what: rename sub_8029328 -> custMenu_countUsedChipQueueEntries_8029328
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: custMenu_countUsedChipQueueEntries_8029328. Counts how many of the first
+    length halfwords in the list at dword_2033000 + record offset + 0x3C have any of bits 1-7 set (bit
+    0 and the high byte are ignored), and returns that count in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8029328

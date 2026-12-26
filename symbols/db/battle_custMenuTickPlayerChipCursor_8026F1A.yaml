@@ -3,9 +3,11 @@ address: '0x08026F1A'
 kind: function
 previous_names:
 - sub_8026F1A
-status: probable
-summary: Advances the chip-select/customize sub-menu cursor one beat, with a chance to swap player element
-  via Puppeteer
+status: confirmed
+summary: A step of the battle chip-select menu. While a masked chatbox flag is set it asks for a Puppeteer
+  element switch and waits if there is none. With the flag clear and the chatbox state not 1, it starts
+  menu state 8 with a step timer of 0x20, setting Unk_04 to 2 when (player's max base HP + 4) / 5 exceeds
+  a battle setting and leaving it to a secondary RNG roll when not.
 interface: (r2 = curBeat counter?, r5 = S20364C0 state ptr, r10 = Toolkit) -> void ; writes to S20364C0
   fields, Puppeteer element, byte_20366C0
 details: "1. Checks chatbox flag 0x80; if set, defers to `battleObject_computePuppeteerSwitchElement_802A220`\
@@ -23,7 +25,11 @@ details: "1. Checks chatbox flag 0x80; if set, defers to `battleObject_computePu
   \ = ?), 0 to `[r5+2]` (timer).\n6. The `loc_8026FA0` branch (used when chatbox state==1 or after puppeteer\
   \ switch) writes 4 to\n   `[r5+1]` and 0 to `[r5+2]` — \"park\" the cursor handler.\nThis is the per-frame\
   \ tick for the custom-screen menu (S20364C0), which is the cursor/UI for\npicking chips and the \"OK\"\
-  \ button; it doubles as a hook to perform the rare Puppeteer (L+R element swap).\n"
+  \ button; it doubles as a hook to perform the rare Puppeteer (L+R element swap).\n\nThe summary before\
+  \ the check on recorded calls (2026-12-26): Advances the chip-select/customize sub-menu cursor one beat,\
+  \ with a chance to swap player element via Puppeteer\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-26: chatbox flag is 0x80; it goes to menu state 4 when the chatbox state is\
+  \ 1.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -56,6 +62,43 @@ evidence:
   note: 'Proposed name (pending rename): battle_custMenuTickPlayerChipCursor_8026F1A
 
     '
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_custMenuTickPlayerChipCursor_8026F1A
+  result: 6 predictions held on every call that met their condition (24 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 38 75 113 147 181 261; beastsp_r2a 33; beastsp_r2b 1 42; beastsp_r5 1 55 94 132;
+    beastsp_r6 1 36 1531; beastsp_r8 1 35; scn_battles2_virus2 1 116; scn_r3_boss1 67 149; story2 65
+  predictions:
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(S20364C0(r5).CustMenuState) == (4 if result(chatbox_GetState_8045F4C, 0) == 1 else 8)
+      and after(S20364C0(r5).StateHandled) == 0 and after(S20364C0(r5).CustMenuStep) == 0
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0 and result(battleObject_computePuppeteerSwitchElement_802A220,
+      0) == 255
+    then: unchanged(S20364C0(r5).CustMenuState, S20364C0(r5).CustMenuStepTimer, S20364C0(r5).Unk_04)
+    round: 3
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0 and result(chatbox_GetState_8045F4C, 0) != 1
+    then: after(S20364C0(r5).CustMenuState) == 8 and after(S20364C0(r5).CustMenuStepTimer) == 32 and after(u8(0x20366C0))
+      == 255
+    round: 3
+  - when: calls(GetBattleNaviStatsHword) >= 1
+    then: arg(GetBattleNaviStatsHword, 0) == BattleState.PlayerSide and arg(GetBattleNaviStatsHword, 1)
+      == 0x3e
+    round: 3
+  - when: calls(GetBattleNaviStatsHword) == 1 and (result(GetBattleNaviStatsHword, 0) + 4) // 5 > result(GetBattleSettingsUnk01,
+      0)
+    then: after(S20364C0(r5).Unk_04) == 2 and calls(GetRNGSecondary) == 0
+    round: 3
+  - when: calls(GetBattleNaviStatsHword) == 1 and (result(GetBattleNaviStatsHword, 0) + 4) // 5 <= result(GetBattleSettingsUnk01,
+      0)
+    then: calls(GetRNGSecondary) == 1 and (after(S20364C0(r5).Unk_04) == 2 or unchanged(S20364C0(r5).Unk_04))
+    round: 3
 open_questions:
 - Exact semantic of tier thresholds 0/4/8 and the bytes they index into `off_8027014`. The chosen `r3`
   of 0/4/8 is added to the table base to pick one of three tier arrays, then `[r3, r0]` reads the per-frame
@@ -74,3 +117,9 @@ changes:
   what: rename sub_8026F1A -> battle_custMenuTickPlayerChipCursor_8026F1A
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the chip-select/customize sub-menu cursor one beat, with a chance to swap player
+    element via Puppeteer'
+  where: recomp
+  tool: tools/func_claims.py promote

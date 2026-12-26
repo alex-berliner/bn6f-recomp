@@ -1,20 +1,32 @@
 name: t3_tickCrows
 address: '0x08143294'
 kind: function
-status: probable
-summary: 'Per-frame loop over 8 Cybercrow lesson records at byte_2000D20: for each active slot, marks
-  +1 = 8 when the player is within 0xFA<<16 hypot distance of the crow''s position, then calls sub_81432FA(i,
-  1) for every active slot.'
+status: confirmed
+summary: 'Per-frame update of the 8 Cybercrow lesson records (0x14 bytes each) at byte_2000D20: for each
+  active record (byte 0 nonzero), it computes the distance from the overworld player to the crow''s position
+  (+8 X, +0xC Y), sets byte +1 to 8 when the player is close, and calls ow_cybercrowSetCrowRecordState(slot,
+  1).'
 interface: (void) -> void; touches byte_2000D20 slots (+0 state read, +1 written 8 when player near),
   calls sub_81432FA(i, 1) per active slot
-details: Iterates 8 records of 0x14 bytes at byte_2000D20 using r5 as cursor and r4 as slot index. Skips
+details: 'Iterates 8 records of 0x14 bytes at byte_2000D20 using r5 as cursor and r4 as slot index. Skips
   records whose state byte at +0 is zero. For active records it reads the player overworld object via
-  gameState->overworldPlayerObject, takes the player's X/Y at +0x1C/+0x20, subtracts the record's position
-  at +8/+0xC, and calls calc_hypotFixed12 for the distance. If distance < 0xFA<<16 (threshold in the hypot's
-  fixed-point scale), it stores 8 into the record's +1 byte (likely a state/animation selector for the
-  crow reacting to the player). The 'mov r1,#3' before that store is dead — r1 is never read afterwards.
+  gameState->overworldPlayerObject, takes the player''s X/Y at +0x1C/+0x20, subtracts the record''s position
+  at +8/+0xC, and calls calc_hypotFixed12 for the distance. If distance < 0xFA<<16 (threshold in the hypot''s
+  fixed-point scale), it stores 8 into the record''s +1 byte (likely a state/animation selector for the
+  crow reacting to the player). The ''mov r1,#3'' before that store is dead — r1 is never read afterwards.
   Finally it calls sub_81432FA(r4, 1) for every active slot, presumably the per-slot crow update/tick
   with an argument flag.
+
+
+  The summary before the check on recorded calls (2026-12-26): Per-frame loop over 8 Cybercrow lesson
+  records at byte_2000D20: for each active slot, marks +1 = 8 when the player is within 0xFA<<16 hypot
+  distance of the crow''s position, then calls sub_81432FA(i, 1) for every active slot.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: byte +1 is set only if the
+  player is closer than 0xFA<<16 (the far case and the exact threshold are not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +49,37 @@ evidence:
     and ''_tick'' better describes the loop''s primary purpose.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_tickCrows
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 48 97 109
+  predictions:
+  - when: '1'
+    then: calls(ow_cybercrowSetCrowRecordState) == (u8(byte_2000D20) != 0) + (u8(byte_2000D20+0x14) !=
+      0) + (u8(byte_2000D20+0x28) != 0) + (u8(byte_2000D20+0x3c) != 0) + (u8(byte_2000D20+0x50) != 0)
+      + (u8(byte_2000D20+0x64) != 0) + (u8(byte_2000D20+0x78) != 0) + (u8(byte_2000D20+0x8c) != 0)
+    round: 3
+  - when: u8(byte_2000D20) != 0
+    then: arg(ow_cybercrowSetCrowRecordState, 0) == 0 and arg(ow_cybercrowSetCrowRecordState, 1) == 1
+    round: 3
+  - when: '1'
+    then: calls(calc_hypotFixed12) == calls(ow_cybercrowSetCrowRecordState)
+    round: 3
+  - when: u8(byte_2000D20) != 0
+    then: arg(calc_hypotFixed12, 0) == ((u32(byte_2000D20+0xc) - OWPlayerObject(GameState.OverworldPlayerObjectPtr).Y)
+      & 0xffffffff) and arg(calc_hypotFixed12, 1) == ((u32(byte_2000D20+8) - OWPlayerObject(GameState.OverworldPlayerObjectPtr).X)
+      & 0xffffffff)
+    round: 3
+  - when: u8(byte_2000D20) != 0 and signed(result(calc_hypotFixed12, 0), 32) < 0xfa0000
+    then: after(u8(byte_2000D20+1)) == 8
+    round: 3
 open_questions:
 - Purpose of sub_81432FA (per-slot update?) and meaning of its r1=1 argument
 - Exact meaning of slot +1 value 8 (state vs animation id) and units of the 0xFA<<16 distance threshold
@@ -56,5 +99,12 @@ changes:
   what: rename sub_8143294 -> t3_tickCrows
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame loop over 8 Cybercrow lesson records at byte_2000D20: for each active slot,
+    marks +1 = 8 when the player is within 0xFA<<16 hypot distance of the crow''s position, then calls
+    sub_81432FA(i, 1) for every active slot.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143294

@@ -1,20 +1,33 @@
 name: groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2
 address: '0x08092FD2'
 kind: function
-status: probable
-summary: 'Proposed name: groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. When the countdown expires, clears
-  Groundman minigame entries 3 and 4, converts the player''s grid cell and the grid position at [r7] to map coordinates,
-  sets up velocity between them over 0x40 steps, sets the countdown to 8, stores r1 as left by sub_8144010 to [r5,#9],
-  plays sound 0x1C0 and stores byte 0x18 to [r5]. It returns 1 whether or not the countdown expired.'
+status: confirmed
+summary: 'Proposed name: groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. Step of the Groundman minigame:
+  when it acts, it clears minigame entries 3 and 4, converts the grid position at [r7] and the player''s
+  grid cell to map coordinates, passes the first conversion''s coordinates and 0x40 to sub_809323A, passes
+  8 to sub_80931FA, stores r1 from sub_8144010 at [r5+9], plays sound 0x1C0 and sets the state byte [r5]
+  to 0x18. It always returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-26): Proposed name: groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2.
+  When the countdown expires, clears Groundman minigame entries 3 and 4, converts the player''s grid cell
+  and the grid position at [r7] to map coordinates, sets up velocity between them over 0x40 steps, sets
+  the countdown to 8, stores r1 as left by sub_8144010 to [r5,#9], plays sound 0x1C0 and stores byte 0x18
+  to [r5]. It returns 1 whether or not the countdown expired.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-26: when its countdown expires;
+  sets up velocity between them; sets the countdown to 8 (only that 8 is passed to sub_80931FA).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092FD2 sits at 0x08092FD2 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_8092FD2 sits at 0x08092FD2 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092FD2::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8092FBE /  / thumb_local_start / sub_8092FD2:: / push
-    {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_8092FBE /  / thumb_local_start / sub_8092FD2::
+    / push {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_809300E.
@@ -22,24 +35,66 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: beq loc_809300E skips the whole body when the timer has not expired. The body also falls through to loc_809300E,
-    which returns 1. The coordinates from [r7] are pushed and popped into r2,r3. The player cell coordinates stay
-    in r0,r1. r4 is 0x40 at the call to sub_809323A. bl sub_8144010 is followed by strb r1,[r5,#9]. The sound ID
-    is 0xC1 + 0xFF = 0x1C0, then 0x18 is stored to [r5].
+  detail: beq loc_809300E skips the whole body when the timer has not expired. The body also falls through
+    to loc_809300E, which returns 1. The coordinates from [r7] are pushed and popped into r2,r3. The player
+    cell coordinates stay in r0,r1. r4 is 0x40 at the call to sub_809323A. bl sub_8144010 is followed
+    by strb r1,[r5,#9]. The sound ID is 0xC1 + 0xFF = 0x1C0, then 0x18 is stored to [r5].
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The [r7] position is converted first and pushed, then the player's cell is converted and the first pair
-    is popped into r2 and r3. r4 is 0x40 for the call to sub_809323A, which is described as computing per-step velocity
-    from a start point to a target.
+  detail: The [r7] position is converted first and pushed, then the player's cell is converted and the
+    first pair is popped into r2 and r3. r4 is 0x40 for the call to sub_809323A, which is described as
+    computing per-step velocity from a start point to a target.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092FD2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code then calls sub_80931FA with 8, stores r1 to [r5,#9], plays sound 0xC1 plus 0xff (0x1C0) and stores
-    0x18 to [r5]. The context does not show what sub_8144010 leaves in r1.
+  detail: The code then calls sub_80931FA with 8, stores r1 to [r5,#9], plays sound 0xC1 plus 0xff (0x1C0)
+    and stores 0x18 to [r5]. The context does not show what sub_8144010 leaves in r1.
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2
+  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 31 62
+  predictions:
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(sub_809323A) == 1 and arg(sub_809323A, 4) == 0x40 and arg(sub_809323A, 2) == result(ConvertGroundmanMinigameGridCoordsToMapCoords,
+      0) and arg(sub_809323A, 3) == result(ConvertGroundmanMinigameGridCoordsToMapCoords, 1)
+    round: 3
+  - when: '1'
+    then: out(r0) == 1
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: calls(battle_clearGroundmanMinigameEntries3and4) == 1
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: arg(ConvertGroundmanMinigameGridCoordsToMapCoords, 0) == u32(r7) and any_arg(ConvertGroundmanMinigameGridCoordsToMapCoords,
+      0, result(groundmanMinigameGetPlayerGridIndex, 0))
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(sub_80931FA, 0, 8)
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: after(u8(r5 + 9)) == result(sub_8144010, 1) & 0xff
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: any_arg(PlaySoundEffect, 0, 0x1C0)
+    round: 3
+  - when: calls(PlaySoundEffect) > 0
+    then: after(u8(r5)) == 0x18
+    round: 3
+  - when: calls(PlaySoundEffect) == 0
+    then: calls(battle_clearGroundmanMinigameEntries3and4) == 0 and calls(sub_809323A) == 0 and unchanged(u8(r5),
+      u8(r5 + 9))
+    round: 3
 open_questions:
-- The value sub_8144010 leaves in r1 is not described, since its known meaning covers a level from 0 to 4 without
-  naming the register. The role of sub_80931FA is not shown.
+- The value sub_8144010 leaves in r1 is not described, since its known meaning covers a level from 0 to
+  4 without naming the register. The role of sub_80931FA is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -67,5 +122,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. When the countdown
+    expires, clears Groundman minigame entries 3 and 4, converts the player''s grid cell and the grid
+    position at [r7] to map coordinates, sets up velocity between them over 0x40 steps, sets the countdown
+    to 8, stores r1 as left by sub_8144010 to [r5,#9], plays sound 0x1C0 and stores byte 0x18 to [r5].
+    It returns 1 whether or not the countdown expired.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8092FD2

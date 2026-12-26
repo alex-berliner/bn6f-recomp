@@ -1,18 +1,26 @@
 name: ai_rushInitCollisionData
 address: '0x0810FB30'
 kind: function
-status: probable
-summary: Prepares the rush attack's hitbox by loading version-specific collision parameters and a status
-  effect from tables and writing them into the attacker's battle-object collision data.
+status: confirmed
+summary: 'Sets up the rush attack''s hitbox on the object in r5: the attacker''s AI version byte (AIData
+  in r4) picks entries from per-version tables, which set the collision types and hit modifier through
+  object_updateCollisionData and a status effect through object_setCollisionStatusEffect1.'
 interface: (r4 = battle object/AI data) -> void; calls object_updateCollisionData and object_setCollisionStatusEffect1
-details: Reads the AI-data version field (oAIData_Version_16) from the acting object and shifts it left
+details: 'Reads the AI-data version field (oAIData_Version_16) from the acting object and shifts it left
   2 to index four pointer tables (byte_810FB88, byte_810FB6C, byte_810FBA4) with version*4. The three
-  loaded values are passed with the shifted index to object_updateCollisionData, which fills the object's
+  loaded values are passed with the shifted index to object_updateCollisionData, which fills the object''s
   collision record (hit modifier, pending damage, collision type flags) — so each enemy version gets its
   own damage/element/collision-type hitbox. It then loads a single value from a second version-indexed
   table (byte_810FBC0) and passes it to object_setCollisionStatusEffect1, attaching a status effect to
   the same collision data. Called only from ai_rushAttackStep right when the telegraphed rush attack enables
   its hitbox, this is the per-version hit/strength setup for that attack.
+
+
+  The summary before the check on recorded calls (2026-12-26): Prepares the rush attack''s hitbox by loading
+  version-specific collision parameters and a status effect from tables and writing them into the attacker''s
+  battle-object collision data.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +37,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810FB30
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_rushInitCollisionData
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData, 1) == u32(u32(0x810fb84)
+      + u8(r4 + 0x16) * 4) and arg(object_updateCollisionData, 2) == u32(u32(0x810fb68) + u8(r4 + 0x16)
+      * 4) and arg(object_updateCollisionData, 3) == u32(u32(0x810fba0) + u8(r4 + 0x16) * 4)
+    round: 3
+  - when: '1'
+    then: arg(object_setCollisionStatusEffect1, 0) == u32(u32(0x810fbbc) + u8(r4 + 0x16) * 4)
+    round: 3
+  - when: '1'
+    then: only(CollisionData(BattleObject(r5).CollisionDataPtr), SelfCollisionTypeFlags, TargetCollisionTypeFlags,
+      HitModifierBase, StatusEffectBase)
+    round: 3
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).HitModifierBase) == arg(object_updateCollisionData,
+      3) & 0xff
+    round: 3
+  - when: '1'
+    then: calls(object_setCollisionStatusEffect1) == 1 and after(CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectBase)
+      == arg(object_setCollisionStatusEffect1, 0) & 0xff
+    round: 3
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +88,11 @@ changes:
   what: rename sub_810FB30 -> ai_rushInitCollisionData
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Prepares the rush attack''s hitbox by loading version-specific collision parameters and
+    a status effect from tables and writing them into the attacker''s battle-object collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FB30

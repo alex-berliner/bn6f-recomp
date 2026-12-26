@@ -3,11 +3,13 @@ address: '0x080EB450'
 kind: function
 previous_names:
 - sub_80EB450
-status: probable
-summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: on first entry it starts
-  animation 0x0E, clears the attack vars, sets flag bit 22 and sets the attack element to 4. On the second
-  tick it plays the buster sound, spawns buster shots and a charge pellet at the front panel depending
-  on difficulty tier, then spawns the temporary attack object.'
+status: confirmed
+summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: on first entry (the init
+  byte at AIAttackVars+1, named AttackElement, is 0) it starts animation 0x0E, clears the attack vars,
+  sets object flag bit 22, sets that byte to 4 and restarts StepTimer. It counts StepTimer up every call;
+  when the timer is 1 it plays the buster sound 0x6A, fires the shot at the front panel and spawns a temporary
+  attack object, and once the timer passes 4 it writes the halfword 4 at AIAttackVars+0, which moves the
+  step byte (HitElement) to 4 and clears the init byte.'
 interface: (r7 = AIAttackVars*, r5 = battle object (caster), r2, r10) -> no return ; side effects spawns
   battle objects, plays SFX, mutates AIAttackVars and the caster's flag/animation
 details: "- On first entry (`AIAttackVars_Unk_01 == 0`), starts animation 0x0E, calls `sub_80EB562`, sets\
@@ -24,7 +26,12 @@ details: "- On first entry (`AIAttackVars_Unk_01 == 0`), starts animation 0x0E, 
   \ callers all push LR=0x080eb442 (the +1 of the Thumb BL at 0x080eb440-ish); r1 = 0x080eb451 (so this\
   \ is invoked via `BL 0x080EB450` with r1 already set to `0x080EB450|1`); r3 = 0x02034880 (an IWRAM pointer).\n\
   - The exit r0 values 1..4 correspond to the `Unk_10` counter / final `Unk_00` write; this function is\
-  \ \"void-like\" (r0 not a real return), so the contract listing r0 in `out` is incidental.\n"
+  \ \"void-like\" (r0 not a real return), so the contract listing r0 in `out` is incidental.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-26): Proposed name: aiAttack_busterFireStep_80EB450. AI\
+  \ buster attack step: on first entry it starts animation 0x0E, clears the attack vars, sets flag bit\
+  \ 22 and sets the attack element to 4. On the second tick it plays the buster sound, spawns buster shots\
+  \ and a charge pellet at the front panel depending on difficulty tier, then spawns the temporary attack\
+  \ object.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -94,6 +101,42 @@ evidence:
     fits.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_busterFireStep_80EB450
+  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2 3 5; beastsp_r8 1 2 3 5; scn_w4b_bxa_dustf3 1 2 3 5; scn_w4b_r9_c121
+    1 2 3; scn_w4b_r9_c122 1 2 5
+  predictions:
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x6A) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      == 1)
+    round: 3
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == (1 if AIAttackVars(r7).AttackElement == 0 else (AIAttackVars(r7).StepTimer
+      + 1) & 0xFFFF)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_setAnimation, 0) == 0x0E and calls(ai_clearAttackVar) >= 1 and any_arg(object_setFlag1,
+      0, 0x400000) and after(AIAttackVars(r7).AttackElement) == 4
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).AttackVariant
+      == 0
+    then: calls(battle_SpawnObjectOnFrontPanel_800FAAC) == 1 and arg(battle_SpawnObjectOnFrontPanel_800FAAC,
+      3) == 0x180000
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (AIAttackVars(r7).StepTimer == 1)
+    round: 3
+  - when: after(AIAttackVars(r7).StepTimer) > 4
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 3
 open_questions:
 - Exact AIAttackVars field meanings (`Unk_00`/`Unk_01`/`Unk_03`/`Unk_0c`/`Unk_0d`/`Unk_10`/`Unk_12`) —
   names in the struct are still `Unk_*`, so whether `Unk_03==2` is "cannon/cannon GS" vs a different buster
@@ -127,3 +170,11 @@ changes:
   what: rename sub_80EB450 -> aiAttack_busterFireStep_80EB450
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: on first entry
+    it starts animation 0x0E, clears the attack vars, sets flag bit 22 and sets the attack element to
+    4. On the second tick it plays the buster sound, spawns buster shots and a charge pellet at the front
+    panel depending on difficulty tier, then spawns the temporary attack object.'
+  where: recomp
+  tool: tools/func_claims.py promote

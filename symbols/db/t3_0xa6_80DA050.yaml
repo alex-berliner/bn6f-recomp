@@ -1,24 +1,61 @@
 name: t3_0xa6_80DA050
 address: '0x080DA050'
 kind: function
-status: probable
-summary: 'State dispatcher for the HP-recovering lantern battle object: it runs the lantern init, the per-frame
-  lantern update, or an unnamed routine depending on state.'
+status: confirmed
+summary: 'State dispatcher for the HP lantern battle object, chosen by CurState: state 0 sets the lantern
+  up and also runs its frame update in the same call, state 4 runs the frame update, and state 8 cleans
+  up and destroys the object.'
+details: 'The summary before the check on recorded calls (2026-12-26): State dispatcher for the HP-recovering
+  lantern battle object: it runs the lantern init, the per-frame lantern update, or an unnamed routine
+  depending on state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: 'The routine indexes a three-entry pointer table by oBattleObject_CurState: state 0 is battleObject_hpLanternInit_80DA07C,
-    state 1 is battleObject_hpLanternFrameUpdate, and state 2 is sub_80DA070. The table is the only control flow,
-    with no sprite update call.'
+    state 1 is battleObject_hpLanternFrameUpdate, and state 2 is sub_80DA070. The table is the only control
+    flow, with no sprite update call.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The per-frame caller scene_perFrame_paletteGroupRecordInit_8003E98 drives this dispatcher each frame.
-    The two named callees both describe lantern behavior, which backs the HP-lantern purpose.
+  detail: The per-frame caller scene_perFrame_paletteGroupRecordInit_8003E98 drives this dispatcher each
+    frame. The two named callees both describe lantern behavior, which backs the HP-lantern purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa6_80DA050' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xa6_80DA050
+  result: 5 predictions held on every call that met their condition (11 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3; scn_c12_2 1 2 3 82; scn_w4b_r9_c122 1 2 3 458
+  predictions:
+  - when: '1'
+    then: calls(battleObject_hpLanternInit_80DA07C) == (BattleObject(r5).CurState == 0) and calls(battleObject_cleanupAndDestroy_80DA070)
+      == (BattleObject(r5).CurState == 8)
+    round: 3
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_hpLanternInit_80DA07C) == 1 and calls(battleObject_hpLanternFrameUpdate)
+      == 1 and calls(battleObject_cleanupAndDestroy_80DA070) == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_hpLanternFrameUpdate) == 1 and calls(battleObject_hpLanternInit_80DA07C)
+      == 0 and calls(battleObject_cleanupAndDestroy_80DA070) == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: calls(battleObject_cleanupAndDestroy_80DA070) == 1 and calls(object_genericDestroy) + calls(object_freeMemory)
+      >= 1 and calls(battleObject_hpLanternFrameUpdate) == 0
+    round: 3
+  - when: BattleObject(r5).CurState == 8
+    then: (after(BattleObject(r5).Flags) & 1) == 0
+    round: 3
 open_questions:
-- The job of state 2 (sub_80DA070) is unknown. The lantern role is supported by two callee descriptions, but the
-  full state machine is not described here.
+- The job of state 2 (sub_80DA070) is unknown. The lantern role is supported by two callee descriptions,
+  but the full state machine is not described here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +63,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for the HP-recovering lantern battle object: it runs the lantern init,
+    the per-frame lantern update, or an unnamed routine depending on state.'
+  where: recomp
+  tool: tools/func_claims.py promote

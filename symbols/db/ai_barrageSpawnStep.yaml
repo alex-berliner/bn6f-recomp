@@ -1,9 +1,11 @@
 name: ai_barrageSpawnStep
 address: '0x080EDA0E'
 kind: function
-status: probable
-summary: AI attack-state routine that fires a barrage of linked battle objects (id 0x66) at successive
-  panel rows, with sounds, then idles and resets.
+status: confirmed
+summary: 'AI attack step that fires a barrage one shot at a time: after a short wind-up it spawns a linked
+  battle object (id 0x66) one column ahead on a panel row taken from a table by the user''s row and shots
+  left, plays sounds 0x1A6 and 0x1A7, pauses 10 frames and repeats. AttackElement holds the phase and
+  ChargeCycles counts the shots left; the last shot sets HitElement to 8 and resets AttackElement to 0.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = ?; updates oAIAttackVars state fields (AttackElement,
   StepTimer, ChargeCycles, HitElement, Damage) in place
 details: 'Runs as one step of an AI attack state machine keyed on oAIAttackVars_AttackElement: states
@@ -12,7 +14,13 @@ details: 'Runs as one step of an AI attack state machine keyed on oAIAttackVars_
   at PanelX + front direction and a Y/row offset read from byte_80EDAB4 indexed by (PanelY-1)*2 + (ChargeCycles-1);
   damage = oAIAttackVars_Damage + AttackBoost, passing AttackBoost2 and r3=0x100000. It plays sound effects
   0xA6 and 0xA7, sets StepTimer=10, decrements ChargeCycles, and when cycles run out sets HitElement=8.
-  State 8 counts StepTimer down to 0 and resets AttackElement to 0 so the AI attack finishes.'
+  State 8 counts StepTimer down to 0 and resets AttackElement to 0 so the AI attack finishes.
+
+
+  The summary before the check on recorded calls (2026-12-26): AI attack-state routine that fires a barrage
+  of linked battle objects (id 0x66) at successive panel rows, with sounds, then idles and resets.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,54 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EDA0E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_barrageSpawnStep
+  result: 9 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 4 5 14 18; scn_c11_3 1 2 4 5 14 18; scn_c11_4 1 2 4 5 14 18; scn_w4b_r9_c114 1
+    2 4 5 14 18
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnObject66Linked) == (1 if AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer
+      == 0 else 0)
+    round: 3
+  - when: AIAttackVars(r7).AttackElement != 4 and AIAttackVars(r7).AttackElement != 8
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 2
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer >= 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).AttackElement)
+      == 4
+    round: 3
+  - when: calls(battle_spawnObject66Linked) == 1
+    then: (arg(battle_spawnObject66Linked, 0) & 255) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 255)
+    round: 3
+  - when: calls(battle_spawnObject66Linked) == 1
+    then: (arg(battle_spawnObject66Linked, 1) & 255) == u8(0x80EDAB4 + (BattleObject(r5).PanelY - 1) *
+      2 + AIAttackVars(r7).ChargeCycles - 1)
+    round: 3
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x1A6) == (calls(battle_spawnObject66Linked) == 1) and any_arg(PlaySoundEffect,
+      0, 0x1A7) == (calls(battle_spawnObject66Linked) == 1)
+    round: 3
+  - when: calls(battle_spawnObject66Linked) == 1 and AIAttackVars(r7).ChargeCycles > 1
+    then: after(AIAttackVars(r7).AttackElement) == 8 and after(AIAttackVars(r7).StepTimer) == 10 and after(AIAttackVars(r7).ChargeCycles)
+      == AIAttackVars(r7).ChargeCycles - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 3
+  - when: calls(battle_spawnObject66Linked) == 1 and AIAttackVars(r7).ChargeCycles == 1
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0 and after(AIAttackVars(r7).ChargeCycles)
+      == 0
+    round: 3
+  - when: AIAttackVars(r7).AttackElement == 8
+    then: after(AIAttackVars(r7).AttackElement) == (0 if AIAttackVars(r7).StepTimer <= 1 else 8)
+    round: 3
 open_questions:
 - Exact identity of battle object 0x66 and which boss/attack this belongs to
 - Meaning of the byte_80EDAB4 values (2/3) and the r2 argument convention of battle_spawnObject66Linked
@@ -48,5 +104,11 @@ changes:
   what: rename sub_80EDA0E -> ai_barrageSpawnStep
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state routine that fires a barrage of linked battle objects (id 0x66) at successive
+    panel rows, with sounds, then idles and resets.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EDA0E

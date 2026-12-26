@@ -3,10 +3,12 @@ address: '0x080CA3A0'
 kind: function
 previous_names:
 - sub_80CA3A0
-status: probable
-summary: 'Per-frame collision update dispatcher for a battle object: tears down prior collision, checks
-  for end-of-battle, then runs an action-specific sub-handler and re-establishes the object''s collision
-  region/panels (or destroys it).'
+status: confirmed
+summary: 'Per-frame update of a linear-charge attack''s hit object: removes its old collision data, spawns
+  the collision effect and, while the battle goes on, runs the linear charge movement (action 0), presents
+  its collision and highlights its panels. When it clears its collision region without being destroyed,
+  it remembers the panel in ExtraWord60, re-arming region 1 once it has left that panel. It is destroyed
+  (state 8) when the battle is over or its panel is invalid.'
 interface: (r5 = BattleObject*) -> void ; no caller-visible return value (only r5/r8 in out)
 details: "1. Calls object_removeCollisionData to clear this object's existing collision state.\n  2. Calls\
   \ object_spawnCollisionEffect (likely any queued hit/visual effect).\n  3. Calls battle_isBattleOver;\
@@ -23,7 +25,12 @@ details: "1. Calls object_removeCollisionData to clear this object's existing co
   \ which calls object_clearCollisionRegion and sets CurState = CUR_STATE_DESTROY (0x8) at oBattleObject_CurStateActionPhaseAndPhaseInitialized.\n\
   \  Captured-call traces show entry r0=4, r1=0x80ca3a1 (i.e. r1 holds `sub_80CA3A0 | 1` for a Thumb/ARM\
   \ interwork call into the action handler), with consistent r2=0x02036778 across the 40 beast-sp snapshots\
-  \ and exit r0=0x7f (BattleObject_Index / a non-trivial value the caller is expected to handle).\n"
+  \ and exit r0=0x7f (BattleObject_Index / a non-trivial value the caller is expected to handle).\n\n\
+  The summary before the check on recorded calls (2026-12-26): Per-frame collision update dispatcher for\
+  \ a battle object: tears down prior collision, checks for end-of-battle, then runs an action-specific\
+  \ sub-handler and re-establishes the object's collision region/panels (or destroys it).\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-26: After a qualifying hit (what triggers\
+  \ the clearing of the collision region while the object survives).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +62,50 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_presentCollisionAndHandleHit_80CA3A0
+  result: 9 predictions held on every call that met their condition (24 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 16 87; beastsp_r2b 1 19 20 99 180 208 462 1123; beastsp_r6 1 11 12 14 51 138; scn_n_r11_ai2
+    51; scn_n_r11_ai3 1 13 14 51; scn_n_r11_ai5 1 33 51
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_moveLinearChargeAndReturn) == 0 and calls(object_presentCollisionData)
+      == 0 and calls(object_clearCollisionRegion) >= 1
+    round: 3
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).CurAction == 0
+    then: calls(object_moveLinearChargeAndReturn) == 1
+    round: 3
+  - when: calls(object_isCurrentPanelValid) >= 1 and result(object_isCurrentPanelValid, 0) != 0
+    then: calls(object_presentCollisionData) >= 1 and calls(object_highlightCurrentCollisionPanels) >=
+      1
+    round: 3
+  - when: calls(object_isCurrentPanelValid) >= 1 and result(object_isCurrentPanelValid, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_clearCollisionRegion) >= 1 and calls(object_presentCollisionData)
+      == 0
+    round: 3
+  - when: calls(object_clearCollisionRegion) >= 1 and after(BattleObject(r5).CurState) != 8
+    then: after(BattleObject(r5).ExtraWord60) == BattleObject(r5).PanelXY
+    round: 3
+  - when: calls(object_clearCollisionRegion) == 0
+    then: unchanged(BattleObject(r5).ExtraWord60)
+    round: 3
+  - when: calls(object_setCollisionRegion) >= 1
+    then: arg(object_setCollisionRegion, 0) == 1 and after(BattleObject(r5).PanelXY) != after(BattleObject(r5).ExtraWord60)
+    round: 3
+  - when: after(BattleObject(r5).CurState) != 8 and calls(object_setCollisionRegion) == 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) != 0 or after(BattleObject(r5).PanelXY)
+      == after(BattleObject(r5).ExtraWord60)
+    round: 3
 open_questions:
 - What sub_80CA408 (the action-specific handler dispatch target) actually does is unknown from this frame
   alone; its behaviour likely depends on CurAction and is the main unknown.
@@ -71,3 +122,10 @@ changes:
   what: rename sub_80CA3A0 -> object_presentCollisionAndHandleHit_80CA3A0
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame collision update dispatcher for a battle object: tears down prior collision,
+    checks for end-of-battle, then runs an action-specific sub-handler and re-establishes the object''s
+    collision region/panels (or destroys it).'
+  where: recomp
+  tool: tools/func_claims.py promote

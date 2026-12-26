@@ -1,23 +1,32 @@
 name: battle_setupPETNavis_8135314
 address: '0x08135314'
 kind: function
-status: probable
-summary: 'Battle setup: populates the two PET navi slots, accumulates their HP, and stores the total in the battle
-  object.'
-interface: u32 sub_8135314(u32 navi_data, u32 stats_arr, u32 arg2, u32 arg3, u32 ptr_array, u32 battle_obj); clobbers
-  nz c v r0 r1 r2 r3 lr; preserves r4 r5 r6 r7
-details: "Iterates over the two PET navi slots (0 and 1). For each slot it reads a stat-type index from byte_81353B4\
-  \ indexed by battle_obj+0x0C, adds the slot index to get a stat-column offset, calls GetCurPETNavi to fetch the\
-  \ current PET navi ID, then GetCurPETNaviStatsByte(navi_id, stat_offset) to retrieve the navi's stat byte for\
-  \ that column. If the result is 0xFF the slot is skipped (no navi). Otherwise:\n  - Accumulates the upper 16 bits\
-  \ of navi_data[stat*0x20 + 0x18] into a running total_hp.\n  - Initializes the per-slot entry pointer from stats_arr[slot]\
-  \ using sub_80465A0.\n  - Writes the stat byte as a u16 at battle_obj + offset_813539C[slot] (offsets 0x5C and\
-  \ 0x60).\n  - Calls sub_8134930 with kind=0x24, passing r2, r3, the slot, a constant 6 (via r4), battle_obj in\
-  \ r5, the stat byte in r6, and a pointer from ptr_array[slot] in r7.\n  - ORs flag bit byte_81353A8[slot] (0x20\
-  \ for slot 0, 0x40 for slot 1) into battle_obj+0x4C to mark the slot as active.\nAfter the loop, writes the accumulated\
-  \ total_hp to battle_obj+0x64 and returns r3 (the last spawn call's return, or the input r3 if both slots were\
-  \ 0xFF).\nNote the call to sub_8134930 temporarily clobbers r4 via push/pop so the original r4 is preserved across\
-  \ the loop, matching the stated preserved-register contract.\n"
+status: confirmed
+summary: 'Sets up the current navi''s Tag Chip pair for the menu at r5: it reads the two tag indices of
+  the folder chosen by r5+0xC and, for each that is not 0xFF, spawns that slot''s records (from the table
+  pointer at r1 for the first), runs battle_aiCheckPanelRangeAndDoAttack_8134930 with 0x24 for its graphics,
+  stores an index at r5+0x5C or r5+0x60 and sets bit 0x20 or 0x40 of the flags at r5+0x4C. It stores at
+  r5+0x64 the sum of the halfwords at +0x1A of the tagged 32-byte entries based at r0 (0 if neither is
+  tagged).'
+interface: u32 sub_8135314(u32 navi_data, u32 stats_arr, u32 arg2, u32 arg3, u32 ptr_array, u32 battle_obj);
+  clobbers nz c v r0 r1 r2 r3 lr; preserves r4 r5 r6 r7
+details: "Iterates over the two PET navi slots (0 and 1). For each slot it reads a stat-type index from\
+  \ byte_81353B4 indexed by battle_obj+0x0C, adds the slot index to get a stat-column offset, calls GetCurPETNavi\
+  \ to fetch the current PET navi ID, then GetCurPETNaviStatsByte(navi_id, stat_offset) to retrieve the\
+  \ navi's stat byte for that column. If the result is 0xFF the slot is skipped (no navi). Otherwise:\n\
+  \  - Accumulates the upper 16 bits of navi_data[stat*0x20 + 0x18] into a running total_hp.\n  - Initializes\
+  \ the per-slot entry pointer from stats_arr[slot] using sub_80465A0.\n  - Writes the stat byte as a\
+  \ u16 at battle_obj + offset_813539C[slot] (offsets 0x5C and 0x60).\n  - Calls sub_8134930 with kind=0x24,\
+  \ passing r2, r3, the slot, a constant 6 (via r4), battle_obj in r5, the stat byte in r6, and a pointer\
+  \ from ptr_array[slot] in r7.\n  - ORs flag bit byte_81353A8[slot] (0x20 for slot 0, 0x40 for slot 1)\
+  \ into battle_obj+0x4C to mark the slot as active.\nAfter the loop, writes the accumulated total_hp\
+  \ to battle_obj+0x64 and returns r3 (the last spawn call's return, or the input r3 if both slots were\
+  \ 0xFF).\nNote the call to sub_8134930 temporarily clobbers r4 via push/pop so the original r4 is preserved\
+  \ across the loop, matching the stated preserved-register contract.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-26): Battle setup: populates the two PET navi slots, accumulates their\
+  \ HP, and stores the total in the battle object.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-26: the second slot's table pointer at r1 + 4; the value stored at r5+0x60 being\
+  \ the second tag index (only shown to be not 0xFF).\n"
 evidence:
 - method: readable-c
   date: '2026-10-10'
@@ -25,15 +34,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c battle_setupPETNavis_8135314
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 40' --file inbox_farm_40.c
+    battle_setupPETNavis_8135314
 - method: difftest
   date: '2026-10-10'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function battle_setupPETNavis_8135314
 
     ./wf verify --function battle_setupPETNavis_8135314 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261010-231345-verify-4)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261010-231345-verify-4)'
 - method: cpu-oracle
   date: '2026-10-10'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,6 +62,47 @@ evidence:
   date: '2026-10-10'
   detail: 'Executed by: battles1, battles2, battlesweep, fuzz, maps, menus3, story4, story6, story8, story9.'
   reproduce: grep -l '^08135314 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-26'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only (its second set of this
+    kind, on another split of the calls). They were run on recorded calls of the original game; a second
+    reader checked that they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setupPETNavis_8135314
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 9 10; scn_n_r11_ai3 1
+  predictions:
+  - when: '1'
+    then: calls(GetCurPETNaviStatsByte) == 2 and any_arg(GetCurPETNaviStatsByte, 1, 0x56 + 2 * u8(r5 +
+      0xc)) and any_arg(GetCurPETNaviStatsByte, 1, 0x57 + 2 * u8(r5 + 0xc))
+    round: 3
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff
+    then: arg(battle_spawnEStructRecordsFromTable_80465A0, 0) == u32(r1) and arg(battle_aiCheckPanelRangeAndDoAttack_8134930,
+      0) == 0x24 and arg(battle_aiCheckPanelRangeAndDoAttack_8134930, 1) == r2 and arg(battle_aiCheckPanelRangeAndDoAttack_8134930,
+      3) == 0
+    round: 3
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff
+    then: after(u16(r5 + 0x5c)) == result(GetCurPETNaviStatsByte, 0)
+    round: 3
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff
+    then: after(u32(r5 + 0x4c)) & 0x20 == 0x20
+    round: 3
+  - when: calls(battle_spawnEStructRecordsFromTable_80465A0) == 2
+    then: after(u32(r5 + 0x4c)) & 0x60 == 0x60 and after(u16(r5 + 0x5c)) != 0xff and after(u16(r5 + 0x60))
+      != 0xff
+    round: 3
+  - when: calls(battle_spawnEStructRecordsFromTable_80465A0) == 2
+    then: after(u32(r5 + 0x64)) == u16(r0 + 32 * after(u16(r5 + 0x5c)) + 0x1a) + u16(r0 + 32 * after(u16(r5
+      + 0x60)) + 0x1a)
+    round: 3
+  - when: calls(battle_spawnEStructRecordsFromTable_80465A0) == 0
+    then: after(u32(r5 + 0x64)) == 0 and unchanged(u32(r5 + 0x4c))
+    round: 3
+  - when: result(GetCurPETNaviStatsByte, 0) == 0xff
+    then: (after(u32(r5 + 0x4c)) & 0x20) == (u32(r5 + 0x4c) & 0x20)
+    round: 3
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm36.c
@@ -66,17 +117,24 @@ changes:
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
 - date: '2026-10-12'
-  what: 'readable C taken out of cport/src/game/asm36.c (the lifted original runs again); status confirmed -> probable,
-    as the checks that confirmed it ran code that differs from the original: the original saves and restores r4-r7
-    (push/pop {r4-r7}); the readable C sets r4, r6 and r7 for sub_8134930 and never restores them, so whenever a
-    navi slot is filled its callers get 6, the stat byte and 6 back (no captured call had one: both slots 0xFF)
-    (tools/blockcov''s branch coverage pilot reached a block no check ran, with an input the original runs cleanly
-    (mGBA and the lifted original), and both the difftest and the CPU oracle differ there: r4, r6, r7)'
+  what: 'readable C taken out of cport/src/game/asm36.c (the lifted original runs again); status confirmed
+    -> probable, as the checks that confirmed it ran code that differs from the original: the original
+    saves and restores r4-r7 (push/pop {r4-r7}); the readable C sets r4, r6 and r7 for sub_8134930 and
+    never restores them, so whenever a navi slot is filled its callers get 6, the stat byte and 6 back
+    (no captured call had one: both slots 0xFF) (tools/blockcov''s branch coverage pilot reached a block
+    no check ran, with an input the original runs cleanly (mGBA and the lifted original), and both the
+    difftest and the CPU oracle differ there: r4, r6, r7)'
   tool: 'review (Claude, workstream N: branch coverage pilot, tools/blockcov)'
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle setup: populates the two PET navi slots, accumulates their HP, and stores the
+    total in the battle object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battles1
 - battles2
@@ -89,13 +147,14 @@ coverage:
 - story8
 - story9
 open_questions:
-- What are the exact meanings of battle_obj fields 0x5C/0x60 (the per-slot stat byte stores) and 0x4C (active-navI
-  flag bits 0x20/0x40)?
-- What does sub_8134930 actually do with (kind=0x24, slot, 6, battle_obj, stat, navi_ptr) — likely spawns the navi's
-  battle sprite/actor?
-- What is the semantic of r2/r3 (arg2/arg3) forwarded into sub_8134930 — position, parent object, or something else?
-- Is the upper-16-bit-of-HP interpretation correct, or is the lower 16 bits something else (e.g., max HP paired
-  with current HP)?
+- What are the exact meanings of battle_obj fields 0x5C/0x60 (the per-slot stat byte stores) and 0x4C
+  (active-navI flag bits 0x20/0x40)?
+- What does sub_8134930 actually do with (kind=0x24, slot, 6, battle_obj, stat, navi_ptr) — likely spawns
+  the navi's battle sprite/actor?
+- What is the semantic of r2/r3 (arg2/arg3) forwarded into sub_8134930 — position, parent object, or something
+  else?
+- Is the upper-16-bit-of-HP interpretation correct, or is the lower 16 bits something else (e.g., max
+  HP paired with current HP)?
 sources:
 - tools/wf run convert-20261010-231345
 - recomp 9fdb4a7
@@ -138,6 +197,6 @@ signature:
   - 'r3: captures: 3 calls, int 0x28, 0x48'
   - 'r4: captures: 3 calls, rom byte_8123508, byte_8135610'
   - 'r5: captures: 3 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
