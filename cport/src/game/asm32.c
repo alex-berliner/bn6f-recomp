@@ -1220,20 +1220,15 @@ enum { SFX_ATTACK_START = 0xF7 };
 #define KEEP_ALL_BITS 0xFFFFFFFF
 
 /* Values the attack step leaves behind for its caller. */
-typedef struct {
-    u32 exit_keep_mask;          /* all ones while the attack goes on, 0 once it has exited */
-    ExitAttackResult exit_state; /* what leaving the attack state produced, else all zero */
-    u32 leftover;                /* sweep cell count or exit AI data, else the value passed in */
-} AttackUpdateResult;
 
 /* Attack AI step for one battle object (object = the battle object,
  * attack = its AIAttackVars).
  * On the first frame (AttackElement == 0) it marks the attack as started, runs
  * the setup and plays the sound effect. Every frame it counts the step timer
  * down; when the timer hits zero it clears the animation and exits the attack. */
-AttackUpdateResult update_attack_ai(BattleObject *object, AIAttackVars *attack,
+AttackUpdateResult_ai_attackUpdate update_attack_ai(BattleObject *object, AIAttackVars *attack,
                                     u32 entry_value4, u32 entry_value6, u32 leftover) {
-    AttackUpdateResult result = { .exit_keep_mask = KEEP_ALL_BITS, .leftover = leftover };
+    AttackUpdateResult_ai_attackUpdate result = { .exit_keep_mask = KEEP_ALL_BITS, .leftover = leftover };
 
     if (attack->AttackElement == 0) {
         attack->AttackElement = 1;
@@ -1258,7 +1253,7 @@ AttackUpdateResult update_attack_ai(BattleObject *object, AIAttackVars *attack,
 Next ai_attackUpdate(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
-    AttackUpdateResult result =
+    AttackUpdateResult_ai_attackUpdate result =
         update_attack_ai(G(BattleObject, R5), G(AIAttackVars, R7), saved_r4, saved_r6, R3);
     R1 = (R1 & result.exit_keep_mask) | result.exit_state.r1;
     R3 = result.leftover;
@@ -4410,27 +4405,9 @@ Next aiAttack_stepAttackAnimation_810EE64(void) {
 }
 
 /* ── aiAttack_pickTargetPanel_810EEDE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_810EEDE(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
-
-typedef struct { u32 r0, r2, r3, r5, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810EEDE;
-/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
-static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810EEDE call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810EEDE(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810EEDE){ R0, R2, R3, R5, R7 };
-}
-
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline void call_GetPositiveSignedRNG_sub_810EEDE(void) {
-    step_positive_rng();
-}
 
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE;
@@ -4441,68 +4418,56 @@ static inline call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE call_Ge
 }
 
 PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forbidden, BattleObject *obj);
-typedef struct { u32 panel_x; u32 panel_y; } call_sub_8015C94_result_sub_810EEDE;
-/* generated wrapper: sub_8015C94 calls its typed function pick_random_other_panel_sub_8015C94 directly (C values, no guest registers) */
-static inline call_sub_8015C94_result_sub_810EEDE call_sub_8015C94_sub_810EEDE(u32 required, u32 forbidden, u32 obj) {
-    PanelPick_sub_8015C94 result = pick_random_other_panel_sub_8015C94(required, forbidden, G(BattleObject, obj));
-    return (call_sub_8015C94_result_sub_810EEDE){ result.panel_x, result.panel_y };
-}
 
 /* aiAttack_pickTargetPanel_810EEDE: 0810EEDE-0810EF40 THUMB, bn6f asm32.s:2729
- * Picks a target panel for a battle object and returns its panel bytes in r0/r1.
- *   Mask clear: take the closest enemy object (opposite alliance) and return
- *               the bytes at +0x12 and +0x13 of that object.
+ * Picks a target panel (column and row) for a battle object's attack.
+ *   Mask clear: the panel of the closest enemy object (opposite alliance).
  *   Mask set:   draw an RNG value (its result is unused), fetch the panel
- *               parameter args, then call sub_8015C94 for the placement.
+ *               parameters for the object's alliance, then pick a random
+ *               other panel that matches them.
  */
 
-/* Mask tested against object_getFlag's result.
- * CHECK: the disassembly comment annotates byte_810F008 as =0x0, but the
- * machine-translated source uses 0xA000. Verify the literal in the ROM. With 0,
- * the mask-set path below is never taken. */
+/* Object flag bits that switch from targeting the closest enemy to a random panel. */
 #define OBJ_FLAG_RANDOM_PANEL_MASK 0xA000u
 
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 panel_x;
+    u32 panel_y;
 } PanelPick;
 
 static PanelPick pick_panel_target(BattleObject *object) {
     PanelPick pick;
-    u32 flags = call_object_getFlag_sub_810EEDE(object);
+    u32 flags = object_read_flags(object);
 
     if ((flags & OBJ_FLAG_RANDOM_PANEL_MASK) == 0) {
-        /* Closest enemy object of the opposite alliance; read its panel bytes. */
-        u32 enemyAlliance = object->Alliance ^ 1;
-        call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810EEDE closest =
-            call_battleObject_findClosestEnemyBattleObject_80103F8_sub_810EEDE(enemyAlliance, object);
-        pick.r0 = LD8(closest.r0 + 0x12);
-        pick.r1 = LD8(closest.r0 + 0x13);
+        /* Closest enemy object of the opposite alliance; take the panel it stands on. */
+        u32 enemy_alliance = object->Alliance ^ 1;
+        BattleObject *enemy = find_closest_enemy(enemy_alliance, object).object;
+        pick.panel_y = enemy->PanelY;
+        pick.panel_x = enemy->PanelX;
         return pick;
     }
 
-    /* The original draws a masked RNG value and compares it with 0xA, but both
-     * outcomes load the same table pointer (byte_810EF28) into r3. The draw
+    /* The original draws a masked RNG value and compares it, but the same
+     * parameter table (byte_810EF28) is used whatever the outcome. The draw
      * cannot change the result, yet it advances the RNG, so it stays. */
-    call_GetPositiveSignedRNG_sub_810EEDE();
+    step_positive_rng();
 
-    call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE paramArgs =
+    call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE panel_params =
         call_GetAllianceDependentPanelParamArgs_sub_810EEDE(A_byte_810EF28, (uintptr_t)object);
 
-    /* sub_8015C94 takes its inputs from r2, r3 and r5 (not r0/r1), so the
-     * original's two panel-field byte loads have no effect and are omitted. */
-    call_sub_8015C94_result_sub_810EEDE placed =
-        call_sub_8015C94_sub_810EEDE(paramArgs.param, paramArgs.args, (uintptr_t)object);
-    pick.r0 = placed.panel_x;
-    pick.r1 = placed.panel_y;
+    PanelPick_sub_8015C94 placed =
+        pick_random_other_panel_sub_8015C94(panel_params.param, panel_params.args, object);
+    pick.panel_x = placed.panel_x;
+    pick.panel_y = placed.panel_y;
     return pick;
 }
 
-/* aiAttack_pickTargetPanel_810EEDE: input r5 (battle object), outputs r0 and r1 (see pick_panel_target). */
+/* aiAttack_pickTargetPanel_810EEDE: input r5 (battle object), outputs r0 (panel column) and r1 (panel row). */
 Next aiAttack_pickTargetPanel_810EEDE(void) {
     PanelPick pick = pick_panel_target(G(BattleObject, R5));
-    R0 = pick.r0;
-    R1 = pick.r1;
+    R0 = pick.panel_x;
+    R1 = pick.panel_y;
     RETURN_TO_CALLER();
 }
 
@@ -21779,29 +21744,19 @@ Next ai_pickRandomPanel(void) {
 }
 
 /* ── battle_spawnLinkedObj27AtOwnPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; bool z, n, c, v; } call_battle_spawnObj27LinkedToR5_result;
-/* register form: generated wrapper: battle_spawnObj27LinkedToR5 has no typed C interface yet */
-static inline call_battle_spawnObj27LinkedToR5_result call_battle_spawnObj27LinkedToR5(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnObj27LinkedToR5);
-    return (call_battle_spawnObj27LinkedToR5_result){ R0, R1, R2, R3, G(BattleObject, R5), ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawn_obj27_linked(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
-/* Extra vars of the spawning object */
-#define SPAWNER_PANEL_X      0x64  /* panel column recorded at spawn time */
-#define SPAWNER_PANEL_Y      0x65  /* panel row recorded at spawn time */
-#define SPAWNER_STATE_66     0x66  /* cleared before spawning */
-#define SPAWNER_LINKED_OBJ   (oBattleObject_ExtraVars + 8)
+/* Extra vars of the spawning object from +0x60, layout as this function uses it:
+ * only the linked object's address is accessed through this type. */
+typedef struct {
+    u8 pad_00[8];
+    u32 LinkedObject;
+} SpawnerExtraVars;
 
 /* Record the object's current panel in its extra vars, then spawn an object #27
- * linked to it and remember that object's address. r3 and r4 are passed through
- * to the spawn routine. The flags and r0-r3 are left as the spawn routine set them. */
-static void spawn_linked_obj27_at_own_panel(BattleObject *self, u32 r3, u32 r4) {
+ * linked to it and remember that object's address. The spawn z coordinate and
+ * parameters are passed through to the spawn routine, whose result is returned. */
+static SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawn_linked_obj27_at_own_panel(BattleObject *self, u32 spawn_z, u32 spawn_params) {
     self->ExtraWord60 = 0;
 
     u8 panel_x = self->PanelX;
@@ -21810,17 +21765,23 @@ static void spawn_linked_obj27_at_own_panel(BattleObject *self, u32 r3, u32 r4) 
     self->ExtraByte65 = panel_y;
     self->ExtraByte66 = 0;
 
-    call_battle_spawnObj27LinkedToR5_result spawned =
-        call_battle_spawnObj27LinkedToR5(0, 0, r3, r4, (uintptr_t)self);
+    SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawned =
+        spawn_obj27_linked(0, 0, spawn_z, spawn_params, self);
 
-    /* stored through r5 as the spawn routine returns it */
-    ST32((u32)(uintptr_t)spawned.r5 + SPAWNER_LINKED_OBJ, spawned.r0);
+    /* stored through the object pointer as the spawn routine hands it back */
+    SpawnerExtraVars *vars = (SpawnerExtraVars *)spawned.parent->ExtraVars;
+    vars->LinkedObject = spawned.object;
+    return spawned;
 }
 
 /* battle_spawnLinkedObj27AtOwnPanel(r5 = object, r3, r4 = spawn arguments) */
 Next battle_spawnLinkedObj27AtOwnPanel(void) {
     u32 self = R5;
-    spawn_linked_obj27_at_own_panel(G(BattleObject, self), R3, R4);
+    SpawnLinkedResult_battle_spawnObj27LinkedToR5 result = spawn_linked_obj27_at_own_panel(G(BattleObject, self), R3, R4);
+    R0 = result.object;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_ADD(result.flag_value, 0);
     R5 = self;  /* the caller's object pointer is preserved */
     RETURN_TO_CALLER();
 }
@@ -28149,34 +28110,21 @@ Next battle_pickRandomMoveTargetPanel_81160B0(void) {
 }
 
 /* ── battle_setDirectionFlipFromClosestObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setDirectionFlipFromClosestObject;
-/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
-static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setDirectionFlipFromClosestObject call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setDirectionFlipFromClosestObject(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setDirectionFlipFromClosestObject){ R0, R4, R5, R6, R7 };
-}
-
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
-/* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
-static inline u32 call_object_getEnemyDirection(u32 object) {
-    return get_alliance_direction_object_getEnemyDirection(G(BattleObject, object)).direction;
-}
 
-
+/* Face the object back toward the closest enemy if the given panel column lies past
+ * that enemy in the object's enemy direction. */
 DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y,
                                                                   BattleObject *object) {
     u32 enemyAlliance = object->Alliance ^ 1;
-    u32 closest = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setDirectionFlipFromClosestObject(
-        enemyAlliance, object).r0;
-    u32 dx = x - LD8(closest + 0x12);
-    u32 direction = call_object_getEnemyDirection((uintptr_t)object);
+    BattleObject *closest = find_closest_enemy(enemyAlliance, object).object;
+    u32 columnsFromEnemy = x - closest->PanelX;
+    u32 direction = get_alliance_direction_object_getEnemyDirection(object).direction;
 
-    /* All rows use the same horizontal facing rule. */
-    bool flip = (s32)(dx * direction) > 0;
-    object->DirectionFlip = flip;
+    /* Only the column matters: the row does not change which way the object faces. */
+    bool isPastEnemy = (s32)(columnsFromEnemy * direction) > 0;
+    object->DirectionFlip = isPastEnemy;
 
     return (DirectionFlipResult){ x, y, (uintptr_t)object };
 }
@@ -30930,49 +30878,56 @@ Next sprite_positionSubmenuEntries_8116FDC(void) {
 }
 
 /* ── sprite_setStructHalfwordPairOnThree_8117084 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084 call_getStructFrom2008450_sprite_setStructHalfwordPairOnThree_8117084(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Entry of the 0x58-byte struct array at eStructArr2008450; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u16 unk_0C;
+    u16 unk_0E;
+} Struct2008450Entry;
 
-/* Result of the typed loop. */
+enum {
+    ENTRIES_TO_FILL = 3
+};
+
+StructEntryLookup lookup_struct_entry(u32 index);
 
 /* For each struct index in [first, first + 3), stop if the lookup fails,
- * otherwise write value_a and value_b as halfwords into the struct at +0xC and +0xE. */
-SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
-    SetHalfwordsResult res;
-    u32 end = first + 3;
+ * otherwise write value_a and value_b as halfwords into the struct's pair.
+ * last_offset receives the array byte offset of the last entry looked up. */
+static SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset) {
+    u32 end = first + ENTRIES_TO_FILL;
     u32 index = first;
 
-    for (;;) {
-        call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084 found = call_getStructFrom2008450_sprite_setStructHalfwordPairOnThree_8117084(index);
-        if (found.z) {
-            res.r0 = found.r0;
-            res.cmp_lhs = 0;
-            res.cmp_rhs = 0;
-            return res;
-        }
-        ST16(found.r1 + 0xC, value_a);
-        ST16(found.r1 + 0xE, value_b);
+    do {
+        StructEntryLookup found = lookup_struct_entry(index);
+        Struct2008450Entry *entry;
+
+        *last_offset = found.offset;
+        if (found.flagByte == 0)
+            return (SetHalfwordsResult){ found.flagByte, 0, 0 };
+
+        entry = (Struct2008450Entry *)found.address;
+        entry->unk_0C = value_a;
+        entry->unk_0E = value_b;
 
         index++;
-        if ((s32)index >= (s32)end)
-            break;
-    }
+    } while ((s32)index < (s32)end);
 
-    res.r0 = value_b;
-    res.cmp_lhs = index;
-    res.cmp_rhs = end;
-    return res;
+    return (SetHalfwordsResult){ value_b, index, end };
 }
 
-/* sprite_setStructHalfwordPairOnThree_8117084(r0 = value_a, r1 = value_b, r2 = first index) */
+SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
+    u32 last_offset;
+
+    return fill_halfword_pairs(value_a, value_b, first, &last_offset);
+}
+
+/* sprite_setStructHalfwordPairOnThree_8117084(r0 = value_a, r1 = value_b, r2 = first index)
+ * -> r2 = array byte offset of the last entry looked up */
 Next sprite_setStructHalfwordPairOnThree_8117084(void) {
-    SetHalfwordsResult res = set_halfwords_on_three(R0, R1, R2);
+    u32 last_offset;
+    fill_halfword_pairs(R0, R1, R2, &last_offset);
+    R2 = last_offset;
     RETURN_TO_CALLER();
 }
 
@@ -32803,87 +32758,54 @@ Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
 }
 
 /* ── gfx_buildFourEntryColoursAndTiles_8117AB4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_entry_pair(Rec_init_entry_pair_entries *entries);
-/* generated wrapper: gfx_writeHalfwordPairTwice_8117B5C calls its typed function init_entry_pair directly (C values, no guest registers) */
-static inline void call_sub_8117B5C(Rec_init_entry_pair_entries *entries) {
-    init_entry_pair(entries);
-}
-
 u8 *battle_object_slot_address(u32 index);
-typedef struct { u32 result; u32 value; } call_battleObject_getByIndex_813B780_result_sub_8117AB4;
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline call_battleObject_getByIndex_813B780_result_sub_8117AB4 call_battleObject_getByIndex_813B780_sub_8117AB4(u32 index) {
-    u32 result = (u32)(uintptr_t)battle_object_slot_address(index);
-    return (call_battleObject_getByIndex_813B780_result_sub_8117AB4){ result, 0x10 };
-}
-
 u32 append_table_entry(u32 id, u32 cursor);
-/* generated wrapper: palette_appendColourByIndex_8117B4A calls its typed function append_table_entry directly (C values, no guest registers) */
-static inline u32 call_palette_appendColourByIndex_8117B4A(u32 id, u32 cursor) {
-    return append_table_entry(id, cursor);
-}
-
 void zero_fill_by_eight_words(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
-static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
-    zero_fill_by_eight_words(dest, size);
-}
-
-typedef struct { u32 r2, r4, r6, r7; } call_sub_8117B38_result;
-/* register form: generated wrapper: gfx_drawKeyItemCountIfNonzero_8117B38 has no typed C interface yet */
-static inline call_sub_8117B38_result call_sub_8117B38(u32 r0, u32 r1, u32 r2, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R6 = r6;
-    GUEST_CALL(gfx_drawKeyItemCountIfNonzero_8117B38);
-    return (call_sub_8117B38_result){ R2, R4, R6, R7 };
-}
-
+u32 draw_key_item_count(u32 itemIndex, u32 enabled, u32 destBuffer);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
-static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
-    queue_eight_word_transfer(src, dest, size);
-}
+
+enum {
+    ENTRY_COUNT = 4,
+    GFX_BUFFER_SIZE = 0x100,
+    GFX_VRAM_DEST = 0x06013C40
+};
+
+/* One 0x10-byte battle object slot; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 colourIndex;
+    u8 pad_04[12];
+} BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4;
 
 /* Build the palette and graphics for four battle object entries. */
-static void update_battle_object_graphics(Rec_update_battle_object_graphics_state *state) {
+static void update_battle_object_graphics(Rec_update_battle_object_graphics_state *state,
+                                          Rec_init_entry_pair_entries *palette) {
     const u32 gfxBuffer = A_unk_2016400;
-    const u32 gfxSize = 0x100;
-    Rec_init_entry_pair_entries *palette = G(Rec_init_entry_pair_entries, A_byte_30016A8);
 
-    /* Append each entry's colour to the palette. */
-    call_sub_8117B5C(palette);
-    u32 entry = call_battleObject_getByIndex_813B780_sub_8117AB4(state->unk_02).result;
-    for (u32 i = 0; i < 4; ++i, entry += 0x10) {
-        u8 colourIndex = LD8(entry + 3);
-        palette = G(Rec_init_entry_pair_entries, call_palette_appendColourByIndex_8117B4A(colourIndex, (uintptr_t)palette));
+    /* Start the palette, then append each entry's colour to it. */
+    init_entry_pair(palette);
+    u32 paletteCursor = A_byte_30016A8;
+    BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4 *slot = (BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4 *)battle_object_slot_address(state->unk_02);
+    for (u32 i = 0; i < ENTRY_COUNT; ++i, ++slot) {
+        paletteCursor = append_table_entry(slot->colourIndex, paletteCursor);
     }
 
     /* Draw all four entries into the cleared graphics buffer. */
-    call_ZeroFillByEightWords(gfxBuffer, gfxSize);
-    call_battleObject_getByIndex_813B780_result_sub_8117AB4 object =
-        call_battleObject_getByIndex_813B780_sub_8117AB4(state->unk_02);
-    entry = object.result;
-    u32 drawData = object.value;
-    u32 dest = gfxBuffer;
-
-    for (u32 i = 0; i < 4; ++i, entry += 0x10) {
-        u16 objectIndex = state->unk_02;
-        u8 colourIndex = LD8(entry + 3);
-        call_sub_8117B38_result draw =
-            call_sub_8117B38(objectIndex, colourIndex, drawData, dest);
-        drawData = draw.r2;
-        dest = draw.r6;
+    zero_fill_by_eight_words(gfxBuffer, GFX_BUFFER_SIZE);
+    slot = (BattleObjectSlot_gfx_buildFourEntryColoursAndTiles_8117AB4 *)battle_object_slot_address(state->unk_02);
+    u32 drawCursor = gfxBuffer;
+    for (u32 i = 0; i < ENTRY_COUNT; ++i, ++slot) {
+        drawCursor = draw_key_item_count(state->unk_02, slot->colourIndex, drawCursor);
     }
 
-    call_QueueEightWordAlignedGFXTransfer(gfxBuffer, 0x06013C40, gfxSize);
+    queue_eight_word_transfer(gfxBuffer, GFX_VRAM_DEST, GFX_BUFFER_SIZE);
 }
 
 Next gfx_buildFourEntryColoursAndTiles_8117AB4(void) {
     u32 savedR6 = R6;
-    update_battle_object_graphics(G(Rec_update_battle_object_graphics_state, R4));
+    update_battle_object_graphics(G(Rec_update_battle_object_graphics_state, R4),
+                                  G(Rec_init_entry_pair_entries, A_byte_30016A8));
     R6 = savedR6;
     RETURN_TO_CALLER();
 }

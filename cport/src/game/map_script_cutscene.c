@@ -1766,76 +1766,57 @@ Next MapScriptCutsceneCmd_set_enter_map_screen_fade(void) {
 }
 
 /* ── MapScriptCutsceneCmd_set_event_flag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u8 *base, u32 offset);
-typedef struct { u32 result; u8 *base; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag(u32 offset, u8 *base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag){ result, base };
-}
-
 MapScriptHalfword read_map_script_halfword(const u8 *operand);
-typedef struct { u32 halfword; u8 *value; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag;
-/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
-static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(u32 r6, u8 *r7) {
-    MapScriptHalfword result = read_map_script_halfword(G(u8, (u32)(uintptr_t)r7 + r6));
-    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag){ result.halfword, r7 };
-}
-
-typedef struct { u32 r1, r3; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1, R3 };
-}
+EventFlagByte story_flag_set(u32 flag);
 
 /* MapScriptCutsceneCmd_set_event_flag: 08035DB4-08035DD6 THUMB, bn6f map_script_cutscene.s:952
  *
- * Map-script command that sets one event flag. The flag id is either a byte
- * index into a halfword table at script_base, or (when the byte is 0xFF) an
- * immediate halfword in the script stream. Advances the script position by 4.
+ * Map-script command that sets one event flag. The flag id is either a halfword
+ * of the script state, at the byte offset given by a byte operand, or (when
+ * that byte is 0xFF) an immediate halfword in the script stream.
  */
+enum {
+    BYTE_OPERAND_OFFSET = 1,      /* variable offset or escape marker */
+    IMMEDIATE_OPERAND_OFFSET_MapScriptCutsceneCmd_set_event_flag = 2, /* literal flag id */
+    SET_FLAG_COMMAND_SIZE = 4
+};
+
 #define MAP_SCRIPT_IMMEDIATE_FLAG_MARKER 0xFF
 
 typedef struct {
-    u32 flag_id;           /* event flag that was set */
-    u32 next_script_pos;   /* script position after this command */
+    u32 flag_id;          /* event flag that was set */
+    u8 *next_script_pos;  /* script position after this command */
+    EventFlagByte flag;   /* where the flag was set */
 } CutsceneFlagCmdResult;
 
-static CutsceneFlagCmdResult set_event_flag_cmd(u32 script_base, u8 *script_pos) {
+static CutsceneFlagCmdResult set_event_flag_cmd(const u8 *script_state, u8 *script_pos) {
     CutsceneFlagCmdResult result;
     u32 flag_id;
-    u8 *pos;
 
-    /* Byte operand (width selector 1) */
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_event_flag byte_op = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_event_flag(1, script_pos);
-    pos = byte_op.base;
+    u8 operand = read_map_script_byte(script_pos, BYTE_OPERAND_OFFSET);
 
-    if (byte_op.result == MAP_SCRIPT_IMMEDIATE_FLAG_MARKER) {
-        /* Immediate halfword operand (width selector 2) */
-        call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_set_event_flag imm_op = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_set_event_flag(2, pos);
-        flag_id = imm_op.halfword;
-        pos = imm_op.value;
+    if (operand == MAP_SCRIPT_IMMEDIATE_FLAG_MARKER) {
+        flag_id = read_map_script_halfword(&script_pos[IMMEDIATE_OPERAND_OFFSET_MapScriptCutsceneCmd_set_event_flag]).halfword;
     } else {
-        /* Indexed lookup into the halfword table */
-        flag_id = LD16(script_base + byte_op.result);
+        /* the operand is a byte offset to a halfword variable */
+        flag_id = *(const u16 *)&script_state[operand];
     }
 
-    call_SetEventFlag(flag_id);
-
+    result.flag = story_flag_set(flag_id);
     result.flag_id = flag_id;
-    result.next_script_pos = (uintptr_t)pos + 4;
+    result.next_script_pos = &script_pos[SET_FLAG_COMMAND_SIZE];
     return result;
 }
 
-/* MapScriptCutsceneCmd_set_event_flag(r5 = script base, r7 = script position)
- *   -> r4 = flag id, r7 = next script position; nz from r0 = 1 */
+/* MapScriptCutsceneCmd_set_event_flag(r5 = script state, r7 = script position)
+ *   -> r1 = flag bit mask, r3 = flag byte address, r4 = flag id, r7 = next script position; nz from r0 = 1 */
 Next MapScriptCutsceneCmd_set_event_flag(void) {
-    CutsceneFlagCmdResult res = set_event_flag_cmd(R5, G(u8, R7));
+    CutsceneFlagCmdResult res = set_event_flag_cmd(G(u8, R5), G(u8, R7));
+    R1 = res.flag.mask;
+    R3 = res.flag.address;
     R4 = res.flag_id;
-    R7 = res.next_script_pos;
+    R7 = (uintptr_t)res.next_script_pos;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5010,45 +4991,11 @@ Next CutsceneCmd_pause(void) {
 }
 
 /* ── CutsceneCmd_long_pause ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestCutsceneFlag_result_CutsceneCmd_long_pause;
 u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
-/* generated wrapper: TestCutsceneFlag calls its typed function test_cutscene_flag directly (C values, no guest registers) */
-static inline call_TestCutsceneFlag_result_CutsceneCmd_long_pause call_TestCutsceneFlag_CutsceneCmd_long_pause(u32 r0, CutsceneState *r5) {
-    u32 result = test_cutscene_flag(r0, r5);
-    return (call_TestCutsceneFlag_result_CutsceneCmd_long_pause){ (result == 0), ((s32)result < 0) };
-}
-
 void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
-/* generated wrapper: SetCutsceneFlag calls its typed function set_cutscene_flag_bit directly (C values, no guest registers) */
-static inline void call_SetCutsceneFlag_CutsceneCmd_long_pause(u32 flag_index, CutsceneState *state) {
-    set_cutscene_flag_bit(state, flag_index);
-}
-
 u8 read_map_script_byte(u8 *base, u32 offset);
-typedef struct { u32 result; u8 *base; } call_ReadMapScriptByte_result_CutsceneCmd_long_pause;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_long_pause call_ReadMapScriptByte_CutsceneCmd_long_pause(u32 offset, u8 *base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_long_pause){ result, base };
-}
-
 MapScriptHalfword read_map_script_halfword(const u8 *operand);
-typedef struct { u32 halfword; u32 low_byte; u8 *value; } call_ReadMapScriptHalfword_result_CutsceneCmd_long_pause;
-/* generated wrapper: ReadMapScriptHalfword calls its typed function read_map_script_halfword directly (C values, no guest registers) */
-static inline call_ReadMapScriptHalfword_result_CutsceneCmd_long_pause call_ReadMapScriptHalfword_CutsceneCmd_long_pause(u32 r6, u8 *r7) {
-    MapScriptHalfword result = read_map_script_halfword(G(u8, (u32)(uintptr_t)r7 + r6));
-    return (call_ReadMapScriptHalfword_result_CutsceneCmd_long_pause){ result.halfword, result.low_byte, r7 };
-}
-
-typedef struct { u32 r1; } call_ClearCutsceneFlag_result_CutsceneCmd_long_pause;
-/* register form: generated wrapper: ClearCutsceneFlag has no typed C interface yet */
-static inline call_ClearCutsceneFlag_result_CutsceneCmd_long_pause call_ClearCutsceneFlag_CutsceneCmd_long_pause(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ClearCutsceneFlag);
-    return (call_ClearCutsceneFlag_result_CutsceneCmd_long_pause){ R1 };
-}
+void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
 
 /* CutsceneCmd_long_pause (08037740, bn6f map_script_cutscene.s:4158).
  * On the first frame of a pause, sets the pause flag and reads the duration from the map
@@ -5056,84 +5003,89 @@ static inline call_ClearCutsceneFlag_result_CutsceneCmd_long_pause call_ClearCut
  * Every frame it counts the timer down. When the timer reaches zero it clears the pause
  * flag and skips the 4-byte operand. */
 
+enum {
+    SLOT_OPERAND_OFFSET_CutsceneCmd_long_pause = 1,       /* script byte naming where the duration is stored */
+    IMMEDIATE_OPERAND_OFFSET = 2,  /* inline halfword duration */
+    DURATION_IS_IMMEDIATE_CutsceneCmd_long_pause = 0xFF,  /* slot byte that selects the inline duration */
+    LONG_PAUSE_COMMAND_SKIP = 4    /* script advance once the pause is over */
+};
+
 typedef struct {
-    u32 r0, r1, r4, r6, r7;   /* guest registers the command leaves behind */
-    u32 flagLhs, flagRhs;     /* CMP operands that reproduce the original C/V flags */
+    u32 finished;             /* 1 once the pause is over, else 0 */
+    u32 timer_offset;         /* state-block offset of this script's pause timer */
+    u32 duration;             /* duration read on the first frame, else as passed in */
+    u32 operand;              /* last operand offset or low byte read, else as passed in */
+    u32 script_address;       /* where the script continues */
+    u32 flag_lhs, flag_rhs;   /* compare operands that give the final carry and overflow */
 } CutscenePauseResult;
 
 /* Flag index of this script's long-pause flag. */
 static u32 pause_flag_index(CutsceneState *state) {
-    return (u32)state->WhichCutsceneScript + CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG;
+    return state->WhichCutsceneScript + CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG;
 }
 
-/* State-block offset of this script's pause timer. */
-static u32 pause_timer_offset(CutsceneState *state) {
-    return ((u32)state->WhichCutsceneScript << 1)
-         + oCutsceneState_CutsceneScript1LongPauseTimer;
+/* This script's pause timer: the four scripts' timers are consecutive halfwords. */
+static u16 *pause_timer_CutsceneCmd_long_pause(CutsceneState *state) {
+    return &(&state->CutsceneScript1LongPauseTimer)[state->WhichCutsceneScript];
 }
 
-static CutscenePauseResult cutscene_long_pause(CutsceneState *state, u8 *script, u32 r4, u32 r6) {
+static CutscenePauseResult cutscene_long_pause(CutsceneState *state, u8 *script, u32 duration, u32 operand) {
     CutscenePauseResult out;
-    call_TestCutsceneFlag_result_CutsceneCmd_long_pause test;
-    call_ReadMapScriptByte_result_CutsceneCmd_long_pause byteRes;
-    call_ReadMapScriptHalfword_result_CutsceneCmd_long_pause halfRes;
-    u32 offset, timer;
+    u16 *timer;
+    u32 frames_left;
 
-    test = call_TestCutsceneFlag_CutsceneCmd_long_pause(pause_flag_index(state), state);
-    if (test.z) {
+    if (test_cutscene_flag(pause_flag_index(state), state) == 0) {
         /* First frame of this pause: set the flag and read the duration. */
-        call_SetCutsceneFlag_CutsceneCmd_long_pause(pause_flag_index(state), state);
-        r6 = 1;
-        byteRes = call_ReadMapScriptByte_CutsceneCmd_long_pause(r6, script);
-        r4 = byteRes.result;
-        script = byteRes.base;
-        if (r4 == 0xFF) {
-            /* Duration is an inline halfword after the index byte. */
-            r6 = 2;
-            halfRes = call_ReadMapScriptHalfword_CutsceneCmd_long_pause(r6, script);
-            r4 = halfRes.halfword;
-            r6 = halfRes.low_byte;
-            script = halfRes.value;
+        set_cutscene_flag_bit(state, pause_flag_index(state));
+        operand = SLOT_OPERAND_OFFSET_CutsceneCmd_long_pause;
+        duration = read_map_script_byte(script, operand);
+        if (duration == DURATION_IS_IMMEDIATE_CutsceneCmd_long_pause) {
+            /* Duration is an inline halfword after the slot byte. */
+            MapScriptHalfword immediate = read_map_script_halfword(script + IMMEDIATE_OPERAND_OFFSET);
+            duration = immediate.halfword;
+            operand = immediate.low_byte;
         } else {
-            /* Duration is stored in the state block at the index given by the byte. */
-            r4 = LD16((u32)(uintptr_t)state + r4);
+            /* Duration is stored in the state block at the byte offset given by the slot byte. */
+            const u8 *state_bytes = (const u8 *)state;
+            duration = *(const u16 *)&state_bytes[duration];
         }
-        ST16((u32)(uintptr_t)state + pause_timer_offset(state), r4);
+        *pause_timer_CutsceneCmd_long_pause(state) = duration;
     }
 
     /* Count the pause down by one frame. */
-    offset = pause_timer_offset(state);
-    timer = LD16((u32)(uintptr_t)state + offset);
-    ST16((u32)(uintptr_t)state + offset, (u16)(timer - 1));
+    timer = pause_timer_CutsceneCmd_long_pause(state);
+    frames_left = *timer;
+    *timer = frames_left - 1;
 
-    out.r1 = offset;
-    out.r4 = r4;
-    out.r6 = r6;
+    out.timer_offset = (u8 *)timer - (u8 *)state;
+    out.duration = duration;
+    out.operand = operand;
 
-    if (timer != 0) {
-        /* Still counting. Flags: those of SUBS timer, 1, then r0 = 0. */
-        out.r0 = 0;
-        out.r7 = (u32)(uintptr_t)script;
-        out.flagLhs = timer;
-        out.flagRhs = 1;
+    if (frames_left != 0) {
+        /* Still counting: carry and overflow are those of the countdown. */
+        out.finished = 0;
+        out.script_address = (uintptr_t)script;
+        out.flag_lhs = frames_left;
+        out.flag_rhs = 1;
         return out;
     }
 
-    /* Timer ran out: clear the flag and skip the operand.
-     * Flags: those of ADDS script, 4 (CMP script, -4 gives the same C and V), then r0 = 1. */
-    call_ClearCutsceneFlag_CutsceneCmd_long_pause(pause_flag_index(state), state);
-    out.r0 = 1;
-    out.r7 = (u32)(uintptr_t)script + 4;
-    out.flagLhs = (u32)(uintptr_t)script;
-    out.flagRhs = 0xFFFFFFFC;
+    /* Timer ran out: clear the flag and skip the command.
+     * Carry and overflow are those of advancing the script address
+     * (comparing with the negated step gives the same two flags). */
+    clear_cutscene_flag(state, pause_flag_index(state));
+    out.finished = 1;
+    out.script_address = (uintptr_t)script + LONG_PAUSE_COMMAND_SKIP;
+    out.flag_lhs = (uintptr_t)script;
+    out.flag_rhs = -LONG_PAUSE_COMMAND_SKIP;
     return out;
 }
 
 Next CutsceneCmd_long_pause(void) {
     CutscenePauseResult res = cutscene_long_pause(G(CutsceneState, R5), G(u8, R7), R4, R6);
-    R0 = res.r0, R1 = res.r1, R4 = res.r4, R6 = res.r6, R7 = res.r7;
-    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
-    SET_FLAGS_NZ(res.r0);
+    R0 = res.finished, R1 = res.timer_offset, R4 = res.duration, R6 = res.operand, R7 = res.script_address;
+    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
+    SET_FLAGS_NZ(res.finished);
     RETURN_TO_CALLER();
 }
 

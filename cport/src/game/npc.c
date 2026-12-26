@@ -3499,73 +3499,68 @@ Next NPCCommand_jump_if_cutscene_var_equals(void) {
 }
 
 /* ── NPCCommand_jump_if_cutscene_var_not_equal ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_not_equal;
-/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_not_equal call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_not_equal(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptWord);
-    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_not_equal){ R0, R1, R2, R3 };
-}
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script);
 
-/* Cutscene variable test for a script command. The script holds the variable index
- * at +1 and the expected value at +2. If the variable matches, the command is
- * skipped (7 bytes). Otherwise the script jumps to the pointer word at +3.
- *
- * The jump path calls ReadNPCScriptWord, which leaves r0-r4 as it returns. The
- * adapter therefore keeps the callee's r0 and r1 on that path, and r4 is the
- * cutscene state pointer on both paths. Flags: on the skip path the original's
- * ADDS of script_ptr + 7 sets them. On the jump path the original's MOVS sets N
- * and Z only, and C and V are the callee's leftovers. The wrapper does not return
- * those, so C and V are approximated as 0 there. */
+/* Script command 0x3e, layout as this function uses it. The destination is an unaligned word. */
 typedef struct {
-    u32 script_ptr;     /* new script pointer (r6) */
-    bool equal;         /* variable matched the expected value */
-    u32 var_value;      /* cutscene variable value (r0 when equal) */
-    u32 expected;       /* expected value (r1 when equal) */
-    u32 cutscene_state; /* cutscene state pointer (r4 on both paths) */
-    u32 flags_a;        /* operands for SET_FLAGS_ADD */
+    u8 opcode;
+    u8 VarIndex;
+    u8 ExpectedValue;
+    u8 Destination[sizeof(u32)];
+} JumpIfVarNotEqualCommand;
+
+typedef struct {
+    u32 next_script;    /* address the script continues at */
+    u32 cutscene_state; /* address of the cutscene state */
+    u32 flags_a;        /* operands of the final addition, which sets the flags */
     u32 flags_b;
 } CutsceneJumpResult;
 
-static CutsceneJumpResult cutscene_var_jump(u32 script_ptr) {
-    CutsceneJumpResult res;
-    CutsceneState *cutscene_state = eToolkit.CutsceneStatePtr;
-    u32 var_index = LD8(script_ptr + 1);
-    u32 expected = LD8(script_ptr + 2);
-    u32 var_value = LD8((u32)(uintptr_t)cutscene_state + var_index);
+/* Cutscene variable test for a script command. If the variable matches the expected
+ * value, the command is skipped. Otherwise the script jumps to the destination stored
+ * in the command.
+ *
+ * The four outputs get the variable and the expected value on a match (the last two
+ * are left alone), or the destination word and its bytes as the script reader returns
+ * them on a jump. The flags are those of adding the command size to the script address
+ * on a match, and of adding 0 to the destination on a jump. */
+static CutsceneJumpResult cutscene_var_jump(const JumpIfVarNotEqualCommand *command,
+                                            u32 *value_out, u32 *expected_out,
+                                            u32 *word_byte1_out, u32 *word_byte2_out) {
+    CutsceneJumpResult result;
+    const u8 *cutscene_vars = (const u8 *)eToolkit.CutsceneStatePtr;
+    u32 var_index = command->VarIndex;
+    u32 expected = command->ExpectedValue;
+    u32 var_value = cutscene_vars[var_index];
 
-    res.equal = (var_value == expected);
-    res.var_value = var_value;
-    res.expected = expected;
-    res.cutscene_state = (u32)(uintptr_t)cutscene_state;
+    result.cutscene_state = (uintptr_t)cutscene_vars;
 
-    if (res.equal) {
-        /* Variable matched: skip the 7-byte command. */
-        res.script_ptr = script_ptr + 7;
-        res.flags_a = script_ptr;
-        res.flags_b = 7;
+    if (var_value == expected) {
+        /* Variable matched: skip the command. */
+        *value_out = var_value;
+        *expected_out = expected;
+        result.next_script = (uintptr_t)(command + 1);
+        result.flags_a = (uintptr_t)command;
+        result.flags_b = sizeof(*command);
     } else {
-        /* Variable differs: jump to the pointer stored after the command. */
-        res.script_ptr = call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_not_equal(script_ptr + 3).r0;
-        res.flags_a = res.script_ptr;
-        res.flags_b = 0;
+        /* Variable differs: jump to the destination stored in the command. */
+        struct NPCScriptWord word = read_npc_script_word_ReadNPCScriptWord((uintptr_t)command->Destination);
+        *value_out = (uintptr_t)word.value;
+        *expected_out = word.byte0;
+        *word_byte1_out = word.byte1;
+        *word_byte2_out = word.byte2;
+        result.next_script = (uintptr_t)word.value;
+        result.flags_a = result.next_script;
+        result.flags_b = 0;
     }
-    return res;
+    return result;
 }
 
-/* Thin adapter. On the skip path r0 and r1 take the loaded values. On the jump path
- * they keep what the callee left in them, so they are selected with a mask. r4 is
- * the cutscene state pointer on both paths. */
 Next NPCCommand_jump_if_cutscene_var_not_equal(void) {
-    CutsceneJumpResult res = cutscene_var_jump(R6);
-    u32 mask = 0u - (u32)res.equal;   /* all ones when the variable matched */
-
-    R0 = (res.var_value & mask) | (R0 & ~mask);
-    R1 = (res.expected & mask) | (R1 & ~mask);
-    R4 = res.cutscene_state;
-    R6 = res.script_ptr;
-    SET_FLAGS_ADD(res.flags_a, res.flags_b);
+    CutsceneJumpResult result = cutscene_var_jump(G(JumpIfVarNotEqualCommand, R6), &R0, &R1, &R2, &R3);
+    R4 = result.cutscene_state;
+    R6 = result.next_script;
+    SET_FLAGS_ADD(result.flags_a, result.flags_b);
     RETURN_TO_CALLER();
 }
 

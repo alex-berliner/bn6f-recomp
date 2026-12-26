@@ -581,18 +581,7 @@ Next battle_placeChipPackSpriteTriple_812D5EC(void) {
 }
 
 /* ── battleObject_queueOamFrameAndAdvanceAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result){ R0, R5, R6, R7 };
-}
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
@@ -602,61 +591,60 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte };
 }
 
+enum {
+    Y_PIXELS_PER_STEP = 16,      /* vertical distance for each unit of the object's Y step halfword */
+    ANIM_FRAME_MASK = 0xF,       /* low nibble of the anim byte: frame index in the OAM table */
+    ANIM_COUNTDOWN_SHIFT = 4,    /* high nibble of the anim byte: frame countdown */
+    COUNTDOWN_LAST_TICK = 1
+};
+
 /* battleObject_queueOamFrameAndAdvanceAnim: 0812D600-0812D668 THUMB, bn6f asm34.s:388
  *
- * Queues one OAM entry for the battle object, then steps its animation when the
- * animation state (high nibble of the anim byte) is 1. The state is written back
- * with the low nibble preserved.
+ * Queues one frame of the object's OAM animation at (x, y), then ticks the frame
+ * countdown kept in the high nibble of the anim byte. On the last tick the next
+ * frame index and its countdown are loaded.
  *
- * Parameters (registers on entry):
- *   attr01       r0  attribute word 0/1, shifted into the high half
- *   pos          r1  base position, offset by the halfword at frame_index
- *   frame_index  r2  offset of a halfword in the object (0 = no halfword)
- *   anim_offset  r3  offset of the anim byte in the object
- *   arg4         r4  forwarded to the OAM queue helper
- *   obj          r5  battle object base address
- *   arg6         r6  forwarded to the OAM queue helper
- *   arg7         r7  forwarded to the OAM queue helper
+ * y_step_offset is the offset in the object of a halfword that moves the frame down
+ * (0 = no such halfword); anim_offset is the offset of the anim byte.
  */
-void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index,
-                                             u32 anim_offset, u32 arg4, Rec_unk_2037780 *obj,
-                                             u32 arg6, u32 arg7) {
-    /* Optional halfword offset; zero when frame_index is 0. */
-    u32 frame_slot = 0;
-    if (frame_index != 0)
-        frame_slot = LD16((u32)(uintptr_t)obj + frame_index);
+void queue_oam_frame_and_advance_anim(u32 x, u32 y, u32 y_step_offset,
+                                             u32 anim_offset, u32 frame_table, Rec_unk_2037780 *obj,
+                                             u32 extra_attr, u32 packed_attr) {
+    /* Both offsets are chosen by the caller, so the object is addressed as bytes. */
+    u8 *obj_bytes = (u8 *)obj;
 
-    /* Read the anim byte before queueing, as the original does. */
-    u32 anim_byte = LD8((u32)(uintptr_t)obj + anim_offset);
+    u32 y_step = 0;
+    if (y_step_offset != 0)
+        y_step = *(u16 *)(obj_bytes + y_step_offset);
 
-    call_battleObject_queueOamFromTableRow_811FAF4_result q =
-        call_battleObject_queueOamFromTableRow_811FAF4(
-            (attr01 << 16) | (pos + frame_slot * 0x10),  /* r0 */
-            arg7,                                        /* r1 */
-            anim_byte & 0xF,                             /* r2: low nibble = layer */
-            arg4,                                        /* r3 */
-            arg6);                                       /* r4 */
+    /* The anim byte is read before queueing. */
+    u32 anim_byte = obj_bytes[anim_offset];
 
-    /* The original continues with the r5 the callee leaves behind. */
-    u32 base = q.r5;
-    u32 anim_state = anim_byte >> 4;
-    u32 new_state;
+    u32 unused_leftover = packed_attr;
+    u32 next_frame = queue_oam_from_table_row(
+        (x << 16) | (y + y_step * Y_PIXELS_PER_STEP),
+        packed_attr,
+        anim_byte & ANIM_FRAME_MASK,
+        frame_table,
+        extra_attr,
+        &unused_leftover);
 
-    if (anim_state == 1) {
-        /* Step the animation table; it returns a new anim byte and a new state. */
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, dword_8129180);
-        ST8(base + anim_offset, adv.index);
-        new_state = adv.byte;
+    u32 countdown = anim_byte >> ANIM_COUNTDOWN_SHIFT;
+    u32 new_countdown;
+
+    if (countdown == COUNTDOWN_LAST_TICK) {
+        /* Wrap the next frame index if needed and fetch that frame's countdown. */
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result next =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(next_frame, dword_8129180);
+        obj_bytes[anim_offset] = next.index;
+        new_countdown = next.byte;
     } else {
-        new_state = anim_state - 1;
+        new_countdown = countdown - 1;
     }
 
-    /* Keep the low nibble of the stored byte, replace the high nibble with the state. */
-    {
-        u32 low_nibble = LD8(base + anim_offset) & 0xF;
-        ST8(base + anim_offset, low_nibble | (new_state << 4));
-    }
+    /* Keep the frame index and replace the countdown. */
+    u32 frame = obj_bytes[anim_offset] & ANIM_FRAME_MASK;
+    obj_bytes[anim_offset] = frame | (new_countdown << ANIM_COUNTDOWN_SHIFT);
 }
 
 /* battleObject_queueOamFrameAndAdvanceAnim(r0..r7 as above) -> no results, no flags.
@@ -721,17 +709,7 @@ static inline bool call_submenu_toggle(u32 aux, SubMenu *menu) {
     return result == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r12; bool c, v; } call_menu_adjustCursorOrValue_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result){ R2, R3, R4, R6, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
@@ -746,47 +724,57 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Row and work-struct fields used by the confirm/cancel handler. */
-#define WORK_ACTIVE_OFF        0x28  /* halfword in the submenu work: nonzero = active */
-#define ROW_CONFIRM_ROUTE_OFF  0x11  /* byte in the row: nonzero sends A to the cancel path */
-#define ROW_FLAGS_OFF          0x1B  /* byte in the row: bit 0 is set on cancel */
-#define ROW_STATE_OFF          0x26  /* halfword in the row: 4 = confirmed, 8 = cancelled */
+enum {
+    ROW_STATE_CONFIRMED = 4,
+    ROW_STATE_CANCELLED = 8,
+    SOUND_CONFIRM = 0x81,
+    SOUND_CANCEL = 0x83,
+    LIST_OPTIONS = 7,       /* options argument of the list cursor handler */
+    LIST_MODE = 0,          /* mode argument of the list cursor handler */
+    LIST_MENU_OFFSET = 10   /* where this list's cursor data sits in the submenu work */
+};
 
-#define ROW_STATE_CONFIRMED    4
-#define ROW_STATE_CANCELLED    8
+/* Submenu work area, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x28];
+    u16 ListActive;   /* nonzero: the list takes cursor input */
+} ConfirmCancelWork;
 
-#define SOUND_CONFIRM          0x81
-#define SOUND_CANCEL           0x83
+/* What the list cursor handler reports about the list, handed on to the caller. */
+typedef struct {
+    u32 lastRow;
+    u32 wrap;
+} ConfirmCancelListState;
 
 /* Set bit 0 of the row's flag byte. */
 static void set_row_cancel_flag(SubMenu *row) {
-    row->MenuFlags = row->MenuFlags | 1;
+    row->MenuFlags |= 1;
 }
 
 /* Handle confirm (A) and cancel (B) for one submenu row.
- * row:    the row being processed
- * r2_in:  the caller's r2, passed to the toggle and used for the sound
- * The wrappers clobber R4-R7; the adapter restores them. */
-static void submenu_confirmOrCancel(SubMenu *row, u32 r2_in) {
-    u32 work = (uintptr_t)call_submenu_getWork_submenu_processConfirmCancelInput();
-    u32 sound_r2 = r2_in;
+ * row:         the row being processed
+ * sound_param: passed to the toggle and used for the sound, unless the cursor handler replaces it
+ * list:        the list values, returned unchanged when the cursor handler does not run */
+static ConfirmCancelListState submenu_confirmOrCancel(SubMenu *row, u32 sound_param, ConfirmCancelListState list) {
+    ConfirmCancelWork *work = (ConfirmCancelWork *)call_submenu_getWork_submenu_processConfirmCancelInput();
     u32 new_state;
 
-    if (LD16(work + WORK_ACTIVE_OFF) != 0) {
+    if (work->ListActive != 0) {
         u32 state = row->CursorBPrev;
         if (state == ROW_STATE_CONFIRMED || state == ROW_STATE_CANCELLED)
-            return;
+            return list;
 
         /* Toggle returns nonzero (Z clear) when the row should not be handled here. */
-        if (!call_submenu_toggle(r2_in, row))
-            return;
+        if (!call_submenu_toggle(sound_param, row))
+            return list;
 
         /* Adjust the cursor or value with the held low-sensitivity buttons. */
-        {
-            Joypad *joypad = eToolkit.JoypadPtr;
-            u32 held = joypad->LowSensitivityHeld;
-            sound_r2 = call_menu_adjustCursorOrValue_811F7F8(held, 7, 0, 10, work).r2;
-        }
+        MenuCursorResult cursor = adjust_menu_cursor(eToolkit.JoypadPtr->LowSensitivityHeld,
+                                                     LIST_OPTIONS, LIST_MODE, LIST_MENU_OFFSET,
+                                                     (u8 *)work);
+        sound_param = cursor.cursor;
+        list.lastRow = cursor.lastRow;
+        list.wrap = cursor.wrap;
     }
 
     /* B always cancels. A confirms unless the row routes it to cancel. */
@@ -795,7 +783,7 @@ static void submenu_confirmOrCancel(SubMenu *row, u32 r2_in) {
         new_state = ROW_STATE_CANCELLED;
     } else {
         if (call_IsButtonPressed(JOYPAD_A))
-            return;   /* neither button pressed */
+            return list;   /* neither button pressed */
 
         if (row->ExitFlags != 0) {
             set_row_cancel_flag(row);
@@ -808,16 +796,18 @@ static void submenu_confirmOrCancel(SubMenu *row, u32 r2_in) {
     row->CursorBPrev = new_state;
 
     if (new_state == ROW_STATE_CONFIRMED)
-        call_PlaySoundEffect(SOUND_CONFIRM, sound_r2);
+        call_PlaySoundEffect(SOUND_CONFIRM, sound_param);
     else
-        call_PlaySoundEffect(SOUND_CANCEL, sound_r2);
+        call_PlaySoundEffect(SOUND_CANCEL, sound_param);
+    return list;
 }
 
 /* submenu_processConfirmCancelInput: 0812D690-0812D6F8 THUMB
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next submenu_processConfirmCancelInput(void) {
     u32 saved[4] = {R4, R5, R6, R7};
-    submenu_confirmOrCancel(G(SubMenu, saved[1]), R2);
+    ConfirmCancelListState list = submenu_confirmOrCancel(G(SubMenu, saved[1]), R2, (ConfirmCancelListState){R9, R12});
+    R9 = list.lastRow, R12 = list.wrap;
     R4 = saved[0];
     R5 = saved[1];
     R6 = saved[2];
@@ -1867,31 +1857,28 @@ Next submenu_drawScreenElementIfUnused(void) {
 }
 
 /* ── npc_runDialog41 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_r5 *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){ R1, R2, R3, R4, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    NPC_STATE_DIALOG = 0x30,      /* state the object enters while its dialog runs */
+    NPC_DIALOG_SCRIPT = 0x41,     /* script index in eTextScript201BA20 */
+    DIALOG_TIMER_FRAMES = 0xF0
+};
 
-u32 run_npc_dialog_41(u8 dialogParam, u32 context, u32 npc) {
-    ST8(npc + 0x1F, dialogParam);
-    ST8(npc + 2, 0x30);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result script =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20(0x41, context, npc);
+/* Store the caller's dialog parameter, start the NPC's text script and load its dialog timer.
+ * Returns the timer value. */
+u32 run_npc_dialog_41(u8 dialogParam, u32 context, u32 npcAddr, T4BattleObject *npc) {
+    npc->AIType = dialogParam;              /* holds the dialog parameter here */
+    npc->SpriteOffset = NPC_STATE_DIALOG;   /* holds the object's state here */
 
-    /* Start the NPC's dialog timer. */
-    script.r5->unk_28 = 0xF0;
-    return 0xF0;
+    run_chatbox_text_script(NPC_DIALOG_SCRIPT, context, npcAddr);
+
+    npc->NameID = DIALOG_TIMER_FRAMES;      /* holds the dialog timer here */
+    return DIALOG_TIMER_FRAMES;
 }
 
 Next npc_runDialog41(void) {
-    R0 = run_npc_dialog_41((u8)R0, R4, R5);
+    R0 = run_npc_dialog_41((u8)R0, R4, R5, G(T4BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

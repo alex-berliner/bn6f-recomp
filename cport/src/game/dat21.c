@@ -205,45 +205,52 @@ Next scene_resetForNewSceneAndReturn0_80834DC(void) {
 }
 
 /* ── sub_8083C3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R5, R6 };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
-/* Spawn a batch of overworld map objects: 8 of them when the controlling
- * object's type byte is 0x85, otherwise 11.  Each spawn gets its index in r4,
- * and the batch size is written to byte 5 of every object just spawned.
- * r1-r3 are left as the last spawn call leaves them. */
-static void spawn_map_object_batch(void) {
-    GameState *controller = eToolkit.GameStatePtr;
-    s32 count = (controller->MapGroup == MAP_GROUP_OVERWORLD) ? 8 : 11;
+enum {
+    BATCH_SPAWN_INDEX = 4,              /* index argument of every spawn in the batch */
+    OVERWORLD_GROUP_BATCH_SIZE = 8,
+    OTHER_GROUP_BATCH_SIZE = 11
+};
 
-    for (s32 index = 0; index < count; index++) {
-        call_SpawnOverworldMapObject_result spawned =
-            call_SpawnOverworldMapObject(4, 0, 0, 0, index);
-        /* the callee returns the new object in r5 */
-        ST8(spawned.r5 + 5, count);
+/* Spawned overworld map object, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 BatchSize;
+} BatchMapObject;
+
+/* Position and height passed to the spawns of the batch. */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+} BatchSpawnPosition;
+
+/* Spawn a batch of overworld map objects: 8 of them when the map group is
+ * MAP_GROUP_OVERWORLD, otherwise 11.  Each object gets its number within the
+ * batch as its object ID, and the batch size is stored in every spawned object.
+ * Returns the position used for the spawns. */
+static BatchSpawnPosition spawn_map_object_batch(void) {
+    GameState *state = eToolkit.GameStatePtr;
+    s32 count = (state->MapGroup == MAP_GROUP_OVERWORLD) ? OVERWORLD_GROUP_BATCH_SIZE
+                                                         : OTHER_GROUP_BATCH_SIZE;
+    BatchSpawnPosition position = { 0, 0, 0 };
+
+    for (s32 objectId = 0; objectId < count; objectId++) {
+        /* the compares leading up to each spawn never overflow */
+        MapObjectSpawn spawn = spawn_overworld_map_object(BATCH_SPAWN_INDEX, position.x, position.y,
+                                                          position.z, objectId, false);
+        ((BatchMapObject *)spawn.object)->BatchSize = count;
     }
+    return position;
 }
 
-/* sub_8083C3C(r10 = toolkit) -> r1-r3 from the last spawn; r4-r6 preserved
- * (the original restores them from its stack frame) */
+/* sub_8083C3C(r10 = toolkit) -> r1-r3 = position of the spawns; r4-r6 preserved */
 Next sub_8083C3C(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    spawn_map_object_batch();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
+    BatchSpawnPosition position = spawn_map_object_batch();
+    R1 = position.x;
+    R2 = position.y;
+    R3 = position.z;
     RETURN_TO_CALLER();
 }
 

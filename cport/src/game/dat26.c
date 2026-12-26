@@ -261,31 +261,31 @@ static inline void call_e_resetStateFields(void) {
     reset_state_fields();
 }
 
-typedef struct { u32 r1, r2; CutsceneState *r5; } call_sub_8093212_result;
-/* register form: generated wrapper: battle_initAIChipQueueSlots_8093212 has no typed C interface yet */
-static inline call_sub_8093212_result call_sub_8093212(void) {
-    GUEST_CALL(battle_initAIChipQueueSlots_8093212);
-    return (call_sub_8093212_result){ R1, R2, G(CutsceneState, R5) };
-}
+AiChipQueueSlotsSetup init_ai_chip_queue_slots(void);
 
-/* Offset 0 of the state block that battle_initAIChipQueueSlots_8093212 leaves in r5 holds the current state number. */
-enum { NEXT_STATE_sub_8092F64 = 0x0C };
+/* First byte of the cutscene state block, as this function uses it: the current state number. */
+typedef struct { u8 State; } CutsceneStateHeader;
 
-/* Reset the state fields, then move the state block selected by battle_initAIChipQueueSlots_8093212 to state 0x0C.
- * Always returns 1. r1 and r2 stay as battle_initAIChipQueueSlots_8093212 leaves them. */
-static u32 reset_and_enter_state_0c(void) {
+enum { STATE_AFTER_RESET = 0x0C };
+
+/* Reset the state fields, set up the two AI chip queue slots, then move the cutscene state block to state 0x0C.
+ * Always returns 1; what the queue slot setup leaves behind is passed on through setup. */
+static u32 reset_and_enter_state_0c(CutsceneState *cutscene, AiChipQueueSlotsSetup *setup) {
     call_e_resetStateFields();
-    u32 state_block = (uintptr_t)call_sub_8093212().r5;
+    *setup = init_ai_chip_queue_slots();
 
-    ST8(state_block, NEXT_STATE_sub_8092F64);
+    ((CutsceneStateHeader *)cutscene)->State = STATE_AFTER_RESET;
     return 1;
 }
 
-/* sub_8092F64() -> r0 = 1, r1/r2 from battle_initAIChipQueueSlots_8093212; r5 is preserved */
+/* sub_8092F64(r5 = cutscene state) -> r0 = 1, r1/r2 from the AI chip queue slot setup; r4-r7 are preserved */
 Next sub_8092F64(void) {
-    u32 caller_r5 = R5;   /* the callees repoint r5 */
-    R0 = reset_and_enter_state_0c();
-    R5 = caller_r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    AiChipQueueSlotsSetup setup;
+    R0 = reset_and_enter_state_0c(G(CutsceneState, R5), &setup);
+    R1 = setup.last_offset;
+    R2 = setup.last_data;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -540,35 +540,36 @@ Next loc_809300E(void) {
 }
 
 /* ── owPlayer_shiftByOffsetThenSetState1C_8093012 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_8093012;
-/* register form: generated wrapper: sub_8093258 has no typed C interface yet */
-static inline call_sub_8093258_result_sub_8093012 call_sub_8093258_sub_8093012(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sub_8093258);
-    return (call_sub_8093258_result_sub_8093012){ R1, R2, R3, R5, R7 };
-}
-
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-/* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
-static inline bool call_e_countdownExpired_sub_8093012(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
-    return result.result == 0;
-}
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 
-/* owPlayer_shiftByOffsetThenSetState1C_8093012: if the countdown has not expired, write 0x1C to the byte at the
- * pointer that sub_8093258 leaves in r5. The pointer is the post-call r5, which
- * the original passes to e_countdownExpired and then stores through. */
-static void mark_countdown_if_running(u32 r7_value) {
-    u32 slot = call_sub_8093258_sub_8093012(r7_value).r5;
-    if (!call_e_countdownExpired_sub_8093012(slot))
-        ST8(slot, 0x1C);
+enum {
+    STATE_SHIFT_FINISHED = 0x1C
+};
+
+/* Leading byte of the cutscene state block (padding in CutsceneState), layout as this function uses it. */
+typedef struct { u8 State; } CutsceneStateHeader_owPlayer_shiftByOffsetThenSetState1C_8093012;
+
+/* Shift the overworld player by the parameter block's X/Y offsets. When the pause countdown has expired,
+ * switch the state byte to STATE_SHIFT_FINISHED. */
+static OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscene,
+                                                          const Rec_offset_ow_player_coords_params *params) {
+    OWPlayerShift shift = offset_ow_player_coords(params);
+    CountdownStep_e_countdownExpired countdown =
+        tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
+    if (countdown.result != 0)
+        ((CutsceneStateHeader_owPlayer_shiftByOffsetThenSetState1C_8093012 *)cutscene)->State = STATE_SHIFT_FINISHED;
+    return shift;
 }
 
 /* owPlayer_shiftByOffsetThenSetState1C_8093012: r0 = 1 on return, always. */
 Next owPlayer_shiftByOffsetThenSetState1C_8093012(void) {
-    mark_countdown_if_running(R7);
+    OWPlayerShift shift = shift_player_until_countdown_expires(G(CutsceneState, R5),
+                                                               G(Rec_offset_ow_player_coords_params, R7));
     R0 = 1;
+    R1 = shift.y;
+    R2 = shift.z;
+    R3 = shift.setter_result;
     RETURN_TO_CALLER();
 }
 
@@ -1165,25 +1166,22 @@ Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
 }
 
 /* ── chatbox_runScriptByGlobalIndex ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline void call_chatbox_runScript_chatbox_runScriptByGlobalIndex(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+
+/* Run a text script, chosen by its global index, from the text archive of the
+ * current cutscene. */
+static void chatbox_run_script_by_global_index(u32 script_idx, CutsceneState *cutscene) {
+    chatbox_runScript_impl(cutscene->TextArchive, script_idx);
 }
 
-/* Run a text script from the archive stored in the chatbox control block.
- * script_idx is the global script index; ctrl points at the chatbox state,
- * whose archive pointer lives at offset 0x30. */
-static void chatbox_run_script_by_global_index(u32 script_idx, u32 ctrl) {
-    u32 archive = LD32(ctrl + 0x30);
-    call_chatbox_runScript_chatbox_runScriptByGlobalIndex(archive, script_idx);
-}
-
-/* chatbox_runScriptByGlobalIndex(r0 = script_idx, r5 = chatbox control block) */
+/* chatbox_runScriptByGlobalIndex(r0 = script_idx, r5 = cutscene state) */
 Next chatbox_runScriptByGlobalIndex(void) {
-    chatbox_run_script_by_global_index(R0, R5);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    chatbox_run_script_by_global_index(R0, G(CutsceneState, R5));
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

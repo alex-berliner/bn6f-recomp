@@ -1726,24 +1726,26 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0(u8 *ptr) {
     clear_byte_and_make_unscalable(ptr);
 }
 
-#define SCALED_SLOT_COUNT 5
-#define SCALED_SLOT_SIZE  0x58
+enum {
+    SCALED_SLOT_COUNT = 5,
+    SCALED_SLOT_SIZE = 0x58
+};
 
 /* Clear the sprite scaling of every active slot in the table at byte_2011860.
  * A slot is active when its first byte is non-zero.
  * The walk covers all the slots, past the length declared for byte_2011860. */
 void clear_scale_of_active_slots(void) {
-    u8 *slot = byte_2011860;
+    for (s32 i = 0; i < SCALED_SLOT_COUNT; i++) {
+        u8 *slot = &byte_2011860[i * SCALED_SLOT_SIZE];
 
-    for (s32 i = 0; i < SCALED_SLOT_COUNT; i++, slot += 88) {
-        if (byte_2011860[i * SCALED_SLOT_SIZE] != 0)
-            call_sprite_clearScaleAndMakeUnscalable_80468E0(&*slot);
+        if (*slot != 0)
+            call_sprite_clearScaleAndMakeUnscalable_80468E0(slot);
     }
 }
 
 /* sprite_clearScaleOfActiveSlots_8046900() -> r2, r3 as left by the last callee (unchanged if no slot is active) */
 Next sprite_clearScaleOfActiveSlots_8046900(void) {
-    u32 caller_r5 = R5;   /* the callee takes each slot in r5; the caller's value is kept */
+    u32 caller_r5 = R5;
     clear_scale_of_active_slots();
     R5 = caller_r5;
     RETURN_TO_CALLER();
@@ -3308,45 +3310,41 @@ Next text_decompressMessageAssets_80471F8(void) {
 }
 
 /* ── shopBuyMenu_queueScrollArrowOam_804722C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* Offset in the shop menu state (r5): nonzero while the scroll arrow is hidden. */
-#define SHOP_MENU_HIDE_ARROW_OFFSET 5
+/* Shop menu state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 HideScrollArrow; /* nonzero while the scroll arrows are not drawn */
+} ShopMenuState;
+
+enum {
+    ARROW_ANIM_FRAME_MASK = 0x1F /* the arrow animation repeats every 32 frames */
+};
 
 /* Queue the sprite for one of the shop buy list's scroll arrows.
- * x and attr0 form the first two OAM attributes; arrow picks the arrow's tile
- * (two tiles apart). The base tile cycles over a 32-frame animation.
- * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
- * in *hiddenOut (the original leaves it in r3). */
-void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu,
-                               u32 *hiddenOut) {
-    u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
-    if (hidden != 0) {
-        *hiddenOut = hidden;
-        return;
-    }
+ * x and attr0 form the first two OAM attributes; arrow picks the top (0) or
+ * bottom (1) arrow's tile (two tiles apart). The base tile cycles over a
+ * 32-frame animation.
+ * Returns 0 (the sprite layer used) if the arrow was queued. If the arrows are
+ * hidden, nothing is queued and arrow is returned unchanged. */
+u32 queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, const ShopMenuState *menu) {
+    if (menu->HideScrollArrow != 0)
+        return arrow;
 
     u32 attr01 = (x << 16) | attr0;
-    u32 animFrame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr) & 0x1F;
+    u32 animFrame = *eToolkit.CurFramePtr & ARROW_ANIM_FRAME_MASK;
     /* byte_8047268: one halfword of OAM attr2 per animation frame */
     u32 attr2 = byte_8047268[animFrame] + (arrow << 1);
+    u32 layer = 0;
 
-    call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 1);
+    queue_sprite_oam_entry(attr01, attr2, layer, 1);
+    return layer;
 }
 
-/* shopBuyMenu_queueScrollArrowOam_804722C(r0 = x, r1 = attr0, r2 = arrow, r5 = menu state) */
+/* shopBuyMenu_queueScrollArrowOam_804722C(r0 = x, r1 = attr0, r2 = arrow, r5 = menu state) -> r2 */
 Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
-    queue_scroll_arrow(R0, R1, R2, R5, &R3);
+    R2 = queue_scroll_arrow(R0, R1, R2, G(ShopMenuState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3838,47 +3836,46 @@ Next drawChipListRowGfx(void) {
 }
 
 /* ── background_LoadAreaTiles_8047800 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r6, r7; } call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800 call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800){ R1, R2, R3, R6, R7 };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
-/* Offset of the byte in the caller's state block that gives the right-hand
- * tile column of the area graphic. */
-#define AREA_TILES_COLUMN_OFFSET 8
+/* Background state block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u8 RightColumn; /* tile column just past the right edge of the first tile map */
+} AreaBackgroundState;
+
+enum {
+    /* first tile map: 21x12 tiles */
+    FIRST_MAP_WIDTH = 21,
+    FIRST_MAP_HEIGHT = 12,
+    FIRST_MAP_TILE_BLOCK = 2,
+    /* second tile map: 18x10 tiles, starting a little right of the first */
+    SECOND_MAP_WIDTH = 18,
+    SECOND_MAP_HEIGHT = 10,
+    SECOND_MAP_COLUMN_INSET = 2
+};
 
 /* Copy the two area background tile maps into place, positioned horizontally
- * by the column stored in the state block. Returns the state pointer, which
- * the caller keeps in r5. */
-u32 load_area_background_tiles(u32 state) {
-    /* 21x12 tiles at row 0, into 32x32 tile block 2 */
-    u32 column = LD8(state + AREA_TILES_COLUMN_OFFSET) - 0x15;
-    call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(column, 0, 2, eTileIds2018A04, 0x15, 0xC);
+ * by the column stored in the state block. Returns what the second copy
+ * leaves behind. */
+CopyTilesResult load_area_background_tiles(const AreaBackgroundState *state) {
+    /* first map at row 0 */
+    u32 column = state->RightColumn - FIRST_MAP_WIDTH;
+    copy_background_tile_block(column, 0, FIRST_MAP_TILE_BLOCK, eTileIds2018A04, FIRST_MAP_WIDTH, FIRST_MAP_HEIGHT);
 
-    /* 18x10 tiles, two columns further right at row 1, into tile block 0.
+    /* second map at row 1, into tile block 0.
      * The column byte is read again after the first copy. */
-    column = LD8(state + AREA_TILES_COLUMN_OFFSET) - 0x15 + 2;
-    call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(column, 1, 0, byte_202F800, 0x12, 0xA);
-
-    return state;
+    column = state->RightColumn - FIRST_MAP_WIDTH + SECOND_MAP_COLUMN_INSET;
+    return copy_background_tile_block(column, 1, 0, byte_202F800, SECOND_MAP_WIDTH, SECOND_MAP_HEIGHT);
 }
 
 /* background_LoadAreaTiles_8047800(r5 = state block) -> r5 unchanged;
- * r1-r3 are left as the second CopyBackgroundTiles call returns them. */
+ * r1 and r2 are left as the second tile copy returns them. */
 Next background_LoadAreaTiles_8047800(void) {
-    /* register form: the tile copies overwrite r4, r6 and r7, which callers
-     * expect to be preserved, so they are saved across the call. */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = load_area_background_tiles(R5);
+    CopyTilesResult copy = load_area_background_tiles(G(AreaBackgroundState, R5));
+    R1 = copy.row;
+    R2 = copy.offset;
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -5263,138 +5260,126 @@ static inline Rec_pack_shop_chip_lists_chip_info *call_getChip8021DA8(u32 which_
 }
 
 /*
- * packShopChipLists_8048DF8 – Pack a type-2 (event-gated) shop's chip list
- * into two destination buffers, then compact each buffer to remove gaps.
- *
- * r0 = shop index, r1 = normal-list dest, r2 = special-list dest,
- * r10 = toolkit pointer (gives ShopDataPtr).
+ * packShopChipLists_8048DF8 – Pack an event-gated shop's chip list into a
+ * normal list and a special list, then compact each list to remove gaps.
  */
 
-#define SHOP_TABLE_BASE          A_dword_8046B98
-#define SHOP_ENTRY_SIZE_packShopChipLists_8048DF8          0x10
-#define CHIP_SLOT_SIZE           8
-#define CHIP_ID_OFFSET           2
-#define CHIP_DATA_SLOT_FIELD     0x1C
+enum {
+    EVENT_GATED_SHOP    = 2,      /* shop type whose chips are packed */
+    SLOTS_PER_CHIP      = 2,      /* list slots reserved for each chip of the shop */
+    /* Event-flag bases: added to the chip id to form the flag number. */
+    FLAG_BASE_SPECIAL   = 0x1E20,
+    FLAG_BASE_ALT1      = 0x2020,
+    FLAG_BASE_ALT2      = 0x2220,
+    /* Added to the slot index when the special flag is set. */
+    SPECIAL_SLOT_OFFSET = 0x140
+};
 
-/* Event-flag bases: added to the chip id to form the flag number. */
-#define FLAG_BASE_SPECIAL        0x1E20
-#define FLAG_BASE_ALT1           0x2020
-#define FLAG_BASE_ALT2           0x2220
+/* First word of a shop record, layout as this function uses it. */
+typedef struct {
+    u32 Type;
+} ShopRecordHeader;
 
-/* Slot-index offset applied when the special flag is set. */
-#define SLOT_OFFSET_SPECIAL      0x140
+/* One 8-byte chip record of a shop list, layout as this function uses it. */
+typedef struct {
+    u8 InUse;      /* 0 marks an empty slot */
+    u8 unk_01;
+    u16 ChipId;
+    u8 unk_04;
+    u8 NotSpecial; /* written 0 for special-flag chips, else 1 */
+    u16 unk_06;
+} ShopChipEntry;
 
 /*
- * Compact one chip list in place: for each empty slot (byte 0 == 0) find the
- * next occupied slot ahead and slide it down, clearing the source.  The
- * original reads the source byte *before* checking the end bound (do-while),
- * and exits all compaction when no occupied slot remains ahead.
+ * Compact one chip list in place: for each empty slot find the next occupied
+ * slot ahead and slide it down, clearing the source.  The source is read
+ * before the end bound is checked, and compaction stops when no occupied slot
+ * remains ahead.
  */
-static void compact_chip_list(Rec_byte_2019A00 *list, u32 list_end) {
-    u32 dst = (u32)(uintptr_t)list;
+static void compact_chip_list(ShopChipEntry *dst, const ShopChipEntry *end) {
     for (;;) {
-        /* Occupied slot – advance to next. */
-        if (LD8(dst) != 0) {
-            dst += CHIP_SLOT_SIZE;
-            if ((s32)dst >= (s32)list_end)
-                return;
-            continue;
-        }
-
-        /* Empty slot – search forward (read before bounds check). */
-        u32 src = dst + CHIP_SLOT_SIZE;
-        for (;;) {
-            if (LD8(src) != 0) {
-                /* Slide occupied slot into dst. */
-                ST8(dst, LD8(src));
-                ST8(dst + 1, LD8(src + 1));
-                ST16(dst + 2, LD16(src + 2));
-                ST8(dst + 4, LD8(src + 4));
-                ST8(dst + 5, LD8(src + 5));
-                ST16(dst + 6, LD16(src + 6));
-                /* Clear the source slot. */
-                ST8(src, 0);
-                ST8(src + 1, 0);
-                ST16(src + 2, 0);
-                ST8(src + 4, 0);
-                ST8(src + 5, 0);
-                ST16(src + 6, 0);
-                dst += CHIP_SLOT_SIZE;
-                if ((s32)dst >= (s32)list_end)
+        if (dst->InUse == 0) {
+            ShopChipEntry *src = dst + 1;
+            while (src->InUse == 0) {
+                if (++src >= end)
                     return;
-                break;  /* back to outer loop */
             }
-            src += CHIP_SLOT_SIZE;
-            if ((s32)src >= (s32)list_end)
-                return;  /* no more data ahead – stop */
+            /* Slide the occupied slot down. */
+            dst->InUse = src->InUse;
+            dst->unk_01 = src->unk_01;
+            dst->ChipId = src->ChipId;
+            dst->unk_04 = src->unk_04;
+            dst->NotSpecial = src->NotSpecial;
+            dst->unk_06 = src->unk_06;
+            /* Clear the source slot. */
+            src->InUse = 0;
+            src->unk_01 = 0;
+            src->ChipId = 0;
+            src->unk_04 = 0;
+            src->NotSpecial = 0;
+            src->unk_06 = 0;
         }
+        if (++dst >= end)
+            return;
     }
 }
 
 void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, ShopChipSlot *dest2) {
-    u32 entry_ptr = SHOP_TABLE_BASE + shop_index * SHOP_ENTRY_SIZE_packShopChipLists_8048DF8;
+    const Rec_dword_8046B98 *shop = &dword_8046B98[shop_index];
 
-    u32 shop_type      = LD32(entry_ptr);
-    u32 chip_count     = LD32(entry_ptr + 0xC);
-    u32 chip_data_off  = LD32(entry_ptr + 8);
-    u32 shop_data_base = (u32)(uintptr_t)eToolkit.ShopDataPtr;
+    u32 shop_type   = ((const ShopRecordHeader *)shop)->Type;
+    u32 chip_count  = shop->unk_0C;
+    u32 chip_offset = shop->unk_08;
+    const u8 *shop_data = eToolkit.ShopDataPtr;
 
-    /* Only type-2 (event-gated) shops are packed. */
-    if (shop_type != 2)
+    if (shop_type != EVENT_GATED_SHOP)
         return;
 
-    u32 chip_data = chip_data_off + shop_data_base;
+    const ShopChipEntry *chip = (const ShopChipEntry *)(shop_data + chip_offset);
+    ShopChipEntry *normal_list = (ShopChipEntry *)dest1;
+    ShopChipEntry *special_list = (ShopChipEntry *)dest2;
 
-    /* Each destination buffer is chip_count * 16 bytes (two slots of 8). */
-    u32 total_bytes = chip_count * CHIP_SLOT_SIZE * 2;
+    u32 slot_count = chip_count * SLOTS_PER_CHIP;
+    u32 total_bytes = slot_count * sizeof(ShopChipEntry);
 
-    u32 dest1_end = (u32)(uintptr_t)dest1 + total_bytes;
-    call_ZeroFillByWord_packShopChipLists_8048DF8((u32)(uintptr_t)dest1, total_bytes);
+    ShopChipEntry *normal_end = normal_list + slot_count;
+    call_ZeroFillByWord_packShopChipLists_8048DF8((uintptr_t)dest1, total_bytes);
 
-    u32 dest2_end = (u32)(uintptr_t)dest2 + total_bytes;
-    call_ZeroFillByWord_packShopChipLists_8048DF8((u32)(uintptr_t)dest2, total_bytes);
+    ShopChipEntry *special_end = special_list + slot_count;
+    call_ZeroFillByWord_packShopChipLists_8048DF8((uintptr_t)dest2, total_bytes);
 
-    /* Walk chip entries until an empty (byte-0 == 0) slot is found. */
-    for (u32 p = chip_data; LD8(p) != 0; p += CHIP_SLOT_SIZE) {
-        u16 chip_id = LD16(p + CHIP_ID_OFFSET);
+    /* Walk the shop's chips up to the first empty entry. */
+    for (; chip->InUse != 0; chip++) {
+        u16 chip_id = chip->ChipId;
 
-        /* Decide destination and slot-index offset via three event flags. */
-        Rec_byte_2019A00 *dest = G(Rec_byte_2019A00, dest2);
-        u32 slot_offset = SLOT_OFFSET_SPECIAL;
+        /* The chip goes to the normal list only if none of its three event flags is set. */
+        ShopChipEntry *list = special_list;
+        u32 slot_offset = SPECIAL_SLOT_OFFSET;
 
         if (call_TestEventFlag_packShopChipLists_8048DF8(chip_id + FLAG_BASE_SPECIAL)) {
-            /* Special flag NOT set. */
             slot_offset = 0;
             if (call_TestEventFlag_packShopChipLists_8048DF8(chip_id + FLAG_BASE_ALT1)) {
-                /* Alt1 flag NOT set. */
-                if (call_TestEventFlag_packShopChipLists_8048DF8(chip_id + FLAG_BASE_ALT2)) {
-                    /* Alt2 flag NOT set → normal list. */
-                    dest = dest1;
-                }
-                /* Alt2 set → dest2, offset 0 */
+                if (call_TestEventFlag_packShopChipLists_8048DF8(chip_id + FLAG_BASE_ALT2))
+                    list = normal_list;
             }
-            /* Alt1 set → dest2, offset 0 */
         }
-        /* Special set → dest2, offset 0x140 */
 
-        /* Resolve slot index from static chip data. */
+        /* The slot within the list comes from the static chip data. */
         Rec_pack_shop_chip_lists_chip_info *chip_info = call_getChip8021DA8(chip_id);
-        u32 slot_idx = (u32)chip_info->unk_1C + slot_offset;
-        u32 target = (u32)(uintptr_t)dest + slot_idx * CHIP_SLOT_SIZE;
+        u32 slot_index = chip_info->unk_1C + slot_offset;
+        ShopChipEntry *target = &list[slot_index];
 
-        /* Write 8-byte chip record. */
-        ST8(target, LD8(p));
-        ST8(target + 1, LD8(p + 1));
-        ST16(target + 2, LD16(p + 2));
-        ST8(target + 4, LD8(p + 4));
-        /* Offset 5: 1 for normal/event-list chips, 0 for the special flag. */
-        ST8(target + 5, (slot_offset != 0) ? 0 : 1);
-        ST16(target + 6, LD16(p + 6));
+        target->InUse = chip->InUse;
+        target->unk_01 = chip->unk_01;
+        target->ChipId = chip->ChipId;
+        target->unk_04 = chip->unk_04;
+        target->NotSpecial = (slot_offset != 0) ? 0 : 1;
+        target->unk_06 = chip->unk_06;
     }
 
-    /* Compact both destination lists (always runs, even with 0 entries). */
-    compact_chip_list(dest1, dest1_end);
-    compact_chip_list(G(Rec_byte_2019A00, dest2), dest2_end);
+    /* Compact both lists (always runs, even with no chips). */
+    compact_chip_list(normal_list, normal_end);
+    compact_chip_list(special_list, special_end);
 }
 
 /* packShopChipLists_8048DF8(r0 = shop_index, r1 = dest1, r2 = dest2, r10 = toolkit) */
@@ -6680,36 +6665,47 @@ Next rfu_updateLinkPlayerList_8049290(void) {
 }
 
 /* ── rfu_cancelLinkPlayerList_80492F4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_rfu_testStatusFlags_result_sub_80492F4;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_sub_80492F4 call_rfu_testStatusFlags_sub_80492F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_sub_80492F4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
+void end_link_state_and_play_sfx(u32 sfxId);
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_object_endLinkStateAndPlaySfx_803C28A_result_sub_80492F4;
-/* register form: generated wrapper: object_endLinkStateAndPlaySfx_803C28A has no typed C interface yet */
-static inline call_object_endLinkStateAndPlaySfx_803C28A_result_sub_80492F4 call_object_endLinkStateAndPlaySfx_803C28A_sub_80492F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(object_endLinkStateAndPlaySfx_803C28A);
-    return (call_object_endLinkStateAndPlaySfx_803C28A_result_sub_80492F4){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CANCEL_BLOCKING_STATUS_MASK = 2,   /* RFU status flag that blocks cancelling */
+    CANCEL_LINK_SFX = 0x83,            /* sound played when the link is ended */
+    STATE_LINK_CANCELLED = 0x5C        /* list state after cancelling */
+};
 
-/* Ends the link state if RFU status flag 2 is clear, and marks the link-state block with 0x5C. */
-static void end_link_if_idle(void) {
-    /* Flag set: nothing to do (the original's bne skips the block). */
-    if (!call_rfu_testStatusFlags_sub_80492F4(2).z)
-        return;
+/* Mask that keeps the whole state word left by ending the link. */
+#define KEEP_CALLEE_STATE 0xFFFFFFFF
 
-    /* The callee returns the r5 it leaves behind, and the original stores
-     * through that value, so read it from the call's result. */
-    ST8(call_object_endLinkStateAndPlaySfx_803C28A_sub_80492F4(0x83).r5 + 1, 0x5C);
+/* Link player list state block, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} LinkPlayerListRecord;
+
+/* What the B button handler leaves behind: the status test's state word when the link
+ * is kept, or (through the mask) what ending the link left when it is ended. */
+typedef struct {
+    u32 calleeStateMask;
+    u32 flagState;
+} CancelLinkResult;
+
+/* B button on the link player list: if the blocking RFU status flag is clear, ends the
+ * link with a sound and moves the list to its cancelled state. */
+static CancelLinkResult end_link_if_idle(LinkPlayerListRecord *list) {
+    u32 status, flagState;
+
+    if (test_rfu_status_flags(CANCEL_BLOCKING_STATUS_MASK, &status, &flagState) != 0)
+        return (CancelLinkResult){ 0, flagState };
+
+    end_link_state_and_play_sfx(CANCEL_LINK_SFX);
+    list->State = STATE_LINK_CANCELLED;
+    return (CancelLinkResult){ KEEP_CALLEE_STATE, 0 };
 }
 
 Next rfu_cancelLinkPlayerList_80492F4(void) {
-    end_link_if_idle();
+    CancelLinkResult result = end_link_if_idle(G(LinkPlayerListRecord, R5));
+    R3 = (R3 & result.calleeStateMask) | result.flagState;
     RETURN_TO_CALLER();
 }
 
@@ -9075,13 +9071,8 @@ Next battle_waitChatboxThenInit(void) {
 }
 
 /* ── init_battleModule ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsScreenFadeActive_result_init_battleModule;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_init_battleModule call_IsScreenFadeActive_init_battleModule(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_init_battleModule){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+u32 battle_module_init(SubMenu *module_state);
 
 void fill_block_status(u32 block);
 /* generated wrapper: list_copyTwoBlocksAndStoreCounts_8049CBC calls its typed function fill_block_status directly (C values, no guest registers) */
@@ -9089,76 +9080,57 @@ static inline void call_sub_8049CBC_init_battleModule(u32 block) {
     fill_block_status(block);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_init_battleModule;
-/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
-static inline call_battle_moduleInit_803A820_result_init_battleModule call_battle_moduleInit_803A820_init_battleModule(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_moduleInit_803A820);
-    return (call_battle_moduleInit_803A820_result_init_battleModule){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCREEN_FADE_RUNNING_init_battleModule = 1,     /* active flag of the first screen fade slot */
+    MODULE_STATE_WITHOUT_FADE = 4 /* state the module starts in when no fade is running */
+};
 
-/* init_battleModule (0x0804986E): if no screen fade is running, reset the
- * battle module state at statePtr to mode 4 with flag 0, then run the
- * battle module init. The state is left in place for the caller's flags
- * and registers from battle_moduleInit_803A820. */
-static void init_battle_module_state(u32 statePtr) {
-    /* IsScreenFadeActive: Z set when no fade is active */
-    if (!call_IsScreenFadeActive_init_battleModule().z) {
-        call_sub_8049CBC_init_battleModule(statePtr);
-        ST8(statePtr, 4);       /* state byte 0 = 4 */
-        ST8(statePtr + 1, 0);   /* state byte 1 = 0 */
+/* If no screen fade is running, fill the module's block status lists and
+ * restart its state, then run the battle module init. */
+static void init_battle_module_state(SubMenu *module_state) {
+    if (screen_fade_active_flag() != SCREEN_FADE_RUNNING_init_battleModule) {
+        call_sub_8049CBC_init_battleModule((uintptr_t)module_state);
+        module_state->idx_00 = MODULE_STATE_WITHOUT_FADE;
+        module_state->JumpOffset01 = 0;
     }
-    /* Its results (r0-r3, r8-r12, nz/c/v) stay as the callee left them. */
-    call_battle_moduleInit_803A820_init_battleModule(statePtr);
+    battle_module_init(module_state);
 }
 
-/* init_battleModule: r5 = state pointer. Results come from battle_moduleInit_803A820. */
+/* init_battleModule: r5 = module work structure. */
 Next init_battleModule(void) {
-    init_battle_module_state(R5);
+    R3 = 0; /* left by the screen fade check, before the module init runs */
+    init_battle_module_state(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_inputHandler_8049888 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_inputHandler_8049888;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_inputHandler_8049888 call_chatbox_mask_eFlags2009F38_chatbox_inputHandler_8049888(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_inputHandler_8049888){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_chatbox_inputHandler_8049888;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_chatbox_inputHandler_8049888 call_chatbox_GetState_8045F4C_chatbox_inputHandler_8049888(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_chatbox_inputHandler_8049888){ R0 };
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 chatbox_get_state(void);
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_chatbox_inputHandler_8049888(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
+
+enum {
+    CHATBOX_FLAG_KEEP_INPUT_MODE = 0x80,  /* while set, the input mode is left alone */
+    INPUT_MODE_CHATBOX_BUSY = 0x0C,       /* chatbox state is nonzero */
+    INPUT_MODE_CHATBOX_IDLE = 0x20        /* chatbox state is zero */
+};
 
 /* chatbox_inputHandler_8049888: 08049888-080498AA THUMB, bn6f asm03_2.s:6054
- * Sets the chatbox input mode byte at +1 from the game state, then runs the
- * battle module update. The callee leaves c, v and r3/r8-r12 as they are. */
-static void chatbox_update_input(u32 chatbox) {
-    /* Flag 0x80 gates the state check: only read the chatbox state when it is set. */
-    if (call_chatbox_mask_eFlags2009F38_chatbox_inputHandler_8049888(0x80).z) {
-        u32 state = call_chatbox_GetState_8045F4C_chatbox_inputHandler_8049888().r0;
-        if (state != 0)
-            ST8(chatbox + 1, 0x0C);
+ * Sets the chatbox input mode from the chatbox state, then runs the
+ * battle module update. */
+static void chatbox_update_input(SubMenu *menu) {
+    /* The mode is only updated while the gating chatbox flag is clear. */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_KEEP_INPUT_MODE) == 0) {
+        if (chatbox_get_state() != 0)
+            menu->JumpOffset01 = INPUT_MODE_CHATBOX_BUSY;
         else
-            ST8(chatbox + 1, 0x20);
+            menu->JumpOffset01 = INPUT_MODE_CHATBOX_IDLE;
     }
-    call_battle_moduleInit_803A820_chatbox_inputHandler_8049888(chatbox);
+    battle_module_init(menu);
 }
 
-/* chatbox_inputHandler_8049888(r5 = chatbox, r10 = battle state) */
+/* chatbox_inputHandler_8049888(r5 = menu block) */
 Next chatbox_inputHandler_8049888(void) {
-    chatbox_update_input(R5);
+    chatbox_update_input(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10592,15 +10564,7 @@ static inline bool call_IsScreenFadeActive_screenFadeUpdateTick_8049F32(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_dispatchNetworkScript_803BB2C_result_screenFadeUpdateTick_8049F32;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_screenFadeUpdateTick_8049F32 call_chatbox_dispatchNetworkScript_803BB2C_screenFadeUpdateTick_8049F32(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_screenFadeUpdateTick_8049F32){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 
 void store_object_field_28(BattleObject *object, u32 value);
 /* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
@@ -10614,25 +10578,36 @@ static inline void call_sub_8049F70_screenFadeUpdateTick_8049F32(u32 r5) {
     setup_background_tile_block(G(u8, r5));
 }
 
-/* While IsScreenFadeActive leaves Z clear, run network script 0x14, set use counter 0xF
- * and move the controlling state to step 8. Then always continue with sub_8049F70.
- * `state` is the r5 work struct; byte 1 holds its current step. */
-static void screen_fade_update_tick(u32 script_r4, u32 state) {
+/* layout as this function uses it: the work struct that controls the screen fade sequence */
+typedef struct {
+    u8 unk_00;
+    u8 Step;
+} ScreenFadeWork;
+
+enum {
+    NETWORK_SCRIPT_AFTER_FADE = 0x14,
+    USE_COUNTER_AFTER_FADE = 0xF,
+    STEP_AFTER_FADE = 8
+};
+
+/* Once the screen fade is no longer active, run the network script, set the use counter
+ * and move the controlling work struct to its next step. Then always continue with the
+ * background drawing steps. */
+static void screen_fade_update_tick(u32 script_context, u32 work_address, ScreenFadeWork *work) {
     if (!call_IsScreenFadeActive_screenFadeUpdateTick_8049F32()) {
-        /* The script dispatcher can hand back a different r5; later steps use that one. */
-        state = call_chatbox_dispatchNetworkScript_803BB2C_screenFadeUpdateTick_8049F32(0x14, script_r4, state).r5;
-        call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_8049F32(0xF, state);
-        ST8(state + 1, 8);
+        run_chatbox_script_for_state(NETWORK_SCRIPT_AFTER_FADE, script_context, work_address);
+        call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_8049F32(USE_COUNTER_AFTER_FADE, work_address);
+        work->Step = STEP_AFTER_FADE;
     }
 
-    call_sub_8049F70_screenFadeUpdateTick_8049F32(state);
+    call_sub_8049F70_screenFadeUpdateTick_8049F32(work_address);
 }
 
 /* screenFadeUpdateTick_8049F32(r4, r5 = state struct); r8-r12 are left as sub_8049F70 sets them */
 Next screenFadeUpdateTick_8049F32(void) {
-    /* r4-r7 are preserved for the caller, though the script dispatcher may change them */
+    /* r4-r7 are preserved for the caller, though the callees may change them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    screen_fade_update_tick(saved_r4, saved_r5);
+    screen_fade_update_tick(saved_r4, saved_r5, G(ScreenFadeWork, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -13541,87 +13516,99 @@ Next submenu_stageEntry(void) {
 }
 
 /* ── stampRecordCounts ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_stampRecordCounts;
-/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
-static inline call_ZeroFillByEightWords_result_stampRecordCounts call_ZeroFillByEightWords_stampRecordCounts(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByEightWords);
-    return (call_ZeroFillByEightWords_result_stampRecordCounts){ R2, R3 };
-}
+void zero_fill_by_eight_words(u32 dest, u32 size);
 
-#define RECORD_SIZE        0x20
-#define RECORD_ID          0x00   /* u16: ID that gets tallied (0 = empty record) */
-#define RECORD_STAMP       0x14   /* u16 ID in the low half; the tally goes in the high half */
+enum {
+    TALLY_TABLE_BYTES = 0x78,
+    RECORD_BYTES = 0x20
+};
 
-#define TALLY_TABLE_BYTES  0x78
-#define TALLY_ENTRY_SIZE   4
-#define TALLY_ID           0      /* u16, 0 marks the end of the list */
-#define TALLY_COUNT        2      /* u16 */
+/* One 0x20-byte record; layout as this function uses it. */
+typedef struct {
+    u16 Id;                 /* ID that gets tallied (0 = empty record) */
+    u8 pad_02[0x12];
+    union {
+        u16 StampId;        /* ID whose total is stamped on this record (0 = none) */
+        u32 StampWord;      /* stamp ID in the low half, its tally in the high half */
+    };
+    u8 pad_18[8];
+} StampRecord;
 
+/* One tally table entry; layout as this function uses it. An ID of 0 ends the list. */
+typedef struct {
+    u16 Id;
+    union {
+        u16 Count;
+        u8 CountLowByte;    /* a new entry only writes the low byte */
+    };
+} TallyEntry;
 
-/* Address of the tally entry holding `id`, or of the first empty entry. */
-static u32 find_tally_entry(u32 id) {
-    Rec_unk_20343E0 *entry = unk_20343E0;
+/* The tally entry holding `id`, or the first empty entry. */
+static TallyEntry *find_tally_entry(u32 id) {
+    TallyEntry *entry = (TallyEntry *)unk_20343E0;
 
     for (;;) {
-        u32 entry_id = entry->unk_00;
+        u32 entry_id = entry->Id;
         if (entry_id == 0 || entry_id == id)
-            return (uintptr_t)entry;
-        entry += 1;
+            return entry;
+        entry++;
     }
 }
 
-/* Count how many records share each ID, then stamp that total onto the records. */
-RecordTally stamp_record_counts(u32 record_count) {
-    u32 end = A_word_202A020 + record_count * RECORD_SIZE;
-    u32 record;
+/* Count how many records share each ID, then stamp that total onto the records.
+ * With no occupied record, the second result stays at the value passed in. */
+RecordTally stamp_record_counts(u32 record_count, u32 incoming_last_tally) {
+    StampRecord *records = (StampRecord *)word_202A020;
+    /* The loops stop on a signed comparison of record addresses, which may wrap. */
+    u32 end_address = A_word_202A020 + record_count * RECORD_BYTES;
+    u32 index;
     RecordTally result;
 
     result.occupied = 0;
-    result.r2_left = call_ZeroFillByEightWords_stampRecordCounts(A_unk_20343E0, TALLY_TABLE_BYTES).r2;
+    result.r2_left = incoming_last_tally;
+    zero_fill_by_eight_words(A_unk_20343E0, TALLY_TABLE_BYTES);
 
     /* Pass 1: build the (ID, count) table. At least one record is always visited. */
-    record = A_word_202A020;
+    index = 0;
     do {
-        u32 id = LD16(record + RECORD_ID);
+        u32 id = records[index].Id;
         if (id != 0) {
-            u32 entry;
+            TallyEntry *entry;
 
             result.occupied++;
             result.r2_left = result.occupied;
 
             entry = find_tally_entry(id);
-            if (LD16(entry + TALLY_ID) != 0) {
-                ST16(entry + TALLY_COUNT, LD16(entry + TALLY_COUNT) + 1);
+            if (entry->Id != 0) {
+                entry->Count++;
             } else {
-                ST16(entry + TALLY_ID, id);
-                ST8(entry + TALLY_COUNT, 1);
+                entry->Id = id;
+                entry->CountLowByte = 1;
             }
         }
-        record += RECORD_SIZE;
-    } while ((s32)record < (s32)end);
+        index++;
+    } while ((s32)(A_word_202A020 + index * RECORD_BYTES) < (s32)end_address);
 
     /* Pass 2: put each stamp ID's total in the high half of its word. */
-    record = A_word_202A020;
+    index = 0;
     do {
-        u32 id = LD16(record + RECORD_STAMP);
+        StampRecord *record = &records[index];
+        u32 id = record->StampId;
         if (id != 0) {
-            u32 total = LD16(find_tally_entry(id) + TALLY_COUNT);
-            u32 stamp_id = LD32(record + RECORD_STAMP) & 0xFFFF;
+            u32 total = find_tally_entry(id)->Count;
+            u32 stamp_id = record->StampWord & 0xFFFF;
 
-            ST32(record + RECORD_STAMP, (total << 16) | stamp_id);
+            record->StampWord = (total << 16) | stamp_id;
         }
-        record += RECORD_SIZE;
-    } while ((s32)record < (s32)end);
+        index++;
+    } while ((s32)(A_word_202A020 + index * RECORD_BYTES) < (s32)end_address);
 
     return result;
 }
 
 /* stampRecordCounts(r0 = number of records) -> r0 = occupied records */
 Next stampRecordCounts(void) {
-    RecordTally tally = stamp_record_counts(R0);
+    RecordTally tally = stamp_record_counts(R0, R2);
     R0 = tally.occupied;
     R2 = tally.r2_left;
     RETURN_TO_CALLER();
@@ -13914,19 +13901,6 @@ Next ow_copyTiles8x17ToBg(void) {
 }
 
 /* ── battleObject_queueAnimFrame ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueAnimFrame;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueAnimFrame call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueAnimFrame(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueAnimFrame){ R0, R5, R6, R7 };
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueAnimFrame;
 /* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
@@ -13935,57 +13909,52 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObje
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueAnimFrame){ result.index, result.byte };
 }
 
-/* Registers r4..r7 that the original restores from its push/pop. */
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
 
-/* Queues the OAM entry for the object's current animation frame. The byte at
- * +0x15 holds the frame counter in its high nibble and a 4-bit field in its
- * low nibble. When the counter is 1, the animation table is advanced and its
- * result becomes the new counter. Otherwise the counter is decremented.
- * The original restores r4-r7 with its pop, so they are returned as passed in. */
-SavedRegs_battleObject_queueAnimFrame queue_anim_frame(Rec_queue_anim_frame_battle_object *battle_object, u32 saved_r4, u32 saved_r6, u32 saved_r7) {
+enum {
+    FRAME_SPRITE_X = 164,
+    FRAME_SPRITE_FIRST_Y = 32,
+    FRAME_SPRITE_Y_STEP = 16,
+    FRAME_SPRITE_PACKED_ATTR = 2,
+    FRAME_SPRITE_EXTRA_ATTR = 0x40000000,
+    ANIM_ROW_MASK = 0x0F,            /* low nibble of the state byte: table row to draw */
+    LAST_TICK = 1,                   /* counter value on which the table is advanced */
+    KEPT_STATE_BITS = 0x15           /* bits of the state byte kept when the counter is replaced */
+};
+
+/* Queues the OAM entry for the object's current animation frame. The state byte
+ * holds the frame counter in its high nibble and the table row in its low
+ * nibble. When the counter is 1, the animation table is advanced and its
+ * result becomes the new counter. Otherwise the counter is decremented. */
+void queue_anim_frame(Rec_queue_anim_frame_battle_object *battle_object) {
     u8 state = battle_object->unk_15;
     u32 frame_counter = state >> 4;
 
-    u32 attr0 = 0xA40000 | ((u32)battle_object->unk_34 * 0x10 + 0x20);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueAnimFrame queued =
-        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueAnimFrame(attr0, 2, state & 0x0F,
-                                                       A_byte_804A29C, 0x40000000);
+    u32 coords = (FRAME_SPRITE_X << 16) | (battle_object->unk_34 * FRAME_SPRITE_Y_STEP + FRAME_SPRITE_FIRST_Y);
+    u32 unused_leftover;
+    u32 next_row = queue_oam_from_table_row(coords, FRAME_SPRITE_PACKED_ATTR, state & ANIM_ROW_MASK,
+                                            A_byte_804A29C, FRAME_SPRITE_EXTRA_ATTR, &unused_leftover);
 
-    /* The callee may return a different r5, so the state byte is addressed
-     * through the returned object pointer, as the original does. */
-    u32 queued_object = queued.r5;
     u32 next_counter;
 
-    if (frame_counter == 1) {
-        /* Last frame of the sequence: advance the animation table. */
+    if (frame_counter == LAST_TICK) {
+        /* Last tick of this frame: advance the animation table. */
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueAnimFrame advance =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueAnimFrame(queued.r0, dword_804A2AC);
-        ST8(queued_object + 0x15, (u8)advance.index);
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueAnimFrame(next_row, dword_804A2AC);
+        battle_object->unk_15 = advance.index;
         next_counter = advance.byte;
     } else {
         next_counter = frame_counter - 1;
     }
 
-    /* Keep the bits selected by 0x15 (the original masks with its offset
-     * register, not 0x0F) and replace the high nibble with the new counter. */
-    u8 current = LD8(queued_object + 0x15);
-    ST8(queued_object + 0x15, (u8)((current & 0x15) | (next_counter << 4)));
-
-    SavedRegs_battleObject_queueAnimFrame out;
-    out.r4 = saved_r4;
-    out.r5 = (u32)(uintptr_t)battle_object;
-    out.r6 = saved_r6;
-    out.r7 = saved_r7;
-    return out;
+    /* The original masks with KEPT_STATE_BITS (not the row mask), then puts the
+     * new counter in the high nibble. */
+    battle_object->unk_15 = (battle_object->unk_15 & KEPT_STATE_BITS) | (next_counter << 4);
 }
 
 /* battleObject_queueAnimFrame(r5 = battle object) -> r4-r7 unchanged. */
 Next battleObject_queueAnimFrame(void) {
-    SavedRegs_battleObject_queueAnimFrame regs = queue_anim_frame(G(Rec_queue_anim_frame_battle_object, R5), R4, R6, R7);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = regs.r7;
+    queue_anim_frame(G(Rec_queue_anim_frame_battle_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14586,15 +14555,24 @@ Next chipTrader_gatherFlaggedChips_804BDB4(void) {
 }
 
 /* ── chipTraderGatherUnownedChips ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_chipTraderGatherUnownedChips;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_chipTraderGatherUnownedChips call_ZeroFillByWord_chipTraderGatherUnownedChips(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_chipTraderGatherUnownedChips){ R2, R3 };
-}
+enum {
+    GROUP_COUNT_WORDS = 2,      /* the per-group counts as cleared */
+    GROUP_COUNT_BYTES = 8       /* the per-group counts as counted */
+};
+
+/* one entry of a Chip Trader's candidate list; layout as this function uses it */
+typedef struct {
+    u16 chip;
+    u8 pad_02[4];
+} GatherUnownedChipsListEntry;
+
+/* chips collected per group, cleared by words and counted by bytes; layout as this function uses it */
+typedef union {
+    u32 words[GROUP_COUNT_WORDS];
+    u8 by_group[GROUP_COUNT_BYTES];
+} GatherUnownedChipsGroupCounts;
+
+void zero_fill_by_word(u32 dest, u32 size);
 
 EventFlagByte story_flag_test(u32 flag);
 /* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
@@ -14610,43 +14588,38 @@ static inline Rec_gather_unowned_chips_chip_data *call_getChip8021DA8_chipTrader
 }
 
 #define UNOWNED_CHIP_LIST_SIZE  0x1000
-#define TRADER_ENTRY_SIZE       6       /* stride of the source chip list */
-#define UNOWNED_ENTRY_SIZE      4       /* u16 chip, u8 source index, u8 group */
 #define CHIP_OWNED_FLAGS        0x1E20  /* event flag of chip 0 */
-#define CHIP_DATA_GROUP         5       /* ChipData byte used to group the chips */
-#define TRADER_UNOWNED_COUNT    0x48
 
 /* Chip Trader: from a zero-terminated list of chips, collect those whose event flag is
  * not set into dword_2035800, and count them per group.
  * Each collected entry records the chip, its position in the source list and its group.
  * Stores the number collected in the trader's state and returns it. */
-u32 gather_unowned_chips(u32 chip_list, u32 group_counts, Rec_gather_unowned_chips_trader *trader) {
-    ST32(group_counts, 0);
-    ST32(group_counts + 4, 0);
+static u32 gather_unowned_chips(const GatherUnownedChipsListEntry *source,
+                                GatherUnownedChipsGroupCounts *group_counts,
+                                u32 position, Rec_gather_unowned_chips_trader *trader) {
+    group_counts->words[0] = 0;
+    group_counts->words[1] = 0;
 
-    /* the position counter starts from r3 as the fill leaves it */
-    u32 index = call_ZeroFillByWord_chipTraderGatherUnownedChips(A_dword_2035800, UNOWNED_CHIP_LIST_SIZE).r3;
+    zero_fill_by_word(A_dword_2035800, UNOWNED_CHIP_LIST_SIZE);
 
-    u32 source = chip_list;
-    Rec_dword_2035800 *dest = dword_2035800;
+    u32 count = 0;
     u32 chip;
-    while ((chip = LD16(source)) != 0) {
+    while ((chip = source->chip) != 0) {
         if (call_TestEventFlag_chipTraderGatherUnownedChips(chip + CHIP_OWNED_FLAGS)) {   /* flag clear: not owned */
-            dest->unk_00_u16 = chip;
-            dest->unk_02 = index;
+            dword_2035800[count].unk_00_u16 = chip;
+            dword_2035800[count].unk_02 = position;
 
             Rec_gather_unowned_chips_chip_data *chip_data = call_getChip8021DA8_chipTraderGatherUnownedChips(chip);
             u32 group = chip_data->unk_05;
-            ST8(group_counts + group, LD8(group_counts + group) + 1);
+            group_counts->by_group[group]++;
 
-            dest->unk_03 = group;
-            dest += 1;
+            dword_2035800[count].unk_03 = group;
+            count++;
         }
-        index++;
-        source += TRADER_ENTRY_SIZE;
+        position++;
+        source++;
     }
 
-    u32 count = ((uintptr_t)dest - A_dword_2035800) / UNOWNED_ENTRY_SIZE;
     trader->unk_48 = count;
     return count;
 }
@@ -14654,7 +14627,8 @@ u32 gather_unowned_chips(u32 chip_list, u32 group_counts, Rec_gather_unowned_chi
 /* chipTraderGatherUnownedChips(r0 = chip list, r1 = per-group counts (8 bytes),
  *                              r3 = first list position, r5 = trader state) -> r0 = count */
 Next chipTraderGatherUnownedChips(void) {
-    R0 = gather_unowned_chips(R0, R1, G(Rec_gather_unowned_chips_trader, R5));
+    R0 = gather_unowned_chips(G(GatherUnownedChipsListEntry, R0), G(GatherUnownedChipsGroupCounts, R1), R3,
+                              G(Rec_gather_unowned_chips_trader, R5));
     RETURN_TO_CALLER();
 }
 

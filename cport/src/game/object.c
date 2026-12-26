@@ -958,66 +958,44 @@ Next battleObject_fadeScreenWaitDestroy(void) {
 }
 
 /* ── battle_beginScreenFadeTransition_800BCF6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battleObject_getIndex(u32 object);
-/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
-static inline u32 call_battleObject_getIndex_800B892_battle_beginScreenFadeTransition_800BCF6(u32 object) {
-    return battleObject_getIndex(object);
-}
-
-typedef struct { u32 r2; SubMenu *r5; } call_SetScreenFade_result_battle_beginScreenFadeTransition_800BCF6;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_beginScreenFadeTransition_800BCF6 call_SetScreenFade_battle_beginScreenFadeTransition_800BCF6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_beginScreenFadeTransition_800BCF6){ R2, G(SubMenu, R5) };
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline u32 call_IsScreenFadeActive_battle_beginScreenFadeTransition_800BCF6(void) {
-    return screen_fade_active_flag();
-}
 
-/* Battle object fade states: byte at +0xB, dword at +0x8 */
-#define FADE_STATE_OFFSET      0x0B
-#define FADE_SIDE_OFFSET       0x16
-#define FADE_STATE_STARTED     4
-#define FADE_STATE_COMPLETE    8
-#define FADE_NEXT_STATE_OFFSET 0x08
+enum {
+    FADE_PHASE_STARTED = 4,         /* phase byte: the fade has been started */
+    OBJECT_STATE_FADE_DONE = 8,     /* state word once the fade has finished */
 
-/* Fade parameters passed to SetScreenFade (duration, style) */
-#define FADE_NORMAL_DURATION   0x3C
-#define FADE_NORMAL_STYLE      0x100
-#define FADE_SPECIAL_DURATION  0x84
-#define FADE_SPECIAL_STYLE     0x10
+    SPECIAL_FADE_OPPONENT_INDEX = 5, /* opposing entry index that, like 0, gets the special fade */
+
+    NORMAL_FADE_TYPE = 0x3C,
+    NORMAL_FADE_STEP = 0x100,
+    SPECIAL_FADE_TYPE = 0x84,
+    SPECIAL_FADE_STEP = 0x10
+};
 
 /* Start the screen fade for this battle object once, then advance its
  * state when the fade has finished. */
-static void begin_screen_fade_transition(u32 obj) {
-    if (LD8(obj + FADE_STATE_OFFSET) == 0) {
-        /* Index of the battle object on the opposite side */
-        u32 side = LD8(obj + FADE_SIDE_OFFSET) ^ 1;
-        u32 index = call_battleObject_getIndex_800B892_battle_beginScreenFadeTransition_800BCF6(side);
+static void begin_screen_fade_transition(BattleObject *obj) {
+    if (obj->PhaseInitialized == 0) {
+        /* The fade is chosen by the battle object index of the opposite side */
+        u32 opponentIndex = battleObject_getIndex(obj->Alliance ^ 1);
 
-        /* SetScreenFade returns r5; the original stores through that value,
-         * so use it for the following store. */
-        if (index != 5 && index != 0)
-            obj = (u32)(uintptr_t)call_SetScreenFade_battle_beginScreenFadeTransition_800BCF6(FADE_NORMAL_DURATION, FADE_NORMAL_STYLE).r5;
+        if (opponentIndex != SPECIAL_FADE_OPPONENT_INDEX && opponentIndex != 0)
+            set_screen_fade(NORMAL_FADE_TYPE, NORMAL_FADE_STEP, 0, (uintptr_t)obj, 0);
         else
-            obj = (u32)(uintptr_t)call_SetScreenFade_battle_beginScreenFadeTransition_800BCF6(FADE_SPECIAL_DURATION, FADE_SPECIAL_STYLE).r5;
+            set_screen_fade(SPECIAL_FADE_TYPE, SPECIAL_FADE_STEP, 0, (uintptr_t)obj, 0);
 
-        ST8(obj + FADE_STATE_OFFSET, FADE_STATE_STARTED);
+        obj->PhaseInitialized = FADE_PHASE_STARTED;
     }
 
     /* When the fade is no longer active, mark the transition complete */
-    if (call_IsScreenFadeActive_battle_beginScreenFadeTransition_800BCF6() == 0)
-        ST32(obj + FADE_NEXT_STATE_OFFSET, FADE_STATE_COMPLETE);
+    if (screen_fade_active_flag() == 0)
+        obj->CurStateActionPhaseAndPhaseInitialized = OBJECT_STATE_FADE_DONE;
 }
 
 Next battle_beginScreenFadeTransition_800BCF6(void) {
-    begin_screen_fade_transition(R5);
+    begin_screen_fade_transition(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3922,14 +3900,7 @@ static inline u32 call_object_getFlipDirection_object_highlightPanelRegionBlue(u
     return flip_direction(a, b);
 }
 
-typedef struct { u32 r1, r2, r3; } call_object_highlightPanelBlue_result;
-/* register form: generated wrapper: object_highlightPanelBlue has no typed C interface yet */
-static inline call_object_highlightPanelBlue_result call_object_highlightPanelBlue(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_highlightPanelBlue);
-    return (call_object_highlightPanelBlue_result){ R1, R2, R3 };
-}
+u32 highlight_panel_blue(u32 panel, u32 slot);
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 typedef struct { u32 result; u32 panel_aux; } call_object_checkPanelParameters_result_object_highlightPanelRegionBlue;
@@ -3939,87 +3910,82 @@ static inline call_object_checkPanelParameters_result_object_highlightPanelRegio
     return (call_object_checkPanelParameters_result_object_highlightPanelRegionBlue){ result.result, result.panel_aux };
 }
 
-#define PANEL_OFFSET_LIST_END 0x7F
-#define REGION_BY_PARAMETERS  0x80  /* region id bit: pick panels by their flags, not by offset list */
-#define FIELD_COLUMNS 6
-#define FIELD_ROWS    3
+enum {
+    PANEL_OFFSET_LIST_END    = 0x7F,
+    REGION_BY_PARAMETERS     = 0x80,  /* region id bit: pick panels by their flags, not by offset list */
+    REGION_FILTER_INDEX_MASK = REGION_BY_PARAMETERS - 1,
+    FIELD_COLUMNS            = 6,
+    FIELD_ROWS               = 3
+};
 
-/* Values the original leaves in r1-r3 */
+/* One entry of a panel offset list (layout as this function uses it). */
 typedef struct {
-    u32 r1, r2, r3;
-} HighlightRegionResult;
-
-/* register form: object_highlightPanelBlue can leave r2 and r3 untouched, and they are
- * outputs of this function, so they must hold the original's values at the call.
- * The generated wrapper only sets r0 and r1. */
-static HighlightRegionResult highlight_panel_blue_passing_r2_r3(u32 x, u32 y, u32 r2, u32 r3) {
-    HighlightRegionResult result;
-    R0 = x;
-    R1 = y;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_highlightPanelBlue);
-    result.r1 = R1;
-    result.r2 = R2;
-    result.r3 = R3;
-    return result;
-}
+    s8 column;  /* PANEL_OFFSET_LIST_END closes the list */
+    s8 row;
+} PanelOffset_object_highlightPanelRegionBlue;
 
 /* Highlight blue every panel in an offset list, relative to (baseX, baseY).
- * The X offsets are mirrored according to the attacker's facing direction. */
-static HighlightRegionResult highlight_offset_list_blue(u32 baseX, u32 baseY, u32 region, u32 facing) {
+ * The X offsets are mirrored according to the attacker's facing direction.
+ * Returns the flip flag if the list is empty, else what the last highlight returned.
+ * The two out values are the caller-visible leftovers; the highlight may replace them. */
+static u32 highlight_offset_list_blue(u32 baseX, u32 baseY, u32 region, u32 facing,
+                                      u32 *tableOffsetOrRowOut, u32 *flipOut) {
     u32 side = facing & 0xFF;
     u32 flip = facing >> 8;
     u32 direction = call_object_getFlipDirection_object_highlightPanelRegionBlue(side, flip);
     u32 tableOffset = region << 2;
-    u32 offsets = (u32)(uintptr_t)PanelOffsetListsPointerTable[tableOffset / sizeof(*PanelOffsetListsPointerTable)];
+    const PanelOffset_object_highlightPanelRegionBlue *offset =
+        (const PanelOffset_object_highlightPanelRegionBlue *)PanelOffsetListsPointerTable[tableOffset / sizeof(*PanelOffsetListsPointerTable)];
+    u32 lastPanelValue = flip;
 
-    /* left as they are if the list is empty */
-    HighlightRegionResult result = { flip, tableOffset, flip };
+    *tableOffsetOrRowOut = tableOffset;
+    *flipOut = flip;
 
-    while (LD8(offsets) != PANEL_OFFSET_LIST_END) {
-        u32 x = baseX + (u32)LDS8(offsets) * direction;
-        u32 y = (u32)LDS8(offsets + 1) + baseY;
-        result = highlight_panel_blue_passing_r2_r3(x, y, baseY, result.r3);
-        offsets += 2;
+    while (offset->column != PANEL_OFFSET_LIST_END) {
+        u32 x = baseX + offset->column * direction;
+        u32 y = offset->row + baseY;
+        *tableOffsetOrRowOut = baseY;
+        lastPanelValue = highlight_panel_blue(x, y);
+        offset++;
     }
-    return result;
+    return lastPanelValue;
 }
 
-/* Highlight blue every panel of the field whose parameters match the region's filter. */
-static HighlightRegionResult highlight_matching_panels_blue(u32 region) {
-    const Rec_byte_8019C34 *filter = &byte_8019C34[(region & 0x7F)];
+/* Highlight blue every panel of the field whose parameters match the region's filter.
+ * Returns what the last panel check or highlight left, and gives out the filter's two flag sets. */
+static u32 highlight_matching_panels_blue(u32 region, u32 *requiredOut, u32 *forbiddenOut) {
+    const Rec_byte_8019C34 *filter = &byte_8019C34[region & REGION_FILTER_INDEX_MASK];
     u32 required = filter->unk_00;
     u32 forbidden = filter->unk_04;
-    u32 lastR1 = 0;
+    u32 lastPanelValue = 0;
 
     for (s32 y = 1; y <= FIELD_ROWS; y++) {
         for (s32 x = 1; x <= FIELD_COLUMNS; x++) {
             call_object_checkPanelParameters_result_object_highlightPanelRegionBlue check =
-                call_object_checkPanelParameters_object_highlightPanelRegionBlue((u32)x, (u32)y, required, forbidden);
-            lastR1 = check.panel_aux;
+                call_object_checkPanelParameters_object_highlightPanelRegionBlue(x, y, required, forbidden);
+            lastPanelValue = check.panel_aux;
             if (check.result != 0)
-                lastR1 = call_object_highlightPanelBlue((u32)x, (u32)y).r1;
+                lastPanelValue = highlight_panel_blue(x, y);
         }
     }
 
-    HighlightRegionResult result = { lastR1, required, forbidden };
-    return result;
+    *requiredOut = required;
+    *forbiddenOut = forbidden;
+    return lastPanelValue;
 }
 
-static HighlightRegionResult highlight_panel_region_blue(u32 baseX, u32 baseY, u32 region, u32 facing) {
+static u32 highlight_panel_region_blue(u32 baseX, u32 baseY, u32 region, u32 facing,
+                                       u32 *tableOffsetRowOrSetOut, u32 *flipOrFilterClearOut) {
     if (region & REGION_BY_PARAMETERS)
-        return highlight_matching_panels_blue(region);
-    return highlight_offset_list_blue(baseX, baseY, region, facing);
+        return highlight_matching_panels_blue(region, tableOffsetRowOrSetOut, flipOrFilterClearOut);
+    return highlight_offset_list_blue(baseX, baseY, region, facing,
+                                      tableOffsetRowOrSetOut, flipOrFilterClearOut);
 }
 
 /* object_highlightPanelRegionBlue(r0 = panel X, r1 = panel Y, r2 = region id,
  * r3 = side | flip << 8) */
 Next object_highlightPanelRegionBlue(void) {
-    HighlightRegionResult result = highlight_panel_region_blue(R0, R1, R2, R3);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = highlight_panel_region_blue(R0, R1, R2, R3, &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4116,28 +4082,21 @@ Next object_hidePanel(void) {
 }
 
 /* ── object_showPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getPanelDataOffset_result_object_showPanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_showPanel call_object_getPanelDataOffset_object_showPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_showPanel){ R0 };
-}
-
-/* Show an object's panel: if getPanelDataOffset finds the panel's data,
- * set its visibility byte to 1. Does nothing when no panel data is found. */
-static void show_object_panel(u32 object, u32 arg) {
-    u32 panel_data = call_object_getPanelDataOffset_object_showPanel(object, arg).r0;
-    if (panel_data == 0)
+/* Show a panel: set the visibility byte of its panel data to 1.
+ * Does nothing when no panel data was found. */
+static void show_object_panel(bool found, u8 *panel_visible) {
+    if (!found)
         return;
-    ST8(panel_data, 1);
+    *panel_visible = 1;
 }
 
-/* object_showPanel(r0 = object, r1 = arg) -> no results */
+void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
+
+/* object_showPanel(r0 = panel column, r1 = panel row) -> no results */
 Next object_showPanel(void) {
-    show_object_panel(R0, R1);
+    object_getPanelDataOffset_body(R0, R1);
+    /* the lookup leaves the panel data address, or 0, as its result */
+    show_object_panel(R0 != 0, G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -5200,39 +5159,32 @@ static inline u32 call_object_getAllianceDirection_object_getPanelRegion(u32 all
     return 0u - result;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_checkPanelParameters_result_object_getPanelRegion;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_getPanelRegion call_object_checkPanelParameters_object_getPanelRegion(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_getPanelRegion){ R0, R1, R2, R3, R4, R5 };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
 /* Marks the end of a panel offset list */
 #define PANEL_LIST_END 0x7F
 
+/* One panel of a region shape, relative to its origin; layout as this function uses it */
+typedef struct { s8 dx; s8 dy; } PanelOffset;
 
 /* Collect the panels of a region shape around (x, y) that pass the panel flag check.
  * The shape is a list of (dx, dy) byte pairs, with dx mirrored to face the alliance's
  * direction. Each accepted panel is written to out_list as one byte, x | (y << 4). */
 PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbidden_flags,
                                     u32 shape, u32 alliance, u8 *out_list) {
-    u32 offset = (u32)(uintptr_t)PanelOffsetListsPointerTable[shape];
+    const PanelOffset *offset = (const PanelOffset *)PanelOffsetListsPointerTable[shape];
     u32 direction = call_object_getAllianceDirection_object_getPanelRegion(alliance);
-    PanelRegion region = { 0, y };  /* r1 stays y if the shape is empty */
+    PanelRegion region = { 0, y };  /* the second result stays y if the shape is empty */
 
-    for (; LDS8(offset) != PANEL_LIST_END; offset += 2) {
-        u32 panel_x = LDS8(offset) * direction + x;
-        u32 panel_y = LDS8(offset + 1) + y;
+    for (; offset->dx != PANEL_LIST_END; offset++) {
+        u32 panel_x = offset->dx * direction + x;
+        u32 panel_y = offset->dy + y;
 
-        call_object_checkPanelParameters_result_object_getPanelRegion check =
-            call_object_checkPanelParameters_object_getPanelRegion(panel_x, panel_y, required_flags, forbidden_flags);
-        region.r1_left = check.r1;
+        PanelCheckResult_object_checkPanelParameters check =
+            check_panel_flags(panel_x, panel_y, required_flags, forbidden_flags);
+        region.r1_left = check.panel_aux;
 
-        if (check.r0 != 0) {
+        if (check.result != 0) {
             u32 shifted_y = panel_y << 4;
             out_list[region.count] = panel_x | shifted_y;
             region.count++;

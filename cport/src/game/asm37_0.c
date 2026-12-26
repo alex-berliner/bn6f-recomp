@@ -683,153 +683,108 @@ Next navicust_validatePartPlacement(void) {
 }
 
 /* ── battle_checkPanelPlacement_813BB00 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_sub_813B790_result;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_sub_813B790_result call_sub_813B790(u32 r0, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 saved_r5 = R5;   /* battle_checkPanelPlacement_813BB00 pushes and pops r5 (push {r4-r7,lr}) */
-    R0 = r0;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    R5 = saved_r5;
-    return (call_sub_813B790_result){ R0, R8, R9, R10, R11, R12 };
-}
+void dispatch_ai_from_global_byte(u32 battleObject);
 
-#define PANEL_SCAN_SIZE 7
-#define GRID_STRIDE     0xF
-#define TABLE_STRIDE    7
-#define WINDOW_OFFSET   2
+enum {
+    SHAPE_SIZE      = 7,    /* the part shape is SHAPE_SIZE x SHAPE_SIZE cells */
+    GRID_WIDTH      = 15,   /* the placement grid is GRID_WIDTH cells per row */
+    GRID_MARGIN     = 2,    /* offset of the shape's window from the target cell's coordinates */
+    GRID_CELL_EMPTY = 0,
+    GRID_CELL_THREE = 3     /* the one non-empty cell value that keeps the result set */
+};
 
+/* Lay the 7x7 part shape over the 15x15 grid at the target cell.
+ * Returns 1 as soon as an occupied shape cell lands on an empty grid cell.
+ * Otherwise returns 1 if every occupied shape cell lies on a cell of value 3, else 0. */
+static u32 check_part_placement(const u8 *shape, const u8 *grid, u32 column, u32 row) {
+    const u8 *window = grid + ((column + GRID_MARGIN) + (row + GRID_MARGIN) * GRID_WIDTH);
+    u32 all_on_three = 1;
 
-/* Scan a 7×7 window of the 15×15 battle grid centred on the target cell.
- * ai_dispatchFromGlobalByte resolves an occupancy table; each non-zero table entry must
- * sit on a grid cell whose value is 3 (passable).  A zero grid cell aborts
- * the scan immediately ("blocked"), otherwise the all-clear flag is cleared
- * on any mismatch.  Result is 1 when blocked or fully clear, 0 otherwise. */
-struct scan_result scan_panel_window(u32 panel_id, u32 grid_ptr,
-                                            u32 row, u32 col,
-                                            u32 in_r5, u32 in_r8, u32 in_r9,
-                                            u32 in_r11, u32 in_r12) {
-    call_sub_813B790_result callee = call_sub_813B790(panel_id, in_r5,
-                                                       in_r8, in_r9,
-                                                       in_r11, in_r12);
-
-    u32 table = callee.r0;
-    u32 grid  = grid_ptr + (row + WINDOW_OFFSET) + (col + WINDOW_OFFSET) * GRID_STRIDE;
-
-    u32 all_clear = 1;
-    u32 blocked   = 0;
-
-    for (u32 r = 0; r < PANEL_SCAN_SIZE && !blocked; r++) {
-        for (u32 c = 0; c < PANEL_SCAN_SIZE; c++) {
-            if (LD8(table + c) == 0)
+    for (u32 y = 0; y < SHAPE_SIZE; y++) {
+        for (u32 x = 0; x < SHAPE_SIZE; x++) {
+            if (shape[x] == 0)
                 continue;
-            u32 gv = LD8(grid + c);
-            if (gv == 0) {
-                blocked = 1;
-                break;
-            }
-            if (gv != 3)
-                all_clear = 0;
+            u8 cell = window[x];
+            if (cell == GRID_CELL_EMPTY)
+                return 1;
+            if (cell != GRID_CELL_THREE)
+                all_on_three = 0;
         }
-        table += TABLE_STRIDE;
-        grid  += GRID_STRIDE;
+        shape  += SHAPE_SIZE;
+        window += GRID_WIDTH;
     }
 
-    struct scan_result out;
-    out.r0  = blocked ? 1u : all_clear;
-    out.r8  = callee.r8;
-    out.r9  = callee.r9;
-    out.r11 = callee.r11;
-    out.r12 = callee.r12;
-    return out;
+    return all_on_three;
 }
 
-/* battle_checkPanelPlacement_813BB00(r0=panel_id, r1=grid_ptr, r2=row, r3=col, r5,r8,r9,r10,r11,r12)
- *   -> r0, r8, r9, r10, r11, r12; flags nz */
+/* battle_checkPanelPlacement_813BB00(r0 = part id, r1 = grid, r2 = column, r3 = row) -> r0; flags nz.
+ * The grid and target cell are read before the dispatch, which changes their registers.
+ * The dispatch leaves the address of the part's shape in r0. */
 Next battle_checkPanelPlacement_813BB00(void) {
-    struct scan_result res = scan_panel_window(R0, R1, R2, R3, R5, R8, R9, R11, R12);
-    R0 = res.r0;
-    R8 = res.r8; R9 = res.r9; R11 = res.r11; R12 = res.r12;
+    u32 entry_r5 = R5;
+    const u8 *grid = G(u8, R1);
+    u32 column = R2, row = R3;
+    dispatch_ai_from_global_byte(R0);
+    R0 = check_part_placement(G(u8, R0), grid, column, row);
+    R5 = entry_r5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_checkPieceOverlap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9; Toolkit *r10; u32 r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap call_ai_dispatchFromGlobalByte_navicust_checkPieceOverlap(u32 r0) {
-    u32 saved_r5 = R5;   /* navicust_checkPieceOverlap pushes and pops r5 (push {r4-r7,lr}) */
-    R0 = r0;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    R5 = saved_r5;
-    return (call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap){ R0, R8, R9, G(Toolkit, R10), R11, R12 };
-}
+void dispatch_ai_from_global_byte(u32 battleObject);
 
-/* Check whether a 7x7 window scan finds a cell where both the ai_dispatch
- * result grid and the toolkit's Unk200414c grid have non-zero bytes.
- * Returns 1 + the toolkit byte in r1 on first hit, or 0 with loop residue.
- * r8-r12 / r10 are left by ai_dispatch (set by the wrapper call). */
+enum {
+    BOARD_SIZE_navicust_checkPieceOverlap = 7,     /* the placement grid and a piece footprint are both 7x7 cells */
+    PIECE_CENTER_navicust_checkPieceOverlap = 3    /* footprint column/row that sits on the piece's board position */
+};
 
+/* Check whether the candidate piece's footprint, centred on (column, row), covers
+ * a board cell that is already occupied.
+ * On the first overlap: found = 1, with that board cell's byte and its board row.
+ * Otherwise: found = 0, with the column and row where the scan ended. */
+overlap_result check_piece_overlap(const u8 *footprint_row, u32 column, u32 row) {
+    s32 left = column - PIECE_CENTER_navicust_checkPieceOverlap;
+    s32 board_y = row - PIECE_CENTER_navicust_checkPieceOverlap;
+    const u8 *board_row = eToolkit.Unk200414c_Ptr + (BOARD_SIZE_navicust_checkPieceOverlap * board_y + left);
+    s32 board_x = left;
 
-overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_in) {
-    call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap ai = call_ai_dispatchFromGlobalByte_navicust_checkPieceOverlap(dispatch_arg);
+    for (u32 footprint_y = 0; footprint_y < BOARD_SIZE_navicust_checkPieceOverlap; footprint_y++) {
+        board_x = left;
 
-    /* grid A = ai_dispatch result; grid B = toolkit table shifted to (col-3, row-3) */
-    u32 ptr_a = ai.r0;
-    u32 base_b = (u32)(uintptr_t)ai.r10->Unk200414c_Ptr;
-    s32 col_off = col_in - 3;
-    s32 row_off = row_in - 3;
-    u32 ptr_b = base_b + (7 * row_off + col_off);
+        if (board_y >= 0 && board_y < BOARD_SIZE_navicust_checkPieceOverlap) {
+            for (u32 footprint_x = 0; footprint_x < BOARD_SIZE_navicust_checkPieceOverlap; footprint_x++, board_x++) {
+                if (board_x < 0 || board_x >= BOARD_SIZE_navicust_checkPieceOverlap)
+                    continue;
+                if (footprint_row[footprint_x] == 0)
+                    continue;
 
-    s32 cur_row = row_off;       /* tracks r2: absolute row in grid B */
-    s32 cur_col = col_off;       /* tracks r1: absolute col in grid A */
-    u32 row_iter = 0;            /* tracks r5: outer loop counter */
-
-    for (;;) {
-        /* Assembly reloads r1 = col_off at the top of each outer iteration */
-        cur_col = col_off;
-
-        if ((cur_row >= 0) & (cur_row < 7)) {
-            for (u32 idx = 0; idx < 7; idx++) {
-                if ((cur_col >= 0) & (cur_col < 7)) {
-                    if (LD8(ptr_a + idx) != 0) {
-                        if (LD8(ptr_b + idx) != 0) {
-                            /* overlap hit: r0=1, r1=gridB byte, r2=current row */
-                            overlap_result hit = { 1u, LD8(ptr_b + idx), cur_row };
-                            return hit;
-                        }
-                    }
+                u8 occupant = board_row[footprint_x];
+                if (occupant != 0) {
+                    overlap_result hit = { 1, occupant, board_y };
+                    return hit;
                 }
-                cur_col++;
             }
         }
 
-        /* advance to next row in both grids */
-        ptr_a += 7;
-        ptr_b += 7;
-        cur_row++;
-        row_iter++;
-
-        if (row_iter >= 7) {
-            /* no overlap in the entire 7x7 scan */
-            overlap_result none = { 0u, cur_col, cur_row };
-            return none;
-        }
+        footprint_row += BOARD_SIZE_navicust_checkPieceOverlap;
+        board_row += BOARD_SIZE_navicust_checkPieceOverlap;
+        board_y++;
     }
+
+    overlap_result none = { 0, board_x, board_y };
+    return none;
 }
 
-/* navicust_checkPieceOverlap(r0=dispatch_arg, r2=col, r3=row, r10=toolkit) -> r0 r1 r2 nz */
+/* navicust_checkPieceOverlap(r0=piece, r2=col, r3=row) -> r0 r1 r2 nz
+ * The dispatcher leaves the address of the piece's footprint grid in r0. */
 Next navicust_checkPieceOverlap(void) {
-    overlap_result res = check_piece_overlap(R0, R2, R3);
+    u32 column = R2, row = R3, saved_r5 = R5;
+    dispatch_ai_from_global_byte(R0);
+    R5 = saved_r5;
+    overlap_result res = check_piece_overlap(G(const u8, R0), column, row);
     R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    R1 = res.r1, R2 = res.r2;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1110,23 +1065,7 @@ static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
-
-typedef struct { u32 r6, r7; u8 *r8; u32 r9, r10, r11, r12; } call_battleObject_collectTargetsInRegion_813BD90_result;
-/* register form: generated wrapper: battleObject_collectTargetsInRegion_813BD90 has no typed C interface yet */
-static inline call_battleObject_collectTargetsInRegion_813BD90_result call_battleObject_collectTargetsInRegion_813BD90(u32 r0, u32 r1, u32 r2, u32 r3, u32 r6, u8 *r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R6 = r6;
-    R8 = (u32)(uintptr_t)r8;
-    GUEST_CALL(battleObject_collectTargetsInRegion_813BD90);
-    return (call_battleObject_collectTargetsInRegion_813BD90_result){ R6, R7, G(u8, R8), R9, R10, R11, R12 };
-}
+u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg, u32 excludedIndex, u32 out);
 
 void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry);
 /* generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 calls its typed function increment_counters_for_matching_objects directly (C values, no guest registers) */
@@ -1134,37 +1073,50 @@ static inline void call_battleObject_incrementUnk200431cCounterForMatchingObject
     increment_counters_for_matching_objects(obj_index, caller_entry);
 }
 
+/* One 8-byte entry of the toolkit's Unk2004190 array: a placed program (layout as this function uses it). */
+typedef struct {
+    u16 ProgramId; /* 0 = empty entry */
+    u8 unk_02;
+    u8 Column;
+    u8 Row;
+    u8 RegionArg;
+    u8 pad_06[2];
+} PlacedProgramEntry;
+
 void update_target_panels_all_rows(void) {
-    enum { ENTRY_COUNT = 0x31 };
-    static const s8 offsets[4][2] = {
+    enum {
+        PROGRAM_ENTRY_COUNT = 0x31,
+        NEIGHBOUR_LIST_SIZE = 0x31,
+        NEIGHBOUR_DIRECTION_COUNT = 4
+    };
+    /* column and row step: left, right, up, down */
+    static const s8 offsets[NEIGHBOUR_DIRECTION_COUNT][2] = {
         { -1,  0 },
         {  1,  0 },
         {  0, -1 },
         {  0,  1 }
     };
 
-    for (u32 index = 0; index < ENTRY_COUNT; ++index) {
+    for (u32 index = 0; index < PROGRAM_ENTRY_COUNT; ++index) {
         u8 *targets = byte_2006C50;
-        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, ENTRY_COUNT);
+        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, NEIGHBOUR_LIST_SIZE);
 
-        u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(index);
-        u32 objectId = LD16(entry);
-        if (objectId == 0)
+        const PlacedProgramEntry *program =
+            (const PlacedProgramEntry *)toolkit_unk2004190_entry_ptr(index).entry_ptr;
+        if (program->ProgramId == 0)
             continue;
 
-        /* Collect targets to the left, right, above and below the panel. */
-        for (u32 i = 0; i < 4; ++i) {
-            u32 x = LD8(entry + 3) + offsets[i][0];
-            u32 y = LD8(entry + 4) + offsets[i][1];
-            u32 region = LD8(entry + 5);
+        /* Collect the neighbours found with the program moved one cell left, right, up and down. */
+        for (u32 i = 0; i < NEIGHBOUR_DIRECTION_COUNT; ++i) {
+            u32 column = program->Column + offsets[i][0];
+            u32 row = program->Row + offsets[i][1];
 
-            targets = call_battleObject_collectTargetsInRegion_813BD90(
-                objectId, x, y, region, index, targets).r8;
-            objectId = LD16(entry);
+            targets = collect_targets_in_region(
+                program->ProgramId, column, row, program->RegionArg, index, (uintptr_t)targets);
         }
 
         call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(
-            objectId, index);
+            program->ProgramId, index);
     }
 }
 
@@ -1478,66 +1430,50 @@ Next eventFlag1720IsSet_813BF1C(void) {
 }
 
 /* ── navicust_checkRowOccupied ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied call_ai_dispatchFromGlobalByte_navicust_checkRowOccupied(u32 r0) {
-    u32 saved_r5 = R5;   /* navicust_checkRowOccupied pushes and pops r5 (push {r4-r7,lr}) */
-    R0 = r0;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    R5 = saved_r5;
-    return (call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied){ R0, R8, R9, R10, R11, R12 };
-}
+void dispatch_ai_from_global_byte(u32 battleObject);
 
-/* Check whether any occupied cell lies in the centre row (offset 3) of a
- * 7×7 window centred on (col, row) within the grid returned by
- * ai_dispatchFromGlobalByte.  Returns 1 if found, 0 otherwise. */
-u32 check_row_occupied(u32 grid_byte, u32 col, u32 row) {
-    call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied call = call_ai_dispatchFromGlobalByte_navicust_checkRowOccupied(grid_byte);
-    u32 grid = call.r0;                 /* pointer to 7×7 byte grid */
+enum {
+    GRID_SIZE_navicust_checkRowOccupied = 7,      /* the Navi Customizer board is 7×7 cells, one byte each */
+    GRID_CENTRE = 3     /* index of the middle row and column */
+};
 
-    s32 r1 = col - 3;             /* logical column cursor (window-relative) */
-    s32 r2 = row - 3;             /* logical row cursor */
+/* Check the board for an occupied cell on the centre line, with cell indices
+ * shifted by (column, row) relative to the board's centre.  Only cells whose
+ * shifted position is still on the board count.  Returns 1 if one is found,
+ * 0 otherwise. */
+static u32 check_row_occupied(const u8 *grid, u32 column, u32 row) {
+    s32 firstShiftedColumn = column - GRID_CENTRE;
+    s32 shiftedRow = row - GRID_CENTRE;
 
-    for (s32 outer = 0; outer < 7; outer++) {
-        s32 r1_saved = r1;             /* original push {r1} */
-
-        if (r2 >= 0 && r2 < 7) {       /* row within the 7×7 grid */
-            u32 r3 = 0;               /* byte offset from start of this row */
-            while (r3 < 7) {
-                if (r1 >= 0 && r1 < 7) {
-                    u8 cell = LD8(grid + r3);
-                    if (cell != 0 && r2 == 3)
+    for (s32 gridRow = 0; gridRow < GRID_SIZE_navicust_checkRowOccupied; gridRow++) {
+        if (shiftedRow >= 0 && shiftedRow < GRID_SIZE_navicust_checkRowOccupied) {
+            for (u32 cell = 0; cell < GRID_SIZE_navicust_checkRowOccupied; cell++) {
+                s32 shiftedColumn = firstShiftedColumn + cell;
+                if (shiftedColumn >= 0 && shiftedColumn < GRID_SIZE_navicust_checkRowOccupied) {
+                    if (grid[cell] != 0 && shiftedRow == GRID_CENTRE)
                         return 1;
                 }
-                r1++;
-                r3++;
             }
         }
 
-        r1 = r1_saved;                 /* original pop {r1} */
-        grid += 7;                     /* advance to next grid row */
-        r2++;
+        grid += GRID_SIZE_navicust_checkRowOccupied;
+        shiftedRow++;
     }
 
     return 0;
 }
 
 Next navicust_checkRowOccupied(void) {
-    R0 = check_row_occupied(R0, R1, R2);
+    u32 column = R1, row = R2, savedR5 = R5;
+    dispatch_ai_from_global_byte(R0);   /* leaves the board's address in R0 */
+    R5 = savedR5;
+    R0 = check_row_occupied(G(u8, R0), column, row);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_checkPieceFitsInBoard ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result;
-/* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
-static inline call_ai_dispatchFromGlobalByte_result call_ai_dispatchFromGlobalByte(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_dispatchFromGlobalByte);
-    return (call_ai_dispatchFromGlobalByte_result){ R0, R8, R9, R10, R11, R12 };
-}
+void dispatch_ai_from_global_byte(u32 battleObject);
 
 /* Board is 7x7. A piece's 7x7 shape is centred on (boardX, boardY). Every
  * occupied shape cell that lands on the board must sit inside the inner 4x4
@@ -1549,8 +1485,7 @@ static inline call_ai_dispatchFromGlobalByte_result call_ai_dispatchFromGlobalBy
 #define INNER_AREA_FIRST  1
 #define INNER_AREA_LAST   4
 
-u32 piece_violates_board(u32 pieceIndex, s32 boardX, s32 boardY) {
-    u32 shape = call_ai_dispatchFromGlobalByte(pieceIndex).r0;
+static u32 piece_violates_board(const u8 *shape, s32 boardX, s32 boardY) {
     s32 topLeftX = boardX - PIECE_CENTER;
     s32 topLeftY = boardY - PIECE_CENTER;
 
@@ -1564,7 +1499,7 @@ u32 piece_violates_board(u32 pieceIndex, s32 boardX, s32 boardY) {
             if (x < 0 || x >= BOARD_SIZE)
                 continue;
 
-            if (LD8(shape + (row * PIECE_SIZE + col)) == 0)
+            if (shape[row * PIECE_SIZE + col] == 0)
                 continue;   /* empty cell of the shape */
 
             bool inInnerArea = x >= INNER_AREA_FIRST && x <= INNER_AREA_LAST &&
@@ -1578,7 +1513,11 @@ u32 piece_violates_board(u32 pieceIndex, s32 boardX, s32 boardY) {
 
 /* navicust_checkPieceFitsInBoard(r0 = piece index, r1 = board x, r2 = board y) -> r0 */
 Next navicust_checkPieceFitsInBoard(void) {
-    R0 = piece_violates_board(R0, (s32)R1, (s32)R2);
+    u32 heldR5 = R5;
+    s32 boardX = (s32)R1, boardY = (s32)R2;
+    dispatch_ai_from_global_byte(R0);   /* leaves the address of the piece's shape in r0 */
+    R0 = piece_violates_board(G(u8, R0), boardX, boardY);
+    R5 = heldR5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7557,73 +7496,73 @@ Next input_copyJoypadHalfwordToStruct2036780_813DAF4(void) {
 }
 
 /* ── e_pickBre5TagBlock ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; bool z, n; } call_link_getModeSelector_803DD30_result;
-/* register form: generated wrapper: link_getModeSelector_803DD30 has no typed C interface yet */
-static inline call_link_getModeSelector_803DD30_result call_link_getModeSelector_803DD30(void) {
-    GUEST_CALL(link_getModeSelector_803DD30);
-    return (call_link_getModeSelector_803DD30_result){ R0, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 /* e_pickBre5TagBlock: choose which BRE5 tag block to use.
- * r0 = index (shifted left by 2 into r7 before the callee runs), r1 = flag,
- * r2 = kept unchanged when the block tag does not match.
- * Returns the chosen block address (or BRE5_NO_BLOCK) in r0 and r2.
+ * The link mode selector decides which of the two eLinkState tag-block pointers is
+ * the current one. That block is returned if it carries the BRE5 magic and its key
+ * matches the table entry for the given index, otherwise BRE5_NO_BLOCK.
  *
  * The original's first pass over both slots only reads memory and does not
- * affect the result, so it is omitted. Its stack scratch is not reproduced. */
+ * affect the result, so it is omitted. */
 
-#define BRE5_TAG_MAGIC     0x42523545u  /* tag word at offset 0 of a BRE5 block */
-#define BRE5_NO_BLOCK      0xFFu        /* returned when no block matches */
-#define LINK_STATE_SLOT_A  0x38u        /* eLinkState+0x38: eCamera.unk_88 */
-#define LINK_STATE_SLOT_B  0x3Cu        /* eLinkState+0x3C: eCamera.unk_8C */
+u32 select_link_mode(void);
 
+#define BRE5_TAG_MAGIC      0x42523545u  /* tag word at the start of a BRE5 block */
+#define BRE5_FULL_KEY_MASK  0xFFFFFFFFu  /* compares the whole key */
+#define BRE5_HIGH_BYTE_MASK 0xFF00u      /* compares only the high byte of a key */
 
-PickResult_e_pickBre5TagBlock pick_bre5_tag_block(u32 flag, u32 r2_in) {
-    PickResult_e_pickBre5TagBlock out;
+enum {
+    BRE5_NO_BLOCK = 0xFF  /* returned when the current block does not match */
+};
 
-    /* The callee reads the table index from r7, which the adapter has set. */
-    call_link_getModeSelector_803DD30_result mode = call_link_getModeSelector_803DD30();
+/* layout as this function uses it */
+typedef struct {
+    u32 Magic;
+    u16 Key;
+} Bre5TagBlock;
 
-    /* Its r7 output is the table offset used below. */
-    u32 tableOffset = mode.r7;
+/* the two tag-block pointers of eLinkState, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x38];
+    Bre5TagBlock *TagBlockA;
+    Bre5TagBlock *TagBlockB;
+} LinkTagBlockSlots;
 
-    /* Use the callee's r0 when its Z flag is set, otherwise 1. Store it as a byte. */
-    u8 selector = mode.z ? mode.r0 : 1;
-    eStruct200F360 = selector;
+/* compareMask is only changed when the current block carries the BRE5 magic:
+ * it becomes the high-byte mask, or 0 when the whole key is compared. */
+static u32 choose_bre5_tag_block(u32 index, u32 matchHighByteOnly, u32 *compareMask) {
+    const LinkTagBlockSlots *slots;
+    const Bre5TagBlock *block;
+    u32 keyMask;
+    u32 blockKey;
+    u32 tableKey;
 
-    /* Slot A is current when the selector is nonzero, slot B otherwise. */
-    u32 block = (selector != 0)
-              ? LD32(A_eLinkState + LINK_STATE_SLOT_A)
-              : LD32(A_eLinkState + LINK_STATE_SLOT_B);
+    /* The selector is stored as 0 or 1. */
+    eStruct200F360 = select_link_mode() != 0;
 
-    out.r2 = r2_in;
-    if (LD32(block) != BRE5_TAG_MAGIC) {
-        out.r0 = BRE5_NO_BLOCK;
-        return out;
+    slots = (const LinkTagBlockSlots *)&eLinkState;
+    block = (eStruct200F360 != 0) ? slots->TagBlockA : slots->TagBlockB;
+
+    if (block->Magic != BRE5_TAG_MAGIC)
+        return BRE5_NO_BLOCK;
+
+    keyMask = BRE5_FULL_KEY_MASK;
+    *compareMask = 0;
+    blockKey = block->Key;
+    tableKey = byte_813DBAC[index];
+    if (matchHighByteOnly != 0) {
+        keyMask = BRE5_HIGH_BYTE_MASK;
+        *compareMask = BRE5_HIGH_BYTE_MASK;
     }
 
-    /* With a nonzero flag, only the high byte of the key is compared.
-     * The original leaves r2 as the flag-derived mask on this path. */
-    u32 keyMask = (flag != 0) ? 0xFF00u : 0xFFFFFFFFu;
-    out.r2 = (flag != 0) ? 0xFF00u : 0u;
-
-    u32 blockKey = LD16(block + 4);
-    u32 tableKey = LD32(A_byte_813DBAC + tableOffset);
-    out.r0 = ((blockKey & keyMask) == (tableKey & keyMask)) ? block : BRE5_NO_BLOCK;
-    return out;
+    if ((blockKey & keyMask) != (tableKey & keyMask))
+        return BRE5_NO_BLOCK;
+    return (uintptr_t)block;
 }
 
 Next e_pickBre5TagBlock(void) {
-    /* The original shifts the index into r7 before its call, and the callee
-     * reads it there. Set it here, then restore the entry value, since the
-     * original's pop restores r4-r7. */
-    u32 entryR7 = R7;
-    R7 = R0 << 2;
-    PickResult_e_pickBre5TagBlock res = pick_bre5_tag_block(R1, R2);
-    R7 = entryR7;
-    R0 = res.r0;
-    R2 = res.r2;
+    u32 compareMask = R2;
+    R0 = choose_bre5_tag_block(R0, R1, &compareMask);
+    R2 = compareMask;
     RETURN_TO_CALLER();
 }
 

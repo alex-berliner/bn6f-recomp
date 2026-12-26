@@ -2145,37 +2145,32 @@ static inline bool call_IsScreenFadeActive_battle_markSuspendDuringFade(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade;
-/* register form: generated wrapper: battle_dispatchNextCmd_81272C4 has no typed C interface yet */
-static inline call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade call_battle_dispatchNextCmd_81272C4_battle_markSuspendDuringFade(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_dispatchNextCmd_81272C4);
-    return (call_battle_dispatchNextCmd_81272C4_result_battle_markSuspendDuringFade){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void dispatch_next_cmd(BattleObject *obj);
 
-/* battle_markSuspendDuringFade: when no screen fade is running (the original's
- * beq skips the block when Z is set), set the suspend bit in the object's status
- * word and set its state byte to 8. Then dispatch the next command.
- * Returns the r5 that battle_dispatchNextCmd_81272C4 leaves behind. */
-#define OBJ_STATUS_WORD   0xC   /* u32 status flags of the battle object */
-#define OBJ_STATE_BYTE    0x1   /* u8 state of the battle object */
-#define STATUS_SUSPEND    0x1u  /* bit set while suspended during a fade */
-#define STATE_SUSPENDED   8u
+enum {
+    SUSPEND_FLAG = 1,             /* bit of the flag word that marks the suspend */
+    JUMP_OFFSET_SUSPENDED = 8     /* command step entered once suspended */
+};
 
-static u32 mark_suspend_during_fade(u32 obj) {
-    bool fade = call_IsScreenFadeActive_battle_markSuspendDuringFade();
+/* Command step: when no screen fade is running, set the suspend flag and move
+ * to the suspended step. In every case, continue with the next command. */
+static void mark_suspend_during_fade(SubMenu *menu) {
+    bool fade_active = call_IsScreenFadeActive_battle_markSuspendDuringFade();
 
-    if (!fade) {
-        ST32(obj + OBJ_STATUS_WORD, LD32(obj + OBJ_STATUS_WORD) | STATUS_SUSPEND);
-        ST8(obj + OBJ_STATE_BYTE, STATE_SUSPENDED);
+    if (!fade_active) {
+        /* the flag is set through the whole word that starts at this member */
+        u32 *flags = (u32 *)&menu->SubStateOffset;
+
+        *flags |= SUSPEND_FLAG;
+        menu->JumpOffset01 = JUMP_OFFSET_SUSPENDED;
     }
 
-    return call_battle_dispatchNextCmd_81272C4_battle_markSuspendDuringFade(obj).r5;
+    dispatch_next_cmd((BattleObject *)menu);
 }
 
 /* battle_markSuspendDuringFade(r5 = object) -> r5 */
 Next battle_markSuspendDuringFade(void) {
-    R5 = mark_suspend_during_fade(R5);
+    mark_suspend_during_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2620,145 +2615,82 @@ Next loc_8126FC4(void) {
 }
 
 /* ── pet_menuScreenTick_8126FF0 ── */
-/* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
-static void run_all_entity_updates(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-}
+void run_all_update_handlers(void);
+bool pet_navi_active(void);
+void set_object_state_byte(u32 enable_flag, u32 object_id);
+EStructLastValues update_estruct_sprites(void);
+void dispatch_next_cmd(BattleObject *obj);
+void draw_battle_chip_cursor_oam(SubMenu *cursor);
+u32 screen_fade_active_flag(void);
+u32 clear_eflags_bits(u32 mask);
+call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_entity_records(void);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 hide_chatbox_visible(void);
+void zero_fill_by_word(u32 dest, u32 size);
+u32 pet_menuExitToMap(void);
 
-/* register form: calls isPetNaviPresent_8123360 outside this file, which has no typed C interface yet */
-static bool fade_start_pending(void) {
-    GUEST_CALL(isPetNaviPresent_8123360);
-    return R0 != 0;
-}
+enum {
+    NAVI_RECORD_ID = 5,                   /* record stamped when the PET navi is not present */
+    SCREEN_FADE_RUNNING_pet_menuScreenTick_8126FF0 = 1,
+    CHATBOX_DIALOGUE_STATE_FLAG = 0x40,
+    PET_EVENT_FLAG_GROUP = 0x17,          /* event flag 0x1713, high byte */
+    PET_EVENT_FLAG_NUMBER = 0x13,         /* event flag 0x1713, low byte */
+    CHOICE_FIRST = 1,
+    CHOICE_SECOND = 2,
+    MENU_STATE_FIRST_CHOICE = 0x24,
+    MENU_STATE_SECOND_CHOICE = 0x2C,
+    SUBMENU_BLOCK_SIZE = 0x80
+};
 
-/* register form: calls struct_setRecordStatusByKind_811BED4 outside this file, which has no typed C interface yet */
-static void begin_fade_transition(u32 arg0, u32 arg1) {
-    R0 = arg0;
-    R1 = arg1;
-    GUEST_CALL(struct_setRecordStatusByKind_811BED4);
-}
+/* One tick of the pet-menu screen: update entities, draw the menu and, once the
+ * screen fade is no longer running, act on the dialogue choice or exit to the map.
+ * The menu block's first byte receives the next menu state; its word of choice
+ * flags has bit 0 = first choice, bit 1 = second choice, neither = backed out. */
+static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *menu) {
+    run_all_update_handlers();
 
-/* register form: calls battle_updateEStructSprites_80465F8 outside this file, which has no typed C interface yet */
-static void menu_draw(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-}
+    if (!pet_navi_active())
+        set_object_state_byte(0, NAVI_RECORD_ID);
 
-/* register form: calls battle_dispatchNextCmd_81272C4 outside this file, which has no typed C interface yet */
-static void menu_anim_tick(void) {
-    GUEST_CALL(battle_dispatchNextCmd_81272C4);
-}
+    update_estruct_sprites();
+    dispatch_next_cmd((BattleObject *)menu);
+    draw_battle_chip_cursor_oam((SubMenu *)menu);
 
-/* register form: calls pet_drawBattleChipCursorOam_8127374 outside this file, which has no typed C interface yet */
-static void menu_state_tick(void) {
-    GUEST_CALL(pet_drawBattleChipCursorOam_8127374);
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool is_fading(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG();  /* Z set → fade not active */
-}
-
-/* register form: calls chatbox_clear_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void clear_chatbox_eflags(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-}
-
-/* register form: calls link_resetHardwareAndClearLinkBuffers_81440D8 outside this file, which has no typed C interface yet */
-static void sub_81440D8_call(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-}
-
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void sub_8046664_call(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
-
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static void clear_event_flag(u32 page, u32 index) {
-    R0 = page;
-    R1 = index;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void show_pet_chatbox(u32 sub, u32 state_flags) {
-    R1 = sub;
-    R2 = state_flags;
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
-static void zero_fill_bytes(u32 dst, u32 size) {
-    R0 = dst;
-    R1 = size;
-    GUEST_CALL(ZeroFillByWord);
-}
-
-/* register form: calls pet_menuExitToMap_811F708 outside this file, which has no typed C interface yet */
-static void pet_exit_to_map(void) {
-    GUEST_CALL(pet_menuExitToMap_811F708);
-}
-
-/* One tick of the pet-menu screen: update entities, advance fade, and
- * dispatch the current dialogue/choice based on the battle-state flags.
- *
- * battle_state: pointer to the current menu battle-state block
- *   +0x00 (u8) : dialogue result byte (written here)
- *   +0x0C (u32) : bit flags – bit 0 = "first choice", bit 1 = "second choice",
- *                 neither = user exited
- * toolkit:       pointer to the global Toolkit (used for SubmenuPtr) */
-static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *battle_state) {
-    run_all_entity_updates();
-
-    /* Start a fade transition if one hasn't been initiated yet */
-    if (!fade_start_pending())
-        begin_fade_transition(0, 5);
-
-    menu_draw();
-    menu_anim_tick();
-    menu_state_tick();
-
-    /* Only process dialogue when the screen fade is actively in progress */
-    if (!is_fading())
+    if (screen_fade_active_flag() == SCREEN_FADE_RUNNING_pet_menuScreenTick_8126FF0)
         return;
 
-    clear_chatbox_eflags(0x40);
-    sub_81440D8_call();
-    sub_8046664_call();
+    clear_eflags_bits(CHATBOX_DIALOGUE_STATE_FLAG);
+    reset_comm_hardware();
+    reset_entity_records();
+    story_flag_clear_from_immediate(PET_EVENT_FLAG_GROUP, PET_EVENT_FLAG_NUMBER);
 
-    /* Clear event flag 0x1713 (page 0x17, bit 0x13) */
-    clear_event_flag(0x17, 0x13);
+    u32 choice_flags = menu->unk_0C;
+    u8 next_state;
 
-    u32 flags = battle_state->unk_0C;
-    u8 result;
-
-    if (flags & 1) {
-        result = 0x24;
-        show_pet_chatbox(1, flags);
-    } else if (flags & 2) {
-        result = 0x2C;
-        show_pet_chatbox(2, flags);
+    if (choice_flags & CHOICE_FIRST) {
+        next_state = MENU_STATE_FIRST_CHOICE;
+    } else if (choice_flags & CHOICE_SECOND) {
+        next_state = MENU_STATE_SECOND_CHOICE;
     } else {
-        /* Neither choice flag set – user backed out, return to map */
-        pet_exit_to_map();
+        /* Neither choice: the user backed out, return to the map */
+        pet_menuExitToMap();
         return;
     }
 
-    clear_chatbox_eflags(0x40);
+    hide_chatbox_visible();
+    clear_eflags_bits(CHATBOX_DIALOGUE_STATE_FLAG);
 
-    /* Clear the submenu buffer (128 bytes) */
-    SubMenu *submenu = eToolkit.SubmenuPtr;
-    zero_fill_bytes((uintptr_t)submenu, 0x80);
-
-    /* Record the dialogue/choice result */
-    battle_state->unk_00 = result;
+    /* Clear the submenu block, then record the chosen state */
+    zero_fill_by_word((uintptr_t)eToolkit.SubmenuPtr, SUBMENU_BLOCK_SIZE);
+    menu->unk_00 = next_state;
 }
 
-/* pet_menuScreenTick_8126FF0(r5 = battle_state ptr, r10 = toolkit ptr) -> (flags, r0-r4 from callees) */
+/* pet_menuScreenTick_8126FF0(r5 = menu block) */
 Next pet_menuScreenTick_8126FF0(void) {
+    u32 menu = R5, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     pet_menu_screen_tick(G(Rec_pet_menu_screen_tick_battle_state, R5));
+    R5 = menu, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -3034,19 +2966,6 @@ Next battle_dispatchNextCmd_81272C4(void) {
 }
 
 /* ── battleObject_dispatchCmdSpawnChild_812730C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6; u8 *r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C call_battleObject_queueOamFromTableRow_811FAF4_battleObject_dispatchCmdSpawnChild_812730C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C){ R0, R5, R6, G(u8, R7) };
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
 /* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
@@ -3055,99 +2974,92 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
-/* Operands of a CMP (lhs - rhs) whose C and V flags match a given pair. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} CmpOperands;
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
 
-/* Results of spawn_child_dispatch: the register values the caller expects,
- * and the CMP that sets C and V. */
+enum {
+    LINE_HEIGHT_PIXELS = 16,        /* vertical step per unit of the cursor position */
+    SPRITE_OAM_PACKED = 0x20002,    /* packed OAM argument used for this sprite */
+    ANIM_FRAME_MASK = 0xF,          /* low nibble of the animation byte: frame index */
+    VIDEO_MEMORY_REGION = 6         /* top address byte of VRAM */
+};
+
+/* Results of spawn_child_dispatch. */
 typedef struct {
-    u32 new_byte;            /* r0: the rewritten object byte */
-    u32 shifted;             /* r1: the high nibble shifted into bits 4..7 */
-    u32 byte_off;            /* r2: the byte offset (the original's saved r3) */
-    u32 mask;                /* r3: the nibble mask left by the original */
-    u32 entry_r4;            /* r4: the caller's r4, restored by the original's pop */
-    CmpOperands carry_overflow_cmp;
+    u32 anim_byte;           /* the rewritten animation byte */
+    u32 shifted_ticks;       /* the tick count moved into the high nibble */
+    u32 anim_offset;         /* offset of the animation byte in the menu */
+    u32 frame_mask;
+    bool carry;
+    bool overflow;
 } SpawnChildResult;
 
-/* CMP operands giving C = carry and V = overflow. N and Z come out of the
- * CMP as well, so the adapter sets them afterwards with SET_FLAGS_NZ. */
-static CmpOperands cmp_for_carry_overflow(bool carry, bool overflow) {
-    CmpOperands ops;
-    if (!overflow) {
-        ops.lhs = 0;                        /* 0 - 0 sets C; 0 - 1 clears it */
-        ops.rhs = carry ? 0 : 1;
-    } else if (carry) {
-        ops.lhs = 0x80000000u;              /* no borrow, signed overflow */
-        ops.rhs = 1;
+/* Stores one byte as the console's bus does: video memory only takes halfwords,
+ * so a byte written there fills both halves of its halfword. */
+static void store_anim_byte(u8 *dest, u8 value) {
+    if (((uintptr_t)dest >> 24) == VIDEO_MEMORY_REGION) {
+        u16 *pair = (u16 *)(dest - ((uintptr_t)dest & 1));
+        *pair = value | (value << 8);
     } else {
-        ops.lhs = 0x7FFFFFFFu;              /* borrow, signed overflow */
-        ops.rhs = 0xFFFFFFFFu;
+        *dest = value;
     }
-    return ops;
 }
 
-/* Spawns a child OAM entry from the object's table row. When the byte's high
- * nibble is 1, the animation table is advanced and the byte is rewritten.
- * The byte's high nibble is then replaced by the shifted value. */
-static SpawnChildResult spawn_child_dispatch(u32 hi_word, u32 lo_base, u32 index_off,
-                                             u32 byte_off, u32 entry_r4, SubMenu *obj,
-                                             u32 extra_b) {
+/* Queues one animated sprite for the menu and steps its animation.
+ * The animation byte holds the frame index (low nibble) and the ticks left (high nibble).
+ * The menu is addressed as bytes because the caller chooses which members to use. */
+static SpawnChildResult spawn_child_dispatch(u32 x, u32 y_base, u32 cursor_offset,
+                                             u32 anim_offset, u32 oam_table, SubMenu *menu,
+                                             u32 extra_attr, u8 *duration_table) {
     SpawnChildResult out;
+    u8 *menu_bytes = (u8 *)menu;
 
-    /* Position = lo_base + 16 * halfword at obj + index_off (0 when index_off is 0). */
-    u32 index_value = 0;
-    if (index_off != 0)
-        index_value = LD16((uintptr_t)obj + index_off);
-    u32 pos = lo_base + index_value * 0x10;
+    /* The sprite moves down one line per cursor step (no cursor when the offset is 0). */
+    u32 cursor = 0;
+    if (cursor_offset != 0)
+        cursor = *(u16 *)&menu_bytes[cursor_offset];
+    u32 y = y_base + cursor * LINE_HEIGHT_PIXELS;
 
-    /* The byte's low nibble is the queue's third argument. */
-    u32 byte_val = LD8((uintptr_t)obj + byte_off);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_dispatchCmdSpawnChild_812730C q =
-        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_dispatchCmdSpawnChild_812730C((hi_word << 16) | pos, 0x20002,
-                                                       byte_val & 0xF, entry_r4, extra_b);
-    u32 obj_now = q.r5;
+    u32 old_anim = menu_bytes[anim_offset];
+    u32 unused_leftover;
+    u32 next_frame = queue_oam_from_table_row((x << 16) | y, SPRITE_OAM_PACKED,
+                                              old_anim & ANIM_FRAME_MASK, oam_table,
+                                              extra_attr, &unused_leftover);
 
-    /* High nibble minus one; zero means the nibble was 1. */
-    u32 nibble_minus_one = (byte_val >> 4) - 1;
-    u32 shift_source = nibble_minus_one;
-    bool overflow = false;          /* V from the SUBS is clear: nibble - 1 never overflows */
-    if (nibble_minus_one == 0) {
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, q.r7);
-        ST8(obj_now + byte_off, adv.index);
-        shift_source = adv.byte;
-        overflow = adv.v;
+    /* Count down the ticks; zero means this was the frame's last tick. */
+    u32 ticks = (old_anim >> 4) - 1;
+    bool overflow = false;          /* a nibble minus one never overflows */
+    if (ticks == 0) {
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result next =
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(next_frame, duration_table);
+        store_anim_byte(&menu_bytes[anim_offset], next.index);
+        ticks = next.byte;
+        overflow = next.v;
     }
 
-    /* LSL #4 leaves bit 28 of the source in C. */
-    bool carry = ((shift_source >> 28) & 1) != 0;
-    u32 shifted = shift_source << 4;
+    /* The carry is the last bit shifted out of the tick count. */
+    bool carry = ((ticks >> 28) & 1) != 0;
+    u32 shifted_ticks = ticks << 4;
 
-    /* Keep the low nibble of the current byte and merge in the shifted value. */
-    u32 new_byte = (LD8(obj_now + byte_off) & 0xF) | shifted;
-    ST8(obj_now + byte_off, new_byte);
+    /* Keep the current frame index and merge in the ticks. */
+    u32 new_anim = (menu_bytes[anim_offset] & ANIM_FRAME_MASK) | shifted_ticks;
+    store_anim_byte(&menu_bytes[anim_offset], new_anim);
 
-    out.new_byte = new_byte;
-    out.shifted = shifted;
-    out.byte_off = byte_off;
-    out.mask = 0xF;
-    out.entry_r4 = entry_r4;
-    out.carry_overflow_cmp = cmp_for_carry_overflow(carry, overflow);
+    out.anim_byte = new_anim;
+    out.shifted_ticks = shifted_ticks;
+    out.anim_offset = anim_offset;
+    out.frame_mask = ANIM_FRAME_MASK;
+    out.carry = carry;
+    out.overflow = overflow;
     return out;
 }
 
 /* battleObject_dispatchCmdSpawnChild_812730C (0812730C) */
 Next battleObject_dispatchCmdSpawnChild_812730C(void) {
-    SpawnChildResult res = spawn_child_dispatch(R0, R1, R2, R3, R4, G(SubMenu, R5), R6);
-    R0 = res.new_byte, R1 = res.shifted, R2 = res.byte_off, R3 = res.mask;
-    /* register form: the queueOam wrapper overwrites r4 with its argument; the
-     * original's pop {r4,pc} restores the caller's value, which no typed result carries. */
-    R4 = res.entry_r4;
-    SET_FLAGS_CMP(res.carry_overflow_cmp.lhs, res.carry_overflow_cmp.rhs);  /* C and V */
-    SET_FLAGS_NZ(res.new_byte);                                             /* N and Z */
+    SpawnChildResult res = spawn_child_dispatch(R0, R1, R2, R3, R4, G(SubMenu, R5), R6, G(u8, R7));
+    R0 = res.anim_byte, R1 = res.shifted_ticks, R2 = res.anim_offset, R3 = res.frame_mask;
+    SET_FLAGS_NZ(res.anim_byte);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -4439,119 +4351,56 @@ Next HandleEmailMenu81279F8(void) {
 }
 
 /* ── battle_sceneReset_8127A1C ── */
-/* Fade timer value stored to the render-info header on scene init. */
-#define RENDER_FADE_TIMER  0x1F40
+enum {
+    SCENE_LCD_CONTROL_battle_sceneReset_8127A1C       = 0x1F40, /* display control value set on scene init */
+    SCENE_OVERLAY_PALETTE   = 0x10,   /* overlay palette table entry for this scene */
+    TRANSITION_MODE_ACTIVE  = 4,
+    SCENE_FADE_TYPE         = 8,
+    SCENE_FADE_SPEED        = 0x10,
+    FIRST_FADE_SLOT         = 0,
+    SCENE_STEP_COUNT        = 4,
+    NO_ENTRY                = 0xFF,   /* marker: nothing selected or drawn yet */
+    FIELD_LOCK_CONFIG_KIND  = 7,      /* first config byte read by the field lock */
+    FIELD_LOCK_CONFIG_PARAM = 4       /* second config byte read by the field lock */
+};
 
-/* Two output registers from battleObject_advanceAnimTableBy0xFF_8120CC8 (fade-palette lookup). */
-typedef struct { u32 step, frame; } FadePair;
-
-/* ---- register-form helpers for game functions outside this file ---- */
-
-/* register form: calls zeroFillVRAM outside this file, which has no typed C interface yet */
-static void call_zero_fill_vram_sub_8127A1C(void) {
-    GUEST_CALL(zeroFillVRAM);
-}
-
-/* register form: calls ZeroFill_byte_3001960 outside this file, which has no typed C interface yet */
-static void call_zero_fill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
-}
-
-/* register form: calls ZeroFillGFX30025c0 outside this file, which has no typed C interface yet */
-static void call_zero_fill_gfx_sub_8127A1C(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-}
-
-/* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
-static void call_init_something(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void call_set_screen_fade(u32 a, u32 b) {
-    R0 = a; R1 = b;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void call_sub_8046664_sub_8127A1C(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
-
-/* register form: calls battle_setupSceneTiles_8127CB8 outside this file, which has no typed C interface yet */
-static void call_sub_8127CB8(void) {
-    GUEST_CALL(battle_setupSceneTiles_8127CB8);
-}
-
-/* register form: calls battleObject_advanceAnimTableBy0xFF_8120CC8 outside this file, which has no typed C interface yet */
-static FadePair call_fade_lookup(u32 a, u32 b) {
-    R0 = a; R1 = b;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    FadePair p; p.step = R0; p.frame = R1;
-    return p;
-}
-
-/* register form: calls battle_buildArenaObjectList_81283A0 outside this file, which has no typed C interface yet */
-static void call_sub_81283A0(void) {
-    GUEST_CALL(battle_buildArenaObjectList_81283A0);
-}
-
-/* register form: calls battle_fieldLockApply outside this file, which has no typed C interface yet */
-static void call_sub_8128500(void) {
-    GUEST_CALL(battle_fieldLockApply);
-}
-
-/* register form: calls palette_fillBufferWithFadeByte_8128260 outside this file, which has no typed C interface yet */
-static void call_palette_fill_fade(void) {
-    GUEST_CALL(palette_fillBufferWithFadeByte_8128260);
-}
-
-/* register form: calls npc_runFlagConditionalText outside this file, which has no typed C interface yet */
-static void call_sub_8127E9C(void) {
-    GUEST_CALL(npc_runFlagConditionalText);
-}
-
-/* register form: calls npc_renderEntryRows outside this file, which has no typed C interface yet */
-static void call_sub_8128008(void) {
-    GUEST_CALL(npc_renderEntryRows);
-}
-
-/* register form: calls bg_ReloadBackgroundRegion_5_3_81281C0 outside this file, which has no typed C interface yet */
-static void call_bg_reload_region(void) {
-    GUEST_CALL(bg_ReloadBackgroundRegion_5_3_81281C0);
-}
-
-/* register form: calls battleObject_drawIconSprites_81281E0 outside this file, which has no typed C interface yet */
-static void call_sub_81281E0(void) {
-    GUEST_CALL(battleObject_drawIconSprites_81281E0);
-}
-
-/* register form: calls battle_checkSubFlags_8128280 outside this file, which has no typed C interface yet */
-static void call_sub_8128280(void) {
-    GUEST_CALL(battle_checkSubFlags_8128280);
-}
+void zero_fill_vram_zeroFillVRAM(void);
+void zero_fill_palette_3001960(void);
+void zero_fill_bg_tile_id_blocks(void);
+u32 apply_overlay_palette(u32 entry_index);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void reset_entity_records(void);
+void setup_battle_scene_tiles(SubMenu *submenu);
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+void build_battle_objects(SubMenu *object_ptr, u32 entry_r8);
+FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context);
+void fill_palette_fade_buffer(void);
+SubMenu *npc_run_flag_text(SubMenu *npc);
+npc_entry_regs npc_render_entry_rows_body(u32 entryR4, SubMenu *entryR5, u32 entryR6, u32 entryR7, Toolkit *toolkit);
+u32 redraw_submenu_region(const SubMenu *submenu, u32 last_cell_offset);
+Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
+u32 tick_unflagged_sub_flag_slots(u32 object);
 
 /* ---- typed function ---- */
 
 /*
  * Full scene-reset routine called when entering/exiting a battle or cutscene.
  * Clears VRAM and graphics buffers, initialises the render-info header,
- * sets the transition/fade state struct at r5, loads a fade palette entry,
- * writes the screen-fade mode byte, and rebuilds backgrounds & palettes.
+ * sets up the transition/fade state, loads a fade palette entry,
+ * writes the field-lock config bytes, and rebuilds backgrounds & palettes.
  */
-static void init_battle_scene(SubMenu *state) {
+static void init_battle_scene(SubMenu *state, u32 arena_param, u32 row_work_a, u32 row_work_b) {
     /* 1. Clear display memory */
-    call_zero_fill_vram_sub_8127A1C();
-    call_zero_fill_byte_3001960();
-    call_zero_fill_gfx_sub_8127A1C();
+    zero_fill_vram_zeroFillVRAM();
+    zero_fill_palette_3001960();
+    zero_fill_bg_tile_id_blocks();
 
-    /* 2. One-time subsystem init (r0=0x10) */
-    call_init_something(0x10);
+    /* 2. One-time overlay palette setup */
+    u32 palette_write_area = apply_overlay_palette(SCENE_OVERLAY_PALETTE);
 
-    /* 3. Initialise render-info struct: set fade timer, clear per-plane flags */
+    /* 3. Initialise render-info struct: set LCD control, clear scroll positions */
     RenderInfo *render = eToolkit.RenderInfoPtr;
-    render->LCDControl = RENDER_FADE_TIMER;
+    render->LCDControl = SCENE_LCD_CONTROL_battle_sceneReset_8127A1C;
     render->BG1ScrollX = 0;
     render->BG1ScrollY = 0;
     render->BG1ScrollXAlt = 0;
@@ -4560,59 +4409,60 @@ static void init_battle_scene(SubMenu *state) {
     render->BG3ScrollY = 0;
 
     /* 4. Transition state: mode byte and sub-state byte */
-    state->JumpOffset01 = 4;   /* transition mode = active */
+    state->JumpOffset01 = TRANSITION_MODE_ACTIVE;
     state->JumpOffset02 = 0;   /* sub-state = idle */
 
-    /* 5. Start screen fade (type 8, speed 0x10) */
-    call_set_screen_fade(8, 0x10);
+    /* 5. Start screen fade */
+    set_screen_fade(SCENE_FADE_TYPE, SCENE_FADE_SPEED, palette_write_area,
+                    (uintptr_t)state, FIRST_FADE_SLOT);
 
     /* 6. Additional scene setup calls */
-    call_sub_8046664_sub_8127A1C();
-    call_sub_8127CB8();
+    reset_entity_records();
+    setup_battle_scene_tiles(state);
 
     /* 7. Save current scene ID into transition struct */
     state->EntryCount = dword_2001140.unk_00;
 
     /* 8. Initialise fade/transition parameters */
-    state->PieceXOrCount = 4;      /* step count */
+    state->PieceXOrCount = SCENE_STEP_COUNT;
     state->CursorA = 0;      /* current step */
     state->CursorB = 0;
     state->ListRow = 0;
     state->ListTop = 0;
-    state->CursorAPrev = 0xFF;   /* "no entry" markers */
-    state->CursorBPrev = 0xFF;
-    state->PieceY = 0xFF;
-    state->PageScroll = 0xFF;
+    state->CursorAPrev = NO_ENTRY;
+    state->CursorBPrev = NO_ENTRY;
+    state->PieceY = NO_ENTRY;
+    state->PageScroll = NO_ENTRY;
 
-    /* 9. Look up fade palette step (a=0, b=dword_8127980) */
-    FadePair fade = call_fade_lookup(0, A_dword_8127980);
-    state->SubStateOffset = fade.step;
-    state->PaletteStep = fade.frame;
-    state->FrameCounter = fade.step;
-    state->TextParam = fade.frame;
+    /* 9. Look up the first fade palette step */
+    anim_table_read_result fade = read_anim_table_byte(0, dword_8127980);
+    state->SubStateOffset = fade.index;
+    state->PaletteStep = fade.byte;
+    state->FrameCounter = fade.index;
+    state->TextParam = fade.byte;
 
-    /* 10. Post-fade setup */
-    call_sub_81283A0();
+    /* 10. Build the arena object list */
+    build_battle_objects(state, arena_param);
 
-    /* 11. Write fade-engine control bytes */
-    byte_2000FE0.unk_00 = 7;  /* fade type */
-    byte_2000FE0.unk_01 = 4;  /* fade direction */
+    /* 11. Write field-lock config bytes */
+    byte_2000FE0.unk_00 = FIELD_LOCK_CONFIG_KIND;
+    byte_2000FE0.unk_01 = FIELD_LOCK_CONFIG_PARAM;
 
-    /* 12. Rebuild display: palettes, background map, tile regions */
-    call_sub_8128500();
-    call_palette_fill_fade();
-    call_sub_8127E9C();
-    call_sub_8128008();
-    call_bg_reload_region();
-    call_sub_81281E0();
-    call_sub_8128280();
+    /* 12. Rebuild display: field lock, palettes, text, entry rows, background, icons */
+    field_lock_apply(state, arena_param);
+    fill_palette_fade_buffer();
+    SubMenu *npc = npc_run_flag_text(state);
+    npc_render_entry_rows_body(row_work_a, npc, row_work_b, A_eToolkit, &eToolkit);
+    redraw_submenu_region(npc, 0);   /* the returned cell offset is not used */
+    show_icon_sprites((Rec_show_icon_sprites_state *)npc);
+    tick_unflagged_sub_flag_slots((uintptr_t)npc);
 }
 
 /* ---- thin adapter ---- */
 
 /* battle_sceneReset_8127A1C(r5 = transition-state ptr, r10 = toolkit ptr) — full scene reset */
 Next battle_sceneReset_8127A1C(void) {
-    init_battle_scene(G(SubMenu, R5));
+    init_battle_scene(G(SubMenu, R5), R8, R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -8787,12 +8637,7 @@ static inline bool call_IsScreenFadeActive_scene_runFadePopTick_8129400(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result){ R2, R3, R4, R5, R6, R7 };
-}
+void reset_entity_records(void);
 
 void clear_eStruct200BC30(void);
 /* generated wrapper: clearStruct200BC30_803EBAC calls its typed function clear_eStruct200BC30 directly (C values, no guest registers) */
@@ -8806,114 +8651,65 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) 
     spawn_emotion_records(record);
 }
 
-typedef struct { u32 r4; SubMenu *r5; u32 r6; } call_bg_LoadFullScreenTilesAndSetup_812AFB0_result;
-/* register form: generated wrapper: bg_LoadFullScreenTilesAndSetup_812AFB0 has no typed C interface yet */
-static inline call_bg_LoadFullScreenTilesAndSetup_812AFB0_result call_bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
-    GUEST_CALL(bg_LoadFullScreenTilesAndSetup_812AFB0);
-    return (call_bg_LoadFullScreenTilesAndSetup_812AFB0_result){ R4, G(SubMenu, R5), R6 };
-}
+BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, SubMenu *kept_second, u32 kept_third, u32 kept_fourth);
+u32 hide_chatbox_visible(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+u32 position_option_sprite_submenu_positionOptionSprite(u8 *submenu, u32 option_offset);
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result){ R2, R5 };
-}
-
-typedef struct { SubMenu *r5; } call_SetScreenFade_result_scene_runFadePopTick_8129400;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_scene_runFadePopTick_8129400 call_SetScreenFade_scene_runFadePopTick_8129400(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_scene_runFadePopTick_8129400){ G(SubMenu, R5) };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_scene_runFadePopTick_8129400){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAllUpdateHandlers_80465BC(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r5; } call_submenu_positionOptionSprite_result;
-/* register form: generated wrapper: submenu_positionOptionSprite has no typed C interface yet */
-static inline call_submenu_positionOptionSprite_result call_submenu_positionOptionSprite(u32 r0, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(submenu_positionOptionSprite);
-    return (call_submenu_positionOptionSprite_result){ R5 };
-}
-
-/* Pop-up fade scene record offsets and constants (scene_runFadePopTick_8129400). */
-#define FADE_STEP_OFFSET    0xD              /* record byte: index into POP_SCRIPT_TABLE */
-#define FADE_PHASE_OFFSET   0x2              /* record byte: fade phase */
-#define FADE_PHASE_SETUP    0xC              /* phase written when a fade-pop begins */
-#define FADE_TARGET         0x8              /* SetScreenFade arguments */
-#define FADE_TIME           0x10
+/* Constants of the pop-up fade scene. */
+enum {
+    FADE_PHASE_SETUP = 0xC,      /* phase written when a fade-pop begins */
+    POP_FADE_TYPE = 0x8,         /* screen fade type of the pop-up */
+    POP_FADE_STEP = 0x10,        /* screen fade step value */
+    CURSOR_OPTION_OFFSET = 0xD   /* sub-menu byte that selects the option sprite's slot */
+};
 #define SCENE_SPAWN_TABLE   A_byte_8129168   /* entity spawn table for this scene */
-#define POP_SCRIPT_TABLE    dword_8129450  /* step index -> chatbox script id */
-#define OPTION_SPRITE_SLOT  0xD              /* argument to submenu_positionOptionSprite */
+#define POP_SCRIPT_TABLE    dword_8129450    /* step index -> chatbox script id */
 
-/* Scene tick for the pop-up fade. While a screen fade is running, reset the scene
- * record and set up the fade-pop scene, then play the pop-up script for the current
- * step. Every tick, update the entities and position the option sprite.
- * `record` is the scene record pointer the original keeps in r5. */
-static void run_fade_pop_tick(SubMenu *record) {
+/* Scene tick for the pop-up fade. Unless the screen fade flag reads active, reset the
+ * scene record, set up the fade-pop scene and play the pop-up script for the current
+ * step. Every tick, update the entities and position the option sprite. */
+static void run_fade_pop_tick(SubMenu *record, u32 script_context, u32 tile_setup_third,
+                              u32 tile_setup_fourth) {
     if (!call_IsScreenFadeActive_scene_runFadePopTick_8129400()) {
-        /* A fade is running: reset the record and set up the fade-pop scene. */
-        record = G(SubMenu, call_battle_resetEStructRecords_8046664().r5);
+        /* Reset the record and set up the fade-pop scene. */
+        reset_entity_records();
         record->YesNoCursor = 0;
         record->JumpOffset02 = FADE_PHASE_SETUP;
         call_clearStruct200BC30_803EBAC();
         call_battle_spawnEStructRecordsFromTable_80465A0(SCENE_SPAWN_TABLE);
 
-        call_bg_LoadFullScreenTilesAndSetup_812AFB0_result bg =
-            call_bg_LoadFullScreenTilesAndSetup_812AFB0();
-        u32 r4 = bg.r4;          /* r4 survives the chatbox and fade calls below */
-        record = bg.r5;
-        record = G(SubMenu, call_chatbox_8040818().r5);
-        record = call_SetScreenFade_scene_runFadePopTick_8129400(FADE_TARGET, FADE_TIME).r5;
+        BgLoadSavedValues saved = bg_LoadFullScreenTilesAndSetup(
+            script_context, record, tile_setup_third, tile_setup_fourth);
+        hide_chatbox_visible();
+        /* The two zeros are only handed back in the result, which is not used. */
+        set_screen_fade(POP_FADE_TYPE, POP_FADE_STEP, 0, (uintptr_t)saved.kept_second, 0);
 
         /* Play the pop-up script that the record's step selects. */
-        {
-            u32 scriptStep = record->YesNoCursor;
-            u32 popScriptId = POP_SCRIPT_TABLE[scriptStep];
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(popScriptId, r4, (uintptr_t)record);
-        }
+        u32 pop_script_id = POP_SCRIPT_TABLE[saved.kept_second->YesNoCursor];
+        run_chatbox_text_script(pop_script_id, saved.kept_first,
+                                (uintptr_t)saved.kept_second);
     }
 
     /* Every tick: run the entity updates and place the option sprite. */
-    call_entity_runAllUpdateHandlers_80465BC();
-    call_battle_updateEStructSprites_80465F8_result sprites =
-        call_battle_updateEStructSprites_80465F8();
-    call_submenu_positionOptionSprite(OPTION_SPRITE_SLOT,
-                                      sprites.r4, sprites.r5, sprites.r6);
+    run_all_update_handlers();
+    update_estruct_sprites();
+    position_option_sprite_submenu_positionOptionSprite((u8 *)record, CURSOR_OPTION_OFFSET);
 }
 
-/* scene_runFadePopTick_8129400: r5 = scene record. The outputs (r5, r8-r12) are
- * left behind by the callees' wrappers, so the adapter writes nothing. */
+/* scene_runFadePopTick_8129400: r5 = scene record. r10 and r11 are left as the
+ * callees leave them; the other kept registers are put back after the call. */
 Next scene_runFadePopTick_8129400(void) {
-    run_fade_pop_tick(G(SubMenu, R5));
+    u32 record = R5, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
+    run_fade_pop_tick(G(SubMenu, record), R4, R6, kept_r7);
+    R5 = record;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
     RETURN_TO_CALLER();
 }
 
@@ -9144,12 +8940,7 @@ static inline void call_entity_runAllUpdateHandlers_80465BC_battle_updateEntitie
     run_all_update_handlers();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_updateEntitiesAndStartFadeOut;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_battle_updateEntitiesAndStartFadeOut call_battle_updateEStructSprites_80465F8_battle_updateEntitiesAndStartFadeOut(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_updateEntitiesAndStartFadeOut){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+EStructLastValues update_estruct_sprites(void);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -9164,20 +8955,29 @@ static inline void call_SetScreenFade_battle_updateEntitiesAndStartFadeOut(u32 f
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-static void update_entities_and_start_fade_out(u32 battleState) {
+enum {
+    STATE_FADING_OUT = 0x0C, /* state entered once the fade-out is started */
+    FADE_OUT_TYPE = 8,       /* screen fade type used for this fade-out */
+    FADE_OUT_STEP = 0x10     /* screen fade step per frame */
+};
+
+/* Update all entities and their sprites; once no screen fade is running,
+ * advance the state and start the fade-out. */
+static void update_entities_and_start_fade_out(SubMenu *menu) {
     call_entity_runAllUpdateHandlers_80465BC_battle_updateEntitiesAndStartFadeOut();
-    call_battle_updateEStructSprites_80465F8_battle_updateEntitiesAndStartFadeOut();
+    update_estruct_sprites();
 
     if (call_IsScreenFadeActive_battle_updateEntitiesAndStartFadeOut())
         return;
 
-    /* Advance the battle state and start the fade-out. */
-    ST8(battleState + 2, 0x0C);
-    call_SetScreenFade_battle_updateEntitiesAndStartFadeOut(8, 0x10);
+    menu->JumpOffset02 = STATE_FADING_OUT;
+    call_SetScreenFade_battle_updateEntitiesAndStartFadeOut(FADE_OUT_TYPE, FADE_OUT_STEP);
 }
 
 Next battle_updateEntitiesAndStartFadeOut(void) {
-    update_entities_and_start_fade_out(R5);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    update_entities_and_start_fade_out(G(SubMenu, R5));
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 

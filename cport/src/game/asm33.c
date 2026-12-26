@@ -942,14 +942,7 @@ static inline u32 call_battleObject_refreshSlotForStatusIndex_8123D70(u32 object
     return (u32)(uintptr_t)result;
 }
 
-typedef struct { u32 r2, r5; } call_sprite_startAnimNoShadow_811B314_result;
-/* register form: generated wrapper: sprite_startAnimNoShadow_811B314 has no typed C interface yet */
-static inline call_sprite_startAnimNoShadow_811B314_result call_sprite_startAnimNoShadow_811B314(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_startAnimNoShadow_811B314);
-    return (call_sprite_startAnimNoShadow_811B314_result){ R2, R5 };
-}
+u32 setup_sprite_animation(u32 structKey, u32 animationIndex);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -958,29 +951,36 @@ static inline bool call_IsScreenFadeActive_sub_8123574(void) {
     return (u32)result == (u32)1;
 }
 
-/* Set up the battle object's AI and attack data, start its animation, and
- * advance it to state 0xC depending on the screen fade check.
- * Returns r5 (the object) as the last callee leaves it. */
-static u32 setup_ai_attack_state(u32 object, u32 aiData) {
-    ST16(object + 0x20, 2);
+enum {
+    ATTACK_MODE = 2,            /* mode the object is driven into */
+    ATTACK_MODE_ANIMATION = 3,  /* animation started on entering the mode */
+    STATE_AFTER_FADE = 0x0C,    /* state entered once no screen fade is running */
+};
 
-    object = call_battleObject_applyAIDataToAttackTable_8123BC0_sub_8123574(object, aiData);
-    object = call_battleObject_runAttackTableApply_8123BE0_sub_8123574(object);
-    object = call_battleObject_runAITurnPhase_8123C00_sub_8123574(object);
-    object = call_battleObject_refreshSlotForStatusIndex_8123D70(object);
-    object = call_sprite_startAnimNoShadow_811B314(1, 3).r5;
+/* Set up the object's AI and attack data, start its animation, and move it on
+ * to the next state if no screen fade is still running. */
+static void setup_ai_attack_state(SubMenu *menu, u32 aiData) {
+    u32 object = (uintptr_t)menu;
 
-    /* Change state only if IsScreenFadeActive returns with Z clear. */
+    menu->CursorA = ATTACK_MODE;
+
+    call_battleObject_applyAIDataToAttackTable_8123BC0_sub_8123574(object, aiData);
+    call_battleObject_runAttackTableApply_8123BE0_sub_8123574(object);
+    call_battleObject_runAITurnPhase_8123C00_sub_8123574(object);
+    call_battleObject_refreshSlotForStatusIndex_8123D70(object);
+    setup_sprite_animation(1, ATTACK_MODE_ANIMATION);
+
     if (!call_IsScreenFadeActive_sub_8123574()) {
-        ST8(object + 2, 0xC); /* next state */
-        ST8(object + 3, 0);   /* restart its sub-state */
+        menu->JumpOffset02 = STATE_AFTER_FADE;
+        menu->JumpOffset03 = 0; /* restart its sub-state */
     }
-    return object;
 }
 
-/* sub_8123574(r5 = battle object, r6 = AI data) -> r5 */
+/* sub_8123574(r5 = object, r6 = AI data) -> r5 */
 Next sub_8123574(void) {
-    R5 = setup_ai_attack_state(R5, R6);
+    u32 object = R5;
+    setup_ai_attack_state(G(SubMenu, object), R6);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -1554,65 +1554,32 @@ Next chatbox_hideWhenEventFlag8Set_812377C(void) {
 }
 
 /* ── chatbox_restore_8123790 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_chatbox_restore_8123790(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
-typedef struct { u32 r5; } call_chatbox_8040818_result;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result){ R5 };
-}
-
+u32 hide_chatbox_visible(void);
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
-/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
-static inline void call_CopyWords_chatbox_restore_8123790(u32 src, u32 dest, u32 size) {
-    copy_words_CopyWords(src, dest, size);
-}
-
-typedef struct { u32 r5; } call_sub_8049DDC_result;
-/* register form: generated wrapper: sub_8049DDC has no typed C interface yet */
-static inline call_sub_8049DDC_result call_sub_8049DDC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_8049DDC);
-    return (call_sub_8049DDC_result){ R5 };
-}
-
+void start_main_state_4c(u32 fieldValue);
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
 
 enum {
-    CHATBOX_STATE_SIZE = 0x80,
-    CHATBOX_STATE_SLOT = 0xC, /* byte passed to sub_8049DDC */
+    SUBMENU_SNAPSHOT_SIZE_chatbox_restore_8123790 = 0x80, /* bytes of submenu state saved and then cleared */
 };
 
-/* Unless IsScreenFadeActive reports Z, copy the chatbox state to unk_2037780,
- * run sub_8049DDC with its slot byte, then clear the block r5 points to.
- * Returns r5 as the callees leave it, or unchanged on the early exit. */
-static u32 restore_chatbox(u32 r5) {
-    if (call_IsScreenFadeActive_chatbox_restore_8123790())
-        return r5;
+/* Unless the screen fade check reports active, hide the chatbox, copy the
+ * submenu state to unk_2037780, start main state 0x4C with the submenu's
+ * sub-state byte, then clear the submenu state. */
+static void restore_chatbox(SubMenu *submenu) {
+    if (screen_fade_active_flag() == 1)
+        return;
 
-    u32 chatbox = call_chatbox_8040818().r5;
-    call_CopyWords_chatbox_restore_8123790(chatbox, A_unk_2037780, CHATBOX_STATE_SIZE);
-
-    /* sub_8049DDC also sets r5, and that is the block cleared afterwards */
-    u32 block = call_sub_8049DDC(LD8(chatbox + CHATBOX_STATE_SLOT)).r5;
-    call_ZeroFillByWord(block, CHATBOX_STATE_SIZE);
-    return block;
+    hide_chatbox_visible();
+    copy_words_CopyWords((uintptr_t)submenu, A_unk_2037780, SUBMENU_SNAPSHOT_SIZE_chatbox_restore_8123790);
+    start_main_state_4c(submenu->SubStateOffset);
+    zero_fill_by_word((uintptr_t)submenu, SUBMENU_SNAPSHOT_SIZE_chatbox_restore_8123790);
 }
 
-/* chatbox_restore_8123790(r5) -> r5 */
+/* chatbox_restore_8123790(r5 = submenu state) -> r5 unchanged */
 Next chatbox_restore_8123790(void) {
-    R5 = restore_chatbox(R5);
+    restore_chatbox(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3527,45 +3494,35 @@ Next submenu_subchip_812427C(void) {
 }
 
 /* ── submenu_subchip_81242AC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_submenu_subchip_81242AC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
+/* submenu_subchip_81242AC: closes the subchip submenu. Sets event flag 0x1708, moves the submenu to its
+ * next step, runs the chatbox script with the submenu's text parameter, then sets the map-enter fade. */
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+void chatbox_run_text_script(u32 script_idx, u32 runner_arg_a, u32 runner_arg_b);
 
-typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC;
-/* register form: generated wrapper: chatbox_runScript201C100_812474C has no typed C interface yet */
-static inline call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript201C100_812474C);
-    return (call_chatbox_runScript201C100_812474C_result_submenu_subchip_81242AC){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SUBCHIP_STEP_CLOSE_TEXT = 0x14,     /* submenu step set while closing */
+    SUBCHIP_CLOSE_TEXT_SCRIPT = 0xA,    /* chatbox script run on close */
+    CLOSE_MAP_FADE_TYPE = 0xC,
+    CLOSE_MAP_FADE_PARAM2 = 0xFF
+};
 
-/* submenu_subchip_81242AC: closes the subchip submenu. Sets the submenu state byte, queues the chatbox
- * script (window value from state+0x10), then starts the map fade. */
-void submenu_subchip_close(u32 state) {
-    const u32 fade_param2 = 0xFF;
-
-    call_SetEventFlagFromImmediate_submenu_subchip_81242AC(0x17, 8);      /* movflag EVENT_1708 */
-    ST8(state + 2, 0x14);                         /* submenu state byte */
+void submenu_subchip_close(SubMenu *submenu) {
+    story_flag_set_from_immediate(EVENT_1708 >> 8, EVENT_1708 & 0xFF);
+    submenu->JumpOffset02 = SUBCHIP_STEP_CLOSE_TEXT;
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    chatbox->TextParam1 = LD16(state + 0x10);
-    call_chatbox_runScript201C100_812474C_submenu_subchip_81242AC(0xA, (uintptr_t)chatbox, state);
+    chatbox->TextParam1 = *(u16 *)&submenu->TextParam;    /* the text parameter is read as a halfword here */
+    chatbox_run_text_script(SUBCHIP_CLOSE_TEXT_SCRIPT, (uintptr_t)chatbox, (uintptr_t)submenu);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    game_state->EnterMapFadeType = 0xC;
-    game_state->EnterMapFadeParam2 = fade_param2;
+    game_state->EnterMapFadeType = CLOSE_MAP_FADE_TYPE;
+    game_state->EnterMapFadeParam2 = CLOSE_MAP_FADE_PARAM2;
 }
 
 /* The original pushes and pops r4, so the adapter saves r4 on entry and restores it before returning. */
 Next submenu_subchip_81242AC(void) {
     u32 saved_r4 = R4;
-    submenu_subchip_close(R5);
+    submenu_subchip_close(G(SubMenu, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

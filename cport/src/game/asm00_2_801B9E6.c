@@ -3743,68 +3743,56 @@ Next battle_initObjectStoryFlags_801C984(void) {
 }
 
 /* ── syncCurrentFieldsAndNotify_801C9A4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; Struct2035280 *r5; u32 r6, r7; } call_background_drawPresetTileBlock_801C9C8_result;
-/* register form: generated wrapper: background_drawPresetTileBlock_801C9C8 has no typed C interface yet */
-static inline call_background_drawPresetTileBlock_801C9C8_result call_background_drawPresetTileBlock_801C9C8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(background_drawPresetTileBlock_801C9C8);
-    return (call_background_drawPresetTileBlock_801C9C8_result){ R3, R4, G(Struct2035280, R5), R6, R7 };
-}
-
 /* syncCurrentFieldsAndNotify_801C9A4: 0801C9A4-0801C9C8 THUMB, bn6f asm00_2.s:29262.
- * Field layout at the pointer in r5:
- *   +7 / +8  : latest value / value last notified (tile block 6)
- *   +9 / +10 : latest value / value last notified (tile block 0x1A)
- * When a pair differs, the last-notified byte is updated and the tile block
- * is redrawn. The callee's r3..r7 results are kept, and r3/r4/r6/r7 pass
- * through unchanged when nothing is notified. */
+ * Keeps two preset tile blocks on the background in step with their latest
+ * preset indices: when an index differs from the one last drawn, it is
+ * remembered and that block is redrawn at its column. */
 
+enum {
+    FIRST_PRESET_COLUMN = 6,
+    SECOND_PRESET_COLUMN = 0x1A
+};
+
+/* layout as this function uses it; lies in a gap of Struct2035280 */
 typedef struct {
-    u32 r3, r4; Struct2035280 *r5; u32 r6, r7;
-} SyncRegs;
+    u8 pad_00[0x07];
+    u8 FirstPreset;
+    u8 FirstPresetDrawn;
+    u8 SecondPreset;
+    u8 SecondPresetDrawn;
+} PresetSyncRecord;
 
-#define SYNC_TILE_BLOCK_A 6
-#define SYNC_TILE_BLOCK_B 0x1A
+DrawPresetTileBlockResult draw_preset_tile_block(u32 column, u32 preset_index, u32 caller_value_a, Struct2035280 *caller_value_b);
 
-static SyncRegs sync_current_fields_and_notify(SyncRegs regs)
+/* Returns the end pointer of the last tile copy, or the value passed in when
+ * neither block was redrawn. */
+static u32 sync_current_fields_and_notify(Struct2035280 *record, u32 copy_end_ptr, u32 caller_value)
 {
-    /* regs.r5 is the fields pointer on entry. */
-    u32 fields = (uintptr_t)regs.r5;
+    PresetSyncRecord *presets = (PresetSyncRecord *)record;
 
-    /* First pair: +7 (latest) against +8 (last notified). */
-    u8 latestA = LD8(fields + 7);
-    if (LD8(fields + 8) != latestA) {
-        ST8(fields + 8, latestA);
-        call_background_drawPresetTileBlock_801C9C8_result res =
-            call_background_drawPresetTileBlock_801C9C8(SYNC_TILE_BLOCK_A, latestA);
-        regs = (SyncRegs){ res.r3, res.r4, res.r5, res.r6, res.r7 };
+    u8 first_preset = presets->FirstPreset;
+    if (presets->FirstPresetDrawn != first_preset) {
+        presets->FirstPresetDrawn = first_preset;
+        copy_end_ptr = draw_preset_tile_block(FIRST_PRESET_COLUMN, first_preset, caller_value, record).copy_end_ptr;
     }
 
-    /* The second pair is read through the r5 value the callee left behind. */
-    fields = (uintptr_t)regs.r5;
-
-    /* Second pair: +9 (latest) against +10 (last notified). */
-    u8 latestB = LD8(fields + 9);
-    if (LD8(fields + 10) != latestB) {
-        ST8(fields + 10, latestB);
-        call_background_drawPresetTileBlock_801C9C8_result res =
-            call_background_drawPresetTileBlock_801C9C8(SYNC_TILE_BLOCK_B, latestB);
-        regs = (SyncRegs){ res.r3, res.r4, res.r5, res.r6, res.r7 };
+    u8 second_preset = presets->SecondPreset;
+    if (presets->SecondPresetDrawn != second_preset) {
+        presets->SecondPresetDrawn = second_preset;
+        copy_end_ptr = draw_preset_tile_block(SECOND_PRESET_COLUMN, second_preset, caller_value, record).copy_end_ptr;
     }
 
-    return regs;
+    return copy_end_ptr;
 }
 
 /* Thin adapter: registers in, one typed call, registers out. */
 Next syncCurrentFieldsAndNotify_801C9A4(void) {
-    SyncRegs out = sync_current_fields_and_notify((SyncRegs){ R3, R4, G(Struct2035280, R5), R6, R7 });
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = (u32)(uintptr_t)out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R3 = sync_current_fields_and_notify(G(Struct2035280, R5), R3, R4);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7416,110 +7404,109 @@ Next battle_setFlag0x04_eStruct2035280_801DC6E(void) {
 
 /* ── battle_statusListClaimSlot_801DC7C ── */
 /* ---------------------------------------------------------------------------
- * Object status list: four 0x14-byte slots at byte_203EB50.  A slot is free
- * when its kind byte is zero; a claimed slot caches a battle object's name
- * ID and HP (shown by the battle UI) together with the object pointer.
+ * Object status list: four slots at byte_203EB50.  A slot is free when its
+ * kind byte is zero; a claimed slot caches a battle object's name ID and HP
+ * (shown by the battle UI) together with the object pointer.
+ *
+ * Slot fields: unk_00 kind, unk_02 HP, unk_04 and unk_05 the two caller bytes,
+ * offset 6 name ID, unk_08 and unk_09 cleared on claim, unk_0C owning object,
+ * unk_10 claim stamp.
  * ------------------------------------------------------------------------- */
-#define STATUS_LIST       A_byte_203EB50
-#define STATUS_SLOTS      4
-#define STATUS_SLOT_SIZE  0x14
+enum {
+    STATUS_SLOTS        = 4,
+    STATUS_KIND_FREE    = 0,
+    STATUS_KIND_NORMAL  = 3,
+    STATUS_KIND_SPECIAL = 0x1B,
+    STATUS_CLAIM_STAMP  = 0x0B0B0B0B,   /* written to a slot when it is claimed */
+    STATUS_UI_REQUEST   = 4             /* request bit that refreshes the status readouts */
+};
 
-/* fields of one 0x14-byte slot */
-#define oStatus_Kind      0x0   /* u8:  0 = free, else a STATUS_KIND_* value */
-#define oStatus_HP        0x2   /* u16: object's current HP */
-#define oStatus_Param0    0x4   /* u8:  caller byte passed in r0 */
-#define oStatus_Param1    0x5   /* u8:  caller byte passed in r1 */
-#define oStatus_NameID    0x6   /* u16: object's name ID */
-#define oStatus_Unk08     0x8   /* u8:  cleared when the slot is claimed */
-#define oStatus_Unk09     0x9   /* u8:  cleared when the slot is claimed */
-#define oStatus_Object    0xC   /* u32: owning battle object */
-#define oStatus_Unk10     0x10  /* u32: 0x0B0B0B0B stamp written on claim */
+/* Status slot layout as this function uses it: the name ID, which the record type leaves as a gap. */
+typedef struct {
+    u8 pad_00[6];
+    u16 NameID;
+    u8 pad_08[12];
+} StatusSlotNameRecord;
 
-#define STATUS_KIND_FREE    0
-#define STATUS_KIND_NORMAL  3
-#define STATUS_KIND_SPECIAL 0x1B
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
-#define STATUS_UI_REQUEST  4   /* request bit that refreshes the status readouts */
+/* The claim's result, plus the address the UI request leaves behind. */
+typedef struct {
+    AddStatusResult status;
+    u32 request_base;       /* eStruct2035280 after a claim, else the second caller value */
+} StatusSlotClaim;
 
-/* register form: calls eStruct2035280_SetRequestBits_801BECC outside this file, which has no typed C interface yet */
-static u32 request_status_ui_refresh(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return R2;    /* the callee's leftover r2; the original's caller sees it in r2 */
-}
-
-/* Everything battle_statusListClaimSlot_801DC7C leaves in its output registers.  r2, r3 and the c/v
- * flags differ per path, so the typed function reports them for the adapter.
- * r1 and lr are not here: they are either untouched or pure callee leftovers
- * that the GUEST_CALL above already left sitting in the guest registers. */
-
-/* Claim a status slot for `object` (guest address of a battle object),
- * storing the two caller bytes beside it.  The first free slot wins; if the
- * object already owns a slot, or all four slots are taken, nothing is
- * written.  A successful claim pokes request bit 4 so the UI rebuilds. */
-AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object)
+/* Claim a status slot for `object`, storing the two caller bytes beside it.
+ * The first free slot wins; if the object already owns a slot, or all four
+ * slots are taken, nothing is written.  A successful claim pokes the request
+ * bit so the UI rebuilds.
+ * The status holds, in order: 1 if nothing was claimed (else 0); the last
+ * owner scanned (on a claim, the request word); the number of slots left to
+ * scan (on a claim, the slot kind); and the two sides of the last compare. */
+static StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object)
 {
-    AddStatusResult out;
-    u32 slot = STATUS_LIST;
-    u32 slots_left = STATUS_SLOTS;   /* the countdown the original keeps in r3 */
-    u32 owner = 0;                   /* object field of the slot the scan stops on */
+    u32 slot = 0;
+    BattleObject *owner = NULL;     /* owner of the last occupied slot looked at */
     bool duplicate = false;
 
-    while (LD8(slot + oStatus_Kind) != STATUS_KIND_FREE) {
-        owner = LD32(slot + oStatus_Object);
-        if (owner == object) {       /* the object already has a slot */
+    while (byte_203EB50[slot].unk_00 != STATUS_KIND_FREE) {
+        owner = (BattleObject *)byte_203EB50[slot].unk_0C;
+        if (owner == object) {              /* the object already has a slot */
             duplicate = true;
             break;
         }
-        slot += STATUS_SLOT_SIZE;
-        slots_left--;
-        if (slots_left == 0)         /* all four slots are in use */
+        slot++;
+        if (slot == STATUS_SLOTS)           /* all slots are in use */
             break;
     }
 
-    if (duplicate || slots_left == 0) {
-        out.added = 1;
-        out.r2 = owner;              /* the slot's object field the scan stopped on */
-        out.r3 = slots_left;         /* 0 when the list was full */
-        out.cmp_a = 0;               /* last flag op was an equal cmp / a 1-1 sub: C=1, V=0 */
-        out.cmp_b = 0;
-        return out;
+    if (duplicate || slot == STATUS_SLOTS) {
+        /* the last compare on these paths was between equal values */
+        StatusSlotClaim refused = {
+            { 1, (uintptr_t)owner, STATUS_SLOTS - slot, 0, 0 },
+            param1
+        };
+        return refused;
     }
 
     u16 name_id = object->NameID;
     u8 kind = STATUS_KIND_NORMAL;
     if (name_id == BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER || (name_id >= BATTLE_OBJECT_NAME_ID_BLOCK_FIRST && name_id <= BATTLE_OBJECT_NAME_ID_BLOCK_LAST))
-        kind = STATUS_KIND_SPECIAL;  /* a few special name IDs use the other kind */
+        kind = STATUS_KIND_SPECIAL;         /* a few special name IDs use the other kind */
 
-    ST16(slot + oStatus_NameID, name_id);
-    ST8(slot + oStatus_Kind, kind);
-    ST8(slot + oStatus_Param0, param0);
-    ST8(slot + oStatus_Param1, param1);
-    ST16(slot + oStatus_HP, object->HP);
-    ST32(slot + oStatus_Unk10, 0x0B0B0B0B);
-    ST32(slot + oStatus_Object, object);
-    ST8(slot + oStatus_Unk08, 0);
-    ST8(slot + oStatus_Unk09, 0);
+    ((StatusSlotNameRecord *)&byte_203EB50[slot])->NameID = name_id;
+    byte_203EB50[slot].unk_00 = kind;
+    byte_203EB50[slot].unk_04 = param0;
+    byte_203EB50[slot].unk_05 = param1;
+    byte_203EB50[slot].unk_02 = object->HP;
+    byte_203EB50[slot].unk_10 = STATUS_CLAIM_STAMP;
+    byte_203EB50[slot].unk_0C = (Rec_update_hp_meters_object *)object;
+    byte_203EB50[slot].unk_08 = 0;
+    byte_203EB50[slot].unk_09 = 0;
 
-    out.added = 0;
-    out.r2 = request_status_ui_refresh(STATUS_UI_REQUEST);
-    out.r3 = kind;                   /* r3 still holds the kind across the call */
-    out.cmp_a = name_id;             /* the name-ID compares are the last flag setters */
-    out.cmp_b = 0x4E;
-    return out;
+    SetRequestBitsResult request = set_request_bits_eStruct2035280_SetRequestBits_801BECC(STATUS_UI_REQUEST);
+
+    /* the name ID compares are the last to set carry and overflow */
+    StatusSlotClaim claimed = {
+        { 0, request.bits, kind, name_id, BATTLE_OBJECT_NAME_ID_BLOCK_LAST },
+        request.base
+    };
+    return claimed;
 }
 
-/* battle_statusListClaimSlot_801DC7C(r0 = param0, r1 = param1, r5 = battle object) -> r0.
- * r1 and lr are never written back: the original returns via
- * pop {r4,r6,r7,pc}, so on a claim the caller sees the SetRequestBits
- * callee's leftover r1/lr (which the GUEST_CALL already left in place),
- * and on the other paths both registers are simply unchanged. */
+AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object)
+{
+    return claim_status_slot(param0, param1, object).status;
+}
+
+/* battle_statusListClaimSlot_801DC7C(r0 = param0, r1 = param1, r5 = battle object) -> r0 */
 Next battle_statusListClaimSlot_801DC7C(void) {
-    AddStatusResult out = status_list_add(R0, R1, G(BattleObject, R5));
-    R0 = out.added;
-    R2 = out.r2;
-    R3 = out.r3;
-    SET_FLAGS_CMP(out.cmp_a, out.cmp_b);
+    StatusSlotClaim out = claim_status_slot(R0, R1, G(BattleObject, R5));
+    R0 = out.status.added;
+    R1 = out.request_base;
+    R2 = out.status.r2;
+    R3 = out.status.r3;
+    SET_FLAGS_CMP(out.status.cmp_a, out.status.cmp_b);
     RETURN_TO_CALLER();
 }
 
@@ -8775,14 +8762,22 @@ Next e_copyHudTiles(void) {
 }
 
 /* ── battle_eStruct2035280_postEvent_801E0A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC_battle_eStruct2035280_postEvent_801E0A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
-}
+/* eStruct2035280 where the header struct has only padding; layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 EventKind;
+    u8 EventArg;
+    u8 pad_03[0x21];
+    u16 unk_24;
+    u8 pad_26[0x22];
+    Rec_post_battle_event_linked *Linked;
+} BattleEventRecord;
+
+enum {
+    BATTLE_EVENT_REQUEST_BIT = 0x80 /* request bit and setup routine mask for a posted event */
+};
+
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
 void run_selected_routines(u32 mask);
 /* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
@@ -8791,19 +8786,19 @@ static inline void call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0
 }
 
 /* Stores the two event parameters into the battle event struct, copies
- * a halfword from the linked block into the struct, then posts request
- * bits 0x80 and dispatches. */
+ * a halfword from the linked block into the struct, then posts the event's
+ * request bit and runs its setup routine. */
 void post_battle_event(u32 event_kind, u32 event_arg) {
-    Rec_post_battle_event_linked *linked = G(Rec_post_battle_event_linked, LD32(A_eStruct2035280 + 0x48));
+    BattleEventRecord *event = (BattleEventRecord *)&eStruct2035280;
 
-    /* Copy the linked block's halfword at +0x24 into the struct's +0x24. */
-    ST16(A_eStruct2035280 + 0x24, linked->unk_24);
+    /* Copy the linked block's halfword into the struct's own field. */
+    event->unk_24 = event->Linked->unk_24;
 
-    ST8(A_eStruct2035280 + 0x1, event_kind);
-    ST8(A_eStruct2035280 + 0x2, event_arg);
+    event->EventKind = event_kind;
+    event->EventArg = event_arg;
 
-    call_eStruct2035280_SetRequestBits_801BECC_battle_eStruct2035280_postEvent_801E0A0(0x80);
-    call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(0x80);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(BATTLE_EVENT_REQUEST_BIT);
+    call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(BATTLE_EVENT_REQUEST_BIT);
 }
 
 /* battle_eStruct2035280_postEvent_801E0A0(r0 = event kind, r1 = event arg) */
@@ -9660,53 +9655,46 @@ Next ow_drawBackgroundTilePatch(void) {
 }
 
 /* ── battle_hudDrawTextScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript call_renderTextGfx_8045F8C_battle_hudDrawTextScript(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_battle_hudDrawTextScript){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript call_eStruct2035280_SetRequestBits_801BECC_battle_hudDrawTextScript(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudDrawTextScript){ R1, R2 };
-}
-
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 void run_selected_routines(u32 mask);
-/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
-static inline void call_dispatch_801DA48_battle_hudDrawTextScript(u32 mask) {
-    run_selected_routines(mask);
-}
 
-void draw_hud_text_script(void) {
-    const u32 requestBit = 1u << 20;
+/* layout as this function uses it: a halfword of eStruct2035280 that the header leaves as padding */
+typedef struct {
+    u8 pad_00[0x32];
+    u16 unk_32;
+} HudTextRecord;
 
-    ST16(A_eStruct2035280 + 0x32, 0x32);
+enum {
+    HUD_TEXT_UNK_32_START = 0x32,       /* stored in the record before the text is drawn */
+    HUD_TEXT_SCRIPT_ENTRY = 0x12,       /* entry of TextScript86F0374 shown on the battle HUD */
+    HUD_TEXT_VRAM_DEST = 0x60098E0,     /* HUD text tile area in VRAM */
+    HUD_TEXT_WIDTH = 10,
+    HUD_TEXT_LINES = 1,
+    HUD_TEXT_PALETTE_OFFSET = 0,
+    HUD_TEXT_REQUEST_BIT = 1 << 20      /* HUD redraw request */
+};
 
-    /* Render script 0x12 into the battle HUD tiles. */
-    call_renderTextGfx_8045F8C_battle_hudDrawTextScript(A_TextScript86F0374, 0x12,
-                               A_byte_203C4E0, 0x60098E0,
-                               10, 1, A_dword_86B7AE0, 0);
+/* Draw the fixed battle HUD text, then request and run the HUD redraw.
+ * Returns the request word as it is after the redraw bit is set. */
+u32 draw_hud_text_script(u16 *text_script) {
+    SetRequestBitsResult request;
 
-    call_eStruct2035280_SetRequestBits_801BECC_battle_hudDrawTextScript(requestBit);
-    call_dispatch_801DA48_battle_hudDrawTextScript(requestBit);
+    ((HudTextRecord *)&eStruct2035280)->unk_32 = HUD_TEXT_UNK_32_START;
+
+    render_text_entry(text_script, HUD_TEXT_SCRIPT_ENTRY,
+                      A_byte_203C4E0, HUD_TEXT_VRAM_DEST,
+                      HUD_TEXT_WIDTH, HUD_TEXT_LINES,
+                      A_dword_86B7AE0, HUD_TEXT_PALETTE_OFFSET);
+
+    request = set_request_bits_eStruct2035280_SetRequestBits_801BECC(HUD_TEXT_REQUEST_BIT);
+    run_selected_routines(HUD_TEXT_REQUEST_BIT);
+    return request.bits;
 }
 
 Next battle_hudDrawTextScript(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    draw_hud_text_script();
+    R2 = draw_hud_text_script(G(u16, A_TextScript86F0374));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -10329,38 +10317,31 @@ Next battle_getEmotionAdjustedBaseValue_801E660(void) {
 }
 
 /* ── battleObject_resolveEmotionPaletteAltEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r5; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result;
-/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
-static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_battle_getPlayerEmotionPriorityThunk_8015B5C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
-    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result){ R0, R1, R3, R5 };
-}
+call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
 
-/* Look up the emotion priority for the player behind this battle object.
- * The results stay in r0/r1/r3/r5, where the shared palette resolver reads them. */
-static void request_player_emotion_priority(u32 battleObject) {
-    u32 objectData = LD32(battleObject + 0x48);
-    u8 playerIndex = LD8(objectData + 0x16);
+/* The record the emotion palette is resolved for; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x48];
+    BattleObject *Object;
+} EmotionPaletteRecord;
 
-    call_battle_getPlayerEmotionPriorityThunk_8015B5C(playerIndex);
-}
-
-/* register form: loc_801E6B2 pops this entry's saved r4, r6 and return address
- * from the guest stack, so the frame must really exist in guest memory. */
-static void push_palette_resolver_frame(void) {
-    SP -= 12;
-    ST32(SP, R4);
-    ST32(SP + 4, R6);
-    ST32(SP + 8, LR);
+/* Look up the emotion priority of the player on the battle object's side. */
+static call_sub_8015BA8_result request_player_emotion_priority(const EmotionPaletteRecord *record) {
+    return sub_8015B5C_forward(record->Object->Alliance);
 }
 
 /* register form: alternate entry that falls into the shared palette resolver
- * loc_801E6B2, which owns the epilogue and returns to this function's caller. */
+ * loc_801E6B2, which pops this entry's saved r4, r6 and return address from the
+ * guest stack and returns to this function's caller. The adapter builds that frame
+ * and leaves the priority lookup's results where the resolver reads them. */
 Next battleObject_resolveEmotionPaletteAltEntry(void) {
-    push_palette_resolver_frame();
-    request_player_emotion_priority(R5);
+    ST32(SP - 4, LR);
+    ST32(SP - 8, R6);
+    ST32(SP -= 12, R4);
+    call_sub_8015BA8_result priority = request_player_emotion_priority(G(EmotionPaletteRecord, R5));
+    R0 = priority.r0;
+    R1 = priority.r1;
+    R3 = priority.r3;
     return loc_801E6B2();
 }
 

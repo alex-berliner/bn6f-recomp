@@ -1125,43 +1125,42 @@ Next chatbox_emitTextGridOAM_804021C(void) {
 }
 
 /* ── chatbox_CopyBackgroundTiles_8040344 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
-/* Copy the chatbox's current 32x32 tile block to the background.
- * The tile-ID table is selected by the 0x1D2 index byte and the open state. */
-static void copy_chatbox_background_tiles(Chatbox *chatbox) {
-    /* 0x1D2 selects a row of 32 bytes, the open state selects a 4-byte entry */
-    u32 table_offset = (LD8((uintptr_t)chatbox + 0x1D2) << 5)
-                     + (chatbox->OpenState_10 << 2);
-    u32 tile_ids = spritePtrArr8045CEC[table_offset / sizeof(*spritePtrArr8045CEC)];
+enum {
+    OPEN_STATES_PER_BACKGROUND = 8,   /* tile-id arrays in one row of the table */
+    CHATBOX_TILE_BLOCK = 0            /* the chatbox's 32x32 background tile block */
+};
 
-    /* Block rectangle: cursor position and size in 16-pixel units */
-    u32 x_block = chatbox->WindowTileX;
-    u32 y_block = chatbox->WindowTileY;
-    u32 width16 = chatbox->WindowTileWidth;
-    u32 height16 = chatbox->WindowTileHeight;
+/* Chatbox bytes past the header struct's named members, layout as this function uses it. */
+typedef struct {
+    u8 pad_000[0x1D2];
+    u8 BackgroundGraphic;
+} ChatboxBackgroundRecord;
 
-    /* Tile block index 0 is the chatbox's 32x32 block */
-    call_CopyBackgroundTiles(x_block, y_block, 0, tile_ids, width16, height16);
+/* One row of the tile-id table: an array for each open state, layout as this function uses it. */
+typedef struct {
+    u16 *TileIds[OPEN_STATES_PER_BACKGROUND];
+} ChatboxTileIdRow;
+
+/* Copy the tile ids for the chatbox's background graphic and open state
+ * into its window rectangle on the background. */
+static CopyTilesResult copy_chatbox_background_tiles(Chatbox *chatbox) {
+    const ChatboxBackgroundRecord *background = (const ChatboxBackgroundRecord *)chatbox;
+    const ChatboxTileIdRow *table = (const ChatboxTileIdRow *)spritePtrArr8045CEC;
+    u16 *tile_ids = table[background->BackgroundGraphic].TileIds[chatbox->OpenState_10];
+
+    return copy_background_tile_block(chatbox->WindowTileX, chatbox->WindowTileY, CHATBOX_TILE_BLOCK,
+                                      tile_ids, chatbox->WindowTileWidth, chatbox->WindowTileHeight);
 }
 
 Next chatbox_CopyBackgroundTiles_8040344(void) {
-    /* The callee wrapper overwrites r5, so keep the chatbox pointer and restore it */
-    Chatbox *chatbox = G(Chatbox, R5);
-    copy_chatbox_background_tiles(chatbox);
-    R5 = (u32)(uintptr_t)chatbox;
+    /* The chatbox pointer is kept across the copy */
+    u32 chatbox_address = R5;
+    CopyTilesResult copy = copy_chatbox_background_tiles(G(Chatbox, chatbox_address));
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    R5 = chatbox_address;
     RETURN_TO_CALLER();
 }
 
@@ -2456,129 +2455,98 @@ Next chatbox_8040B8C(void) {
 }
 
 /* ── chatbox_8040C44 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_maskFlags_3e_result;
-/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
-static inline call_chatbox_maskFlags_3e_result call_chatbox_maskFlags_3e(u32 r0, Chatbox *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(chatbox_maskFlags_3e);
-    return (call_chatbox_maskFlags_3e_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 mask_chatbox_flags_3e(u32 bits, const Chatbox *chatbox);
 
-/* Chatbox character handler (0x08040C44).
- *
- * r5 points at the chatbox state struct. The function first runs
- * chatbox_maskFlags_3e with mask 0x10 to refresh the control-code mask;
- * that call's Z flag and its returned r1 classify the pending character:
- *
- *   control character (Z set by the mask call, or r1 == 0, r1 == 0x25,
- *   0x40 <= signed r1 < 0x59, or signed r1 >= 0x5D):
- *     clear the auto-advance byte at +0x1F2, then step the text-advance
- *     state: next (+0x1F0) = cur (+0x1F1) with 2 mapped to 1, unless
- *     next is already 3 (chat finished - left alone).
- *
- *   printable character (signed r1 < 0x40 excluding 0/0x25, or
- *   0x5A..0x5C):
- *     set the auto-advance byte to 1 and copy cur into next.
- *
- * r0/r1/r4/r5 are preserved (the original pushes/pops them). r2 ends as
- * 0x1F0, the last literal loaded on both paths. r3 ends as the pre-store
- * value of +0x1F0 on the control path, and as whatever
- * chatbox_maskFlags_3e left behind on the printable path. Final flags:
- * control path - CMP r3,#3; printable path - N/Z from `mov r1,#1`
- * (N=0, Z=0) with C/V still standing from CMP r1,#0x5D.
- */
+enum {
+    STEP_EVERY_CHAR_FLAG = 0x10,     /* chatbox flag: every character steps the text state */
 
-/* Offsets into the chatbox state struct; the original loads these from its
- * literal pool at 0x08040C90..0x08040C98. */
-#define CB_NEXT_STATE 0x1F0u /* [r5+0x1F0] next text-advance state */
-#define CB_CUR_STATE  0x1F1u /* [r5+0x1F1] current text-advance state */
-#define CB_ADVANCE    0x1F2u /* [r5+0x1F2] auto-advance flag */
+    STEPPING_CHAR = 0x25,            /* single character that steps the text state */
+    STEPPING_RANGE_FIRST = 0x40,     /* first character of the stepping range */
+    ADVANCING_RANGE_FIRST = 0x59,    /* first character of the advancing range */
+    STEPPING_TAIL_FIRST = 0x5D,      /* this character and all above it step */
 
-/* Everything the thin adapter needs: the output registers, the operands of
- * the final CMP, the value whose N/Z match the original's final N/Z, and a
- * mask telling it whether r3 was computed here or must keep the value the
- * mask call left in the guest register. */
-struct chatbox_8040C44_out {
-    u32 r0, r1, r2, r3, r4; Chatbox *r5;
-    u32 r3_keep_mask;  /* 0xFFFFFFFF: r3 is our loaded byte; 0: keep callee's r3 */
-    u32 cmp_a, cmp_b;  /* operands of the last CMP the original executes */
-    u32 nz_src;        /* value whose N/Z reproduce the original's final N/Z */
+    TEXT_STATE_LOWERED = 1,          /* what the replaced state turns into when stepping */
+    TEXT_STATE_REPLACED = 2,
+    TEXT_STATE_FINISHED = 3,         /* a finished chat is left alone */
+
+    AUTO_ADVANCE_OFF = 0,
+    AUTO_ADVANCE_ON = 1,
+
+    TEXT_ADVANCE_OFFSET = 0x1F0      /* position of the text-advance bytes in the chatbox */
 };
 
-static struct chatbox_8040C44_out chatbox_8040C44_body(u32 in_r0, u32 in_r1, u32 in_r4, u32 in_r5)
-{
-    struct chatbox_8040C44_out out;
+/* Text-advance bytes of the chatbox, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[TEXT_ADVANCE_OFFSET];
+    u8 NextState;
+    u8 CurState;
+    u8 AutoAdvance;
+} ChatboxTextAdvance;
 
-    /* Refresh the control-code mask state for mask 0x10. */
-    call_chatbox_maskFlags_3e_result mask = call_chatbox_maskFlags_3e(0x10, G(Chatbox, in_r5));
-    u32 ch = mask.r1;
+typedef struct {
+    u32 fieldOffset;    /* offset of the next-state byte, left behind for the caller */
+    u32 leftover;       /* previous next state if stepping, else the value passed in */
+    u32 compared;       /* operands of the last comparison made */
+    u32 comparedWith;
+    u32 flagValue;      /* value that gives the final N and Z */
+} ChatboxCharResult;
 
-    /* Classify the character exactly as the original's branch chain does;
-     * all the range checks are signed, on the full 32-bit r1. */
-    bool control;
-    if (!mask.z)                        /* bne: the mask flagged this byte */
-        control = true;
-    else if (ch == 0 || ch == 0x25)     /* NUL / '%' */
-        control = true;
-    else if ((s32)ch < 0x40)
-        control = false;                /* 0x01..0x3F except 0x25, or negative */
-    else if (ch < 0x59)
-        control = true;
-    else if (ch < 0x5D)
-        control = false;                /* 0x5A..0x5C */
-    else
-        control = true;
+/* Chatbox character handler: decides from the current character whether the text
+ * keeps auto-advancing or the text-advance state is stepped. */
+static ChatboxCharResult handle_chatbox_char(s32 character, Chatbox *chatbox, u32 leftover) {
+    ChatboxTextAdvance *text = (ChatboxTextAdvance *)chatbox;
+    ChatboxCharResult result;
+    bool stepping;
+    s32 bound = STEPPING_RANGE_FIRST;
 
-    u32 cur = LD8(in_r5 + CB_CUR_STATE);
+    result.fieldOffset = TEXT_ADVANCE_OFFSET;
 
-    if (control) {
-        /* Stop auto-advancing, then step the state machine unless the
-         * chat is already finished (next state 3). */
-        ST8(in_r5 + CB_ADVANCE, 0);
-        u32 step = (cur == 2) ? 1 : cur;
-        u32 old_next = LD8(in_r5 + CB_NEXT_STATE);
-        if (old_next != 3)
-            ST8(in_r5 + CB_NEXT_STATE, step);
-
-        /* Final flags come from `cmp r3, #3` on the pre-store byte. */
-        out.r3 = old_next;
-        out.r3_keep_mask = 0xFFFFFFFFu;
-        out.cmp_a = old_next;
-        out.cmp_b = 3;
-        out.nz_src = (old_next == 3) ? 0u : (old_next < 3 ? 0x80000000u : 1u);
+    if (mask_chatbox_flags_3e(STEP_EVERY_CHAR_FLAG, chatbox) != 0) {
+        stepping = true;
+    } else if (character == 0 || character == STEPPING_CHAR) {
+        stepping = true;
+    } else if (character < STEPPING_RANGE_FIRST) {
+        stepping = false;
+    } else if (character < ADVANCING_RANGE_FIRST) {
+        stepping = true;
     } else {
-        /* Keep advancing; the current state becomes the next one. */
-        ST8(in_r5 + CB_ADVANCE, 1);
-        ST8(in_r5 + CB_NEXT_STATE, cur);
-
-        /* C/V still come from the `cmp r1, #0x5D` that chose this path;
-         * N/Z come from the `mov r1, #1` that follows it. r3 stays as the
-         * callee left it. */
-        out.r3 = 0;
-        out.r3_keep_mask = 0;
-        out.cmp_a = ch;
-        out.cmp_b = 0x5D;
-        out.nz_src = 1;
+        bound = STEPPING_TAIL_FIRST;
+        stepping = character >= STEPPING_TAIL_FIRST;
     }
 
-    out.r0 = in_r0;
-    out.r1 = in_r1;
-    out.r2 = CB_NEXT_STATE;
-    out.r4 = in_r4;
-    out.r5 = G(Chatbox, in_r5);
-    return out;
+    if (stepping) {
+        /* Stop auto-advancing and step the state, unless the chat is finished. */
+        text->AutoAdvance = AUTO_ADVANCE_OFF;
+        u8 state = text->CurState;
+        if (state == TEXT_STATE_REPLACED)
+            state = TEXT_STATE_LOWERED;
+        u8 previousNext = text->NextState;
+        if (previousNext != TEXT_STATE_FINISHED)
+            text->NextState = state;
+
+        result.leftover = previousNext;
+        result.compared = previousNext;
+        result.comparedWith = TEXT_STATE_FINISHED;
+        result.flagValue = previousNext - TEXT_STATE_FINISHED;
+    } else {
+        /* Keep advancing: the current state carries over. */
+        text->AutoAdvance = AUTO_ADVANCE_ON;
+        text->NextState = text->CurState;
+
+        result.leftover = leftover;
+        result.compared = character;
+        result.comparedWith = bound;
+        result.flagValue = AUTO_ADVANCE_ON;
+    }
+    return result;
 }
 
 Next chatbox_8040C44(void) {
-    struct chatbox_8040C44_out out = chatbox_8040C44_body(R0, R1, R4, R5);
-    R0 = out.r0, R1 = out.r1, R2 = out.r2, R4 = out.r4, R5 = (u32)(uintptr_t)out.r5;
-    /* r3: computed by the control path; on the printable path the wrapper's
-     * call already left the callee's value in the guest register. */
-    R3 = (out.r3 & out.r3_keep_mask) | (R3 & ~out.r3_keep_mask);
-    SET_FLAGS_CMP(out.cmp_a, out.cmp_b);
-    SET_FLAGS_NZ(out.nz_src);
+    ChatboxCharResult result = handle_chatbox_char((s32)R1, G(Chatbox, R5), R3);
+    R2 = result.fieldOffset;
+    R3 = result.leftover;
+    SET_FLAGS_CMP(result.compared, result.comparedWith);
+    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -4756,89 +4724,60 @@ Next chatbox_stepScriptEntry_80417A4(void) {
 }
 
 /* ── chatbox_80417C0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_event_byte_200AD04(void);
-/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
-static inline bool call_notZero_eByte200AD04(void) {
-    u32 result = read_event_byte_200AD04();
-    return result == 0;
-}
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80417C0;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_80417C0 call_chatbox_config_80408D0_chatbox_80417C0(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_80417C0){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Layout of this script command: two candidate text script IDs follow its first two bytes. */
+enum {
+    SCRIPT_ARG_STATE_ZERO = 2,    /* script played when the state byte is zero */
+    SCRIPT_ARG_STATE_NONZERO = 3, /* script played when the state byte is non-zero */
+    COMMAND_SIZE_chatbox_80417C0 = 4,
+    NO_SCRIPT_chatbox_80417C0 = 0xFF              /* empty entry: skip the command */
+};
 
-/* Operands for SET_FLAGS_ADD whose carry-out and signed overflow equal (carry, overflow). */
+/* What the command leaves behind for the script interpreter. */
 typedef struct {
-    u32 a;
-    u32 b;
-} FlagSeed;
-
-/* Result of chatbox_80417C0: the register values it leaves, and the flag operands. */
-typedef struct {
-    u32 r1;
-    u32 r4;
-    FlagSeed flags;
+    u32 script_value;  /* chatbox_config's secondary result, or the empty script ID */
+    const u8 *cursor;  /* where the script continues */
+    bool carry;
+    bool overflow;
 } ChatboxResult_chatbox_80417C0;
 
-static FlagSeed seed_for_carry_overflow(bool carry, bool overflow) {
-    FlagSeed seed;
-    if (carry && overflow) {
-        seed.a = 0x80000000u;
-        seed.b = 0x80000000u;
-    } else if (carry) {
-        seed.a = 0xFFFFFFFFu;
-        seed.b = 1;
-    } else if (overflow) {
-        seed.a = 0x7FFFFFFFu;
-        seed.b = 1;
-    } else {
-        seed.a = 0;
-        seed.b = 0;
-    }
-    return seed;
-}
-
-/* If the notZero check selects one script slot, play its script unless the slot is empty (0xFF).
- * Otherwise advance the chatbox pointer past the empty slot. */
-static ChatboxResult_chatbox_80417C0 chatbox_step_chatbox_80417C0(u32 r4, u32 r5) {
+/* Start the text script chosen by the state byte at 0x200AD04, or step over the command
+ * if the chosen entry is empty. */
+static ChatboxResult_chatbox_80417C0 chatbox_step_chatbox_80417C0(const u8 *command, Chatbox *chatbox) {
     ChatboxResult_chatbox_80417C0 res;
-    bool check = call_notZero_eByte200AD04();
+    u32 arg_index = read_event_byte_200AD04() == 0 ? SCRIPT_ARG_STATE_ZERO : SCRIPT_ARG_STATE_NONZERO;
+    u32 script_id = command[arg_index];
 
-    /* Slot 3 when the check's Z flag is clear, slot 2 otherwise. */
-    u32 slot_offset = check ? 2 : 3;
-    u32 script_id = LD8(r4 + slot_offset);
-
-    if (script_id != 0xFF) {
-        call_chatbox_config_80408D0_result_chatbox_80417C0 config = call_chatbox_config_80408D0_chatbox_80417C0(script_id, r5);
-        res.r1 = config.r1;
-        res.r4 = config.r4;
-        /* The callee's carry and overflow flags carry through to the caller. */
-        res.flags = seed_for_carry_overflow(config.c, config.v);
+    if (script_id != NO_SCRIPT_chatbox_80417C0) {
+        res.cursor = (const u8 *)chatbox_config(chatbox, script_id, &res.script_value);
+        /* A valid ID is below the empty marker, so checking it leaves carry and overflow clear. */
+        res.carry = false;
+        res.overflow = false;
         return res;
     }
 
-    /* Empty slot: r1 holds 0xFF, r4 advances by 4, flags come from ADDS r4, #4. */
-    res.r1 = script_id;
-    res.r4 = r4 + 4;
-    res.flags.a = r4;
-    res.flags.b = 4;
+    /* Empty entry: advance past the command; carry and overflow come from that addition. */
+    u32 address = (uintptr_t)command;
+    u32 next_address = address + COMMAND_SIZE_chatbox_80417C0;
+
+    res.script_value = script_id;
+    res.cursor = command + COMMAND_SIZE_chatbox_80417C0;
+    res.carry = next_address < address;
+    res.overflow = ((~(address ^ COMMAND_SIZE_chatbox_80417C0) & (address ^ next_address)) >> 31) != 0;
     return res;
 }
 
-/* chatbox_80417C0(r4 = chatbox pointer, r5 = arg) -> r0 = 1 */
+/* chatbox_80417C0(r4 = script cursor, r5 = chatbox) -> r0 = 1, r1, r4 = next cursor */
 Next chatbox_80417C0(void) {
-    ChatboxResult_chatbox_80417C0 res = chatbox_step_chatbox_80417C0(R4, R5);
-    R1 = res.r1;
-    R4 = res.r4;
+    ChatboxResult_chatbox_80417C0 res = chatbox_step_chatbox_80417C0(G(const u8, R4), G(Chatbox, R5));
     R0 = 1;
-    SET_FLAGS_ADD(res.flags.a, res.flags.b);
+    R1 = res.script_value;
+    R4 = (u32)(uintptr_t)res.cursor;
     SET_FLAGS_NZ(R0);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -5044,85 +4983,82 @@ static inline u32 call_CheckKeyItem_chatbox_80418CC(u32 keyIndex) {
     return check_key_item_CheckKeyItem(keyIndex).r0;
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80418CC;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_80418CC call_chatbox_config_80408D0_chatbox_80418CC(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_80418CC){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
+
+enum {
+    SCRIPT_IDS_OFFSET = 4,   /* position of the two script IDs within the command */
+    SCRIPT_IF_OWNED = 0,
+    SCRIPT_IF_NONE_OWNED = 1,
+    SCRIPT_CHOICES = 2,
+    NO_SCRIPT_chatbox_80418CC = 0xFF         /* script ID meaning "continue with the next command" */
+};
+
+/* Key item branch command of the chatbox script, layout as this function uses it. */
+typedef struct {
+    u8 unk_00[2];
+    u8 FirstKeyItem;
+    u8 KeyItemCount;
+    u8 ScriptIds[SCRIPT_CHOICES];
+} KeyItemBranchCommand;
 
 typedef struct {
-    u32 r1, r2, r3;          /* script ID, script operand offset, matched item index */
-    u32 script;              /* script position (r4) afterwards */
-    u32 flag_lhs, flag_rhs;  /* an addition that yields the original's final C and V */
+    u32 script_value;      /* the skipped script ID, or what starting the script reports */
+    u32 next_position;     /* script position afterwards */
+    bool carry, overflow;  /* flags of stepping past the command; false if a script was started */
+    bool keeps_flags;      /* a script was started: its carry and overflow flags stand */
 } KeyItemBranchResult;
 
-/* Operands whose ADDS produces the given carry and overflow flags. */
-static void encode_carry_overflow(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
-    if (carry && overflow) {
-        *lhs = 0x80000000u;
-        *rhs = 0x80000000u;
-    } else if (carry) {
-        *lhs = 0xFFFFFFFFu;
-        *rhs = 1;
-    } else if (overflow) {
-        *lhs = 0x7FFFFFFFu;
-        *rhs = 1;
-    } else {
-        *lhs = 0;
-        *rhs = 0;
-    }
-}
-
 /* Chatbox command: branch on key item ownership.
- * Command layout: [+2] first key item ID, [+3] number of items to check,
- * [+4] script to run if one of them is owned, [+5] script to run if none is.
- * A script ID of 0xFF means "continue with the next command". */
-static KeyItemBranchResult chatbox_branch_on_key_item(u32 script, u32 chatbox) {
+ * Checks a run of key items and starts one script if at least one of them is owned,
+ * another if none is. Also reports which script ID was read (its offset in the command)
+ * and the index of the first owned item (the item count if none is). */
+static KeyItemBranchResult chatbox_branch_on_key_item(const KeyItemBranchCommand *command, Chatbox *chatbox,
+                                                      u32 *id_offset, u32 *owned_index) {
     KeyItemBranchResult result;
-    u32 item_count = LD8(script + 3);
+    u32 item_count = command->KeyItemCount;
     u32 index = 0;
-    u32 target_offset = 4;
+    u32 choice = SCRIPT_IF_OWNED;
 
     while (index != item_count) {
-        u32 item = LD8(script + 2) + index;
+        u32 item = command->FirstKeyItem + index;
         if (call_CheckKeyItem_chatbox_80418CC(item) != 0)
             break;
         index++;
     }
     if (index == item_count)
-        target_offset = 5;
+        choice = SCRIPT_IF_NONE_OWNED;
 
-    u32 script_id = LD8(script + target_offset);
-    result.r2 = target_offset;
-    result.r3 = index;
+    u32 script_id = command->ScriptIds[choice];
+    *id_offset = SCRIPT_IDS_OFFSET + choice;
+    *owned_index = index;
 
-    if (script_id != 0xFF) {
-        call_chatbox_config_80408D0_result_chatbox_80418CC config =
-            call_chatbox_config_80408D0_chatbox_80418CC(script_id, chatbox);
-        result.r1 = config.r1;
-        result.script = config.r4;
-        encode_carry_overflow(config.c, config.v, &result.flag_lhs, &result.flag_rhs);
+    if (script_id != NO_SCRIPT_chatbox_80418CC) {
+        result.next_position = (uintptr_t)chatbox_config(chatbox, script_id, &result.script_value);
+        result.carry = false;
+        result.overflow = false;
+        result.keeps_flags = true;
     } else {
-        /* no script for this outcome: skip past the 6-byte command */
-        result.r1 = script_id;
-        result.script = script + 6;
-        result.flag_lhs = script;
-        result.flag_rhs = 6;
+        /* no script for this outcome: skip past the command */
+        u32 position = (uintptr_t)command;
+        u32 size = sizeof(KeyItemBranchCommand);
+        u32 next = position + size;
+
+        result.script_value = script_id;
+        result.next_position = next;
+        result.carry = next < position;
+        result.overflow = ((~(position ^ size) & (position ^ next)) >> 31) != 0;
+        result.keeps_flags = false;
     }
     return result;
 }
 
 /* chatbox_80418CC(r4 = script position, r5 = chatbox) -> r0 = 1, r1-r4, flags */
 Next chatbox_80418CC(void) {
-    KeyItemBranchResult result = chatbox_branch_on_key_item(R4, R5);
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    R4 = result.script;
-    SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
+    KeyItemBranchResult result = chatbox_branch_on_key_item(G(KeyItemBranchCommand, R4), G(Chatbox, R5), &R2, &R3);
+    R1 = result.script_value;
+    R4 = result.next_position;
+    cpu.c = result.carry | (CARRY_FLAG() & result.keeps_flags);
+    cpu.v = result.overflow | (OVERFLOW_FLAG() & result.keeps_flags);
     SET_FLAGS_NZ(R0 = 1);
     RETURN_TO_CALLER();
 }
@@ -7488,62 +7424,59 @@ Next chatbox_80421D8(void) {
 }
 
 /* ── chatbox_804222C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R3 };
-}
-
 /* Advance one chatbox text-script entry:
  * - bump the recursion-depth byte,
- * - look up the string (src pointer + word count) from the script table,
- * - copy the words into the next 64-byte slot of the text ring buffer,
+ * - look up the string (source pointer + size) from the script table,
+ * - copy it into the next 64-byte slot of the text ring buffer,
  * - bump the slot index, store the cursor and the advanced script pointer,
- * - record the script pointer in a depth-indexed slot (0x140 + (depth-1)*4).
- * Returns the destination address (becomes the new r4). */
+ * - record the script pointer in the depth-indexed stack.
+ * Returns the address of the slot that was filled. */
+enum {
+    SCRIPT_ENTRY_COMMAND_SIZE = 3  /* bytes the script pointer moves past this command */
+};
+
+/* The chatbox's stack of script positions, one per depth; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x140];
+    u32 ReturnScriptPtrs[];
+} ChatboxScriptStack_chatbox_804222C;
+
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+
 static u32 chatbox_advance(Rec_chatbox_advance_script_ptr *script_ptr, Chatbox *chatbox) {
-    /* Bump the one-byte recursion depth on the chatbox struct. */
-    u32 depth = chatbox->TextScriptDepth + 1;
-    chatbox->TextScriptDepth = depth;
+    chatbox->TextScriptDepth++;
 
-    /* Each table entry is 8 bytes: [src u32, word_count u32]. */
-    const Rec_byte_8043B54 *table = &byte_8043B54[script_ptr->unk_02];
-    u32 src   = table->unk_00;
-    u32 count = table->unk_04;
+    /* The script command's third byte selects the string. */
+    const Rec_byte_8043B54 *entry = &byte_8043B54[script_ptr->unk_02];
+    u32 src = entry->unk_00;
+    u32 size = entry->unk_04;
 
-    /* Ring-buffer destination: chatboxTextSlots + slot_index * 64. */
-    u16 *slot_field = &chatbox->TextScriptTimer;
-    u32 slot_idx   = *slot_field;
-    u32 dst        = A_chatboxTextSlots + (slot_idx << 6);
+    u16 *slot_index = &chatbox->TextScriptTimer;
+    u32 dest = A_chatboxTextSlots + (*slot_index << 6);
 
-    /* Copy the string words into the slot. */
-    call_CopyWords(src, dst, count);
+    copy_words_CopyWords(src, dest, size);
 
-    /* Advance the ring-buffer write slot. */
-    *slot_field = (u32)*slot_field + 1;   /* read again after the copy, as the original */
+    /* Advance the ring-buffer write slot (read again after the copy). */
+    (*slot_index)++;
 
-    /* Store cursor and new script position. */
-    chatbox->TextScriptCursorPtr = dst;
+    chatbox->TextScriptCursorPtr = dest;
 
-    u32 new_ptr = (u32)(uintptr_t)script_ptr + 3;
-    chatbox->ReturnScriptPtr = new_ptr;
+    u32 next_script = (uintptr_t)script_ptr + SCRIPT_ENTRY_COMMAND_SIZE;
+    chatbox->ReturnScriptPtr = next_script;
 
-    /* Save script position in the depth-indexed slot. */
-    ST32((u32)(uintptr_t)chatbox + 0x140 + (chatbox->TextScriptDepth - 1) * 4, new_ptr);
+    ChatboxScriptStack_chatbox_804222C *stack = (ChatboxScriptStack_chatbox_804222C *)chatbox;
+    stack->ReturnScriptPtrs[chatbox->TextScriptDepth - 1] = next_script;
 
-    return dst;
+    return dest;
 }
 
 /* chatbox_804222C(r4 = script ptr, r5 = chatbox ptr) -> r0=1, r2=4, r4=dst */
 Next chatbox_804222C(void) {
+    u32 saved_r3 = R3;
     R4 = chatbox_advance(G(Rec_chatbox_advance_script_ptr, R4), G(Chatbox, R5));
     R0 = 1;
     R2 = 4;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

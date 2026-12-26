@@ -10357,51 +10357,52 @@ Next battle_getGatedIndexMask_800A244(void) {
 }
 
 /* ── battle_getIndexBitIfHalf28AndFlags300_800A29A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_check_entry_bit_entry *r0; } call_getEntryPtr_2036120_1D0_802E070_result_sub_800A29A;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_sub_800A29A call_getEntryPtr_2036120_1D0_802E070_sub_800A29A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_sub_800A29A){ G(Rec_check_entry_bit_entry, R0) };
-}
-
 /* Entry-ready check for one slot. bit is 1 << index when the entry is ready and its
  * flag word has 0x300 set, else 0. table_read is true when the flag table was read,
- * which is when the original leaves r2 = 0x300 (the mask it loaded last). */
+ * which is when the original also leaves the flag mask behind for its caller. */
 
 #define ENTRY_READY_MIN  0x2900
 #define ENTRY_FLAG_MASK  0x300
+#define BIT_COUNT        32
+
+/* One per-slot record of the flag table, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u16 flags;
+    u8 pad_06[2];
+} SlotFlagRecord;
+
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 
 EntryBitResult check_entry_bit(u32 index) {
     EntryBitResult out = { 0, false };
 
-    /* Entry status halfword at +0x28; below 0x2900 (signed) means not ready. */
-    Rec_check_entry_bit_entry *entry = call_getEntryPtr_2036120_1D0_802E070_sub_800A29A(index).r0;
-    if ((s32)entry->unk_28 < ENTRY_READY_MIN)
+    /* The entry's status halfword must have reached the ready threshold. */
+    Rec_check_entry_bit_entry *entry =
+        (Rec_check_entry_bit_entry *)entry_slot_address(index, (u8 *)&unk_2036120).sum;
+    if (entry->unk_28 < ENTRY_READY_MIN)
         return out;
 
-    /* Per-slot flags: 8-byte records in dword_2036820, flags halfword at +4. */
-    u32 flags = LD16(A_dword_2036820 + 8 * index + 4);
+    /* Per-slot flags, one record per index. */
+    const SlotFlagRecord *records = (const SlotFlagRecord *)dword_2036820;
+    u32 flags = records[index].flags;
     out.table_read = true;
     if ((flags & ENTRY_FLAG_MASK) == 0)
         return out;
 
     /* ARM LSL by register uses the low byte of the amount; 32 or more gives 0. */
-    if ((index & 0xFF) < 32)
+    if ((index & 0xFF) < BIT_COUNT)
         out.bit = 1u << (index & 0xFF);
     return out;
 }
 
 /* battle_getIndexBitIfHalf28AndFlags300_800A29A(r0 = index) -> r0 = bit or 0; r2 = 0x300 when the flag table was read,
- * otherwise the callee's leftover r2; r4 is restored to its entry value. */
+ * otherwise r2 is left as it was. */
 Next battle_getIndexBitIfHalf28AndFlags300_800A29A(void) {
-    u32 saved_r4 = R4;
     EntryBitResult res = check_entry_bit(R0);
     R0 = res.bit;
-    R4 = saved_r4;
     /* Select without branching: r2 = mask when the table was read, else keep R2. */
-    u32 mask = 0u - (u32)res.table_read;
+    u32 mask = 0u - res.table_read;
     R2 = (ENTRY_FLAG_MASK & mask) | (R2 & ~mask);
     RETURN_TO_CALLER();
 }
@@ -11039,16 +11040,12 @@ NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 /* Battle effect bit that selects the alternate navi-stat source. */
 #define BATTLE_EFFECT_BIT_200000 0x200000u
 
-typedef struct {
-    u32 statByte;   /* the navi stat that was read */
-    u32 statsEntry; /* address of the PET NaviStats entry, when that source was read */
-} NaviStatLookup;
 
 /* Navi stat lookup. If the battle effect bit is set, read the stat from the
  * navi stats block at 0x203CCE0 (stat index only). Otherwise read it from the
  * current PET's navi stats for the given slot. The entry address is replaced
  * only by the PET read; the other source hands back the value passed in. */
-static NaviStatLookup look_up_navi_stat(u32 naviSlot, u32 statIndex, u32 statsEntry) {
+NaviStatLookup look_up_navi_stat(u32 naviSlot, u32 statIndex, u32 statsEntry) {
     NaviStatLookup lookup = { 0, statsEntry };
     u32 battleEffects = get_battle_effects_GetBattleEffects();
 
@@ -11932,7 +11929,7 @@ u32 set_battle_result(u32 result);
 
 /* Store the result byte in the current battle state, then run the battle-result routine with the
  * same value. Returns the address that routine hands back (the base of its result record). */
-static u32 record_battle_result(u32 battle_result) {
+u32 record_battle_result(u32 battle_result) {
     eToolkit.BattleStatePtr->BattleResult = battle_result;
     return set_battle_result(battle_result);
 }
@@ -12534,48 +12531,40 @@ Next list_tryAddUniqueEntry_800AA1A(void) {
 }
 
 /* ── battleObject_removeFromNextList_800AA40 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NextEntryAddress next_entry_address(u32 entry_index);
-/* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
-static inline u32 call_getNextEntryAddress_800AAAE_battleObject_removeFromNextList_800AA40(u32 entry_index) {
-    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
-}
+CompactWords compact_entry_words(u32 entry_index);
 
-typedef struct { u32 r1, r3, r4; bool c, v; } call_compactEntryWords_800AA64_result;
-/* register form: generated wrapper: compactEntryWords_800AA64 has no typed C interface yet */
-static inline call_compactEntryWords_800AA64_result call_compactEntryWords_800AA64(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(compactEntryWords_800AA64);
-    return (call_compactEntryWords_800AA64_result){ R1, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    NEXT_ENTRY_SLOTS_battleObject_removeFromNextList_800AA40 = 8 /* 32-bit slots searched in one entry of the Next list */
+};
 
-/* Clears every 32-bit slot in the 8-word entry list at `list` that holds `value`. */
-static void remove_value_from_list(u32 list, u32 value) {
-    for (u32 offset = 0; offset < 0x20; offset += 4) {
-        if (LD32(list + offset) == value)
-            ST32(list + offset, 0);
+/* Clears every slot of the Next list entry that holds `value`. */
+static void remove_value_from_list(u32 *slots, u32 value) {
+    for (u32 slot = 0; slot < NEXT_ENTRY_SLOTS_battleObject_removeFromNextList_800AA40; slot++) {
+        if (slots[slot] == value)
+            slots[slot] = 0;
     }
 }
 
-/* Results left in r1, r3 and r4 by compactEntryWords. C and V are left as that call set them. */
-
-/* Removes `value` from the entry's list, then compacts the entry's words.
- * The list is found from `entry` (r0) and the original r0 is passed to compactEntryWords. */
+/* Removes `value` (the battle object) from the Next list entry number `entry`,
+ * then compacts that entry. Returns where the compacted words end and where the
+ * entry block ends; the last member of the result carries nothing. */
 CompactResult remove_from_next_list(u32 entry, u32 value) {
-    u32 list = call_getNextEntryAddress_800AAAE_battleObject_removeFromNextList_800AA40(entry);
-    remove_value_from_list(list, value);
+    /* the entry is searched as plain words, compared with the object's address */
+    u32 *slots = (u32 *)next_entry_address(entry).entry_address;
+    remove_value_from_list(slots, value);
 
-    call_compactEntryWords_800AA64_result compacted = call_compactEntryWords_800AA64(entry);
-    CompactResult out = { compacted.r1, compacted.r3, compacted.r4 };
+    CompactWords compacted = compact_entry_words(entry);
+    CompactResult out = { compacted.write_ptr, compacted.end_ptr, 0 };
     return out;
 }
 
-/* battleObject_removeFromNextList_800AA40: r0 = entry, r5 = value -> r1 r3 r4, flags c v from compactEntryWords */
+/* battleObject_removeFromNextList_800AA40: r0 = entry, r5 = value -> r1 r3, flags of compare r1 with r3; r4 untouched */
 Next battleObject_removeFromNextList_800AA40(void) {
     CompactResult res = remove_from_next_list(R0, R5);
     R1 = res.r1;
     R3 = res.r3;
-    R4 = res.r4;
+    SET_FLAGS_CMP(res.r1, res.r3);
     RETURN_TO_CALLER();
 }
 
@@ -13723,7 +13712,7 @@ enum {
 
 /* Pick the busting level score kind and side from the battle effects, then compute the score.
  * The two extra values are handed through to the score computation. */
-static BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context) {
+BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context) {
     u32 effects = get_battle_effects_GetBattleEffects();
     u32 kind;
     u32 side;

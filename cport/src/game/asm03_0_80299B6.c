@@ -1473,29 +1473,33 @@ static inline void call_dispatch_801DACC_battle_DispatchPendingEvent_802A0F8(u32
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-typedef struct { u32 r2; } call_battle_ClearPendingEventFlag_802A0EC_result;
-/* register form: generated wrapper: battle_ClearPendingEventFlag_802A0EC has no typed C interface yet */
-static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_ClearPendingEventFlag_802A0EC(void) {
-    GUEST_CALL(battle_ClearPendingEventFlag_802A0EC);
-    return (call_battle_ClearPendingEventFlag_802A0EC_result){ R2 };
-}
+u32 clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC(void);
+
+enum {
+    UPDATE_REQUEST_PENDING_EVENT = 0x4000 /* update handler requested for a queued battle event */
+};
+
+/* eStruct2035280, layout as this function uses it: the pending-event byte lies in a gap of the header struct */
+typedef struct {
+    u8 pad_00[0x4C];
+    u8 PendingEvent;
+} PendingEventRecord_battle_DispatchPendingEvent_802A0F8;
 
 /* battle_DispatchPendingEvent_802A0F8: 0802A0F8-0802A11C THUMB.
- * If the pending-event byte in eStruct2035280 (byte_20352CC) is nonzero,
- * dispatch event 0x4000. Then always clear the pending-event flag.
- * Callee-produced registers (r2..r12) are left by the wrapper calls. */
-void dispatch_pending_event(void) {
-    u8 pending = LD8(A_eStruct2035280 + 0x4C);
+ * If a battle event is pending, run its update handler.
+ * Then always clear the pending-event flag, and return what the clear leaves behind. */
+static u32 dispatch_pending_event(void) {
+    const PendingEventRecord_battle_DispatchPendingEvent_802A0F8 *record = (const PendingEventRecord_battle_DispatchPendingEvent_802A0F8 *)&eStruct2035280;
 
-    if (pending != 0)
-        call_dispatch_801DACC_battle_DispatchPendingEvent_802A0F8(0x4000);
+    if (record->PendingEvent != 0)
+        call_dispatch_801DACC_battle_DispatchPendingEvent_802A0F8(UPDATE_REQUEST_PENDING_EVENT);
 
-    call_battle_ClearPendingEventFlag_802A0EC();
+    return clear_pending_event_flag_battle_ClearPendingEventFlag_802A0EC();
 }
 
-/* battle_DispatchPendingEvent_802A0F8(void) -> (registers left by the callees) */
+/* battle_DispatchPendingEvent_802A0F8(void) -> r2 = result of the flag clear */
 Next battle_DispatchPendingEvent_802A0F8(void) {
-    dispatch_pending_event();
+    R2 = dispatch_pending_event();
     RETURN_TO_CALLER();
 }
 
@@ -4507,25 +4511,26 @@ Next battle_drawTableAnimIfActive_802B1E4(void) {
 }
 
 /* ── battleObject_drawAndTickTableAnim_802B20C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_802B20C;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_802B20C call_battleObject_queueOamFromTableRow_811FAF4_sub_802B20C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_802B20C){ R0, R5, R6, R7 };
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
-typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_802B20C;
-/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_802B20C call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_802B20C(u32 index, u8 *table) {
-    anim_table_read_result result = read_anim_table_byte(index, table);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_802B20C){ result.index, result.byte };
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+
+enum {
+    ANIM_ROW_MASK = 0xF,                /* low nibble of the state byte: the table row */
+    COORD_SHIFT_STEP = 16,              /* how far one unit of the shift field moves the sprite */
+    VIDEO_MEMORY_START = 0x06000000,    /* video memory takes writes a halfword at a time */
+    VIDEO_MEMORY_END = 0x06018000
+};
+
+/* Store one byte the way the console's memory bus does: in video memory a byte store
+ * fills both bytes of the halfword that holds the address. */
+static void store_byte_on_bus(u8 *destination, u8 value) {
+    uintptr_t address = (uintptr_t)destination;
+    if (address >= VIDEO_MEMORY_START && address < VIDEO_MEMORY_END) {
+        u16 *halfword = (u16 *)(destination - (address & 1));
+        *halfword = value | (value << 8);
+    } else {
+        *destination = value;
+    }
 }
 
 /* Queue the sprite for an object's table-driven animation and tick its timer.
@@ -4535,28 +4540,29 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_802B20
  * the object that moves the sprite's low coordinate in steps of 16. */
 void draw_and_tick_table_anim(u32 highCoord, u32 lowCoord, u32 shiftOffset, u32 stateOffset,
                                      u32 oamArg3, S20364C0 *object, u32 oamArg4, u32 oamArg1) {
+    /* the callers choose which fields of the object are used, by byte offset */
+    u8 *objectBytes = (u8 *)object;
+
     u32 shift = 0;
     if (shiftOffset != 0)
-        shift = LD16((uintptr_t)object + shiftOffset);
-    u32 position = (highCoord << 16) | (lowCoord + shift * 16);
+        shift = *(u16 *)&objectBytes[shiftOffset];
+    u32 position = (highCoord << 16) | (lowCoord + shift * COORD_SHIFT_STEP);
 
-    u32 state = LD8((uintptr_t)object + stateOffset);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_sub_802B20C queued =
-        call_battleObject_queueOamFromTableRow_811FAF4_sub_802B20C(position, oamArg1, state & 0xF, oamArg3, oamArg4);
+    u32 state = objectBytes[stateOffset];
+    u32 unusedLeftover = oamArg1;
+    u32 nextRow = queue_oam_from_table_row(position, oamArg1, state & ANIM_ROW_MASK, oamArg3, oamArg4,
+                                           &unusedLeftover);
 
-    /* the queue routine hands back the object pointer used from here on */
-    u32 animObject = queued.r5;
     u32 ticksLeft = (state >> 4) - 1;
     if (ticksLeft == 0) {
-        /* frame finished: fetch the next row (r0) and its duration (r1) */
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_802B20C next =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_802B20C(queued.r0, dword_8129180);
-        ST8(animObject + stateOffset, next.index);
+        /* frame finished: move on to the next row and fetch its duration */
+        anim_table_read_result next = read_anim_table_byte(nextRow, dword_8129180);
+        store_byte_on_bus(&objectBytes[stateOffset], next.index);
         ticksLeft = next.byte;
     }
 
-    u32 row = LD8(animObject + stateOffset) & 0xF;
-    ST8(animObject + stateOffset, row | (ticksLeft << 4));
+    u32 row = objectBytes[stateOffset] & ANIM_ROW_MASK;
+    store_byte_on_bus(&objectBytes[stateOffset], row | (ticksLeft << 4));
 }
 
 /* battleObject_drawAndTickTableAnim_802B20C(r0 = high coordinate, r1 = low coordinate, r2 = shift field offset,
@@ -9127,44 +9133,62 @@ Next battle_dispatchByStateByte1_802CBAC(void) {
 }
 
 /* ── battle_spawnKindEffect40AtObjectPos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result_battle_spawnKindEffect40AtObjectPos;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_spawnKindEffect40AtObjectPos call_battle_dispatchKindEffect_801E792_battle_spawnKindEffect40AtObjectPos(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_spawnKindEffect40AtObjectPos){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* layout as this function uses it: a stepped object that spawns an effect at its position */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u16 Counter;
+    u8 pad_04[4];
+    u16 PosX;
+    u16 PosY;
+} KindEffectSpawner;
 
-/* Spawn kind effect 0x40 at the object's position. On the player's side the
- * two position fields are swapped before the effect is dispatched. Afterwards
- * the object is marked as an effect with type 4 and its second field is cleared. */
-void spawn_kindEffect40_at_object_pos(u32 obj, u32 r4, u32 r6, u32 r7) {
-    u32 fieldA = LD16(obj + 8);
-    u32 fieldB = LD16(obj + 0xA);
-    u32 playerSide = eToolkit.BattleStatePtr->PlayerSide;
+enum {
+    SPAWNED_EFFECT_KIND = 0x28,
+    STATE_EFFECT_SPAWNED = 4
+};
 
-    if (playerSide != 0) {
-        /* Player side: pass the fields swapped; r3 carries the second field. */
-        call_battle_dispatchKindEffect_801E792_battle_spawnKindEffect40AtObjectPos(0x28, fieldB, fieldA, fieldB, r4, G(Rec_winner_countdown_obj, obj), r6, r7);
-    } else {
-        call_battle_dispatchKindEffect_801E792_battle_spawnKindEffect40AtObjectPos(0x28, fieldA, fieldB, 0, r4, G(Rec_winner_countdown_obj, obj), r6, r7);
+typedef struct {
+    u32 extraCoord;           /* extra argument: the Y position when swapped, else 0 */
+    KindEffectResult dispatch;
+} SpawnedKindEffect;
+
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
+
+/* Spawn sub-effect kind 0x28 at the object's position. When the player side is
+ * nonzero, the two position fields are swapped before the effect is dispatched.
+ * Afterwards the object advances to state 4 with its counter cleared. */
+SpawnedKindEffect spawn_kindEffect40_at_object_pos(KindEffectSpawner *obj, bool entryOverflow) {
+    u32 posX = obj->PosX;
+    u32 posY = obj->PosY;
+    u32 firstCoord = posX;
+    u32 secondCoord = posY;
+    SpawnedKindEffect spawned;
+
+    spawned.extraCoord = 0;
+    if (eToolkit.BattleStatePtr->PlayerSide != 0) {
+        firstCoord = posY;
+        secondCoord = posX;
+        spawned.extraCoord = posY;
     }
 
-    ST8(obj + 1, 4);
-    ST16(obj + 2, 0);
+    spawned.dispatch = dispatch_kind_effect(SPAWNED_EFFECT_KIND, firstCoord, secondCoord,
+                                            spawned.extraCoord, entryOverflow);
+
+    obj->State = STATE_EFFECT_SPAWNED;
+    obj->Counter = 0;
+    return spawned;
 }
 
 /* battle_spawnKindEffect40AtObjectPos: 0802CBCC-0802CBF2 THUMB, bn6f asm03_0.s:14872 */
 Next battle_spawnKindEffect40AtObjectPos(void) {
-    spawn_kindEffect40_at_object_pos(R5, R4, R6, R7);
+    u32 object = R5, preserved6 = R6, preserved7 = R7;
+    SpawnedKindEffect spawned = spawn_kindEffect40_at_object_pos(G(KindEffectSpawner, object), OVERFLOW_FLAG());
+    R3 = spawned.dispatch.r3;
+    R4 = spawned.extraCoord;
+    R5 = object;
+    R6 = preserved6;
+    R7 = preserved7;
     RETURN_TO_CALLER();
 }
 
@@ -16366,49 +16390,40 @@ Next battle_handAddChip(void) {
 }
 
 /* ── queueRecordHalfwordEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
-/* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
-static inline u32 call_getEntryPtr_2036120_1D0_802E070_queueRecordHalfwordEntry(u32 index) {
-    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
-}
+void record_move_head_entry_to_slot(u32 record_index, u32 slot);
 
-typedef struct { u32 r7; } call_battle_recordMoveHeadEntryToSlot_802E674_result;
-/* register form: generated wrapper: battle_recordMoveHeadEntryToSlot_802E674 has no typed C interface yet */
-static inline call_battle_recordMoveHeadEntryToSlot_802E674_result call_battle_recordMoveHeadEntryToSlot_802E674(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_recordMoveHeadEntryToSlot_802E674);
-    return (call_battle_recordMoveHeadEntryToSlot_802E674_result){ R7 };
-}
+enum {
+    RECORD_HALFWORD_MAX = 5 /* a record holds at most this many queued halfwords */
+};
 
-/* Halfword-entry queue constants (entry record layout used by queueRecordHalfwordEntry). */
-#define ENTRY_COUNT_OFF        3    /* byte: number of halfwords recorded so far */
-#define ENTRY_HALFWORD_OFF     0x18 /* first halfword slot; slots are 2 bytes each */
-#define ENTRY_HALFWORD_MAX     5    /* the record holds at most 5 halfwords */
+/* One 0x1D0-byte record of the array at unk_2036120; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 HalfwordCount; /* number of halfwords recorded so far */
+    u8 pad_04[0x14];
+    u16 Halfwords[RECORD_HALFWORD_MAX];
+} HalfwordRecord;
 
-/* Append `value` to the entry's halfword list if there is room, then record the
- * move head in slot `position`. `r7` is passed through unchanged on the full path. */
-u32 queue_record_halfword_entry(u32 ctx, u32 value, u32 position, u32 r7) {
-    u32 result;
-    u32 entry = call_getEntryPtr_2036120_1D0_802E070_queueRecordHalfwordEntry(ctx);
-    u32 count = LD8(entry + ENTRY_COUNT_OFF);
+/* Append `value` to the record's halfword list if there is room, then move the record's
+ * head entry to slot `slot`. Returns false, changing nothing, when the list is full. */
+bool queue_record_halfword_entry(u32 record_index, u32 value, u32 slot) {
+    HalfwordRecord *record =
+        (HalfwordRecord *)entry_slot_address(record_index, (u8 *)&unk_2036120).sum;
+    u32 count = record->HalfwordCount;
 
-    if (count >= ENTRY_HALFWORD_MAX) {
-        result = r7;
-        return result;
-    }
+    if (count >= RECORD_HALFWORD_MAX)
+        return false;
 
-    ST16(entry + ENTRY_HALFWORD_OFF + count * 2, (u16)value);
-    ST8(entry + ENTRY_COUNT_OFF, (u8)(count + 1));
+    record->Halfwords[count] = value;
+    record->HalfwordCount++;
 
-    result = call_battle_recordMoveHeadEntryToSlot_802E674(ctx, position).r7;
-    return result;
+    record_move_head_entry_to_slot(record_index, slot);
+    return true;
 }
 
 Next queueRecordHalfwordEntry(void) {
-    u32 result = queue_record_halfword_entry(R0, R1, R2, R7);
-    R7 = result;
+    R0 = queue_record_halfword_entry(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 

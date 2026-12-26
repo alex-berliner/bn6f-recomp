@@ -1004,25 +1004,21 @@ Next enemy_getArmPosition_800F26C(void) {
 }
 
 /* ── unpackVerActorTyAndAIIdx_800F29C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool v; } call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C call_GetVerActorTyAndAIIdx_80182B4_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C){ R0, OVERFLOW_FLAG() };
-}
-
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 
 /* Look up an enemy's {version, actor type, AI index} record and unpack its three bytes. */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index) {
-    call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C record = call_GetVerActorTyAndAIIdx_80182B4_unpackVerActorTyAndAIIdx_800F29C(enemy_index);
+    u32 record_offset;
+    EnemyActorRecord *record = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_index, &record_offset);
 
     VerActorTyAndAIIdx info;
-    info.version = LD8(record.r0);
-    info.ai_index = LD8(record.r0 + 2);
-    info.actor_type = LD8(record.r0 + 1);
-    info.overflow = record.v;
+    info.version = record->version;
+    info.ai_index = record->aiIndex;
+    info.actor_type = record->actorType;
+
+    /* The lookup leaves signed overflow from adding the record offset to the table address. */
+    u32 table = A_EnemyVerActorTyAndAIIdxTable;
+    info.overflow = ((~(table ^ record_offset) & (table ^ (table + record_offset))) >> 31) != 0;
     return info;
 }
 
@@ -7815,58 +7811,52 @@ static inline u32 call_GetBattleEffects_sub_8010A90(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { BattleObject *r0; u32 r2, r5, r6; } call_battle_findPlayer_result_sub_8010A90;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_sub_8010A90 call_battle_findPlayer_sub_8010A90(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_sub_8010A90){ G(BattleObject, R0), R2, R5, R6 };
-}
+FindPlayerResult find_player_actor(u32 alliance);
 
-#define EFFECT_USE_PLAYER_HP 8   /* battle effects bit: use the other side's player HP */
-#define HP_CAP 500
+enum {
+    EFFECT_USE_PLAYER_HP = 8,     /* battle effects bit: use the other side's player HP */
+    HP_CAP = 500,
+    ALLIANCE_0_ACTOR_SLOTS = 3,   /* actor slots scanned for alliance 0 */
+    SLOTS_FEWER_PER_ALLIANCE = 2  /* so alliance 1 scans a single slot */
+};
 
 
 /* Get the HP of the side opposing `alliance`, capped at 500.
  * Normally this is the highest HP among the listed alive actors.
- * With battle effect 8, it is the opposing player's HP. */
-OpposingHpResult get_opposing_hp(u32 alliance, u32 r3) {
-    OpposingHpResult out;
-
+ * With battle effect 8, it is the opposing player's HP.
+ * The second result is the capped highest listed HP; the player HP path returns
+ * `listedHp` in it unchanged. */
+OpposingHpResult get_opposing_hp(u32 alliance, u32 listedHp) {
     if (call_GetBattleEffects_sub_8010A90() & EFFECT_USE_PLAYER_HP) {
-        call_battle_findPlayer_result_sub_8010A90 player = call_battle_findPlayer_sub_8010A90(alliance ^ 1);
-        u32 hp = player.r0->HP;
+        FindPlayerResult player = find_player_actor(alliance ^ 1);
+        u32 playerHp = player.actor->HP;
 
-        if ((s32)hp > HP_CAP) {
-            out.hp = HP_CAP;
-        } else {
-            out.hp = hp;
-        }
-        out.r3 = r3;
-        return out;
+        if (playerHp > HP_CAP)
+            playerHp = HP_CAP;
+
+        return (OpposingHpResult){ playerHp, listedHp };
     }
 
-    u32 slot = (u32)(uintptr_t)eToolkit.BattleStatePtr + oBattleState_AliveOpponentActors;
-    s32 slotsLeft = (s32)(3 - 2 * alliance); /* 3 slots for alliance 0, 1 for alliance 1 */
+    /* the member is declared as bytes; it holds actor pointers */
+    BattleObject **slot = (BattleObject **)eToolkit.BattleStatePtr->AliveOpponentActors;
+    s32 slotsLeft = ALLIANCE_0_ACTOR_SLOTS - SLOTS_FEWER_PER_ALLIANCE * alliance;
     s32 highestHp = 0;
 
     do {
-        BattleObject *actor = G(BattleObject, LD32(slot));
-        if (actor != 0) {
-            s32 hp = actor->HP;
-            if (hp >= highestHp)
-                highestHp = hp;
+        BattleObject *actor = *slot;
+        if (actor != NULL) {
+            s32 actorHp = actor->HP;
+            if (actorHp >= highestHp)
+                highestHp = actorHp;
         }
-        slot += 4;
+        slot++;
         slotsLeft--;
     } while (slotsLeft > 0);
 
     if (highestHp > HP_CAP)
         highestHp = HP_CAP;
 
-    out.hp = (u32)highestHp;
-    out.r3 = (u32)highestHp;
-    return out;
+    return (OpposingHpResult){ highestHp, highestHp };
 }
 
 /* battle_getMaxOpponentHpCapped500_8010A90(r1 = alliance) -> r0 = opposing side's HP, capped */
@@ -8736,42 +8726,34 @@ Next nullsub_42(void) {
 }
 
 /* ── battle_spawnRelatedObject56Variant ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnRelatedObject56Variant(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Variant number of object 56 that this entry point spawns (low byte of the spawn parameters). */
 #define OBJECT56_VARIANT 2
 
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
+
 /* Spawn variant 2 of battle object 56 linked to `owner`, and remember it as the owner's
  * second related object. `param` goes into bits 16 and up of the spawn parameters;
- * the shifted value is also what the spawner receives in r2. */
-static void spawn_related_object56_variant(u32 arg1, u32 param, u32 arg3, BattleObject *owner) {
+ * the shifted value is also what the spawner receives as its y argument. */
+static linked_spawn_result spawn_related_object56_variant(u32 x, u32 param, u32 z, BattleObject *owner) {
     u32 shifted_param = param << 16;
     u32 spawn_params = OBJECT56_VARIANT + shifted_param;
 
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnRelatedObject56Variant spawned =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnRelatedObject56Variant(arg1, shifted_param, arg3,
-                                                       spawn_params, owner);
+    linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, shifted_param, z, spawn_params);
 
-    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    owner->RelatedObject2Ptr = result.spawned;
+    return result;
 }
 
-/* battle_spawnRelatedObject56Variant(r1, r2 = param, r3, r5 = owner object)
- * Registers and flags other than r4 are left as the spawner returns them. */
+/* battle_spawnRelatedObject56Variant(r1 = x, r2 = param, r3 = z, r5 = owner object)
+ * Results and flags are those of the spawner; r4 and r5 are kept for the caller. */
 Next battle_spawnRelatedObject56Variant(void) {
-    u32 saved_r4 = R4; /* r4 carries the spawn parameters into the call, but the caller keeps it */
-    spawn_related_object56_variant(R1, R2, R3, G(BattleObject, R5));
-    R4 = saved_r4;
+    u32 saved_r4 = R4, owner = R5;
+    linked_spawn_result result = spawn_related_object56_variant(R1, R2, R3, G(BattleObject, owner));
+    R0 = (u32)(uintptr_t)result.spawned;
+    R1 = result.r1;
+    R2 = result.r2;
+    R4 = saved_r4, R5 = owner;
+    SET_FLAGS_ADD(result.nz_value, 0);
     RETURN_TO_CALLER();
 }
 
@@ -8827,79 +8809,60 @@ Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
 }
 
 /* ── battle_spawnDelayedObject56 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnDelayedObject56(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Low byte of the spawn parameters used for the delayed variant of object 56. */
 enum { DELAYED_OBJECT56_PARAM = 0xB };
 
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
+
 /* Spawn a delayed type-56 object linked to the owner and remember it as the
- * owner's second related object. value is moved into the upper halfword, both
- * for the spawner's r2 and for the spawn parameters (r4).
- * Returns the spawner's r0, which is what gets stored in the owner. */
-static u32 spawn_delayed_object56(u32 r1, u32 value, u32 r3, BattleObject *owner) {
-    u32 shifted_value = value << 16;
-    u32 spawn_params = DELAYED_OBJECT56_PARAM + shifted_value;
+ * owner's second related object. The low half of y is moved into the upper
+ * halfword, both for the spawn position and for the spawn parameters.
+ * Returns the spawned object, which is what gets stored in the owner. */
+static BattleObject *spawn_delayed_object56(u32 x, u32 y, u32 z, BattleObject *owner) {
+    u32 shifted_y = y << 16;
+    u32 spawn_params = DELAYED_OBJECT56_PARAM + shifted_y;
 
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnDelayedObject56 spawned =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnDelayedObject56(r1, shifted_value, r3, spawn_params, owner);
+    linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, shifted_y, z, spawn_params);
 
-    /* the original stores through r5 as the spawner leaves it */
-    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
-    return spawned.r0;
+    owner->RelatedObject2Ptr = result.spawned;
+    return result.spawned;
 }
 
-/* battle_spawnDelayedObject56(r1, r2 = value, r3, r5 = owner) -> r0 = spawned object */
+/* battle_spawnDelayedObject56(r1 = x, r2 = y, r3 = z, r5 = owner) -> r0 = spawned object */
 Next battle_spawnDelayedObject56(void) {
-    u32 saved_r4 = R4;   /* the spawner call loads r4; the caller's value must survive */
-    R0 = spawn_delayed_object56(R1, R2, R3, G(BattleObject, R5));
+    u32 saved_r4 = R4;   /* the caller's values must survive the spawn */
+    u32 saved_r5 = R5;
+    R0 = (u32)(uintptr_t)spawn_delayed_object56(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_spawnObject56IntoRelatedObject2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2 call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56IntoRelatedObject2(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
+
+enum {
+    OBJECT56_PARAM_BASE_battle_spawnObject56IntoRelatedObject2 = 3,              /* low part of the spawn parameters */
+    OBJECT56_Y_AND_PARAM_TOP = 0x0A << 24 /* passed as y, and is the top byte of the parameters */
+};
+
+/* Spawn a type-0x56 battle object linked to the owner and keep it as the owner's RelatedObject2.
+ * The variant goes into the third byte of the spawn parameters. */
+static linked_spawn_result spawn_object56_into_related_object2(BattleObject *owner, u32 x, u32 variant, u32 z) {
+    u32 params = OBJECT56_PARAM_BASE_battle_spawnObject56IntoRelatedObject2 + (variant << 16) + OBJECT56_Y_AND_PARAM_TOP;
+    linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, OBJECT56_Y_AND_PARAM_TOP, z, params);
+    owner->RelatedObject2Ptr = result.spawned;
+    return result;
 }
 
-/* Spawn a battle object linked to the owner and store it as the RelatedObject2 pointer.
- * The callee gets r2 = 0x0A000000 and r4 = 3 + (layer << 16) + 0x0A000000.
- * The pointer is the callee's r0, stored at the callee's r5 (both may change in the call).
- * No flag-setting instruction follows the call, so C and V stay as the callee left them. */
-static void spawn_object56_into_related_object2(u32 r1, u32 layer, u32 r3, BattleObject *r5) {
-    u32 list_position = 3u + (layer << 16) + (0x0Au << 24);
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2 res =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56IntoRelatedObject2(r1, 0x0Au << 24, r3, list_position, r5);
-    ST32((uintptr_t)res.r5 + oBattleObject_RelatedObject2Ptr, res.r0);
-}
-
-/* 080 10F96: r1 r2 r3 r5 in, r0-r3 r5-r7 out. r4 and lr are restored to their entry values,
- * since the original's pop {r4,pc} returns them. */
+/* 080 10F96: the spawn's results and flags are left for the caller; r4, r5 and lr keep their entry values. */
 Next battle_spawnObject56IntoRelatedObject2(void) {
-    u32 entry_r4 = R4;
-    u32 entry_lr = LR;
-    spawn_object56_into_related_object2(R1, R2, R3, G(BattleObject, R5));
-    R4 = entry_r4;
-    LR = entry_lr;
+    u32 entry_r4 = R4, entry_lr = LR;
+    BattleObject *owner = G(BattleObject, R5);
+    linked_spawn_result result = spawn_object56_into_related_object2(owner, R1, R2, R3);
+    R0 = (u32)(uintptr_t)result.spawned, R1 = result.r1, R2 = result.r2;
+    SET_FLAGS_ADD(result.nz_value, 0);
+    R4 = entry_r4, R5 = (u32)(uintptr_t)owner, LR = entry_lr;
     RETURN_TO_CALLER();
 }
 
@@ -8935,43 +8898,33 @@ Next battle_spawnObject56AsOwnerRelated2(void) {
 }
 
 /* ── battle_spawnObject56AtYOffset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AtYOffset(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
 
-/* Parts of the r4 parameter word handed to the type 0x56 spawner. */
+/* Parts of the parameter word handed to the type 0x56 spawner. */
 #define OBJECT56_PARAM_BASE 0x10
 #define OBJECT56_PARAM_TOP  (0x14u << 24)
 
 /* Spawn a type 0x56 battle object linked to its owner, with the given Y offset
  * placed in the upper halfword of the parameter word, and remember it as the
- * owner's second related object. Returns the spawner's result (the new object). */
-static u32 spawn_object56_at_y_offset(u32 r1, u32 y_offset, u32 r3, BattleObject *owner) {
+ * owner's second related object. Returns the new object. */
+static BattleObject *spawn_object56_at_y_offset(u32 x, u32 y_offset, u32 z, BattleObject *owner) {
     u32 params = OBJECT56_PARAM_BASE + (y_offset << 16) + OBJECT56_PARAM_TOP;
 
-    /* The original still has OBJECT56_PARAM_TOP in r2 when it makes the call. */
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset spawned =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AtYOffset(r1, OBJECT56_PARAM_TOP, r3, params, owner);
+    /* The spawner's Y argument is the constant used to build the top of the parameter word. */
+    linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, OBJECT56_PARAM_TOP, z, params);
 
-    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
-    return spawned.r0;
+    owner->RelatedObject2Ptr = result.spawned;
+    return result.spawned;
 }
 
 /* battle_spawnObject56AtYOffset(r1, r2 = Y offset, r3, r5 = owner object) -> r0 = new object;
- * r4 is returned as it was on entry. */
+ * r4 and r5 are returned as they were on entry. */
 Next battle_spawnObject56AtYOffset(void) {
     u32 saved_r4 = R4;
-    R0 = spawn_object56_at_y_offset(R1, R2, R3, G(BattleObject, R5));
+    u32 owner = R5;
+    R0 = (u32)(uintptr_t)spawn_object56_at_y_offset(R1, R2, R3, G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = owner;
     RETURN_TO_CALLER();
 }
 
@@ -9046,41 +8999,37 @@ Next battle_spawnOwnerHelperPair_8010FD8(void) {
 }
 
 /* ── battle_spawnObject56WithRomParam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56WithRomParam(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
+
+/* Base parameter word of the spawned object, 0x0900010F, split by byte. */
+enum {
+    ROM_PARAM_BASE_BYTE0 = 0xF,
+    ROM_PARAM_BASE_BYTE1 = 1 << 8,
+    ROM_PARAM_BASE_BYTE3 = 9 << 24
+};
 
 /* Spawn a type 0x56 battle object linked to its owner, with its parameter word
  * built from `variant`, and record it as the owner's second related object.
- * Returns the callee's r0 (the spawned object). */
-static u32 spawn_object56_with_rom_param(u32 r1, u32 variant, u32 r3, BattleObject *owner) {
-    /* parameter word: 0x0900010F with the variant added into bits 16 and up */
-    u32 romParam = 0xF + (variant << 16) + (1 << 8) + (9u << 24);
+ * Returns the spawned object. */
+static BattleObject *spawn_object56_with_rom_param(u32 x, u32 variant, u32 z, BattleObject *owner) {
+    /* the variant is added into bits 16 and up of the base word */
+    u32 romParam = ROM_PARAM_BASE_BYTE0 + (variant << 16) + ROM_PARAM_BASE_BYTE1 + ROM_PARAM_BASE_BYTE3;
 
-    /* r2 still holds the last constant (9 << 24) at the time of the call */
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56WithRomParam spawned =
-        call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56WithRomParam(r1, 9u << 24, r3, romParam, owner);
+    /* the y argument is the last constant used to build the parameter word */
+    linked_spawn_result result = spawn_object56_linked_to_owner(owner, x, ROM_PARAM_BASE_BYTE3, z, romParam);
 
-    /* the owner pointer is whatever r5 holds after the spawn */
-    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
-    return spawned.r0;
+    owner->RelatedObject2Ptr = result.spawned;
+    return result.spawned;
 }
 
-/* battle_spawnObject56WithRomParam(r1, r2 = variant, r3, r5 = owner) -> r0;
- * r3, r5, r6, r7 are as the spawn leaves them, r4 is preserved */
+/* battle_spawnObject56WithRomParam(r1 = x, r2 = variant, r3 = z, r5 = owner) -> r0;
+ * r4 and r5 are preserved */
 Next battle_spawnObject56WithRomParam(void) {
     u32 savedR4 = R4;
-    R0 = spawn_object56_with_rom_param(R1, R2, R3, G(BattleObject, R5));
+    BattleObject *owner = G(BattleObject, R5);
+    R0 = (u32)(uintptr_t)spawn_object56_with_rom_param(R1, R2, R3, owner);
     R4 = savedR4;
+    R5 = (u32)(uintptr_t)owner;
     RETURN_TO_CALLER();
 }
 

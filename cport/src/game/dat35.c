@@ -59,31 +59,36 @@ Next sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4(void) {
 }
 
 /* ── chatbox_runScript41AndSetState30_812F000 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000_r5 *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F000(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000){ R1, R2, R3, R4, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SUBMENU_STATE_DIALOGUE_WAIT = 0x30,
+    DIALOGUE_WAIT_SCRIPT = 0x41,   /* script index in eTextScript201BA20 */
+    DIALOGUE_WAIT_FRAMES = 0xF0
+};
+
+/* Submenu byte in a gap of the header struct, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1F];
+    u8 unk_1F;
+} SubMenuDialogueFields;
+
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
 /* Enter the dialogue state, run script 0x41 and start the wait timer. */
-u32 start_dialogue_wait(u8 value, u32 context, u32 object) {
-    ST8(object + 0x1F, value);
-    ST8(object + 2, 0x30);
+static u32 start_dialogue_wait(u8 value, u32 script_context, SubMenu *menu) {
+    SubMenuDialogueFields *dialogue = (SubMenuDialogueFields *)menu;
 
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000 script =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812F000(0x41, context, object);
+    dialogue->unk_1F = value;
+    menu->JumpOffset02 = SUBMENU_STATE_DIALOGUE_WAIT;
 
-    script.r5->unk_28 = 0xF0;
-    return 0xF0;
+    run_chatbox_text_script(DIALOGUE_WAIT_SCRIPT, script_context, (uintptr_t)menu);
+
+    /* the wait timer of this state */
+    menu->PieceXOrCount = DIALOGUE_WAIT_FRAMES;
+    return DIALOGUE_WAIT_FRAMES;
 }
 
 Next chatbox_runScript41AndSetState30_812F000(void) {
-    R0 = start_dialogue_wait((u8)R0, R4, R5);
+    R0 = start_dialogue_wait((u8)R0, R4, G(SubMenu, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4258,54 +4263,49 @@ Next link_waitRecordsAndFlagThenFade_812FEF0(void) {
 }
 
 /* ── storeHalfwordPairAndSetState_812FFA0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ModeCheckResult check_mode_or_link_state(void);
-/* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
-static inline u32 call_sub_803DD60_sub_812FFA0(void) {
-    return check_mode_or_link_state().is_set;
-}
-
 u8 *copy_link_state_to_end(void);
-/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
-static inline u32 call_camera_copyLinkStateToEnd_sub_812FFA0(void) {
-    return (u32)(uintptr_t)copy_link_state_to_end();
-}
-
 u32 set_entry_value0c_wrap(u32 entry_index_raw, u32 value);
-/* generated wrapper: e_setEntryValue0CWrap calls its typed function set_entry_value0c_wrap directly (C values, no guest registers) */
-static inline void call_e_setEntryValue0CWrap_sub_812FFA0(u32 entry_index_raw, u32 value) {
-    set_entry_value0c_wrap(entry_index_raw, value);
-}
-
 void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg);
-/* generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 calls its typed function run_chatbox_text_script directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(u32 script_idx, u32 r4_arg, u32 r5_arg) {
-    run_chatbox_text_script(script_idx, r4_arg, r5_arg);
-}
+UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through);
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result_sub_812FFA0;
-/* register form: generated wrapper: sprite_clearSlotByte0AndMakeUnscalable_8046696 has no typed C interface yet */
-static inline call_sub_8046696_result_sub_812FFA0 call_sub_8046696_sub_812FFA0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
-    return (call_sub_8046696_result_sub_812FFA0){ R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    SUBMENU_STATE_OFFSETS_COPIED = 0x30,
+    SUBMENU_STATE_OFFSETS_EMPTY = 0x28,
+    LINK_START_TEXT_SCRIPT = 0x3C,
+    LINK_SPRITE_SLOT = 6,
+    /* Sprite rest-offset values (halfwords, -293 and -292 signed). */
+    SPRITE_OFFSET_B = 0xFEDB,
+    SPRITE_OFFSET_A = 0xFEDC
+};
 
-/* Sprite rest-offset values written by the routine (halfword, -293 and -292 signed). */
-#define SPRITE_OFFSET_B 0xFEDB
-#define SPRITE_OFFSET_A 0xFEDC
+/* The camera's end record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u16 unk_08;
+    u16 spriteOffset;
+} CameraEndRecord;
 
-/* Result for the adapter: r0/r1 values, and the operands of the final CMP that sets the flags. */
+/* Result values, the sprite slot routine's leftovers, and the operands of the final compare. */
+typedef struct {
+    u32 value;
+    u32 extra;
+    u32 slotPass;
+    u32 slotOffset;
+    u32 cmpLhs;
+    u32 cmpRhs;
+} SpriteOffsetSyncResult;
 
 /* Copy the two link-state halfwords from the source entry into the sprite's
- * pending fields, then either finish the sprite setup or, when both fields
- * are zero, run the link-start script and finish with the other rest offset. */
-SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite) {
+ * pending fields. When both fields are zero, also run the link-start script
+ * and finish with the other rest offset. */
+SpriteOffsetSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite,
+                                           u32 slotPass, u32 slotOffset) {
     u32 fieldA = entry->unk_0A;
     u32 fieldB = entry->unk_1A;
 
-    /* Swap the order of the two fields depending on the sub-routine's result. */
-    if (call_sub_803DD60_sub_812FFA0() != 0) {
+    /* The link check decides the order of the two fields. */
+    if (check_mode_or_link_state().is_set != 0) {
         sprite->ListRow = fieldB;
         sprite->PieceY = fieldA;
     } else {
@@ -4314,11 +4314,11 @@ SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMe
     }
 
     /* Reset the sprite's offsets and pose. */
-    u32 camA = call_camera_copyLinkStateToEnd_sub_812FFA0();
-    ST16(camA + 0xA, SPRITE_OFFSET_B);
+    CameraEndRecord *camera = (CameraEndRecord *)copy_link_state_to_end();
+    camera->spriteOffset = SPRITE_OFFSET_B;
     sprite->CursorBPrev = 0;
-    ST16(camA + 8, 0);
-    sprite->JumpOffset02 = 0x30;
+    camera->unk_08 = 0;
+    sprite->JumpOffset02 = SUBMENU_STATE_OFFSETS_COPIED;
     sprite->ByteTimer = 0;
     sprite->JumpOffset03 = 0;
     sprite->ListTop = 0;
@@ -4326,38 +4326,39 @@ SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMe
     u32 offA = sprite->ListRow;
     u32 offB = sprite->PieceY;
 
-    /* Not both equal to zero: finish here. The CMP is offA against offB when they
+    /* Not both zero: finish here. The final compare is offA against offB when they
      * differ, or against 0 when they are equal and nonzero. */
     if (offA != offB || offA != 0) {
-        u32 cmpRhs = (offA == offB) ? 0 : offB;
-        return (SpriteSyncResult){ offA, offB, offA, cmpRhs };
+        u32 comparedWith = (offA == offB) ? 0 : offB;
+        return (SpriteOffsetSyncResult){ offA, offB, slotPass, slotOffset, offA, comparedWith };
     }
 
     /* Both zero: start the link script, then set the final rest offset. */
-    call_e_setEntryValue0CWrap_sub_812FFA0(offB, 1);
-    sprite->JumpOffset02 = 0x28;
+    set_entry_value0c_wrap(offB, 1);
+    sprite->JumpOffset02 = SUBMENU_STATE_OFFSETS_EMPTY;
     sprite->JumpOffset03 = 0;
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(0x3C, (uintptr_t)entry, (uintptr_t)sprite);
-    call_sub_8046696_sub_812FFA0(6);
+    run_chatbox_text_script(LINK_START_TEXT_SCRIPT, (uintptr_t)entry, (uintptr_t)sprite);
+    UnscalableResult slot = clear_sprite_slot_scale(LINK_SPRITE_SLOT, slotPass);
     sprite->PetSlot = 0;
 
-    u32 camB = call_camera_copyLinkStateToEnd_sub_812FFA0();
+    CameraEndRecord *finalCamera = (CameraEndRecord *)copy_link_state_to_end();
     sprite->CursorBPrev = 0;
-    ST16(camB + 8, 0);
+    finalCamera->unk_08 = 0;
     sprite->ListRow = SPRITE_OFFSET_A;
-    ST16(camB + 0xA, SPRITE_OFFSET_A);
+    finalCamera->spriteOffset = SPRITE_OFFSET_A;
 
-    /* The original ends with MOVS r1,#0, which sets N=0 and Z=1 and leaves C and V
-     * as camera_copyLinkStateToEnd left them. CMP(0,0) gives the same N and Z, but
-     * its C is 1 and V is 0. Verify against the original if the caller reads C or V. */
-    return (SpriteSyncResult){ camB, SPRITE_OFFSET_A, 0, 0 };
+    /* This path reports the flags of comparing zero with zero. */
+    return (SpriteOffsetSyncResult){ (uintptr_t)finalCamera, SPRITE_OFFSET_A,
+                                     slot.pass_or_after, slot.offset_or_mask, 0, 0 };
 }
 
-/* storeHalfwordPairAndSetState_812FFA0(r4 = entry, r5 = sprite) -> r0, r1; flags from the final compare */
+/* storeHalfwordPairAndSetState_812FFA0(r4 = entry, r5 = sprite) -> r0, r1, r2, r3; flags from the final compare */
 Next storeHalfwordPairAndSetState_812FFA0(void) {
-    SpriteSyncResult res = sync_sprite_offsets(G(Rec_sync_sprite_offsets_entry, R4), G(SubMenu, R5));
-    R0 = res.r0;
-    R1 = res.r1;
+    SpriteOffsetSyncResult res = sync_sprite_offsets(G(Rec_sync_sprite_offsets_entry, R4), G(SubMenu, R5), R2, R3);
+    R0 = res.value;
+    R1 = res.extra;
+    R2 = res.slotPass;
+    R3 = res.slotOffset;
     SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);
     RETURN_TO_CALLER();
 }

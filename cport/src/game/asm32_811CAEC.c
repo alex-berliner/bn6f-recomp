@@ -9345,45 +9345,47 @@ Next naviSelect_queueFixedOamEntries_811F214(void) {
 }
 
 /* ── replaySpriteFrames_811F24C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C call_sprite_queueOamEntryThunk_802FE28_replaySpriteFrames_811F24C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C){ R4, R5, R6, R7 };
-}
-
 enum {
-    REPLAY_FRAME_COUNT_OFFSET = 0xC, /* u8: number of sprite frames to draw */
     REPLAY_MAX_FRAMES = 3,
-    REPLAY_FRAME_ENTRY_SIZE = 8      /* two u32 words of OAM data per frame */
+    REPLAY_OAM_LAYER = 0,
+    REPLAY_OAM_ORDER = 1
 };
 
-/* Reveal one more sprite frame (up to 3), then queue an OAM entry for each revealed frame. */
-void replay_sprite_frames(u32 state) {
-    u32 count = LD8(state + REPLAY_FRAME_COUNT_OFFSET) + 1;
-    if (count <= REPLAY_MAX_FRAMES)
-        ST8(state + REPLAY_FRAME_COUNT_OFFSET, count);
+/* State block of the replay, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u8 RevealedFrameCount; /* number of sprite frames to draw */
+} SpriteReplayState;
 
-    u32 entry = A_dword_811F278;
+/* OAM data of one sprite frame in the ROM table, layout as this function uses it. */
+typedef struct {
+    u32 Attr01;
+    u32 Attr2;
+} SpriteReplayFrame;
+
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+
+/* Reveal one more sprite frame (up to 3), then queue an OAM entry for each revealed frame.
+ * Returns the OAM layer the frames were queued on. */
+u32 replay_sprite_frames(SpriteReplayState *state, const SpriteReplayFrame *frame) {
+    u32 count = state->RevealedFrameCount + 1;
+    if (count <= REPLAY_MAX_FRAMES)
+        state->RevealedFrameCount = count;
+
     s32 index = 0;
     /* The first frame is always queued; the count is only tested after a call. */
     do {
-        u32 attr01 = LD32(entry);
-        u32 attr2 = LD32(entry + 4);
-        call_sprite_queueOamEntryThunk_802FE28_replaySpriteFrames_811F24C(attr01, attr2, 0, 1);
-        entry += REPLAY_FRAME_ENTRY_SIZE;
+        queue_sprite_oam_entry(frame->Attr01, frame->Attr2, REPLAY_OAM_LAYER, REPLAY_OAM_ORDER);
+        frame++;
         index++;
-    } while (index < (s32)LD8(state + REPLAY_FRAME_COUNT_OFFSET));
+    } while (index < state->RevealedFrameCount);
+
+    return REPLAY_OAM_LAYER;
 }
 
-/* replaySpriteFrames_811F24C(r5 = state block) */
+/* replaySpriteFrames_811F24C(r5 = state block) -> r2 = OAM layer */
 Next replaySpriteFrames_811F24C(void) {
-    replay_sprite_frames(R5);
+    R2 = replay_sprite_frames(G(SpriteReplayState, R5), G(SpriteReplayFrame, A_dword_811F278));
     RETURN_TO_CALLER();
 }
 
@@ -10079,21 +10081,16 @@ Next menu_adjustCursorOrValue_811F7F8(void) {
 }
 
 /* ── submenu_moveGridCursor ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r10; } call_PlaySoundEffect_result_submenu_moveGridCursor;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_submenu_moveGridCursor call_PlaySoundEffect_submenu_moveGridCursor(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_submenu_moveGridCursor){ R1, R2, R3, R5, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 #define MENU_KEY_R_submenu_moveGridCursor     0x100u
 #define MENU_KEY_L_submenu_moveGridCursor     0x200u
 #define MENU_KEY_UP_submenu_moveGridCursor    0x040u
 #define MENU_KEY_DOWN_submenu_moveGridCursor  0x080u
 #define MENU_PAGE_STEP 5u
+#define PAGE_KEYS_DISABLED_BIT_submenu_moveGridCursor 0x80u
+/* result when the cursor or the scroll position changed */
+#define CURSOR_MOVED_RESULT_submenu_moveGridCursor 0xFFu
 
 
 /* Scroll back by step, stopping at the top (signed compare, as the original's bgt). */
@@ -10103,17 +10100,20 @@ static u32 scroll_back(u32 scroll, u32 step) {
     return 0;
 }
 
-GridCursorMove move_grid_cursor(u32 keys, u32 arg1, u32 wrap_enabled,
+/* Move the menu cursor and scroll position by the pressed keys, playing the
+ * cursor sound if either changed. */
+GridCursorMove move_grid_cursor(u32 keys, u32 window_rows, u32 wrap_enabled,
                                        SubMenu *base, u32 offset) {
     GridCursorMove out;
-    u32 visible_last = (arg1 & ~0x80u) - 1;
-    u32 item_last = LD16((u32)(uintptr_t)base + 0x1E + offset) - 1;
-    u32 cursor = LD16((u32)(uintptr_t)base + 0x20 + offset);
-    u32 scroll = LD16((u32)(uintptr_t)base + 0x24 + offset);
+    /* offset is a byte offset that selects which list's count, cursor and scroll are used */
+    SubMenu *list = (SubMenu *)((u8 *)base + offset);
+    u32 visible_last = (window_rows & ~PAGE_KEYS_DISABLED_BIT_submenu_moveGridCursor) - 1;
+    u32 item_last = list->EntryCount - 1;
+    u32 cursor = list->CursorA;
+    u32 scroll = list->CursorB;
     u32 old_cursor = cursor;
     u32 old_scroll = scroll;
-    u32 store_base = (u32)(uintptr_t)base;
-    bool paging = (arg1 >> 7) == 0;   /* bit 7 of arg1 disables the L/R page keys */
+    bool paging = (window_rows >> 7) == 0;   /* bit 7 of the row count disables the L/R page keys */
     bool page_wanted = false;
     u32 page_step = 0;
     u32 page_last = item_last;
@@ -10168,16 +10168,12 @@ GridCursorMove move_grid_cursor(u32 keys, u32 arg1, u32 wrap_enabled,
     moved = (cursor != old_cursor) || (scroll != old_scroll);
     out.result = 0;
     if (moved) {
-        call_PlaySoundEffect_result_submenu_moveGridCursor snd = call_PlaySoundEffect_submenu_moveGridCursor(SOUND_MENU_CUR_MOVE, cursor);
-        /* The sound routine returns r2 and r5 for the stores; r3 comes back as the
-         * scroll value the original passed in, so scroll is kept as it is. */
-        cursor = snd.r2;
-        store_base = snd.r5;
-        out.result = 0xFF;
+        play_sound_effect(SOUND_MENU_CUR_MOVE, cursor);
+        out.result = CURSOR_MOVED_RESULT_submenu_moveGridCursor;
     }
 
-    ST16(store_base + 0x20 + offset, cursor);
-    ST16(store_base + 0x24 + offset, scroll);
+    list->CursorA = cursor;
+    list->CursorB = scroll;
 
     out.visible_last = visible_last;
     out.wrap_flag = wrap_enabled;
@@ -12018,15 +12014,7 @@ Next battle_buildChipFolderOamPack_81203E4(void) {
 }
 
 /* ── battle_loadChipIconSlots_8120458 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458 call_ZeroFillByHalfword_battle_loadChipIconSlots_8120458(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result_battle_loadChipIconSlots_8120458){ R3 };
-}
+void zero_fill_halfwords(u32 dest, u32 size);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -12034,61 +12022,76 @@ static inline u8 *call_getChip8021DA8_battle_loadChipIconSlots_8120458(u32 which
     return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* battle_loadChipIconSlots_8120458: fills a table of 4-byte slot entries.
- * Each entry holds two halfword tile numbers. A slot whose chip icon is
- * unknown gets zeros. The loop always runs at least once, as in the original. */
+enum {
+    SLOT_TABLE_CLEAR_BYTES = 0xE, /* bytes of the destination table cleared before filling */
+    CHIP_ID_SHIFT_battle_loadChipIconSlots_8120458 = 7,            /* list entry: chip ID above the chip code */
+    CHIP_CODE_MASK = 0x7F,
+    CODES_PER_CHIP = 4,           /* code bytes at the start of a chip's data */
+    TILES_PER_CODE = 2
+};
 
-/* True if chip_id is one of the four bytes at icon_table. */
-static bool chip_icon_is_listed(u8 *icon_table, u32 chip_id) {
-    for (u32 k = 0; k < 4; k++) {
-        if (icon_table[k] == chip_id)
+/* One entry of the chip list, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 ChipAndCode; /* chip ID and chip code packed together */
+    u8 pad_1E[2];
+} ChipIconListEntry;
+
+/* battle_loadChipIconSlots_8120458: fills a table of 4-byte slot entries.
+ * Each entry holds two halfword tile numbers. A slot with no chip, or with a
+ * code the chip does not offer, gets zeros. The loop always runs at least once. */
+
+/* True if code is one of the chip's codes. */
+static bool chip_offers_code(const u8 *chip_codes, u32 code) {
+    for (u32 k = 0; k < CODES_PER_CHIP; k++) {
+        if (chip_codes[k] == code)
             return true;
     }
     return false;
 }
 
-/* bank:      slot bank index (each object is 0x20 bytes)
- * slot_base: byte offset of the first object within the bank
+/* list_pos:  first list entry to show
+ * list:      the chip list
  * table:     destination table, cleared first
- * count:     number of slots to process */
-void load_chip_icon_slots(u32 bank, u32 slot_base, Rec_load_chip_icon_slots_entry *table, s32 count) {
-    /* The clear routine returns r3, which becomes the palette base. */
-    u32 palette_base = call_ZeroFillByHalfword_battle_loadChipIconSlots_8120458((u32)(uintptr_t)table, 0xE).r3;
-    u32 slot = bank * 0x20 + slot_base;
-    u32 i = 0;
+ * count:     number of slots to process
+ * tile_base: tile number of the first code's tiles */
+void load_chip_icon_slots(u32 list_pos, const ChipIconListEntry *list, Rec_load_chip_icon_slots_entry *table,
+                          s32 count, u32 tile_base) {
+    zero_fill_halfwords((uintptr_t)table, SLOT_TABLE_CLEAR_BYTES);
+
+    const ChipIconListEntry *slot = &list[list_pos];
+    s32 i = 0;
 
     do {
-        u32 icon = LD16(slot + 0x1C);     /* icon word of this object */
-        u32 chip_index = icon >> 7;
-        u32 chip_id = icon & 0x7F;
-        Rec_load_chip_icon_slots_entry *entry = G(Rec_load_chip_icon_slots_entry, (u32)(uintptr_t)table + i * 4);
+        u32 chip_and_code = slot->ChipAndCode;
+        u32 chip_id = chip_and_code >> CHIP_ID_SHIFT_battle_loadChipIconSlots_8120458;
+        u32 code = chip_and_code & CHIP_CODE_MASK;
         bool listed = false;
 
-        if (chip_index != 0) {
-            u8 *icon_table = call_getChip8021DA8_battle_loadChipIconSlots_8120458(chip_index);
-            listed = chip_icon_is_listed(icon_table, chip_id);
+        if (chip_id != 0) {
+            u8 *chip_codes = call_getChip8021DA8_battle_loadChipIconSlots_8120458(chip_id);
+            listed = chip_offers_code(chip_codes, code);
         }
 
         if (listed) {
-            /* Two consecutive tile numbers for the chip's icon. */
-            u32 tile = palette_base + chip_id * 2;
-            entry->unk_00 = tile;
-            entry->unk_02 = tile + 1;
+            /* Two consecutive tile numbers for the code. */
+            u32 tile = tile_base + code * TILES_PER_CODE;
+            table[i].unk_00 = tile;
+            table[i].unk_02 = tile + 1;
         } else {
-            entry->unk_00 = 0;
-            entry->unk_02 = 0;
+            table[i].unk_00 = 0;
+            table[i].unk_02 = 0;
         }
 
-        slot += 0x20;
+        slot++;
         i++;
-    } while ((s32)i < count);
+    } while (i < count);
 }
 
-/* Entry point: r0 bank, r1 slot_base, r2 table, r5 count.
- * r7 is restored from the stack on return, so the caller's r7 is kept
- * and nothing is written to it here. */
+/* Entry point: list position, chip list, destination table, tile base and
+ * slot count. Nothing is written back: the caller's saved registers are kept. */
 Next battle_loadChipIconSlots_8120458(void) {
-    load_chip_icon_slots(R0, R1, G(Rec_load_chip_icon_slots_entry, R2), (s32)R5);
+    load_chip_icon_slots(R0, G(ChipIconListEntry, R1), G(Rec_load_chip_icon_slots_entry, R2), (s32)R5, R3);
     RETURN_TO_CALLER();
 }
 
@@ -13379,40 +13382,40 @@ static inline u32 call_split9BitsFromBitfield_8021AE0_get_countChipsWithByte7(u3
     return split9BitsFromBitfield(bitfield).low;
 }
 
-typedef struct { u32 r0, r2; } call_getChip8021DA8_result_get_countChipsWithByte7;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_get_countChipsWithByte7 call_getChip8021DA8_get_countChipsWithByte7(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_get_countChipsWithByte7){ R0, R2 };
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-/* Count how many of the chips in the 30-entry list at list_addr (16-bit entries)
- * have byte 7 of their ChipData equal to wanted_byte.
- * The original reloads wanted_byte from the stack for each compare and leaves it
- * in r1, so it is returned alongside the count. */
-#define CHIP_LIST_BYTES 0x3C   /* 30 entries of 2 bytes each */
-#define CHIPDATA_BYTE7  7
+enum {
+    CHIP_LIST_ENTRIES = 30,
+    CHIP_RECORD_BYTES = 44
+};
 
+/* Chip data record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[7];
+    u8 unk_07;
+} ChipByte7Record;
 
-CountChipsResult count_chips_with_byte7(u32 wanted_byte, u32 list_addr) {
+/* Count how many of the chips in the 30-entry chip list have byte 7 of their
+ * chip data equal to wanted_byte. The wanted byte is returned alongside the count. */
+CountChipsResult count_chips_with_byte7(u32 wanted_byte, const u16 *chips) {
     u32 count = 0;
-    for (u32 offset = 0; offset < CHIP_LIST_BYTES; offset += 2) {
-        u32 bitfield = LD16(list_addr + offset);
-        u32 chip_id = call_split9BitsFromBitfield_8021AE0_get_countChipsWithByte7(bitfield);
-        u32 chip_data = call_getChip8021DA8_get_countChipsWithByte7(chip_id).r0;
-        if (LD8(chip_data + CHIPDATA_BYTE7) == wanted_byte)
+    for (u32 i = 0; i < CHIP_LIST_ENTRIES; i++) {
+        u32 chip_id = call_split9BitsFromBitfield_8021AE0_get_countChipsWithByte7(chips[i]);
+        const ChipByte7Record *chip = (const ChipByte7Record *)chip_data_ptr_getChip8021DA8(chip_id).addr;
+        if (chip->unk_07 == wanted_byte)
             count++;
     }
     CountChipsResult result = { count, wanted_byte };
     return result;
 }
 
-/* get_countChipsWithByte7(r0 = wanted byte, r1 = list address) -> r0 = match count, r1 = wanted byte */
+/* get_countChipsWithByte7(r0 = wanted byte, r1 = list address) -> r0 = match count, r1 = wanted byte,
+ * r2 = chip record size (left by the chip data lookup) */
 Next get_countChipsWithByte7(void) {
-    CountChipsResult result = count_chips_with_byte7(R0, R1);
+    CountChipsResult result = count_chips_with_byte7(R0, G(u16, R1));
     R0 = result.count;
     R1 = result.wanted_byte;
+    R2 = CHIP_RECORD_BYTES;
     RETURN_TO_CALLER();
 }
 

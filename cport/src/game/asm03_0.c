@@ -3107,65 +3107,39 @@ Next object_timerFadeStateTick(void) {
 }
 
 /* ── battleObject_chipSelectWaitFadeThenAdvance_8027118 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_IsScreenFadeActive_result_battleObject_chipSelectWaitFadeThenAdvance_8027118;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battleObject_chipSelectWaitFadeThenAdvance_8027118 call_IsScreenFadeActive_battleObject_chipSelectWaitFadeThenAdvance_8027118(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battleObject_chipSelectWaitFadeThenAdvance_8027118){ R0 };
-}
-
-typedef struct { SubMenu *r5; } call_SetScreenFade_result_battleObject_chipSelectWaitFadeThenAdvance_8027118;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battleObject_chipSelectWaitFadeThenAdvance_8027118 call_SetScreenFade_battleObject_chipSelectWaitFadeThenAdvance_8027118(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battleObject_chipSelectWaitFadeThenAdvance_8027118){ G(SubMenu, R5) };
-}
-
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 void push_object_record(S20364C0 *object);
-/* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
-static inline void call_sub_80298D8(S20364C0 *object) {
+
+enum {
+    CHIP_SELECT_STEP_AFTER_FADE = 0x10, /* value of the state/menu step halfword once the fade is over */
+    CHIP_SELECT_FADE_TYPE = 0x30,
+    CHIP_SELECT_FADE_STEP = 0x20,
+    FIRST_FADE_SLOT_OFFSET_battleObject_chipSelectWaitFadeThenAdvance_8027118 = 0
+};
+
+/* Chip-select wait: while a screen fade is running, leave the menu step alone. Once it has
+ * finished, advance the step and start the next fade. In both cases push the object's record.
+ * fadeParams is what the fade start hands back if it starts no fade. */
+void chipSelectWaitFadeThenAdvance(S20364C0 *object, u32 fadeParams) {
+    if (screen_fade_active_flag() == 0) {
+        object->StateHandledAndCustMenuStep = CHIP_SELECT_STEP_AFTER_FADE;
+        set_screen_fade(CHIP_SELECT_FADE_TYPE, CHIP_SELECT_FADE_STEP, fadeParams,
+                        (uintptr_t)object, FIRST_FADE_SLOT_OFFSET_battleObject_chipSelectWaitFadeThenAdvance_8027118);
+    }
     push_object_record(object);
 }
 
-/* Chip-select wait: while a screen fade is running, do nothing. Once it has finished,
- * set the battle object's state field (+2) to 0x10 and start the fade with parameters
- * 0x30/0x20. Then run the common update. Returns the battle object pointer (r5), which
- * SetScreenFade may change. */
-u32 chipSelectWaitFadeThenAdvance(u32 battleObject) {
-    if (call_IsScreenFadeActive_battleObject_chipSelectWaitFadeThenAdvance_8027118().r0 == 0) {
-        ST16(battleObject + 2, 0x10);
-        battleObject = (u32)(uintptr_t)call_SetScreenFade_battleObject_chipSelectWaitFadeThenAdvance_8027118(0x30, 0x20).r5;
-    }
-    call_sub_80298D8(G(S20364C0, battleObject));
-    return battleObject;
-}
-
-/* battleObject_chipSelectWaitFadeThenAdvance_8027118: r5 = battle object -> r5 */
+/* battleObject_chipSelectWaitFadeThenAdvance_8027118: r5 = battle object */
 Next battleObject_chipSelectWaitFadeThenAdvance_8027118(void) {
-    R5 = chipSelectWaitFadeThenAdvance(R5);
+    R3 = 0; /* first fade slot offset, as the fade check leaves it ahead of the record push */
+    chipSelectWaitFadeThenAdvance(G(S20364C0, R5), R2);
     RETURN_TO_CALLER();
 }
 
 /* ── triggerScreenFadeOut ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_IsScreenFadeActive_result_triggerScreenFadeOut;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_triggerScreenFadeOut call_IsScreenFadeActive_triggerScreenFadeOut(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_triggerScreenFadeOut){ R0 };
-}
-
-typedef struct { SubMenu *r5; } call_SetScreenFade_result_triggerScreenFadeOut;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_triggerScreenFadeOut call_SetScreenFade_triggerScreenFadeOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_triggerScreenFadeOut){ G(SubMenu, R5) };
-}
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 void push_object_record(S20364C0 *object);
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
@@ -3173,29 +3147,27 @@ static inline void call_sub_80298D8_triggerScreenFadeOut(S20364C0 *object) {
     push_object_record(object);
 }
 
-/* Fade-out state written into the object at offset 2 (u16) when a fade-out starts. */
-#define OBJ_FADE_STATE_OFFSET   2
-#define FADE_STATE_FADING_OUT   0x14
-#define FADE_OUT_MODE           4
-#define FADE_OUT_PARAM          0x20
+enum {
+    FADE_OUT_TYPE = 4,            /* screen fade type used for this fade-out */
+    FADE_OUT_STEP = 0x20,         /* step value of the fade-out */
+    FIRST_FADE_SLOT_OFFSET_triggerScreenFadeOut = 0,
+    MENU_STEP_FADING_OUT = 0x14   /* stored in the object when the fade-out starts */
+};
 
-/* Start a fade-out if no fade is running, then run the per-frame update (battle_pushFifoRecordD796_80298D8)
- * on the object. SetScreenFade returns the object pointer in r5, and the original
- * writes the fade state through that returned value, so use it.
- * Returns the object pointer (r5) as it stands after the call. */
-u32 trigger_screen_fade_out(u32 object) {
-    if (call_IsScreenFadeActive_triggerScreenFadeOut().r0 == 0) {
-        object = (u32)(uintptr_t)call_SetScreenFade_triggerScreenFadeOut(FADE_OUT_MODE, FADE_OUT_PARAM).r5;
-        ST16(object + OBJ_FADE_STATE_OFFSET, FADE_STATE_FADING_OUT);
+/* Start a fade-out if no fade is running, then queue the object's record. */
+static void trigger_screen_fade_out(S20364C0 *object, u32 incomingFadeParams) {
+    if (screen_fade_active_flag() == 0) {
+        set_screen_fade(FADE_OUT_TYPE, FADE_OUT_STEP, incomingFadeParams,
+                        (uintptr_t)object, FIRST_FADE_SLOT_OFFSET_triggerScreenFadeOut);
+        object->StateHandledAndCustMenuStep = MENU_STEP_FADING_OUT;
     }
-    call_sub_80298D8_triggerScreenFadeOut(G(S20364C0, object));
-    return object;
+    call_sub_80298D8_triggerScreenFadeOut(object);
 }
 
 /* triggerScreenFadeOut: 08027134-08027150 THUMB, bn6f asm03_0.s:1912
  * inputs: r5 lr   outputs: r2 r3 r4 r5 r6 r7 lr   clobbers: c nz r0 r1 v */
 Next triggerScreenFadeOut(void) {
-    R5 = trigger_screen_fade_out(R5);
+    trigger_screen_fade_out(G(S20364C0, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -3823,78 +3795,76 @@ Next chatbox_setState4IfFlag80Clear_8027320(void) {
 }
 
 /* ── battle_runScriptBatchAndWait_8027332 ── */
-/* battle_runScriptBatchAndWait_8027332 -- a scripted-batch step: spawn the rest of the current batch of
- * entries (one sub_8001040 call each), then count the step's wait timer down
- * and end the step when it expires or the player cuts it short with buttons. */
+/* battle_runScriptBatchAndWait_8027332 -- a scripted-batch step: draw every entry of the current batch,
+ * then count the step's wait timer down and end the step when it expires or the
+ * player cuts it short with buttons. */
 
-/* fields of the owning object (r5) */
-#define oScriptStep_State      0x02  /* halfword: state number; 4 moves the step on */
-#define oScriptStep_ScriptPos  0x40  /* word: where to resume the script           */
-#define oScriptStep_WaitTimer  0x44  /* word: frames of waiting left               */
+enum {
+    ENTRY_TABLE_INDEX_MASK = 0x7F,   /* entry flags: index into the sprite attribute table */
+    ENTRY_LAST_IN_BATCH    = 0x80,   /* entry flags: this entry ends the batch             */
+    BATCH_SPRITE_BASE_TILE = 0xB37A, /* base tile value of every sprite in a batch         */
+    SKIPPABLE_WAIT_FRAMES  = 0x44,   /* buttons can cut the wait once this little remains  */
+    BUTTON_A_MASK          = 1,
+    BUTTON_B_MASK          = 2,
+    STEP_STATE_FINISHED    = 4
+};
 
-/* ROM table (byte_8027388) supplying sub_8001040's r2 argument, indexed by the
- * low 7 bits of an entry's flags byte (first words 0, 0x40000000, then the ROM
- * data that follows -- as far in as the original can read). */
-#define ENTRY_ARG2_TABLE byte_8027388
+/* ROM table (byte_8027388) of sprite attribute words, indexed by an entry's flags */
+#define ENTRY_ATTR_TABLE byte_8027388
 
-/* register form: calls sub_8001040 outside this file, which has no typed C interface yet.
- * register form: also returns the call's leftover r3 -- the original hands that value back
- * to its callers whenever it skips the joypad read, and it exists only in the guest
- * register file, so C cannot reconstruct it. */
-static u32 spawn_batch_entry(u8 a, u8 b, u32 arg2) {
-    R0 = a;
-    R1 = b;
-    R2 = arg2;
-    R3 = 0xB37A;  /* fixed arguments at this call site */
-    R4 = 1;
-    GUEST_CALL(sub_8001040);
-    return R3;
-}
+/* layout as this function uses it */
+typedef struct {
+    u8 X;
+    u8 AttrLow;
+    u8 Flags;
+} BatchEntry;
 
-/* Entries are three bytes (a, b, flags) beginning one byte past script_pos; bit 7 of
- * the flags byte marks the batch's last entry, its low 7 bits pick the r2 argument.
- * After the batch, the wait timer ticks down and the step ends -- script position
- * saved, state 4 -- when it reaches zero, or early on the A button once no more than
- * 0x44 frames remain, or on the B button at any point in that window.
- * Returns the value to leave in r3: the joypad pointer when it was read, otherwise
- * the last spawn call's leftover r3. */
-u32 run_batch_and_wait(u32 script_pos, S20364C0 *owner) {
-    u32 pos = script_pos + 1;  /* skip the byte in front of the first entry */
-    u32 leftover_r3;
+/* layout as this function uses it: one byte, then the entries back to back */
+typedef struct {
+    u8 unk_00;
+    BatchEntry Entries[];
+} BatchScript;
+
+void draw_blinking_sprite_default(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile);
+
+/* Draws the batch, then ticks the wait timer. The step ends -- script position
+ * saved, state 4 -- when the timer reaches zero, or early on the A button once no
+ * more than 0x44 frames remain, or on the B button at any point in that window.
+ * The joypad address is stored to joypadAddress only if the joypad is read. */
+static void run_batch_and_wait(const BatchScript *script, S20364C0 *owner, u32 *joypadAddress) {
+    const BatchEntry *entry = script->Entries;
 
     bool last_entry;
     do {
-        u8 flags = LD8(pos + 2);
-        leftover_r3 = spawn_batch_entry(LD8(pos), LD8(pos + 1),
-                          ENTRY_ARG2_TABLE[(flags & 0x7F)]);
-        last_entry = (LD8(pos + 2) & 0x80) != 0;  /* re-read after the call, as the original does */
-        pos += 3;
+        draw_blinking_sprite_default(entry->X, entry->AttrLow,
+                                     ENTRY_ATTR_TABLE[entry->Flags & ENTRY_TABLE_INDEX_MASK],
+                                     BATCH_SPRITE_BASE_TILE);
+        last_entry = (entry->Flags & ENTRY_LAST_IN_BATCH) != 0;  /* re-read after the call, as the original does */
+        entry++;
     } while (!last_entry);
 
     u32 frames_left = owner->StepTimer2 - 1;
     owner->StepTimer2 = frames_left;
 
-    u32 r3 = leftover_r3;
     bool step_done = frames_left == 0;
-    if (!step_done && (s32)frames_left <= 0x44) {
+    if (!step_done && (s32)frames_left <= SKIPPABLE_WAIT_FRAMES) {
         Joypad *joypad = eToolkit.JoypadPtr;
-        r3 = (uintptr_t)joypad;  /* the original keeps the joypad pointer in r3 from here on */
-        step_done = (joypad->Pressed & 1) != 0   /* A held    */
-                 || (joypad->LowSensitivityHeld & 2) != 0;  /* B pressed */
+        *joypadAddress = (uintptr_t)joypad;
+        step_done = (joypad->Pressed & BUTTON_A_MASK) != 0
+                 || (joypad->LowSensitivityHeld & BUTTON_B_MASK) != 0;
     }
 
     if (step_done) {
-        owner->StepTimer = pos;
-        owner->StateHandledAndCustMenuStep = 4;
+        owner->StepTimer = (uintptr_t)entry;  /* resume the script after the batch */
+        owner->StateHandledAndCustMenuStep = STEP_STATE_FINISHED;
     }
-
-    return r3;
 }
 
 /* battle_runScriptBatchAndWait_8027332(r4 = entry-list position, r5 = owning object, r10 = toolkit).
- * r2 keeps whatever the last spawn call left there; r5/r6/r10 are untouched. */
+ * r2 and r3 keep what the last sprite draw left there, except that r3 becomes the joypad
+ * address when the joypad is read; r5/r6/r10 are untouched. */
 Next battle_runScriptBatchAndWait_8027332(void) {
-    R3 = run_batch_and_wait(R4, G(S20364C0, R5));
+    run_batch_and_wait(G(BatchScript, R4), G(S20364C0, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4586,7 +4556,7 @@ enum {
  * then advance the chip select animation.
  * tutorial_value and fade_value are the two words that some handlers leave behind for the caller;
  * they are stored before the animation runs, which may replace them. */
-static void battle_object_step(S20364C0 *self, u32 *tutorial_value, u32 *fade_value) {
+void battle_object_step_battleObjectStep(S20364C0 *self, u32 *tutorial_value, u32 *fade_value) {
     switch (self->StateHandled) {
     case STEP_ENTER_STATE_4:
         enter_state_4((BattleState *)self);
@@ -4613,7 +4583,7 @@ static void battle_object_step(S20364C0 *self, u32 *tutorial_value, u32 *fade_va
 /* battleObjectStep(r5 = battle object) */
 Next battleObjectStep(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    battle_object_step(G(S20364C0, R5), &R2, &R3);
+    battle_object_step_battleObjectStep(G(S20364C0, R5), &R2, &R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -11145,77 +11115,76 @@ Next custMenu_storeRequestFromCursorPhase_80293B0(void) {
 }
 
 /* ── custom_resetSelectedChipState_80293F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_walk_selected_chips_chip_ptr *r0; } call_getLocOfActiveChips_8027E1C_result;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result call_getLocOfActiveChips_8027E1C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result){ G(Rec_walk_selected_chips_chip_ptr, R0) };
-}
-
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
 static inline u32 call_GetBattleMode_sub_80293F8(void) {
     return get_battle_mode();
 }
 
-/* Walk the selected-chip list in the chip-select HUD. For each entry resolve its chip record; if the
- * chip is ID 2 (linked) and battle mode is active, follow the link to the underlying record. When the
- * final chip record has kind 0 (an active chip): clear its in-flight firing flag (if set), write -1 to
- * its hit counter, and decrement the battle-state active-chip count. */
+ActiveChipLoc locate_active_chip(u32 slot);
 
+enum {
+    CHIP_KIND_ACTIVE = 0,  /* entry whose in-flight state is reset */
+    CHIP_KIND_LINKED = 2   /* entry that points on to another active-chip slot */
+};
+
+/* Active-chip list entry, layout as this function uses it */
+typedef struct {
+    u8 kind;
+    u8 pad_01[3];
+    u8 linkOrFlags;        /* linked: slot of the real entry; active: bit 0 = chip is firing */
+    u8 pad_05[3];
+    u16 *hitCounter;
+} SelectedActiveChip;
+
+/* Walk the selected-chip list of the chip-select HUD and look up each entry's active-chip record,
+ * following a linked record when the battle mode is 1. For each active chip: clear the battle's
+ * pending regular chip if the chip is firing, write -1 to its hit counter and, while the battle has
+ * a tag chip pair, lower the tag chip folder index. */
 ChipWalkResult walk_selected_chips(S20364C0 *chips_base,
-                                           u32 in_r1, u32 in_r2, u32 in_r3) {
-    u32 r1 = in_r1; BattleState *r2 = G(BattleState, in_r2); u32 r3 = in_r3;
+                                   u32 unused_arg, u32 battle_state_addr, u32 tag_value) {
     u32 count = chips_base->NumChipsSelected;
-    u32 idx = 0x48;
-    /* r7 = 0 - 1 in the original; stored as halfword -1 to hit counters */
-    u16 const hit_sentinel = 0 - 1;
+    u32 i = 0;
+
+    (void)unused_arg;
 
     while (count != 0) {
-        u32 chip_id = LD8((u32)(uintptr_t)chips_base + idx);
-        Rec_walk_selected_chips_chip_ptr *chip_ptr = call_getLocOfActiveChips_8027E1C(chip_id).r0;
-        r1 = chip_ptr->unk_00;
+        u32 slot = (&chips_base->Unk_48)[i];
+        SelectedActiveChip *chip = (SelectedActiveChip *)locate_active_chip(slot).entry;
+        u32 kind = chip->kind;
 
-        if (r1 == 2) {
-            /* Linked chip: only follow through in standard battle mode */
-            u32 mode = call_GetBattleMode_sub_80293F8();
-            if (mode != 1) {
-                idx = idx + 1;
-                count = count - 1;
+        if (kind == CHIP_KIND_LINKED) {
+            /* linked chip: only followed in battle mode 1 */
+            if (call_GetBattleMode_sub_80293F8() != 1) {
+                i++;
+                count--;
                 continue;
             }
-            chip_ptr = call_getLocOfActiveChips_8027E1C(chip_ptr->unk_04).r0;
-            r1 = chip_ptr->unk_00;
+            chip = (SelectedActiveChip *)locate_active_chip(chip->linkOrFlags).entry;
+            kind = chip->kind;
         }
 
-        if (r1 == 0) {
-            /* Active chip found – reset its state */
-            r1 = chip_ptr->unk_04;  /* bit-0 = in-flight firing flag */
-            if (r1 & 1) {
-                r2 = eToolkit.BattleStatePtr;
-                r2->RegularChipPending = 0;
+        if (kind == CHIP_KIND_ACTIVE) {
+            if (chip->linkOrFlags & 1) {
+                eToolkit.BattleStatePtr->RegularChipPending = 0;
             }
 
-            ST16(chip_ptr->unk_08, hit_sentinel);
+            *chip->hitCounter = -1;
 
-            r2 = eToolkit.BattleStatePtr;
-            r1 = 0x44;
-            r3 = LD8((u32)(uintptr_t)r2 + r1);
-            if (r3) {
-                r1 = 0x45;
-                r3 = LD8((u32)(uintptr_t)r2 + r1);
-                r3 = r3 - 1;
-                ST8((u32)(uintptr_t)r2 + r1, r3);
+            BattleState *battle = eToolkit.BattleStatePtr;
+            battle_state_addr = (uintptr_t)battle;
+            tag_value = battle->HasTagChipPair;
+            if (tag_value != 0) {
+                tag_value = battle->TagChipFolderIndex - 1;
+                battle->TagChipFolderIndex = tag_value;
             }
         }
 
-        idx = idx + 1;
-        count = count - 1;
+        i++;
+        count--;
     }
 
-    ChipWalkResult result = { (u32)(uintptr_t)r2, r3 };
+    ChipWalkResult result = { battle_state_addr, tag_value };
     return result;
 }
 

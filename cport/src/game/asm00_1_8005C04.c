@@ -1698,49 +1698,42 @@ Next subsystem_triggerTransition_800630A(void) {
 }
 
 /* ── screenFade_StopAndFreePalettes_8006330 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ScreenFade *r5; } call_screenFade_InitFadeBlock_800634C_result;
-/* register form: generated wrapper: screenFade_InitFadeBlock_800634C has no typed C interface yet */
-static inline call_screenFade_InitFadeBlock_800634C_result call_screenFade_InitFadeBlock_800634C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(screenFade_InitFadeBlock_800634C);
-    return (call_screenFade_InitFadeBlock_800634C_result){ G(ScreenFade, R5) };
-}
-
 PaletteSlot terminate_palette_slot(u32 slotIndex);
 /* generated wrapper: Terminate_ePalette20097a0_Transform calls its typed function terminate_palette_slot directly (C values, no guest registers) */
 static inline u32 call_Terminate_ePalette20097a0_Transform(u32 slotIndex) {
     return (u32)(uintptr_t)terminate_palette_slot(slotIndex).slotAddress;
 }
 
-/* screenFade_StopAndFreePalettes_8006330(r0 = fade index, r5 = caller's r5, lr = return address)
- *   -> r2, r5 (restored), lr (restored)
- * Terminates the two palette slots (+0x12, +0x13) that belong to one screen fade.
- * The fade block's byte at +0xC selects the palette base. */
+ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *callerFade);
 
+/* One eScreenFade entry, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u8 PaletteBase;
+    u8 pad_0D[0x13];
+} ScreenFadePaletteRecord;
 
-FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 savedR5) {
-    FadePaletteStopResult result;
-    u32 fadeBlock = (u32)(uintptr_t)call_screenFade_InitFadeBlock_800634C(fadeIndex).r5;
+/* The fade's two palette pool slots, counted from its palette base. */
+enum {
+    FADE_FIRST_PALETTE_SLOT = 0x12,
+    FADE_SECOND_PALETTE_SLOT = 0x13
+};
 
-    /* Re-read the palette base byte before each call, as the original does. */
-    call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x12);
-    result.r2 = call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x13);
+/* Stop one screen fade and free the two palette slots it was using.
+ * fadeOffset is the byte offset of the fade's entry in eScreenFade.
+ * Returns the address of the second freed slot. */
+u32 stop_and_free_fade_palettes(u32 fadeOffset) {
+    ScreenFade *entry = (ScreenFade *)((u8 *)&eScreenFade + fadeOffset);
+    ScreenFadePaletteRecord *fade = (ScreenFadePaletteRecord *)init_screen_fade_block(fadeOffset, entry);
 
-    result.r5 = savedR5;
-    return result;
+    /* The palette base is read again before each call. */
+    call_Terminate_ePalette20097a0_Transform(fade->PaletteBase + FADE_FIRST_PALETTE_SLOT);
+    return call_Terminate_ePalette20097a0_Transform(fade->PaletteBase + FADE_SECOND_PALETTE_SLOT);
 }
 
-/* Entry point. The original sets r5 = &eScreenFade[r0] before calling InitFadeBlock,
- * which reads r5 on entry. It pops r5 and lr on return, so both are restored here. */
+/* screenFade_StopAndFreePalettes_8006330(r0 = fade byte offset) -> r2 = second freed palette slot */
 Next screenFade_StopAndFreePalettes_8006330(void) {
-    u32 entryR5 = R5;
-    u32 entryLR = LR;
-    R5 = A_eScreenFade + R0;
-    FadePaletteStopResult res = stop_and_free_fade_palettes(R0, entryR5);
-    R2 = res.r2;
-    R5 = res.r5;
-    LR = entryLR;
+    R2 = stop_and_free_fade_palettes(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2953,12 +2946,22 @@ Next SetPrimaryToolkitPointersWrapper(void) {
 #define TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers   0x3C   /* ToolkitPointersEnd - ToolkitPointers */
 #define TOOLKIT_EXTRA_MEM_SIZE   0x35BC /* ToolkitExtraPtrsMemorySize */
 
-/* The original compares the counter after adding 4, so the last pass runs at
- * index 0x54 and the counter is left at 0x58 when the loop exits. */
+/* The original compares the byte counter after adding one word, so the last pass
+ * runs at byte 0x54 and the counter is left at 0x58 when the loop exits. */
 #define EXTRA_PTR_LOOP_BOUND     0x58   /* ToolkitExtraPtrsOffsetsEnd - ToolkitExtraPtrsOffsets + 4 */
 
-/* Register values the original leaves behind in r0-r3, plus the loop counter
- * its final CMP uses (that counter is also what ends up in r1). */
+enum {
+    /* One more slot than the offsets table has entries: the last offset is the
+     * ROM word that follows the table. */
+    EXTRA_PTR_SLOTS = EXTRA_PTR_LOOP_BOUND / sizeof(u32)
+};
+
+/* The toolkit's pointer table, layout as this function uses it: the extra
+ * pointer slots follow the main toolkit pointers. */
+typedef struct {
+    u8  pad_00[TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers];
+    u32 ExtraPtrs[EXTRA_PTR_SLOTS];
+} ToolkitExtraPtrSlots;
 
 RngStep advance_rng_GetRNG(void);
 /* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
@@ -2973,96 +2976,70 @@ static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 *src, u32 *
 }
 
 /* Refill the extra toolkit pointer slots at the end of the ToolkitPointers
- * table in eGameState. The "randomization" is disabled: both the old stored
- * offset and the freshly drawn RNG offset are ANDed with 0, so the offset
- * saved to eUnusedExtraToolkitPtrsOffset is always 0 and the block copy is a
- * self-copy of eGameState. GetRNG still runs, so the RNG state advances
- * exactly as in the original. */
-void randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(u32 return_address, u32 toolkit_pointers,
-                                             ExtraToolkitPtrsExit *out) {
-    u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u;                              /* drawn offset, masked to zero */
-    u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;  /* read, then masked to zero */
+ * table and return the address of the memory block they point into.
+ * The "randomization" is disabled: both the old stored offset and the freshly
+ * drawn RNG offset are ANDed with 0, so the offset saved to
+ * eUnusedExtraToolkitPtrsOffset is always 0 and the block copy is a self-copy
+ * of eGameState. GetRNG still runs, so the RNG state advances exactly as in
+ * the original. */
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void) {
+    u32 new_offset = call_get_rng_RandomizeExtraToolkitPointers() & 0u;  /* drawn offset, masked to zero */
+    u32 old_offset = eUnusedExtraToolkitPtrsOffset.unk_00 & 0u;          /* read, then masked to zero */
 
     eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
 
     call_copy_words_RandomizeExtraToolkitPointers(&eToolkitExtraPtrsMemory[old_offset / sizeof(*eToolkitExtraPtrsMemory)], &eToolkitExtraPtrsMemory[new_offset / sizeof(*eToolkitExtraPtrsMemory)], TOOLKIT_EXTRA_MEM_SIZE);
 
-    u32 ptr_table  = toolkit_pointers + TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers;
-    u32 block_base = A_eToolkitExtraPtrsMemory + new_offset;
+    ToolkitExtraPtrSlots *toolkit_slots = (ToolkitExtraPtrSlots *)&eToolkit;
+    u32 block_base = A_eToolkitExtraPtrsMemory + eUnusedExtraToolkitPtrsOffset.unk_00;
 
-    u32 index = 0;
-    while (index < EXTRA_PTR_LOOP_BOUND) {
-        u32 offset = ToolkitExtraPtrsOffsets[index / sizeof(*ToolkitExtraPtrsOffsets)];
-        ST32(ptr_table + index, block_base + offset);
-        index += 4;
-    }
+    for (u32 slot = 0; slot < EXTRA_PTR_SLOTS; slot++)
+        toolkit_slots->ExtraPtrs[slot] = block_base + ToolkitExtraPtrsOffsets[slot];
 
-    out->return_address = return_address;
-    out->loop_index     = index;
-    out->block_base     = block_base;
-    out->offsets_table  = A_ToolkitExtraPtrsOffsets;
+    return block_base;
 }
 
 /* RandomizeExtraToolkitPointers: rewrites the extra toolkit pointers after a
- * game-state reload. r10 holds the start of the ToolkitPointers table.
+ * game-state reload.
  * The original exits with "pop {r0}; bx r0", so r0 ends up holding the saved
- * return address (the entry lr) rather than anything the body computed. */
+ * return address (the entry lr) rather than anything the body computed. The
+ * loop counter and the offsets table address are also left behind. */
 Next RandomizeExtraToolkitPointers(void) {
-    ExtraToolkitPtrsExit out;
-    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(LR, R10, &out);
-    R0 = out.return_address;
-    R1 = out.loop_index;
-    R2 = out.block_base;
-    R3 = out.offsets_table;
-    SET_FLAGS_CMP(out.loop_index, EXTRA_PTR_LOOP_BOUND);
+    R2 = randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
+    R0 = LR;
+    R1 = EXTRA_PTR_LOOP_BOUND;
+    R3 = A_ToolkitExtraPtrsOffsets;
+    SET_FLAGS_CMP(EXTRA_PTR_LOOP_BOUND, EXTRA_PTR_LOOP_BOUND);
     RETURN_TO_CALLER();
 }
 
 /* ── SetExtraToolkitPointers ── */
-/* ToolkitExtraPtrsOffsetsEnd - ToolkitExtraPtrsOffsets + 4: byte size of the offset table
- * (0x58 = 22 entries * 4 bytes). */
-#define TOOLKIT_EXTRA_PTRS_TABLE_SIZE 0x58
+enum {
+    /* Toolkit words filled, from GameStatePtr through UnusedGarbage. This is one more
+     * than the offset table holds: the game also reads the word that follows it. */
+    TOOLKIT_EXTRA_PTR_COUNT = 22
+};
 
-/* Copies the toolkit's extra pointer table into the toolkit's GameStatePtr block.
- * For each word in ToolkitExtraPtrsOffsets, reads a word-sized offset, adds the
- * base of the extra memory, and stores the resulting absolute address into the
- * toolkit struct.
- *
- * Iterates over 22 entries (0x58 / 4 = 22) by stepping the byte index by 4 while
- * it is below 0x58.
- *
- * Inputs:  toolkit       = value of r10 on entry (the toolkit struct pointer).
- *          index         = value of r1 on entry (loop counter, starts at 0).
- *          base          = value of r2 on entry.
- *          offsets_addr  = value of r3 on entry.
- * Outputs: r1 = final index (after the last +4, i.e. 0x58).
- *          r2 = base unchanged.
- *          r3 = offsets_addr unchanged.
- *          r4..r7 unchanged.
- * Other regs are local to the typed function. */
-static void set_extra_toolkit_pointers(u32 toolkit, u32 index, u32 base,
-                                       u32 offsets_addr) {
-    u32 dst = toolkit + oToolkit_GameStatePtr;
-    u32 off = index;
-    while ((s32)off < TOOLKIT_EXTRA_PTRS_TABLE_SIZE) {
-        ST32(dst + off, LD32(offsets_addr + off) + base);
-        off += 4;
-    }
+/* Start of the extra toolkit memory. The game reads the stored extra offset and then
+ * masks it to nothing, so the base is always the start of the memory block. */
+static u32 extra_toolkit_memory_base(void) {
+    u32 unused_offset = eUnusedExtraToolkitPtrsOffset.unk_00;
+    return A_eToolkitExtraPtrsMemory + (unused_offset & 0);
 }
 
-/* register form: calls no outside function; reads RAM constants via LD32 on
- * the addresses that the original's ADR/ldr pseudo-ops resolve to. */
-static u32 derive_base(void) {
-    u32 r3 = LD32(A_eUnusedExtraToolkitPtrsOffset);
-    /* Original: r4 = 0; r3 &= r4 -> r3 = 0. */
-    return A_eToolkitExtraPtrsMemory + (r3 & 0);
+/* Point each of the toolkit's extra pointers, starting at GameStatePtr, at its own
+ * place in the extra toolkit memory. */
+static void set_extra_toolkit_pointers(void) {
+    u32 base = extra_toolkit_memory_base();
+    u32 *pointer_slots = (u32 *)&eToolkit.GameStatePtr;
+    s32 i;
+
+    for (i = 0; i < TOOLKIT_EXTRA_PTR_COUNT; i++)
+        pointer_slots[i] = ToolkitExtraPtrsOffsets[i] + base;
 }
 
 Next SetExtraToolkitPointers(void) {
-    set_extra_toolkit_pointers(R10, 0, derive_base(), A_ToolkitExtraPtrsOffsets);
-    R1 = TOOLKIT_EXTRA_PTRS_TABLE_SIZE;
-    R2 = derive_base();
-    R3 = A_ToolkitExtraPtrsOffsets;
+    set_extra_toolkit_pointers();
     RETURN_TO_CALLER();
 }
 

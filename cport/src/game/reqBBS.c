@@ -4458,79 +4458,51 @@ Next reqBBS_813FDA8(void) {
 }
 
 /* ── reqBBS_813FE54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
-/* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
-static inline void call_ByteFill_reqBBS_813FE54(u8 *buffer, u32 count, u32 value) {
-    fill_bytes_down(buffer, count, (u8)value);
-}
-
-typedef struct { u32 r0, r5, r6, r7; } call_reqBBS_8140604_result;
-/* register form: generated wrapper: reqBBS_8140604 has no typed C interface yet */
-static inline call_reqBBS_8140604_result call_reqBBS_8140604(u32 r3, u32 r5, u32 r7) {
-    R3 = r3;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(reqBBS_8140604);
-    return (call_reqBBS_8140604_result){ R0, R5, R6, R7 };
-}
-
+u32 update_request_slot(u32 callerValue, ReqBBSGui *request, u32 flagBase, u32 entryPtr);
 EventFlagByte story_flag_test(u32 flag);
-/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
-static inline bool call_TestEventFlag_reqBBS_813FE54(u32 flag) {
-    EventFlagByte result = story_flag_test(flag);
-    return (result.value & result.mask) == 0;
-}
 
 enum {
-    REQUEST_SLOTS     = 0x30,  /* size of the request entry list */
-    REQUEST_NO_ENTRY  = 0x2F,  /* filler ID for unused slots */
-
-    /* BBS menu state (r5) */
-    BBS_STATE         = 0x00,
-    BBS_FLAGGED_COUNT = 0x05,
-    BBS_ENTRY_COUNT   = 0x1E,
-    BBS_BOARD_INFO    = 0x28,
-
-    /* board descriptor pointed to by BBS_BOARD_INFO */
-    BOARD_FIRST_FLAG  = 0x0C,
-    BOARD_COUNT_PTR   = 0x1C,
-    BOARD_ENTRY_IDS   = 0x24
+    REQUEST_SLOTS    = 0x30,  /* size of the request entry list, and number of request event flags */
+    REQUEST_NO_ENTRY = 0x2F   /* filler ID for unused slots */
 };
 
-/* register form: reqBBS_8140604 takes the list slot in r7, which this function
- * must hand back to its caller unchanged, so r7 is saved around the call. */
-static void process_request_entry(u32 entry_id, u32 menu, u32 slot) {
-    u32 caller_r7 = R7;
-    call_reqBBS_8140604(entry_id, menu, slot);
-    R7 = caller_r7;
-}
+/* Request board descriptor, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0C];
+    u32 FirstFlag;      /* first of the board's request event flags */
+    u8 pad_10[0x0C];
+    u32 *NumEntries;
+    u8 pad_20[4];
+    u8 *EntryIds;
+} RequestBoard;
 
 /* Build the request board's entry list (in reverse of the source order), then
- * count how many of the board's 0x30 event flags are set. */
+ * count how many of the board's event flags are set. */
 void load_request_entries(ReqBBSGui *menu) {
-    call_ByteFill_reqBBS_813FE54(reqBBS_eRequestEntriesIDs, REQUEST_SLOTS, REQUEST_NO_ENTRY);
+    fill_bytes_down(reqBBS_eRequestEntriesIDs, REQUEST_SLOTS, REQUEST_NO_ENTRY);
 
-    Rec_load_request_entries_board *board = G(Rec_load_request_entries_board, menu->TwoTextRelatedPointers);
-    u32 remaining = LD32(board->unk_1C);
+    const RequestBoard *board = (const RequestBoard *)menu->TwoTextRelatedPointers;
+    s32 remaining = *board->NumEntries;
     menu->NumRequests = remaining;
 
-    u8 *source_ids = G(u8, board->unk_24);
+    const u8 *source_ids = board->EntryIds;
     u8 *slot = reqBBS_eRequestEntriesIDs;
-    while ((s32)remaining >= 1) {
+    while (remaining > 0) {
         remaining--;
-        u32 entry_id = source_ids[remaining];
+        u8 entry_id = source_ids[remaining];
         *slot = entry_id;
         if (menu->SubsystemJumpTableOffset == 0)
-            process_request_entry(entry_id, (uintptr_t)menu, (uintptr_t)slot);
+            update_request_slot(remaining, menu, entry_id, (uintptr_t)slot);
         slot++;
     }
 
-    u32 first_flag = LD32((u32)(uintptr_t)menu->TwoTextRelatedPointers + BOARD_FIRST_FLAG);
+    u32 first_flag = ((const RequestBoard *)menu->TwoTextRelatedPointers)->FirstFlag;
     u32 flagged = 0;
     if (menu->NumRequests != 0) {
         for (u32 i = 0; i < REQUEST_SLOTS; i++) {
-            if (!call_TestEventFlag_reqBBS_813FE54(first_flag + i))  /* Z clear: flag is set */
+            EventFlagByte flag = story_flag_test(first_flag + i);
+            if ((flag.value & flag.mask) != 0)
                 flagged++;
         }
     }
@@ -4539,7 +4511,9 @@ void load_request_entries(ReqBBSGui *menu) {
 
 /* reqBBS_813FE54(r5 = BBS menu state); r5 is left unchanged */
 Next reqBBS_813FE54(void) {
+    u32 saved_r7 = R7;
     load_request_entries(G(ReqBBSGui, R5));
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

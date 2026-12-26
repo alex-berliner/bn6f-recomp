@@ -2419,28 +2419,27 @@ Next GetNaviStatsHword(void) {
 }
 
 /* ── SetBattleNaviStatsByte_AllianceFromBattleObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n, c, v; } call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsByte_AllianceFromBattleObject;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsByte_AllianceFromBattleObject call_GetBattleNaviStatsAddr_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsByte_AllianceFromBattleObject){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+
+/* Store `value` in byte `offset` of the NaviStats entry that belongs to the battle
+ * object's alliance. Returns where that entry was found. */
+static NaviStatsAddr write_navi_stats_byte(BattleObject *battle_object, u32 offset, u8 value) {
+    NaviStatsAddr navi = navi_stats_addr(battle_object->Alliance);
+    navi.entry_address[offset] = value;
+    return navi;
 }
 
-/* Store the low byte of `value` at NaviStats[offset], where NaviStats belongs to
- * the alliance byte of the battle object at `battle_object`.
- * GetBattleNaviStatsAddr returns the NaviStats pointer in r0, and its r1 and flags
- * are left in place by the call. */
+/* Set one byte of the NaviStats of the navi that a battle object represents. */
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value) {
-    u8 alliance = battle_object->Alliance;
-    call_GetBattleNaviStatsAddr_result_SetBattleNaviStatsByte_AllianceFromBattleObject navi = call_GetBattleNaviStatsAddr_SetBattleNaviStatsByte_AllianceFromBattleObject(alliance);
-    ST8(navi.r0 + offset, value);
+    write_navi_stats_byte(battle_object, offset, value);
 }
 
 /* SetBattleNaviStatsByte_AllianceFromBattleObject(r1 = offset, r2 = value, r5 = battle object) */
 Next SetBattleNaviStatsByte_AllianceFromBattleObject(void) {
-    set_navi_stats_byte_for_object(G(BattleObject, R5), R1, (u8)R2);
+    NaviStatsAddr navi = write_navi_stats_byte(G(BattleObject, R5), R1, (u8)R2);
+    R0 = (u32)(uintptr_t)navi.entry_address;
+    R1 = navi.table_base;
+    SET_FLAGS_ADD(navi.entry_offset, navi.table_base);
     RETURN_TO_CALLER();
 }
 
@@ -6760,155 +6759,87 @@ Next battle_tickPoisonHpLoss_8014498(void) {
 
 /* ── battle_beginTurnOpenProcess_80144C0 ── */
 /* Turn-open constants: the chip-hand bytes cleared at turn open, the AI data flag
- * it clears, and the battle effect bit that inverts control. */
+ * it clears, the battle effect bit that inverts control and the collision region set. */
 enum {
     CHIP_HAND_CLEAR_START = 0x26,
     CHIP_HAND_CLEAR_SIZE = 0xC,
     AI_DATA_FLAG_UNK48 = 0x20,
     BATTLE_EFFECT_INVERT_CONTROL_BIT = 8,
+    TURN_OPEN_COLLISION_REGION = 1,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, result_word, combat_flags, skip_ai_init; } call_battle_beginTurnResetObject_result;
-/* register form: generated wrapper: battle_beginTurnResetObject has no typed C interface yet */
-static inline call_battle_beginTurnResetObject_result call_battle_beginTurnResetObject(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_beginTurnResetObject);
-    return (call_battle_beginTurnResetObject_result){ R3, R4, R6, R7 };
-}
+void begin_turn_reset_object(BattleObject *object, u32 entry_r6, u32 entry_r7);
+struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
+void zero_fill_halfwords(u32 dest, u32 size);
+ClearAIFlagResult clear_ai_data_flags_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *battle_object);
+u32 get_battle_effects_GetBattleEffects(void);
+InvertResult battle_network_invert(u32 value);
+FindPlayerResult find_player_actor(u32 alliance);
+SlotReleaseResult release_slot_by_value(u32 value);
+u32 no_custom_plus_status(void);
+void set_object_hit_modifier_battle_SetObjectHitModifier_8019F86(u32 hit_modifier, BattleObject *battle_object);
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+u32 clear_pwr_atk_state_and_flags(BattleObject *battle_object);
+u32 battleObject_initAIData(BattleObject *battleObject, u32 entryR4);
+void run_object_ai_handler(BattleObject *battle_object, u32 entry_r4);
+ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object);
+SelfDamageResult apply_self_damage_from_battle_effect(BattleObject *battleObject);
 
-/* register form: no generated wrapper covers this callee; r0 = alliance, returns the hand address */
-u32 get_battle_hand_addr(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(getBattleHandAddr_8010018);
-    return R0;
-}
-
-/* register form: no generated wrapper covers this callee; r0 = destination, r1 = size */
-static void zero_fill_by_halfword(u32 dest, u32 size) {
-    R0 = dest;
-    R1 = size;
-    GUEST_CALL(ZeroFillByHalfword);
-}
-
-/* register form: no generated wrapper covers this callee; r0 = flag bits */
-static void clear_ai_data_flag(u32 flags) {
-    R0 = flags;
-    GUEST_CALL(ClearAIDataUnk0x48Flag);
-}
-
-/* register form: no generated wrapper covers this callee; returns the battle effect bits */
+/* The battle effect bits of the current battle. */
 u32 get_battle_effects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects();
 }
 
-/* register form: no generated wrapper covers this callee; r0 = alliance */
+/* The alliance as seen from this side of the link. */
 u32 network_invert(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(battle_networkInvert);
-    return R0;
-}
-
-/* register form: no generated wrapper covers this callee; r0 = alliance, returns the player object or 0 */
-static u32 find_player(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(battle_findPlayer);
-    return R0;
-}
-
-/* register form: no generated wrapper covers this callee; it takes its object in r5 */
-static void release_slot_of(u32 object) {
-    u32 caller_object = R5;
-    R5 = object;
-    GUEST_CALL(releaseSlotByValue_801DC36);
-    R5 = caller_object;
-}
-
-/* register form: no generated wrapper covers this callee; its result is in r3 */
-static u32 no_custom_plus_modifier(void) {
-    GUEST_CALL(battle_IsNoCustomPlusActive_80107C0);
-    return R3;
-}
-
-/* register form: no generated wrapper covers this callee; r0 = hit modifier */
-void set_object_hit_modifier(u32 modifier) {
-    R0 = modifier;
-    GUEST_CALL(battle_SetObjectHitModifier_8019F86);
-}
-
-/* register form: no generated wrapper covers this callee; r0 = region */
-void set_collision_region(u32 region) {
-    R0 = region;
-    GUEST_CALL(object_setCollisionRegion);
-}
-
-/* register form: no generated wrapper covers this callee; no explicit arguments */
-static void clear_power_attack_state(void) {
-    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
-}
-
-/* register form: no generated wrapper covers this callee; no explicit arguments */
-static void init_ai_data(void) {
-    GUEST_CALL(battleObject_initAIData_800FEEC);
-}
-
-/* register form: no generated wrapper covers these callees; no explicit arguments */
-static void finish_turn_open_setup(void) {
-    GUEST_CALL(battle_dispatchTransformationAiHandler_8014536);
-    GUEST_CALL(battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C);
-    GUEST_CALL(battle_applySelfDamageFromBattleEffect_80142C2);
+    return battle_network_invert(alliance).result;
 }
 
 /* Per-turn setup of a battle object.
- * A nonzero skip_ai_init leaves the AI data as it is. */
-static void run_turn_open_setup(BattleObject *object, u32 skip_ai_init) {
-    u32 hand = get_battle_hand_addr(object->Alliance);
-    zero_fill_by_halfword(hand + CHIP_HAND_CLEAR_START, CHIP_HAND_CLEAR_SIZE);
-    clear_ai_data_flag(AI_DATA_FLAG_UNK48);
+ * A nonzero skip_ai_init leaves the AI data as it is.
+ * Returns what clearing the power attack state returned. */
+static u32 run_turn_open_setup(BattleObject *object, u32 init_arg, bool skip_ai_init) {
+    BattleHand *hand = get_battle_hand_addr_getBattleHandAddr_8010018(object->Alliance).entry_address;
+    zero_fill_halfwords((uintptr_t)hand + CHIP_HAND_CLEAR_START, CHIP_HAND_CLEAR_SIZE);
+    clear_ai_data_flags_ClearAIDataUnk0x48Flag(AI_DATA_FLAG_UNK48, object);
 
     /* Under the control-invert battle effect, release the opposing player's slot */
     if (get_battle_effects() & BATTLE_EFFECT_INVERT_CONTROL_BIT) {
         if (network_invert(object->Alliance) == 0) {
-            u32 opponent = find_player(object->Alliance ^ 1);
-            if (opponent != 0)
-                release_slot_of(opponent);
+            BattleObject *opponent = find_player_actor(object->Alliance ^ 1).actor;
+            if (opponent != NULL)
+                release_slot_by_value((uintptr_t)opponent);
         }
     }
 
-    set_object_hit_modifier(no_custom_plus_modifier());
-    set_collision_region(1);
-    clear_power_attack_state();
+    set_object_hit_modifier_battle_SetObjectHitModifier_8019F86(no_custom_plus_status(), object);
+    set_collision_region_object_setCollisionRegion(object, TURN_OPEN_COLLISION_REGION);
+    u32 clear_result = clear_pwr_atk_state_and_flags(object);
     if (!skip_ai_init)
-        init_ai_data();
-    finish_turn_open_setup();
+        init_arg = battleObject_initAIData(object, init_arg);
+    run_object_ai_handler(object, init_arg);
+    apply_navi_element_weakness(object);
+    apply_self_damage_from_battle_effect(object);
+    return clear_result;
 }
 
-
-/* Reset the battle object for a new turn, then run the turn-open setup.
- * The caller's scratch and flags values are handed back unchanged. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-TurnOpenSavedRegs begin_turn_open_process(BattleObject *object, u32 object_addr,
-                                                 u32 caller_scratch, u32 reset_arg,
-                                                 AIAttackVars *caller_flags) {
-    /* the guest calls below take these registers from here */
-    R4 = caller_scratch;
-    R5 = (u32)(uintptr_t)object;
-    TurnOpenSavedRegs saved = { caller_scratch, caller_flags };
-    call_battle_beginTurnResetObject_result reset =
-        call_battle_beginTurnResetObject(object_addr, reset_arg, 0);
-
-    run_turn_open_setup(object, reset.skip_ai_init);
-    return saved;
+/* Reset the battle object for a new turn, then run the turn-open setup,
+ * including the AI data init. */
+static u32 open_battle_turn(BattleObject *object, u32 init_arg, u32 reset_arg) {
+    bool skip_ai_init = false;
+    begin_turn_reset_object(object, reset_arg, skip_ai_init);
+    return run_turn_open_setup(object, init_arg, skip_ai_init);
 }
 
 /* battle_beginTurnOpenProcess_80144C0(the battle object) */
 Next battle_beginTurnOpenProcess_80144C0(void) {
-    TurnOpenSavedRegs saved = begin_turn_open_process(G(BattleObject, R5), R5, R4, R6, G(AIAttackVars, R7));
-    R4 = saved.caller_scratch;
-    R7 = (u32)(uintptr_t)saved.caller_flags;
+    u32 object_addr = R5, scratch = R4, combat_flags = R6, attack_vars = R7, return_address = LR;
+    R3 = open_battle_turn(G(BattleObject, R5), R4, R6);
+    R4 = scratch;
+    R5 = object_addr;
+    R6 = combat_flags;
+    R7 = attack_vars;
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 

@@ -14140,4 +14140,83 @@ typedef struct {
     u32 row;        /* second result of the last panel routine */
 } PanelMoveCheck;
 
+/* aiAttack_spawnPanelStrikeRowAhead_80F8E48 */
+typedef struct {
+    u32 panel_value;  /* row of the invalid panel, or the panel value the last strike handed back */
+    u32 element;      /* element handed back by the last strike, else the value passed in */
+} StrikeRowResult;
+
+/* aiAttack_spawnTempAttackObjectThenWait_81025A8 */
+typedef struct {
+    u32 value;  /* attack flag, step value or remaining frames */
+    SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn;  /* what the spawn left, including the carry */
+    u32 caller_word;  /* the caller's value, handed back unchanged */
+} SpawnThenWaitResult;
+
+/* aiAttack_spawnType4AndWaitStep_81027F4 */
+typedef struct {
+    u32 boost;             /* step timer limit */
+    u32 soundParam;        /* second value of the charge sound; replaced when the attack starts */
+    u32 collisionAddress;  /* replaced by the counter-time setup when the attack starts */
+    u32 cmpLeft;           /* last comparison: step timer */
+    u32 cmpRight;          /* last comparison: limit */
+    u32 nzValue;           /* value that decides the N/Z flags */
+} SpawnAndWaitTickResult;
+
+/* ai_attackUpdate */
+typedef struct {
+    u32 exit_keep_mask;          /* all ones while the attack goes on, 0 once it has exited */
+    ExitAttackResult exit_state; /* what leaving the attack state produced, else all zero */
+    u32 leftover;                /* sweep cell count or exit AI data, else the value passed in */
+} AttackUpdateResult_ai_attackUpdate;
+
+/* battleObject_stepPanelXUntilHit_80DAABC */
+typedef struct {
+    u32 panelRow; /* row from the panel check; 0 once the collision region is cleared */
+    u32 damage;   /* damage handed to the burst; unchanged if there was no burst */
+} StepPanelXResult;
+
+/* battle_countdownThenSpawnEnemy */
+typedef struct {
+    u32 value;      /* timer, FuturePanelX or the new state: the last value tested or set */
+    bool carry;     /* carry of the timer decrement; false once the teardown has run */
+    bool toreDown;  /* the teardown ran, so its carry and overflow stand */
+} DespawnCountdownResult;
+
+/* battle_getNaviStatsByte_800A540 */
+typedef struct {
+    u32 statByte;   /* the navi stat that was read */
+    u32 statsEntry; /* address of the PET NaviStats entry, when that source was read */
+} NaviStatLookup;
+
+/* battle_rollRewardAndBonus_80AA8E0 */
+typedef struct {
+    u32 chip_attr;
+    u32 bonus;
+    bool carry;
+    bool overflow;
+} RewardRollResult;
+
+/* battle_spawnType4Object0x43OnPanel_80E56D0 */
+typedef struct {
+    u32 object; /* the new object, 0 if the spawn failed, or panelX when nothing was requested */
+    BattleObject *relatedObject;
+} SpawnOnPanelResult_80E56D0;
+
+/* battle_tryUpdateObjectSprite */
+typedef struct {
+    u32 updated;
+    u32 leftover;              /* whatever the last check or the sprite update left behind */
+    BattleObject *related_obj;
+    u32 palette_record;        /* address of the sprite's palette record, if the update set it */
+    u32 last_value;            /* last working value of the sprite update, else the related object's address */
+} SpriteUpdateAttempt_battle_tryUpdateObjectSprite;
+
+/* rfu_linkStepInitBlock_803C9DC */
+typedef struct {
+    u32 status_state;   /* second word reported by the status flag test */
+    bool carry;
+    bool overflow;
+} SetupRfuTransferResult;
+
 #endif

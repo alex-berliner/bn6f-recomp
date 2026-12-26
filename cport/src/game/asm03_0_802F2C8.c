@@ -3279,49 +3279,44 @@ Next redrawBGTileIdsWindowCellByCell_8030808(void) {
 }
 
 /* ── redrawBGTileMapWholeWindow_803086C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_copyTilemapLayerRowsToWindow_8030892_result;
-/* register form: generated wrapper: copyTilemapLayerRowsToWindow_8030892 has no typed C interface yet */
-static inline call_copyTilemapLayerRowsToWindow_8030892_result call_copyTilemapLayerRowsToWindow_8030892(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8, u32 r9) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R8 = r8;
-    R9 = r9;
-    GUEST_CALL(copyTilemapLayerRowsToWindow_8030892);
-    return (call_copyTilemapLayerRowsToWindow_8030892_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void copy_layer_rows(u32 layer_data, u32 layer, u32 map_width, u32 map_height, u32 window_x, u32 window_y);
 
-/* Layout of the map tiles state (eMapTilesState200be70), as used here */
-#define MAP_TILES_WIDTH   0x0  /* u8 */
-#define MAP_TILES_HEIGHT  0x1  /* u8 */
-#define MAP_TILES_HEADER  0xC  /* pointer to the map's tilemap header */
+/* Start of the map's tilemap header, layout as this function uses it:
+ * each layer's tilemap is stored as an offset from the header. */
+typedef struct {
+    u8 pad_00[4];
+    u32 Layer1Offset;
+    u32 Layer2Offset;
+} TilemapLayerOffsets;
 
-/* Tilemap header: each layer's tilemap is stored as an offset from the header */
-#define TILEMAP_HEADER_LAYER1 0x4
-#define TILEMAP_HEADER_LAYER2 0x8
+enum {
+    MAP_LAYER_1 = 1,
+    MAP_LAYER_2 = 2,
+};
 
-/* Redraw the whole visible window of both map layers, starting at the window origin.
- * The row copier takes the origin in r8/r9, which are left holding it on return.
- * r0-r3 and the flags are left as the second layer's copy leaves them. */
-void redraw_whole_window(u32 window_x, u32 window_y, u32 map_state) {
-    u32 header = LD32(map_state + MAP_TILES_HEADER);
+/* Redraw the whole visible window of both map layers, starting at the window origin. */
+void redraw_whole_window(u32 window_x, u32 window_y, MapTilesState200be70 *map_state) {
+    const TilemapLayerOffsets *header = (const TilemapLayerOffsets *)map_state->TilemapPtr;
 
-    call_copyTilemapLayerRowsToWindow_8030892(
-        header + LD32(header + TILEMAP_HEADER_LAYER1), 1,
-        LD8(map_state + MAP_TILES_WIDTH), LD8(map_state + MAP_TILES_HEIGHT),
-        window_x, window_y);
+    copy_layer_rows((uintptr_t)header + header->Layer1Offset, MAP_LAYER_1,
+                    map_state->MapWidth, map_state->MapHeight,
+                    window_x, window_y);
 
-    call_copyTilemapLayerRowsToWindow_8030892(
-        header + LD32(header + TILEMAP_HEADER_LAYER2), 2,
-        LD8(map_state + MAP_TILES_WIDTH), LD8(map_state + MAP_TILES_HEIGHT),
-        window_x, window_y);
+    copy_layer_rows((uintptr_t)header + header->Layer2Offset, MAP_LAYER_2,
+                    map_state->MapWidth, map_state->MapHeight,
+                    window_x, window_y);
 }
 
 /* redrawBGTileMapWholeWindow_803086C(r0 = window x, r1 = window y, r5 = map tiles state) */
 Next redrawBGTileMapWholeWindow_803086C(void) {
-    redraw_whole_window(R0, R1, R5);
+    const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    /* the window origin stays in r8/r9 on return */
+    R8 = R0;
+    R9 = R1;
+    redraw_whole_window(R0, R1, G(MapTilesState200be70, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    /* the row copier ends on an equal compare */
+    SET_FLAGS_CMP(0, 0);
     RETURN_TO_CALLER();
 }
 

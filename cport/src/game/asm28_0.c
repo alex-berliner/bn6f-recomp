@@ -1752,36 +1752,33 @@ Next chipTrader_stepValue74Down_809A3CC(void) {
 }
 
 /* ── chipTrader_runScriptAndDraw_809A3EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A3EC;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_809A3EC call_chatbox_runScript_sub_809A3EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_809A3EC){ R4, R5, R6, R7 };
-}
-
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A3EC(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
+
+/* layout as this function uses it: the trader object's chat script index, in a gap of its record */
+typedef struct {
+    u8 pad_00[8];
+    u32 ScriptIndex;
+} TraderChatRecord;
+
+/* Start the trader chat: run the trader's chat script, then draw the trader tiles
+ * and text. Returns 0. */
+static u32 start_trader_chat(Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive) {
+    u32 script_index = ((const TraderChatRecord *)trader)->ScriptIndex;
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, script_index);
+
+    draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+    return 0;
 }
 
-/* Start the trader chat for the battle object in r5: run its chat script,
- * then draw the trader tiles and text using the object's field at +0x74. */
-static void start_trader_chat(u32 battleObject) {
-    u32 scriptIdx = LD32(battleObject + 8);
-    call_chatbox_runScript_sub_809A3EC(A_TextScriptChipTrader86C580C, scriptIdx);
-
-    u32 traderData = LD32(battleObject + 0x74);
-    call_menu_drawTraderTilesAndText_809A80C_sub_809A3EC(traderData, battleObject);
-}
-
-/* chipTrader_runScriptAndDraw_809A3EC(r5 = battle object) -> r0 = 0 (original returns 0 with Z set) */
+/* chipTrader_runScriptAndDraw_809A3EC(r5 = trader object) -> r0 = 0 (original returns 0 with Z set) */
 Next chipTrader_runScriptAndDraw_809A3EC(void) {
-    start_trader_chat(R5);
-    R0 = 0;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = start_trader_chat(G(Rec_chip_trader_menu_step_traderObj, R5), G(u16, A_eTextScript2033404));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2678,54 +2675,45 @@ Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
 }
 
 /* ── mysteryData_advanceSlideWhenClear_809A784 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_mysteryData_advanceSlideWhenClear_809A784;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_mysteryData_advanceSlideWhenClear_809A784 call_chatbox_mask_eFlags2009F38_mysteryData_advanceSlideWhenClear_809A784(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_mysteryData_advanceSlideWhenClear_809A784){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_mysteryData_advanceSlideWhenClear_809A784(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
-}
 
-/* Mystery-data slide progress: byte offset of the slide position in the object at r5. */
-#define MYSTERY_SLIDE_POS_OFFSET 0x74
-#define MYSTERY_SLIDE_STEP       2
-#define MYSTERY_SLIDE_LIMIT      0x20
+enum {
+    CHATBOX_FLAG_HOLD_SLIDE = 0x80, /* chatbox event flag that pauses the slide */
+    MYSTERY_SLIDE_STEP      = 2,
+    MYSTERY_SLIDE_LIMIT     = 0x20,
+    MYSTERY_SLIDE_DONE      = 0,
+    MYSTERY_SLIDE_RUNNING   = 1,
+};
 
-/* Advance the slide by one step while the chatbox is clear. The slide position is
- * always passed to the draw routine. Returns 1 while the slide is still in progress
- * (or the chatbox is busy), and 0 once it reaches the limit. */
-static u32 advance_mystery_slide_when_clear(u32 mystery_obj) {
-    /* Chatbox flag 0x80 set (Z clear): hold the slide and redraw at the current position. */
-    if (!call_chatbox_mask_eFlags2009F38_mysteryData_advanceSlideWhenClear_809A784(0x80).z) {
-        call_menu_drawTraderTilesAndText_809A80C_mysteryData_advanceSlideWhenClear_809A784(LD32(mystery_obj + MYSTERY_SLIDE_POS_OFFSET), mystery_obj);
-        return 1;
+/* Advance the slide by one step while the chatbox is clear. The menu is redrawn at the
+ * slide position on every call. Returns "running" while the slide is still in progress
+ * (or the chatbox is busy), and "done" once it reaches the limit. */
+static u32 advance_mystery_slide_when_clear(Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive) {
+    /* Chatbox busy: hold the slide and redraw at the current position. */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_HOLD_SLIDE) != 0) {
+        draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+        return MYSTERY_SLIDE_RUNNING;
     }
 
     /* Otherwise step the slide position forward. */
-    u32 slide_pos = LD32(mystery_obj + MYSTERY_SLIDE_POS_OFFSET) + MYSTERY_SLIDE_STEP;
-    ST32(mystery_obj + MYSTERY_SLIDE_POS_OFFSET, slide_pos);
+    trader->unk_74 += MYSTERY_SLIDE_STEP;
 
-    if ((s32)slide_pos < MYSTERY_SLIDE_LIMIT) {
-        call_menu_drawTraderTilesAndText_809A80C_mysteryData_advanceSlideWhenClear_809A784(slide_pos, mystery_obj);
-        return 1;
+    if ((s32)trader->unk_74 < MYSTERY_SLIDE_LIMIT) {
+        draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+        return MYSTERY_SLIDE_RUNNING;
     }
 
     /* Clamp at the limit, redraw, and report the slide as finished. */
-    ST32(mystery_obj + MYSTERY_SLIDE_POS_OFFSET, MYSTERY_SLIDE_LIMIT);
-    call_menu_drawTraderTilesAndText_809A80C_mysteryData_advanceSlideWhenClear_809A784(MYSTERY_SLIDE_LIMIT, mystery_obj);
-    return 0;
+    trader->unk_74 = MYSTERY_SLIDE_LIMIT;
+    draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
+    return MYSTERY_SLIDE_DONE;
 }
 
 /* mysteryData_advanceSlideWhenClear_809A784(r5 = mystery object) -> r0 (0 = done, 1 = in progress) */
 Next mysteryData_advanceSlideWhenClear_809A784(void) {
-    R0 = advance_mystery_slide_when_clear(R5);
+    R0 = advance_mystery_slide_when_clear(G(Rec_chip_trader_menu_step_traderObj, R5),
+                                          G(u16, A_eTextScript2033404));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5275,52 +5263,69 @@ Next bbs_grantPostMailAndMarkRead_809C09C(void) {
 }
 
 /* ── camera_restartWithScriptHead ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_SetCutsceneCameraScript_result;
-/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCutsceneCameraScript);
-    return (call_SetCutsceneCameraScript_result){ R2 };
-}
+u32 set_cutscene_camera_script(u32 script_ptr);
 
-/* Prepare the cutscene camera script buffer from the coordinate data the camera
- * struct points to, flag the camera for restart, and load the script.
- * Returns the r2 value produced by SetCutsceneCameraScript. */
-static u32 camera_restart_with_script_head(u32 camera) {
-    Rec_camera_restart_with_script_head_script_data *script_data = G(Rec_camera_restart_with_script_head_script_data, LD32(camera + 4));
-    ST32(camera + 0x70, (u32)(uintptr_t)script_data);
+/* Byte positions in the camera script head built in byte_20065E0 */
+enum {
+    SCRIPT_HEAD_START = 0,
+    SCRIPT_HEAD_COORD0_LO = 1,
+    SCRIPT_HEAD_COORD0_HI = 2,
+    SCRIPT_HEAD_COORD1_LO = 3,
+    SCRIPT_HEAD_COORD1_HI = 4,
+    SCRIPT_HEAD_COORD2_LO = 5,
+    SCRIPT_HEAD_COORD2_HI = 6,
+    SCRIPT_HEAD_TRIGGER = 7
+};
+
+enum {
+    CAMERA_SCRIPT_TRIGGER_BYTE = 8
+};
+
+/* Cutscene state as this function uses it: the address of the coordinate data and the copy it keeps */
+typedef struct {
+    u8 pad_00[0x4];
+    const Rec_camera_restart_with_script_head_script_data *ScriptData;
+    u8 pad_08[0x68];
+    const Rec_camera_restart_with_script_head_script_data *ScriptDataCopy;
+} CameraRestartCutsceneState;
+
+/* Prepare the cutscene camera script buffer from the coordinate data the cutscene
+ * state points to, flag the camera script as active, and load the script.
+ * Returns the value SetCutsceneCameraScript hands back. */
+static u32 camera_restart_with_script_head(CutsceneState *cutscene) {
+    CameraRestartCutsceneState *source = (CameraRestartCutsceneState *)cutscene;
+    const Rec_camera_restart_with_script_head_script_data *script_data = source->ScriptData;
+    source->ScriptDataCopy = script_data;
 
     u8 *buf = byte_20065E0;
-    *buf = 0;
+    buf[SCRIPT_HEAD_START] = 0;
 
-    /* Pack each 16-bit coordinate field (upper half) into two bytes, shifted left by 4 */
-    u32 val = (script_data->unk_00 >> 16) << 4;
-    buf[1] = val;
-    buf[2] = val >> 8;
+    /* Pack the upper half of each coordinate, shifted left by 4, into two bytes */
+    u32 coord = (script_data->unk_00 >> 16) << 4;
+    buf[SCRIPT_HEAD_COORD0_LO] = coord;
+    buf[SCRIPT_HEAD_COORD0_HI] = coord >> 8;
 
-    val = (script_data->unk_04 >> 16) << 4;
-    buf[3] = val;
-    buf[4] = val >> 8;
+    coord = (script_data->unk_04 >> 16) << 4;
+    buf[SCRIPT_HEAD_COORD1_LO] = coord;
+    buf[SCRIPT_HEAD_COORD1_HI] = coord >> 8;
 
-    val = (script_data->unk_08 >> 16) << 4;
-    buf[5] = val;
-    buf[6] = val >> 8;
+    coord = (script_data->unk_08 >> 16) << 4;
+    buf[SCRIPT_HEAD_COORD2_LO] = coord;
+    buf[SCRIPT_HEAD_COORD2_HI] = coord >> 8;
 
-    /* Trigger byte: 8 at the last slot */
-    buf[7] = 8;
+    buf[SCRIPT_HEAD_TRIGGER] = CAMERA_SCRIPT_TRIGGER_BYTE;
 
-    /* Mark the camera struct: restart flag and script-pointer slot */
-    ST8(camera + 0x13, 1);
-    ST32(camera + 0x3C, buf);
+    cutscene->CutsceneCameraScriptActive = 1;
+    cutscene->CutsceneCameraScriptPtr = (uintptr_t)buf;
 
     /* Load the script into the camera system */
-    return call_SetCutsceneCameraScript((uintptr_t)buf).r2;
+    return set_cutscene_camera_script((uintptr_t)buf);
 }
 
-/* camera_restartWithScriptHead(r5 = camera ptr) -> nz r2 r3 */
+/* camera_restartWithScriptHead(r5 = cutscene state) -> nz r1 r2 r3 */
 Next camera_restartWithScriptHead(void) {
-    R2 = camera_restart_with_script_head(R5);
+    R2 = camera_restart_with_script_head(G(CutsceneState, R5));
+    R1 = A_eCutsceneCameraInfo;                   /* as SetCutsceneCameraScript leaves it */
     R3 = (A_byte_20065E5 - A_byte_20065E0) + 1;   /* last byte offset after the third pair */
     R0 = 0;
     SET_FLAGS_NZ(R0);

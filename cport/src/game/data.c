@@ -121,32 +121,37 @@ Next npc_stepCutsceneMotionFloorZero_8061422(void) {
 }
 
 /* ── npc_initCutsceneStepAndDecay_8061B6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8061B6C;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_8061B6C call_sub_809F904_sub_8061B6C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_8061B6C){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+/* layout as this function uses it: part of the cutscene state */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 Step;  /* 0x74 */
+    u32 Decay; /* 0x78 */
+} CutsceneStepRecord;
+
+enum {
+    CUTSCENE_STEP_INIT = 5 << 16,
+    CUTSCENE_DECAY_INIT = 1 << 15,
+};
+
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
+
+/* Set the cutscene's starting step and decay, then clear byte 0x19 of the NPC.
+ * Returns what that clear returns (0). */
+static u32 init_cutscene_step_and_decay(OverworldNPCObject *npc) {
+    CutsceneStepRecord *cutscene = (CutsceneStepRecord *)eToolkit.CutsceneStatePtr;
+
+    cutscene->Step = CUTSCENE_STEP_INIT;
+    cutscene->Decay = CUTSCENE_DECAY_INIT;
+
+    return clear_npc_byte_19(npc);
 }
 
-/* Set the two cutscene-state parameters at +0x74 and +0x78 (0x50000 and 0x8000),
- * then run sub_809F904 on the current object. */
-static void set_cutscene_params_and_update(u32 r5) {
-    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-
-    ST32(cutsceneState + 0x74, 5 << 16);
-    ST32(cutsceneState + 0x78, 1 << 15);
-
-    /* r0 and N/Z are returned to our caller exactly as this call leaves them */
-    call_sub_809F904_sub_8061B6C(r5);
-}
-
-/* npc_initCutsceneStepAndDecay_8061B6C(r5) -> r0, nz, c (all as left by sub_809F904) */
+/* npc_initCutsceneStepAndDecay_8061B6C(r5 = NPC object) -> r0, nz, c */
 Next npc_initCutsceneStepAndDecay_8061B6C(void) {
-    /* the original's shift that builds 0x8000 clears C before the call */
+    R0 = init_cutscene_step_and_decay(G(OverworldNPCObject, R5));
+    SET_FLAGS_NZ(R0);
+    /* the original's shift that builds the decay value leaves C clear */
     cpu.c = 0;
-    set_cutscene_params_and_update(R5);
     RETURN_TO_CALLER();
 }
 
@@ -328,31 +333,33 @@ Next stepObjWord2CWithFloor500000_8061BB6(void) {
 }
 
 /* ── cutscene_setWords74And78ThenClearByte19_8061BE6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8061BE6;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_8061BE6 call_sub_809F904_sub_8061BE6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_8061BE6){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
+
+enum {
+    CUTSCENE_UNK_78_RESET = 1 << 15  /* value the word at 0x78 is reset to */
+};
+
+/* Cutscene state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 unk_74;
+    u32 unk_78;
+} CutsceneResetFields;
+
+/* Reset two words of the cutscene state, then clear byte 0x19 of the NPC.
+ * Returns the result of that clear (0). */
+static u32 reset_cutscene_fields_and_clear_npc_byte(OverworldNPCObject *npc) {
+    CutsceneResetFields *cutscene = (CutsceneResetFields *)eToolkit.CutsceneStatePtr;
+    cutscene->unk_74 = 0;
+    cutscene->unk_78 = CUTSCENE_UNK_78_RESET;
+    return clear_npc_byte_19(npc);
 }
 
-/* Clear two fields of the cutscene state, then tail-forward r5 to sub_809F904.
- * Returns sub_809F904's result (its r0 and flags). */
-static call_sub_809F904_result_sub_8061BE6 reset_cutscene_fields_and_call(u32 r5) {
-    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
-    ST32((u32)(uintptr_t)cutscene + 0x74, 0);
-    ST32((u32)(uintptr_t)cutscene + 0x78, 1u << 15);
-    return call_sub_809F904_sub_8061BE6(r5);
-}
-
-/* cutscene_setWords74And78ThenClearByte19_8061BE6(r5 = arg) -> r0, flags from sub_809F904 */
+/* cutscene_setWords74And78ThenClearByte19_8061BE6(r5 = NPC object) -> r0, N/Z from it, carry clear */
 Next cutscene_setWords74And78ThenClearByte19_8061BE6(void) {
-    /* N and Z come from the callee's r0; the carry is clear, from the shift that makes 1 << 15 */
-    call_sub_809F904_result_sub_8061BE6 res = reset_cutscene_fields_and_call(R5);
-    R0 = res.r0;
-    cpu.c = 0;
+    R0 = reset_cutscene_fields_and_clear_npc_byte(G(OverworldNPCObject, R5));
     SET_FLAGS_NZ(R0);
+    cpu.c = false;
     RETURN_TO_CALLER();
 }
 
@@ -425,28 +432,34 @@ Next npc_stepWord2CWithSpeedToLowerLimit_8061BFE(void) {
 }
 
 /* ── cutscene_setWords74And78AndClearObjByte19_80652A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_80652A0;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_80652A0 call_sub_809F904_sub_80652A0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_80652A0){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
+
+enum {
+    CUTSCENE_UNK_74_INIT = 0x40000,
+    CUTSCENE_UNK_78_INIT = 0x8000
+};
+
+/* The two cutscene state words set here; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 unk_74;
+    u32 unk_78;
+} CutsceneStateWords;
+
+/* Sets two words in the cutscene state, then clears byte 0x19 of the NPC
+ * object. Returns the result of that clear (0). */
+static u32 set_cutscene_words_and_clear_npc_byte(OverworldNPCObject *npc) {
+    CutsceneStateWords *cutscene = (CutsceneStateWords *)eToolkit.CutsceneStatePtr;
+    cutscene->unk_74 = CUTSCENE_UNK_74_INIT;
+    cutscene->unk_78 = CUTSCENE_UNK_78_INIT;
+    return clear_npc_byte_19(npc);
 }
 
-/* Sets two words in the cutscene state (+0x74 = 0x40000, +0x78 = 0x8000), then
- * runs sub_809F904 with the caller's r5. Returns sub_809F904's r0; its flags
- * stay as that call leaves them. */
-static u32 set_cutscene_params_and_run(u32 arg) {
-    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
-    ST32((u32)(uintptr_t)cutscene + 0x74, 4u << 16);
-    ST32((u32)(uintptr_t)cutscene + 0x78, 1u << 15);
-    return call_sub_809F904_sub_80652A0(arg).r0;
-}
-
-/* cutscene_setWords74And78AndClearObjByte19_80652A0(r5) -> r0 (nz/c as left by sub_809F904) */
+/* cutscene_setWords74And78AndClearObjByte19_80652A0(r5 = NPC object) -> r0, nz from r0, c clear */
 Next cutscene_setWords74And78AndClearObjByte19_80652A0(void) {
-    R0 = set_cutscene_params_and_run(R5);
+    R0 = set_cutscene_words_and_clear_npc_byte(G(OverworldNPCObject, R5));
+    SET_FLAGS_NZ(R0);
+    cpu.c = false;
     RETURN_TO_CALLER();
 }
 
@@ -579,38 +592,39 @@ Next ow_copyPlayerCoordsAndClearByte19_806957C(void) {
 }
 
 /* ── ow_copyPlayerCoordsAndClearByte19_8069634 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_sub_8069634;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_8069634 call_ReadOWPlayerObjectCoords_sub_8069634(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_8069634){ R0, R1, R2, R3 };
+OWPlayerCoords read_ow_player_coords(void);
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
+
+typedef struct {
+    u32 clear_result;
+    OWPlayerCoords coords;
+} StorePlayerCoordsResult;
+
+/* Copy the player's overworld coordinates into the NPC object, then clear its byte at offset 0x19.
+ * Returns the result of the clear together with the coordinates that were read. */
+static StorePlayerCoordsResult store_player_coords_and_clear_byte_19(OverworldNPCObject *npc) {
+    StorePlayerCoordsResult result;
+
+    result.coords = read_ow_player_coords();
+
+    /* each coordinate is stored as a full word, wider than the header's halfword member */
+    *(u32 *)&npc->X = result.coords.x;
+    *(u32 *)&npc->Y = result.coords.y;
+    *(u32 *)&npc->Z = result.coords.z;
+
+    result.clear_result = clear_npc_byte_19(npc);
+    return result;
 }
 
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8069634;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_8069634 call_sub_809F904_sub_8069634(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_8069634){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* Copy the player's overworld coordinates into the object at `object`
- * (x at +0x24, y at +0x28, z at +0x2C), then run sub_809F904 on it.
- * Returns sub_809F904's result. The flags it sets are left as the callee set them. */
-static u32 store_player_coords_and_update_sub_8069634(u32 object) {
-    call_ReadOWPlayerObjectCoords_result_sub_8069634 coords = call_ReadOWPlayerObjectCoords_sub_8069634();
-
-    ST32(object + 0x24, coords.r0);
-    ST32(object + 0x28, coords.r1);
-    ST32(object + 0x2C, coords.r2);
-
-    return call_sub_809F904_sub_8069634(object).r0;
-}
-
-/* ow_copyPlayerCoordsAndClearByte19_8069634(r5 = object) -> r0; flags and r1-r3 are left by the callees. */
+/* ow_copyPlayerCoordsAndClearByte19_8069634(r5 = NPC object) -> r0 = clear result,
+ * r1 = player Y, r2 = player Z, r3 = player object; N/Z from r0. */
 Next ow_copyPlayerCoordsAndClearByte19_8069634(void) {
-    R0 = store_player_coords_and_update_sub_8069634(R5);
+    StorePlayerCoordsResult result = store_player_coords_and_clear_byte_19(G(OverworldNPCObject, R5));
+    R0 = result.clear_result;
+    R1 = result.coords.y;
+    R2 = result.coords.z;
+    R3 = (u32)(uintptr_t)result.coords.object;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -678,36 +692,51 @@ Next ow_snapObjectToPlayerPos_806B828(void) {
 }
 
 /* ── camera_tickRaiseTimer_8072B54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_camera_raiseYWithLimit_result;
-/* register form: generated wrapper: camera_raiseYWithLimit has no typed C interface yet */
-static inline call_camera_raiseYWithLimit_result call_camera_raiseYWithLimit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_raiseYWithLimit);
-    return (call_camera_raiseYWithLimit_result){ R2, R3 };
-}
+CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue);
 
-#define CAMERA_RAISE_INTERVAL 10   /* frames between camera raises */
-#define CAMERA_RAISE_ARG0     0
-#define CAMERA_RAISE_ARG1     4
+enum {
+    CAMERA_RAISE_INTERVAL = 10,   /* frames between camera raises */
+    CAMERA_RAISE_CANDIDATE_Y = 0,
+    CAMERA_RAISE_COMPANION_VALUE = 4   /* stored along with the Y limit when it is updated */
+};
 
-/* Count frames in the S2001c04 timer (offset 0x38); every CAMERA_RAISE_INTERVAL
- * frames raise the camera Y (within its limit) and restart the count. */
-static void tick_camera_raise_timer(void) {
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
-    s32 timer = LD32((uintptr_t)state + 0x38) + 1;
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x38];
+    u32 CameraRaiseTimer;
+} CameraRaiseState;
+
+/* What the camera raise leaves behind; unchanged on frames without a raise. */
+typedef struct {
+    u32 companionValue;
+    u32 cameraPtr;
+    u32 previousLimitY;
+} CameraTimerResult;
+
+/* Count frames on the camera raise timer; every CAMERA_RAISE_INTERVAL frames
+ * raise the camera Y (within its limit) and restart the count. */
+static CameraTimerResult tick_camera_raise_timer(u32 companionValue, u32 cameraPtr, u32 previousLimitY) {
+    CameraRaiseState *state = (CameraRaiseState *)eToolkit.S2001c04_Ptr;
+    CameraTimerResult result = { companionValue, cameraPtr, previousLimitY };
+    s32 timer = state->CameraRaiseTimer + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
-        call_camera_raiseYWithLimit(CAMERA_RAISE_ARG0, CAMERA_RAISE_ARG1);
+        CameraRaiseResult raise = camera_raiseYWithLimit_core(CAMERA_RAISE_CANDIDATE_Y, CAMERA_RAISE_COMPANION_VALUE);
+        result.companionValue = CAMERA_RAISE_COMPANION_VALUE;
+        result.cameraPtr = raise.cameraPtr;
+        result.previousLimitY = raise.previousLimitY;
         timer = 0;
     }
-    ST32((uintptr_t)state + 0x38, timer);
+    state->CameraRaiseTimer = timer;
+    return result;
 }
 
-/* camera_tickRaiseTimer_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
+/* camera_tickRaiseTimer_8072B54(r10 = toolkit) */
 Next camera_tickRaiseTimer_8072B54(void) {
-    tick_camera_raise_timer();
+    CameraTimerResult result = tick_camera_raise_timer(R1, R2, R3);
+    R1 = result.companionValue;
+    R2 = result.cameraPtr;
+    R3 = result.previousLimitY;
     RETURN_TO_CALLER();
 }
 
@@ -802,87 +831,89 @@ Next sub_8072BA4(void) {
 }
 
 /* ── toolkit_setPtr10Words74And78_8073EE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8073EE4;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_8073EE4 call_sub_809F904_sub_8073EE4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_8073EE4){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+/* layout as this function uses it: two mask words in the cutscene state block */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 unk_74;
+    u32 unk_78;
+} CutsceneStateMaskWords;
+
+enum {
+    CUTSCENE_INITIAL_MASK_74 = 2 << 16,
+    CUTSCENE_INITIAL_MASK_78 = 1 << 13
+};
+
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
+
+/* Sets the two mask words of the cutscene state block, then clears byte 0x19 of
+ * the NPC. Returns the result of that clear (0). */
+static u32 set_cutscene_masks_and_clear_npc_byte(OverworldNPCObject *npc) {
+    CutsceneStateMaskWords *state = (CutsceneStateMaskWords *)eToolkit.CutsceneStatePtr;
+    state->unk_74 = CUTSCENE_INITIAL_MASK_74;
+    state->unk_78 = CUTSCENE_INITIAL_MASK_78;
+    return clear_npc_byte_19(npc);
 }
 
-/* Stores the two mask words into the battle-state block reached through the
- * toolkit, then calls sub_809F904 with r5. Returns that call's r0. */
-static u32 set_state_masks_and_call(u32 r5) {
-    CutsceneState *state = eToolkit.CutsceneStatePtr;   /* toolkit field 0x10: battle-state block pointer */
-    ST32((u32)(uintptr_t)state + 0x74, 0x20000);           /* mask word 1 = 2 << 16 */
-    ST32((u32)(uintptr_t)state + 0x78, 0x2000);            /* mask word 2 = 1 << 13 */
-    return call_sub_809F904_sub_8073EE4(r5).r0;        /* N and Z are left by the callee */
-}
-
-/* toolkit_setPtr10Words74And78_8073EE4(r5 = value) -> r0; nz come from the callee, C is cleared by the
- * original's lsl (the bits shifted out are 0), and V is never written. */
+/* toolkit_setPtr10Words74And78_8073EE4(r5 = NPC object) -> r0; N and Z follow the result,
+ * C is cleared by the original's lsl (the bits shifted out are 0), and V is never written. */
 Next toolkit_setPtr10Words74And78_8073EE4(void) {
-    cpu.c = 0;                             /* carry as the lsl leaves it, before the call */
-    R0 = set_state_masks_and_call(R5);
+    cpu.c = 0;
+    R0 = set_cutscene_masks_and_clear_npc_byte(G(OverworldNPCObject, R5));
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── npc_applyDecreasingStepToField2C_8073EFC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8073EFC;
-/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
-static inline call_sub_809F904_result_sub_8073EFC call_sub_809F904_sub_8073EFC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_809F904);
-    return (call_sub_809F904_result_sub_8073EFC){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* Cutscene state, layout as this function uses it: the per-frame amount added to an NPC's Z
+ * and how much that amount drops on each call. */
+typedef struct {
+    u8 pad_00[0x74];
+    u32 ZSpeed;
+    u32 ZDecel;
+} CutsceneZMotion;
 
-#define TOOLKIT_STATE_PTR_OFFSET 0x10  /* toolkit pointer to the state block holding the step pair */
-#define STATE_SPEED_OFFSET       0x74  /* per-frame amount added to the object, slows down each call */
-#define STATE_DECEL_OFFSET       0x78  /* how much the speed drops each call */
-#define OBJECT_VALUE_OFFSET      0x2C  /* object field advanced by the speed */
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
 typedef struct {
-    u32 r0;        /* new object value, or sub_809F904's result once the speed runs out */
+    u32 value;     /* new Z word, or the result of clearing the NPC's byte once the speed runs out */
     u32 speed;     /* speed after deceleration */
     u32 decel;     /* amount subtracted from the speed */
     u32 flagValue; /* value whose N/Z match the flags left on return */
 } DecelStepResult;
 
-/* Slow the speed down, move the object's value by it, and once the speed is no
- * longer positive hand the object to sub_809F904. */
-static DecelStepResult step_decelerating_value(u32 object) {
-    CutsceneState *state = eToolkit.CutsceneStatePtr;
-    u32 value = LD32(object + OBJECT_VALUE_OFFSET);
+/* Slow the speed down, move the NPC's Z by it, and once the speed is no
+ * longer positive clear the NPC's byte at 0x19. */
+static DecelStepResult step_decelerating_value(OverworldNPCObject *npc) {
+    CutsceneZMotion *motion = (CutsceneZMotion *)eToolkit.CutsceneStatePtr;
+    u32 *zWord = (u32 *)&npc->Z; /* the whole word starting at Z is advanced */
+    u32 z = *zWord;
     DecelStepResult result;
 
-    result.decel = LD32((u32)(uintptr_t)state + STATE_DECEL_OFFSET);
-    result.speed = LD32((u32)(uintptr_t)state + STATE_SPEED_OFFSET) - result.decel;
-    ST32((u32)(uintptr_t)state + STATE_SPEED_OFFSET, result.speed);
+    result.speed = motion->ZSpeed;
+    result.decel = motion->ZDecel;
+    result.speed -= result.decel;
+    motion->ZSpeed = result.speed;
 
-    value += result.speed;
-    ST32(object + OBJECT_VALUE_OFFSET, value);
+    z += result.speed;
+    *zWord = z;
 
     if ((s32)result.speed > 0) {
-        result.r0 = value;
+        result.value = z;
         result.flagValue = result.speed;
     } else {
-        call_sub_809F904_result_sub_8073EFC done = call_sub_809F904_sub_8073EFC(object);
-        result.r0 = done.r0;
-        /* rebuild a value with the callee's Z and N flags */
-        result.flagValue = done.z ? 0 : (done.n ? 0x80000000u : 1);
+        result.value = clear_npc_byte_19(npc);
+        result.flagValue = result.value;
     }
     return result;
 }
 
 /* npc_applyDecreasingStepToField2C_8073EFC(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
 Next npc_applyDecreasingStepToField2C_8073EFC(void) {
-    /* C and V of `cmp speed, #0` are the same for any speed; set them first so
-     * that sub_809F904 can still overwrite them when it is called. */
+    /* C and V of `cmp speed, #0` are the same for any speed, and clearing the
+     * NPC's byte leaves them alone. */
     SET_FLAGS_CMP(0, 0);
-    DecelStepResult result = step_decelerating_value(R5);
-    R0 = result.r0;
+    DecelStepResult result = step_decelerating_value(G(OverworldNPCObject, R5));
+    R0 = result.value;
     R1 = result.speed;
     R2 = result.decel;
     SET_FLAGS_NZ(result.flagValue);

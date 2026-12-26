@@ -2771,38 +2771,52 @@ Next sub_810D118(void) {
 }
 
 /* ── battleObject_runAiScriptStateHandler_810D130 ── */
-/* The AI state block sits this far into the object's AI data. */
-#define AI_STATE_OFFSET 0x80
+/* Byte offsets into aiScriptStateHandlerTable_810D148, as the script ID stores them. */
+enum {
+    SCRIPT_INIT_TYPE41 = 0,
+    SCRIPT_EMPTY = 4,
+};
 
-/* register form: the handler is reached through a jump table and expects the AI
- * data in r4 and the AI state block in r6, which this function must preserve. */
-static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
+enum {
+    /* The table's word for the empty handler: its code address with the Thumb bit. */
+    EMPTY_STATE_HANDLER_ADDRESS = 0x0810D169,
+};
 
-    R0 = script_id;
-    R1 = handler;
-    R4 = ai_data;
-    R6 = ai_data + AI_STATE_OFFSET;
-    GUEST_CALL_ADDR(handler);
+/* The object's AI data with its AI state block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x80];
+    AIState State;
+} AIDataStateRecord;
 
-    R4 = saved_r4;
-    R6 = saved_r6;
-}
+void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *object, AIState *aiState);
+void sub_810D168_stub(void);
 
 /* Run the handler for the object's current AI script:
  * object_initType41State or aiScript_emptyStateHandler_810D168. The script ID is a byte offset into the table. */
-static void run_ai_script_state(BattleObject *object) {
-    u32 ai_data = (uintptr_t)object->AIDataPtr;
-    u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
-    u32 handler = aiScriptStateHandlerTable_810D148[script_id / sizeof(*aiScriptStateHandlerTable_810D148)];
+static void run_ai_script_state(u32 helper_arg, BattleObject *object) {
+    AIData *ai_data = object->AIDataPtr;
+    AIState *ai_state = &((AIDataStateRecord *)ai_data)->State;
 
-    call_state_handler(handler, script_id, ai_data);
+    switch (ai_state->ScriptId) {
+    case SCRIPT_INIT_TYPE41:
+        init_type41_state(helper_arg, ai_data, object, ai_state);
+        break;
+    case SCRIPT_EMPTY:
+        sub_810D168_stub();
+        break;
+    default:
+        break; /* past the two entry table: out of domain */
+    }
 }
 
-/* battleObject_runAiScriptStateHandler_810D130(r5 = battle object); r3, r5 and r10 pass through to the handler */
+/* battleObject_runAiScriptStateHandler_810D130(r3 = helper argument, r5 = battle object) */
 Next battleObject_runAiScriptStateHandler_810D130(void) {
-    run_ai_script_state(G(BattleObject, R5));
+    u32 saved_r4 = R4;
+    /* The table lookup leaves the handler's address in r1: the empty handler keeps it,
+     * the init handler overwrites it. */
+    R1 = EMPTY_STATE_HANDLER_ADDRESS;
+    run_ai_script_state(R3, G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

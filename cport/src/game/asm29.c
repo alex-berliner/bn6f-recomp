@@ -5910,78 +5910,52 @@ Next battleObject_releaseMapObjectSlot_80A6F70(void) {
 }
 
 /* ── battleObject_stepBeastOut_80A6F78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_charge_params_from_table(BattleObject *obj_addr);
-/* generated wrapper: battle_setObjectChargeParamsFromTable_80A6FDC calls its typed function set_charge_params_from_table directly (C values, no guest registers) */
-static inline void call_battle_setObjectChargeParamsFromTable_80A6FDC(BattleObject *obj_addr) {
-    set_charge_params_from_table(obj_addr);
-}
-
-typedef struct { u32 r5; } call_battleObject_updateBeastOutSprite_80A704C_result;
-/* register form: generated wrapper: battleObject_updateBeastOutSprite_80A704C has no typed C interface yet */
-static inline call_battleObject_updateBeastOutSprite_80A704C_result call_battleObject_updateBeastOutSprite_80A704C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_updateBeastOutSprite_80A704C);
-    return (call_battleObject_updateBeastOutSprite_80A704C_result){ R5 };
-}
-
+void update_beast_out_sprite(OverworldMapObject *obj);
 u32 pick_beast_sp_face(OverworldMapObject *obj);
-/* generated wrapper: battleObject_pickBeastSpFace_80A708C calls its typed function pick_beast_sp_face directly (C values, no guest registers) */
-static inline u32 call_battleObject_pickBeastSpFace_80A708C(OverworldMapObject *obj) {
-    return pick_beast_sp_face(obj);
-}
-
-/* Beast-out movement step. Each axis (x at +0x0C, y at +0x10) moves toward its
- * target (+0x24, +0x28) by the sprite step returned by battleObject_pickBeastSpFace.
- * If an axis would overshoot, it is left alone. If neither axis moved, the byte
- * at +0x06 is incremented. */
-enum {
-    BEAST_X_POS      = 0x0C,
-    BEAST_Y_POS      = 0x10,
-    BEAST_X_TARGET   = 0x24,
-    BEAST_Y_TARGET   = 0x28,
-    BEAST_IDLE_COUNT = 0x06,
-};
 
 /* Moves one coordinate toward its target by step. Returns true if it moved.
  * Does nothing if already at the target or if the remaining distance is smaller than step. */
-static bool step_coordinate_toward_target(u32 obj, u32 pos_off, u32 target_off, s32 step) {
-    s32 pos = LD32(obj + pos_off);
-    s32 target = LD32(obj + target_off);
+static bool step_coordinate_toward_target(s32 *coordinate, s32 target, s32 step) {
+    s32 position = *coordinate;
 
-    if (pos == target)
+    if (position == target)
         return false;
 
-    if (pos < target) {
-        if (target - pos < step)
+    if (position < target) {
+        if (target - position < step)
             return false;
-        pos += step;
+        position += step;
     } else {
-        if (pos - target < step)
+        if (position - target < step)
             return false;
-        pos -= step;
+        position -= step;
     }
 
-    ST32(obj + pos_off, pos);
+    *coordinate = position;
     return true;
 }
 
-static void battleObject_stepBeastOut(u32 obj) {
-    call_battle_setObjectChargeParamsFromTable_80A6FDC(G(BattleObject, obj));
-    obj = call_battleObject_updateBeastOutSprite_80A704C(obj).r5;
+/* Beast-out movement step. Each axis moves toward its target by the step size the
+ * Beast SP face picker returns. If an axis would overshoot, it is left alone.
+ * If neither axis moved, the phase counter (Param3) advances.
+ * Here the Timer word holds the X target and ExtraWord28 the Y target. */
+static void battleObject_stepBeastOut(OverworldMapObject *obj) {
+    set_charge_params_from_table((BattleObject *)obj);
+    update_beast_out_sprite(obj);
 
-    s32 step = call_battleObject_pickBeastSpFace_80A708C(G(OverworldMapObject, obj));
+    s32 step = pick_beast_sp_face(obj);
 
-    bool moved_x = step_coordinate_toward_target(obj, BEAST_X_POS, BEAST_X_TARGET, step);
-    bool moved_y = step_coordinate_toward_target(obj, BEAST_Y_POS, BEAST_Y_TARGET, step);
+    bool moved_x = step_coordinate_toward_target(&obj->X, obj->Timer, step);
+    bool moved_y = step_coordinate_toward_target(&obj->Y, obj->ExtraWord28, step);
 
     if (!moved_x && !moved_y)
-        ST8(obj + BEAST_IDLE_COUNT, LD8(obj + BEAST_IDLE_COUNT) + 1);
+        obj->Param3++;
 }
 
 /* battleObject_stepBeastOut_80A6F78(r5 = object) -> no results; r5/r6 are preserved. */
 Next battleObject_stepBeastOut_80A6F78(void) {
-    battleObject_stepBeastOut(R5);
+    battleObject_stepBeastOut(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8148,7 +8122,7 @@ enum {
 
 /* Set up a Beast SP sprite object: load its sprite and the animation matching the
  * owner's type, set it to draw without a shadow, then run the first Beast SP step. */
-static void beast_sp_init(BattleObject *object, BattleObject *owner) {
+void beast_sp_init(BattleObject *object, BattleObject *owner) {
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     load_object_sprite_sprite_load(BEAST_SP_SPRITE_LOAD_FLAGS, BEAST_SP_SPRITE_CATEGORY,
@@ -8463,154 +8437,120 @@ Next object_startFacingStep(void) {
 }
 
 /* ── camera_sineEasePanStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_step_camera_pan_ent *r5; u8 *r6; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_camera_sineEasePanStep;
-/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
-static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result_camera_sineEasePanStep call_battle_isInputAllowedOrBattleBusy_80A7C58_camera_sineEasePanStep(void) {
-    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
-    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result_camera_sineEasePanStep){ G(Rec_step_camera_pan_ent, R5), G(u8, R6), ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 battle_input_blocked(void);
 u32 add_to_byte(u8 *counter, u32 addend);
-/* generated wrapper: addToByteAtR6_80A7BA2 calls its typed function add_to_byte directly (C values, no guest registers) */
-static inline void call_sub_80A7BA2_camera_sineEasePanStep(u32 addend, u8 *counter) {
-    add_to_byte(counter, addend);
-}
 
-/* camera_sineEasePanStep: drives a sinusoidal ease-out pan for a battle object.
- *
- * Calls battle_isInputAllowedOrBattleBusy to get temporary entity/target pointers;
- * uses those for memory reads and writes, but the stack pop restores r5/r6 to
- * their entry values (so they are "preserved outputs"). Returns 0 when the motion
- * is active (or blocked) and 1 when it has completed and the object snapped to target.
- * Flags reflect the return value: mov r0, #N at the end of each path. */
-
+/* Pan record, layout as this function uses it. */
 typedef struct {
-    u32 flag;  /* 0 or 1; adapter uses this for NZ (from mov r0, #flag) */
-} camera_pan_t;
+    u8 State;          /* 0x00: advanced by one when the pan finishes */
+    u8 pad_01[5];
+    u16 TimeLeft;      /* 0x06: counts down to 0 */
+    u8 pad_08[0xC];
+    s32 StartX;        /* 0x14 */
+    s32 StartY;        /* 0x18 */
+    s32 TargetX;       /* 0x1C */
+    s32 TargetY;       /* 0x20 */
+    s32 TimeStep;      /* 0x24: subtracted from TimeLeft each tick */
+} CameraPanRecord;
 
-static camera_pan_t step_camera_pan(u32 entity_ptr, u32 target_ptr) {
-    camera_pan_t out;
+enum {
+    SINE_QUARTER_TURN = 0x40  /* sine table index of 90 degrees */
+};
 
-    call_battle_isInputAllowedOrBattleBusy_80A7C58_result_camera_sineEasePanStep busy =
-        call_battle_isInputAllowedOrBattleBusy_80A7C58_camera_sineEasePanStep();
+/* camera_sineEasePanStep: one tick of a sinusoidal ease-out pan from the start position
+ * to the target position. Does nothing while input is blocked or the battle is busy.
+ * Returns 1 on the tick where the pan finishes and the position snaps to the target,
+ * else 0. */
+static u32 step_camera_pan(Rec_step_camera_pan_ent *ent, CameraPanRecord *pan) {
+    if (battle_input_blocked())
+        return 0;
 
-    /* Callee provides up-to-date working pointers (not returned to caller;
-     * the pop {r4-r7} restores original r5/r6 on every exit). */
-    Rec_step_camera_pan_ent *ent = busy.r5;
-    u32 tgt = (u32)(uintptr_t)busy.r6;
-
-    if (!busy.z) {
-        /* Motion not active / input blocked: return 0. */
-        out.flag = 0;
-        return out;
-    }
-
-    /* Remaining = timer (u16) - expired threshold (u32), signed compare. */
-    s32 remaining = LD16(tgt + 6) - LD32(tgt + 0x24);
+    s32 remaining = pan->TimeLeft - pan->TimeStep;
 
     if (remaining <= 0) {
-        /* Easing finished: snap to final target position and notify. */
-        ent->unk_0C = LD32(tgt + 0x1C);
-        ent->unk_10 = LD32(tgt + 0x20);
-        call_sub_80A7BA2_camera_sineEasePanStep(1, G(u8, tgt));
-        out.flag = 1;
-        return out;
+        /* Easing finished: snap to the target and advance the state. */
+        ent->unk_0C = pan->TargetX;
+        ent->unk_10 = pan->TargetY;
+        add_to_byte(&pan->State, 1);
+        return 1;
     }
 
-    /* Still easing: update timer, compute sinusoidal ease factor. */
-    ST16(tgt + 6, remaining);
+    pan->TimeLeft = remaining;
 
-    /* sinTable index: (64 - remaining/256) * 2 (entries are 16-bit) */
-    s32 ease = (s16)math_sinTable[(0x40u - ((u32)remaining >> 8))];
+    /* The ease factor rises along a quarter sine as the time left (8.8 fixed point) runs out. */
+    s16 ease = math_sinTable[SINE_QUARTER_TURN - (remaining >> 8)];
 
-    /* Step = (target - start) >> 8 * ease, then add start back. */
-    u32 step_x = ((s32)(LD32(tgt + 0x1C) - LD32(tgt + 0x14)) >> 8) * ease;
-    u32 step_y = ((s32)(LD32(tgt + 0x20) - LD32(tgt + 0x18)) >> 8) * ease;
+    /* Offset from the start = (distance / 256) * ease factor. */
+    s32 offset_x = ((pan->TargetX - pan->StartX) >> 8) * ease;
+    s32 offset_y = ((pan->TargetY - pan->StartY) >> 8) * ease;
 
-    ent->unk_0C = step_x + LD32(tgt + 0x14);
-    ent->unk_10 = step_y + LD32(tgt + 0x18);
+    ent->unk_0C = offset_x + pan->StartX;
+    ent->unk_10 = offset_y + pan->StartY;
 
-    out.flag = 0;
-    return out;
+    return 0;
 }
 
-/* camera_sineEasePanStep(r5=entity, r6=target, r10=busy-check arg) -> r5 r6 nz */
+/* camera_sineEasePanStep(r5 = moved object, r6 = pan record) -> nz */
 Next camera_sineEasePanStep(void) {
-    camera_pan_t res = step_camera_pan(R5, R6);
-    /* r5 and r6 are preserved (restored by pop) but listed as outputs. */
-    SET_FLAGS_NZ(res.flag);
+    u32 finished = step_camera_pan(G(Rec_step_camera_pan_ent, R5), G(CameraPanRecord, R6));
+    SET_FLAGS_NZ(finished);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastspDelayCountdown ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r6; Rec_beastsp_delay_countdown_params *r7; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown;
-/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
-static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_beastspDelayCountdown(void) {
-    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
-    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown){ G(u8, R6), G(Rec_beastsp_delay_countdown_params, R7), ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 u32 add_to_byte(u8 *counter, u32 addend);
 /* generated wrapper: addToByteAtR6_80A7BA2 calls its typed function add_to_byte directly (C values, no guest registers) */
 static inline void call_addToByteAtR6_80A7BA2(u32 addend, u8 *counter) {
     add_to_byte(counter, addend);
 }
 
-/* Beast-SP delay countdown (battle_beastspDelayCountdown, 0x080A7AA4).
- * Fields of the beast-SP object (r6, after the busy check) and its
- * parameter block (r7, after the busy check). */
-#define BEASTSP_PHASE_OFS     3   /* u8: 0 = idle, nonzero = counting */
-#define BEASTSP_TIMER_OFS     4   /* u16: frames left in the countdown */
-#define BEASTSP_PARAM_DELAY   1   /* u8 in the parameter block: starting delay */
-#define BEASTSP_FOLLOW_UP     2   /* argument to addToByteAtR6 when the countdown expires */
+u32 battle_input_blocked(void);
 
+/* Beast-SP delay countdown (battle_beastspDelayCountdown, 0x080A7AA4). */
+enum {
+    COUNTDOWN_IDLE = 0,
+    COUNTDOWN_RUNNING = 1,
+    EXPIRED_STEP_ADVANCE = 2   /* added to the step byte when the countdown expires */
+};
+
+/* Beast-SP countdown state, layout as this function uses it. */
 typedef struct {
-    u32 r5;        /* unchanged by this function */
-    u32 r6;        /* the object pointer as it was on entry */
-    u32 expired;   /* 1 if the countdown finished this call, else 0 */
-} BeastspCountdownResult;
+    u8 Step;       /* 0x00: advanced when the countdown expires */
+    u8 pad_01[2];
+    u8 Phase;      /* 0x03: idle or running */
+    u16 Timer;     /* 0x04: frames left in the countdown */
+} BeastspCountdownState;
 
-/* Ticks the countdown while input is not blocked by a busy battle state.
- * Returns expired = 1 only on the call where the countdown runs out. */
-static BeastspCountdownResult beastsp_delay_countdown(u32 r5_in, u32 r6_in) {
-    BeastspCountdownResult result = { r5_in, r6_in, 0 };
-    call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_beastspDelayCountdown busy =
-        call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_beastspDelayCountdown();
-
-    if (!busy.z)                       /* input blocked: do nothing */
-        return result;
-
-    u32 obj = (u32)(uintptr_t)busy.r6;
-    Rec_beastsp_delay_countdown_params *params = busy.r7;
+/* Ticks the countdown unless input is blocked.
+ * Returns 1 only on the call where the countdown runs out, else 0. */
+static u32 beastsp_delay_countdown(BeastspCountdownState *countdown, Rec_beastsp_delay_countdown_params *params) {
+    if (battle_input_blocked() != 0)   /* input blocked: do nothing */
+        return 0;
 
     /* Idle: start a new countdown using the delay from the parameter block. */
-    if (LD8(obj + BEASTSP_PHASE_OFS) == 0) {
-        ST16(obj + BEASTSP_TIMER_OFS, params->unk_01);
-        ST8(obj + BEASTSP_PHASE_OFS, 1);
+    if (countdown->Phase == COUNTDOWN_IDLE) {
+        countdown->Timer = params->unk_01;
+        countdown->Phase = COUNTDOWN_RUNNING;
     }
 
     /* Tick the timer. It expires when it was already 0 before this tick. */
-    s32 timer = LD16(obj + BEASTSP_TIMER_OFS) - 1;
-    ST16(obj + BEASTSP_TIMER_OFS, timer);
+    s32 timer = countdown->Timer - 1;
+    countdown->Timer = timer;
     if (timer >= 0)
-        return result;
+        return 0;
 
-    /* Countdown finished: go idle and trigger the follow-up action. */
-    ST8(obj + BEASTSP_PHASE_OFS, 0);
-    call_addToByteAtR6_80A7BA2(BEASTSP_FOLLOW_UP, G(u8, obj));
-    result.expired = 1;
-    return result;
+    /* Countdown finished: go idle and advance the step. */
+    countdown->Phase = COUNTDOWN_IDLE;
+    call_addToByteAtR6_80A7BA2(EXPIRED_STEP_ADVANCE, &countdown->Step);
+    return 1;
 }
 
-/* Thin adapter: r5 and r6 are passed through, and the flags come from the
- * expired result (Z set when 0, clear when 1), as the original's MOVS does. */
+/* Thin adapter: the flags come from the expired result (Z set when 0, clear
+ * when 1), as the original's MOVS does. */
 Next battle_beastspDelayCountdown(void) {
-    BeastspCountdownResult result = beastsp_delay_countdown(R5, R6);
-    R5 = result.r5;
-    R6 = result.r6;
-    SET_FLAGS_NZ(result.expired);
+    u32 expired = beastsp_delay_countdown(G(BeastspCountdownState, R6),
+                                          G(Rec_beastsp_delay_countdown_params, R7));
+    SET_FLAGS_NZ(expired);
     RETURN_TO_CALLER();
 }
 
@@ -10317,48 +10257,19 @@ Next battle_dispatchCustomJumptableByIndex_80A8208(void) {
 }
 
 /* ── battleObject_setupBeastSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline void call_sprite_load_battleObject_setupBeastSprite(u32 flags2, u32 category, u32 index, u32 object) {
-    load_object_sprite_sprite_load(flags2, category, index, G(ObjectHeader, object));
-}
 
 u32 swap_map_event_flags(BattleObject *objPtr);
-/* generated wrapper: ow_swapMapEventFlags calls its typed function swap_map_event_flags directly (C values, no guest registers) */
-static inline void call_ow_swapMapEventFlags(u32 objPtr) {
-    swap_map_event_flags(G(BattleObject, objPtr));
-}
 
 u32 check_set_priority_by_event_flag(BattleObject *battle_object);
-/* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
-static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(BattleObject *battle_object) {
-    return check_set_priority_by_event_flag(battle_object);
-}
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_setupBeastSprite(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_battleObject_setupBeastSprite(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_setupBeastSprite(u32 object) {
-    set_sprite_no_shadow(G(ObjectHeader, object));
-}
 
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline void call_sprite_setPriority_8002E14_battleObject_setupBeastSprite(u32 r0, BattleObject *r5) {
-    set_sprite_priority_sprite_setPriority_8002E14(r0, (ObjectHeader *)r5);
-}
 
 u32 map_area_data_entry(BattleObject *battle_object);
 /* generated wrapper: getMapAreaDataTableEntry_80A82A4 calls its typed function map_area_data_entry directly (C values, no guest registers) */
@@ -10366,90 +10277,56 @@ static inline Rec_setup_beast_sprite_attr *call_sub_80A82A4(BattleObject *battle
     return G(Rec_setup_beast_sprite_attr, map_area_data_entry(battle_object));
 }
 
-/* register form: generated wrapper: battleObject_updateSpriteAndMaybeReloadAnim_80A827C has no typed C interface yet */
-static inline call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_updateSpriteAndMaybeReloadAnim_80A827C);
-    return (call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result){ R2 };
-}
+battleObject_update_result battleObject_updateSpriteAndMaybeReloadAnim(u32 caller_saved, BattleObject *obj);
+
+enum {
+    BEAST_SPRITE_LOAD_FLAGS_battleObject_setupBeastSprite = 0x80,      /* sprite_load: load flags */
+    BEAST_SPRITE_CATEGORY_battleObject_setupBeastSprite = 0x1C,        /* sprite_load: sprite category */
+    BEAST_SPRITE_INDEX_battleObject_setupBeastSprite = 0x56,           /* sprite_load: sprite within the category */
+    BEAST_SPRITE_PRIORITY_battleObject_setupBeastSprite = 2            /* OAM priority of the sprite */
+};
 
 /*
- * battleObject_setupBeastSprite – initialise a Beast-type battle object's sprite.
- *
- * Sets the sprite type to 3 (Beast), loads its graphics, queries draw
- * priority from the current map-event flags, configures animation, shadow,
- * and priority, then packs three 16-bit attribute words into the object's
- * OAM-like upper halves.  Finally it updates the sprite (and possibly
- * reloads its animation) and returns the r2 the update routine leaves
- * behind (no original caller reads its r3).
+ * Set up the sprite of a Beast map object: load its graphics, pick the
+ * animation from the map's event flags, place it at the position listed for
+ * the current map area and run the first sprite update.
+ * Returns the first value the sprite update leaves for the caller.
  */
-
-/* Sprite type constant for Beast Link / Full Metal / Regall. */
-#define SPRITE_TYPE_BEAST 3
-
-/* Beast graphics: tileset, palette, base tile. */
-#define BEAST_TILESET     0x80
-#define BEAST_PALETTE     0x1C
-#define BEAST_BASE_TILE   0x56
-
-/* Draw-priority layer (2 = mid-ground in the GBA BG/OAM priority table). */
-#define BEAST_DRAW_PRIORITY 2
-
-/* Object field offsets used below. */
-#define oBeast_Type        0x0   /* u8  sprite type                          */
-#define oBeast_EvtPriority 0x5   /* u8  draw priority from event flags       */
-#define oBeast_State       0x8   /* u8  lifecycle state (4 = ready)          */
-#define oBeast_Attr0       0xC   /* u32 16-bit attr shifted into upper half  */
-#define oBeast_Attr1       0x10  /* u32 ditto                                */
-#define oBeast_Attr2       0x14  /* u32 ditto                                */
-
-call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result setup_beast_sprite(BattleObject *object)
+u32 setup_beast_sprite(OverworldMapObject *object)
 {
-    /* Mark the object as a Beast sprite. */
-    object->Flags = SPRITE_TYPE_BEAST;
+    ObjectHeader *header = (ObjectHeader *)object;
+    BattleObject *shared_object = (BattleObject *)object;
 
-    /* Load Beast tileset / palette / base-tile into sprite memory. */
-    call_sprite_load_battleObject_setupBeastSprite(BEAST_TILESET, BEAST_PALETTE, BEAST_BASE_TILE, (uintptr_t)object);
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    /* Let the map-event-flag swap helper pick up any pending changes. */
-    call_ow_swapMapEventFlags((uintptr_t)object);
+    load_object_sprite_sprite_load(BEAST_SPRITE_LOAD_FLAGS_battleObject_setupBeastSprite, BEAST_SPRITE_CATEGORY_battleObject_setupBeastSprite, BEAST_SPRITE_INDEX_battleObject_setupBeastSprite, header);
+    swap_map_event_flags(shared_object);
 
-    /* Query whether an event flag overrides the normal draw priority. */
-    u32 priority = call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(object);
-    object->Param2 = priority;
+    /* The event flag result is both stored and used as the animation index. */
+    u32 animation = check_set_priority_by_event_flag(shared_object);
+    object->Param2 = animation;
+    set_sprite_animation_sprite_setAnimation(header, animation);
 
-    /* Start the idle animation (animation id = the queried priority). */
-    call_sprite_setAnimation_battleObject_setupBeastSprite(priority, (uintptr_t)object);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_priority_sprite_setPriority_8002E14(BEAST_SPRITE_PRIORITY_battleObject_setupBeastSprite, header);
 
-    /* Load animation data, disable shadow, set fixed draw priority. */
-    call_sprite_loadAnimationData_battleObject_setupBeastSprite((uintptr_t)object);
-    call_sprite_noShadow_battleObject_setupBeastSprite((uintptr_t)object);
-    call_sprite_setPriority_8002E14_battleObject_setupBeastSprite(BEAST_DRAW_PRIORITY, object);
+    /* The map area's record holds the position; each half-word becomes the
+     * integer part of a 16.16 coordinate. */
+    Rec_setup_beast_sprite_attr *position = call_sub_80A82A4(shared_object);
+    object->X = position->unk_00 << 16;
+    object->Y = position->unk_02 << 16;
+    object->Z = position->unk_04 << 16;
 
-    /* Retrieve the three-attribute data block for this Beast. */
-    Rec_setup_beast_sprite_attr *attr = call_sub_80A82A4(object);
+    object->CurState = CUR_STATE_UPDATE;
 
-    /* Each 16-bit attribute is placed into the upper half of a u32 field
-     * (the game uses the upper half for tile / position packing). */
-    ST32((uintptr_t)object + oBeast_Attr0, (u32)attr->unk_00       << 16);
-    ST32((uintptr_t)object + oBeast_Attr1, (u32)attr->unk_02   << 16);
-    ST32((uintptr_t)object + oBeast_Attr2, (u32)attr->unk_04   << 16);
-
-    /* Transition to "ready" state. */
-    object->CurState = 4;
-
-    /* Final sprite update; r2 is the output our caller expects. */
-    return call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C((uintptr_t)object);
+    return battleObject_updateSpriteAndMaybeReloadAnim((uintptr_t)position, shared_object).update_a;
 }
 
 /* battleObject_setupBeastSprite(r5 = object, r10 = game state) -> r2 */
 Next battleObject_setupBeastSprite(void)
 {
-    call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result result
-        = setup_beast_sprite(G(BattleObject, R5));
-
-    R2 = result.r2;
-
+    R2 = setup_beast_sprite(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -20636,16 +20513,10 @@ ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5);
 
 /* The rolled chip attribute and the battle's second reward bonus (both 0 when nothing is rolled),
  * with the carry and overflow left for the caller. */
-typedef struct {
-    u32 chip_attr;
-    u32 bonus;
-    bool carry;
-    bool overflow;
-} RewardRollResult;
 
 /* Rolls the chip reward when count is nonzero and reads the battle state's Reward2Bonus.
  * With count 0 the carry and overflow passed in are returned unchanged. */
-static RewardRollResult roll_reward_and_bonus(u16 *source, u32 count, u32 roll_param_a, u32 roll_param_b,
+RewardRollResult roll_reward_and_bonus(u16 *source, u32 count, u32 roll_param_a, u32 roll_param_b,
                                               u32 roll_param_c, u32 roll_param_d,
                                               bool carry, bool overflow) {
     RewardRollResult result = { 0, 0, carry, overflow };

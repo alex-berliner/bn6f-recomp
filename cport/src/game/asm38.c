@@ -1908,73 +1908,70 @@ Next sub_3006C38(void) {
 }
 
 /* ── chatbox_takePendingValueOrPadRows_3006C3C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_chatbox_addOffsetToRow_result_sub_3006C3C;
-/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result_sub_3006C3C call_chatbox_addOffsetToRow_sub_3006C3C(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result_sub_3006C3C){ R0, R2, R4, R5, R6, R7 };
-}
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 
-/* Chatbox row skip (chatbox_takePendingValueOrPadRows_3006C3C). Reads the battle state the toolkit points to.
- * If the pending-skip counter (state+0x30) is set, consume one and return the saved
- * value at state+0x2C in r0. Otherwise advance rows with chatbox_addOffsetToRow until
- * the row counter r5 reaches the state's row count (state+1, signed compare).
- * The early-return path leaves r2/r3/r5/r6/r7/r8 unchanged. */
+enum {
+    WORDS_PER_ROW = 16
+};
+
+/* Chatbox renderer state where the header struct has no member; layout as this function uses it. */
 typedef struct {
-    u32 r0, r2, r3, r4, r5, r6, r7, r8;
-} SkipRowsResult;
+    u8 pad_00[0x2C];
+    u32 PendingValue;
+} ChatboxPendingValueRecord;
 
-static SkipRowsResult chatbox_skip_rows_sub_3006C3C(u32 r0, u32 r2, u32 r3, u32 r5,
-                                        u32 r6, u32 r7, u32 r8) {
-    /* The disassembly reads the battle state pointer at toolkit+0x38. */
+typedef struct {
+    u32 value;
+    u32 *dstRow;
+    u32 clearedWord;
+    u32 cursor;
+    s32 row;
+    u32 lastPixelWord;
+    u32 rowCount;
+} TakeOrPadResult;
+
+/* If an insert is pending, leave one insert level, step the text slot back and return the saved value.
+ * Otherwise pad with copies of the first source row until the row counter reaches the state's
+ * row count (signed compare). Values a path does not produce are returned as passed in. */
+static TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, u32 clearedWord, s32 row,
+                                                        const u32 *srcRow, u32 lastPixelWord, u32 rowCount) {
     S200A220 *state = eToolkit.Unk200a220_Ptr;
-    u32 pending_skips = state->InsertDepth;
-    SkipRowsResult out;
+    u32 pendingInserts = state->InsertDepth;
+    TakeOrPadResult out;
 
-    out.r2 = r2;
-    out.r3 = r3;
-    out.r4 = (uintptr_t)state;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
-    out.r8 = r8;
+    out.dstRow = dstRow;
+    out.clearedWord = clearedWord;
+    /* starts at the state's address and advances once per padded row */
+    out.cursor = (uintptr_t)state;
+    out.row = row;
+    out.lastPixelWord = lastPixelWord;
+    out.rowCount = rowCount;
 
-    if (pending_skips != 0) {
-        /* Consume one pending skip and report the saved value in r0. */
-        state->InsertDepth = pending_skips - 1;
-        state->TextSlotIndex = state->TextSlotIndex - 1;
-        out.r0 = LD32((uintptr_t)state + 0x2C);
+    if (pendingInserts != 0) {
+        state->InsertDepth = pendingInserts - 1;
+        state->TextSlotIndex--;
+        out.value = ((ChatboxPendingValueRecord *)state)->PendingValue;
         return out;
     }
 
-    /* Advance rows until the row counter reaches the row count (signed compare). */
-    out.r0 = r0;
-    out.r8 = state->Unk_01;
-    while ((s32)out.r5 < (s32)out.r8) {
-        call_chatbox_addOffsetToRow_result_sub_3006C3C step =
-            call_chatbox_addOffsetToRow_sub_3006C3C(0, out.r2, out.r4, out.r5, out.r6);
-        out.r0 = step.r0;
-        out.r2 = step.r2;
-        out.r4 = step.r4;
-        out.r5 = step.r5;
-        out.r6 = step.r6;
-        out.r7 = step.r7;
+    out.value = value;
+    out.rowCount = state->Unk_01;
+    while (out.row < (s32)out.rowCount) {
+        out.lastPixelWord = chatbox_add_offset_to_row(srcRow, out.dstRow);
+        out.dstRow += WORDS_PER_ROW;
+        out.cursor++;
+        out.row++;
     }
-    out.r3 = 0;
+    out.clearedWord = 0;
     return out;
 }
 
 /* chatbox_takePendingValueOrPadRows_3006C3C(r0, r2, r5, r6, r10 = toolkit, lr) -> r0 r2 r3 r4 r5 r6 r7 r8 */
 Next chatbox_takePendingValueOrPadRows_3006C3C(void) {
-    SkipRowsResult res = chatbox_skip_rows_sub_3006C3C(R0, R2, R3, R5, R6, R7, R8);
-    R0 = res.r0, R2 = res.r2, R3 = res.r3, R4 = res.r4,
-    R5 = res.r5, R6 = res.r6, R7 = res.r7, R8 = res.r8;
+    TakeOrPadResult res = chatbox_take_pending_or_pad_rows(R0, G(u32, R2), R3, (s32)R5, G(u32, R6), R7, R8);
+    R0 = res.value, R2 = (uintptr_t)res.dstRow;
+    R3 = res.clearedWord, R4 = res.cursor;
+    R5 = res.row, R7 = res.lastPixelWord, R8 = res.rowCount;
     RETURN_TO_CALLER();
 }
 
@@ -3499,21 +3496,10 @@ Next _object_removeCollisionData(void) {
 }
 
 /* ── object_linkCollisionData ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7; } call_object_checkCollisionFlagsAndLinkPair_result;
-/* register form: generated wrapper: object_checkCollisionFlagsAndLinkPair has no typed C interface yet */
-static inline call_object_checkCollisionFlagsAndLinkPair_result call_object_checkCollisionFlagsAndLinkPair(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_checkCollisionFlagsAndLinkPair);
-    return (call_object_checkCollisionFlagsAndLinkPair_result){ R3, R5, R6, R7 };
-}
+#define PANEL_ROW_SHIFT   3             /* the panel mask table has 8 words per row */
+#define FIRST_OBJECT_BIT  0x80000000u   /* panel mask bit of the current collision array entry */
 
-#define PANEL_ROW_SHIFT          3     /* the panel mask table has 8 words per row */
-#define TOOLKIT_COLLISION_ARRAY  0x30  /* toolkit field: start of the collision data array */
-#define COLLISION_INDEX_BIT      0x44  /* this object's own bit in a linked-objects mask */
-#define COLLISION_LINKED_FROM    0x68  /* mask of objects that have linked to this one */
-#define COLLISION_DATA_SIZE      0xA8
+u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision);
 
 BattlePauseQuery query_battle_paused(void);
 /* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
@@ -3523,44 +3509,48 @@ static inline bool call_battle_is_running(void) {
 }
 
 /* Link a collision object with every object on panel (panel_x, panel_y) that it has not
- * been linked with yet. Returns the value the original leaves in r3: the last pair check's
- * r3, the panel table address if no pair was checked, or the incoming r3 while paused. */
-static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 r3) {
+ * been linked with yet. Returns the last pair check's value, the panel table address if
+ * no pair was checked, or the passed-in value while paused. */
+static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collision, u32 paused_value) {
     if (!call_battle_is_running())
-        return r3;
+        return paused_value;
 
-    r3 = A_unk_2034F60;
+    u32 pair_value = A_unk_2034F60;
 
     /* One bit per collision object on this panel; bit 31 is the first array entry. */
-    u32 panel_mask = unk_2034F60[(panel_x + (panel_y << PANEL_ROW_SHIFT))];
-    u32 other = (uintptr_t)eToolkit.CollisionDataPtr;
+    u32 panel_mask = unk_2034F60[panel_x + (panel_y << PANEL_ROW_SHIFT)];
+    CollisionData *other = eToolkit.CollisionDataPtr;
 
     while (panel_mask != 0) {
-        if (panel_mask & 0x80000000u) {
+        if (panel_mask & FIRST_OBJECT_BIT) {
             u32 linked = collision->LinkedCollisionIndices;
-            u32 other_bit = LD32(other + COLLISION_INDEX_BIT);
+            u32 other_bit = other->CollisionIndexBit;
 
             if (!(linked & other_bit)) {
                 /* Record the link on both objects. */
                 collision->LinkedCollisionIndices = linked | other_bit;
-                u32 linked_from = LD32(other + COLLISION_LINKED_FROM);
-                u32 own_bit = collision->CollisionIndexBit;
-                ST32(other + COLLISION_LINKED_FROM, linked_from | own_bit);
+                other->LinkedCollisionIndices |= collision->CollisionIndexBit;
 
                 /* Check the pair from each side. */
-                call_object_checkCollisionFlagsAndLinkPair((uintptr_t)collision, other);
-                r3 = call_object_checkCollisionFlagsAndLinkPair(other, (uintptr_t)collision).r3;
+                check_collision_and_link_pair(collision, other);
+                pair_value = check_collision_and_link_pair(other, collision);
             }
         }
         panel_mask <<= 1;
-        other += COLLISION_DATA_SIZE;
+        other++;
     }
-    return r3;
+    return pair_value;
 }
 
 /* object_linkCollisionData(r0 = panel x, r1 = panel y, r2 = collision data) -> r3 */
 Next object_linkCollisionData(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
     R3 = link_panel_collisions(R0, R1, G(CollisionData, R2), R3);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
