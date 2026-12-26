@@ -1,10 +1,10 @@
 name: sub_8144D3C
 address: '0x08144D3C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: isByte200F440Or200F448Above5_8144D3C. Returns 1 if the byte at byte_200F440 or the byte
-  at byte_200F448 is greater than 5 (unsigned), otherwise returns 0. It reads the second byte only when the first
-  is 5 or less, and writes no memory.'
+status: probable
+summary: 'Proposed name: isByte200F440Or200F448Above5_8144D3C. Returns 1 if the byte at byte_200F440 or
+  the byte at byte_200F448 is greater than 5 (unsigned), otherwise returns 0. It reads the second byte
+  only when the first is 5 or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -29,6 +29,19 @@ evidence:
   date: '2026-12-23'
   detail: 'ldrb from byte_200F440, then cmp r0, #5 and bhi loc_8144D5C, which does mov r0, #1. The same ldrb, cmp
     and bhi follow for byte_200F448. If neither branch is taken, mov r0, #0.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Each byte is loaded with ldrb and compared with 5. bhi branches to the path that sets r0 to
+    1.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144D3C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: If neither branch is taken, r0 is 0. The function stores nothing to global memory.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -60,6 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Returns 0 when both byte_200F440 and byte_200F448
   are 5 or less, and 1 when either one is above 5.
 

@@ -1,10 +1,11 @@
 name: sub_8112C80
 address: '0x08112C80'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_dispatchQueuedAttackState_8112C80. Uses the byte at [r7] as a byte offset into a four-entry
-  table and calls the entry: sub_8112CA4, battle_spawnObject54OnCountdownEnd, ai_repeatQueuedAttackState or sub_8112D60.
-  No caller is found, and the C marks it unused.'
+status: probable
+summary: 'Proposed name: ai_dispatchQueuedAttackState_8112C80. Dispatcher that uses the byte at [r7] as
+  a byte offset into a four-entry table and calls that attack step: delay then panel effect, countdown
+  then spawn object 0x54, repeat queued attack, or play animation 3 then exit. No caller is found and
+  the C marks it unused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +22,20 @@ evidence:
   date: '2026-12-22'
   detail: ldrb r0,[r7]; ldr r1,[r1,r0]; mov lr,pc; bx r1, with r1 starting at off_8112C94. off_8112C94 lists the
     four handlers in that order. The C comment says symbols/coverage-exclude.tsv marks the function unused.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads a byte from [r7], reads the word at off_8112C94 plus that byte, calls it
+    with mov lr, pc and bx r1, then returns.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8112C80' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The table holds exactly the four listed callees. No caller or referrer is found, and the C header
+    says symbols/coverage-exclude.tsv marks it unused.
   refs:
   - cport/src/game/asm32.c
 open_questions:
@@ -44,5 +59,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Dispatches an attack-related state byte to one of
   four handlers, including the queued attack repeat tick and the countdown that spawns object 0x54.'

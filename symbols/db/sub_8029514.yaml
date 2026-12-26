@@ -1,10 +1,10 @@
 name: sub_8029514
 address: '0x08029514'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_enterLoc802952AWithFlag1_8029514. Alternate entry that saves r4-r7 and lr, reserves
-  0x20 bytes of stack with r7 pointing at them, stores 1 in the local at +0x1C, and branches to the shared code
-  at loc_802952A.'
+status: probable
+summary: 'Proposed name: battle_enterLoc802952AWithFlag1_8029514. Alternate entry that saves r4-r7 and
+  lr, reserves 0x20 bytes of stack addressed by r7, stores 1 in the local at +0x1C, and branches to the
+  shared code at loc_802952A.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -21,6 +21,20 @@ evidence:
   date: '2026-12-22'
   detail: '`mov r2, #1` then `str r2, [r7,#0x1c]` then `b loc_802952A`, after `sub sp, sp, #0x20` and `mov r7, sp`.
     The only listed caller is battle_processSelectedChip.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'The assembly does push {r4-r7,lr}, sub sp #0x20, mov r7 sp, stores 1 at [r7,#0x1c] and then
+    does b loc_802952A. It does nothing else.'
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029514' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: battle_processSelectedChip calls it. The context does not show enough of loc_802952A to say
+    what the flag changes.
+  refs:
+  - cport/src/game/asm03_0.c
 open_questions:
 - The body of loc_802952A is not shown, so what the flag at +0x1C selects and what the shared code does are unknown.
 sources:
@@ -38,5 +52,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs one tick of the wait before the selected chip
   is used, with a flag set before the shared wait body.'

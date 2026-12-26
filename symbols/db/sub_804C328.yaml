@@ -1,10 +1,10 @@
 name: sub_804C328
 address: '0x0804C328'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sub_804C328_clearRenderBit800SetByte8_804C328. Clears bit 0x800 of the first halfword of
-  the render info struct, writes 0x1F0B to its halfword at +0xA, and stores byte 8 at the toolkit''s Unk2009740
-  pointer.'
+status: probable
+summary: 'Proposed name: sub_804C328_clearRenderBit800SetByte8_804C328. Clears bit 0x800 of the render
+  info LCD control halfword (BG3 enable), writes 0x1F0B to the halfword at +0xA (BG3 control in the typed
+  C), and stores 8 in the first byte at the toolkit''s Unk2009740 pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +31,20 @@ evidence:
   date: '2026-12-23'
   detail: ldrh r0,[r1], bic r0,r2 with r2 = 0x800, strh r0,[r1], where r1 is the toolkit RenderInfoPtr. strh of
     0x1F0B to [r1,#0xa]. mov r0,#8 and strb r0,[r4], where r4 is loaded from oToolkit_Unk2009740_Ptr.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly does ldrh, bic 0x800 and strh at RenderInfo+0, then strh 0x1F0B at +0xA, then strb
+    8 through oToolkit_Unk2009740_Ptr. There are no calls.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C328' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm24.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The typed C names these fields LCDControl, BG3Control and BlendControlLow. The only referrer
+    is the Cybercrow cutscene frame helper, which does not show why these values are set.
   refs:
   - cport/src/game/asm03_2.c
 open_questions:
@@ -62,6 +76,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit in the render
   info, sets the text window render value, and sets the cutscene state byte to 8.
 

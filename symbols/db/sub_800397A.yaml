@@ -1,9 +1,9 @@
 name: sub_800397A
 address: '0x0800397A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sub_800397ASetScenarioEffectStateByte3_800397A. Writes 1 to the byte at 0x2000783, which
-  is +3 in eScenarioEffectState2000780. No caller was found and the project marks it as unused.'
+status: probable
+summary: 'Proposed name: sub_800397ASetScenarioEffectStateByte3_800397A. Writes 1 to the byte at 0x2000783,
+  which is +3 in eScenarioEffectState2000780. No caller was found and the project marks it as unused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -24,6 +24,20 @@ evidence:
     the store. The C comment says symbols/coverage-exclude.tsv marks it unused. The callers list is empty.
   refs:
   - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: r5 is loaded with eScenarioEffectState2000780, then strb stores 1 at r5+3. The push and pop
+    of r4-r7 keep the caller's registers.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800397A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The C header says symbols/coverage-exclude.tsv marks it unused, and no callers or referrers
+    are listed.
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
 - The context does not show what the byte at 0x2000783 is used for.
 sources:
@@ -42,5 +56,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
   recorded yet.'

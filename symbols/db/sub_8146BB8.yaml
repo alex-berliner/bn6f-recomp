@@ -1,7 +1,7 @@
 name: sub_8146BB8
 address: '0x08146BB8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: getIndexedByteRangeClass_8146BB8. Reads the byte at *dword_2010CC0 + 0xA + byte_200AF80[4]
   and returns its range class: 1 for 0x00-0x19, 2 for 0x1A-0x7F, 3 for 0x80-0xE5, 4 for 0xE6-0xFF.'
 evidence:
@@ -30,6 +30,26 @@ evidence:
     0x19 returns 2, else 1. The only listed caller is battleObject_setupCustomChipCursorState_803C59C.'
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads the pointer in dword_2010CC0, adds 0xA and the byte at byte_200AF80+4, and
+    reads one byte there.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146BB8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It returns 4 above 0xE5, then 3 if bit 7 is set, then 1 if the byte is at most 0x19, else 2.
+    The readable C does the same.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The one listed caller is the chip cursor setup function. The context does not show what the
+    four classes stand for.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
 - The context does not show what the table bytes or the four classes stand for.
 sources:
@@ -55,6 +75,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Reads a status byte from the link work area and returns
   a small category code from 0 to 4 based on its value.
 

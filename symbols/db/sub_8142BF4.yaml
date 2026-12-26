@@ -1,9 +1,9 @@
 name: sub_8142BF4
 address: '0x08142BF4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_enterLoc8142BFEWithR7Of20_8142BF4. Pushes r4-r7 and lr, sets r7 to 20, and branches
-  into the code at loc_8142BFE.'
+status: probable
+summary: 'Proposed name: battle_enterLoc8142BFEWithR7Of20_8142BF4. Entry point that pushes r4-r7 and lr,
+  sets r7 to 20, and branches into the shared code at loc_8142BFE.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +20,19 @@ evidence:
   date: '2026-12-22'
   detail: push {r4-r7,lr}; mov r7,#0x14; b loc_8142BFE is the whole body. The caller sub_80899D8 calls it once its
     screen fade and chip lockout checks pass.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'The assembly is only push {r4-r7,lr}, mov r7, #0x14 and b loc_8142BFE.'
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BF4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: sub_80899D8 calls it after a fade and lockout check. The context does not show what loc_8142BFE
+    does with the 20, so it cannot be called a frame count or wait timer.
+  refs:
+  - cport/src/game/asm37_1.c
 open_questions:
 - The body of loc_8142BFE is not shown, so what the value 20 in r7 controls is unknown.
 sources:
@@ -37,5 +50,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Entry point that sets a 20 frame wait counter and
   jumps into the wait loop, used while the screen fade and chip lockout run out.'

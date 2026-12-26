@@ -1,9 +1,9 @@
 name: sub_8146738
 address: '0x08146738'
 kind: function
-status: hypothesis
-summary: 'Proposed name: getByte0xA_8146738. Returns the unsigned byte at offset 0xA of the structure that r0 points
-  to.'
+status: probable
+summary: 'Proposed name: getByte0xA_8146738. Returns the unsigned byte at offset 0x0A of the structure
+  that r0 points to.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,6 +27,19 @@ evidence:
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldrb r0, [r0,#0xa] followed by bx lr. It is called by submenu_queueSlotIcons and sub_812A2EC.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The whole body is ldrb r0, [r0,#0xa] then bx lr, so it returns that byte zero-extended and writes
+    nothing.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146738' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The callers are listed as calling it, but the context does not show what the byte stands for.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -58,6 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Returns one status byte stored at offset 0xA of a
   slot record, which the slot icon code uses to tell whether a slot is active.
 

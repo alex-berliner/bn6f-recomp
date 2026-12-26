@@ -1,10 +1,10 @@
 name: sub_80C795C
 address: '0x080C795C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initType3Id1bTimer_80C795C. State 0 handler of the type 3, ID 0x1b battle
-  object: clears Param3, sets Timer2 to 24, 18, 12 or 12 from a halfword table indexed by Param1 (no bounds check),
-  and writes CUR_STATE_UPDATE to the state word, which zeroes the action and phase bytes.'
+status: probable
+summary: 'Proposed name: battleObject_initType3Id1bTimer_80C795C. State 0 handler of type 3, ID 0x1b battle
+  object: clears Param3 (halfword store), sets Timer2 to 24, 18, 12 or 12 by Param1 (no bounds check),
+  and sets the state word to CUR_STATE_UPDATE, which zeroes action and phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -29,6 +29,20 @@ evidence:
   detail: 'strh of 0 to oBattleObject_Param3; ldrb Param1, lsl #1, ldrh from byte_80C7978, strh to Timer2. The table
     bytes are 0x18, 0x12, 0x0C, 0x0C as halfwords. str r0 = CUR_STATE_UPDATE to oBattleObject_CurStateActionPhaseAndPhaseInitialized
     writes the whole word. The dispatcher t3_0x1b_80C793C runs sub_80C795C for state 0.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: strh writes 0 at Param3, so the following byte is cleared too. Param1 times 2 indexes the halfword
+    table byte_80C7978 (0x18, 0x12, 0x0C, 0x0C), and the result goes to Timer2.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C795C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: A word store of CUR_STATE_UPDATE covers state, action, phase and initialized. The dispatcher
+    t3_0x1b_80C793C runs this function when CurState is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -56,6 +70,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Resets the object''s Param3, loads a Timer2 value
   from a small table indexed by Param1, and switches the object into its update state.
 

@@ -1,10 +1,10 @@
 name: sub_812EFE4
 address: '0x0812EFE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4. Calls getStructFrom2008450 for entry 6 and
-  returns if its flag byte is nonzero; otherwise calls sub_812EFD4 unless the byte at r1+1 (r1 as that call left
-  it) is 0x1E.'
+status: probable
+summary: 'Proposed name: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4. Looks up entry 6 of the 2008450
+  struct array and returns if its first byte is nonzero. Otherwise it calls the empty routine nullsub_812EFD4
+  unless the byte at r1+1 (the entry''s byte 1 in the C) is 0x1E.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -28,6 +28,24 @@ evidence:
   date: '2026-12-22'
   detail: 'mov r0, #6; bl getStructFrom2008450; bne locret_812EFFC. ldrb r0, [r1,#1]. 0x1D branches to the call,
     0x1E branches to the return, and any other value falls through into loc_812EFF8, which is bl sub_812EFD4.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: getStructFrom2008450 sets NZ from the entry's first byte, and bne returns when it is nonzero.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EFE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The byte at r1+1 is compared with 0x1D (which goes to the call) and with 0x1E (which returns).
+    All other values fall through to the call, so only 0x1E skips it.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The callee is named as a nullsub, so no effect beyond registers and flags is shown.
+  refs:
+  - cport/src/game/dat35.c
 open_questions:
 - What r1 points to after getStructFrom2008450, what sub_812EFD4 does, and what the values 0x1D and 0x1E mean.
 sources:
@@ -53,6 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Gets entry 6 of the struct array at eStructArr2008450
   and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine sub_812EFD4
   unless that byte is 0x1E.'

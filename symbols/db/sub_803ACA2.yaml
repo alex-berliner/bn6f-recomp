@@ -1,9 +1,9 @@
 name: sub_803ACA2
 address: '0x0803ACA2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_setState24AndCall803A820_803ACA2. Writes 0 to the byte at r5+8 and 0x24 to the
-  byte at r5+1, then calls battle_moduleInit_803A820.'
+status: probable
+summary: 'Proposed name: submenu_setState24AndCall803A820_803ACA2. Writes 0 to the byte at r5+8 and 0x24
+  to the state byte at r5+1, then calls battle_moduleInit_803A820.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,6 +25,19 @@ evidence:
   detail: '`mov r0, #0; strb r0, [r5,#8]` then `mov r0, #0x24; strb r0, [r5,#1]` then `bl battle_moduleInit_803A820`.
     The referrer submenu_dispatchStateHandler_803A690 uses the byte at r5+1 as a byte offset into its handler table
     at 0x803A6A4.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly stores 0 at [r5,#8] and 0x24 at [r5,#1], then calls battle_moduleInit_803A820.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ACA2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: battle_runStateHandler_803A690 uses the byte at r5+1 as a byte offset into its handler table,
+    so 0x24 selects entry 9 counting from 0.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
@@ -52,6 +65,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears the module''s sub-field at offset 8, sets the
   module step to 0x24, and runs the module init.
 

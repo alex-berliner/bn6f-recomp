@@ -1,9 +1,10 @@
 name: sub_8039F38
 address: '0x08039F38'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_addCounters0ThenCall54_8039F38. Calls sub_803C3B6 with 0 (adds one to a capped counter
-  and 0 to a second one), then calls loc_8039578 with the fixed value 0x54.'
+status: probable
+summary: 'Proposed name: battle_addCounters0ThenCall54_8039F38. Calls addToCappedCounterPair2006774_803C3B6
+  with 0 (adds 1 to the capped counter at 0x2006774 and 0 to the one at 0x2006776), then enters loc_8039578
+  with r0 = 0x54.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -20,6 +21,20 @@ evidence:
   date: '2026-12-22'
   detail: 'mov r0, #0; bl sub_803C3B6. The argument is the amount that callee adds to its second counter, as its
     description says. mov r0, #0x54; bl loc_8039578. No byte from r5 is read or added here.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'The assembly does mov r0, #0, then bl addToCappedCounterPair2006774_803C3B6, then mov r0, #0x54
+    and bl loc_8039578, inside a push and pop of r4-r7.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F38' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The readable C note for loc_8039578 calls r0 a reset parameter of an alternate entry. Nothing
+    shown says that 0x54 is a state event or that a battle object is involved.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
 - The context does not show what the two counters count or what loc_8039578 does with 0x54.
 sources:
@@ -41,5 +56,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs state event 0x54 for a battle object after bumping
   the paired capped counters.'

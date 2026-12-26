@@ -1,10 +1,10 @@
 name: sub_810D5A6
 address: '0x0810D5A6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runAiFrameAndPostStep_810D5A6. If PhaseInitialized is 0 and ExtraVars is nonzero,
-  clears AI attack invulnerabilities; runs battleObject_initAndRunAI_8016B02, then calls sub_810D4BA if CurAction
-  is not 4 and ExtraVars is nonzero.'
+status: probable
+summary: 'Proposed name: battleObject_runAiFrameAndPostStep_810D5A6. If PhaseInitialized is 0 and ExtraVars
+  is nonzero, clears AI attack invulnerabilities. Runs battleObject_initAndRunAI_8016B02, then calls sub_810D4BA
+  if CurAction is not 4 and ExtraVars is nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +40,19 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5A6|battleObject_runAiFrameAndPostStep_810D5A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly tests PhaseInitialized and ExtraVars before the clear call, then always calls battleObject_initAndRunAI_8016B02.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5A6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: After the AI call, sub_810D4BA is skipped when CurAction equals 4 or ExtraVars is 0. The function
+    is referred to by the handler table off_810D554.
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
 - The context does not show what sub_810D4BA does, what action 4 is, or what ExtraVars holds.
 sources:
@@ -57,3 +70,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions

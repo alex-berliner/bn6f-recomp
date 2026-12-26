@@ -1,11 +1,12 @@
 name: sub_812C50C
 address: '0x0812C50C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_updateLinkFadeState_812C50C. Sets r5+0x10 to 0x13 and polls the link mode handler:
-  1 returns, 4 calls t4_transitionToTextState1C, restores the BG tilemap, sets r5+3=4 and starts a screen fade;
-  other results without bit 8 draw a submenu element if r5+3 is 0 and, when the fade check passes, either set r5+3=8
-  and r5+0x26=4 (if r5+3 was 4) or do the same tilemap restore and fade to state 4.'
+status: probable
+summary: 'Proposed name: submenu_updateLinkFadeState_812C50C. Link step: sets r5+0x10 to 0x13 and polls
+  the link handler (1 returns; 4 goes to text state 1C, restores the BG tilemap, sets r5+3=4 and starts
+  a fade). Otherwise it copies r5+0x26 and r5+0x2A to a link record if bit 0x10 is clear. With bit 8 set
+  it may run dialog 8. With bit 8 clear it draws a submenu element if r5+3 is 0 and, when the fade check
+  passes, either sets r5+3=8 and r5+0x26=4 (if r5+3 was 4) or restores the tilemap, sets r5+3=4 and fades.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -46,6 +47,25 @@ evidence:
     result. With bit 8 set, the code calls eStruct200BC30_getJumpOffset00 and branches on its result.
   refs:
   - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Result 4 branches to loc_812C590, which calls t4_transitionToTextState1C and joins loc_812C5B6
+    (tilemap restore, r5+3=4, SetScreenFade(8, 0x10)). Result 1 returns.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C50C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Every outcome of the two record checks ends at loc_812C596, so they do not change what happens
+    next. That block draws only when r5+3 is 0, then tests IsScreenFadeActive and r5+3 == 4.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: With bit 8 set, eStruct200BC30_getJumpOffset00 returning 0 leads to npc_runDialog41(8).
+  refs:
+  - cport/src/game/dat33.c
 open_questions:
 - The end of the routine (loc_812C5C6 and loc_812C5C8) is cut off, so what the bit 8 path does after the getter
   is not shown.
@@ -76,6 +96,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Handler for states 0 and 4 at r5+3: sets +0x10 to
   0x13 and polls the link handler; in state 0 it draws a submenu element and, when the screen fade check passes,
   restores the BG tilemap, starts a fade and sets state 4; in state 4 it then sets state 8 and +0x26 to 4.

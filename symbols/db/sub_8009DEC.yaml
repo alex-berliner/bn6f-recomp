@@ -1,10 +1,10 @@
 name: sub_8009DEC
 address: '0x08009DEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_countdown10ThenSetIndex0C_8009DEC. Battle phase step: sets CountdownTimer to 10
-  on first run, decrements it on each later run, and when it goes below 0 writes 0x0C to the state byte Index_01
-  and 0 to the StatePhaseAndInitFlag halfword.'
+status: probable
+summary: 'Proposed name: battle_countdown10ThenSetIndex0C_8009DEC. Battle phase step: on first run sets
+  CountdownTimer to 10 and SubPhaseInitFlag to 4, decrements the timer on each later run, and when it
+  goes below 0 writes 0x0C to PhaseIndex and 0 to the StatePhaseAndInitFlag halfword.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,6 +23,20 @@ evidence:
   detail: 'When SubPhaseInitFlag is 0: stores 10 to CountdownTimer and 4 to SubPhaseInitFlag. loc_8009DFE subtracts
     1 and stores the timer; bge returns while the result is 0 or more. Then it does strb 0x0C to Index_01 and strh
     0 to StatePhaseAndInitFlag.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: When SubPhaseInitFlag is 0 it stores 10 in CountdownTimer and 4 in the flag. Otherwise it decrements
+    the timer and returns while the result is 0 or more.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009DEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: On underflow it stores 0x0C in PhaseIndex and 0 in StatePhaseAndInitFlag. battle_runStatePhaseHandler_8009D78
+    refers to it as a phase handler.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
 - The context does not show what state value 0x0C in Index_01 stands for.
 sources:
@@ -40,5 +54,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts down a 10 step timer, then moves the battle
   state to its next phase.'

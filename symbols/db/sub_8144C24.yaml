@@ -1,9 +1,9 @@
 name: sub_8144C24
 address: '0x08144C24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: clearBytesAndFillHalfwordTable_200F460_8144C24. Zeroes the bytes at +0x210 and +0x211 of
-  eTimerEnable200F460 and fills the 8 rows of 30 halfwords starting at +0x30 with 0xEFFF.'
+status: probable
+summary: 'Proposed name: clearBytesAndFillHalfwordTable_200F460_8144C24. Zeroes the bytes at +0x210 and
+  +0x211 of eTimerEnable200F460 and fills the 8 rows of 30 halfwords starting at +0x30 with 0xEFFF.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +37,26 @@ evidence:
     The tested C gives that word as 0xEFFF.
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly stores 0 with strb at offsets 0x211 and 0x210 (0x84 shifted left by 2).
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144C24' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The nested loops store halfwords at base+0x30 + row*60 + col*2, for row 0 to 7 and col 0 to
+    29. The table ends at +0x210.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The readable C, which passed the route suite, gives the fill value as 0xEFFF. The assembly comment
+    on byte_8144C70 shows only 0xff, apparently the first byte of the loaded word, and the word's other
+    bytes are not shown here.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
 - The assembly comment on the literal reads =0xff, but the tested C says the word is 0xEFFF. The ROM bytes at 0x08144C70
   should be checked. The use of the table and the two bytes is not shown, and no callers were found.
@@ -67,6 +87,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears two flag bytes and fills an 8 by 30 halfword
   table with the value 0x00FF, which looks like a reset of a timer table to a sentinel state.
 

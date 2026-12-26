@@ -1,12 +1,11 @@
 name: sub_812F7C8
 address: '0x0812F7C8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_checkRecordsFed8ThenRunScript41_812F7C8. Writes 0x16 to r5+0x10 and calls the link
-  mode handler (result 4 calls npc_startDialogScript and returns, 1 returns). Otherwise, if result bit 0x10 is clear,
-  it writes halfword r5+0x26 and 0xFED8 to +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Then, if bit
-  8 is clear, sub_81323B0 does not return 0xFF and both 0x10-byte records it points to match the link state and
-  hold 0xFED8, it calls battle_packChipEntryRecord, writes 0x34 to r5+2 and runs chatbox script 0x41.'
+status: probable
+summary: 'Proposed name: link_checkRecordsFed8ThenRunScript41_812F7C8. Link wait step: sets r5+0x10 to
+  0x16, runs the link mode handler, publishes r5+0x26 with marker 0xFED8, and when both 0x10-byte link
+  records match this side and carry 0xFED8, packs a chip entry record, sets r5+2 to 0x34 and runs chatbox
+  script 0x41.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +37,26 @@ evidence:
     to [r5,#2], then chatbox_runScript_803FD9C_on_eTextScript201BA20 with r0=0x41.'
   refs:
   - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Handler result 4 calls npc_startDialogScript and 1 returns. If bit 0x10 is clear, r5+0x26 goes
+    to +8 and 0xFED8 to +0xA of the pointer from camera_copyLinkStateToEnd, and bit 8 set then returns.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F7C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The loop checks +4 and +2 of two records against the link state and +0xA against 0xFED8. Only
+    if all match does it call battle_packChipEntryRecord, write 0x34 to r5+2 and run script 0x41.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The failure value compared with the sub_81323B0 result is a literal that the listing shows as
+    0xff.
+  refs:
+  - cport/src/game/dat35.c
 open_questions:
 - The context does not show what the 0xFED8 value, the records or script 0x41 stand for in the game.
 sources:
@@ -67,6 +86,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Writes 0x16 to r5+0x10 and runs the link handler;
   when both 16-byte link records match this side and both have 0xFED8 at +0xA, it calls battle_packChipEntryRecord,
   sets r5+2 to 0x34 and runs chatbox script 0x41.'

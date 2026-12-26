@@ -1,10 +1,11 @@
 name: sub_8107914
 address: '0x08107914'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getPanelBehindOrRandomNearby_8107914. Returns r0=X, r1=Y of the panel at the r0
-  object''s X minus the r5 object''s front direction, same Y, if it passes the r2/r3 panel check; otherwise picks
-  a random passing panel from region shape 5 around that point, or returns r0=0 if there is none.'
+status: probable
+summary: 'Proposed name: battle_getPanelBehindOrRandomNearby_8107914. Returns r0=X, r1=Y of the panel
+  at the r0 object''s X minus the r5 object''s front direction, same Y, if it passes the r2/r3 panel check.
+  Otherwise it returns a random passing panel from region shape 5 around that point, or r0=0 if there
+  is none.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -36,6 +37,26 @@ evidence:
     RNG modulo the count (`svc 6`) picks a byte, giving r0 = byte & 7 and r1 = byte >> 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: X is byte 0x12 of the r0 object minus the front direction, and Y is byte 0x13. A nonzero result
+    from object_checkPanelParameters branches to the exit with that pair restored.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107914' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: On failure it calls object_getPanelRegion with r4=5 and the alliance from r5+0x16. A zero count
+    exits with r0=0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Otherwise the RNG value modulo the count (svc 6) picks a packed byte. It is split into r0 =
+    low 3 bits and r1 = high nibble.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not show what panels region shape 5 covers. It also does not show whether the r0 object can differ
   from the r5 object.
@@ -58,6 +79,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Picks one random panel from a shape of panels around
   a point and returns its packed position, if the front panel passes the flag check.
 

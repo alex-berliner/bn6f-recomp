@@ -1,9 +1,10 @@
 name: sub_812A540
 address: '0x0812A540'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_dispatchWirelessLinkState_812A540. Runs the wireless link state machine step that matches
-  the current state byte.'
+status: probable
+summary: 'Proposed name: ow_dispatchWirelessLinkState_812A540. Ticks the wireless connection state machine,
+  then runs the handler from a 7-entry table that the byte at [r5+0xC] selects (a byte offset in steps
+  of 4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +18,16 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A540|ow_dispatchWirelessLinkState_812A540' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It calls rfu_tickConnectionState_8148224, loads a byte from [r5+0xC], uses it to index off_812A558
+    and branches to that entry.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A540' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The table holds seven handlers, mostly wireless link, fade and session steps. Its only listed
+    referrer is sub_812A4DC.
 open_questions:
 - The handlers sub_812A574, sub_812A5F8, sub_812A758 and sub_8148224 have no descriptions in the context, so the
   full state list is unknown.
@@ -28,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
