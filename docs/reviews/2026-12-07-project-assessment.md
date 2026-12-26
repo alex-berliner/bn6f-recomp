@@ -339,5 +339,13 @@ report is `2026-12-07-second-opinion.md`.
     number or story flag, each with its reason. Measure how many are entered and the time per function, then scale
     or stop. Link cable code (about 335 by name) comes last. This lifts step 10 for this work only, and goes before
     the final cleanup (adapters, folders, explicit state) and the speed work, which touch almost every function.
+12. **Shared named enums** (added 2026-12-26, approved by the user; starts after 2026-12-29). Each function is
+    rewritten alone, so each names its constants in its own enum: 4,657 anonymous enums against 6 named ones on
+    2026-12-26 (`git grep -hE '^enum \{' cport/src/game | wc -l`). Two functions can give one value two names, and
+    nothing links them. Group the constants by the struct field they are compared with or stored in (object states,
+    phases, panel flags), give each group one named enum in a shared header, with evidence for each name as for any
+    symbol, and replace the local ones. Values only one function uses stay local. The proof is the same machine code
+    before and after. Pilot: the `BattleObject` state and phase fields; then scale or stop. The north star does not
+    measure this.
 
-Last updated: 2026-12-23 09:56 EST
+Last updated: 2026-12-26 06:23 EST
