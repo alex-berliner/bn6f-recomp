@@ -727,247 +727,152 @@ Next sub_8093074(void) {
 }
 
 /* ── groundmanMinigame_updateTileMove_80930A4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_80930A4;
-/* register form: generated wrapper: sub_8093258 has no typed C interface yet */
-static inline call_sub_8093258_result_sub_80930A4 call_sub_8093258_sub_80930A4(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sub_8093258);
-    return (call_sub_8093258_result_sub_80930A4){ R1, R2, R3, R5, R7 };
-}
-
-typedef struct { u32 r3, r5, r7; bool z, n; } call_sub_8143BB0_result;
-/* register form: generated wrapper: ow_isGroundmanMinigameEntryFlagClear_8143BB0 has no typed C interface yet */
-static inline call_sub_8143BB0_result call_sub_8143BB0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_isGroundmanMinigameEntryFlagClear_8143BB0);
-    return (call_sub_8143BB0_result){ R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r3, r5, r7; bool z, n; } call_groundmanMinigameFindActiveEntry_result;
-/* register form: generated wrapper: groundmanMinigameFindActiveEntry has no typed C interface yet */
-static inline call_groundmanMinigameFindActiveEntry_result call_groundmanMinigameFindActiveEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(groundmanMinigameFindActiveEntry);
-    return (call_groundmanMinigameFindActiveEntry_result){ R1, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r5, r6, r7; } call_groundmanMinigame_getEntryFlagPair_8143B5E_result;
-/* register form: generated wrapper: groundmanMinigame_getEntryFlagPair_8143B5E has no typed C interface yet */
-static inline call_groundmanMinigame_getEntryFlagPair_8143B5E_result call_groundmanMinigame_getEntryFlagPair_8143B5E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(groundmanMinigame_getEntryFlagPair_8143B5E);
-    return (call_groundmanMinigame_getEntryFlagPair_8143B5E_result){ R0, R1, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r3; } call_SetEventFlag_result_sub_80930A4;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_sub_80930A4 call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_sub_80930A4){ R1, R3 };
-}
-
-typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_80930A4;
-/* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
-static inline call_e_countdownExpired_result_sub_80930A4 call_e_countdownExpired_sub_80930A4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_80930A4){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r5, r7; } call_sub_8093074_result_sub_80930A4;
-/* register form: generated wrapper: sub_8093074 has no typed C interface yet */
-static inline call_sub_8093074_result_sub_80930A4 call_sub_8093074_sub_80930A4(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_8093074);
-    return (call_sub_8093074_result_sub_80930A4){ R1, R2, R5, R7 };
-}
-
-typedef struct { u32 r3; } call_owPlayer_disableWallCollision_809e254_result_sub_80930A4;
-/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 has no typed C interface yet */
-static inline call_owPlayer_disableWallCollision_809e254_result_sub_80930A4 call_owPlayer_disableWallCollision_809e254_sub_80930A4(void) {
-    GUEST_CALL(owPlayer_disableWallCollision_809e254);
-    return (call_owPlayer_disableWallCollision_809e254_result_sub_80930A4){ R3 };
-}
-
-typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result;
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
-static inline call_owPlayer_enableWallCollision_809e248_result call_owPlayer_enableWallCollision_809e248(void) {
-    GUEST_CALL(owPlayer_enableWallCollision_809e248);
-    return (call_owPlayer_enableWallCollision_809e248_result){ R3 };
-}
-
-typedef struct { u32 r0, r2, r5, r7; } call_groundmanMinigameGetPlayerGridIndex_result_sub_80930A4;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_80930A4 call_groundmanMinigameGetPlayerGridIndex_sub_80930A4(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_80930A4){ R0, R2, R5, R7 };
-}
-
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4 call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_80930A4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4){ R0, R1, R4, R5, R6, R7 };
-}
-
-/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
-static inline u32 call_GetOWPlayerFacingDirection_sub_80930A4(void) {
-    GUEST_CALL(GetOWPlayerFacingDirection);
-    return R0;
-}
-
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_grid_stepPackedTileCoordsInDirection_result_sub_80930A4;
-/* register form: generated wrapper: grid_stepPackedTileCoordsInDirection has no typed C interface yet */
-static inline call_grid_stepPackedTileCoordsInDirection_result_sub_80930A4 call_grid_stepPackedTileCoordsInDirection_sub_80930A4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(grid_stepPackedTileCoordsInDirection);
-    return (call_grid_stepPackedTileCoordsInDirection_result_sub_80930A4){ R0, R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_809323A_result_sub_80930A4;
-/* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result_sub_80930A4 call_sub_809323A_sub_80930A4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_80930A4){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: minigame_setCountdown_80931FA has no typed C interface yet */
-static inline u32 call_sub_80931FA_sub_80930A4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(minigame_setCountdown_80931FA);
-    return R0;
-}
-
-typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result_sub_80930A4;
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline call_camera_initShakeEffect_80302a8_result_sub_80930A4 call_camera_initShakeEffect_80302a8_sub_80930A4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-    return (call_camera_initShakeEffect_80302a8_result_sub_80930A4){ R2 };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_80930A4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80930A4 call_PlaySoundEffect_sub_80930A4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80930A4){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_80930A4;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_80930A4 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80930A4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_80930A4){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the minigame state block (r5); names are inferred from how this routine uses them. */
-#define MINIGAME_PHASE      0   /* u8: current phase of the minigame */
-#define MINIGAME_ACTIVE     8   /* u8: cleared when this routine finishes */
-#define MINIGAME_STEPS_LEFT 9   /* u8: moves remaining */
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
+u32 groundman_minigame_flag_clear(u32 key);
+FindActiveEntryResult find_active_entry(u32 target);
+EntryFlagPair groundman_entry_flag_pair(u32 add_value);
+EventFlagByte story_flag_set(u32 flag);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
+void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion);
+u32 disablePlayerWallCollision(void);
+u32 enable_player_wall_collision(u32 unused);
+u32 groundman_player_grid_index(void);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+u32 get_ow_player_facing_direction(u32 unused);
+PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state);
 
 enum {
-    PHASE_STEP_ONTO_TILE = 0x28,
-    PHASE_OUT_OF_STEPS   = 0x2C,
+    PHASE_STEP_ONTO_TILE      = 0x28,
+    PHASE_OUT_OF_STEPS        = 0x2C,
+    COUNTDOWN_CHECK_TILE      = 5,     /* countdown value at which the tile underfoot is checked */
+    OUT_OF_STEPS_SHAKE_POWER  = 2,
+    OUT_OF_STEPS_SHAKE_FRAMES = 0x14,
+    OUT_OF_STEPS_WAIT_FRAMES  = 0x1E,
+    OUT_OF_STEPS_SOUND        = 0xC0,
+    LAST_STEP_MOTION_STEPS    = 0x40,
+    LAST_STEP_WAIT_FRAMES     = 0x10,
 };
 
-/* register form: minigameCountdownExpired_80931FE has no generated wrapper */
-static u32 minigame_countdown_value(void) {
-    GUEST_CALL(minigameCountdownExpired_80931FE);
-    return R0;
+/* A word the update leaves behind: either its own value, or whatever a callee left (all bits kept). */
+typedef struct {
+    u32 keep_mask;
+    u32 value;
+} Leftover;
+
+/* keep_going is the result of the update; the other fields are what the last steps leave behind. */
+typedef struct {
+    u32 keep_going;
+    Leftover last_value;
+    Leftover last_param;
+    Leftover last_address;
+} GroundmanMoveResult;
+
+static Leftover left_value(u32 value) {
+    return (Leftover){ 0, value };
+}
+
+static Leftover left_by_callee(void) {
+    return (Leftover){ ~0u, 0 };
 }
 
 /* One update of the Groundman minigame while the player is being moved.
- * Returns 0 once the goal is reached and this state is finished, else 1. */
-static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state, Rec_offset_ow_player_coords_params *work) {
-    call_sub_8093258_sub_80930A4((uintptr_t)work);
+ * keep_going is 0 once the goal is reached and this state is finished, else 1. */
+static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state,
+                                                          Rec_offset_ow_player_coords_params *work) {
+    OWPlayerShift shift = offset_ow_player_coords(work);
+    GroundmanMoveResult result = {
+        1, left_value(shift.y), left_value(shift.z), left_value(shift.setter_result)
+    };
 
-    if (minigame_countdown_value() == 5) {
+    if (getMinigameCountdown((Rec_getMinigameCountdown_state *)state) == COUNTDOWN_CHECK_TILE) {
         if (state->unk_09 == 0) {
             /* No moves left: shake the screen, play a sound and switch phase. */
-            call_camera_initShakeEffect_80302a8_result_sub_80930A4 shake =
-                call_camera_initShakeEffect_80302a8_sub_80930A4(2, 0x14);
-            call_sub_80931FA_sub_80930A4(0x1E, (uintptr_t)state);
-            call_PlaySoundEffect_sub_80930A4(0xC0, shake.r2);
+            u32 shake = camera_initShakeEffect(OUT_OF_STEPS_SHAKE_POWER, OUT_OF_STEPS_SHAKE_FRAMES);
+            setMinigameCountdown(state, OUT_OF_STEPS_WAIT_FRAMES);
+            play_sound_effect(OUT_OF_STEPS_SOUND, shake);
             state->unk_00 = PHASE_OUT_OF_STEPS;
-            return 1;
+            result.last_value = left_value(OUT_OF_STEPS_SHAKE_FRAMES);
+            result.last_param = left_value(shake);
+            return result;
         }
 
-        if (!call_sub_8143BB0(work->unk_00).z) {
+        if (groundman_minigame_flag_clear(work->unk_00) != 0) {
             /* Finished: hold the facing animation and restore wall collision. */
-            u32 facing = call_GetOWPlayerFacingDirection_sub_80930A4();
-            call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80930A4(facing);
-            call_owPlayer_enableWallCollision_809e248();
+            u32 facing = get_ow_player_facing_direction(A_eToolkit);
+            set_owPlayer_fixed_animation_select(facing);
+            result.last_value = left_by_callee();
+            result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
             state->unk_08 = 0;
-            return 0;
+            result.keep_going = 0;
+            return result;
         }
 
         /* Standing on an active entry: set its pair of event flags. */
-        call_groundmanMinigameFindActiveEntry_result entry =
-            call_groundmanMinigameFindActiveEntry(work->unk_00);
-        if (!entry.z) {
-            call_groundmanMinigame_getEntryFlagPair_8143B5E_result flags =
-                call_groundmanMinigame_getEntryFlagPair_8143B5E(entry.r1);
-            call_SetEventFlag(flags.r0);
-            call_SetEventFlag(flags.r1);
+        FindActiveEntryResult entry = find_active_entry(work->unk_00);
+        result.last_value = left_value(entry.entry_index);
+        result.last_address = left_by_callee();
+        if (entry.found != 0) {
+            EntryFlagPair pair = groundman_entry_flag_pair(entry.entry_index);
+            story_flag_set(pair.first);
+            EventFlagByte flag = story_flag_set(pair.second);
+            result.last_value = left_value(flag.mask);
+            result.last_address = left_value(flag.address);
         }
     }
 
-    if (call_e_countdownExpired_sub_80930A4((uintptr_t)state).z)
-        return 1;
+    if (tick_countdown_e_countdownExpired(&state->unk_18).result == 0)
+        return result;
 
     s32 steps_left = state->unk_09 - 1;
     state->unk_09 = steps_left;
 
     if (steps_left > 0) {
         /* Wall collision stays off only while the player is on an active entry. */
-        call_sub_8093074_sub_80930A4((uintptr_t)state, (uintptr_t)work);
-        call_owPlayer_disableWallCollision_809e254_sub_80930A4();
-        if (call_groundmanMinigameFindActiveEntry(work->unk_00).z)
-            call_owPlayer_enableWallCollision_809e248();
-        return 1;
+        groundman_start_motion_to_tile_ahead((uintptr_t)state, work);
+        result.last_param = left_by_callee();
+        disablePlayerWallCollision();
+        FindActiveEntryResult entry = find_active_entry(work->unk_00);
+        result.last_value = left_value(entry.entry_index);
+        result.last_address = left_by_callee();
+        if (entry.found == 0)
+            result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
+        return result;
     }
 
     /* Last move used: set up the step from the current tile to the one the player faces. */
-    u32 here_index = call_groundmanMinigameGetPlayerGridIndex_sub_80930A4().r0;
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4 here =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_80930A4(here_index);
+    u32 here_index = groundman_player_grid_index();
+    MapCoords here = convert_groundman_grid_to_map(here_index);
 
-    u32 player_index = call_groundmanMinigameGetPlayerGridIndex_sub_80930A4().r0;
-    u32 facing = call_GetOWPlayerFacingDirection_sub_80930A4();
-    u32 ahead_index = call_grid_stepPackedTileCoordsInDirection_sub_80930A4(player_index, facing, 1).r0;
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4 ahead =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_80930A4(ahead_index);
+    u32 player_index = groundman_player_grid_index();
+    u32 facing = get_ow_player_facing_direction(A_eToolkit);
+    u32 ahead_index = step_packed_coords(player_index, facing, 1).packed;
+    MapCoords ahead = convert_groundman_grid_to_map(ahead_index);
 
-    call_sub_809323A_sub_80930A4(ahead.r0, ahead.r1, here.r0, here.r1, 0x40, (uintptr_t)state, (uintptr_t)work);
-    call_sub_80931FA_sub_80930A4(0x10, (uintptr_t)state);
-    call_owPlayer_enableWallCollision_809e248();
+    setup_linear_motion(ahead.x, ahead.y, here.x, here.y, LAST_STEP_MOTION_STEPS, (uintptr_t)state, work);
+    setMinigameCountdown(state, LAST_STEP_WAIT_FRAMES);
+    result.last_address = left_value(enable_player_wall_collision(A_eToolkit));
     state->unk_00 = PHASE_STEP_ONTO_TILE;
-    return 1;
+    result.last_value = left_value(ahead.y);
+    result.last_param = left_value(here.x);
+    return result;
 }
 
 /* groundmanMinigame_updateTileMove_80930A4(r5 = minigame state, r7 = work pointer) -> r0 */
 Next groundmanMinigame_updateTileMove_80930A4(void) {
-    u32 saved_r4 = R4;   /* the calls made along the way overwrite r4 */
-    R0 = update_groundman_minigame_move(G(Rec_handle_confirm_cancel_input_state, R5), G(Rec_offset_ow_player_coords_params, R7));
-    R4 = saved_r4;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* the calls made along the way may overwrite these */
+    GroundmanMoveResult result = update_groundman_minigame_move(G(Rec_handle_confirm_cancel_input_state, R5),
+                                                                G(Rec_offset_ow_player_coords_params, R7));
+    R0 = result.keep_going;
+    R1 = (R1 & result.last_value.keep_mask) | result.last_value.value,
+        R2 = (R2 & result.last_param.keep_mask) | result.last_param.value,
+        R3 = (R3 & result.last_address.keep_mask) | result.last_address.value;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

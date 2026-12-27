@@ -3769,12 +3769,10 @@ typedef struct {
 } ScrollResult;
 
 /* BIOS Div: returns the quotient and stores the remainder */
-static u32 bios_divide(u32 numerator, u32 denominator, u32 *remainder) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    *remainder = R1;
-    return R0;
+static u32 quotient_of(u32 numerator, u32 denominator, u32 *remainder) {
+    BiosDivision division = bios_divide(numerator, denominator);
+    *remainder = division.remainder;
+    return division.quotient;
 }
 
 /* Snap the camera to the target and end the command. */
@@ -3845,7 +3843,7 @@ static void initialize_scroll(Rec_finish_scroll_camera *camera, u32 scriptArg) {
     call_GetCameraXYZ_result position;
 
     camera->Timer = duration;
-    camera->SmoothAutoScrollDelta = bios_divide(0x4000, duration, &remainder);
+    camera->SmoothAutoScrollDelta = quotient_of(0x4000, duration, &remainder);
     /* round the timer down to a multiple of the duration */
     camera->Timer = 0x4000 - remainder;
 
@@ -8849,33 +8847,26 @@ Next MapScriptCutsceneCmd_init_eStruct200a6a0(void) {
 }
 
 /* ── MapScriptCutsceneCmd_run_eStruct200a6a0_callback ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 out_1, out_2, out_3, out_4, out_5, out_6;
-    u32 callback_script_counter, out_8, out_9, out_10, out_11, out_12;
-} call_run_eStruct200a6a0_Callback_8002484_result;
-/* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
-static inline call_run_eStruct200a6a0_Callback_8002484_result call_run_eStruct200a6a0_Callback_8002484(void) {
-    GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
-    return (call_run_eStruct200a6a0_Callback_8002484_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
-/* Map-script command "run cutscene callback": invoke the cutscene callback,
- * then advance the map-script program counter past this command. The callback
- * leaves the advanced counter in its result. Always returns 1 ("keep running"). */
-static u32 run_cutscene_cmd(u32 *script_counter) {
-    call_run_eStruct200a6a0_Callback_8002484_result res =
-        call_run_eStruct200a6a0_Callback_8002484();
-    *script_counter = res.callback_script_counter + 1;
+/* Map-script command "run cutscene callback": fire the installed cutscene
+ * callback (which also clears its event block), then advance the map-script
+ * program counter past this command. Always returns 1 ("keep running"). */
+static u32 run_cutscene_cmd(u32 callback_param, u32 callback_data, u32 *script_counter) {
+    run_eStruct_callback_and_clear(callback_param, callback_data, *script_counter);
+    ++*script_counter;
     return 1;
 }
 
 /* MapScriptCutsceneCmd_run_eStruct200a6a0_callback -> nz r2..r5, r7..r12 */
 Next MapScriptCutsceneCmd_run_eStruct200a6a0_callback(void) {
-    u32 script_counter;
-    u32 status = run_cutscene_cmd(&script_counter);
+    u32 kept_r5 = R5;
+    u32 script_counter = R7;
+    u32 status = run_cutscene_cmd(R4, R6, &script_counter);
     R7 = script_counter;
+    R0 = status;
     SET_FLAGS_NZ(status);
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 

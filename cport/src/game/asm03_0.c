@@ -700,55 +700,28 @@ Next battle_beastJumpCheckFacingOffsets_80266E8(void) {
 }
 
 /* ── battle_findJumpLockOnTarget_80266F2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_findTargetablePanelInOffsets_8026450_result;
-/* register form: generated wrapper: battle_findTargetablePanelInOffsets_8026450 has no typed C interface yet */
-static inline call_battle_findTargetablePanelInOffsets_8026450_result call_battle_findTargetablePanelInOffsets_8026450(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_findTargetablePanelInOffsets_8026450);
-    return (call_battle_findTargetablePanelInOffsets_8026450_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
+TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offset, BattleObject *unit, u32 unit_address, u32 limit_column);
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
-typedef struct { u32 facing_panel; u32 second_value; } call_battle_validateFacingPanelAlliance_80265FE_result;
-/* generated wrapper: battle_validateFacingPanelAlliance_80265FE calls its typed function check_enemy_or_ally_panel directly (C values, no guest registers) */
-static inline call_battle_validateFacingPanelAlliance_80265FE_result call_battle_validateFacingPanelAlliance_80265FE(u32 facing_panel, u32 second_value, u32 battle_object) {
-    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result = check_enemy_or_ally_panel(facing_panel, second_value, G(BattleObject, battle_object));
-    return (call_battle_validateFacingPanelAlliance_80265FE_result){ result.facing_panel, result.second_value };
-}
 
-/* Finds the panel a jump lock-on targets (search from the panel in r6/r7 using the
- * byte_802679B offset table), then checks that panel's facing and alliance.
- * Returns the validator's r0/r1 results. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} JumpLockOnResult;
+/* Finds the panel a Beast Out jump lock-on targets: searches the offset table from the
+ * origin panel for a targetable one, then runs the facing/alliance check on it. */
+static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE find_jump_lock_on_target(
+    BattleObject *unit, u32 unit_address, u32 origin_column, u32 origin_row,
+    const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offsets) {
+    /* The origin column is also the search's column limit. */
+    TargetablePanel found =
+        find_targetable_panel(origin_column, origin_row, offsets, unit, unit_address, origin_column);
 
-static JumpLockOnResult find_jump_lock_on_target(u32 r5, u32 r6, u32 r7) {
-    call_battle_findTargetablePanelInOffsets_8026450_result found =
-        call_battle_findTargetablePanelInOffsets_8026450(r6, r7, A_byte_802679B, r5, r6, r7);
-
-    /* Validate the panel that was found, keeping r5 as the search returned it. */
-    call_battle_validateFacingPanelAlliance_80265FE_result checked =
-        call_battle_validateFacingPanelAlliance_80265FE(found.r0, found.r1, found.r5);
-
-    JumpLockOnResult result;
-    result.r0 = checked.facing_panel;
-    result.r1 = checked.second_value;
-    return result;
+    return check_enemy_or_ally_panel(found.column, found.row, unit);
 }
 
 /* battle_findJumpLockOnTarget_80266F2(r5, r6, r7) -> r0, r1 */
 Next battle_findJumpLockOnTarget_80266F2(void) {
-    JumpLockOnResult result = find_jump_lock_on_target(R5, R6, R7);
-    R0 = result.r0;
-    R1 = result.r1;
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result = find_jump_lock_on_target(
+        G(BattleObject, R5), R5, R6, R7,
+        G(PanelOffset_battle_findTargetablePanelInOffsets_8026450, A_byte_802679B));
+    R0 = result.facing_panel;
+    R1 = result.second_value;
     RETURN_TO_CALLER();
 }
 
@@ -2190,10 +2163,9 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     battle_resetLinkSyncFlags();
 }
 
-void transfer_battle_hand_navi_stats(void);
-/* generated wrapper: transferBattleHandNaviStats_800B3D8 calls its typed function transfer_battle_hand_navi_stats directly (C values, no guest registers) */
+/* register form: transferBattleHandNaviStats_800B3D8 keeps r3, which this function hands on (its typed function does not) */
 static inline void call_transferBattleHandNaviStats_800B3D8(void) {
-    transfer_battle_hand_navi_stats();
+    GUEST_CALL(transferBattleHandNaviStats_800B3D8);
 }
 
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
@@ -3445,93 +3417,74 @@ Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
 }
 
 /* ── battle_tutorialRunScriptStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript_battle_tutorialRunScriptStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R0, R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
 
-typedef struct { u32 r0, r1, r2, r4; BattleObject *r5; u32 r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
-/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
-static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
-    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R0, R1, R2, R4, G(BattleObject, R5), R6 };
-}
-
-/* Script opcodes read from the tutorial script at r4. */
+/* Commands of the first-battle tutorial script (first byte of each step). */
 enum {
-    TUTORIAL_OP_RUN_TEXT_SCRIPT = 0,  /* show a chatbox text script, advance the cursor */
-    TUTORIAL_OP_SET_TIMER       = 1,  /* set the step state and a 0x50-frame timer */
-    TUTORIAL_OP_SET_NAVI_STAT   = 2,  /* apply a navi stat change, advance the cursor */
+    TUTORIAL_OP_RUN_TEXT_SCRIPT = 0,  /* show a tutorial chatbox script */
+    TUTORIAL_OP_WAIT            = 1,  /* wait for a fixed number of frames */
+    TUTORIAL_OP_SET_NAVI_MOOD   = 2,  /* write the player's navi mood */
 };
 
-/* Offsets into the tutorial state object (r5). */
-#define TUTORIAL_STATE_OFF         0x02  /* u16 step state */
-#define TUTORIAL_ARCHIVE_INDEX_OFF 0x0C  /* u8 index into the archive table */
-#define TUTORIAL_SCRIPT_PTR_OFF    0x40  /* u32 current script position */
-#define TUTORIAL_TIMER_OFF         0x44  /* u32 frame timer */
+/* Next state of the tutorial controller. */
+enum {
+    TUTORIAL_STATE_TEXT_SCRIPT = 0x8,
+    TUTORIAL_STATE_WAIT        = 0xC,
+    TUTORIAL_STATE_UNKNOWN_OP  = 0x10,
+};
 
-/* One step of the tutorial script. The script pointer and state object are
- * taken as parameters. After a callee runs, the original code continues from
- * the callee's returned r4 and r5, so those are used here too. */
-void tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *scriptPtr, u32 tutorial) {
-    u8 opcode = scriptPtr->unk_00;
+enum {
+    TUTORIAL_WAIT_FRAMES = 80,
+};
 
-    switch (opcode) {
-    case TUTORIAL_OP_RUN_TEXT_SCRIPT: {
-        ST16(tutorial + TUTORIAL_STATE_OFF, 8);
+/* Run one two-byte step {command, argument} of the first-battle tutorial script
+ * and set the controller's next state. Returns the navi mood write's result;
+ * a step without that write returns the value held once the step is done. */
+static NaviFieldResult tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *step, S20364C0 *tutorial,
+                                              const u32 *heldValue) {
+    switch (step->unk_00) {
+    case TUTORIAL_OP_RUN_TEXT_SCRIPT:
+        tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_TEXT_SCRIPT;
 
-        /* Pick the archive for this tutorial and run the script it names. */
-        u8 archiveIndex = LD8(tutorial + TUTORIAL_ARCHIVE_INDEX_OFF);
-        u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[archiveIndex];
-        u8 scriptIndex = scriptPtr->unk_01;
+        /* The argument is the script number in this tutorial's text archive. */
+        chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorial->FirstBattleTutorialStep],
+                               step->unk_01);
 
-        call_chatbox_runScript_result res = call_chatbox_runScript_battle_tutorialRunScriptStep(archive, scriptIndex);
-
-        /* Move past the two-byte opcode and remember where we are. */
-        scriptPtr = G(Rec_tutorial_runScriptStep_scriptPtr, res.r4 + 2);
-        tutorial = (u32)(uintptr_t)res.r5;
-        ST32(tutorial + TUTORIAL_SCRIPT_PTR_OFF, (u32)(uintptr_t)scriptPtr);
-        break;
-    }
-
-    case TUTORIAL_OP_SET_TIMER:
-        ST16(tutorial + TUTORIAL_STATE_OFF, 0xC);
-        ST32(tutorial + TUTORIAL_TIMER_OFF, 0x50);
+        /* StepTimer holds the script position here: move past this step. */
+        tutorial->StepTimer = (uintptr_t)(step + 1);
         break;
 
-    case TUTORIAL_OP_SET_NAVI_STAT: {
-        /* Read the navi stat from the battle state and apply it with the operand. */
+    case TUTORIAL_OP_WAIT:
+        tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_WAIT;
+        tutorial->StepTimer2 = TUTORIAL_WAIT_FRAMES;
+        break;
+
+    case TUTORIAL_OP_SET_NAVI_MOOD: {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        u8 naviValue = battleState->PlayerSide;
-        u8 operand = scriptPtr->unk_01;
+        NaviFieldResult result = set_player_navi_field_0e(battleState->PlayerSide, step->unk_01);
 
-        call_battle_setPlayerNaviStatsField0E_8015BEC_result res =
-            call_battle_setPlayerNaviStatsField0E_8015BEC(naviValue, operand);
-
-        /* Move past the two-byte opcode and remember where we are. */
-        scriptPtr = G(Rec_tutorial_runScriptStep_scriptPtr, res.r4 + 2);
-        tutorial = (u32)(uintptr_t)res.r5;
-        ST32(tutorial + TUTORIAL_SCRIPT_PTR_OFF, (u32)(uintptr_t)scriptPtr);
-        break;
+        /* StepTimer holds the script position here: move past this step. */
+        tutorial->StepTimer = (uintptr_t)(step + 1);
+        return result;
     }
 
     default:
-        ST16(tutorial + TUTORIAL_STATE_OFF, 0x10);
+        tutorial->StateHandledAndCustMenuStep = TUTORIAL_STATE_UNKNOWN_OP;
         break;
     }
+
+    return (NaviFieldResult){ 0, 0, *heldValue };
 }
 
-/* battle_tutorialRunScriptStep: r4 = script pointer, r5 = tutorial state,
- * r10 = toolkit. Results are left in memory and in the callees' registers. */
+/* battle_tutorialRunScriptStep: r4 = script position, r5 = tutorial state,
+ * r10 = toolkit. r2 changes only as the callees leave it. */
 Next battle_tutorialRunScriptStep(void) {
-    tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), R5);
+    u32 state = R5, saved6 = R6, saved7 = R7;
+    R2 = tutorial_runScriptStep(G(Rec_tutorial_runScriptStep_scriptPtr, R4), G(S20364C0, R5), &R2).r2;
+    R5 = state;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4212,73 +4165,51 @@ Next startFadeStep(void) {
 }
 
 /* ── battle_chipSelectMarkSlotAndStartFade_802759E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_802759E;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_802759E call_IsScreenFadeActive_sub_802759E(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_802759E){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 store_emotion_value(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { SubMenu *r5; bool c; } call_SetScreenFade_result_sub_802759E;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_802759E call_SetScreenFade_sub_802759E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_802759E){ G(SubMenu, R5), CARRY_FLAG() };
-}
+enum {
+    MARK_FADE_TYPE = 0,             /* fade type used after marking a slot */
+    MARK_FADE_STEP = 0x20,          /* step value of that fade */
+    FIRST_FADE_SLOT_OFFSET_battle_chipSelectMarkSlotAndStartFade_802759E = 0,     /* offset of the fade slot that was just checked */
+    SHIFT_LIMIT = 32,               /* a shift by this much or more gives 0 */
+    SLOT_MARKED_SOUND = 0x92,       /* sound effect played once the fade has started */
+    MENU_STATE_FADE_STARTED = 0xC   /* menu state set once the fade has started */
+};
 
-typedef struct { u32 r1, r2, r3, r5, r6; } call_sub_802A0C8_result;
-/* register form: generated wrapper: battle_storeEmotionAdjustedValue_802A0C8 has no typed C interface yet */
-static inline call_sub_802A0C8_result call_sub_802A0C8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_storeEmotionAdjustedValue_802A0C8);
-    return (call_sub_802A0C8_result){ R1, R2, R3, R5, R6 };
-}
+/* Unless a screen fade is already running: start one, mark the menu's current slot in
+ * the flag halfword at word_20349AE, store the emotion-adjusted value for that slot,
+ * play a sound and advance the menu state.
+ * Returns the stored value if the fade was started, else unchanged_value. */
+u32 start_fade_for_object(S20364C0 *menu, u32 menu_address, u32 unchanged_value) {
+    if (screen_fade_active_flag() != 0)
+        return unchanged_value;
 
-typedef struct { u32 r1, r2, r3; Rec_PlaySoundEffect_result_sub_802759E_r5 *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_802759E;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_802759E call_PlaySoundEffect_sub_802759E(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_802759E){ R1, R2, R3, G(Rec_PlaySoundEffect_result_sub_802759E_r5, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    set_screen_fade(MARK_FADE_TYPE, MARK_FADE_STEP, unchanged_value, menu_address, FIRST_FADE_SLOT_OFFSET_battle_chipSelectMarkSlotAndStartFade_802759E);
 
-/* Object field offsets used by the fade-start routine (the struct's name is not known yet). */
-#define OBJ_REQUEST_STATE  0x38  /* u16: state requested by the caller */
-#define OBJ_ACTIVE_STATE   0x3A  /* u16: copy of the requested state */
-#define OBJ_TIMER_sub_802759E          0x02  /* u16: set to 0xC once the fade has started */
+    /* Keep a copy of the selected slot number. */
+    menu->CursorAnimPhase = menu->PuppeteerSwitchElement;
 
-/* Start a screen fade for the object in r5, unless a fade is already running.
- * Sets the object's bit in the flag halfword at word_20349AE, then plays sound 0x92. */
-void start_fade_for_object(u32 obj) {
-    if (call_IsScreenFadeActive_sub_802759E().r0 != 0)
-        return;
+    /* Only the low byte of the slot number is used as the shift count. */
+    u32 shift = menu->CursorAnimPhase & 0xFF;
+    u32 slot_bit = (shift < SHIFT_LIMIT) ? (1u << shift) : 0;
+    word_20349AE[0] |= slot_bit;
 
-    /* The callee may change r5, so continue with the r5 it returns. */
-    obj = (u32)(uintptr_t)call_SetScreenFade_sub_802759E(0, 0x20).r5;
+    u32 emotion_value = store_emotion_value(menu->CursorAnimPhase);
+    play_sound_effect(SLOT_MARKED_SOUND, emotion_value);
 
-    u16 state = LD16(obj + OBJ_REQUEST_STATE);
-    ST16(obj + OBJ_ACTIVE_STATE, state);
-
-    /* ARM LSL by a register: the low byte is the shift count, and shifts of 32 or more give 0. */
-    u32 shift = state & 0xFF;
-    u32 bit = (shift < 32) ? (1u << shift) : 0;
-    word_20349AE[0] = (u16)(word_20349AE[0] | bit);
-
-    /* battle_storeEmotionAdjustedValue_802A0C8 returns r2, which the original passes on as PlaySoundEffect's r2. */
-    call_sub_802A0C8_result queued = call_sub_802A0C8(state);
-    call_PlaySoundEffect_result_sub_802759E sound = call_PlaySoundEffect_sub_802759E(0x92, queued.r2);
-
-    /* Use the r5 that the last callee returned. */
-    sound.r5->unk_02 = 0xC;
+    menu->StateHandledAndCustMenuStep = MENU_STATE_FADE_STARTED;
+    return emotion_value;
 }
 
 /* battle_chipSelectMarkSlotAndStartFade_802759E(r5 = object) */
 Next battle_chipSelectMarkSlotAndStartFade_802759E(void) {
-    start_fade_for_object(R5);
+    u32 menu_address = R5;
+    R3 = 0;    /* left by the fade check; a started fade's callees overwrite it */
+    R2 = start_fade_for_object(G(S20364C0, R5), menu_address, R2);
+    R5 = menu_address;
     RETURN_TO_CALLER();
 }
 
@@ -5696,91 +5627,64 @@ Next battle_customScreenConfirmSelectedChip(void) {
 }
 
 /* ── battle_tickTutorialCustomScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen call_IsScreenFadeActive_battle_tickTutorialCustomScreen(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_tickTutorialCustomScreen){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
+void init_bg_tilemap(u32 kept_first, u32 kept_second, u32 kept_third);
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
+void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-typedef struct { u32 r4, r5, r6; } call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen;
-/* register form: generated wrapper: initBackgroundTilemap has no typed C interface yet */
-static inline call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen call_initBackgroundTilemap_battle_tickTutorialCustomScreen(void) {
-    GUEST_CALL(initBackgroundTilemap);
-    return (call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen){ R4, R5, R6 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen;
-/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
-static inline call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen call_battle_customScreen_clearSelection_80279C8_battle_tickTutorialCustomScreen(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
-    return (call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen;
-/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
-static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_tickTutorialCustomScreen(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
-    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result_battle_tickTutorialCustomScreen;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_tickTutorialCustomScreen call_chatbox_runScript_battle_tickTutorialCustomScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_tickTutorialCustomScreen){ R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE 6
+enum {
+    CUST_MENU_STATE_RESTART = 4,          /* custom menu state entered once the screen is rebuilt */
+    CUST_MENU_STATE_WAIT_SCRIPT = 0x34,   /* custom menu state that waits for the tutorial text */
+    TUTORIAL_STEP_WITH_SCRIPT = 6,        /* first battle tutorial step that shows a text script */
+    TUTORIAL_TEXT_SCRIPT = 2              /* script started within the tutorial's archive */
+};
 
 /* Per-frame tick of the tutorial custom screen.
  * Once the screen fade has finished, rebuild the custom screen background, clear the
- * selection and run the chip picker effect, then reset the state machine.
- * In the first-battle tutorial (mode 6), start the tutorial text script and switch to
- * the state that waits for it.
- * Returns the final r2: unchanged while fading, else the mode, or what the script start
- * leaves there. The other output registers are left by the callees. */
-u32 tick_tutorial_custom_screen(u32 r2) {
-    if (call_IsScreenFadeActive_battle_tickTutorialCustomScreen().r0 != 0)
-        return r2;
+ * selection and run the chip picker effect, then restart the state machine.
+ * At the tutorial step with a text script, start the script and switch to the state
+ * that waits for it.
+ * step_out receives the tutorial step once the fade is over (the script start may
+ * change it afterwards). The other pointed-to values are scratch values that the
+ * callees share with the caller. */
+static void tick_tutorial_custom_screen(u32 *step_out, u32 *fade_scratch, u32 kept_value,
+                                        u32 *picker_scratch, S20364C0 *screen) {
+    u32 fading = screen_fade_active_flag();
+    *fade_scratch = 0;   /* the fade check also zeroes this value */
+    if (fading != 0)
+        return;
 
-    call_initBackgroundTilemap_result_battle_tickTutorialCustomScreen bg = call_initBackgroundTilemap_battle_tickTutorialCustomScreen();
-    call_battle_customScreen_clearSelection_80279C8_result_battle_tickTutorialCustomScreen clr =
-        call_battle_customScreen_clearSelection_80279C8_battle_tickTutorialCustomScreen(bg.r5);
-    call_battleObject_runCustomScreenChipPickerEffect_8028476_result_battle_tickTutorialCustomScreen pick =
-        call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_tickTutorialCustomScreen(clr.r2, clr.r3, clr.r4, clr.r5, clr.r6);
+    init_bg_tilemap(kept_value, (uintptr_t)screen, *picker_scratch);
+    S20364C0 *cleared = clear_chip_selection(screen, screen);
+    /* the second argument is only a leftover of the selection clear: nothing to hand on */
+    run_active_chip(cleared, 0, *fade_scratch, kept_value, *picker_scratch);
 
-    u32 screen = pick.r5;
+    cleared->CustMenuState = CUST_MENU_STATE_RESTART;
+    cleared->StateHandledAndCustMenuStep = 0;
 
-    ST8(screen + 1, 4);
-    ST16(screen + 2, 0);
+    u32 step = cleared->FirstBattleTutorialStep;
+    *step_out = step;
+    if (step != TUTORIAL_STEP_WITH_SCRIPT)
+        return;
 
-    u32 mode = LD8(screen + 0xC);
-    if (mode != TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE)
-        return mode;
+    /* starting the script must not disturb the picker's value */
+    u32 picker_value = *picker_scratch;
+    chatbox_runScript_impl(TextScriptFirstBattleTutorials[step], TUTORIAL_TEXT_SCRIPT);
+    *picker_scratch = picker_value;
 
-    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[mode];
-    call_chatbox_runScript_result_battle_tickTutorialCustomScreen script = call_chatbox_runScript_battle_tickTutorialCustomScreen(archive, 2);
-    screen = (uintptr_t)script.r5;
-
-    ST8(screen + 0xD, 4);
-    ST8(screen + 1, 0x34);
-    ST16(screen + 2, 0);
-    return script.r2;
+    cleared->Unk_0d = CUST_MENU_STATE_RESTART;
+    cleared->CustMenuState = CUST_MENU_STATE_WAIT_SCRIPT;
+    cleared->StateHandledAndCustMenuStep = 0;
 }
 
 /* battle_tickTutorialCustomScreen(r5 = custom screen state, r10 = toolkit) */
 Next battle_tickTutorialCustomScreen(void) {
-    R2 = tick_tutorial_custom_screen(R2);
+    u32 object4 = R4, object5 = R5, object7 = R7;
+    tick_tutorial_custom_screen(&R2, &R3, R4, &R6, G(S20364C0, R5));
+    R4 = object4;
+    R5 = object5;
+    R7 = object7;
     RETURN_TO_CALLER();
 }
 

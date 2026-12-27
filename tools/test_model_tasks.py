@@ -54,6 +54,9 @@ def test_a_bios_call_may_not_be_written_out() -> None:
     old = "static u32 divide(u32 a, u32 b) { R0 = a; R1 = b; swi_call(6); return R0; }\n"
     assert any("BIOS" in x for x in mt.tricks("static u32 divide(u32 a, u32 b) { return a / b; }\n", old))
     assert not any("BIOS" in x for x in mt.tricks(old, old))
+    # bios.h's C function is the same call without the guest registers
+    assert not any("BIOS" in x for x in mt.tricks("static u32 divide(u32 a, u32 b) { return bios_divide(a, b).quotient; }\n", old))
+    assert any("BIOS" in x for x in mt.tricks("static u32 divide(u32 a, u32 b) { return my_bios(a / b); }\n", old))
 
 
 def test_the_caller_waits_when_another_result_changes_the_signature() -> None:

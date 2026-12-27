@@ -8723,44 +8723,29 @@ Next battle_aiStorySub3_8031C94(void) {
 }
 
 /* ── sub_8031CAC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result;
-/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
-static inline call_battle_calcRelPosToTarget_803172E_result call_battle_calcRelPosToTarget_803172E_sub_8031CAC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_calcRelPosToTarget_803172E);
-    return (call_battle_calcRelPosToTarget_803172E_result){ R0 };
-}
+/* Directed edge of the hard-coded half-plane test applied to the target's relative position. */
+enum {
+    TEST_EDGE_P = 0,
+    TEST_EDGE_Q = 16,
+    TEST_EDGE_R = 14,
+    TEST_EDGE_S = 14
+};
 
-typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC;
-/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
-static inline call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC call_math_pointCrossHalfPlaneTest_8031594_sub_8031CAC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    return (call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC){ R0, R2, R3, R4, R6, R7 };
-}
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
-typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC call_chatbox_getCursorBlinkState_8031B7C_sub_8031CAC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC){ R0, R5 };
-}
-
-/* Test the target's relative position and update the cursor blink state. */
-static void update_target_cursor_blink(u32 target, u32 object) {
-    u32 relativePos = call_battle_calcRelPosToTarget_803172E_sub_8031CAC(target, object).r0;
-    u32 side = call_math_pointCrossHalfPlaneTest_8031594_sub_8031CAC(relativePos, 0, 16, 14, 14).r0;
-    call_chatbox_getCursorBlinkState_8031B7C_sub_8031CAC(side);
+/* Test which side of a fixed edge the target's relative position is on, and use the answer
+ * as the mode for reading the chatbox cursor blink state. */
+static ChatboxBlinkResult update_target_cursor_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+    RelPosResult relative = calc_rel_pos_to_target(source, target);
+    struct HalfPlaneTest test = half_plane_test(relative.relative_position, TEST_EDGE_P, TEST_EDGE_Q, TEST_EDGE_R, TEST_EDGE_S);
+    return chatbox_getCursorBlinkState(test.inside);
 }
 
 Next sub_8031CAC(void) {
-    update_target_cursor_blink(R0, R5);
+    ChatboxBlinkResult result = update_target_cursor_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }

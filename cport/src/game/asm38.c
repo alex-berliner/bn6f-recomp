@@ -2599,23 +2599,24 @@ Next get_variantOffsetPtr(void) {
 }
 
 /* ── sprite_skipTileDescriptorByType_3006F5C ── */
-/* Tile descriptors are 2 bytes at the start; byte 1 is a type index into a
- * 4-entry table of descriptor sizes. The table is read from the IWRAM copy
- * of the ROM data (IWRAM_ROM), exactly as the original literal pool points
- * to it. Returns the address just past this descriptor, the table entry used
- * for the advance, and the type index. The table is data, not something to write. */
+/* A tile descriptor starts with 2 bytes; byte 1 is a type index into a 4-entry
+ * table of descriptor sizes (2, 2, 3, 3). Returns the address just past this
+ * descriptor, the size used for the advance and the type index.
+ * The headers have no typed declaration for the size table, so its address is
+ * still cast to a pointer here. Declaring byte_3006F6C as a byte table in the
+ * headers is needed to remove that cast. */
 typedef struct {
-    u32 next_address;  /* r0: descriptor address advanced past this entry */
-    u32 skip_size;     /* r1: table entry used for the advance */
-    u32 type_index;    /* r7: descriptor type, byte 1 of the descriptor */
+    u32 next_address;  /* descriptor address advanced past this entry */
+    u32 skip_size;     /* table entry used for the advance */
+    u32 type_index;    /* descriptor type, byte 1 of the descriptor */
 } TileDescriptorSkip;
 
 static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
     u32 type_index = descriptor->unk_01;
-    u8 *table = G(u8, IWRAM_ROM(A_byte_3006F6C));
-    u32 skip_size = table[type_index];
+    const u8 *size_by_type = byte_3006F6C;
+    u32 skip_size = size_by_type[type_index];
     TileDescriptorSkip result;
-    result.next_address = (u32)(uintptr_t)descriptor + skip_size;
+    result.next_address = (uintptr_t)descriptor + skip_size;
     result.skip_size = skip_size;
     result.type_index = type_index;
     return result;
@@ -2623,8 +2624,7 @@ static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_
 
 /* sprite_skipTileDescriptorByType_3006F5C(r0 = descriptor) -> r0, r1, r7. */
 Next sprite_skipTileDescriptorByType_3006F5C(void) {
-    u32 descriptor = R0;
-    TileDescriptorSkip skip = skip_tile_descriptor_by_type(G(Rec_skip_tile_descriptor_by_type_descriptor, descriptor));
+    TileDescriptorSkip skip = skip_tile_descriptor_by_type(G(Rec_skip_tile_descriptor_by_type_descriptor, R0));
     R0 = skip.next_address;
     R1 = skip.skip_size;
     R7 = skip.type_index;
@@ -3174,9 +3174,10 @@ Next battle_processCollisionHit(void) {
 /* Look up the primary element weakness multiplier in the 5x5 table
  * (rows and columns are primary elements; 1 marks a weakness, 0 otherwise).
  * The indices are not range-checked, so the table base must be the one the
- * original's literal pool holds. */
+ * original's literal pool holds. The headers declare no typed global for this
+ * table, so its base is still formed from the guest address. */
 u32 primary_element_weakness(u32 row_element, u32 column_element) {
-    u8 *table = G(u8, IWRAM_ROM(A_byte_3007444));
+    const u8 *table = byte_3007444;
     u32 index = row_element * ELEMENT_COUNT + column_element;
     return table[index];
 }
@@ -3188,56 +3189,50 @@ Next getPrimaryElementWeaknessMultipler_3007432(void) {
 }
 
 /* ── battle_collisionElement2ConvertType7Panel_3007460 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call__object_getPanelDataOffset_result_sub_3007460;
-/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result_sub_3007460 call__object_getPanelDataOffset_sub_3007460(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_sub_3007460){ G(PanelData, R0) };
-}
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
+SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7);
 
-typedef struct { u32 r4, r5, r6; Rec__object_setPanelType_result_sub_3007460_r7 *r7; } call__object_setPanelType_result_sub_3007460;
-/* register form: generated wrapper: _object_setPanelType has no typed C interface yet */
-static inline call__object_setPanelType_result_sub_3007460 call__object_setPanelType_sub_3007460(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(_object_setPanelType);
-    return (call__object_setPanelType_result_sub_3007460){ R4, R5, R6, G(Rec__object_setPanelType_result_sub_3007460_r7, R7) };
-}
+enum {
+    FREEZING_HIT_ELEMENT = 2,                    /* primary element: aqua */
+    FREEZE_TARGET_TYPE_FLAGS = 0xC000000,        /* collision types that stand to be frozen */
+    FROZEN_FROM_PANEL_TYPE = 7,                  /* panel type: ice */
+    FROZEN_TO_PANEL_TYPE = 2,                    /* panel type: normal */
+    PANEL_FREEZE_STATUS_EFFECT = 0x50
+};
 
-/* Turns a panel into type 2 when a primary-element-2 collision hits an object
- * standing on a type-7 panel, provided no blocking flags are set. On success,
- * writes 0x50 to the object's +0x11 field. */
+/* When an aqua hit reaches an object standing on an ice panel, and nothing
+ * blocks it, turn the panel back to normal and give the object the freeze
+ * status effect. */
 void convert_panel_on_collision(CollisionData *collision, CollisionData *object) {
-    if (collision->PrimaryElement != 2)
+    if (collision->PrimaryElement != FREEZING_HIT_ELEMENT)
         return;
-    if ((object->SelfCollisionTypeFlags & 0xC000000) == 0)
+    if ((object->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) == 0)
         return;
-    if ((collision->SelfCollisionTypeFlags & 0xC000000) != 0)
+    if ((collision->SelfCollisionTypeFlags & FREEZE_TARGET_TYPE_FLAGS) != 0)
         return;
     if (object->InvulnerabilityTimer != 0)
         return;
     if (collision->FlagsFromCollision & 1)
         return;
 
-    /* Look up the panel under the object (panel column at +0xA, row at +0xB). */
-    PanelData *panel = call__object_getPanelDataOffset_sub_3007460(object->PanelX, object->PanelY).r0;
-    if (panel->Type != 7)
+    /* Look up the panel under the object. */
+    PanelData *panel = lookup_panel_data(object->PanelX, object->PanelY).panelData;
+    if (panel->Type != FROZEN_FROM_PANEL_TYPE)
         return;
 
-    /* Change the panel to type 2, then mark the object. */
-    call__object_setPanelType_result_sub_3007460 set =
-        call__object_setPanelType_sub_3007460(object->PanelX, object->PanelY, 2, (uintptr_t)object);
-    set.r7->unk_11 = 0x50;
+    /* Change the panel, then mark the object. */
+    set_panel_type__object_setPanelType(object->PanelX, object->PanelY, FROZEN_TO_PANEL_TYPE,
+                                        (uintptr_t)object);
+    object->StatusEffectFinal = PANEL_FREEZE_STATUS_EFFECT;
 }
 
 /* battle_collisionElement2ConvertType7Panel_3007460(r6 = collision, r7 = object) */
 Next battle_collisionElement2ConvertType7Panel_3007460(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     convert_panel_on_collision(G(CollisionData, R6), G(CollisionData, R7));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -3551,13 +3546,12 @@ static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collis
 
 /* object_linkCollisionData(r0 = panel x, r1 = panel y, r2 = collision data) -> r3 */
 Next object_linkCollisionData(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 entry_r7 = R7;
+    u32 kept_r5 = R5, entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
     R3 = link_panel_collisions(R0, R1, G(CollisionData, R2), R3);
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 
@@ -3582,13 +3576,12 @@ u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *other
 
 /* object_checkCollisionFlagsAndLinkPair(r0 = collision data, r1 = other collision data) -> r3 */
 Next object_checkCollisionFlagsAndLinkPair(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 entry_r7 = R7;
+    u32 kept_r5 = R5, entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
     R3 = check_collision_and_link_pair(G(CollisionData, R0), G(CollisionData, R1));
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 

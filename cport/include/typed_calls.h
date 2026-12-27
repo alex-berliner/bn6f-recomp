@@ -2405,13 +2405,13 @@ typedef struct {
 
 /* SpawnBattleObjectCommon */
 typedef struct {
-    u32 r0, r1, r2, r3, r5;  /* r5: the object, or 0; the others as the original leaves them */
+    u32 index_or_descriptor_offset, x_or_bitfield_address, y_or_slot_mask, z_or_pool_end, object_address;  /* r5: the object, or 0; the others as the original leaves them */
     u32 cmp_a, cmp_b;        /* compare operands that give C and V */
 } BattleObjectSpawn;
 
 /* object_spawnType1, 3, 4 */
 typedef struct {
-    u32 r0;
+    u32 index_or_descriptor_offset;
     u32 list_head_or_slot_map;   /* head of the object list; with no free slot the address of the slot bit map */
     u32 neighbor_or_slot_mask;   /* the list node beside the new object; with no free slot the last slot's bit */
     u32 z_or_pool_end;           /* the Z coordinate; with no free slot the end of the object pool */
@@ -2420,11 +2420,29 @@ typedef struct {
 } SpawnedBattleObject;
 /* object_runAiAction */
 #define unk_2009F00 ((u8 *)(uintptr_t)A_unk_2009F00)   /* 7 x 7 grid work buffer that run_object_ai_action fills */
+/* ROM tables the typed functions take as arguments; element types as the reader named in each line loads them */
+#define dword_810150C ((const u8 *)(uintptr_t)A_dword_810150C)   /* one attack duration per difficulty tier (ai_getColonelAttackDuration) */
+#define dword_8101520 ((const u8 *)(uintptr_t)A_dword_8101520)   /* one value per difficulty tier (ai_lookupDifficultyTierByteB_8101510) */
+#define dword_8101978 ((const u8 *)(uintptr_t)A_dword_8101978)   /* one panel choice value per tier (ai_setupAttack9PanelChoose) */
+#define dword_810197C ((const u8 *)(uintptr_t)A_dword_810197C)   /* one panel choice value per tier (ai_setupAttack9PanelChoose) */
+#define dword_81019C4 ((const u8 *)(uintptr_t)A_dword_81019C4)   /* one value per tier (ai_dispatchAttack9) */
+#define dword_81019C8 ((const u8 *)(uintptr_t)A_dword_81019C8)   /* one value per tier (ai_dispatchAttack9) */
+#define byte_81019CC ((const u16 *)(uintptr_t)A_byte_81019CC)   /* one damage per tier (ai_dispatchAttack9) */
+#define byte_81019D4 ((const u16 *)(uintptr_t)A_byte_81019D4)   /* one value per tier (ai_dispatchAttack9) */
+#define byte_80F5B34 ((const u16 *)(uintptr_t)A_byte_80F5B34)   /* entries of 4 halfwords, one per AI version (ai_getVersionedParamPair) */
+#define byte_80F5B58 ((const u16 *)(uintptr_t)A_byte_80F5B58)   /* entries of 4 halfwords, one per AI version (ai_getVersionedParamPair) */
+#define byte_80F3CD8 ((const u16 *)(uintptr_t)A_byte_80F3CD8)   /* entries of 4 halfwords, one per AI version (battle_aiGetIndexedParamPair) */
+#define byte_80F3CFC ((const u16 *)(uintptr_t)A_byte_80F3CFC)   /* entries of 4 halfwords, one per AI version (battle_aiGetIndexedParamPair) */
+#define byte_802D410 ((const u32 *)(uintptr_t)A_byte_802D410)   /* panel filter words (ai_pickTargetPanelAndStartAttack) */
+#define byte_802D420 ((const u32 *)(uintptr_t)A_byte_802D420)   /* panel filter words (ai_pickTargetPanelAndStartAttack) */
+/* the same for tables in the code that runs from IWRAM, read at their ROM copy */
+#define byte_3007444 ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3007444))   /* 5 x 5 element multipliers (getPrimaryElementWeaknessMultipler_3007432) */
+#define byte_3006F6C ((const u8 *)(uintptr_t)IWRAM_ROM(A_byte_3006F6C))   /* bytes per tile descriptor type (sprite_skipTileDescriptorByType_3006F5C) */
 /* object_attachToEUnkBattleObjectLinkedList_8003400 */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
+    u32 object_or_node;
+    u32 value_or_list_head;
+    u32 mask_or_next_node;
     u32 cmp_a;     /* operands for SET_FLAGS_CMP: sets C and V */
     u32 cmp_b;
     u32 nz_value;  /* value for SET_FLAGS_NZ: sets N and Z */
@@ -3144,8 +3162,8 @@ typedef struct {
 
 /* aiAttack_windupTick_80EBD3C */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 name_id;
+    u32 ai_data_value;
 } WindupTickResult;
 
 /* aiStepPanelTowardTarget_810DB20 */
@@ -3157,7 +3175,7 @@ typedef struct {
 } AiDealDamageRegs;
 
 /* ai_attackBlinkStep */
-typedef struct { u32 r1, r3; } AttackBlinkStepResult;
+typedef struct { u32 collision_data, old_panel_y; } AttackBlinkStepResult;
 
 /* ai_attackChargeLineStep */
 typedef struct {
@@ -3890,7 +3908,7 @@ typedef struct {
 /* ai_stepMultishotAttack */
 typedef struct {
     u32 r0;             /* result in r0 */
-    u32 r7;             /* attack block pointer, restored by the original's pop */
+    u32 attack_vars_address;             /* attack block pointer, restored by the original's pop */
     u32 flag_cmp_a;     /* CMP operands that set the C and V flags */
     u32 flag_cmp_b;
     u32 flag_result;    /* value whose sign and zero set the N and Z flags last */
@@ -4126,7 +4144,7 @@ typedef struct {
 /* battleObject_countdownDeathDelay_80D6098 */
 typedef struct {
     u32 r0;         /* value left in r0 */
-    u32 r1;         /* value left in r1 */
+    u32 phase_or_carried;         /* value left in r1 */
     u32 nz_result;  /* value the N/Z flags reflect */
 } WaitResult_sub_80D6098;
 
@@ -5834,8 +5852,8 @@ typedef struct {
 
 /* battle_spawnColumnHitboxes */
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 panel_y_or_lifetime;
+    u32 element_or_table_address;
 } ColumnHitboxLeftovers;
 
 /* battle_spawnEStructGroupSlot0_812D52E */
@@ -5924,7 +5942,7 @@ struct linked_spawn_leftovers {
 
 /* battle_spawnLinkedObj3C */
 typedef struct {
-    u32 r3;      /* untouched leftover from object_spawnType4 */
+    u32 z_or_pool_end;      /* untouched leftover from object_spawnType4 */
     u32 parent;  /* r5: the parent object, unchanged */
     u32 r6;      /* untouched leftover from object_spawnType4 */
 } linked_obj3c_result_t;
@@ -6140,7 +6158,7 @@ typedef struct {
 
 /* battle_spawnPanelBreakEffect */
 typedef struct {
-    u32 r1, r2, r3;  /* what the original leaves in r1-r3 */
+    u32 panel_x_or_flag, panel_y_or_header_flags, element_or_alliance;  /* what the original leaves in r1-r3 */
     BattleObject *parent;      /* the caller's object, restored to r5 */
 } PanelBreakEffectRegs;
 
@@ -7021,10 +7039,10 @@ typedef struct {
 
 /* getIndexedSignedBytePair_8018842 */
 typedef struct {
-    u32 r0;   /* first signed byte, sign-extended */
-    u32 r1;   /* second signed byte, sign-extended */
-    u32 r3;   /* r3 as left by getAnmSeqRowIndexTableEntry */
-    u32 r4;   /* unchanged: the original pops the saved r4 */
+    u32 first;   /* first signed byte, sign-extended */
+    u32 second;   /* second signed byte, sign-extended */
+    u32 table_offset;   /* r3 as left by getAnmSeqRowIndexTableEntry */
+    u32 kept_value;   /* unchanged: the original pops the saved r4 */
 } IndexedBytePair;
 
 /* getKeyedTableEntry_811FB84 */
@@ -7779,8 +7797,8 @@ typedef struct {
 
 /* object_spawnType3PanelHit */
 typedef struct {
-    u32 r1;
-    u32 r5;
+    u32 panel_x_or_alliance;
+    u32 object_address;
 } PanelHitResult;
 
 /* object_startFlinchState */
@@ -8381,7 +8399,7 @@ typedef struct {
 /* snakearmAI_attack0xa_0x8_8114612 */
 typedef struct {
     u32 r1;
-    u32 r5;
+    u32 object_address;
 } snakearm_attack_result;
 
 /* snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E */
@@ -9250,8 +9268,8 @@ typedef struct {
 
 /* sub_8102A1C */
 typedef struct {
-    u32 r0;          /* final r0: the step timer, or HIT_ELEMENT_CLEARED_sub_8102A1C */
-    u32 r1;          /* final r1: AiAttackParam + 5 */
+    u32 timer_or_hit_element;          /* final r0: the step timer, or HIT_ELEMENT_CLEARED_sub_8102A1C */
+    u32 last_step;          /* final r1: AiAttackParam + 5 */
     u32 timer;       /* incremented step timer, unmasked: left side of the final compare */
     u32 limit;       /* AiAttackParam + 5: right side of the final compare */
     u32 flagsValue;  /* value the last N/Z-setting instruction left behind */
@@ -9259,9 +9277,9 @@ typedef struct {
 
 /* sub_8102A6E */
 typedef struct {
-    u32 r0;        /* value left in r0 */
-    u32 r1;        /* threshold left in r1 */
-    u32 r2;        /* value left in r2 by the camera shake or the sound call */
+    u32 step_value;        /* value left in r0 */
+    u32 threshold;        /* threshold left in r1 */
+    u32 shake_value;        /* value left in r2 by the camera shake or the sound call */
     u32 cmpLeft;   /* left operand of the final CMP (sets N, Z, C, V) */
     u32 nzValue;   /* value the final N/Z flags come from (see adapter) */
 } PanelAttackTickResult;
@@ -10943,9 +10961,9 @@ typedef struct {
 
 /* aiAttack_checkTargetPanelFrontOrBack_8113B20 */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r3;
+    u32 panel_x_if_hit;
+    u32 panel_y_or_flip;
+    u32 target_hp;
     u32 flagsValue; /* value whose N/Z flags the adapter reproduces */
 } FrontOrBackResult;
 
@@ -10986,7 +11004,7 @@ typedef struct {
 
 /* aiAttack_spawnEffectThenPickTargetPanel_80FC9F8 */
 typedef struct {
-    u32 r0;
+    u32 timer_or_hit_element;
     FlagPair flags;
 } AttackStepResult_sub_80FC9F8;
 
@@ -11039,7 +11057,7 @@ typedef struct {
 typedef struct {
     u32 r1;
     u32 r3;
-    u32 r5;
+    u32 object_address;
 } AttackStepRegs_ai_attackCycleRepeatStep;
 
 /* ai_attackDelayedElementInit */
@@ -11116,8 +11134,8 @@ typedef struct {
 
 /* ai_attackTeleportToPanelStep */
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 panel_delta_y;
+    u32 old_panel_y;
 } AttackStepResult_ai_attackTeleportToPanelStep;
 
 /* ai_attackTeleportToStrike */
@@ -11238,7 +11256,7 @@ typedef struct {
 
 /* ai_stepRepeatElementPanelAttack */
 typedef struct {
-    u32 r0;
+    u32 timer_or_hit_element;
     u32 cmp_lhs;
     u32 cmp_rhs;
 } AttackStepResult_ai_stepRepeatElementPanelAttack;
@@ -12559,7 +12577,7 @@ typedef struct {
 /* sub_80DB590 */
 typedef struct {
     u32 object;
-    u32 r8;
+    u32 collision_data;
 } ObjectInitResult_sub_80DB590;
 
 /* sub_80DE1F4 */
@@ -12657,7 +12675,7 @@ typedef struct {
 typedef struct {
     u32 r1;
     u32 r3;
-    u32 r5;
+    u32 object_address;
 } AttackStepResult_sub_810604A;
 
 /* sub_811A718 */
@@ -13332,7 +13350,7 @@ typedef struct {
 } WindupTickRegs;
 
 /* battleObject_beastOutUpdate_80C5654 */
-typedef struct { u32 r5, r8; } beast_out_result;
+typedef struct { u32 object_address, collision_data; } beast_out_result;
 
 /* battleObject_chipSelectAnimTick_802770C */
 struct ChipSelectTickResult {
@@ -14597,5 +14615,192 @@ typedef struct {
     u32 entryOffset;     /* table offset of the last id's entry */
     u32 spriteBlock;     /* sprite sub-block of the last entry moved */
 } IdRangePlacement;
+
+/* aiAttack_chargeAndArmStrike_80FCA4E */
+/* What the charge step hands back to its caller. */
+typedef struct {
+    u32 value;                          /* frames left, or the hit element once armed; decides N and Z */
+    bool carry;
+    bool overflow;
+} ChargeArmResult;
+
+/* battle_aiPickRandomRowObject */
+/* Status of this AI step, plus the three further values the picker leaves behind
+ * (the incoming ones when the picker is not called). */
+typedef struct {
+    u32 status;
+    u32 attribute;
+    u32 leftover_a;
+    u32 leftover_b;
+} AiRowPickResult;
+
+/* aiAttack_clearInvulnerabilityAndExit_80EEB18 */
+typedef struct {
+    u32 value;            /* the counted-down timer, or 0 after leaving the attack */
+    u32 pointer_or_flags; /* left by the invulnerability clear or the attack exit */
+    u32 object_flags;     /* left by the invulnerability clear or the attack exit */
+    u32 ai_data;          /* left by the AI flag clear or the attack exit */
+    u32 flag_a, flag_b;   /* operands of the addition that gives the final condition flags */
+} AttackExitResult;
+
+/* aiAttack_releaseDollThunderStrike_8110416 */
+typedef struct {
+    u32 hit_element;
+    u32 extra_flag_result; /* 1 if the helper object was flagged, else the address of its stored pointer */
+} DollThunderRelease;
+
+/* ai_attackLand */
+typedef struct {
+    u32 exitDataKeepMask;
+    u32 exitDataBits;
+    u32 aiDataKeepMask;
+    u32 aiDataBits;
+} AttackLandResult;
+
+/* ai_attackObjectTimerUpdate */
+typedef struct {
+    u32 value;   /* entry value, the hit frame bit, the new hit count, or what leaving the attack left */
+    u32 address; /* entry value, the sprite's address, or what leaving the attack left */
+} AttackTimerResult_ai_attackObjectTimerUpdate;
+
+/* ai_attackRecoveryStep */
+typedef struct {
+    u32 dataPtr;      /* collision data or AI data pointer last used */
+    u32 objectFlags;  /* object flags last written */
+    u32 aiData;       /* AI data pointer last used */
+} AttackRecoveryValues;
+
+/* ai_attackRecoveryStep */
+typedef struct {
+    u32 timeLeft;                 /* also decides the N and Z flags */
+    ExitAttackResult leave;       /* what leaving the attack state keeps or replaces, and the C flag */
+    AttackRecoveryValues values;  /* the working values from before leaving */
+} AttackRecoveryOutcome;
+
+/* ai_attackStepTimer */
+typedef struct {
+    u32 value;        /* timer value of this frame, 0 once the attack is left */
+    u32 ai_data;      /* what leaving the attack hands back, else the incoming value */
+    u32 keep_mask;    /* all ones when the two values below stay as they were */
+    u32 object_flags;
+    u32 ai_data_copy;
+    bool carry;
+    bool overflow;
+} AttackStepResult_ai_attackStepTimer;
+
+/* ai_attackWaitForObjectTimer */
+typedef struct {
+    u32 value;                 /* frames left while waiting, 0 once the attack has ended */
+    ExitAttackResult leftover; /* what leaving the attack hands back; while waiting, it keeps the earlier values */
+    u32 flag_addend_a;         /* the two addends whose sum gives the final condition flags */
+    u32 flag_addend_b;
+} WaitForObjectResult;
+
+/* ai_chargeThenSpawnLinkedObject_80EE060 */
+typedef struct {
+    u32 word;
+    u32 extra;
+    u32 extraKeptBits;
+} ChargeSpawnOutcome;
+
+/* battleObject_spawnChildFromParent_80C47EC */
+typedef struct {
+    ChildSpawnRegs values;
+    u32 after_z;
+} Type1ChildOutcome;
+
+/* battleObject_spawnType3C7LinkedToR7_80DE112 */
+typedef struct {
+    u32 x_or_flag_bit;
+    u32 y_or_flags;
+    u32 z;
+} SpawnType3C7Outcome;
+
+/* battleObject_updateSpriteAnimIfChanged_801BCD0 */
+typedef struct {
+    AnimUpdateResult update;  /* the two values and the N/Z source */
+    u32 paletteRecord;        /* address of the palette record from the sprite update */
+    u32 lastUpdateValue;      /* last value the sprite update leaves */
+    u32 carryAddend;          /* x such that x + x gives the final C and V */
+} SpriteAnimRefresh;
+
+/* battle_collectShuffledMatchingPanels */
+typedef struct {
+    u32 count_or_required_flags;
+    u32 last_index_or_forbidden_flags;
+} ShuffledPanels;
+
+/* battle_spawnAndLinkTypeF_80E1620 */
+typedef struct {
+    u32 x_left;         /* the spawner's leftover, or the new object's header flags once linked */
+    u32 y_left;         /* the spawner's leftover, or the header flag that was set once linked */
+    u32 z_left;         /* the spawner's leftover */
+    u32 flags_value;    /* value the condition flags are taken from */
+} LinkedSpawnResult;
+
+/* battle_spawnExtraVarsObject */
+typedef struct {
+    spawn_extra_regs pair;
+    u32 third;
+} SpawnExtraOutcome;
+
+/* fade_tick_80064BE */
+typedef struct {
+    u32 handler_value;     /* what the step or teardown handler returned */
+    u32 slot_kept_mask;    /* all ones when the handler's own slot result stands */
+    u32 slot_value;        /* otherwise: what the second palette fill returned */
+} FadeTickResult;
+
+/* menu_handleStartAndDpad_8125594 */
+typedef struct {
+    u32 obj_off;       /* the value the handler was entered with */
+    SubMenu *menu;     /* the menu object the handler was entered with */
+    u32 list_index;    /* selected list index, if the cursor routine ran */
+    u32 wrap_flag;     /* wrap setting, if the cursor routine ran */
+} MenuInputResult;
+
+/* object_spawnType4Obj7Linked_80E0D98 */
+typedef struct {
+    SpawnChildResult_sub_80E0D98 child;
+    SpawnedBattleObject spawned;
+} LinkedSpawn_sub_80E0D98;
+
+/* object_updateSpriteTimestop */
+typedef struct {
+    TimestopResult timestop;
+    u32 palette_record;
+    u32 last_value;
+    bool carry;
+    bool overflow;
+} SpriteTimestopOutcome;
+
+/* aiAttack_strikeFrontPanelsTick_80F1A60 */
+typedef struct {
+    StrikeTickOutcome outcome;
+    u32 effectHeight;   /* height of the spawned effect; countdown ticks hand it on unchanged */
+} StrikeTickReport_80F1A60;
+
+/* ai_attackFireAndWaitState */
+typedef struct {
+    u32 secondValue; /* left by the spawn or the attack exit, else unchanged */
+    u32 spawnParam;  /* left by the spawn or the attack exit, else unchanged */
+} FireAndWaitResult;
+
+/* ai_getVersionedParamPair */
+typedef struct { u32 params; u32 ai_data; } VersionedParamPair;
+
+/* dollThunderAttack_update_80EE110 */
+typedef struct {
+    u32 spawn_x;
+    u32 spawned;
+    u32 boost_timers;
+    u32 damage;
+} DollThunderSpawn;
+
+/* dollThunderAttack_update_80EE110 */
+typedef struct {
+    DollThunderResult status;
+    DollThunderSpawn spawn;
+} DollThunderOutcome;
 
 #endif

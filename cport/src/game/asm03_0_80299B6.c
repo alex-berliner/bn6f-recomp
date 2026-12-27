@@ -10925,28 +10925,24 @@ Next getBattleSettings_200AF60(void) {
 }
 
 /* ── copyBattleSettingsTo_200AF60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyWords_result_copyBattleSettingsTo_200AF60;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_copyBattleSettingsTo_200AF60 call_CopyWords_copyBattleSettingsTo_200AF60(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_copyBattleSettingsTo_200AF60){ R2, R3 };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Copy the 16-word battle settings block from src into BattleSettings_200AF60.
- * Returns the r2 value left by CopyWords. */
+/* Size in bytes of the battle settings block. */
 #define BATTLE_SETTINGS_SIZE 0x10
 
+/* Copy the battle settings block from src into BattleSettings_200AF60.
+ * Returns the block size, which the copy leaves in place for the caller. */
 u32 copy_battle_settings(u32 src) {
-    return call_CopyWords_copyBattleSettingsTo_200AF60(src, A_BattleSettings_200AF60, BATTLE_SETTINGS_SIZE).r2;
+    copy_words_CopyWords(src, A_BattleSettings_200AF60, BATTLE_SETTINGS_SIZE);
+    return BATTLE_SETTINGS_SIZE;
 }
 
 /* copyBattleSettingsTo_200AF60(r0 = src) -> r2 */
 Next copyBattleSettingsTo_200AF60(void) {
-    R2 = copy_battle_settings(R0);
+    u32 src = R0, saved_r3 = R3;
+    R2 = copy_battle_settings(src);
+    R0 = src;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -11125,7 +11121,9 @@ u32 load_round_battle_settings(void) {
 
 /* battleSettings_802D2B2: () -> r0 */
 Next battleSettings_802D2B2(void) {
+    u32 kept_r3 = R3;
     R0 = load_round_battle_settings();
+    R3 = kept_r3;
     RETURN_TO_CALLER();
 }
 
@@ -11324,15 +11322,6 @@ enum {
     ROW_PICK_RETRY = 0,
     ROW_PICK_DONE = 2
 };
-
-/* Status of this AI step, plus the three further values the picker leaves behind
- * (the incoming ones when the picker is not called). */
-typedef struct {
-    u32 status;
-    u32 attribute;
-    u32 leftover_a;
-    u32 leftover_b;
-} AiRowPickResult;
 
 /* Try to pick a random object in this object's panel row.
  * Returns ROW_PICK_DONE (and resets the counter) if the counter has passed its limit or the

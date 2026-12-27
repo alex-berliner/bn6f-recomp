@@ -7106,16 +7106,10 @@ enum {
 };
 
 /* What the menu input handler leaves for its caller. */
-typedef struct {
-    u32 obj_off;       /* the value the handler was entered with */
-    SubMenu *menu;     /* the menu object the handler was entered with */
-    u32 list_index;    /* selected list index, if the cursor routine ran */
-    u32 wrap_flag;     /* wrap setting, if the cursor routine ran */
-} MenuInputResult;
 
 /* Menu input: START/B confirms exit, Right in the repeat/held word sets the
  * menu state and plays a sound, otherwise the D-pad and L/R move the list cursor. */
-static MenuInputResult menu_handle_start_and_dpad(u32 obj_off, u32 sound_arg, SubMenu *menu,
+MenuInputResult menu_handle_start_and_dpad(u32 obj_off, u32 sound_arg, SubMenu *menu,
                                                   u32 list_index, u32 wrap_flag) {
     MenuInputResult result = { obj_off, menu, list_index, wrap_flag };
     Joypad *joypad = eToolkit.JoypadPtr;

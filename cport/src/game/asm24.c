@@ -32,117 +32,83 @@ Next scene_resetAllStateAndReturnZero_808BEFC(void) {
 }
 
 /* ── cutscene_runCrowPeckEffectFrame_808C378 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_sub_808C378;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_808C378 call_ReadOWPlayerObjectCoords_sub_808C378(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_808C378){ R0, R1, R2 };
-}
-
-typedef struct { u32 r0, r7; } call_GetRNG_result;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result call_GetRNG(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result){ R0, R7 };
-}
-
-typedef struct { u32 r3; } call_SpawnOverworldMapObject_result_sub_808C378;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_808C378 call_SpawnOverworldMapObject_sub_808C378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_808C378){ R3 };
-}
-
+OWPlayerCoords read_ow_player_coords(void);
+RngStep advance_rng_GetRNG(void);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void tick_crows(void);
-/* generated wrapper: t3_tickCrows calls its typed function tick_crows directly (C values, no guest registers) */
-static inline void call_t3_tickCrows(void) {
-    tick_crows();
-}
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
 
-typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-    return (call_camera_initShakeEffect_80302a8_result){ R2 };
-}
+/* Work area of the effect inside the cutscene state, layout as this function uses it. */
+typedef struct {
+    u32 timeLeft;    /* frames remaining; callers test it for zero/sign */
+    s32 spawnTimer;  /* frames until the next spawn */
+    s32 crowDelay;   /* frames before the crows start ticking */
+    u32 lastSector;  /* sector (0-7) of the previous random roll */
+} CrowPeckWork;
 
-/* Work area inside the controlling object (at r5 + 0x70). */
-#define EFFECT_WORK            0x70
-#define oEffectWork_TimeLeft   0x00  /* frames remaining; callers test it for zero/sign */
-#define oEffectWork_SpawnTimer 0x04  /* frames until the next spawn */
-#define oEffectWork_CrowDelay  0x08  /* frames before the crows start ticking */
-#define oEffectWork_LastSector 0x0C  /* sector (0-7) of the previous random roll */
-#define oEffect_Initialized    0x04
-
-#define EFFECT_DURATION        0x3C
-#define EFFECT_CROW_DELAY      0xC
-#define SPAWNED_OBJECT_TYPE    0x17
-#define SPAWNED_OBJECT_PARAM   0x00200800
-#define SPAWN_Z_OFFSET         0x00100000
+enum {
+    EFFECT_DURATION      = 0x3C,
+    EFFECT_CROW_DELAY    = 0xC,
+    NO_SECTOR            = -1,
+    SPAWNED_OBJECT_TYPE  = 0x17,       /* overworld map object index */
+    SPAWNED_OBJECT_PARAM = 0x00200800,
+    SPAWN_Z_OFFSET       = 0x00100000
+};
 
 /* Spawn one map object above the player. Its low parameter byte is random, but
  * never falls in the same 32-wide sector as the previous one. */
-static void spawn_effect_object(Rec_spawn_effect_object_work *work) {
-    call_ReadOWPlayerObjectCoords_result_sub_808C378 player = call_ReadOWPlayerObjectCoords_sub_808C378();
+static void spawn_effect_object(CrowPeckWork *work) {
+    OWPlayerCoords player = read_ow_player_coords();
     u32 roll;
     u32 sector;
 
     do {
-        roll = call_GetRNG().r0 & 0xFF;
+        roll = advance_rng_GetRNG().result & 0xFF;
         sector = roll >> 5;
-    } while (sector == work->unk_0C);
-    work->unk_0C = sector;
+    } while (sector == work->lastSector);
+    work->lastSector = sector;
 
-    call_SpawnOverworldMapObject_sub_808C378(SPAWNED_OBJECT_TYPE, player.r0, player.r1,
-                                 player.r2 + SPAWN_Z_OFFSET,
-                                 SPAWNED_OBJECT_PARAM + roll);
+    spawn_overworld_map_object(SPAWNED_OBJECT_TYPE, player.x, player.y,
+                               player.z + SPAWN_Z_OFFSET,
+                               SPAWNED_OBJECT_PARAM + roll, 0);
 }
 
 /* Run one frame of the effect: spawn objects, tick the crows and shake the camera.
  * Returns the remaining time. */
-static u32 update_effect(Rec_update_effect_object *object) {
-    u32 work = (uintptr_t)object + EFFECT_WORK;
+static u32 update_effect(CutsceneState *cutscene) {
+    CrowPeckWork *work = (CrowPeckWork *)cutscene->pad_70;
 
-    if (object->unk_04 == 0) {
-        object->unk_04 = 1;
-        ST32(work + oEffectWork_SpawnTimer, 0);
-        ST32(work + oEffectWork_LastSector, 0xFFFFFFFF);
-        ST32(work + oEffectWork_TimeLeft, EFFECT_DURATION);
-        ST32(work + oEffectWork_CrowDelay, EFFECT_CROW_DELAY);
+    /* The cutscene parameter byte marks the effect as set up. */
+    if (cutscene->CutsceneParam32 == 0) {
+        cutscene->CutsceneParam32 = 1;
+        work->spawnTimer = 0;
+        work->lastSector = NO_SECTOR;
+        work->timeLeft = EFFECT_DURATION;
+        work->crowDelay = EFFECT_CROW_DELAY;
     }
 
-    s32 spawn_timer = LD32(work + oEffectWork_SpawnTimer);
-    ST32(work + oEffectWork_SpawnTimer, spawn_timer - 1);
-    if (spawn_timer <= 1) {
-        ST32(work + oEffectWork_SpawnTimer, 1);
-        spawn_effect_object(G(Rec_spawn_effect_object_work, work));
+    if (work->spawnTimer-- <= 1) {
+        work->spawnTimer = 1;
+        spawn_effect_object(work);
     }
 
-    ST32(work + oEffectWork_TimeLeft, LD32(work + oEffectWork_TimeLeft) - 1);
+    work->timeLeft--;
 
-    s32 crow_delay = LD32(work + oEffectWork_CrowDelay);
-    if (crow_delay >= 1)
-        ST32(work + oEffectWork_CrowDelay, crow_delay - 1);
+    if (work->crowDelay > 0)
+        work->crowDelay--;
     else
-        call_t3_tickCrows();
+        tick_crows();
 
-    call_camera_initShakeEffect_80302a8(0, 1);
+    /* one-frame shake of zero magnitude */
+    camera_initShakeEffect(0, 1);
 
-    return LD32(work + oEffectWork_TimeLeft);
+    return work->timeLeft;
 }
 
-/* cutscene_runCrowPeckEffectFrame_808C378(r5 = effect object) -> nz = remaining time */
+/* cutscene_runCrowPeckEffectFrame_808C378(r5 = cutscene state) -> nz = remaining time */
 Next cutscene_runCrowPeckEffectFrame_808C378(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    u32 time_left = update_effect(G(Rec_update_effect_object, saved_r5));
+    u32 time_left = update_effect(G(CutsceneState, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;

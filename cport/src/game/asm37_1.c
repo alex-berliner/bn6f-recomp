@@ -1552,7 +1552,9 @@ static void battleObject_perFrameUpdate(void) {
 /* battleObject_perFrameUpdate_8142248: no arguments beyond r10 (consumed by the wrappers).
  * Results are left in r8-r12 by the callees; r0 and the flags are clobbered. */
 Next battleObject_perFrameUpdate_8142248(void) {
+    u32 kept_r5 = R5;
     battleObject_perFrameUpdate();
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5717,52 +5719,16 @@ Next ConvertGroundmanMinigameGridCoordsToMapCoords(void) {
 }
 
 /* ── ow_groundmanMinigameGetFacingGridCell_8143DEA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 playerTile, scratchA, scratchB, scratchC; } call_groundmanMinigameGetPlayerGridIndex_result_sub_8143DEA;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8143DEA call_groundmanMinigameGetPlayerGridIndex_sub_8143DEA(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8143DEA){ R0, R2, R5, R7 };
-}
+u32 groundman_player_grid_index(void);
+PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
+OWPlayerCoords read_ow_player_coords(void);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+u32 hypot_fixed12(s32 x, s32 y);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_8143DEA(void) {
     return get_ow_player_facing_direction(A_eToolkit);
-}
-
-typedef struct { u32 tileIndex, scratchA, scratchB, scratchC, scratchD, scratchE; } call_grid_stepPackedTileCoordsInDirection_result;
-/* register form: generated wrapper: grid_stepPackedTileCoordsInDirection has no typed C interface yet */
-static inline call_grid_stepPackedTileCoordsInDirection_result call_grid_stepPackedTileCoordsInDirection(u32 tileIndex, u32 direction, u32 steps) {
-    R0 = tileIndex;
-    R1 = direction;
-    R2 = steps;
-    GUEST_CALL(grid_stepPackedTileCoordsInDirection);
-    return (call_grid_stepPackedTileCoordsInDirection_result){ R0, R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 objX, objY, objZ, scratchA; } call_ReadOWPlayerObjectCoords_result_sub_8143DEA;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_8143DEA call_ReadOWPlayerObjectCoords_sub_8143DEA(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_8143DEA){ R0, R1, R2, R3 };
-}
-
-typedef struct { u32 mapX, mapY, scratchA, scratchB, scratchC, scratchD; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8143DEA;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8143DEA call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8143DEA(u32 tileIndex) {
-    R0 = tileIndex;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8143DEA){ R0, R1, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 distance, scratchA, scratchB; } call_calc_hypotFixed12_result_sub_8143DEA;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result_sub_8143DEA call_calc_hypotFixed12_sub_8143DEA(u32 deltaX, u32 deltaY) {
-    R0 = deltaX;
-    R1 = deltaY;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result_sub_8143DEA){ R0, R2, R3 };
 }
 
 /* ow_groundmanMinigameGetFacingGridCell_8143DEA: pick the tile next to the player's grid cell that lies closest to the
@@ -5778,40 +5744,54 @@ static inline call_calc_hypotFixed12_result_sub_8143DEA call_calc_hypotFixed12_s
 #define DIR_MASK          7u
 #define DIR_CARDINAL_BIT  1u
 
+/* The chosen tile, and the scaled offset left over from the last step or distance calculation. */
+typedef struct { u32 tile; u32 scaledOffset; } FacingTile;
+
+/* Distance from the object to a tile, with the whole-number Y offset that went into it. */
+typedef struct { s32 distance; s32 scaledDeltaY; } TileDistance;
+
 /* Distance from the object at (objX, objY) to the map position of 'tile'. */
-static u32 tile_distance_from_object(u32 tile, u32 objX, u32 objY) {
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8143DEA map =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8143DEA(tile);
-    return call_calc_hypotFixed12_sub_8143DEA(map.mapX - objX, map.mapY - objY).distance;
+static TileDistance tile_distance_from_object(u32 tile, u32 objX, u32 objY) {
+    MapCoords map = convert_groundman_grid_to_map(tile);
+    s32 deltaY = map.y - objY;
+    return (TileDistance){ hypot_fixed12(map.x - objX, deltaY), deltaY >> 12 };
 }
 
 /* Choose the tile the player should move toward. */
-u32 pick_tile_toward_object(void) {
-    u32 playerTile = call_groundmanMinigameGetPlayerGridIndex_sub_8143DEA().playerTile;
+static FacingTile pick_facing_tile(void) {
+    u32 playerTile = groundman_player_grid_index();
     u32 facing = call_GetOWPlayerFacingDirection_sub_8143DEA();
 
     /* Cardinal facing: the target is the tile straight ahead. */
-    if (facing & DIR_CARDINAL_BIT)
-        return call_grid_stepPackedTileCoordsInDirection(playerTile, facing, 1).tileIndex;
+    if (facing & DIR_CARDINAL_BIT) {
+        PackedStep ahead = step_packed_coords(playerTile, facing, 1);
+        return (FacingTile){ ahead.packed, ahead.dx_scaled };
+    }
 
     /* Diagonal facing: candidates are the tiles one direction to either side. */
     u32 leftDir = (facing - 1) & DIR_MASK;
     u32 rightDir = (facing + 1) & DIR_MASK;
-    u32 leftTile = call_grid_stepPackedTileCoordsInDirection(playerTile, leftDir, 1).tileIndex;
-    u32 rightTile = call_grid_stepPackedTileCoordsInDirection(playerTile, rightDir, 1).tileIndex;
+    u32 leftTile = step_packed_coords(playerTile, leftDir, 1).packed;
+    u32 rightTile = step_packed_coords(playerTile, rightDir, 1).packed;
 
     /* Keep the candidate closer to the object; ties go to the right-hand tile. */
-    call_ReadOWPlayerObjectCoords_result_sub_8143DEA obj = call_ReadOWPlayerObjectCoords_sub_8143DEA();
-    u32 leftDist = tile_distance_from_object(leftTile, obj.objX, obj.objY);
-    u32 rightDist = tile_distance_from_object(rightTile, obj.objX, obj.objY);
+    OWPlayerCoords obj = read_ow_player_coords();
+    TileDistance left = tile_distance_from_object(leftTile, obj.x, obj.y);
+    TileDistance right = tile_distance_from_object(rightTile, obj.x, obj.y);
 
-    if ((s32)rightDist <= (s32)leftDist)
-        return rightTile;
-    return leftTile;
+    if (right.distance <= left.distance)
+        return (FacingTile){ rightTile, right.scaledDeltaY };
+    return (FacingTile){ leftTile, right.scaledDeltaY };
+}
+
+u32 pick_tile_toward_object(void) {
+    return pick_facing_tile().tile;
 }
 
 Next ow_groundmanMinigameGetFacingGridCell_8143DEA(void) {
-    R0 = pick_tile_toward_object();
+    FacingTile chosen = pick_facing_tile();
+    R0 = chosen.tile;
+    R2 = chosen.scaledOffset;
     RETURN_TO_CALLER();
 }
 
@@ -6157,50 +6137,30 @@ Next e_decrementCountdown(void) {
 }
 
 /* ── groundmanMinigame_getCountdownScaled40_8143F90 ── */
-/* generated wrapper of the game function it calls (tools/abi/gen.py) */
-typedef struct { u32 remaining; u32 flag_word; } call_sub_8143F72_result;
-/* register form: generated wrapper: groundmanMinigame_getWordC_8143F72 has no typed C interface yet */
-static inline call_sub_8143F72_result call_sub_8143F72(void) {
-    GUEST_CALL(groundmanMinigame_getWordC_8143F72);
-    return (call_sub_8143F72_result){ R0, R5 };
-}
+u32 get_minigame_flag_word(void);
+u32 groundman_countdown_start(void);
 
 /* 40.0 in 16.16 fixed point */
 #define COUNTDOWN_SCALE_FIXED (0x28 << 16)
 
-/* Countdown start value of the current minigame map (7800 or 7500).
- * register form: the routine at groundmanMinigame_getCountdownStart_8143BFC has no typed C interface yet */
-static u32 groundman_countdown_start_groundmanMinigame_getCountdownScaled40_8143F90(void) {
-    GUEST_CALL(groundmanMinigame_getCountdownStart_8143BFC);
-    return R0;
-}
-
-/* BIOS Div (svc 6): signed numerator / denominator, quotient in r0. */
+/* BIOS Div: signed numerator / denominator, returns the quotient. */
 /* Not static: other files call it directly. */
-u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
+u32 bios_div(u32 numerator, u32 denominator) {
+    return bios_divide(numerator, denominator).quotient;
 }
 
 /* Rescale the Groundman minigame countdown so that its starting value maps to
  * 40.0 (16.16 fixed point): (40 << 16) / start * remaining. */
 u32 groundman_countdown_scaled_40(void) {
-    u32 remaining = call_sub_8143F72().remaining;
-    u32 start = groundman_countdown_start_groundmanMinigame_getCountdownScaled40_8143F90();
+    u32 remaining = get_minigame_flag_word();
+    u32 start = groundman_countdown_start();
 
     return bios_div(COUNTDOWN_SCALE_FIXED, start) * remaining;
 }
 
-/* Adapter: returns the scaled countdown in R0. R4 and R5 are restored
- * because the callees overwrite them and the original restores them. */
+/* Adapter: returns the scaled countdown. */
 Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
     R0 = groundman_countdown_scaled_40();
-    R4 = saved_r4;
-    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

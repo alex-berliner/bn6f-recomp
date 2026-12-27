@@ -5477,27 +5477,46 @@ Next battleObject_getFromListPair_80A6E78(void) {
 }
 
 /* ── battle_ai_dispatchBeastSp_80A6E98 ── */
-/* Calls the beast-SP handler at `target` (the original's `mov lr, pc; bx r0`).
- * Sets r0 = target, r1 = the table index, and r6 = unk_2011A90 as the original does. */
-static void call_beast_sp_handler(u32 target, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = target;
-    R1 = offset;
-    R6 = A_unk_2011A90;
-    GUEST_CALL_ADDR(target);
+/* Prototypes of the three beast-SP state handlers. */
+void init_beast_sp_enemy(Rec_init_beast_sp_enemy_r4 *r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 r10);
+u32 battleObject_updateAnimationBody(u32 object, Rec_battleObject_updateAnimationBody_record *record);
+UnscalableResult free_map_object_slot(OverworldMapObject *object_slot);
+
+/* Byte offsets into the handler table, as held in the object's current state. */
+enum {
+    STATE_INIT_battle_ai_dispatchBeastSp_80A6E98 = 0,
+    STATE_UPDATE_battle_ai_dispatchBeastSp_80A6E98 = 4,
+    STATE_RELEASE_battle_ai_dispatchBeastSp_80A6E98 = 8
+};
+
+/* Runs the beast-SP handler for this object's current state: initialize the enemy,
+ * update its animation, or release its map object slot. */
+static void battle_ai_dispatchBeastSp(BattleObject *obj, u32 object_address,
+                                      Rec_init_beast_sp_enemy_r4 *init_record, u32 init_context) {
+    switch (obj->CurState) {
+    case STATE_INIT_battle_ai_dispatchBeastSp_80A6E98:
+        init_beast_sp_enemy(init_record, (OverworldMapObject *)obj, A_unk_2011A90, init_context, A_eToolkit);
+        break;
+    case STATE_UPDATE_battle_ai_dispatchBeastSp_80A6E98:
+        /* The update handler works from the beast-SP record. */
+        battleObject_updateAnimationBody(object_address,
+                                         (Rec_battleObject_updateAnimationBody_record *)&unk_2011A90);
+        break;
+    case STATE_RELEASE_battle_ai_dispatchBeastSp_80A6E98:
+        free_map_object_slot((OverworldMapObject *)obj);
+        break;
+    default:
+        break; /* past the handler table: not a valid state */
+    }
 }
 
-/* Looks up the handler for this object's current state in the handler table
- * and calls it. The handler is one of:
- * battleObject_initBeastSpEnemy, battleObject_updateAnimation, battleObject_releaseMapObjectSlot_80A6F70. */
-static void battle_ai_dispatchBeastSp(BattleObject *obj) {
-    u32 offset = obj->CurState;
-    u32 target = off_80A6EAC[offset / sizeof(*off_80A6EAC)]; /* ROM handler jump table, indexed by byte offset */
-    call_beast_sp_handler(target, offset);
-}
-
-/* battle_ai_dispatchBeastSp_80A6E98: r5 = battle object. Clobbers the scratch registers. */
+/* battle_ai_dispatchBeastSp_80A6E98: r5 = battle object. Leaves r6 = unk_2011A90 for the handlers. */
 Next battle_ai_dispatchBeastSp_80A6E98(void) {
-    battle_ai_dispatchBeastSp(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R6 = A_unk_2011A90;
+    battle_ai_dispatchBeastSp(G(BattleObject, R5), R5, G(Rec_init_beast_sp_enemy_r4, R4), R7);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -11702,30 +11721,38 @@ Next ow_freeMapObjectThunk(void) {
 }
 
 /* ── ow_npcDispatchLifecycleState_80A87F0 ── */
-/* NPC lifecycle state byte, at offset 8 of the NPC object. */
-#define NPC_LIFECYCLE_STATE 8
+SpriteUpdateResult ow_npc_load_sprite_and_init(OverworldMapObject *obj);
+SpriteUpdateResult finish_sprite_load(OverworldMapObject *sprite);
+UnscalableResult clear_event_flag_and_free_object(OverworldMapObject *object);
 
-/* Calls a lifecycle handler at a code address with the original's register setup:
- * r0 = handler address, r1 = state, r5 = NPC object, r6 = the overworld pointer. */
-static void run_lifecycle_handler(u32 handler, u32 npc, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = state;
-    R5 = npc;
-    R6 = A_unk_2011A90;
-    GUEST_CALL_ADDR(handler);
-}
+/* NPC lifecycle states; each is a byte offset into the original's handler table. */
+enum {
+    LIFECYCLE_LOAD = 0,
+    LIFECYCLE_FINISH_LOAD = 4,
+    LIFECYCLE_FREE = 8
+};
 
-/* Runs the handler selected by the NPC's lifecycle state. The table is indexed by
- * the raw state byte as a byte offset, as the original does (no scaling). */
-static void npc_dispatch_lifecycle(Rec_npc_dispatch_lifecycle_npc *npc) {
-    u32 state = npc->unk_08;
-    u32 handler = off_80A8804[state / sizeof(*off_80A8804)];
-    run_lifecycle_handler(handler, (u32)(uintptr_t)npc, state);
+/* Runs the lifecycle step selected by the NPC's state byte: load its sprite,
+ * finish the load, or free the object. Returns the step's last sprite value,
+ * or previous_value when no step runs. */
+static u32 npc_dispatch_lifecycle(OverworldMapObject *npc, u32 previous_value) {
+    switch (((Rec_npc_dispatch_lifecycle_npc *)npc)->unk_08) {
+    case LIFECYCLE_LOAD:
+        return ow_npc_load_sprite_and_init(npc).last_sub_frame;
+    case LIFECYCLE_FINISH_LOAD:
+        return finish_sprite_load(npc).last_sub_frame;
+    case LIFECYCLE_FREE:
+        return clear_event_flag_and_free_object(npc).offset_or_mask;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return previous_value;
 }
 
 /* ow_npcDispatchLifecycleState_80A87F0(r5 = NPC object) */
 Next ow_npcDispatchLifecycleState_80A87F0(void) {
-    npc_dispatch_lifecycle(G(Rec_npc_dispatch_lifecycle_npc, R5));
+    R6 = A_unk_2011A90;
+    R3 = npc_dispatch_lifecycle(G(OverworldMapObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -15904,31 +15931,57 @@ Next owMapObject_weatherOrb_recordPlace_80A97F4(void) {
 }
 
 /* ── owMapObject_storyExplosionDispatch_80A9824 ── */
+/* The object's state is a byte offset into the handler table. */
 enum {
-    OBJECT_STATE_OFFSET_sub_80A9824 = 8 /* object's current state, stored as a byte offset (0, 4, 8) */
+    STATE_BEGIN = 0,
+    STATE_SPAWN_TICK = 4,
+    STATE_FREE_owMapObject_storyExplosionDispatch_80A9824 = 8
 };
 
-/* Call a state handler through its code address. The handler also sees its own
- * address in r0 and the state offset in r1, as the original leaves them. */
-static void run_state_handler(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = state;
-    GUEST_CALL_ADDR(handler);
-}
+void story_explosion_begin_phase4(Rec_story_explosion_begin_phase4_object *object);
+EmitterResult update_explosion_emitter(Rec_story_explosion_begin_phase4_object *emitter);
+UnscalableResult free_overworld_map_object_and_return(OverworldMapObject *object);
 
-/* Story explosion object update: dispatch to the handler for its current state
- * (begin phase, owMapObject_storyExplosionSpawnTick_80A9858 or owMapObject_storyExplosionFree_80A98CC). Registers and flags are left as
- * the handler returns them. */
-static void update_story_explosion_sub_80A9824(Rec_update_story_explosion_sub_80A9824_object *object) {
-    u32 state = object->unk_08;
-    u32 handler = off_80A9838[state / sizeof(*off_80A9838)];
+/* Story explosion object update: run the handler for its current state (begin
+ * phase, spawn explosion puffs, or free the object). The three outputs start as
+ * the handler finds or leaves them; freeing the object also reports its results
+ * through them. */
+static void update_story_explosion_sub_80A9824(Rec_update_story_explosion_sub_80A9824_object *object,
+                                               u32 *maskOrAddrOut, u32 *passOrAfterOut,
+                                               u32 *offsetOrMaskOut) {
+    u8 state = object->unk_08;
 
-    run_state_handler(handler, state);
+    /* the handlers are entered with the state offset in this slot */
+    *maskOrAddrOut = state;
+
+    switch (state) {
+    case STATE_BEGIN:
+        story_explosion_begin_phase4((Rec_story_explosion_begin_phase4_object *)object);
+        break;
+    case STATE_SPAWN_TICK:
+        update_explosion_emitter((Rec_story_explosion_begin_phase4_object *)object);
+        break;
+    case STATE_FREE_owMapObject_storyExplosionDispatch_80A9824: {
+        UnscalableResult freed = free_overworld_map_object_and_return((OverworldMapObject *)object);
+
+        *maskOrAddrOut = freed.mask_or_addr;
+        *passOrAfterOut = freed.pass_or_after;
+        *offsetOrMaskOut = freed.offset_or_mask;
+        break;
+    }
+    default:
+        /* past the handler table: not a valid state */
+        break;
+    }
 }
 
 /* owMapObject_storyExplosionDispatch_80A9824(r5 = object) */
 Next owMapObject_storyExplosionDispatch_80A9824(void) {
-    update_story_explosion_sub_80A9824(G(Rec_update_story_explosion_sub_80A9824_object, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    update_story_explosion_sub_80A9824(G(Rec_update_story_explosion_sub_80A9824_object, R5), &R1, &R2, &R3);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
     RETURN_TO_CALLER();
 }
 

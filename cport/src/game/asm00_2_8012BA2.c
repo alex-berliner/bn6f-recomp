@@ -13223,35 +13223,22 @@ static inline u32 call_object_getFrontDirection(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct {
-    u32 matches;                 /* 1 if the panel has the required flags and none of the forbidden ones */
-    u32 scratch_a, scratch_b, scratch_c, scratch_d;   /* values the check leaves behind; unused here */
-    bool carry, overflow;
-} call_object_checkPanelParameters_result_sub_8015B00;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_sub_8015B00 call_object_checkPanelParameters_sub_8015B00(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_8015B00){ R0, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-/* Panel flag masks passed to object_checkPanelParameters */
+/* Panel flag masks passed to the panel check */
 #define TWO_AHEAD_REQUIRED_PANEL_FLAGS  0x10000
 #define TWO_AHEAD_FORBIDDEN_PANEL_FLAGS 0x0F800000
 
 
 /* Check the panel two columns in front of the object, in its own row,
  * against the required/forbidden panel flags. */
-PanelTwoAhead find_panel_two_ahead(BattleObject *object, BattleObject *object_addr) {
-    u32 front_direction = call_object_getFrontDirection(object_addr);
+PanelTwoAhead find_panel_two_ahead(BattleObject *object) {
+    u32 front_direction = call_object_getFrontDirection(object);
     u32 x = front_direction + front_direction + object->PanelX;
     u32 y = object->PanelY;
 
-    bool panel_ok = call_object_checkPanelParameters_sub_8015B00(
-        x, y, TWO_AHEAD_REQUIRED_PANEL_FLAGS, TWO_AHEAD_FORBIDDEN_PANEL_FLAGS).matches != 0;
+    bool panel_ok = check_panel_flags(
+        x, y, TWO_AHEAD_REQUIRED_PANEL_FLAGS, TWO_AHEAD_FORBIDDEN_PANEL_FLAGS).result != 0;
 
     PanelTwoAhead result;
     result.panel_x = panel_ok ? x : 0;
@@ -13260,9 +13247,10 @@ PanelTwoAhead find_panel_two_ahead(BattleObject *object, BattleObject *object_ad
 }
 
 /* battleObject_findPanelTwoAhead_8015B00(battle object) -> panel X (0 if rejected), panel Y.
- * The flags are left as the panel check set them. */
+ * The forbidden-flags mask of the panel check is also left behind for the caller. */
 Next battleObject_findPanelTwoAhead_8015B00(void) {
-    PanelTwoAhead panel = find_panel_two_ahead(G(BattleObject, R5), G(BattleObject, R5));
+    R3 = TWO_AHEAD_FORBIDDEN_PANEL_FLAGS;
+    PanelTwoAhead panel = find_panel_two_ahead(G(BattleObject, R5));
     R0 = panel.panel_x;
     R1 = panel.panel_y;
     RETURN_TO_CALLER();
@@ -14668,78 +14656,28 @@ Next battle_listObjectPanels_801632C(void) {
 }
 
 /* ── RunSpawnAnimationMaybe_8016380 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_object_runPhaseHandler_8016396_result;
-/* register form: generated wrapper: battle_object_runPhaseHandler_8016396 has no typed C interface yet */
-static inline call_battle_object_runPhaseHandler_8016396_result call_battle_object_runPhaseHandler_8016396(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_object_runPhaseHandler_8016396);
-    return (call_battle_object_runPhaseHandler_8016396_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
-}
+void run_phase_handler_battle_object_runPhaseHandler_8016396(BattleObject *battle_object);
+void dispatch_object_anim_phase(BattleObject *object, u32 *step_result);
 
-typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_object_spawnAnimPhaseDispatch_result;
-/* register form: generated wrapper: object_spawnAnimPhaseDispatch has no typed C interface yet */
-static inline call_object_spawnAnimPhaseDispatch_result call_object_spawnAnimPhaseDispatch(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(object_spawnAnimPhaseDispatch);
-    return (call_object_spawnAnimPhaseDispatch_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
-}
+/* Thumb address of the flash step handler, the step result the dispatcher starts from. */
+#define SPAWN_FLASH_STEP_HANDLER_ADDRESS 0x8016521
 
-/* Registers the spawn-animation step hands back to its caller. */
-typedef struct {
-    u32 r1, r3, r5, r8, r9, r10, r11, r12;
-} SpawnAnimRegs;
-
-/* Spawn animation step for battle object r5. While the object's AI
- * disable-counter-decrement flag is clear, run its phase handler; otherwise
- * run the spawn-animation phase dispatcher. Both paths return the registers
- * the caller reads. */
-static SpawnAnimRegs run_spawn_animation(u32 r2, u32 r3, u32 r4, BattleObject *r5,
-                                         u32 r6, u32 r7, u32 r8, u32 r9,
-                                         u32 r11, u32 r12) {
-    SpawnAnimRegs out;
-    u8 disable_counter = r5->AIDataPtr->IsUncountedActor;
-
-    if (disable_counter == 0) {
-        call_battle_object_runPhaseHandler_8016396_result res =
-            call_battle_object_runPhaseHandler_8016396((uintptr_t)r5);
-        out.r1 = res.r1;
-        out.r3 = res.r3;
-        out.r5 = res.r5;
-        out.r8 = res.r8;
-        out.r9 = res.r9;
-        out.r10 = res.r10;
-        out.r11 = res.r11;
-        out.r12 = res.r12;
+/* Spawn animation step for a battle object. An actor that is not "uncounted" runs its normal
+ * phase handler; an uncounted one runs the spawn-animation phase dispatcher instead. */
+static void run_spawn_animation(BattleObject *object, u32 *step_result) {
+    if (!object->AIDataPtr->IsUncountedActor) {
+        run_phase_handler_battle_object_runPhaseHandler_8016396(object);
     } else {
-        call_object_spawnAnimPhaseDispatch_result res =
-            call_object_spawnAnimPhaseDispatch(r2, r3, r4, (uintptr_t)r5, r6, r7, r8, r9, r11, r12);
-        out.r1 = res.r1;
-        out.r3 = res.r3;
-        out.r5 = res.r5;
-        out.r8 = res.r8;
-        out.r9 = res.r9;
-        out.r10 = res.r10;
-        out.r11 = res.r11;
-        out.r12 = res.r12;
+        *step_result = SPAWN_FLASH_STEP_HANDLER_ADDRESS;
+        dispatch_object_anim_phase(object, step_result);
     }
-    return out;
 }
 
 /* RunSpawnAnimationMaybe_8016380: thin adapter. */
 Next RunSpawnAnimationMaybe_8016380(void) {
-    SpawnAnimRegs out = run_spawn_animation(R2, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R11, R12);
-    R1 = out.r1, R3 = out.r3, R5 = out.r5, R8 = out.r8,
-    R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
+    u32 return_addr = LR;
+    run_spawn_animation(G(BattleObject, R5), &R1);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -17338,7 +17276,10 @@ static void battle_phase_advance(BattleObject *obj) {
 }
 
 Next battleAdvanceObjectPhase_8016D08(void) {
+    u32 kept_r6 = R6, kept_r7 = R7;
     battle_phase_advance(G(BattleObject, R5));
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -18246,107 +18187,62 @@ Next battleObject_dispatchPhaseByPaused_80170C4(void) {
 }
 
 /* ── battleObject_destroy_80170E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion(u32 battle_object) {
-    clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
-}
-
 void clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(BattleObject *battle_object);
-/* generated wrapper: battle_ClearObjectCollisionResult_801A5E2 calls its typed function clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2 directly (C values, no guest registers) */
-static inline void call_battle_ClearObjectCollisionResult_801A5E2(u32 battle_object) {
-    clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(G(BattleObject, battle_object));
-}
-
 void battle_resetCollisionState(BattleObject *battleObject);
-/* generated wrapper: battle_resetCollisionState_80101C4 calls its typed function battle_resetCollisionState directly (C values, no guest registers) */
-static inline void call_battle_resetCollisionState_80101C4(BattleObject *battleObject) {
-    battle_resetCollisionState(battleObject);
-}
-
 void clear_pwr_atk_state(BattleObject *battle_object);
-/* generated wrapper: battleObject_clearPwrAtkState_8012EA8 calls its typed function clear_pwr_atk_state directly (C values, no guest registers) */
-static inline void call_battleObject_clearPwrAtkState_8012EA8(BattleObject *battle_object) {
-    clear_pwr_atk_state(battle_object);
-}
-
-typedef struct { u32 scanCursor, searchValue, matchIndex, tableBase, loopCount; } call_releaseSlotByValue_801DC36_result;
-/* register form: generated wrapper: releaseSlotByValue_801DC36 has no typed C interface yet */
-static inline call_releaseSlotByValue_801DC36_result call_releaseSlotByValue_801DC36(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(releaseSlotByValue_801DC36);
-    return (call_releaseSlotByValue_801DC36_result){ R2, R3, R4, R6, R7 };
-}
-
+SlotReleaseResult release_slot_by_value(u32 value);
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip(u32 obj) {
-    return read_object_flip(G(BattleObject, obj)).flipped;
-}
-
-typedef struct { u32 spriteWork2, spriteWork3; bool carry, overflow; } call_sprite_setFlip_result;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 void clear_AI_data_and_barrier(BattleObject *battleObject);
-/* generated wrapper: battle_clearAIDataAndBarrier_801A7F4 calls its typed function clear_AI_data_and_barrier directly (C values, no guest registers) */
-static inline void call_battle_clearAIDataAndBarrier_801A7F4(BattleObject *battleObject) {
-    clear_AI_data_and_barrier(battleObject);
-}
-
-typedef struct { u32 allianceCount; } call_relatedToIsBattleOver_800A11C_result;
-/* register form: generated wrapper: relatedToIsBattleOver_800A11C has no typed C interface yet */
-static inline call_relatedToIsBattleOver_800A11C_result call_relatedToIsBattleOver_800A11C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(relatedToIsBattleOver_800A11C);
-    return (call_relatedToIsBattleOver_800A11C_result){ R2 };
-}
-
+u32 remove_actor_from_battle(BattleObject *battle_object);
 DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
-/* generated wrapper: battle_dispatchDestroyEvents_802EF5C calls its typed function dispatch_destroy_events directly (C values, no guest registers) */
-static inline u32 call_battle_dispatchDestroyEvents_802EF5C(u32 dispatch_state) {
-    dispatch_destroy_events(dispatch_state);
-    return dispatch_state;
-}
+
+enum {
+    NO_CHIP_SELECTED = 0xFFFF
+};
+
+/* What the last callees of the teardown leave for the caller. */
+typedef struct {
+    u32 spriteFrame;        /* current frame reported by the sprite flip */
+    u32 flipOrMemberCount;  /* sprite flip bits, replaced by the battle-over check's count when it runs */
+    u32 sprite;             /* address of the object's sprite data */
+} BattleObjectDestroyLeftovers;
 
 /* Tear down a battle object: clear its collision and attack state, release its
  * slot, clear its held chips and chip id, reapply its flip, clear AI data, fire
- * destroy events, and set its phase to 4. Returns the battle object as the last
- * callee (the destroy-events dispatch) leaves it; the reset and PwrAtk callees
- * leave it unchanged. */
-u32 destroy_battle_object_battleObject_destroy_80170E4(BattleObject *obj) {
+ * destroy events, and set its phase to teardown. */
+static BattleObjectDestroyLeftovers destroy_battle_object_battleObject_destroy_80170E4(BattleObject *obj) {
+    BattleObjectDestroyLeftovers result;
+    SpriteFlipResult spriteFlip;
     u32 facing;
-    u32 objectAfterDispatch;
 
-    call_object_clearCollisionRegion((uintptr_t)obj);
-    call_battle_ClearObjectCollisionResult_801A5E2((uintptr_t)obj);
-    call_battle_resetCollisionState_80101C4(obj);
-    call_battleObject_clearPwrAtkState_8012EA8(obj);
-    call_releaseSlotByValue_801DC36((uintptr_t)obj);
+    clear_collision_region_object_clearCollisionRegion(obj);
+    clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(obj);
+    battle_resetCollisionState(obj);
+    clear_pwr_atk_state(obj);
+    release_slot_by_value((uintptr_t)obj);
 
-    /* No chips held; chip id becomes -1 (no chip selected). */
+    /* No chips held and no chip selected. */
     obj->ChipsHeld = 0;
-    obj->Chip = 0xFFFF;
+    obj->Chip = NO_CHIP_SELECTED;
 
     /* Reapply the object's current facing to its sprite. */
-    facing = call_object_getFlip((uintptr_t)obj);
-    call_sprite_setFlip(facing, (uintptr_t)obj);
+    facing = read_object_flip(obj).flipped;
+    spriteFlip = set_sprite_flip_sprite_setFlip(facing, (uintptr_t)obj);
+    result.spriteFrame = spriteFlip.frame;
+    result.flipOrMemberCount = spriteFlip.flip;
+    result.sprite = spriteFlip.sprite;
 
-    call_battle_clearAIDataAndBarrier_801A7F4(obj);
+    clear_AI_data_and_barrier(obj);
 
-    /* Param2 == 0 (the original's bge skips for values >= 1): run the battle-over check. */
+    /* With Param2 clear, remove the actor from its alliance and the turn list. */
     if (obj->Param2 == 0)
-        call_relatedToIsBattleOver_800A11C((uintptr_t)obj);
+        result.flipOrMemberCount = remove_actor_from_battle(obj);
 
-    objectAfterDispatch = call_battle_dispatchDestroyEvents_802EF5C((uintptr_t)obj);
+    dispatch_destroy_events((uintptr_t)obj);
     obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
-    return objectAfterDispatch;
+    return result;
 }
 
 /* Tear down a battle object (see destroy_battle_object_battleObject_destroy_80170E4). */
@@ -18354,10 +18250,15 @@ void battleObject_destroy(BattleObject *battleObject) {
     destroy_battle_object_battleObject_destroy_80170E4(battleObject);
 }
 
-/* battleObject_destroy_80170E4(r5 = battle object) -> r0 = 4, r5 = the object */
+/* battleObject_destroy_80170E4(r5 = battle object) -> r0 = teardown phase, r1-r3 = left by the callees, r5 = the object */
 Next battleObject_destroy_80170E4(void) {
-    R5 = destroy_battle_object_battleObject_destroy_80170E4(G(BattleObject, R5));
-    R0 = 4;
+    u32 object = R5;
+    BattleObjectDestroyLeftovers result = destroy_battle_object_battleObject_destroy_80170E4(G(BattleObject, R5));
+    R0 = BATTLE_OBJ_PHASE_TEARDOWN;
+    R1 = result.spriteFrame;
+    R2 = result.flipOrMemberCount;
+    R3 = result.sprite;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

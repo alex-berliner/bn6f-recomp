@@ -1038,43 +1038,36 @@ void init_beast_sp_charge(S2008450 *obj, SubMenu *src) {
 
 /* battleObject_initBeastSpChargeFromRecord_81199A0: r5 = battle object, r6 = source record. Outputs are left by the tick call. */
 Next battleObject_initBeastSpChargeFromRecord_81199A0(void) {
+    u32 kept_r4 = R4;
     init_beast_sp_charge(G(S2008450, R5), G(SubMenu, R6));
+    R4 = kept_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_beastSpChargeTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { S2008450 *r5; SubMenu *r6; u32 r10, r11; } call_renderTextPair_result;
-/* register form: generated wrapper: renderTextPair has no typed C interface yet */
-static inline call_renderTextPair_result call_renderTextPair(S2008450 *r5, SubMenu *r6) {
-    R5 = (u32)(uintptr_t)r5;
-    R6 = (u32)(uintptr_t)r6;
-    GUEST_CALL(renderTextPair);
-    return (call_renderTextPair_result){ G(S2008450, R5), G(SubMenu, R6), R10, R11 };
-}
+void render_text_pair(S2008450 *textBlock, SubMenu *submenu);
+s32 beast_sp_advance_and_draw(S2008450 *obj);
 
-typedef struct { u32 r2, r3, r5, r10; } call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result;
-/* register form: generated wrapper: battleObject_beastSpAdvanceAndDrawTiles_8119A48 has no typed C interface yet */
-static inline call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result call_battleObject_beastSpAdvanceAndDrawTiles_8119A48(S2008450 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_beastSpAdvanceAndDrawTiles_8119A48);
-    return (call_battleObject_beastSpAdvanceAndDrawTiles_8119A48_result){ R2, R3, R5, R10 };
-}
+enum {
+    SAVED_INDEX_NONE = 0xFF, /* no index saved: the text pair needs no redraw */
+};
 
 void beast_sp_charge_tick(S2008450 *battleObject, SubMenu *chargeState) {
     /* Refresh the text pair unless the charge display is already clear. */
-    if (chargeState->RowIndexPrev != 0 || chargeState->SavedIndex != 0xFF) {
-        call_renderTextPair_result rendered = call_renderTextPair(battleObject, chargeState);
-        battleObject = rendered.r5;
-        chargeState = rendered.r6;
-    }
+    if (chargeState->RowIndexPrev != 0 || chargeState->SavedIndex != SAVED_INDEX_NONE)
+        render_text_pair(battleObject, chargeState);
 
-    chargeState->SavedIndex = 0xFF;
-    call_battleObject_beastSpAdvanceAndDrawTiles_8119A48(battleObject);
+    chargeState->SavedIndex = SAVED_INDEX_NONE;
+    beast_sp_advance_and_draw(battleObject);
 }
 
 Next battleObject_beastSpChargeTick(void) {
+    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
     beast_sp_charge_tick(G(S2008450, R5), G(SubMenu, R6));
+    R4 = s4;
+    R5 = s5;
+    R6 = s6;
+    R7 = s7;
     RETURN_TO_CALLER();
 }
 
@@ -9741,30 +9734,51 @@ Next sprite_call8002676ThenMakeUnscalable_811C10E(void) {
 }
 
 /* ── battle_dispatchBeastOutGuiState_811C11C ── */
-/* Battle-state dispatcher: the byte at object+8 selects one of three handlers
- * (battleObject_initBeastOutOverworldGui_811C13C / reqBBS_updateFrame_811C18C / battle_beastOutGuiClearSpriteScale_811C1A4) from the table at off_811C130,
- * which is then called. The handler's results (r2 r3 r5 r10 r11) are left
- * behind in the guest registers by the callee itself, so nothing is passed
- * back through return values here. */
+/* BeastOut GUI dispatcher: the object's state byte (a byte offset into the
+ * handler table) selects set-up, per-frame update or clearing the sprite scale. */
 
-/* register form: indirect call through the handler table (mov lr, pc / bx r0);
- * r0 and r1 hold the same values the original leaves in them at the bx */
-static void call_state_handler_sub_811C11C(u32 handler, u32 index) {
-    R0 = handler;
-    R1 = index;
-    GUEST_CALL_ADDR(handler);
+enum {
+    STATE_INIT_GUI = 0,
+    STATE_UPDATE_FRAME = 4,
+    STATE_CLEAR_SPRITE_SCALE_battle_dispatchBeastOutGuiState_811C11C = 8
+};
+
+SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObject *object);
+SpriteUpdateResult update_request_bbs_frame(ObjectHeader *sprite_object);
+void clear_beast_out_sprite_scale(S2008450 *sprite);
+
+/* Run the handler for the object's current state. The set-up and update handlers
+ * hand back the palette record and last sub-frame index of their sprite update;
+ * clearing the scale leaves both outputs to its callee. */
+static void run_state_handler(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
+    u32 state = object->CurState;            /* raw table byte offset, not scaled */
+    SpriteUpdateResult frame;
+
+    switch (state) {
+    case STATE_INIT_GUI:
+        /* the set-up handler's fallback sprite is the state value itself */
+        frame = init_beast_out_overworld_gui(state, (BattleObject *)object);
+        *palette_record = frame.palette_record;
+        *last_sub_frame = frame.last_sub_frame;
+        break;
+    case STATE_UPDATE_FRAME:
+        frame = update_request_bbs_frame((ObjectHeader *)object);
+        *palette_record = frame.palette_record;
+        *last_sub_frame = frame.last_sub_frame;
+        break;
+    case STATE_CLEAR_SPRITE_SCALE_battle_dispatchBeastOutGuiState_811C11C:
+        clear_beast_out_sprite_scale(object);
+        break;
+    default:
+        break;  /* past the end of the handler table: out of domain */
+    }
 }
 
-/* Look up the handler for the object's current state and run it. */
-static void run_state_handler(S2008450 *object) {
-    u32 index = object->CurState;            /* raw table byte offset, not scaled */
-    u32 handler = off_811C130[index / sizeof(*off_811C130)];
-    call_state_handler_sub_811C11C(handler, index);
-}
-
-/* battle_dispatchBeastOutGuiState_811C11C(r5 = object, lr = return address) -> r2 r3 r5 r10 r11 from callee */
+/* battle_dispatchBeastOutGuiState_811C11C(r5 = object, lr = return address) -> r2 r3 r5 r10 r11 */
 Next battle_dispatchBeastOutGuiState_811C11C(void) {
-    run_state_handler(G(S2008450, R5));
+    u32 object = R5;
+    run_state_handler(G(S2008450, R5), &R2, &R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

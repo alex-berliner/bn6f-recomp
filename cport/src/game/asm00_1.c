@@ -192,11 +192,11 @@ BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 in
         if (cursor < pool_end)
             continue;
         /* Pool exhausted – return NULL object. */
-        res.r0 = type << 4;
-        res.r1 = active_addr;
-        res.r2 = mask;
-        res.r3 = pool_end;
-        res.r5 = 0;
+        res.index_or_descriptor_offset = type << 4;
+        res.x_or_bitfield_address = active_addr;
+        res.y_or_slot_mask = mask;
+        res.z_or_pool_end = pool_end;
+        res.object_address = 0;
         /* CMP cursor, pool_end at exit: cursor >= pool_end unsigned (GBA
          * addresses < 0x08000000), so C=1, V=0. */
         encode_cv_for_cmp(true, false, &res.cmp_a, &res.cmp_b);
@@ -222,11 +222,11 @@ BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 in
     G(BattleObject, cursor)->ZCoord = init3;
     G(BattleObject, cursor)->Params = init4;
 
-    res.r0 = init0;
-    res.r1 = init1;
-    res.r2 = init2;
-    res.r3 = init3;
-    res.r5 = cursor;
+    res.index_or_descriptor_offset = init0;
+    res.x_or_bitfield_address = init1;
+    res.y_or_slot_mask = init2;
+    res.z_or_pool_end = init3;
+    res.object_address = cursor;
     return res;
 }
 
@@ -237,11 +237,11 @@ BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_
 
 Next SpawnBattleObjectCommon(void) {
     BattleObjectSpawn res = spawn_battle_object_from_record(R0, G(Rec_spawn_battle_object_ctx_stack, R1));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
+    R0 = res.index_or_descriptor_offset;
+    R1 = res.x_or_bitfield_address;
+    R2 = res.y_or_slot_mask;
+    R3 = res.z_or_pool_end;
+    R5 = res.object_address;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -260,15 +260,15 @@ static void set_spawn_flags(SpawnedBattleObject *out, u32 nz_value, u32 cmp_a, u
 /* Spawn a battle object of OBJ_TYPE from the five words of its record and attach it to the linked list, if a slot was free. */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params) {
     BattleObjectSpawn spawned = spawn_battle_object_from_words(obj_type, index, x, y, z, params);
-    SpawnedBattleObject out = { .r0 = spawned.r0, .list_head_or_slot_map = spawned.r1, .neighbor_or_slot_mask = spawned.r2, .z_or_pool_end = spawned.r3, .object = G(BattleObject, spawned.r5) };
+    SpawnedBattleObject out = { .index_or_descriptor_offset = spawned.index_or_descriptor_offset, .list_head_or_slot_map = spawned.x_or_bitfield_address, .neighbor_or_slot_mask = spawned.y_or_slot_mask, .z_or_pool_end = spawned.z_or_pool_end, .object = G(BattleObject, spawned.object_address) };
 
-    if (spawned.r5 == 0) {
+    if (spawned.object_address == 0) {
         set_spawn_flags(&out, 0, spawned.cmp_a, spawned.cmp_b);
     } else {
-        AttachOutcome attached = attach_or_update(G(BattleObjectsLinkedListSentinel, spawned.r5));
-        out.r0 = attached.r0;
-        out.list_head_or_slot_map = attached.r1;
-        out.neighbor_or_slot_mask = attached.r2;
+        AttachOutcome attached = attach_or_update(G(BattleObjectsLinkedListSentinel, spawned.object_address));
+        out.index_or_descriptor_offset = attached.object_or_node;
+        out.list_head_or_slot_map = attached.value_or_list_head;
+        out.neighbor_or_slot_mask = attached.mask_or_next_node;
         set_spawn_flags(&out, attached.nz_value, attached.cmp_a, attached.cmp_b);
     }
     return out;
@@ -285,7 +285,7 @@ SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params) {
 /* object_spawnType1(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object or 0, r0-r3, flags */
 Next object_spawnType1(void) {
     SpawnedBattleObject out = spawn_type1(R0, R1, R2, R3, R4);
-    R0 = out.r0;
+    R0 = out.index_or_descriptor_offset;
     R1 = out.list_head_or_slot_map;
     R2 = out.neighbor_or_slot_mask;
     R3 = out.z_or_pool_end;
@@ -407,7 +407,7 @@ typedef struct { u32 leftover; BattleObjectsLinkedListSentinel *object; } call_S
 static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(u32 obj_type,
                                                                               const Rec_spawn_battle_object_ctx_stack *record) {
     BattleObjectSpawn spawned = spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record);
-    return (call_SpawnBattleObjectCommon_result){ spawned.r3, G(BattleObjectsLinkedListSentinel, spawned.r5) };
+    return (call_SpawnBattleObjectCommon_result){ spawned.z_or_pool_end, G(BattleObjectsLinkedListSentinel, spawned.object_address) };
 }
 
 /* Battle-object spawn helper: stores the five spawn words (object index,
@@ -540,7 +540,7 @@ SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params) {
 /* object_spawnType4(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object or 0, r0-r3, flags */
 Next object_spawnType4(void) {
     SpawnedBattleObject out = spawn_type4(R0, R1, R2, R3, R4);
-    R0 = out.r0;
+    R0 = out.index_or_descriptor_offset;
     R1 = out.list_head_or_slot_map;
     R2 = out.neighbor_or_slot_mask;
     R3 = out.z_or_pool_end;
@@ -635,7 +635,7 @@ BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_
 /* wrapper: SpawnBattleObjectCommon calls its typed function spawn_battle_object_from_record directly and returns
  * the new object, or 0 if the pool is full (C values, no guest registers) */
 static inline BattleObject *call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
-    return G(BattleObject, spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record).r5);
+    return G(BattleObject, spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record).object_address);
 }
 
 void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject);
@@ -682,7 +682,7 @@ static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLi
 /* object_attachToEUnkBattleObjectLinkedList_8003400 (08003400)
  *
  * Inserts this object's linked-list node after the head of eUnkBattleObjectLinkedList.
- * The node sits just before the BattleObject payload at object_base - oBattleObject_LinkedList_Size.
+ * The node sits just before the BattleObject payload.
  * If the node is already the head, or the list is empty, the original instead calls
  * UpdateBattleObjectLinkedList(object_base) and keeps its results and flags.
  *
@@ -690,6 +690,14 @@ static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLi
  * That leaves C and V from the compare and N and Z from nz_value, which is how the
  * original's cmp followed by tst (attach path) or the callee's own flags (update path) look.
  */
+
+#define MOST_NEGATIVE_WORD 0x80000000u   /* only the sign bit set */
+#define MOST_POSITIVE_WORD 0x7FFFFFFFu
+
+/* The room the list node takes in front of an object's payload (layout as this function uses it). */
+typedef struct {
+    u8 pad_00[oBattleObject_LinkedList_Size];
+} ListNodeSlot;
 
 typedef struct {
     u32 a;
@@ -701,68 +709,59 @@ typedef struct {
 static CompareOperands compare_operands_for_cv(bool c, bool v) {
     CompareOperands ops;
     if (c) {
-        if (v) {                       /* 0x80000000 - 1: no borrow, signed overflow */
-            ops.a = 0x80000000u;
-            ops.b = 1u;
+        if (v) {                       /* most negative - 1: no borrow, signed overflow */
+            ops.a = MOST_NEGATIVE_WORD;
+            ops.b = 1;
         } else {                       /* 1 - 0: no borrow, no overflow */
-            ops.a = 1u;
-            ops.b = 0u;
+            ops.a = 1;
+            ops.b = 0;
         }
     } else {
-        if (v) {                       /* 0x7FFFFFFF - (-1): borrow, signed overflow */
-            ops.a = 0x7FFFFFFFu;
-            ops.b = 0xFFFFFFFFu;
+        if (v) {                       /* most positive - (-1): borrow, signed overflow */
+            ops.a = MOST_POSITIVE_WORD;
+            ops.b = -1;
         } else {                       /* 0 - 1: borrow, no overflow */
-            ops.a = 0u;
-            ops.b = 1u;
+            ops.a = 0;
+            ops.b = 1;
         }
     }
     return ops;
 }
 
 AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base) {
-    AttachOutcome out;
-    BattleObject *node = G(BattleObject, (u32)(uintptr_t)object_base - oBattleObject_LinkedList_Size);
+    BattleObjectsLinkedListSentinel *node = object_base - 1;
     BattleObjectsLinkedListSentinel *head = eUnkBattleObjectLinkedList.Prev;
 
     /* Node is already the head, or the list is empty: refresh via the update routine. */
-    if (node == head || head == 0) {
-        call_UpdateBattleObjectLinkedList_result upd = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400((u32)(uintptr_t)object_base);
-        CompareOperands cv = compare_operands_for_cv(upd.c, upd.v);
+    if (node == head || head == NULL) {
+        call_UpdateBattleObjectLinkedList_result update = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400((uintptr_t)object_base);
+        CompareOperands cv = compare_operands_for_cv(update.c, update.v);
+        u32 nz_value = update.z ? 0 : (update.n ? MOST_NEGATIVE_WORD : 1);
 
-        out.r0 = upd.object;
-        out.r1 = upd.value;
-        out.r2 = upd.value2;
-        out.cmp_a = cv.a;
-        out.cmp_b = cv.b;
-        out.nz_value = upd.z ? 0u : (upd.n ? 0x80000000u : 1u);
-        return out;
+        /* the callee's three results, the compare operands, the N/Z value */
+        return (AttachOutcome){ update.object, update.value, update.value2, cv.a, cv.b, nz_value };
     }
 
     /* Splice the node in between the head and its old successor. */
     BattleObjectsLinkedListSentinel *next = head->Next;
 
-    ST32(node + oBattleObject_LinkedList_Prev, head);    /* node.prev = head */
-    ST32((uintptr_t)head + oUnkBattleObjectLinkedList_Next, node);  /* head.next = node */
-    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, (u32)(uintptr_t)next);    /* node.next = old next */
-    ST32((u32)(uintptr_t)next + oBattleObject_LinkedList_Prev, node);    /* next.prev = node */
+    node->Prev = head;
+    head->Next = node;
+    node->Next = next;
+    next->Prev = node;
 
-    /* Flags as left by the original: cmp(node, head), then tst(head, head). */
-    out.r0 = (uintptr_t)node;
-    out.r1 = (uintptr_t)head;
-    out.r2 = (u32)(uintptr_t)next;
-    out.cmp_a = (uintptr_t)node;
-    out.cmp_b = (uintptr_t)head;
-    out.nz_value = (uintptr_t)head;
-    return out;
+    /* The inserted node, the head, the old successor; flags as the original leaves them:
+     * compare node with head, then test head. */
+    return (AttachOutcome){ (uintptr_t)node, (uintptr_t)head, (uintptr_t)next,
+                            (uintptr_t)node, (uintptr_t)head, (uintptr_t)head };
 }
 
 /* object_attachToEUnkBattleObjectLinkedList_8003400(r5 = object base) -> r0, r1, r2, flags */
 Next object_attachToEUnkBattleObjectLinkedList_8003400(void) {
     AttachOutcome out = attach_or_update(G(BattleObjectsLinkedListSentinel, R5));
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
+    R0 = out.object_or_node;
+    R1 = out.value_or_list_head;
+    R2 = out.mask_or_next_node;
     SET_FLAGS_CMP(out.cmp_a, out.cmp_b);
     SET_FLAGS_NZ(out.nz_value);
     RETURN_TO_CALLER();
@@ -2404,36 +2403,48 @@ Next SpawnOWPlayerObject(void) {
 }
 
 /* ── FreeOWPlayerObject ── */
-/* register form: the generated wrapper of sprite_makeUnscalable sets only r5, but
- * the new bitmask must be in r2 at the call, because the callee can leave it there
- * as this function's r2 result. r0 and r1 also hold the original's values. */
-static void make_sprite_unscalable_with_regs(u32 object, u32 slot_bit, u32 active_objects) {
-    R0 = slot_bit;
-    R1 = 0;
-    R2 = active_objects;
-    R5 = object;
-    GUEST_CALL(sprite_makeUnscalable);
-}
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+
+#define FIRST_SLOT_BIT_FreeOWPlayerObject 0x80000000u /* bit of slot 0 in the active-object bitmask */
+
+enum {
+    SLOT_BIT_COUNT = 32 /* slots from this index on have no bit in the bitmask */
+};
 
 /* Release an overworld player object: free its slot in the active-object
  * bitmask, clear its header flags and make its sprite unscalable.
- * `object` is the address of the object's header. */
+ * `object` is the address of the object's header. Returns what making the
+ * sprite unscalable leaves behind. */
+static UnscalableResult release_ow_player_object(ObjectHeader *object) {
+    /* NOT LEVEL 1: the exported free_ow_player_object takes the header's address
+     * as a number. This cast can only go once that prototype and its callers
+     * take ObjectHeader *. */
+    ObjectHeader *header = object;
+
+    /* Slot N owns bit (31 - N); an index past the bitmask clears no bit. */
+    u8 list_index = header->ListIndex;
+    u32 slot_bit = list_index < SLOT_BIT_COUNT ? FIRST_SLOT_BIT_FreeOWPlayerObject >> list_index : 0;
+    u32 active_objects = eActiveOWPlayerObjectBitfield & ~slot_bit;
+
+    eActiveOWPlayerObjectBitfield = active_objects;
+    header->Flags = 0;
+
+    /* The new bitmask is the value the sprite routine can pass through. */
+    return sprite_makeUnscalable_body(header, active_objects);
+}
+
 void free_ow_player_object(ObjectHeader *object) {
-    /* Slot N owns bit (31 - N). The original's register shift yields 0 for
-     * counts of 32 or more, so no slot bit is cleared then. */
-    u8 list_index = LD8((u32)(uintptr_t)object + oObjectHeader_ListIndex);
-    u32 slot_bit = list_index < 32 ? 0x80000000u >> list_index : 0;
-    u32 active_objects = LD32(A_eActiveOWPlayerObjectBitfield) & ~slot_bit;
-
-    ST32(A_eActiveOWPlayerObjectBitfield, active_objects);
-    ST8((u32)(uintptr_t)object + oObjectHeader_Flags, 0);
-
-    make_sprite_unscalable_with_regs((u32)(uintptr_t)object, slot_bit, active_objects);
+    release_ow_player_object(object);
 }
 
 /* FreeOWPlayerObject(r5 = player object header) */
 Next FreeOWPlayerObject(void) {
-    free_ow_player_object(G(ObjectHeader, R5));
+    UnscalableResult res = release_ow_player_object(G(ObjectHeader, R5));
+    R0 = res.value;
+    R1 = res.mask_or_addr;
+    R2 = res.pass_or_after;
+    R3 = res.offset_or_mask;
+    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 

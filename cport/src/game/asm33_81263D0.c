@@ -15607,14 +15607,7 @@ static inline void call_battleSettings_setBackground(u32 background) {
     set_battle_background((u8)background);
 }
 
-typedef struct { u32 r0, r2, r5; } call_SetScreenFade_result_battle_startBattle;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_startBattle call_SetScreenFade_battle_startBattle(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_startBattle){ R0, R2, R5 };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
@@ -15628,28 +15621,34 @@ static inline void call_PlaySoundEffect_battle_startBattle(u32 sound_id, u32 sou
     play_sound_effect(sound_id, sound_param);
 }
 
+enum {
+    FLAG_TABLE_COLUMNS = 2,          /* entries per row of the battle flag table */
+    BATTLE_START_FADE_TYPE = 0x2C,   /* screen fade used to enter a battle */
+    BATTLE_START_FADE_STEP = 0x10
+};
+
 /* battle_startBattle: 0812B768-0812B7C4 THUMB, bn6f asm33.s:18050.
- * Loads battle settings `battle_settings_idx`, copies them into the block the
- * caller passed in r5, applies the flag mask from the table row selected by that
- * block (if non-zero) together with the background, then fades out and starts
- * the battle music and sound effect. */
+ * Loads battle settings `battle_settings_idx`, copies them into the global
+ * battle settings block, applies the flag mask from the table entry selected by
+ * the submenu's row indices (if non-zero) together with the background, then
+ * fades out and starts the battle music and sound effect. */
 void start_battle_battle_startBattle(u32 battle_settings_idx, u32 background, SubMenu *settings) {
     u32 loaded = call_getBattleSettingsFromList1(battle_settings_idx);
     call_copyBattleSettingsTo_200AF60(loaded);
 
-    /* Table row: (byte 0x12 * 2 + byte 0x13) * 4 bytes into the flag table. */
-    u32 row = ((u32)settings->RowIndex * 2 + (u32)settings->RowIndexPrev) * 4;
-    u32 flag_mask = off_812B7AC[row / sizeof(*off_812B7AC)];
+    u32 flag_index = settings->RowIndex * FLAG_TABLE_COLUMNS + settings->RowIndexPrev;
+    u32 flag_mask = off_812B7AC[flag_index];
     if (flag_mask != 0) {
         call_battleSettings_setFlags_unkSettings(flag_mask);
         call_battleSettings_setBackground(background);
     }
 
     /* Fade out, then start the battle music and the battle-start sound.
-     * r2 from the fade is still live when the music and sound calls run. */
-    call_SetScreenFade_result_battle_startBattle fade = call_SetScreenFade_battle_startBattle(0x2C, 0x10);
-    call_musicGameState_8000784(fade.r0, fade.r2);
-    call_PlaySoundEffect_battle_startBattle(SOUND_BATTLE_START, fade.r2);
+     * The address of the fade parameters is handed on to both sound calls.
+     * The last three fade arguments are caller leftovers, not needed here. */
+    ScreenFadeResult fade = set_screen_fade(BATTLE_START_FADE_TYPE, BATTLE_START_FADE_STEP, 0, 0, 0);
+    call_musicGameState_8000784(fade.fade_index, fade.fade_params);
+    call_PlaySoundEffect_battle_startBattle(SOUND_BATTLE_START, fade.fade_params);
 }
 
 Next battle_startBattle(void) {

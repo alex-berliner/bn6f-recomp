@@ -6332,22 +6332,47 @@ Next object_stepColorFadeIn(void) {
 }
 
 /* ── battleObject_dispatchGuiSpriteSubstate_811E57C ── */
-static void call_gui_sprite_handler(u32 handler, u32 substate) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = substate;
-    GUEST_CALL_ADDR(handler);
-}
+SpriteUpdateResult init_gui_top_right_sprite(u32 initArg, BattleObject *sprite);
+SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState);
+void make_gui_sprite_unscalable(ObjectHeader *sprite);
 
-static void dispatch_gui_sprite_substate(BattleObject *obj) {
-    /* The substate is a byte offset into the handler table. */
+/* The substate is a byte offset into a three-entry handler table. */
+enum {
+    SUBSTATE_INIT = 0,
+    SUBSTATE_TICK = 4,
+    SUBSTATE_MAKE_UNSCALABLE = 8
+};
+
+/* Run the GUI sprite handler for the object's substate. The init and tick handlers
+ * report the palette record and last sub-frame; the third leaves both outputs alone. */
+static void dispatch_gui_sprite_substate(BattleObject *obj, u32 *paletteRecord, u32 *lastSubFrame) {
     u8 substate = obj->CurState;
-    /* GUI sprite handler table (three entries) */
-    u32 handler = off_811E590[substate / sizeof(*off_811E590)];
-    call_gui_sprite_handler(handler, substate);
+    SpriteUpdateResult result;
+
+    switch (substate) {
+    case SUBSTATE_INIT:
+        result = init_gui_top_right_sprite(substate, obj);
+        *paletteRecord = result.palette_record;
+        *lastSubFrame = result.last_sub_frame;
+        break;
+    case SUBSTATE_TICK:
+        result = tick_top_right_sprite((ObjectHeader *)obj);
+        *paletteRecord = result.palette_record;
+        *lastSubFrame = result.last_sub_frame;
+        break;
+    case SUBSTATE_MAKE_UNSCALABLE:
+        make_gui_sprite_unscalable((ObjectHeader *)obj);
+        break;
+    default:
+        /* past the end of the table: out of domain */
+        break;
+    }
 }
 
 Next battleObject_dispatchGuiSpriteSubstate_811E57C(void) {
-    dispatch_gui_sprite_substate(G(BattleObject, R5));
+    u32 object = R5;
+    dispatch_gui_sprite_substate(G(BattleObject, R5), &R2, &R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -12219,7 +12244,7 @@ typedef struct {
 
 /* register form: besides returning the BIOS division results, this leaves the quotient in r2
  * and the BIOS's |quotient| in r3, which callers see if no OAM entry gets queued. */
-static DivResult bios_divide(s32 numerator, s32 denominator) {
+static DivResult divide_by_bios(s32 numerator, s32 denominator) {
     DivResult result;
     R0 = (u32)numerator;
     R1 = (u32)denominator;
@@ -12240,7 +12265,7 @@ u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift
     /* the guest calls below take these registers from here */
     R2 = attr01;
     R3 = tileShift;
-    DivResult split = bios_divide(number, DECIMAL_BASE);
+    DivResult split = divide_by_bios(number, DECIMAL_BASE);
     u32 digits[DIGIT_COUNT];
     digits[0] = split.quotient;
     digits[1] = split.remainder;

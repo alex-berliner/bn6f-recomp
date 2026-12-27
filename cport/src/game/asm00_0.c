@@ -1845,28 +1845,12 @@ Next countHexDigits_8000C5C(void) {
 }
 
 /* ── ShuffleByteList_PrimaryRNG ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, leftover_a, leftover_b, leftover_c; } call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
-}
+PositiveRngResult step_positive_rng(void);
 
-/* BIOS Div (svc 6): signed r0 / r1. Returns the quotient in r0. The BIOS also
- * leaves the remainder in r1, so callers must restore r1 themselves. */
-static u32 bios_div_ShuffleByteList_PrimaryRNG(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
-/* Index in [0, modulus) for one RNG draw: value % modulus, computed from the
- * BIOS quotient so the result matches the BIOS remainder. */
-static u32 rng_index(u32 rng_value, u32 modulus) {
-    u32 quotient = bios_div_ShuffleByteList_PrimaryRNG(rng_value, modulus);
-    return rng_value - quotient * modulus;
+/* BIOS Div (svc 6): signed division. Returns the remainder the BIOS leaves
+ * next to the quotient. */
+static u32 bios_div_ShuffleByteList_PrimaryRNG(u32 numerator, u32 denominator) {
+    return bios_divide(numerator, denominator).remainder;
 }
 
 /* What the shuffle hands back to its caller. */
@@ -1879,8 +1863,8 @@ ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus,
     u8 byte_a, byte_b;
 
     do {
-        index_a = rng_index(call_GetPositiveSignedRNG().value, modulus);
-        index_b = rng_index(call_GetPositiveSignedRNG().value, modulus);
+        index_a = bios_div_ShuffleByteList_PrimaryRNG(step_positive_rng().value, modulus);
+        index_b = bios_div_ShuffleByteList_PrimaryRNG(step_positive_rng().value, modulus);
 
         byte_a = list[index_a];
         byte_b = list[index_b];
@@ -1904,7 +1888,7 @@ Next ShuffleByteList_PrimaryRNG(void) {
     R1 = state.modulus;
     R2 = state.count;
     R3 = state.last_index;
-    SET_FLAGS_CMP(1, 1);   /* final SUBS r2, #1 took r2 from 1 to 0 */
+    SET_FLAGS_CMP(1, 1);   /* flags of the final count decrement, from 1 to 0 */
     RETURN_TO_CALLER();
 }
 
@@ -2117,37 +2101,21 @@ Next unused_8000D5E(void) {
 /* BCD digits of a broken-down time, packed into one word:
  * byte 3 = hours, byte 2 = minutes, byte 1 = seconds, byte 0 = hundredths. */
 
-struct Hmsf {
-    u32 hours;
-    u32 minutes;
-    u32 seconds;
-    u32 frames;
-};
+PlayTimeHMSF break_play_time(u32 play_ticks);
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 
 /* Largest play-time frame count shown normally; anything above renders as 99:59:59.99. */
-#define MAX_PLAYTIME_FRAMES 0x1499727u
+#define MAX_PLAYTIME_FRAMES 0x1499727
+/* BCD 99:59:59.99 */
+#define CAPPED_PLAYTIME_BCD 0x99595999u
 
-/* register form: calls clock_breakPlayTimeIntoHMSF_8000DE0 outside this file, which has no typed C interface yet */
-static struct Hmsf clock_break_playtime_into_hmsf(u32 frames) {
-    R0 = frames;
-    GUEST_CALL(clock_breakPlayTimeIntoHMSF_8000DE0);
-    struct Hmsf t = { R0, R1, R2, R3 };
-    return t;
-}
+enum {
+    PLAYTIME_FRAMES_PER_SECOND = 60,
+    HUNDREDTHS_PER_SECOND = 100
+};
 
-/* register form: calls memory_bcdConvert outside this file, which has no typed C interface yet */
-static u32 memory_bcd_convert(u32 value) {
-    R0 = value;
-    GUEST_CALL(memory_bcdConvert);
-    return R0;
-}
-
-/* register form: BIOS division (swi 6 Div, signed; quotient in r0) */
 static s32 bios_div(s32 numerator, s32 denominator) {
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(6);
-    return (s32)R0;
+    return bios_divide(numerator, denominator).quotient;
 }
 
 /* Play-time frames -> packed BCD for the save screen's time display.
@@ -2155,20 +2123,21 @@ static s32 bios_div(s32 numerator, s32 denominator) {
 struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in) {
     struct PackedBcd out;
 
-    if ((s32)frames > (s32)MAX_PLAYTIME_FRAMES) {
-        out.packed = 0x99595999u;   /* BCD 99:59:59.99 */
+    if ((s32)frames > MAX_PLAYTIME_FRAMES) {
+        out.packed = CAPPED_PLAYTIME_BCD;
         out.r2_out = r2_in;
         out.r3_out = r3_in;
         return out;
     }
 
-    struct Hmsf t = clock_break_playtime_into_hmsf(frames);
+    PlayTimeHMSF time = break_play_time(frames);
 
-    u32 hours_bcd   = memory_bcd_convert(t.hours);
-    u32 minutes_bcd = memory_bcd_convert(t.minutes);
-    u32 seconds_bcd = memory_bcd_convert(t.seconds);
-    /* frames (1/60s) -> hundredths of a second */
-    u32 centis_bcd  = memory_bcd_convert(bios_div(t.frames * 100u, 60));
+    u32 hours_bcd   = bcd_convert_memory_bcdConvert(time.hours, 0, 0).packed_digits;
+    u32 minutes_bcd = bcd_convert_memory_bcdConvert(time.minutes, 0, 0).packed_digits;
+    u32 seconds_bcd = bcd_convert_memory_bcdConvert(time.seconds, 0, 0).packed_digits;
+    /* leftover frames (1/60s) -> hundredths of a second */
+    s32 hundredths  = bios_div(time.frames * HUNDREDTHS_PER_SECOND, PLAYTIME_FRAMES_PER_SECOND);
+    u32 centis_bcd  = bcd_convert_memory_bcdConvert(hundredths, 0, 0).packed_digits;
 
     out.packed = centis_bcd
                + (hours_bcd << 24)
@@ -3153,15 +3122,6 @@ Next gameState_setUnk09_8001172(void) {
  * and returns the angle shifted down to 8 bits. r2 gets the first argument's
  * sign-extended high halfword. */
 
-/* BIOS ArcTan2 (SWI 0x0A): R0 = x, R1 = y, result in R0 (16-bit angle). */
-static u32 bios_arctan2(u32 x, u32 y) { /* register form: a BIOS call (svc 0xA) (noted by the tool) */
-    R0 = x;
-    R1 = y;
-    swi_call(0xA);
-    return R0;
-}
-
-
 AngleResult calc_angle(u32 first, u32 second) {
     s32 first_hi = (s32)first >> 16;
     s32 second_hi = (s32)second >> 16;
@@ -3995,16 +3955,7 @@ Next bg_ClearTilesAndReloadGraphics_80015B4(void) {
 }
 
 /* ── copyToVRAMAndClear_iBGTileIdBlocks_Ptr ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 copy_result; } call_CopyByEightWords_result;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){ R3 };
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 void fill_by_eight_words(u32 dest, u32 size, u32 value);
 /* generated wrapper: FillByEightWords calls its typed function fill_by_eight_words directly (C values, no guest registers) */
@@ -4012,25 +3963,28 @@ static inline void call_FillByEightWords(u32 dest, u32 size, u32 value) {
     fill_by_eight_words(dest, size, value);
 }
 
-/* Tile-ID block copy: CopyByEightWords(blocks, 0x600E000, 0x2000) into BG VRAM,
- * then FillByEightWords(blocks, 0x800, 0x02FF02FF) on the same buffer. */
+/* Upload the BG tile-ID blocks to VRAM, then reset the buffer to "no tile"
+ * entries for the next frame. */
 #define BG_TILE_ID_VRAM_DEST  0x600E000u
 #define BG_TILE_ID_COPY_SIZE  0x2000u
 #define BG_TILE_ID_FILL_SIZE  0x800u
-#define BG_TILE_ID_FILL_VALUE 0x02FF02FFu
+#define BG_TILE_ID_FILL_VALUE 0x02FF02FFu /* two "no tile" (0x2FF) entries */
 
-static void copy_and_clear_bg_tile_blocks(void) {
+static void copy_and_clear_bg_tile_blocks(u32 caller_word) {
     /* The buffer pointer is read from the toolkit before each call, as the original does. */
-    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
-    call_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE);
+    u32 blocks = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
+    /* The copy routine takes a word of the caller's that it saves and hands back unchanged. */
+    copy_by_eight_words_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE, caller_word);
 
-    blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
+    blocks = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     call_FillByEightWords(blocks, BG_TILE_ID_FILL_SIZE, BG_TILE_ID_FILL_VALUE);
 }
 
 /* copyToVRAMAndClear_iBGTileIdBlocks_Ptr: uses the global toolkit. No outputs. */
 Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
-    copy_and_clear_bg_tile_blocks();
+    u32 caller_word = R3;
+    copy_and_clear_bg_tile_blocks(caller_word);
+    R3 = caller_word; /* the callees' BIOS copies overwrite it; the caller expects it kept */
     RETURN_TO_CALLER();
 }
 

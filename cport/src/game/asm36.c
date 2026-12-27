@@ -1387,115 +1387,63 @@ Next writeTableHalfwordOrZero_81306F0(void) {
 }
 
 /* ── npc_verifyCodePuzzleEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_npc_startDialogScript_result;
-/* register form: generated wrapper: npc_startDialogScript has no typed C interface yet */
-static inline call_npc_startDialogScript_result call_npc_startDialogScript(u32 r4, SubMenu *r5) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_startDialogScript);
-    return (call_npc_startDialogScript_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_8130020_result;
-/* register form: generated wrapper: menu_resetToState10_8130020 has no typed C interface yet */
-static inline call_sub_8130020_result call_sub_8130020(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_resetToState10_8130020);
-    return (call_sub_8130020_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NpcDialogResult start_npc_dialog(u32 scriptContext, SubMenu *npc);
+void start_camera_chatbox_step(SubMenu *obj, u32 entry_r5);
 
 /* npc_verifyCodePuzzleEntry (0x08130728): records one code-entry halfword pair
- * into two tables. When the entry list is complete, it checks both checksums
- * and starts the matching dialog script.
- *
- * Flags: the callee paths return the callee's N/Z/C/V. The adapter reproduces
- * them with SET_FLAGS_CMP (sets C and V) followed by SET_FLAGS_NZ (sets N and
- * Z). This assumes SET_FLAGS_NZ leaves C and V alone, as MOVS does. */
+ * into two tables. When the entry list is complete, it checks both checksums:
+ * if both match, it moves the menu to its next state, else it starts the
+ * matching dialog script. */
 
-#define CODE_TABLE_A         A_unk_20270EC
-#define CODE_TABLE_B         A_unk_202714C
-#define CODE_ENTRY_STRIDE    0x10   /* the second record is 0x10 bytes past the first */
-#define CODE_RECORD_VALUE    8      /* halfword offset of the code value inside a record */
-#define CODE_INDEX_OFF       0x3C   /* running table index in the object */
-#define CODE_LIMIT_OFF       0x34   /* number of entries to collect */
-#define CODE_CHECK_START     0x20   /* checksum sums halfwords in [0x20, 0x5C) */
-#define CODE_CHECK_END       0x5C
-#define CODE_CHECK_OFF       0x5C   /* stored checksum word after the table data */
+enum {
+    CODE_ENTRY_BYTES = 2,           /* the table offset advances by one halfword per pick */
+    CODE_SUM_FIRST = 0x20 / 2,      /* first halfword covered by the checksum */
+    CODE_SUM_END = 0x5C / 2         /* the stored checksum follows the last summed halfword */
+};
 
+/* layout as this function uses it: the picked halfwords and their expected checksum */
+typedef struct {
+    u16 halfwords[CODE_SUM_END];
+    u32 checksum;
+} CodeEntryTable;
 
 /* Sum of the halfwords in one table's checksum range. */
-static u32 sum_code_table(u32 table) {
+static u32 sum_code_table(const CodeEntryTable *table) {
     u32 sum = 0;
-    for (u32 off = CODE_CHECK_START; off < CODE_CHECK_END; off += 2)
-        sum += LD16(table + off);
+    for (u32 i = CODE_SUM_FIRST; i < CODE_SUM_END; i++)
+        sum += table->halfwords[i];
     return sum;
 }
 
-/* Wraps a callee's results and its flags. The flags are encoded as a compare
- * whose C and V match, plus an N/Z value. */
-static VerifyResult callee_result_npc_verifyCodePuzzleEntry(u32 r0, u32 r1, u32 r2, u32 r3,
-                                  bool n, bool z, bool c, bool v) {
-    VerifyResult res = {r0, r1, r2, r3, 0, 0, 0};
+VerifyResult npc_verify_code_entry(Rec_npc_verify_code_entry_entry *entry, SubMenu *obj, u32 passthrough) {
+    CodeEntryTable *table_a = (CodeEntryTable *)&unk_20270EC;
+    CodeEntryTable *table_b = (CodeEntryTable *)&unk_202714C;
 
-    if (c && !v) {                       /* 5 - 3: C=1, V=0 */
-        res.flag_cmp_a = 5;
-        res.flag_cmp_b = 3;
-    } else if (!c && !v) {               /* 3 - 5: C=0, V=0 */
-        res.flag_cmp_a = 3;
-        res.flag_cmp_b = 5;
-    } else if (c) {                      /* 0x80000000 - 1: C=1, V=1 */
-        res.flag_cmp_a = 0x80000000u;
-        res.flag_cmp_b = 1;
-    } else {                             /* 0x7FFFFFFF - (-1): C=0, V=1 */
-        res.flag_cmp_a = 0x7FFFFFFFu;
-        res.flag_cmp_b = 0xFFFFFFFFu;
-    }
-
-    if (z)
-        res.flag_nz = 0;                 /* Z=1, N=0 */
-    else if (n)
-        res.flag_nz = 0x80000000u;       /* N=1, Z=0 */
-    else
-        res.flag_nz = 1;                 /* N=0, Z=0 */
-
-    return res;
-}
-
-VerifyResult npc_verify_code_entry(Rec_npc_verify_code_entry_entry *entry, SubMenu *obj, u32 r3_in) {
-    u32 table_a = CODE_TABLE_A;
-    u32 table_b = CODE_TABLE_B;
-
-    /* Store this entry's code value into both tables at the current index. */
-    u32 index = obj->CodeIndex;
+    /* Store this entry's code value into both tables at the current offset. */
+    u32 offset = obj->CodeIndex;
     u32 value_a = entry->unk_08;
-    ST16(table_a + index, value_a);
+    table_a->halfwords[offset >> 1] = value_a;
     u32 value_b = entry->unk_18;
-    ST16(table_b + index, value_b);
+    table_b->halfwords[offset >> 1] = value_b;
 
-    index += 2;
-    obj->CodeIndex = index;
+    offset += CODE_ENTRY_BYTES;
+    obj->CodeIndex = offset;
 
-    /* Still collecting entries: return with the flags of index - limit. */
+    /* Still collecting entries. */
     u32 limit = obj->CodeLimit;
-    if ((s32)index < (s32)limit)
-        return (VerifyResult){limit, value_b, index, r3_in, index, limit, index - limit};
+    if ((s32)offset < (s32)limit)
+        return (VerifyResult){limit, value_b, offset, passthrough, offset, limit, offset - limit};
 
     /* All entries collected: verify table A, then table B. */
-    bool table_a_ok = sum_code_table(table_a) == LD32(table_a + CODE_CHECK_OFF);
-    if (!table_a_ok) {
-        call_npc_startDialogScript_result d = call_npc_startDialogScript(table_a, obj);
-        return callee_result_npc_verifyCodePuzzleEntry(d.r0, d.r1, d.r2, d.r3, d.n, d.z, d.c, d.v);
+    if (sum_code_table(table_a) == table_a->checksum &&
+        sum_code_table(table_b) == table_b->checksum) {
+        start_camera_chatbox_step(obj, (uintptr_t)obj);
+        return (VerifyResult){0};
     }
 
-    bool table_b_ok = sum_code_table(table_b) == LD32(table_b + CODE_CHECK_OFF);
-    if (table_b_ok) {
-        call_sub_8130020_result s = call_sub_8130020((uintptr_t)obj);
-        return callee_result_npc_verifyCodePuzzleEntry(s.r0, s.r1, s.r2, s.r3, s.n, s.z, s.c, s.v);
-    }
-
-    call_npc_startDialogScript_result d = call_npc_startDialogScript(table_a, obj);
-    return callee_result_npc_verifyCodePuzzleEntry(d.r0, d.r1, d.r2, d.r3, d.n, d.z, d.c, d.v);
+    /* A checksum is wrong: the dialog gets table A as its script context. */
+    NpcDialogResult dialog = start_npc_dialog(A_unk_20270EC, obj);
+    return (VerifyResult){dialog.value, dialog.dialogFlags, 0, 0, 0, 0, dialog.flagResult};
 }
 
 /* npc_verifyCodePuzzleEntry(r0 = entry, r5 = object, r3 passed through).
@@ -16726,13 +16674,7 @@ static inline u32 call_getIndexedDataTable_813B9E0(u32 index) {
     return (u32)(uintptr_t)get_indexed_data_table_getIndexedDataTable_813B9E0(index);
 }
 
-typedef struct { u32 r5, r7; } call_battle_loadNaviCustomizerGfx_result;
-/* register form: generated wrapper: battle_loadNaviCustomizerGfx has no typed C interface yet */
-static inline call_battle_loadNaviCustomizerGfx_result call_battle_loadNaviCustomizerGfx(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_loadNaviCustomizerGfx);
-    return (call_battle_loadNaviCustomizerGfx_result){ R5, R7 };
-}
+void load_navi_customizer_gfx(SubMenu *menu);
 
 void copy_toolkit_buffers(void);
 /* generated wrapper: toolkit_copy200414cAnd2004190ToBuffers_813BAA8 calls its typed function copy_toolkit_buffers directly (C values, no guest registers) */
@@ -16746,22 +16688,9 @@ static inline void call_sub_813676C(void) {
     copy_work_block();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4;
-/* register form: generated wrapper: battle_beastOut_uploadSprites_813660C has no typed C interface yet */
-static inline call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4 call_sub_813660C_battle_initNaviCustomizerScene_81356F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_beastOut_uploadSprites_813660C);
-    return (call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4){ R4, R5, R6, R7 };
-}
+call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4;
 u32 draw_board_tilemap(u32 arg);
-/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4 call_navicust_drawBoardTilemap_battle_initNaviCustomizerScene_81356F4(u32 r0) {
-    R0 = r0;
-    R2 = draw_board_tilemap(R0);
-    return (call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4){ R2, R4, R5, R6, R7 };
-}
 
 void set_pose_from_table(BattleObject *obj);
 /* generated wrapper: navicust_setObjPoseFromTable_81362F8 calls its typed function set_pose_from_table directly (C values, no guest registers) */
@@ -16769,33 +16698,11 @@ static inline void call_sub_81362F8_battle_initNaviCustomizerScene_81356F4(Battl
     set_pose_from_table(obj);
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_navicust_giveKeyItem14C_result;
-/* register form: generated wrapper: navicust_giveKeyItem14C has no typed C interface yet */
-static inline call_navicust_giveKeyItem14C_result call_navicust_giveKeyItem14C(u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(navicust_giveKeyItem14C);
-    return (call_navicust_giveKeyItem14C_result){ R5, R8, R9, R10, R11, R12 };
-}
+void giveKeyItem14C(u32 submenu, u32 passed_value_a, u32 passed_value_b, u32 passed_value_c, u32 passed_value_d);
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_submenu_rebuildKeyItemList_result;
-/* register form: generated wrapper: submenu_rebuildKeyItemList has no typed C interface yet */
-static inline call_submenu_rebuildKeyItemList_result call_submenu_rebuildKeyItemList(u8 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_rebuildKeyItemList);
-    return (call_submenu_rebuildKeyItemList_result){ R2, R3, R4, R5, R6, R7 };
-}
+void rebuild_key_item_list(u8 *record);
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R1, R2, R4, R5, R6, R7 };
-}
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
 
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 /* generated wrapper: PlayMusic calls its typed function play_music_PlayMusic directly (C values, no guest registers) */
@@ -16803,21 +16710,37 @@ static inline void call_PlayMusic(u32 song, u32 r2) {
     play_music_PlayMusic(song, r2, 0, r2, 0);
 }
 
+enum {
+    CUSTOMIZER_OVERLAY_PALETTE = 0x10,
+    CUSTOMIZER_LCD_CONTROL = 0xDF40,
+    CUSTOMIZER_WIN1_INSIDE_LAYERS = 0x2F,
+    CUSTOMIZER_OUTSIDE_WINDOW_LAYERS = 0x3F,
+    CUSTOMIZER_OBJ_WINDOW_LAYERS = 0x3F,
+    CUSTOMIZER_WINDOW_UNK_02 = 0xF0,
+    CUSTOMIZER_WINDOW_UNK_03 = 6,
+    CUSTOMIZER_WIN1_BOTTOM = 0xE,
+    CUSTOMIZER_NEXT_MENU_STATE = 4,
+    CUSTOMIZER_FADE_TYPE = 8,
+    CUSTOMIZER_FADE_STEP = 0x10,
+    KEY_ITEM_EXP_MEMORY = 0x71
+};
+
 /* Initialize the Navi Customizer screen: clear VRAM/GFX, set up render info,
  * configure fade, populate the screen state struct, draw the board, and play
  * the customizer BGM. */
-static void init_navi_customizer(SubMenu *r5, u32 r9, u32 r11, u32 r12) {
+static void init_navi_customizer(SubMenu *menu, EmotionRecord *scene_records,
+                                 u32 passed_value_b, u32 passed_value_c, u32 passed_value_d) {
     /* Clear VRAM and tile/palette buffers. */
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
     call_ZeroFillGFX30025c0();
 
     /* Apply overlay palette for the customizer layer. */
-    call_toolkit_applyOverlayPalette_80015FC(0x10);
+    call_toolkit_applyOverlayPalette_80015FC(CUSTOMIZER_OVERLAY_PALETTE);
 
-    /* Set up render info: assign BG0 and clear scrolling registers. */
+    /* Set up render info: LCD control and cleared scrolling values. */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    render_info->LCDControl = 0xDF40;
+    render_info->LCDControl = CUSTOMIZER_LCD_CONTROL;
     render_info->BG1ScrollX = 0;
     render_info->BG1ScrollY = 0;
     render_info->BG1ScrollXAlt = 0;
@@ -16828,89 +16751,92 @@ static void init_navi_customizer(SubMenu *r5, u32 r9, u32 r11, u32 r12) {
     /* Clear the screen buffer region. */
     call_zeroFill_e2009740();
 
-    /* Configure display/palette settings block. */
-    S200F3A0 *unk = eToolkit.Unk200f3a0_Ptr;
-    unk->Win1InsideLayers = 0x2F;
-    unk->OutsideWindowLayers = 0x3F;
-    unk->ObjWindowLayers = 0x3F;
-    unk->Unk_03 = 6;
-    unk->Win1Top = 0;
-    unk->Unk_02 = 0xF0;
-    unk->Win1Bottom = 0xE;
+    /* Configure the window settings block. */
+    S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
+    window->Win1InsideLayers = CUSTOMIZER_WIN1_INSIDE_LAYERS;
+    window->OutsideWindowLayers = CUSTOMIZER_OUTSIDE_WINDOW_LAYERS;
+    window->ObjWindowLayers = CUSTOMIZER_OBJ_WINDOW_LAYERS;
+    window->Unk_03 = CUSTOMIZER_WINDOW_UNK_03;
+    window->Win1Top = 0;
+    window->Unk_02 = CUSTOMIZER_WINDOW_UNK_02;
+    window->Win1Bottom = CUSTOMIZER_WIN1_BOTTOM;
 
-    /* Set screen mode fields. */
-    r5->JumpOffset01 = 4;
-    r5->JumpOffset02 = 0;
+    /* Set the menu's state. */
+    menu->JumpOffset01 = CUSTOMIZER_NEXT_MENU_STATE;
+    menu->JumpOffset02 = 0;
 
     /* Begin fade-in. */
-    call_SetScreenFade_battle_initNaviCustomizerScene_81356F4(8, 0x10);
+    call_SetScreenFade_battle_initNaviCustomizerScene_81356F4(CUSTOMIZER_FADE_TYPE, CUSTOMIZER_FADE_STEP);
 
     /* Reset all E-Struct records. */
     call_battle_resetEStructRecords_8046664();
 
     /* Clear screen-state fields. */
-    r5->Unk_17 = 0;
-    r5->SubStateOffset = 0;
-    r5->RowIndexPrev = 0;
-    r5->EntryCount = 0;
-    r5->CursorA = 0;
-    r5->CursorB = 0;
-    r5->CursorAPrev = 0;
-    r5->CursorBPrev = 0;
-    r5->TileIndexLow = 0;
-    r5->TileIndexHigh = 0;
-    r5->YesNoCursor = 0;
-    r5->PaletteStep = 0;
-    r5->PetSlot = 0;
-    r5->PageScroll = 0;
-    r5->PageScrollPrev = 0;
+    menu->Unk_17 = 0;
+    menu->SubStateOffset = 0;
+    menu->RowIndexPrev = 0;
+    menu->EntryCount = 0;
+    menu->CursorA = 0;
+    menu->CursorB = 0;
+    menu->CursorAPrev = 0;
+    menu->CursorBPrev = 0;
+    menu->TileIndexLow = 0;
+    menu->TileIndexHigh = 0;
+    menu->YesNoCursor = 0;
+    menu->PaletteStep = 0;
+    menu->PetSlot = 0;
+    menu->PageScroll = 0;
+    menu->PageScrollPrev = 0;
 
-    /* Query the number of owned Navi Customizers. */
+    /* Reset the work byte and the text parameter. */
     call_sub_813B920_battle_initNaviCustomizerScene_81356F4(0);
-    r5->TextParam = 0;
+    menu->TextParam = 0;
 
-    /* Check whether the Navi Customizer key item was obtained. */
-    u32 ki = call_CheckKeyItem_battle_initNaviCustomizerScene_81356F4(0x71);
-    r5->FrameCounter = ki;
+    /* The number of ExpMemory key items owned selects the board data. */
+    u32 exp_memory_count = call_CheckKeyItem_battle_initNaviCustomizerScene_81356F4(KEY_ITEM_EXP_MEMORY);
+    menu->FrameCounter = exp_memory_count;
 
     /* Retrieve the indexed data table for customizer content. */
-    u32 data_table = call_getIndexedDataTable_813B9E0(ki);
-    r5->PieceShapePtr = data_table;
+    u32 data_table = call_getIndexedDataTable_813B9E0(exp_memory_count);
+    menu->PieceShapePtr = data_table;
 
     /* Load Navi Customizer tile graphics. */
-    call_battle_loadNaviCustomizerGfx_result gfx = call_battle_loadNaviCustomizerGfx((uintptr_t)r5);
+    load_navi_customizer_gfx(menu);
 
     /* Set up internal sub-screen state. */
     call_sub_813BAA8();
     call_sub_813676C();
 
-    /* Initialize the sub-screen state struct. */
-    call_sub_813660C_result_battle_initNaviCustomizerScene_81356F4 sub60c = call_sub_813660C_battle_initNaviCustomizerScene_81356F4(0);
+    /* Upload the Beast Out sprites. */
+    upload_beast_sprites(0);
 
     /* Draw the Navi Customizer board tilemap. */
-    call_navicust_drawBoardTilemap_result_battle_initNaviCustomizerScene_81356F4 tile = call_navicust_drawBoardTilemap_battle_initNaviCustomizerScene_81356F4(0);
+    draw_board_tilemap(0);
 
     /* Refresh customizer display elements. */
-    call_sub_81362F8_battle_initNaviCustomizerScene_81356F4(G(BattleObject, tile.r5));
+    call_sub_81362F8_battle_initNaviCustomizerScene_81356F4((BattleObject *)menu);
 
-    /* Process the Navi Customizer key-item grant routine. */
-    call_navicust_giveKeyItem14C(tile.r5, tile.r7, r9, r11, r12);
+    /* Process the Navi Customizer key-item grant routine; the first passed value is the toolkit address. */
+    giveKeyItem14C((uintptr_t)menu, A_eToolkit, passed_value_b, passed_value_c, passed_value_d);
 
     /* Rebuild the key-item list display. */
-    call_submenu_rebuildKeyItemList_result rebuild = call_submenu_rebuildKeyItemList(G(u8, tile.r5));
+    rebuild_key_item_list((u8 *)menu);
 
-    /* Spawn E-Struct records from the customizer table. */
-    call_battle_spawnEStructRecordsFromTable_80465A0_result spawn =
-        call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8135628);
+    /* Spawn E-Struct records from the customizer table (the two zeros only come back for an empty table). */
+    EmotionWalkResult spawned = walk_emotion_records(scene_records, 0, 0);
 
     /* Play the Navi Customizer BGM. */
-    call_PlayMusic(SONG_NAVI_CUSTOMIZER, spawn.r2);
+    call_PlayMusic(SONG_NAVI_CUSTOMIZER, spawned.value);
 }
 
 /* battle_initNaviCustomizerScene_81356F4
  * (r5 = state ptr, r9/r10/r11/r12 = toolkit and caller regs) -> outputs: r5 r8 r9 r10 r11 r12 */
 Next battle_initNaviCustomizerScene_81356F4(void) {
-    init_navi_customizer(G(SubMenu, R5), R9, R11, R12);
+    u32 saved_r4 = R4, menu = R5, saved_r6 = R6;
+    init_navi_customizer(G(SubMenu, menu), G(EmotionRecord, A_byte_8135628), R9, R11, R12);
+    R4 = saved_r4;
+    R5 = menu;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -17295,9 +17221,11 @@ static void ow_object_step_save_pos(u32 cursor_input_arg, SubMenu *obj) {
 
 /* ow_objectStepSavePos(r2 = cursor input argument, r5 = object) -> r5 */
 Next ow_objectStepSavePos(void) {
+    u32 kept_r6 = R6;
     u32 object = R5;
     ow_object_step_save_pos(R2, G(SubMenu, R5));
     R5 = object;
+    R6 = kept_r6;
     RETURN_TO_CALLER();
 }
 
@@ -18885,7 +18813,9 @@ void handle_placement_cursor_input(u32 r2_in, SubMenu *cursor) {
 /* navicust_handlePlacementCursorInput: r2 r5 r10 -> r5 r8 r9 r10 r11 r12 (callee wrappers
  * leave r8-r12 as the callees do; r5 is restored by the original's pop). */
 Next navicust_handlePlacementCursorInput(void) {
+    u32 kept_r6 = R6;
     handle_placement_cursor_input(R2, G(SubMenu, R5));
+    R6 = kept_r6;
     RETURN_TO_CALLER();
 }
 
@@ -19408,119 +19338,97 @@ Next navicust_handlePlacementCancelInput(void) {
 }
 
 /* ── navicust_confirmPartPlacement ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r5, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPartPlacement_result;
-/* register form: generated wrapper: navicust_checkPartPlacement has no typed C interface yet */
-static inline call_navicust_checkPartPlacement_result call_navicust_checkPartPlacement(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_checkPartPlacement);
-    return (call_navicust_checkPartPlacement_result){ R0, R2, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_navicust_installSelectedPart_result;
-/* register form: generated wrapper: navicust_installSelectedPart has no typed C interface yet */
-static inline call_navicust_installSelectedPart_result call_navicust_installSelectedPart(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_installSelectedPart);
-    return (call_navicust_installSelectedPart_result){ R5, R8, R9, R10, R11, R12 };
-}
-
-void store_work_byte(u32 value);
-/* generated wrapper: storeWorkByte_813B920 calls its typed function store_work_byte directly (C values, no guest registers) */
-static inline void call_sub_813B920_navicust_confirmPartPlacement(u32 value) {
-    store_work_byte(value);
-}
-
-void set_pose_from_table(BattleObject *obj_addr);
-/* generated wrapper: navicust_setObjPoseFromTable_81362F8 calls its typed function set_pose_from_table directly (C values, no guest registers) */
-static inline void call_sub_81362F8_navicust_confirmPartPlacement(BattleObject *obj_addr) {
-    set_pose_from_table(obj_addr);
-}
-
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result_navicust_confirmPartPlacement;
-/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
-static inline call_navicust_getCellProgramId_result_navicust_confirmPartPlacement call_navicust_getCellProgramId_navicust_confirmPartPlacement(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_getCellProgramId);
-    return (call_navicust_getCellProgramId_result_navicust_confirmPartPlacement){ R4, R5, R8, R9, R10, R11, R12 };
-}
-
-void track_object_in_list(SubMenu *object);
-/* generated wrapper: battle_trackObjectIdInList calls its typed function track_object_in_list directly (C values, no guest registers) */
-static inline void call_battle_trackObjectIdInList(BattleObject *object) {
-    track_object_in_list(G(SubMenu, (u32)(uintptr_t)object));
-}
-
-call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
-/* generated wrapper: battle_beastOut_uploadSprites_813660C calls its typed function upload_beast_sprites directly (C values, no guest registers) */
-static inline void call_sub_813660C_navicust_confirmPartPlacement(u32 select) {
-    upload_beast_sprites(select);
-}
-
-u32 draw_board_tilemap(u32 arg);
-/* generated wrapper: navicust_drawBoardTilemap calls its typed function draw_board_tilemap directly (C values, no guest registers) */
-static inline u32 call_navicust_drawBoardTilemap_navicust_confirmPartPlacement(u32 arg) {
-    return draw_board_tilemap(arg);
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_navicust_confirmPartPlacement(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+PartCheck check_part_placement(Rec_check_part_placement_piece *piece, u32 previous_detail);
+void install_selected_part(u32 part, SubMenu *record);
+void store_work_byte(u32 value);
+void set_pose_from_table(BattleObject *obj_addr);
+call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell);
+void track_object_in_list(SubMenu *object);
+call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
+u32 draw_board_tilemap(u32 arg);
+
+enum {
+    SUBMENU_STEP_AFTER_PLACEMENT = 4
+};
+
+/* The placement validator's answer: a zero verdict accepts the part; the detail goes with a rejection. */
+typedef struct {
+    u32 verdict;
+    u32 detail;
+} PlacementVerdict;
+
+typedef union {
+    PartPlacementResult_navicust_validatePartPlacement raw;
+    PlacementVerdict named;
+} PlacementVerdictView;
+
+_Static_assert(sizeof(PlacementVerdict) == sizeof(PartPlacementResult_navicust_validatePartPlacement),
+               "placement verdict view must cover the validator result");
 
 /* Confirm a part-placement selection on the NavICust board.
  *
- * Flow:
- *   1. checkPartPlacement validates the slot; if rejected (Z clear) → "can't jack in" beep.
- *   2. Otherwise store the slot halfword at +0x18, commit via installSelectedPart.
- *   3. Branch on the submenu-state byte at +0x10:
- *        0  → entering a submenu: status=4, clear counters, run init/repaint chain.
- *        ≠0 → leaving back to parent: clear +0x10, repaint, clear counters.
- *   Both accept paths finish with SOUND_MENU_SELECT.
+ * A part that cannot be placed only gets the "can't jack in" beep. Otherwise the
+ * part is remembered and installed, then either:
+ *   - the submenu-state byte is 0: enter the submenu (set its step, clear the
+ *     counters, run the open chain), or
+ *   - it is not 0: go back to the parent menu (clear it, repaint, clear the
+ *     counters).
+ * Both accept paths finish with SOUND_MENU_SELECT.
  */
-void do_confirm_part_placement(BattleObject *navicust_state) {
-    call_navicust_checkPartPlacement_result check =
-        call_navicust_checkPartPlacement(navicust_state);
+static void confirm_part_placement(BattleObject *navicust_state, u32 previous_detail) {
+    PartCheck check = check_part_placement((Rec_check_part_placement_piece *)navicust_state, previous_detail);
+    PlacementVerdictView placement = { .raw = check.validation };
 
-    if (!check.z) {
-        /* Invalid slot – rejection beep only. */
-        call_PlaySoundEffect_navicust_confirmPartPlacement(SOUND_CANT_JACK_IN, check.r2);
+    if (placement.named.verdict != 0) {
+        /* Invalid slot: rejection beep only. */
+        play_sound_effect(SOUND_CANT_JACK_IN, placement.named.detail);
         return;
     }
 
-    /* Valid slot – store it and commit the selection. */
-    ST16((u32)(uintptr_t)navicust_state + 0x18, check.r0);
-    call_navicust_installSelectedPart(check.r0, navicust_state);
+    /* Valid slot: remember the part and install it. */
+    SubMenu *menu = (SubMenu *)navicust_state;
+    menu->ScrollX = check.value;
+    install_selected_part(check.value, menu);
 
     if (navicust_state->CurAnim == 0) {
-        /* Entering submenu: set busy status, clear tick counters, run open chain. */
-        navicust_state->SpriteOffset = 4;
+        /* Entering the submenu. */
+        navicust_state->SpriteOffset = SUBMENU_STEP_AFTER_PLACEMENT;
         navicust_state->Element = 0;
         navicust_state->FuturePanelX = 0;
-        call_sub_813B920_navicust_confirmPartPlacement(0);
-        call_sub_81362F8_navicust_confirmPartPlacement(navicust_state);
-        call_navicust_getCellProgramId_navicust_confirmPartPlacement(navicust_state);
-        call_battle_trackObjectIdInList(navicust_state);
-        call_sub_813660C_navicust_confirmPartPlacement(0);
-        u32 draw = call_navicust_drawBoardTilemap_navicust_confirmPartPlacement(0);
-        call_PlaySoundEffect_navicust_confirmPartPlacement(SOUND_MENU_SELECT, draw);
+        store_work_byte(0);
+        set_pose_from_table(navicust_state);
+        navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)navicust_state);
+        track_object_in_list(menu);
+        upload_beast_sprites(0);
+        u32 draw = draw_board_tilemap(0);
+        play_sound_effect(SOUND_MENU_SELECT, draw);
     } else {
-        /* Leaving back to parent menu: clear state flag, repaint, reset counters. */
+        /* Leaving back to the parent menu: clear the state flag, repaint, reset the counters. */
         navicust_state->CurAnim = 0;
-        call_sub_813660C_navicust_confirmPartPlacement(1);
-        u32 draw = call_navicust_drawBoardTilemap_navicust_confirmPartPlacement(1);
+        upload_beast_sprites(1);
+        u32 draw = draw_board_tilemap(1);
         navicust_state->Element = 0;
         navicust_state->FuturePanelX = 0;
-        call_sub_813B920_navicust_confirmPartPlacement(0);
-        call_PlaySoundEffect_navicust_confirmPartPlacement(SOUND_MENU_SELECT, draw);
+        store_work_byte(0);
+        play_sound_effect(SOUND_MENU_SELECT, draw);
     }
+}
+
+/* Entry for C callers, which have no earlier validator detail to hand on. */
+void do_confirm_part_placement(BattleObject *navicust_state) {
+    confirm_part_placement(navicust_state, 0);
 }
 
 /* navicust_confirmPartPlacement(r5 = state ptr) -> r8 r9 r10 r11 r12 (callee side-effects) */
 Next navicust_confirmPartPlacement(void) {
-    do_confirm_part_placement(G(BattleObject, R5));
+    u32 object = R5;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+    confirm_part_placement(G(BattleObject, R5), R2);
+    R5 = object;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

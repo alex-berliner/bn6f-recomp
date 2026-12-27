@@ -423,56 +423,67 @@ static inline u32 call_SWI_Div(u32 number, u32 denom) {
     return bios_div_SWI_Div(number, denom);
 }
 
-typedef struct { u32 r2, r5; } call_npc_rebuildInteractionArea_809F5B0_result;
-/* register form: generated wrapper: npc_rebuildInteractionArea_809F5B0 has no typed C interface yet */
-static inline call_npc_rebuildInteractionArea_809F5B0_result call_npc_rebuildInteractionArea_809F5B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
-    return (call_npc_rebuildInteractionArea_809F5B0_result){ R2, R5 };
-}
+u32 refresh_npc_interaction_area(OverworldNPCObject *npc, u32 z_radius_reach);
+
+enum {
+    WALK_STEP_LENGTH = 0x80000,     /* 8 pixels in 16.16 fixed point */
+    WALK_SPEED_SHIFT = 12,          /* MovementSpeed is in units of 1/16 pixel per frame */
+    WALK_SPEED_UNIT = 1 << WALK_SPEED_SHIFT,
+    NPC_ACTION_STEP_WALKING = 4     /* movement state: walking update */
+};
+
+/* layout as this function uses it: whole-pixel offset of one walking step, per direction */
+
+/* layout as this function uses it: unit vector of the per-frame movement, per direction */
+
+/* layout as this function uses it: the step's target Y, stored in the NPC object */
+typedef struct { u8 pad_00[0x74]; u32 TargetY; } NPCWalkTargetRecord;
 
 /* Start one walking step (8 pixels) in MovementDirection (0-7; only the odd
  * directions move). Sets the step's target, its length in frames at
  * MovementSpeed and the per-frame deltas, then hands over to the walking
- * update (movement state 4). */
-void start_npc_walk_step(OverworldNPCObject *npc) {
-    /* Target position: {s16 x, s16 y} in pixels, added as 16.16 fixed point */
-    u32 step = A_NPCMovementIterationDeltas
-             + LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDirection) * 4;
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextYBackup,
-         LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X) + (LDS16(step) << 16));
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Unk_74,
-         LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y) + (LDS16(step + 2) << 16));
+ * update. Returns what rebuilding the interaction area returns. */
+static u32 begin_walk_step(OverworldNPCObject *npc, u32 z_radius_reach) {
+    /* Target position in pixels, added as 16.16 fixed point */
+    const NPCStepOffset *offset =
+        &NPCMovementIterationDeltas[npc->MovementDirection];
+    npc->NextYBackup = *(u32 *)&npc->X + (offset->x << 16);   /* target X */
+    ((NPCWalkTargetRecord *)npc)->TargetY = *(u32 *)&npc->Y + (offset->y << 16);
 
-    /* frames = ceil((0x80000 / speed) / 0x1000) */
-    u32 quotient = call_SWI_Div(0x80000, LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementSpeed));
-    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer, (quotient + 0xFFF) >> 12);
+    /* frames = ceil(step length / distance per frame) */
+    u32 quotient = call_SWI_Div(WALK_STEP_LENGTH, npc->MovementSpeed);
+    npc->Timer = (quotient + WALK_SPEED_UNIT - 1) >> WALK_SPEED_SHIFT;
 
-    /* Per-frame delta: {s8 x, s8 y} unit vector scaled by speed */
-    u32 unit = A_NPCMovementSubiterationDeltas
-             + LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDirection) * 2;
-    u32 speed = LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementSpeed);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaX, (LDS8(unit) * speed) << 12);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaY, (LDS8(unit + 1) * speed) << 12);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaZ, 0);
+    /* Per-frame delta: unit vector scaled by speed */
+    const NPCStepUnit *unit =
+        &NPCMovementSubiterationDeltas[npc->MovementDirection];
+    u32 speed = npc->MovementSpeed;
+    npc->DeltaX = (unit->x * speed) << WALK_SPEED_SHIFT;
+    npc->DeltaY = (unit->y * speed) << WALK_SPEED_SHIFT;
+    npc->DeltaZ = 0;
 
-    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_ActionStep, 4);
+    npc->ActionStep = NPC_ACTION_STEP_WALKING;
 
     /* Position after the first frame */
-    u32 delta_x = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaX);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextX, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X) + delta_x);
-    u32 delta_y = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaY);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextY, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y) + delta_y);
-    u32 delta_z = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaZ);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextZ, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z) + delta_z);
+    u32 delta_x = npc->DeltaX;
+    npc->NextX = *(u32 *)&npc->X + delta_x;
+    u32 delta_y = npc->DeltaY;
+    npc->NextY = *(u32 *)&npc->Y + delta_y;
+    u32 delta_z = npc->DeltaZ;
+    npc->NextZ = *(u32 *)&npc->Z + delta_z;
 
-    call_npc_rebuildInteractionArea_809F5B0((u32)(uintptr_t)npc);
+    return refresh_npc_interaction_area(npc, z_radius_reach);
+}
+
+/* Start the next walking step; the caller takes no Z reach back. */
+void start_npc_walk_step(OverworldNPCObject *npc) {
+    begin_walk_step(npc, 0);
 }
 
 /* npc_nonCutsceneMovementInit_809E704(r5 = NPC object) -> r2, r5 as left by
  * npc_rebuildInteractionArea_809F5B0 */
 Next npc_nonCutsceneMovementInit_809E704(void) {
-    start_npc_walk_step(G(OverworldNPCObject, R5));
+    R2 = begin_walk_step(G(OverworldNPCObject, R5), R2);
     RETURN_TO_CALLER();
 }
 

@@ -478,42 +478,64 @@ Next battle_spawnEStructGroup(void) {
 }
 
 /* ── submenu_clearSelectedFieldElements ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Submenu work struct: layout as this function uses it (the list cursor). */
+typedef struct {
+    u8 pad_00[0x2A];
+    u16 ListRow;
+    u8 pad_2C[2];
+    u16 ListTop;
+} SubmenuListCursor;
+
+/* One 32-byte list entry of word_2023FA0: layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u32 Id;
+} SubmenuListEntry;
+
+enum {
+    ENTRY_ID_LOW_MASK = 0x7F,  /* bits 0-6 of the entry's ID word */
+    CLEARED_FIELD_VALUE = 0
+};
+
+typedef struct {
+    SetFieldsResult set_result;
+    u32 id_low;
+    u32 row;
+} ClearSelectedEntryResult;
+
 Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline Rec_unk_2037780 *call_submenu_getWork_submenu_clearSelectedFieldElements(void) {
-    Rec_unk_2037780 *result = submenu_work_address();
-    return G(Rec_unk_2037780, ((u32)(uintptr_t)result));
-}
-
 SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
-/* generated wrapper: setFieldsInThreeTableEntries_811980C calls its typed function set_fields_in_three_entries directly (C values, no guest registers) */
-static inline void call_setFieldsInThreeTableEntries_811980C_submenu_clearSelectedFieldElements(u32 field_a, u32 field_b, u32 first_index, u32 field_c) {
-    set_fields_in_three_entries(field_a, field_b, first_index, field_c);
+
+/* Clears the submenu's selected list entry in three tables. The entry's ID word
+ * is split into bits 7-15 and bits 0-6 to pick what to clear. */
+static ClearSelectedEntryResult clear_selected_entry(void) {
+    const SubmenuListCursor *cursor = (const SubmenuListCursor *)submenu_work_address();
+    u32 row = cursor->ListRow + cursor->ListTop;
+
+    const SubmenuListEntry *entries = (const SubmenuListEntry *)word_2023FA0;
+    u32 entry_id = entries[row].Id;
+
+    u32 id_high = (entry_id << 16) >> 23;
+    u32 id_low = entry_id & ENTRY_ID_LOW_MASK;
+
+    ClearSelectedEntryResult result;
+    result.set_result = set_fields_in_three_entries(id_high, id_low, CLEARED_FIELD_VALUE, row);
+    result.id_low = id_low;
+    result.row = row;
+    return result;
 }
 
-/* Clears the field elements of the submenu's selected cell. The cell is found by
- * summing two 16-bit cursor values from the submenu work struct and indexing a table
- * of 0x20-byte entries at word_2023FA0. The cell's word at +0x1C is split into a
- * 9-bit field (bits 7-15) and a 7-bit field (bits 0-6). The callee's result and
- * flags are left in place by the wrapper call. */
 void clear_selected_field_elements(void) {
-    u32 submenu_work = (uintptr_t)call_submenu_getWork_submenu_clearSelectedFieldElements();
-    u32 cursor_row = LD16(submenu_work + 0x2A);
-    u32 cursor_col = LD16(submenu_work + 0x2E);
-    u32 cell_index = cursor_row + cursor_col;
-
-    u32 cell_addr = A_word_2023FA0 + 0x20 * cell_index;
-    u32 cell_word = LD32(cell_addr + 0x1C);
-
-    u32 high_field = (cell_word << 16) >> 23;
-    u32 low_field = cell_word & 0x7F;
-
-    call_setFieldsInThreeTableEntries_811980C_submenu_clearSelectedFieldElements(high_field, low_field, 0, cell_index);
+    clear_selected_entry();
 }
 
 Next submenu_clearSelectedFieldElements(void) {
-    clear_selected_field_elements();
+    ClearSelectedEntryResult res = clear_selected_entry();
+    R0 = res.set_result.r0;
+    R1 = res.id_low;
+    R2 = CLEARED_FIELD_VALUE;
+    R3 = res.row;
+    SET_FLAGS_CMP(res.set_result.cmp_lhs, res.set_result.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1740,46 +1762,57 @@ Next submenu_submitCursorOam(void) {
 }
 
 /* ── object_submitOamFromStruct ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base, u32 numerator);
-/* generated wrapper: object_computeAndQueueOamEntry_811FA98 calls its typed function compute_and_queue_oam_entry directly (C values, no guest registers) */
-static inline void call_object_computeAndQueueOamEntry_811FA98(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base, u32 numerator) {
-    compute_and_queue_oam_entry(attr01, packed, layer, scale, origin, attr2Base, numerator);
-}
 
 /* object_submitOamFromStruct: 0812DA08-0812DA3C THUMB.
- * Packs the OAM attribute word from r0 (high half) and r1 (low half), reads two
- * halfword attributes from the struct at r5 + r2 and r5 + r3, then queues the entry
- * through object_computeAndQueueOamEntry_811FA98. The original pushes and pops
- * r4, r6 and r7, so the adapter restores them after the call. */
+ * Packs the OAM attribute word from a high and a low half, reads two halfword
+ * attributes from the caller's record at the given byte offsets, then computes
+ * and queues one OAM entry. */
+
+enum {
+    OAM_PIECE_PACKED_WORD = 0x20002,
+    OAM_PIECE_ORIGIN = 7,
+    OAM_PIECE_ATTR2_BASE = 0xC24C,
+    OAM_PIECE_NUMERATOR = 0x64
+};
 
 typedef struct {
-    u32 attr01;   /* packed attr0/attr1 word, first argument of the compute call */
-    u32 attr2;    /* halfword at [struct_base + offset2] */
-    u32 attr3;    /* halfword at [struct_base + offset3] */
-} oam_submit_args;
+    u32 queue_result; /* what the compute-and-queue call returns */
+    u32 compare_lhs;  /* operands of the compare that decides carry and overflow */
+    u32 compare_rhs;
+} OamSubmitResult;
 
-/* Reads the struct fields and builds the call arguments. */
-static oam_submit_args read_oam_submit_args(u32 hi_bits, u32 lo_bits, u32 offset2,
-                                            u32 offset3, Rec_unk_2037780 *struct_base) {
-    oam_submit_args args;
-    args.attr01 = (hi_bits << 16) | lo_bits;
-    args.attr2 = LD16((uintptr_t)struct_base + offset2);
-    args.attr3 = LD16((uintptr_t)struct_base + offset3);
-    return args;
+static OamSubmitResult submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset,
+                                              u32 scale_offset, const Rec_unk_2037780 *record) {
+    /* the offsets are in bytes and select halfwords of the record */
+    const u16 *halfwords = (const u16 *)record;
+    u32 attr01 = (attr_high << 16) | attr_low;
+    u32 layer = halfwords[layer_offset >> 1];
+    u32 scale = halfwords[scale_offset >> 1];
+    OamSubmitResult result;
+    bool negative_attr;
+
+    result.queue_result = compute_and_queue_oam_entry(attr01, OAM_PIECE_PACKED_WORD, layer, scale,
+                                                      OAM_PIECE_ORIGIN, OAM_PIECE_ATTR2_BASE,
+                                                      OAM_PIECE_NUMERATOR);
+
+    /* a negative attribute word is compared with 0, otherwise the layer with the origin */
+    negative_attr = (s32)attr01 < 0;
+    result.compare_lhs = negative_attr ? attr01 : layer;
+    result.compare_rhs = negative_attr ? 0 : OAM_PIECE_ORIGIN;
+    return result;
 }
 
-/* sub_812DA08(r0 = hi_bits, r1 = lo_bits, r2 = offset2, r3 = offset3, r5 = struct_base).
- * The compute call is the last flag-setting instruction, so its flags and r0-r3 are
- * left in place for the caller. r4, r6 and r7 are restored to their entry values. */
+/* object_submitOamFromStruct(r0 = attr high half, r1 = attr low half, r2 = layer offset,
+ * r3 = scale offset, r5 = record). r1-r3 stay as the queue step left them; r4, r6 and r7
+ * are restored to their entry values. */
 Next object_submitOamFromStruct(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    oam_submit_args args = read_oam_submit_args(R0, R1, R2, R3, G(Rec_unk_2037780, R5));
-    call_object_computeAndQueueOamEntry_811FA98(args.attr01, 0x20002, args.attr2, args.attr3,
-                                                7, 0xC24C, 0x64);
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    OamSubmitResult result = submit_oam_from_record(R0, R1, R2, R3, G(Rec_unk_2037780, R5));
+    R0 = result.queue_result;
+    SET_FLAGS_CMP(result.compare_lhs, result.compare_rhs);
+    SET_FLAGS_NZ(R0);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

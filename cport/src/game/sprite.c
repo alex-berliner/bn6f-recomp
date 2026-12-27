@@ -103,26 +103,27 @@ static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprit
 #define SPRITE_LOAD_CLEARED_OBJECT_FLAG 0x08
 
 /* Load a sprite into an object's sprite data.
- * category is a byte offset into SpritePointersList and index selects the sprite
- * within that category. flags2 is stored in the sprite's SpriteFlags2 and returned. */
+ * category is a byte offset into SpritePointersList (a multiple of the entry size) and
+ * index selects the sprite within that category.
+ * flags2 is stored in the sprite's SpriteFlags2 and returned. */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
     u32 objectFlags = object->Flags;
     object->Flags = objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG;
 
-    /* The high nibble of this header byte is the offset of the sprite data in the object */
-    ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + (object->TypeAndSpriteOffset & 0xF0));
+    ObjectSprite *sprite = object_sprite(object);
 
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
     u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
     if (spriteData == 0) {
-        u32 *categoryList = G(u32, LD32(A_SpritePointersList + category));
+        /* SpritePointersList holds each category's list address as a plain u32 */
+        const u32 *categoryList = SpritePointersList[category / sizeof(u32)];
         spriteData = categoryList[index];
         /* Entries with the top bit set fall back to the white dot placeholder */
         if ((s32)spriteData < 0)
             spriteData = A_spriteWhiteDot;
     }
 
-    call_sprite_initialize(spriteData, G(ObjectSprite, sprite));
+    call_sprite_initialize(spriteData, sprite);
     sprite->SpriteFlags2 = flags2;
     return flags2;
 }

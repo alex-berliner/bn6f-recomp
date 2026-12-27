@@ -3179,41 +3179,50 @@ Next battle_callSub810D476With33_810D444(void) {
 }
 
 /* ── battle_aiCallSub810D516AtTimer19_810D44E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_sub_810D516_result;
-/* register form: generated wrapper: battle_addMaxHPToTargetsWithEffect_810D516 has no typed C interface yet */
-static inline call_sub_810D516_result call_sub_810D516(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_addMaxHPToTargetsWithEffect_810D516);
-    return (call_sub_810D516_result){ R0, R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void heal_targets_in_name_range(u32 self);
 
-/* Attack-phase step 0x19: when the attack element is clear and the step timer is exactly 0x19, mark
- * the battle object's phase as initialized and hand off to battle_addMaxHPToTargetsWithEffect_810D516.
- * Otherwise leave everything alone. Known gap: on the hand-off path the original's flags come from
- * battle_addMaxHPToTargetsWithEffect_810D516, not from a compare. Resolve this before relying on the
- * result. */
+enum {
+    HEAL_STEP_TIMER = 0x19  /* step timer value on which the targets are healed */
+};
 
-static void attack_step_check(Rec_attack_step_check_attackVars *attackVars, BattleObject *battleObj) {
-    /* The element byte must be zero for the step to run. */
+/* The two operands of the compare that decides the flags left to the caller. */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} AttackStepCompare;
+
+/* Attack step: when the attack element is 0 and the step timer is exactly
+ * HEAL_STEP_TIMER, mark the battle object's phase as initialized and heal the
+ * targets. Otherwise write no memory and call nothing.
+ *
+ * result receives the value that failed a check. It is not written on the heal
+ * path, so it keeps what the heal routine left there.
+ *
+ * Known gap: on the heal path the original's flags come from the heal routine;
+ * here they are reported as an equal compare. */
+static AttackStepCompare attack_step_check(const Rec_attack_step_check_attackVars *attackVars,
+                                           BattleObject *battleObj, u32 battleObjAddr, u32 *result) {
     u8 element = attackVars->AttackElement;
-    if (element != 0)
-        return;
+    if (element != 0) {
+        *result = element;
+        return (AttackStepCompare){element, 0};
+    }
 
-    /* The step timer must be exactly 0x19. */
     u16 stepTimer = attackVars->StepTimer;
-    if (stepTimer != 0x19)
-        return;
+    if (stepTimer != HEAL_STEP_TIMER) {
+        *result = stepTimer;
+        return (AttackStepCompare){stepTimer, HEAL_STEP_TIMER};
+    }
 
-    /* Mark this object's phase as initialized, then run the phase handler. */
     battleObj->PhaseInitialized = 1;
-    call_sub_810D516((u32)(uintptr_t)battleObj);
-
-    /* Flags on this path come from the callee (see known gap above); operands unset. */
+    heal_targets_in_name_range(battleObjAddr);
+    return (AttackStepCompare){0, 0};
 }
 
+/* battle_aiCallSub810D516AtTimer19_810D44E(r5 = battle object, r7 = AI attack vars) -> r0, flags */
 Next battle_aiCallSub810D516AtTimer19_810D44E(void) {
-    attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5));
+    AttackStepCompare compare = attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5), R5, &R0);
+    SET_FLAGS_CMP(compare.lhs, compare.rhs);
     RETURN_TO_CALLER();
 }
 

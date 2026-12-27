@@ -868,14 +868,14 @@ Next battle_addBarrierHitAdjust_800F1DC(void) {
 }
 
 /* ── enemy_getStruct1 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *r0; bool v; } call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1 call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct1(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1){ G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0), OVERFLOW_FLAG() };
-}
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+
+/* One enemy's info record, layout as this function uses it. */
+typedef struct {
+    u8 Version;
+    u8 ActorType;
+    u8 AIIndex;
+} EnemyInfo;
 
 /* enemy_getStruct1: 0800F214-0800F23C THUMB, bn6f asm00_2.s:685
  *
@@ -884,13 +884,13 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1 call_Ge
  * actor type, the second by AI index. Both tables hold 32-bit pointers.
  */
 u8 *lookup_enemy_struct1(u32 enemy_index) {
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct1(enemy_index).r0;
+    u32 record_offset;
+    /* the record is read from the game's info table, at the offset the lookup reports */
+    get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_index, &record_offset);
+    const EnemyInfo *info = (const EnemyInfo *)((const u8 *)EnemyVerActorTyAndAIIdxTable + record_offset);
 
-    u8 actor_type = info->unk_01;
-    u8 ai_index = info->unk_02;
-
-    u32 *ai_table = off_800F230[actor_type];
-    return G(u8, ai_table[ai_index]);
+    u8 **ai_table = (u8 **)off_800F230[info->ActorType];
+    return ai_table[info->AIIndex];
 }
 
 /* enemy_getStruct1(r0 = enemy index) -> r0 */
@@ -1335,28 +1335,15 @@ Next battle_dispatchActorByTypeAndAIIdx_800F378(void) {
 }
 
 /* ── battle_dispatchActorAIByTypeAndAIIdx_800F394 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394;
-/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorAIByTypeAndAIIdx_800F394(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8);
 
-/* battle_dispatchActorAIByTypeAndAIIdx_800F394: forwards the actor's registers to
- * indexByActorTypeAndAIIdxThenDispatch_800F420, passing the address of the
- * dispatch table (off_800F3A4) in r0. The callee leaves r3-r12 and the V flag
- * set, so nothing is copied back here. */
-void dispatch_actor_ai_by_type_and_ai_idx(u32 actor_r4, BattleObject *actor_r5,
-                                                 u32 actor_r7, u32 actor_r8) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorAIByTypeAndAIIdx_800F394(A_off_800F3A4,
-                                                      actor_r4, (u32)(uintptr_t)actor_r5,
-                                                      actor_r7, actor_r8);
+/* Run the AI handler of a battle actor: the three-entry table of handler tables
+ * is indexed by the actor's type, then by its AI index. The actor's AI data,
+ * attack variables and collision data are forwarded to the handler. */
+void dispatch_actor_ai_by_type_and_ai_idx(u32 ai_data, BattleObject *actor_address, u32 attack_vars, u32 collision_data) {
+    run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(off_800F3A4,
+                                                                actor_address,
+                                                                ai_data, attack_vars, collision_data);
 }
 
 /* sub_800F394(r4, r5, r7, r8, r10) -> r3-r12, V. r10 passes through unchanged. */
@@ -1454,29 +1441,17 @@ Next ai_dispatchByTypeAndIndex_800F3E8(void) {
 }
 
 /* ── battle_dispatchActorTurnByTypeAndAIIdx_800F404 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404;
-/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorTurnByTypeAndAIIdx_800F404(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8);
 
-/* Dispatches an actor turn through the type/AI-index table at off_800F414.
- * The callee's results (r3-r12, c, v) stay in the registers the call leaves,
- * so this function returns nothing. */
-void dispatch_actor_turn_by_type_and_ai_idx(u32 actor_r4, u32 actor_r5, u32 actor_r7, u32 actor_r8) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorTurnByTypeAndAIIdx_800F404(A_off_800F414, actor_r4, actor_r5, actor_r7, actor_r8);
+/* Runs the battle actor's turn: picks its AI handler from the battle-side table by actor type
+ * and AI index. The handler's results are left where the call puts them, so nothing is returned. */
+void dispatch_actor_turn_by_type_and_ai_idx(u32 *actorTable, BattleObject *actor, u32 aiData, u32 attackVars, u32 collisionData) {
+    run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(actorTable, actor, aiData, attackVars, collisionData);
 }
 
 /* battle_dispatchActorTurnByTypeAndAIIdx_800F404: r4 r5 r7 r8 in; r10 and lr pass through; no flags. */
 Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
-    dispatch_actor_turn_by_type_and_ai_idx(R4, R5, R7, R8);
+    dispatch_actor_turn_by_type_and_ai_idx(G(u32, A_off_800F414), G(BattleObject, R5), R4, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -6837,116 +6812,75 @@ Next ai_beginAttack(void) {
 }
 
 /* ── battle_lowHPTileTrigger_8010660 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_lowHPTileTrigger_8010660(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660){ R0, R1, R6 };
-}
-
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
-/* generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject calls its typed function set_navi_stats_byte_for_object directly (C values, no guest registers) */
-static inline void call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 offset, u32 value, BattleObject *battle_object) {
-    set_navi_stats_byte_for_object(battle_object, offset, (u8)value);
-}
-
-typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result;
-/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
-static inline call_sub_80E90FE_result call_sub_80E90FE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
-    return (call_sub_80E90FE_result){ R0, R4, G(BattleObject, R5) };
-}
-
+PanelSpawnResult_sub_80E90FE spawn_panel_object_sub_80E90FE(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *owner, u32 damageCounterDisabler, u32 chipId);
 QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
-/* generated wrapper: battle_queueEffectRequest calls its typed function queue_effect_with_head directly (C values, no guest registers) */
-static inline u32 call_battle_queueEffectRequest(u32 effect_id, u32 kind, u32 payload, u32 unused_r4, u32 aux) {
-    return queue_effect_with_head(effect_id, kind, payload, aux).r1;
-}
 
-/* battle_lowHPTileTrigger_8010660 (08010660): if a battle object is at low HP and the
- * effect bit is set, consume the trigger flag and queue a tile effect.
- * Returns 1 if an effect was queued, else 0. */
+/* battle_lowHPTileTrigger_8010660 (08010660): if the battle enables the trigger and the
+ * navi's object is at low HP, disarm the navi's trigger flag, spawn the tile object at
+ * its panel and queue the effect request. The result is 1 if it fired, else 0. */
 
-/* What the original leaves in each register on exit. */
+enum {
+    EFFECT_LOW_HP_TILES = 0x08,       /* battle-effects bit that enables the trigger */
+    NAVI_STAT_TRIGGER_OFFSET = 0x0D,  /* navi stat byte read and written by this trigger */
+    NAVI_STAT_TRIGGER_FLAG = 0x04,    /* set while the trigger is armed; cleared when it fires */
+    NAVI_STAT_NO_VALUE = 0xFF,        /* navi stat lookup returned nothing */
+    TILE_OBJECT_ELEMENT = 0,
+    TILE_OBJECT_SPAWN_Z = 0,
+    TILE_OBJECT_SPAWN_PARAMS = 2,
+    TILE_OBJECT_COUNTER_DISABLER = 0,
+    TILE_OBJECT_CHIP_ID = 0x17B,      /* chip id given to the spawned object */
+    TILE_EFFECT_REQUEST_KIND = 1
+};
 
-#define EFFECT_LOW_HP_TILES     0x08u   /* GetBattleEffects bit that enables the trigger */
-#define NAVI_STAT_BYTE_INDEX    0x0Du   /* navi stat byte read and written by this trigger */
-#define NAVI_STAT_TRIGGER_FLAG  0x04u   /* set while the trigger is armed; cleared when it fires */
-#define NAVI_STAT_NO_VALUE      0xFFu   /* navi stat lookup returned nothing */
-#define LOW_HP_TILE_EFFECT_ID   0x17Bu  /* effect id queued for the panel */
+/* The three kept values belong to the caller and are handed back unchanged. */
+LowHPTileResult trigger_low_hp_tile(BattleObject *battleObj, u32 keptFirst, u32 keptSecond, u32 keptThird) {
+    /* Exit taken whenever the trigger does not fire. */
+    LowHPTileResult notFired = { 0, 0, keptFirst, battleObj, keptSecond, keptThird };
 
-LowHPTileResult trigger_low_hp_tile(BattleObject *battleObj, u32 savedR4, u32 savedR6, u32 savedR7) {
-    /* Default exit: r0 = 0, r5 = battle object, saved registers restored. */
-    LowHPTileResult res = { 0, 0, savedR4, battleObj, savedR6, savedR7 };
-
-    /* The effect bit must be set. */
-    u32 effects = call_GetBattleEffects_battle_lowHPTileTrigger_8010660();
-    if ((effects & EFFECT_LOW_HP_TILES) == 0) {
-        res.r1 = EFFECT_LOW_HP_TILES;
-        return res;
-    }
+    /* The battle must enable the trigger. */
+    if ((get_battle_effects_GetBattleEffects() & EFFECT_LOW_HP_TILES) == 0)
+        return notFired;
 
     /* The navi stat must exist and have its trigger flag armed. */
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj);
-    if (navi.r0 == NAVI_STAT_NO_VALUE || (navi.r0 & NAVI_STAT_TRIGGER_FLAG) == 0) {
-        res.r1 = navi.r1;
-        return res;
-    }
+    u8 triggerStat = get_alliance_navi_stats_byte(battleObj, NAVI_STAT_TRIGGER_OFFSET);
+    if (triggerStat == NAVI_STAT_NO_VALUE || (triggerStat & NAVI_STAT_TRIGGER_FLAG) == 0)
+        return notFired;
 
     /* Only fire when HP is at or below a quarter of max HP. */
     u32 quarterMaxHP = battleObj->MaxHP >> 2;
     u32 hp = battleObj->HP;
-    if (quarterMaxHP < hp) {
-        res.r1 = hp;
-        return res;
-    }
+    if (quarterMaxHP < hp)
+        return notFired;
 
     /* Disarm the trigger flag so it fires only once. */
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi2 =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj);
-    u32 newNaviStat = navi2.r0 & ~NAVI_STAT_TRIGGER_FLAG;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(NAVI_STAT_BYTE_INDEX, newNaviStat, battleObj);
+    u8 disarmedStat = get_alliance_navi_stats_byte(battleObj, NAVI_STAT_TRIGGER_OFFSET) & ~NAVI_STAT_TRIGGER_FLAG;
+    set_navi_stats_byte_for_object(battleObj, NAVI_STAT_TRIGGER_OFFSET, disarmedStat);
 
-    /* Queue the tile effect at the object's panel. The effect call returns the
-     * registers that the queue call uses next (r2, r4, r5). */
+    /* Spawn the tile object at the navi's panel. */
     u32 panelX = battleObj->PanelX;
     u32 panelY = battleObj->PanelY;
-    call_sub_80E90FE_result effect =
-        call_sub_80E90FE(panelX, panelY, 0, 0, 2, (u32)(uintptr_t)battleObj, 0, LOW_HP_TILE_EFFECT_ID);
-    u32 alliance = effect.r5->Alliance;
-    u32 queued =
-        call_battle_queueEffectRequest(alliance, 1, effect.r0, effect.r4, (u32)(uintptr_t)effect.r5);
+    PanelSpawnResult_sub_80E90FE spawned =
+        spawn_panel_object_sub_80E90FE(panelX, panelY, TILE_OBJECT_ELEMENT, TILE_OBJECT_SPAWN_Z,
+                                       TILE_OBJECT_SPAWN_PARAMS, battleObj,
+                                       TILE_OBJECT_COUNTER_DISABLER, TILE_OBJECT_CHIP_ID);
 
-    /* r3 is left by the queue call and is not returned here. */
-    res.r0 = 1;
-    res.r1 = queued;
-    res.r5 = effect.r5;
-    return res;
+    /* Queue the effect request for the owner's side, carrying the spawned object. */
+    u32 alliance = spawned.owner->Alliance;
+    queue_effect_with_head(alliance, TILE_EFFECT_REQUEST_KIND,
+                           (uintptr_t)spawned.object, (uintptr_t)spawned.owner);
+
+    return (LowHPTileResult){ 1, 0, keptFirst, spawned.owner, keptSecond, keptThird };
 }
 
 Next battle_lowHPTileTrigger_8010660(void) {
+    u32 object = R5;
     LowHPTileResult res = trigger_low_hp_tile(G(BattleObject, R5), R4, R6, R7);
     R0 = res.r0;
     R4 = res.r4;
-    R5 = (u32)(uintptr_t)res.r5;
+    R5 = object;
     R6 = res.r6;
     R7 = res.r7;
     RETURN_TO_CALLER();
@@ -8437,28 +8371,21 @@ Next battle_getChipUseParamsForChipC0_8010DC0(void) {
 }
 
 /* ── battle_objectNameIdToPopupHandler_8010DD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 ai_result, ai_index, actor_type, aux_a, aux_b, aux_c, aux_d, aux_e, aux_f, aux_g, aux_h; } call_battle_DispatchEnemyAiRoutine_8010DDA_result;
-/* register form: generated wrapper: battle_DispatchEnemyAiRoutine_8010DDA has no typed C interface yet */
-static inline call_battle_DispatchEnemyAiRoutine_8010DDA_result call_battle_DispatchEnemyAiRoutine_8010DDA(u32 r0, u32 r3, u32 r5) {
-    R0 = r0;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_DispatchEnemyAiRoutine_8010DDA);
-    return (call_battle_DispatchEnemyAiRoutine_8010DDA_result){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 dispatch_enemy_ai(u32 enemy_idx, u32 entry_r3, u32 entry_r5);
 
-/* Look up the battle object's NameID and dispatch its enemy AI routine.
- * The callee's results are left in the guest registers by the wrapper call. */
-void dispatch_popup_for_object(u32 object_addr, BattleObject *battle_object, u32 routine_arg) {
+/* Look up the battle object's NameID and run the enemy AI routine dispatcher for it.
+ * Returns the dispatcher's result. */
+u32 dispatch_popup_for_object(u32 object_addr, BattleObject *battle_object, u32 routine_arg) {
     u16 name_id = battle_object->NameID;
-    call_battle_DispatchEnemyAiRoutine_8010DDA(name_id, routine_arg, object_addr);
+    return dispatch_enemy_ai(name_id, routine_arg, object_addr);
 }
 
 /* battle_objectNameIdToPopupHandler_8010DD0: takes the battle object address and the routine
- * argument from the registers; the callee's results are left for the caller. */
+ * argument from the registers and leaves the dispatcher's result for the caller. */
 Next battle_objectNameIdToPopupHandler_8010DD0(void) {
-    dispatch_popup_for_object(R5, G(BattleObject, R5), R3);
+    u32 caller_lr = LR;
+    R0 = dispatch_popup_for_object(R5, G(BattleObject, R5), R3);
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -9506,42 +9433,37 @@ Next battle_spawnRelatedObject2Variant8_801135E(void) {
 }
 
 /* ── battle_spawnRelatedObject2Variant10_8011362 ── */
-/* Variant selected by this entry point. Only variant 0 also sets an object flag
- * after spawning, so that step never happens here. */
-#define SPAWN_VARIANT_sub_8011362 0xA
+enum {
+    /* Variant selected by this entry point. Only variant 0 also sets an object flag
+     * after spawning, so that step never happens here. */
+    SPAWN_VARIANT_TEN = 0xA,
+    /* Constant half of the spawned object's parameter word. */
+    SPAWN_PARAM_BASE_battle_spawnRelatedObject2Variant10_8011362 = 0xA0C
+};
 
-/* Constant half of the spawned object's parameter word. */
-#define SPAWN_PARAM_BASE_sub_8011362 0xA0C
-
-/* register form: the spawner takes its parameter word in r4, which must be
- * restored afterwards, and has no generated wrapper. */
-static BattleObject *spawn_t1_object_0x47(u32 arg1, u32 params, u32 variant) {
-    u32 savedR4 = R4;
-
-    R1 = arg1;
-    R2 = 1;
-    R3 = variant;
-    R4 = params;
-    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
-    R4 = savedR4;
-    return G(BattleObject, R0);
-}
+ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
 
 /* Spawn the type-1 object (kind 0x47) and link it to the calling battle object
- * as its second related object. Returns the spawned object. */
-static u32 spawn_related_object2_sub_8011362(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject) {
-    u32 params = SPAWN_PARAM_BASE_sub_8011362 | (halfwordParam << 16);
-    BattleObject *spawned = spawn_t1_object_0x47(spawnerArg, params, SPAWN_VARIANT_sub_8011362);
+ * as its second related object. Returns what the spawner hands back, including
+ * the spawned object. */
+static ChildSpawn spawn_related_object2_variant10(u32 spawnerArg, u32 halfwordParam, BattleObject *battleObject) {
+    u32 params = SPAWN_PARAM_BASE_battle_spawnRelatedObject2Variant10_8011362 | (halfwordParam << 16);
+    ChildSpawn spawn = spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(
+        spawnerArg, 1, SPAWN_VARIANT_TEN, params, battleObject);
 
-    battleObject->RelatedObject2Ptr = spawned;
-    return (uintptr_t)spawned;
+    battleObject->RelatedObject2Ptr = spawn.object;
+    return spawn;
 }
 
 /* Entry point: spawns the variant-10 object for the calling battle object.
  * Returns the spawned object in the result register. */
 Next battle_spawnRelatedObject2Variant10_8011362(void) {
-    R0 = spawn_related_object2_sub_8011362(R1, R2, G(BattleObject, R5));
-    SET_FLAGS_CMP(SPAWN_VARIANT_sub_8011362, 0);
+    ChildSpawn spawn = spawn_related_object2_variant10(R1, R2, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.object;
+    R1 = spawn.r1;
+    R2 = spawn.r2;
+    R3 = spawn.extra_var1;
+    SET_FLAGS_CMP(SPAWN_VARIANT_TEN, 0);
     RETURN_TO_CALLER();
 }
 
@@ -10387,11 +10309,8 @@ Next object_applyDamage(void) {
 
 /* ── object_lerpPos ── */
 /* BIOS Div (svc 6): signed numerator / denominator, returning the quotient. */
-static u32 bios_divide(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
+static u32 quotient_of(u32 numerator, u32 denominator) {
+    return bios_divide(numerator, denominator).quotient;
 }
 
 /* The interpolated point, and how far it lies from the start point. */
@@ -10404,8 +10323,8 @@ LerpedPos lerp_pos(u32 startX, u32 startY, u32 endX, u32 endY,
     u32 scaledDeltaX = (endX - startX) * step;
     u32 scaledDeltaY = (endY - startY) * step;
 
-    pos.offsetX = bios_divide(scaledDeltaX, totalSteps);
-    pos.offsetY = bios_divide(scaledDeltaY, totalSteps);
+    pos.offsetX = quotient_of(scaledDeltaX, totalSteps);
+    pos.offsetY = quotient_of(scaledDeltaY, totalSteps);
     pos.x = startX + pos.offsetX;
     pos.y = startY + pos.offsetY;
     return pos;

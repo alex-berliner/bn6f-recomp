@@ -854,17 +854,10 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* What one update hands back: the public result, plus the values and carry/overflow
  * flags that only the entry point passes on. */
-typedef struct {
-    TimestopResult timestop;
-    u32 palette_record;
-    u32 last_value;
-    bool carry;
-    bool overflow;
-} SpriteTimestopOutcome;
 
 /* The palette record, last value, carry and overflow passed in are returned unchanged
  * when the sprite is not advanced. */
-static SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj,
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj,
                                                      u32 palette_record, u32 last_value, bool carry, bool overflow) {
     /* Battle paused: the result is the pause check's. */
     BattlePauseQuery query = query_battle_paused();
@@ -1164,16 +1157,10 @@ typedef struct {
     u32 carryAddend;     /* x such that x + x gives the C and V it leaves */
 } SpriteFrameInfo;
 
-typedef struct {
-    AnimUpdateResult update;  /* the two values and the N/Z source */
-    u32 paletteRecord;        /* address of the palette record from the sprite update */
-    u32 lastUpdateValue;      /* last value the sprite update leaves */
-    u32 carryAddend;          /* x such that x + x gives the final C and V */
-} SpriteAnimRefresh;
 
 /* obj and objAddr are the same object: obj for its fields, objAddr for the sprite calls.
  * The palette record, last value, carry and overflow passed in are kept when skipping. */
-static SpriteAnimRefresh refresh_sprite_animation(BattleObject *obj, ObjectHeader *objAddr,
+SpriteAnimRefresh refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(BattleObject *obj, ObjectHeader *objAddr,
                                                   u32 paletteRecord, u32 lastUpdateValue,
                                                   bool carry, bool overflow) {
     SpriteAnimRefresh res;
@@ -1211,12 +1198,12 @@ static SpriteAnimRefresh refresh_sprite_animation(BattleObject *obj, ObjectHeade
 }
 
 AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, ObjectHeader *objAddr) {
-    return refresh_sprite_animation(obj, objAddr, 0, 0, false, false).update;
+    return refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(obj, objAddr, 0, 0, false, false).update;
 }
 
 /* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 r2 r3 nz c v */
 Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
-    SpriteAnimRefresh res = refresh_sprite_animation(G(BattleObject, R5), G(ObjectHeader, R5), R2, R3,
+    SpriteAnimRefresh res = refresh_sprite_animation_battleObject_updateSpriteAnimIfChanged_801BCD0(G(BattleObject, R5), G(ObjectHeader, R5), R2, R3,
                                                      CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = res.update.firstValue;
     R1 = res.update.secondValue;
@@ -9960,15 +9947,34 @@ Next flags_setBit14Thunk_801E5EC(void) {
  *
  * Resets the per-battle work area at eStruct2035280 and hands control
  * to the scene dispatcher: the navi-status fields are cleared, the
- * "special rule" flag byte_203529E is decided from the battle effects,
- * the battle mode and a helper check, and then request bit 0x4000 is
- * raised and dispatched.
+ * "special rule" flag is decided from the battle effects, the battle
+ * mode and a helper check, and then request bit 0x4000 is raised and
+ * dispatched.
  * ------------------------------------------------------------------ */
 
 #define SCENE_REQUEST_BIT       (1u << 14) /* 0x4000: (re)start the battle scene */
 #define EFFECTS_NO_SPECIAL_RULE 0x200000   /* effects bit that forces the plain path */
 
-/* ---- register-form helpers for game functions with no typed C interface yet ---- */
+enum {
+    FIRST_PLAIN_BATTLE_MODE = 1,  /* battle modes in this range take the plain path */
+    LAST_PLAIN_BATTLE_MODE = 5,
+    OTHER_PLAIN_BATTLE_MODE = 8,  /* and so does this one */
+    SCENE_BYTE_NONE = 0xFF,       /* reset value of the work area's "nothing yet" bytes */
+    SCENE_UNK_38_START = 0x78     /* reset value of the halfword at 0x38 */
+};
+
+/* Start of the eStruct2035280 work area, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x12];
+    u8 unk_12;
+    u8 unk_13;
+    u8 pad_14[1];
+    u8 unk_15;
+    u8 pad_16[0x08];
+    u8 SpecialRule;
+    u8 pad_1F[0x19];
+    u16 unk_38;
+} BattleSceneWork;
 
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
@@ -9995,32 +10001,31 @@ static inline void call_set_request_bits(u32 bits) {
     set_request_bits_eStruct2035280_SetRequestBits_801BECC(bits);
 }
 
-/* register form: calls dispatch_801DA48 outside this file, which has no typed C interface yet */
-static void dispatch_request(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(dispatch_801DA48);
-}
+void run_selected_routines(u32 mask);
 
 /* Battle modes 1-5 and 8 (the multiplayer / special battle modes) skip the
  * extra rule check and always take the plain path. */
 static u32 mode_forces_plain_path(u32 mode) {
-    return (mode >= 1 && mode <= 5) || mode == 8;
+    return (mode >= FIRST_PLAIN_BATTLE_MODE && mode <= LAST_PLAIN_BATTLE_MODE)
+        || mode == OTHER_PLAIN_BATTLE_MODE;
 }
 
 /* Reset the battle state block and start the battle scene. */
 void init_battle_scene_battle_initSceneStart_801E5F8(void) {
+    BattleSceneWork *work = (BattleSceneWork *)&eStruct2035280;
 
-    ST8(A_eStruct2035280 + 0x12, 0x00);          /* byte_2035292 */
-    ST8(A_eStruct2035280 + 0x13, 0xFF);          /* byte_2035293 */
-    eStruct2035280.NaviStatusGfxIdx = 0xFF;          /* eStruct2035280_NaviStatusGfxIdx17 */
-    ST8(A_eStruct2035280 + 0x15, 0xFF);          /* byte_2035295 */
-    ST16(A_eStruct2035280 + 0x38, 0x78);         /* word_20352B8 */
+    work->unk_12 = 0;
+    work->unk_13 = SCENE_BYTE_NONE;
+    eStruct2035280.NaviStatusGfxIdx = SCENE_BYTE_NONE;
+    work->unk_15 = SCENE_BYTE_NONE;
+    work->unk_38 = SCENE_UNK_38_START;
 
-    /* byte_203529E becomes 1 only when none of the "plain battle" conditions
+    /* The special rule is on only when none of the "plain battle" conditions
      * hold: the effects bit being set, a special battle mode, or the
-     * eventFlag1720IsSet_813BF1C check answering zero each force it to 0.  The checks must
-     * run in this order and stop as soon as one succeeds (they have side
-     * effects), so each is nested instead of merged into one condition. */
+     * eventFlag1720IsSet_813BF1C check answering zero each force it off.  The
+     * checks must run in this order and stop as soon as one succeeds (they
+     * have side effects), so each is nested instead of merged into one
+     * condition. */
     u32 special_rule = 0;
     if ((call_read_battle_effects() & EFFECTS_NO_SPECIAL_RULE) == 0) {
         u32 mode = call_read_battle_mode();
@@ -10029,17 +10034,18 @@ void init_battle_scene_battle_initSceneStart_801E5F8(void) {
                 special_rule = 1;
         }
     }
-    ST8(A_eStruct2035280 + 0x1E, special_rule);  /* byte_203529E */
+    work->SpecialRule = special_rule;
 
     call_set_request_bits(SCENE_REQUEST_BIT);
-    dispatch_request(SCENE_REQUEST_BIT);
+    run_selected_routines(SCENE_REQUEST_BIT);
 }
 
-/* battle_initSceneStart_801E5F8() -> r2..r12 all pass through unchanged (r4/r5 are saved and
- * restored by the original's push/pop, the rest are never touched); the
- * flags and r0/r1/lr are clobbers. */
+/* battle_initSceneStart_801E5F8(): takes no arguments and computes no result;
+ * what the scene dispatcher leaves behind is passed on as it is. */
 Next battle_initSceneStart_801E5F8(void) {
+    u32 kept_r4 = R4;
     init_battle_scene_battle_initSceneStart_801E5F8();
+    R4 = kept_r4;
     RETURN_TO_CALLER();
 }
 

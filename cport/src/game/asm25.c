@@ -1892,7 +1892,9 @@ void init_ai_chip_queue_slot(void) {
 
 /* Thin entry point: no arguments are read, and r7 comes from the callee. */
 Next battle_initAIChipQueueSlot(void) {
+    u32 kept_r5 = R5;
     init_ai_chip_queue_slot();
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 

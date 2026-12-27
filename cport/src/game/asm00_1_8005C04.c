@@ -1566,26 +1566,23 @@ static inline u32 call_sub_80062D0(u32 r5) {
     return run_shared_body_with_mode(0, r5);
 }
 
-typedef struct { u32 reset_status, slot; } call_sub_80062D6_result;
-/* register form: generated wrapper: screenFade_clearSecondSlot_80062D6 has no typed C interface yet */
-static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(screenFade_clearSecondSlot_80062D6);
-    return (call_sub_80062D6_result){ R2, R5 };
-}
+void clear_screen_fade_block(u32 offset);
 
-/* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (screenFade_enterSub80062DAWithZero_80062D0), then reset
- * the second screen-fade slot (screenFade_clearSecondSlot_80062D6). Returns the reset status and slot that screenFade_clearSecondSlot_80062D6
- * leaves behind. */
+enum {
+    SECOND_FADE_SLOT_OFFSET = 0x20 /* where the second screen-fade slot starts in eScreenFade */
+};
+
+/* screenFade_resetSecondSlot_80062EC: run the shared fade reset for the first slot, then stop and
+ * zero-fill the second screen-fade slot. Returns the caller's slot value as the first step
+ * leaves it. The reset status is scratch and is returned as 0. */
 
 sub_80062EC_result run_sub_80062EC(u32 slot) {
     sub_80062EC_result out;
-    call_sub_80062D6_result second;
 
     slot = call_sub_80062D0(slot);
-    second = call_sub_80062D6(slot);
-    out.reset_status = second.reset_status;
-    out.slot = second.slot;
+    clear_screen_fade_block(SECOND_FADE_SLOT_OFFSET);
+    out.reset_status = 0;
+    out.slot = slot;
     return out;
 }
 
@@ -1814,7 +1811,7 @@ static void stop_screen_fade(u32 fade_offset, u16 counter, u16 end_counter, u8 s
  * clamped at zero; while it is still above EndCounter the fade's two palettes are
  * repainted with a plain grey whose brightness follows the countdown, and once Counter
  * has reached EndCounter the fade is stopped and its palettes freed. */
-static void screen_fade_update(Rec_screen_fade_update_fade *fade) {
+void screen_fade_update(Rec_screen_fade_update_fade *fade) {
     u16 counter = fade->unk_06;
     u16 step = fade->unk_04;
     u8 started = fade->unk_02;
@@ -1906,7 +1903,7 @@ static inline call_screenFade_startOrLoadPalettes_8006444_result call_screenFade
 /* Advance a downward fade by one update. While the level is above the end level,
  * fill the two software palette slots with a gray of that brightness and reload
  * the sprite palettes; otherwise hand off to the screen fade routine. */
-static void update_fade_down(u32 fade) {
+void update_fade_down(u32 fade) {
     s32 level = LD16(fade + FADE_LEVEL_sub_80063C0);
     s32 step = LD16(fade + FADE_STEP_sub_80063C0);
     u8 started = LD8(fade + FADE_STARTED);
@@ -2134,13 +2131,8 @@ enum {
     SECOND_FADE_SLOT = 0x13
 };
 
-typedef struct {
-    u32 handler_value;     /* what the step or teardown handler returned */
-    u32 slot_kept_mask;    /* all ones when the handler's own slot result stands */
-    u32 slot_value;        /* otherwise: what the second palette fill returned */
-} FadeTickResult;
 
-static FadeTickResult fade_tick(Rec_fade_tick_state *state) {
+FadeTickResult fade_tick(Rec_fade_tick_state *state) {
     FadeTickResult result = { 0, 0, 0 };
     u32 end = state->unk_0A;
     u32 pos = state->unk_06 + (u32)state->unk_04;

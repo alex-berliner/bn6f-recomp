@@ -665,55 +665,37 @@ Next internet_updateOverworldHud(void) {
 }
 
 /* ── internet_redrawOverworldUi ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* result field names are inferred from the callees' summaries */
-typedef struct { u32 hp_block_template, oam_dst, ui_state, digit_count, hp_block_index, hp_value; } call_internet_drawHpDigits_8033E0C_result;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigits_8033E0C(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result){ R2, R4, R5, R6, R7, R8 };
-}
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 incomingEaseDir);
+u32 draw_overlay_on_layer(u32 table_index, u32 previous_layer);
+TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 layer, S2011E30 *ui_state);
+void render_map_name(void);
 
-typedef struct { u32 alert_timer, overlay_dma_src; S2011E30 *ui_state; u32 oam_entry, frame_index; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, G(S2011E30, R5), R6, R7 };
-}
-
-TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5);
-/* generated wrapper: internet_tickAlertSoundTimer calls its typed function tick_alert_sound_timer directly (C values, no guest registers) */
-static inline void call_internet_tickAlertSoundTimer(u32 r2, S2011E30 *r5) {
-    tick_alert_sound_timer(r2, r5);
-}
-
-typedef struct { u32 name_text, name_len, banner_tile, banner_rows, text_dst, text_src, tile_count, char_index, tile_base, text_row, toolkit, text_x, text_y; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_START_OVERLAY_ENTRY = 1, /* table entry this HUD asks the overlay drawer for */
+    HUD_OAM_LAYER = 1               /* sprite layer the HP digit drawing leaves selected */
+};
 
 /* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
- * then the map name. The map name's outputs are what the caller sees. */
-void redraw_overworld_ui(S2011E30 *self_state) {
-    /* HP digits read the caller's UI state. */
-    call_internet_drawHpDigits_8033E0C(self_state);
+ * then the map name. Returns what the HP digit drawer leaves for the caller. */
+static hp_draw_regs redraw_overworld_ui(S2011E30 *ui_state, u32 incoming_ease_dir) {
+    hp_draw_regs hp_digits = draw_hp_digits(ui_state, incoming_ease_dir);
 
-    /* Battle-start overlay in mode 1. The alert timer takes the overlay's timer and UI state. */
-    call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi overlay =
-        call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(1);
-    call_internet_tickAlertSoundTimer(overlay.alert_timer, overlay.ui_state);
+    /* The overlay starts from the HP digits' layer; its layer result is handed on to the alert timer. */
+    u32 overlay_layer = draw_overlay_on_layer(BATTLE_START_OVERLAY_ENTRY, HUD_OAM_LAYER);
+    tick_alert_sound_timer(overlay_layer, ui_state);
 
-    /* Map name draws last; its outputs stay in the guest registers. */
-    call_RenderMapName_8033EE8();
+    /* Map name draws last. */
+    render_map_name();
+
+    return hp_digits;
 }
 
-/* internet_redrawOverworldUi: self state from the caller; outputs come from RenderMapName. */
+/* internet_redrawOverworldUi: UI state and HP easing direction from the caller. */
 Next internet_redrawOverworldUi(void) {
-    redraw_overworld_ui(G(S2011E30, R5));
+    u32 ui_state_address = R5;
+    hp_draw_regs hp_digits = redraw_overworld_ui(G(S2011E30, R5), R6);
+    R5 = ui_state_address;
+    R8 = hp_digits.r8;
     RETURN_TO_CALLER();
 }
 

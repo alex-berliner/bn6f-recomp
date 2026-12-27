@@ -377,6 +377,8 @@ def pointer(pointee: str, name: str) -> str:
     return f"{pointee}{'' if pointee.endswith('*') else ' '}*{name}"
 
 
+# views that only a few captured calls support: the header says so
+THIN_VIEWS = dict.fromkeys(("ExtraObjects6c", "EnemyInitParams"), "; the evidence is few captures")
 # Words that hold a different address in each kind of object: the word keeps its name, and a union gives it one more name per
 # pointer type, `STRUCT.FIELD` -> [(type, name)]. Code uses the member of the type that its object keeps there.
 FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
@@ -655,7 +657,7 @@ class Layout:
                 if views := FIELD_VIEWS.get(f"{name}.{item.name}"):  # type: ignore[union-attr]
                     word = ct.lines.pop().strip()
                     ct.lines += ["    union {", "        " + word]
-                    ct.lines += [f"        {pointer(t, n) + ';':<36} /* 0x{off:02X}: the same word */" for t, n in views]
+                    ct.lines += [f"        {pointer(t, n) + ';':<36} /* 0x{off:02X}: the same word{THIN_VIEWS.get(n, '')} */" for t, n in views]
                     ct.lines.append("    };")
                     ct.asserts += [(n, off) for _, n in views]
                 ct.asserts.append((item.name, off))  # type: ignore[union-attr]
@@ -711,7 +713,7 @@ class Layout:
                     text, a = self.decl(f, un.base, un.size)
                     if views := FIELD_VIEWS.get(f"{ct.name}.{f.name}"):
                         ct.lines += ["            union {", f"                {text:<28} /* 0x{f.offset:02X} */"]
-                        ct.lines += [f"                {pointer(t, n) + ';':<28} /* 0x{f.offset:02X}: the same word */" for t, n in views]
+                        ct.lines += [f"                {pointer(t, n) + ';':<28} /* 0x{f.offset:02X}: the same word{THIN_VIEWS.get(n, '')} */" for t, n in views]
                         ct.lines.append("            };")
                         ct.asserts += [(n, f.offset) for _, n in views]
                     else:

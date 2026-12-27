@@ -4651,7 +4651,7 @@ struct BattleObject {
                 Rec_step_reappear_extra_vars *ReappearParams; /* 0x60: the same word */
                 Rec_tick_battle_object_extra *PanelHighlightParams; /* 0x60: the same word */
                 Rec_tick_phase_timer_sub_80CDB50_extra_vars *PhaseTimerParams; /* 0x60: the same word */
-                Rec_byte_80CF0C0 *EnemyInitParams; /* 0x60: the same word */
+                Rec_byte_80CF0C0 *EnemyInitParams; /* 0x60: the same word; the evidence is few captures */
                 Rec_collect_shuffled_matching_panels_extra_vars *PanelFilterParams; /* 0x60: the same word */
             };
             union {
@@ -4671,7 +4671,7 @@ struct BattleObject {
                 u32 ExtraWord6c;             /* 0x6C */
                 BattleObject *ExtraObject6c; /* 0x6C: the same word */
                 u32 *ExtraWords6c;           /* 0x6C: the same word */
-                BattleObject **ExtraObjects6c; /* 0x6C: the same word */
+                BattleObject **ExtraObjects6c; /* 0x6C: the same word; the evidence is few captures */
             };
             union {
                 u32 ExtraWord70;             /* 0x70 */

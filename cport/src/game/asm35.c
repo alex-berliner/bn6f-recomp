@@ -419,33 +419,9 @@ static inline Rec_unk_2037780 *call_submenu_getStatePtr(void) {
     return submenu_state_address();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r6, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
-/* register form: generated wrapper: menu_adjustCursorOrValue_811F7F8 has no typed C interface yet */
-static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCursorOrValue_811F7F8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(menu_adjustCursorOrValue_811F7F8);
-    return (call_menu_adjustCursorOrValue_811F7F8_result){ R0, R1, R2, R3, R4, R6, R8, R9, R10, R12 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_renderSelectedWindow_result;
-/* register form: generated wrapper: submenu_renderSelectedWindow has no typed C interface yet */
-static inline call_submenu_renderSelectedWindow_result call_submenu_renderSelectedWindow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderSelectedWindow);
-    return (call_submenu_renderSelectedWindow_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r2, r5, r7; } call_submenu_getScrollStep_result;
-/* register form: generated wrapper: submenu_getScrollStep has no typed C interface yet */
-static inline call_submenu_getScrollStep_result call_submenu_getScrollStep(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(submenu_getScrollStep);
-    return (call_submenu_getScrollStep_result){ R0, R2, R5, R7 };
-}
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
+void render_selected_window(SubMenu *result_block);
+ScrollStepResult_submenu_getScrollStep scroll_step_for(u32 snap, u32 prior_delta);
 
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
@@ -463,90 +439,96 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
 /* submenu_handleCursorAndABInput_812ECAC (0812ECAC): submenu tick. Latches the cursor, applies cursor/value
  * input while the menu is open, then handles B (cancel) and A (confirm). */
 
-/* Low-sensitivity held buttons, read through the toolkit (r10 is always A_eToolkit). */
+enum {
+    SUBMENU_VISIBLE_ROWS = 6,
+    SCROLL_STEP_SNAP = 12,              /* the scroll step stays here once it has snapped */
+    SUBMENU_RESULT_CONFIRM = 4,
+    SUBMENU_RESULT_CANCEL = 8,
+    SOUND_SUBMENU_CONFIRM = 0x81,
+    SOUND_SUBMENU_CANCEL = 0x83
+};
+
+/* What the cursor handler reports beyond the cursor itself; unchanged when it does not run. */
+typedef struct {
+    u32 last_row;   /* index of the bottom visible row */
+    u32 wrap;       /* cursor wrap mode */
+} SubmenuCursorInfo;
+
+/* Low-sensitivity held buttons. */
 static u32 held_low_sensitivity(void) {
     Joypad *joypad = eToolkit.JoypadPtr;
     return joypad->LowSensitivityHeld;
 }
 
-/* register form: the original keeps values in r4, r5 and r7 across calls whose wrappers
- * do not take them, and those callees can hand them back (r4, r5, r7 are their outputs). */
-static void set_live_registers(u32 scroll_step, u32 item, u32 state) {
-    R4 = scroll_step;
-    R5 = item;
-    R7 = state;
-}
-
-/* input_r2 is the caller's r2 and item is the caller's r5. The render and scroll-step calls
- * return r5 and r7, and the original keeps using those values, so the code does too. */
-void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
-    u32 state = (uintptr_t)call_submenu_getStatePtr();
-    u32 r2 = input_r2;
-    u32 result = 0;   /* written to item+0x26; selects the sound */
+static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCursorInfo cursor_info) {
+    /* the submenu state block has the SubMenu layout */
+    SubMenu *state = (SubMenu *)call_submenu_getStatePtr();
+    u32 scroll_delta = prior_delta;
+    u32 result;   /* written to the item; selects the sound */
 
     /* Latch the current cursor position. */
-    ST16(state + 0x22, LD16(state + 0x20));
-    ST16(state + 0x26, LD16(state + 0x24));
+    state->CursorAPrev = state->CursorA;
+    state->CursorBPrev = state->CursorB;
 
-    if (LD16(state + 0x1E) != 0) {
-        u32 scroll_step;
+    if (state->EntryCount != 0) {
+        u32 snap = 0;
+        MenuCursorResult menu = adjust_menu_cursor(held_low_sensitivity(), SUBMENU_VISIBLE_ROWS, 0, 0,
+                                                   (u8 *)state);
 
-        set_live_registers(0, state, state);
-        call_menu_adjustCursorOrValue_811F7F8_result menu =
-            call_menu_adjustCursorOrValue_811F7F8(held_low_sensitivity(), 6, 0, 0, state);
-        r2 = menu.r2;
-        scroll_step = menu.r4;
-        if (menu.r0 != 0) {
-            set_live_registers(menu.r1, (uintptr_t)item, state);
-            call_submenu_renderSelectedWindow_result render =
-                call_submenu_renderSelectedWindow((uintptr_t)item);
-            scroll_step = render.r4;
-            r2 = render.r2;
-            item = G(SubMenu, render.r5);
-            state = render.r7;
+        cursor_info.last_row = menu.lastRow;
+        cursor_info.wrap = menu.wrap;
+        scroll_delta = menu.cursor;
+        if (menu.moved != 0) {
+            snap = menu.paged;
+            render_selected_window(item);
         }
 
-        /* Advance the scroll step unless it is already at its limit (0x0C). */
-        if (LD8(state + 0x0C) != 0x0C) {
-            set_live_registers(scroll_step, (uintptr_t)item, state);
-            call_submenu_getScrollStep_result scroll = call_submenu_getScrollStep(scroll_step);
-            r2 = scroll.r2;
-            item = G(SubMenu, scroll.r5);
-            state = scroll.r7;
-            ST8(state + 0x0C, scroll.r0);
+        /* Update the scroll step unless it has already snapped. */
+        if (state->SubStateOffset != SCROLL_STEP_SNAP) {
+            ScrollStepResult_submenu_getScrollStep scroll = scroll_step_for(snap, scroll_delta);
+            scroll_delta = scroll.abs_delta;
+            state->SubStateOffset = scroll.step;
         }
 
-        ST16(state + 0x3E, LD16(state + 0x24));
-        ST16(state + 0x3C, LD16(state + 0x20));
+        state->StagedY = state->CursorB;
+        state->StagedX = state->CursorA;
     }
 
     /* B cancels. Otherwise A confirms, and a flagged item behaves like a cancel. */
     if (!call_IsButtonPressed(JOYPAD_B)) {
-        item->MenuFlags = item->MenuFlags | 1;
-        result = 8;
+        item->MenuFlags |= 1;
+        result = SUBMENU_RESULT_CANCEL;
     } else {
         if (call_IsButtonPressed(JOYPAD_A))
-            return;                       /* neither button pressed */
-        result = 4;
+            return cursor_info;           /* neither button pressed */
+        result = SUBMENU_RESULT_CONFIRM;
         if (item->ExitFlags != 0) {
-            item->MenuFlags = item->MenuFlags | 1;
-            result = 8;
+            item->MenuFlags |= 1;
+            result = SUBMENU_RESULT_CANCEL;
         }
     }
 
     item->CursorBPrev = result;
-    call_PlaySoundEffect(result == 4 ? 0x81 : 0x83, r2);
+    call_PlaySoundEffect(result == SUBMENU_RESULT_CONFIRM ? SOUND_SUBMENU_CONFIRM : SOUND_SUBMENU_CANCEL,
+                         scroll_delta);
+    return cursor_info;
 }
 
-/* submenu_handleCursorAndABInput_812ECAC: r2 = input, r5 = item. The original pops r4-r7 back to their entry values
- * on every return path, so the adapter restores them. No register results. */
+/* The submenu tick for C callers that do not use the cursor handler's extra results. */
+void submenu_tick_sub_812ECAC(u32 prior_delta, SubMenu *item) {
+    SubmenuCursorInfo unused = { 0, 0 };
+    tick_submenu(prior_delta, item, unused);
+}
+
+/* submenu_handleCursorAndABInput_812ECAC: r2 = prior scroll delta, r5 = item. The original pops r4-r7 back to their
+ * entry values on every return path, so the adapter restores them. r9 and r12 come from the cursor handler. */
 Next submenu_handleCursorAndABInput_812ECAC(void) {
-    u32 r4 = R4, item = R5, r6 = R6, r7 = R7;
-    submenu_tick_sub_812ECAC(R2, G(SubMenu, item));
-    R4 = r4;
-    R5 = item;
-    R6 = r6;
-    R7 = r7;
+    u32 saved_r4 = R4, item = R5, saved_r6 = R6, saved_r7 = R7;
+    SubmenuCursorInfo info = tick_submenu(R2, G(SubMenu, item), (SubmenuCursorInfo){ R9, R12 });
+    R4 = saved_r4, R5 = item;
+    R6 = saved_r6, R7 = saved_r7;
+    R9 = info.last_row;
+    R12 = info.wrap;
     RETURN_TO_CALLER();
 }
 

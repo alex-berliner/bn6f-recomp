@@ -49,52 +49,58 @@ Next ow_restorePlayerAndClearEvent701_8089E28(void) {
 }
 
 /* ── dispatch_8089E90 ── */
-/* Offsets used to find the overworld player object from the toolkit. */
-#define TOOLKIT_GAME_STATE_PTR     0x3C
-#define GAME_STATE_PLAYER_OBJ_PTR  0x18
+/* Cutscene controller, layout as this function and its state handlers use it. */
+typedef struct {
+    u8 State;                     /* index of the handler to run */
+    u8 pad_01[3];
+    OverworldMapObject *Context;  /* the map object or script entry the handler works on */
+} CutsceneController;
 
-/* register form: the state handler is reached through a jump table and takes its
- * context in r5 (controller), r6 (player object) and r7 (controller's word at +4).
- * r1 still holds the table address on entry, as in the original. The handler may
- * change r4-r7, which this function's callers expect to be preserved. */
-static u32 call_state_handler(u32 handler, u32 table, u32 controller,
-                              u32 player_object, u32 context) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+enum {
+    STATE_FACE_AND_START_BATTLE = 0,
+    STATE_SPIN_PLAYER = 1,
+    STATE_SET_WARP_TRIGGER = 2
+};
 
-    R0 = handler;
-    R1 = table;
-    R5 = controller;
-    R6 = player_object;
-    R7 = context;
-    GUEST_CALL_ADDR(handler);
+BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target, u32 object_address);
+PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state, OverworldMapObject *center);
+WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry);
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return R0;
-}
+/* Run the handler for the controller's current state and return the handler's status. */
+static u32 run_controller_state(CutsceneController *controller, u32 controller_address) {
+    OverworldMapObject *context = controller->Context;
+    OWPlayerObject *player_object = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+    u32 status = 0;
 
-/* Run the handler for the controller's current state (its first byte) and
- * return the handler's result. */
-static u32 run_controller_state(Rec_run_controller_state_controller *controller) {
-    u32 context = controller->unk_04;
-    GameState *game_state = eToolkit.GameStatePtr;
-    OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
-    u32 state = controller->unk_00;
-    u32 handler = cutsceneControllerStateHandlers_8089EB0[state];
+    (void)player_object; /* looked up for the handlers, none of which uses it */
 
-    return call_state_handler(handler, A_cutsceneControllerStateHandlers_8089EB0, (u32)(uintptr_t)controller,
-                              (uintptr_t)player_object, context);
+    switch (controller->State) {
+    case STATE_FACE_AND_START_BATTLE:
+        status = start_bbs_encounter((Rec_start_bbs_encounter_object *)controller, context,
+                                     controller_address).started;
+        break;
+    case STATE_SPIN_PLAYER:
+        step_until_enemy_table_value((Rec_step_until_enemy_table_value_state *)controller, context);
+        status = 1; /* the spin step always reports 1 */
+        break;
+    case STATE_SET_WARP_TRIGGER:
+        status = set_warp_trigger_from_entry(context).status;
+        break;
+    default: /* past the handler table: never happens */
+        break;
+    }
+    return status;
 }
 
 /* dispatch_8089E90(r5 = controller, r10 = toolkit) -> Z/N from the handler's result */
 Next dispatch_8089E90(void) {
-    u32 result = run_controller_state(G(Rec_run_controller_state_controller, R5));
-    SET_FLAGS_NZ(result);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 status = run_controller_state(G(CutsceneController, R5), R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(status);
     RETURN_TO_CALLER();
 }
 
@@ -331,80 +337,46 @@ Next dispatch_808A028(void) {
 }
 
 /* ── cutsceneObject_aimAtOWPlayer_808A054 ── */
+OWPlayerCoords read_ow_player_coords(void);
+AngleResult calc_angle(u32 first, u32 second);
+u32 hypot_fixed12(s32 x, s32 y);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    AIM_SOUND_EFFECT = 0x19C,
+    WHOLE_PART_SHIFT = 12,       /* 20.12 fixed point to whole units */
+    HALF_WHOLE_UNITS_SHIFT = 13, /* 20.12 fixed point to whole units, then halved */
+};
+
+/* The first bytes of the cutscene state, layout as this function uses it. */
 typedef struct {
-    u32 x, y;
-} call_ReadOWPlayerObjectCoords_result_sub_808A054;
+    u8 Initialized;
+    u8 Heading;
+} CutsceneAimRecord;
 
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_808A054 call_ReadOWPlayerObjectCoords_sub_808A054(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_808A054){ R0, R1 };
-}
+/* Aim the cutscene object at the overworld player: store the heading and half the distance. */
+u32 aim_at_ow_player(CutsceneState *cutscene, const OverworldMapObject *object) {
+    OWPlayerCoords player = read_ow_player_coords();
+    CutsceneAimRecord *aim = (CutsceneAimRecord *)cutscene;
 
-typedef struct {
-    u32 angle;
-} call_calcAngle_800117C_result_sub_808A054;
+    s32 dx = player.x - object->X;
+    s32 dy = player.y - object->Y;
 
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_sub_808A054 call_calcAngle_800117C_sub_808A054(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_sub_808A054){ R0 };
-}
+    aim->Heading = calc_angle(dx, dy).angle;
 
-typedef struct {
-    u32 length, scratch, soundArg, remainder;
-} call_calc_hypotFixed12_result_sub_808A054;
+    /* Half the distance in whole world units. */
+    s32 distance = hypot_fixed12(dx, dy);
+    cutscene->CutsceneScript3LongPauseTimer = distance >> HALF_WHOLE_UNITS_SHIFT;
 
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result_sub_808A054 call_calc_hypotFixed12_sub_808A054(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result_sub_808A054){ R0, R1, R2, R3 };
-}
+    /* The sound parameter is the whole-unit Y offset to the player. */
+    play_sound_effect(AIM_SOUND_EFFECT, dy >> WHOLE_PART_SHIFT);
 
-typedef struct {
-    u32 soundScratch, soundArg, engineScratch, object, toolkit;
-    bool carry, overflow;
-} call_PlaySoundEffect_result_sub_808A054;
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_808A054 call_PlaySoundEffect_sub_808A054(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_808A054){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define AIM_SOUND_EFFECT 0x19C
-
-/* Aim the cutscene object at the overworld player. */
-u32 aim_at_ow_player(u8 *initialized, u8 *heading, u16 *scaledDistance,
-                            const u32 *originX, const u32 *originY) {
-    call_ReadOWPlayerObjectCoords_result_sub_808A054 player =
-        call_ReadOWPlayerObjectCoords_sub_808A054();
-
-    u32 dx = player.x - *originX;
-    u32 dy = player.y - *originY;
-
-    *heading = call_calcAngle_800117C_sub_808A054(dx, dy).angle;
-
-    /* Store half the distance in whole world units. */
-    call_calc_hypotFixed12_result_sub_808A054 distance =
-        call_calc_hypotFixed12_sub_808A054(dx, dy);
-    *scaledDistance = (s32)distance.length >> 13;
-
-    call_PlaySoundEffect_sub_808A054(AIM_SOUND_EFFECT, distance.soundArg);
-
-    *initialized = 1;
+    aim->Initialized = 1;
     return 1;
 }
 
 Next cutsceneObject_aimAtOWPlayer_808A054(void) {
-    R0 = aim_at_ow_player(G(u8, R5), G(u8, R5 + 1), G(u16, R5 + 0x18),
-                          G(u32, R7 + 0x0C), G(u32, R7 + 0x10));
+    R0 = aim_at_ow_player(G(CutsceneState, R5), G(OverworldMapObject, R7));
     RETURN_TO_CALLER();
 }
 

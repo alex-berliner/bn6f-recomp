@@ -1982,8 +1982,11 @@ InitMoveStepResult init_move_step(u32 actor_type, BattleObject *battle_object, u
 }
 
 Next battleObject_initMoveStep_80178D4(void) {
+    u32 kept_r6 = R6, kept_r7 = R7;
     InitMoveStepResult result = init_move_step(R4, G(BattleObject, R5), R7, R8);
     R5 = (u32)(uintptr_t)result.battle_object;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2859,212 +2862,125 @@ Next object_continuePanelMoveStep(void) {
 }
 
 /* ── object_stepPanelMoveByVelocity_8017D64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_8017D64;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_sub_8017D64 call_object_getCoordinatesForPanels_sub_8017D64(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_sub_8017D64){ R0, R1 };
-}
+enum {
+    MOVE_ICE_IMMUNE_ELEMENT = 2,  /* aqua objects do not slide on ice */
+    MOVE_ICE_PANEL_TYPE = 7,      /* entering this panel adds one more panel to the move */
+    MOVE_PHASE_ARRIVED = 0x14,    /* CurPhase once the object has reached its last panel */
+    MOVE_SUBSTATE_ARRIVED = 8,    /* MoveSubState once the object has reached its last panel */
+    MOVE_STEP_COMPARE_LIMIT = 2,  /* what the collision update compares its step size with */
+};
 
-typedef struct { u32 r0, r3; } call_IsR2BetweenR0AndR1_result_sub_8017D64;
-/* register form: generated wrapper: IsR2BetweenR0AndR1 has no typed C interface yet */
-static inline call_IsR2BetweenR0AndR1_result_sub_8017D64 call_IsR2BetweenR0AndR1_sub_8017D64(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(IsR2BetweenR0AndR1);
-    return (call_IsR2BetweenR0AndR1_result_sub_8017D64){ R0, R3 };
-}
-
-typedef struct { u32 r3; } call_object_removePanelReserve_result_sub_8017D64;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_sub_8017D64 call_object_removePanelReserve_sub_8017D64(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_sub_8017D64){ R3 };
-}
-
-typedef struct { PanelData *r0; u32 r3; } call_object_getPanelDataOffset_result_sub_8017D64;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_sub_8017D64 call_object_getPanelDataOffset_sub_8017D64(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_sub_8017D64){ G(PanelData, R0), R3 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_sub_800F50C_result_sub_8017D64;
-/* register form: generated wrapper: object_checkMovePanel_800F50C has no typed C interface yet */
-static inline call_sub_800F50C_result_sub_8017D64 call_sub_800F50C_sub_8017D64(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_checkMovePanel_800F50C);
-    return (call_sub_800F50C_result_sub_8017D64){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_reservePanel_result_sub_8017D64;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result_sub_8017D64 call_object_reservePanel_sub_8017D64(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result_sub_8017D64){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+u32 is_value_in_range(s32 value, s32 bound_a, s32 bound_b);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_sub_8017D64(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
 
-typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_sub_8017D64;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_sub_8017D64 call_object_updateCollisionPanels_sub_8017D64(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_sub_8017D64){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_sub_8017D64;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_sub_8017D64 call_object_setPanelsFromCoordinates_sub_8017D64(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_sub_8017D64){ R5, R6 };
-}
-
-/* object_stepPanelMoveByVelocity_8017D64 (bn6f 0x08017D64): moves a battle object one step toward its
- * future panel and resolves the panel it lands on.
- * The adapter writes r0 and sets N/Z from the value returned here, matching
- * the original's last flag-setting instruction. */
-
-
-/* N/Z as an ALU result would set them: zero gives Z, negative gives N. */
-static u32 flags_value_from(bool zero, bool negative) {
-    if (zero)
-        return 0;
-    return negative ? 0x80000000u : 1u;
-}
-
-/* register form: the original holds the probed panel in r6/r7 (and the Y offset
- * in r2) across the probe call, and r6/r7 are left that way for the caller */
-static void keep_probe_registers(u32 probe_x, u32 probe_y, u32 offset_y) {
-    R2 = offset_y;
-    R6 = probe_x;
-    R7 = probe_y;
-}
+/* The step's result, plus the second value left by the last panel routine it ran. */
+typedef struct {
+    step_result step;
+    u32 panel_detail; /* row change of the collision update, or the object flags after a reservation */
+} PanelStepOutcome;
 
 /* The object reached its target: adopt the future panel, refresh collision
- * state and switch to the next move phase. Ends with r0 = 8 (MOVS #8). */
-static step_result finish_move(BattleObject *obj) {
-    step_result out;
+ * state and switch to the arrived move phase. */
+static PanelStepOutcome finish_move(BattleObject *obj) {
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_sub_8017D64((u32)(uintptr_t)obj);
-    call_object_updateCollisionPanels_sub_8017D64((u32)(uintptr_t)obj);
-    obj->CurPhase = 0x14;
-    obj->MoveSubState = 8;
-    out.r0 = 8;
-    out.flags_value = 8;
-    return out;
+    set_coordinates_from_panels(obj);
+    CollisionPanelsResult collision = update_collision_panels_object_updateCollisionPanels(obj);
+    obj->CurPhase = MOVE_PHASE_ARRIVED;
+    obj->MoveSubState = MOVE_SUBSTATE_ARRIVED;
+    return (PanelStepOutcome){ { MOVE_SUBSTATE_ARRIVED, MOVE_SUBSTATE_ARRIVED }, collision.delta_y };
 }
 
 /* The object has entered a new panel: release its old reservation and handle
  * the panel it is entering. */
 static void leave_old_panel(BattleObject *obj) {
-    call_object_removePanelReserve_sub_8017D64(obj->FuturePanelX,
-                                   obj->FuturePanelY,
-                                   (u32)(uintptr_t)obj);
+    remove_panel_reserve(obj->FuturePanelX, obj->FuturePanelY, (uintptr_t)obj);
 
-    /* Primary element 2 panels need no special handling. */
     CollisionData *collision = obj->CollisionDataPtr;
-    if (collision->PrimaryElement == 2)
+    if (collision->PrimaryElement == MOVE_ICE_IMMUNE_ELEMENT)
         return;
 
-    call_object_getPanelDataOffset_result_sub_8017D64 panel =
-        call_object_getPanelDataOffset_sub_8017D64(obj->FuturePanelX,
-                                       obj->FuturePanelY);
+    PanelDataLookup lookup = panel_data_lookup(obj->FuturePanelX, obj->FuturePanelY);
 
-    /* Panel type 7 bumps the phase counter. */
-    if (panel.r0->Type == 7)
-        obj->PhaseInitialized = (u32)obj->PhaseInitialized + 1;
+    /* Ice: the move goes on for one more panel. */
+    if (lookup.panelData->Type == MOVE_ICE_PANEL_TYPE)
+        obj->PhaseInitialized++;
 }
 
-step_result move_battle_object(BattleObject *obj) {
-    step_result out;
-
+/* object_stepPanelMoveByVelocity_8017D64 (bn6f 0x08017D64): moves a battle object one step toward its
+ * future panel and resolves the panel it lands on. */
+static PanelStepOutcome step_panel_move(BattleObject *obj) {
     /* Pixel coordinates of the future panel. */
-    call_object_getCoordinatesForPanels_result_sub_8017D64 target =
-        call_object_getCoordinatesForPanels_sub_8017D64(obj->FuturePanelX,
-                                            obj->FuturePanelY);
-    u32 target_x = target.r0;
-    u32 target_y = target.r1;
+    PanelPos_object_getCoordinatesForPanels target =
+        panel_to_screen_coords(obj->FuturePanelX, obj->FuturePanelY);
 
     /* Advance X and check whether it has reached the target column. */
     u32 old_x = obj->XCoord;
     u32 new_x = old_x + obj->XVelocity;
     obj->XCoord = new_x;
-    bool arrived = call_IsR2BetweenR0AndR1_sub_8017D64(new_x, old_x, target_x).r0 != 0;
+    bool arrived = is_value_in_range(target.x, new_x, old_x) != 0;
 
     /* Otherwise advance Y and check the target row. */
     if (!arrived) {
         u32 old_y = obj->YCoord;
         u32 new_y = old_y + obj->YVelocity;
         obj->YCoord = new_y;
-        arrived = call_IsR2BetweenR0AndR1_sub_8017D64(new_y, old_y, target_y).r0 != 0;
+        arrived = is_value_in_range(target.y, new_y, old_y) != 0;
     }
 
     /* Still in transit: keep panels in sync with the coordinates. */
     if (!arrived) {
-        call_object_setPanelsFromCoordinates_result_sub_8017D64 synced =
-            call_object_setPanelsFromCoordinates_sub_8017D64((u32)(uintptr_t)obj);
-        call_object_updateCollisionPanels_result_sub_8017D64 panels =
-            call_object_updateCollisionPanels_sub_8017D64(synced.r5);
-        out.r0 = panels.r0;
-        out.flags_value = flags_value_from(panels.z, panels.n);
-        return out;
+        update_object_panels(obj);
+        CollisionPanelsResult collision = update_collision_panels_object_updateCollisionPanels(obj);
+        return (PanelStepOutcome){
+            { collision.direction, collision.step_size - MOVE_STEP_COMPARE_LIMIT },
+            collision.delta_y
+        };
     }
 
     /* Entered a new panel. */
     leave_old_panel(obj);
 
-    /* Count down the phase counter; at zero or below, the move is finished. */
-    s32 phase_left = (s32)obj->PhaseInitialized - 1;
-    obj->PhaseInitialized = (u32)phase_left;
-    if (phase_left <= 0)
+    /* Count down the panels left to move; at zero or below, the move is finished. */
+    s32 panels_left = obj->PhaseInitialized - 1;
+    obj->PhaseInitialized = panels_left;
+    if (panels_left <= 0)
         return finish_move(obj);
 
-    /* Probe the panel one signed offset beyond the future panel (offsets 0x1C/0x1D). */
-    u32 probe_x = (u32)obj->FuturePanelX + (u32)(s8)obj->ContactPanelOffsetX;
-    u32 offset_y = (u32)(s8)obj->ContactOffsetY;
-    u32 probe_y = (u32)obj->FuturePanelY + offset_y;
-    keep_probe_registers(probe_x, probe_y, offset_y);
-    call_sub_800F50C_result_sub_8017D64 probe = call_sub_800F50C_sub_8017D64(probe_x, probe_y);
-    if (probe.z)
+    /* Check the next panel, one signed step beyond the future panel. */
+    u32 next_x = obj->FuturePanelX + (s8)obj->ContactPanelOffsetX;
+    u32 step_y = (s8)obj->ContactOffsetY;
+    u32 next_y = obj->FuturePanelY + step_y;
+    /* The last two arguments are only handed back in the check's result, which is not used for them. */
+    MovePanelCheck check = check_move_panel(next_x, next_y, step_y, 0);
+    if (check.result == 0)
         return finish_move(obj);
 
-    /* Probe succeeded: move the future panel there and reserve it. */
-    obj->FuturePanelX = probe_x;
-    obj->FuturePanelY = probe_y;
-    call_object_reservePanel_result_sub_8017D64 reserved =
-        call_object_reservePanel_sub_8017D64(probe_x, probe_y, (u32)(uintptr_t)obj);
-    out.r0 = reserved.r0;
-    out.flags_value = flags_value_from(reserved.z, reserved.n);
-    return out;
+    /* The object can move on: make that the future panel and reserve it. */
+    obj->FuturePanelX = next_x;
+    obj->FuturePanelY = next_y;
+    reserve_panel_result reservation = reserve_panel(next_x, next_y, (ObjectHeader *)obj);
+    return (PanelStepOutcome){ { reservation.result, reservation.result }, reservation.object_flags };
 }
 
-/* object_stepPanelMoveByVelocity_8017D64: r5 = battle object. r4 is restored; N/Z and r0 come from the typed result. */
+step_result move_battle_object(BattleObject *obj) {
+    return step_panel_move(obj).step;
+}
+
+/* object_stepPanelMoveByVelocity_8017D64: r5 = battle object. r4 is restored. */
 Next object_stepPanelMoveByVelocity_8017D64(void) {
     u32 entry_r4 = R4;
-    step_result res = move_battle_object(G(BattleObject, R5));
-    R0 = res.r0;
+    PanelStepOutcome outcome = step_panel_move(G(BattleObject, R5));
+    R0 = outcome.step.r0;
+    R1 = outcome.panel_detail;
     R4 = entry_r4;
-    SET_FLAGS_NZ(res.flags_value);
+    SET_FLAGS_NZ(outcome.step.flags_value);
     RETURN_TO_CALLER();
 }
 
@@ -3326,200 +3242,99 @@ Next ai_beginPanelSlideMove(void) {
 }
 
 /* ── object_moveTowardFuturePanel_8017F38 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_8017F38;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_sub_8017F38 call_object_getCoordinatesForPanels_sub_8017F38(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_sub_8017F38){ R0, R1 };
-}
-
 u32 is_value_in_range(s32 value, s32 bound_a, s32 bound_b);
-/* generated wrapper: IsR2BetweenR0AndR1 calls its typed function is_value_in_range directly (C values, no guest registers) */
-static inline u32 call_IsR2BetweenR0AndR1_sub_8017F38(u32 r0, u32 r1, u32 r2) {
-    return is_value_in_range((s32)r2, (s32)r0, (s32)r1);
-}
-
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_sub_8017F38(u32 gridX, u32 gridY, u32 reserver) {
-    remove_panel_reserve(gridX, gridY, reserver);
-}
-
-typedef struct { PanelData *r0; u32 r3; } call_object_getPanelDataOffset_result_sub_8017F38;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_sub_8017F38 call_object_getPanelDataOffset_sub_8017F38(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_sub_8017F38){ G(PanelData, R0), R3 };
-}
-
-typedef struct { u32 r2, r3, r5, r6, r7; bool z, n; } call_object_isPanelStandable_result_sub_8017F38;
-/* register form: generated wrapper: object_isPanelStandable has no typed C interface yet */
-static inline call_object_isPanelStandable_result_sub_8017F38 call_object_isPanelStandable_sub_8017F38(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isPanelStandable);
-    return (call_object_isPanelStandable_result_sub_8017F38){ R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r5, r6, r7; bool z, n; } call_ai_checkPanelForDirection_result_sub_8017F38;
-/* register form: generated wrapper: ai_checkPanelForDirection has no typed C interface yet */
-static inline call_ai_checkPanelForDirection_result_sub_8017F38 call_ai_checkPanelForDirection_sub_8017F38(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(ai_checkPanelForDirection);
-    return (call_ai_checkPanelForDirection_result_sub_8017F38){ R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_sub_8017F38(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
-}
-
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-typedef struct { u32 direction; u32 delta_y; bool z; bool n; bool c; bool v; } call_object_updateCollisionPanels_result_sub_8017F38;
-/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
-static inline call_object_updateCollisionPanels_result_sub_8017F38 call_object_updateCollisionPanels_sub_8017F38(u32 object) {
-    CollisionPanelsResult result = update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
-    return (call_object_updateCollisionPanels_result_sub_8017F38){ result.direction, result.delta_y, result.direction == 0, (s32)result.direction < 0, (u32)result.step_size >= (u32)2, ((((u32)result.step_size ^ (u32)2) & ((u32)result.step_size ^ ((u32)result.step_size - (u32)2))) >> 31) != 0 };
-}
-
 ObjectPanelUpdate update_object_panels(BattleObject *obj);
-/* generated wrapper: object_setPanelsFromCoordinates calls its typed function update_object_panels directly (C values, no guest registers) */
-static inline void call_object_setPanelsFromCoordinates_sub_8017F38(u32 obj) {
-    update_object_panels(G(BattleObject, obj));
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+PanelStandableResult object_is_panel_standable(u32 column, u32 row, u32 entry_wanted_set, u32 entry_wanted_clear, u32 caller_value);
+PanelDirectionCheck check_panel_for_direction(u32 column, u32 row, BattleObject *object);
 
-/* Signed per-step panel offsets of the slide (bytes at +0x1C / +0x1D of the battle object). */
-#define SLIDE_PANEL_STEP_X 0x1C
-#define SLIDE_PANEL_STEP_Y 0x1D
-
-
-/* register form: the original holds the next panel in r6/r7 across the panel check and returns
- * them to its caller (also through the slide-ending calls); no wrapper takes r6/r7 as arguments. */
-static void hold_next_panel(u32 panelX, u32 panelY) {
-    R6 = panelX;
-    R7 = panelY;
-}
-
-/* Build the result, encoding the wanted C and V flags as the operands of an addition. */
-static SlideStepResult_sub_8017F38 slide_result(u32 r0, u32 r1, u32 nzValue, bool carry, bool overflow) {
-    SlideStepResult_sub_8017F38 result;
-
-    result.r0 = r0;
-    result.r1 = r1;
-    result.nzValue = nzValue;
-    if (carry && overflow) {
-        result.addA = 0x80000000;
-        result.addB = 0x80000000;
-    } else if (carry) {
-        result.addA = 1;
-        result.addB = 0xFFFFFFFF;
-    } else if (overflow) {
-        result.addA = 0x7FFFFFFF;
-        result.addB = 1;
-    } else {
-        result.addA = 0;
-        result.addB = 0;
-    }
-    return result;
-}
+enum {
+    SLIDE_IMMUNE_ELEMENT = 2,       /* aqua: ice panels do not extend its slide */
+    SLIDE_ICE_PANEL_TYPE = 7,       /* panel type that adds one more slide step */
+    SLIDE_END_PHASE = 0x14,         /* phase of the object once the slide is over */
+    SLIDE_END_MOVE_SUBSTATE = 8,    /* movement sub-state once the slide is over */
+};
 
 /* Advance one velocity axis; true once the new position has reached or passed the target. */
-static bool advance_axis(u32 *positionAddr, u32 *velocityAddr, u32 target) {
-    u32 oldPosition = *positionAddr;
-    u32 newPosition = *velocityAddr + oldPosition;
+static bool advance_axis(u32 *position, u32 *velocity, u32 target) {
+    u32 oldPosition = *position;
+    u32 newPosition = *velocity + oldPosition;
 
-    *positionAddr = newPosition;
-    return call_IsR2BetweenR0AndR1_sub_8017F38(newPosition, oldPosition, target) != 0;
+    *position = newPosition;
+    return is_value_in_range(target, newPosition, oldPosition) != 0;
 }
 
-/* Stop the slide on the current future panel and switch the object to its next phase. */
-static SlideStepResult_sub_8017F38 finish_slide(BattleObject *obj) {
+/* Stop the slide on the current future panel and switch the object to its next phase.
+ * Returns the Y delta of the collision panel update. */
+static u32 finish_slide(BattleObject *obj) {
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_sub_8017F38((u32)(uintptr_t)obj);
-    call_object_updateCollisionPanels_result_sub_8017F38 collision = call_object_updateCollisionPanels_sub_8017F38((u32)(uintptr_t)obj);
+    set_coordinates_from_panels(obj);
+    CollisionPanelsResult collision = update_collision_panels_object_updateCollisionPanels(obj);
 
-    obj->CurPhase = 0x14;
-    obj->MoveSubState = 8;
-    return slide_result(8, collision.delta_y, 8, collision.c, collision.v);
+    obj->CurPhase = SLIDE_END_PHASE;
+    obj->MoveSubState = SLIDE_END_MOVE_SUBSTATE;
+    return collision.delta_y;
 }
 
 /* One frame of a panel-to-panel slide: move toward the future panel, and on arrival
- * either aim at the next panel or end the slide. */
-SlideStepResult_sub_8017F38 slide_step(BattleObject *obj) {
-    call_object_getCoordinatesForPanels_result_sub_8017F38 target = call_object_getCoordinatesForPanels_sub_8017F38(
-        obj->FuturePanelX, obj->FuturePanelY);
+ * either aim at the next panel or end the slide.
+ * Returns the next panel row if the slide goes on to another panel, else the Y delta of the
+ * collision panel update. */
+static u32 move_toward_future_panel(BattleObject *obj) {
+    PanelPos_object_getCoordinatesForPanels target = panel_to_screen_coords(obj->FuturePanelX, obj->FuturePanelY);
 
     /* Y only moves if X has not arrived yet. */
-    bool arrived = advance_axis(&obj->XCoord, &obj->XVelocity, target.r0)
-        || advance_axis(&obj->YCoord, &obj->YVelocity, target.r1);
+    bool arrived = advance_axis(&obj->XCoord, &obj->XVelocity, target.x)
+        || advance_axis(&obj->YCoord, &obj->YVelocity, target.y);
 
     if (!arrived) {
         /* Still between panels: keep the occupied panels in sync with the position. */
-        call_object_setPanelsFromCoordinates_sub_8017F38((u32)(uintptr_t)obj);
-        call_object_updateCollisionPanels_result_sub_8017F38 collision = call_object_updateCollisionPanels_sub_8017F38((u32)(uintptr_t)obj);
-        u32 nzValue = collision.z ? 0 : collision.n ? 0x80000000 : 1;
-        return slide_result(collision.direction, collision.delta_y, nzValue, collision.c, collision.v);
+        update_object_panels(obj);
+        return update_collision_panels_object_updateCollisionPanels(obj).delta_y;
     }
 
-    call_object_removePanelReserve_sub_8017F38(obj->FuturePanelX,
-                                   obj->FuturePanelY, (u32)(uintptr_t)obj);
+    remove_panel_reserve(obj->FuturePanelX, obj->FuturePanelY, (uintptr_t)obj);
 
-    /* Panel type 7 grants an extra step, unless the object's primary element is 2. */
-    if (obj->CollisionDataPtr->PrimaryElement != 2) {
-        PanelData *panelData = call_object_getPanelDataOffset_sub_8017F38(
-            obj->FuturePanelX, obj->FuturePanelY).r0;
-        if (panelData->Type == 7)
-            obj->PhaseInitialized = (u32)obj->PhaseInitialized + 1;
+    /* An ice panel grants an extra step, unless the object is immune to it. */
+    if (obj->CollisionDataPtr->PrimaryElement != SLIDE_IMMUNE_ELEMENT) {
+        PanelData *panelData = panel_data_lookup(obj->FuturePanelX, obj->FuturePanelY).panelData;
+        if (panelData->Type == SLIDE_ICE_PANEL_TYPE)
+            obj->PhaseInitialized++;
     }
 
     /* PhaseInitialized counts the remaining slide steps here. */
-    s32 stepsLeft = (s32)obj->PhaseInitialized - 1;
+    s32 stepsLeft = obj->PhaseInitialized - 1;
     obj->PhaseInitialized = stepsLeft;
     if (stepsLeft <= 0)
         return finish_slide(obj);
 
-    u32 nextX = (u32)obj->FuturePanelX + (u32)(s8)obj->ContactPanelOffsetX;
-    u32 nextY = (u32)obj->FuturePanelY + (u32)(s8)obj->ContactOffsetY;
+    u32 nextX = obj->FuturePanelX + (s8)obj->ContactPanelOffsetX;
+    u32 nextY = obj->FuturePanelY + (s8)obj->ContactOffsetY;
     bool blocked;
 
-    hold_next_panel(nextX, nextY);
     if (obj->DirectionAngle == 0) {
-        call_object_isPanelStandable_result_sub_8017F38 check = call_object_isPanelStandable_sub_8017F38(nextX, nextY);
-        blocked = check.z;
-        nextX = check.r6;
-        nextY = check.r7;
+        /* The panel check sets its own flag masks, so none are handed in. */
+        blocked = object_is_panel_standable(nextX, nextY, 0, 0, (uintptr_t)obj).nzValue == 0;
     } else {
-        call_ai_checkPanelForDirection_result_sub_8017F38 check = call_ai_checkPanelForDirection_sub_8017F38(nextX, nextY, (u32)(uintptr_t)obj);
-        blocked = check.z;
-        nextX = check.r6;
-        nextY = check.r7;
+        blocked = check_panel_for_direction(nextX, nextY, obj).result == 0;
     }
 
     if (blocked)
         return finish_slide(obj);
 
-    /* Aim at the next panel; C and V end up clear. */
+    /* Aim at the next panel. */
     obj->FuturePanelX = nextX;
     obj->FuturePanelY = nextY;
-    return slide_result(nextX, nextY, nextY, false, false);
+    return nextY;
 }
 
-/* object_moveTowardFuturePanel_8017F38(r5 = battle object) -> r0, r1, flags; other registers are left by the calls
- * (r6/r7 hold the next panel once one has been checked) */
+/* object_moveTowardFuturePanel_8017F38(r5 = battle object) -> r1 */
 Next object_moveTowardFuturePanel_8017F38(void) {
-    SlideStepResult_sub_8017F38 result = slide_step(G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_ADD(result.addA, result.addB);
-    SET_FLAGS_NZ(result.nzValue);
+    R1 = move_toward_future_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4358,10 +4173,10 @@ IndexedBytePair get_indexed_signed_byte_pair(u32 tableOffset, u32 rowIndex,
 
 Next getIndexedSignedBytePair_8018842(void) {
     IndexedBytePair result = get_indexed_signed_byte_pair(R0, R1, R2, R4);
-    R0 = result.r0;
-    R1 = result.r1;
-    R3 = result.r3;
-    R4 = result.r4;
+    R0 = result.first;
+    R1 = result.second;
+    R3 = result.table_offset;
+    R4 = result.kept_value;
     RETURN_TO_CALLER();
 }
 
@@ -4383,7 +4198,7 @@ typedef struct { u32 pairFirst; u32 pairSecond; } call_getIndexedSignedBytePair_
 static inline call_getIndexedSignedBytePair_8018842_result call_getIndexedSignedBytePair_8018842(u32 tableFlag, u32 chipClass, u32 pairIndex) {
     /* The last argument is only handed back by the lookup and is not used here. */
     IndexedBytePair pair = get_indexed_signed_byte_pair(tableFlag, chipClass, pairIndex, 0);
-    return (call_getIndexedSignedBytePair_8018842_result){ pair.r0, pair.r1 };
+    return (call_getIndexedSignedBytePair_8018842_result){ pair.first, pair.second };
 }
 
 FrontDirection front_direction_of(BattleObject *obj);
@@ -5576,14 +5391,6 @@ Next object_updatePoisonPanelStatus_801A186(void) {
 }
 
 /* ── battleObject_onCollision_801A200 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battleObject_onCollision_801A200;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battleObject_onCollision_801A200 call_battle_isBattleOver_battleObject_onCollision_801A200(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battleObject_onCollision_801A200){ R0, R3 };
-}
-
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
 /* generated wrapper: GetBattleNaviStatsByte calls its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (C values, no guest registers) */
 static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
@@ -5591,9 +5398,8 @@ static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
 }
 
 NaviFieldResult set_player_navi_field_0e(u32 alliance, u32 value);
-/* register form: battle_findPlayer below may leave r2 as it was; the typed function set_player_navi_field_0e reads it from the guest register */
-static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value, u32 r2) {
-    R2 = r2;   /* battle_findPlayer below may leave r2 as it was, and the caller hands it on */
+/* generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC calls its typed function set_player_navi_field_0e directly */
+static inline u32 call_battle_setPlayerNaviStatsField0E_8015BEC(u32 alliance, u32 value) {
     return set_player_navi_field_0e(alliance, value).r2;
 }
 
@@ -5603,62 +5409,67 @@ static inline void call_navi_DecreaseMood_8015C12(u32 alliance, u32 amount) {
     decrease_navi_mood(alliance, amount);
 }
 
-/* Collision data fields read here */
-#define COLLISION_MOOD_DAMAGE_OFFSET 0x8E  /* halfword passed to navi_DecreaseMood */
-#define COLLISION_HIT_FLAGS_OFFSET   0x90  /* halfword of flags for the hit taken */
-#define COLLISION_HIT_FLAG_8000      0x8000
-
+BattleOverResult check_battle_over(void);
 u32 counter_hit_chain_flag(BattleObject *battle_object);
-/* generated wrapper: battle_aiAIDataUnk32IsZero_801445C calls its typed function counter_hit_chain_flag directly (C values, no guest registers) */
-static inline bool call_ai_data_unk32_check(u32 object) {
-    u32 result = counter_hit_chain_flag(G(BattleObject, object));
-    return (result == 0);
-}
-
 u32 get_poison_damage_per_tick(BattleObject *battle_object);
-/* generated wrapper: battle_checkAIDataUnk36IsNonZero_8014490 calls its typed function get_poison_damage_per_tick directly (C values, no guest registers) */
-static inline bool call_ai_data_unk36_check(u32 object) {
-    u32 result = get_poison_damage_per_tick(G(BattleObject, object));
-    return (result == 0);
-}
 
-/* Handle the mood effects of a hit on a battle object (nothing once the battle is over).
- * A hit flagged 0x8000 may also set the opposing navi's stats field 0x0E to 0xFF.
- * Returns the value the original leaves in r2, which depends on the path taken;
- * `r2` is the incoming value, kept when the battle is over. */
-u32 apply_collision_mood(BattleObject *object, u32 r2) {
-    if (call_battle_isBattleOver_battleObject_onCollision_801A200().r0 != 0)
-        return r2;
+/* stands for "setting the navi stats field gave no leftover value of its own" */
+#define NO_FIELD_LEFTOVER 0xFFFFFFFF
+
+enum {
+    HIT_FLAG_MARK_OPPONENT       = 0x8000, /* hit flag: may mark the opposing navi's stats */
+    TRANSFORMATION_NONE          = 0,
+    TRANSFORMATION_GREGAR_BEAST  = 0xB,
+    TRANSFORMATION_FALZAR_BEAST  = 0xC,
+    OPPONENT_STATS_MARK          = 0xFF    /* written to the opposing navi's stats field 0x0E */
+};
+
+/* Handle the mood effects of a hit on a battle object (only when check_battle_over gives 0).
+ * A hit flagged HIT_FLAG_MARK_OPPONENT may also mark the opposing navi's stats.
+ * Returns a leftover value that callers receive and that depends on the path taken;
+ * `leftover` is the incoming one, kept when nothing is done. */
+static u32 apply_collision_mood(BattleObject *object, u32 leftover) {
+    if (check_battle_over().result != 0)
+        return leftover;
 
     CollisionData *collision = object->CollisionDataPtr;
     u32 hit_flags = collision->MoodHitAccumulator;
 
     if (hit_flags == 0) {
-        r2 = COLLISION_HIT_FLAGS_OFFSET;
-    } else if (!(hit_flags & COLLISION_HIT_FLAG_8000)) {
-        r2 = COLLISION_HIT_FLAG_8000;
+        leftover = offsetof(CollisionData, MoodHitAccumulator);
+    } else if (!(hit_flags & HIT_FLAG_MARK_OPPONENT)) {
+        leftover = HIT_FLAG_MARK_OPPONENT;
     } else {
         u32 opponent = object->Alliance ^ 1;
         u32 transformation =
-            call_GetBattleNaviStatsByte(opponent, oNaviStats_Transformation);
-        r2 = transformation;
+            call_GetBattleNaviStatsByte(opponent, offsetof(NaviStats, Transformation));
+        leftover = transformation;
 
-        /* only for transformations 0, 0xB and 0xC, and only if both AI data checks give Z */
-        if ((transformation == 0 || transformation == 0xB || transformation == 0xC)
-                && call_ai_data_unk32_check((uintptr_t)object)
-                && call_ai_data_unk36_check((uintptr_t)object)) {
-            r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF, transformation);
+        /* only unchanged or Beast Out navis, and only if both AI data values are zero */
+        if ((transformation == TRANSFORMATION_NONE
+                    || transformation == TRANSFORMATION_GREGAR_BEAST
+                    || transformation == TRANSFORMATION_FALZAR_BEAST)
+                && counter_hit_chain_flag(object) == 0
+                && get_poison_damage_per_tick(object) == 0) {
+            u32 field_leftover =
+                call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, OPPONENT_STATS_MARK);
+            if (field_leftover != NO_FIELD_LEFTOVER)
+                leftover = field_leftover;
         }
     }
 
-    u32 mood_damage = collision->MoodDamage;
-    call_navi_DecreaseMood_8015C12(object->Alliance, mood_damage);
-    return r2;
+    call_navi_DecreaseMood_8015C12(object->Alliance, collision->MoodDamage);
+    return leftover;
 }
 
-/* battleObject_onCollision_801A200(r5 = battle object) -> r2 */
+/* battleObject_onCollision_801A200(r5 = battle object) -> r2, r3 */
 Next battleObject_onCollision_801A200(void) {
-    R2 = apply_collision_mood(G(BattleObject, R5), R2);
+    u32 incoming = R2;
+    /* the battle state pointer that the battle-over check leaves behind */
+    R3 = (u32)(uintptr_t)eToolkit.BattleStatePtr;
+    /* set_player_navi_field_0e hands this back if it has no value of its own */
+    R2 = NO_FIELD_LEFTOVER;
+    R2 = apply_collision_mood(G(BattleObject, R5), incoming);
     RETURN_TO_CALLER();
 }
 
@@ -7017,42 +6828,24 @@ Next battle_incrementAllianceStatOnCollisionHit_801A6B4(void) {
 }
 
 /* ── battle_objectDieOnCollisionHit_801A6D6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; CollisionData *r7; } call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6;
-/* register form: generated wrapper: battle_checkHPDigit4State_801A6E8 has no typed C interface yet */
-static inline call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_checkHPDigit4State_801A6E8);
-    return (call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6){ R0, R2, G(CollisionData, R7) };
-}
+HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base, BattleObject *battle_obj, u32 passthrough_a);
 
-/* battle_objectDieOnCollisionHit_801A6D6: if the object's collision check reports a hit,
- * set its HP to zero. The saved r4 is returned unchanged, since the original pops it back.
- * Returns r2 and r7 from the collision check, and r4 as passed in. */
+/* battle_objectDieOnCollisionHit_801A6D6: if the object's HP digit-4 check, run on its
+ * collision data, reports active, set the object's HP to zero.
+ * Returns the converter value the check hands back. */
+static u32 die_on_collision_hit(BattleObject *obj, u32 passthrough_a) {
+    HpDigit4Check check = check_hp_digit4_state(
+        (Rec_check_hp_digit4_state_obj_state_base *)obj->CollisionDataPtr, obj, passthrough_a);
 
-ObjectDieResult object_die_on_collision_hit(u32 saved_r4, BattleObject *obj) {
-    ObjectDieResult out;
-    CollisionData *collision_data = obj->CollisionDataPtr;
-    call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 check =
-        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6((uintptr_t)collision_data, (uintptr_t)obj);
-
-    /* A nonzero result means the object was hit: kill it by zeroing its HP. */
-    if (check.r0 != 0)
+    if (check.active != 0)
         obj->HP = 0;
 
-    out.r2 = check.r2;
-    out.r4 = saved_r4;
-    out.r7 = check.r7;
-    return out;
+    return check.converter_value;
 }
 
-/* battle_objectDieOnCollisionHit_801A6D6: r5 = object -> r2, r4, r7 */
+/* battle_objectDieOnCollisionHit_801A6D6: r5 = object, r2 = value passed to the check -> r2 */
 Next battle_objectDieOnCollisionHit_801A6D6(void) {
-    ObjectDieResult res = object_die_on_collision_hit(R4, G(BattleObject, R5));
-    R2 = res.r2;
-    R4 = res.r4;
-    R7 = (u32)(uintptr_t)res.r7;
+    R2 = die_on_collision_hit(G(BattleObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -8521,87 +8314,59 @@ Next object_finishCollisionHitReaction_801AD12(void) {
 }
 
 /* ── object_resolveCollisionHit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpritePaletteInfo clear_final_palette(ObjectHeader *header);
-/* generated wrapper: sprite_clearFinalPalette calls its typed function clear_final_palette directly (C values, no guest registers) */
-static inline void call_sprite_clearFinalPalette_object_resolveCollisionHit(u32 header) {
-    clear_final_palette(G(ObjectHeader, header));
-}
-
 u32 battle_get_flags(void);
-/* generated wrapper: battle_getFlags calls its typed function battle_get_flags directly (C values, no guest registers) */
-static inline u32 call_battle_getFlags_object_resolveCollisionHit(void) {
-    return battle_get_flags();
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_object_resolveCollisionHit;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_object_resolveCollisionHit call_object_removeCollisionData_object_resolveCollisionHit(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_object_resolveCollisionHit){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
 BattleOverResult check_battle_over(void);
-/* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
-static inline u32 call_battle_isBattleOver_object_resolveCollisionHit(void) {
-    return check_battle_over().result;
-}
-
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_object_resolveCollisionHit(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
-
 FinalDamageResult calc_final_damage(BattleObject *battleObject);
-/* generated wrapper: object_calculateFinalDamage2 calls its typed function calc_final_damage directly (C values, no guest registers) */
-static inline u32 call_object_calculateFinalDamage2_object_resolveCollisionHit(u32 battleObject) {
-    return calc_final_damage(G(BattleObject, battleObject)).lastValue;
-}
+HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
 
-typedef struct { u32 r2, r5, r6, r10; bool c, v; } call_object_spawnHiteffect_result_object_resolveCollisionHit;
-/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
-static inline call_object_spawnHiteffect_result_object_resolveCollisionHit call_object_spawnHiteffect_object_resolveCollisionHit(u32 r2, BattleObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnHiteffect);
-    return (call_object_spawnHiteffect_result_object_resolveCollisionHit){ R2, R5, R6, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_FLAG_RESOLVE_HITS = 0x1,
+    OBJECT_FLAG_NO_HIT_EFFECT = 0x100,
+    COLLISION_DAMAGE_TOTAL_OFFSET = 0x80
+};
 
-#define BATTLE_FLAG_RESOLVE_HITS 0x1    /* battle flag bit that enables hit resolution */
-#define OBJECT_FLAG_NO_HIT_EFFECT 0x100 /* object flag bit that skips damage and hit effect */
+/* Clear the sprite's final palette and remove the queued collision data
+ * when hit resolution is enabled. Apply panel adjustments before the hit effect. */
+void resolve_collision_hit_object_resolveCollisionHit(BattleObject *object,
+                                                       u32 *collision_context,
+                                                       u32 *last_hit_value) {
+    clear_final_palette((ObjectHeader *)object);
 
-/* Resolve a hit on a battle object: clear its final palette, then (if the battle
- * flags allow it) remove its collision data and, while the battle is still going,
- * work out the final damage and spawn the hit effect. */
-void resolve_collision_hit_object_resolveCollisionHit(u32 r4, BattleObject *object) {
-    call_sprite_clearFinalPalette_object_resolveCollisionHit((u32)(uintptr_t)object);
+    /* The collision removal handler uses the object's current collision data. */
     CollisionData *collision_data = object->CollisionDataPtr;
+    *collision_context = (uintptr_t)collision_data;
 
-    if (!(call_battle_getFlags_object_resolveCollisionHit() & BATTLE_FLAG_RESOLVE_HITS))
+    if (!(battle_get_flags() & BATTLE_FLAG_RESOLVE_HITS))
         return;
 
-    call_object_removeCollisionData_object_resolveCollisionHit(r4, (u32)(uintptr_t)object, (uintptr_t)collision_data);
+    remove_collision_data_object_removeCollisionData(object);
 
-    if (call_battle_isBattleOver_object_resolveCollisionHit() != 0)
+    if (check_battle_over().result != 0)
         return;
-    if (call_object_getFlag_object_resolveCollisionHit(object) & OBJECT_FLAG_NO_HIT_EFFECT)
+    if (object_read_flags(object) & OBJECT_FLAG_NO_HIT_EFFECT)
         return;
 
-    u32 damage = call_object_calculateFinalDamage2_object_resolveCollisionHit((u32)(uintptr_t)object);
-    call_object_spawnHiteffect_object_resolveCollisionHit(damage, object);
+    FinalDamageResult damage = calc_final_damage(object);
+    u32 total_address = damage.statsBase + COLLISION_DAMAGE_TOTAL_OFFSET;
+    bool carry = total_address < damage.statsBase;
+    bool overflow = ((~(damage.statsBase ^ COLLISION_DAMAGE_TOTAL_OFFSET) &
+                      (damage.statsBase ^ total_address)) >> 31) != 0;
+
+    *last_hit_value = damage.lastValue;
+    spawn_hit_effect((uintptr_t)object, damage.lastValue, carry, overflow);
 }
 
-/* object_resolveCollisionHit(r5 = battle object); r4 and r7 are preserved */
 Next object_resolveCollisionHit(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r7 = R7;
-    resolve_collision_hit_object_resolveCollisionHit(R4, G(BattleObject, R5));
-    R4 = saved_r4;
-    R7 = saved_r7;
+    u32 saved_context = R4;
+    u32 saved_collision_data = R7;
+    u32 saved_effect_context = R6;
+    resolve_collision_hit_object_resolveCollisionHit(G(BattleObject, R5), &R7, &R2);
+    R4 = saved_context;
+    R7 = saved_collision_data;
+    R6 = saved_effect_context;
     RETURN_TO_CALLER();
 }
 

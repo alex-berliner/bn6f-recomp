@@ -561,7 +561,8 @@ def functions(code: str) -> list[tuple[str, str]]:
     return [(m[1], m[0]) for m in ns.FUNCTION.finditer(code)]
 
 
-BIOS_CALL = r"\bswi_call\s*\(|\bSWI\s*\(|\bGUEST_CALL\w*\s*\(\s*SWI_"
+# a BIOS call: through the guest registers, or by one of bios.h's C functions (bios_divide, bios_cpu_set ...)
+BIOS_CALL = r"\bswi_call\s*\(|\bSWI\s*\(|\bGUEST_CALL\w*\s*\(\s*SWI_|\bbios_\w+\s*\("
 
 
 CONST_TABLE = re.compile(r"^[ \t]*(?:static const|const static|const) (?!char\b)\w+ (\w+)((?:\[[^\]]*\])+)\s*=\s*\{", re.M)

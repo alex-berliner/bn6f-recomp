@@ -432,99 +432,59 @@ Next CyberAcademy_SpawnMapObjectsForMap(void) {
 /* ── SeasideTown_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_SeasideTown_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_SeasideTown_EnterMapGroup call_decompressCoordEventData_8030aa4_SeasideTown_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_SeasideTown_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_SeasideTown_EnterMapGroup call_camera_init_802FF4C_SeasideTown_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_SeasideTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_SeasideTown_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_SeasideTown_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_SeasideTown_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_SeasideTown_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_SeasideTown_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_SeasideTown_EnterMapGroup){ R5 };
-}
-
-typedef struct { u32 scratch_a, scratch_b, game_state, high_a, high_b, high_c, high_d, high_e; bool overflow; } call_SeasideTown_SpawnMapObjectsForMap_result;
-void spawn_seaside_town_map_objects(u32 r5);
-/* register form: generated wrapper: SeasideTown_SpawnMapObjectsForMap runs its typed function spawn_seaside_town_map_objects directly (the adapter's statements, no GUEST_CALL) */
-static inline call_SeasideTown_SpawnMapObjectsForMap_result call_SeasideTown_SpawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    spawn_seaside_town_map_objects(R5);
-    return (call_SeasideTown_SpawnMapObjectsForMap_result){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
+void spawn_seaside_town_map_objects(u32 game_state_address);
 
 /* Enter a map of the Seaside Town group: set up its warp table, tiles, coordinate
  * events, camera, sprites, text archives and map objects.
- * Returns the game state address as the object spawner leaves it. */
-static u32 seaside_town_enter_map_group(GameState *game_state) {
+ * The caller_value arguments are the caller's working values, which the coordinate
+ * event loader and the camera setup take along and keep. */
+static void seaside_town_enter_map_group(GameState *game_state, u32 caller_value_a,
+                                         u32 caller_value_b, u32 caller_value_c,
+                                         u32 caller_value_d) {
+    u32 warp_table_offset = game_state->MapNumber << 2;
 
     /* per-map warp data */
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm06[game_state->MapNumber];
 
-    call_initMapTilesState_803037c_SeasideTown_EnterMapGroup(game_state->MapGroup,
-                                                             game_state->MapNumber);
-    call_decompressCoordEventData_8030aa4_SeasideTown_EnterMapGroup(game_state->MapGroup,
-                                                                    game_state->MapNumber);
-    call_camera_init_802FF4C_SeasideTown_EnterMapGroup(game_state->PlayerX,
-                                                       game_state->PlayerY,
-                                                       game_state->PlayerZ,
-                                                       game_state->MapGroup,
-                                                       game_state->MapNumber);
-    call_decompAndCopyMapTiles_8030472_SeasideTown_EnterMapGroup();
+    init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset,
+                           (uintptr_t)game_state, caller_value_a, A_eToolkit,
+                           caller_value_b, caller_value_c, caller_value_d);
+
+    CameraSavedRegisters kept = camera_init(
+        game_state->PlayerX, game_state->PlayerY, game_state->PlayerZ,
+        game_state->MapGroup, game_state->MapNumber,
+        (CameraSavedRegisters){ game_state, caller_value_a, A_eToolkit,
+                                caller_value_b, caller_value_c, caller_value_d });
+    game_state = kept.game_state;
+
+    decomp_and_copy_map_tiles();
 
     /* load the map's sprites from its sprite list */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
-    call_uncompSprite_8002906_SeasideTown_EnterMapGroup(off_8059624[game_state->MapNumber]);
+    uncomp_sprite_list(off_8059624[game_state->MapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_SeasideTown_EnterMapGroup();
-    u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap((uintptr_t)game_state).game_state;
+    game_state = chatbox_uncomp_map_text_archives(game_state);
+    spawn_seaside_town_map_objects((uintptr_t)game_state);
 
     /* per-map pointer */
     game_state->Unk_64 = off_8059DE8[game_state->MapNumber];
-
-    return state_after_spawn;
 }
 
 /* SeasideTown_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next SeasideTown_EnterMapGroup(void) {
-    u32 saved_r4 = R4;   /* camera_init takes the map number in r4; the original restores r4 */
-    R5 = seaside_town_enter_map_group(G(GameState, R5));
-    R4 = saved_r4;
+    /* the map setup steps use these as scratch; the original leaves them as on entry */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7,
+        saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    seaside_town_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

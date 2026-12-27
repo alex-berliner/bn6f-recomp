@@ -2378,22 +2378,19 @@ static inline Rec_ePanelData *call_battle_getPanelDataPtr_800C6E0(u32 column, u3
     return G(Rec_ePanelData, panel_data_ptr(column, row));
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
-/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
-static inline call_object_updatePanelParameters_result_battle_setPanelState call_object_updatePanelParameters_battle_setPanelState(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_updatePanelParameters);
-    return (call_object_updatePanelParameters_result_battle_setPanelState){ R2, R3, R4, R5, R6, R7 };
-}
+void update_panel_parameters(u32 panel_x, u32 panel_y);
 
-#define PANEL_DATA_STATE 0x03        /* byte: the panel's state */
-#define PANEL_DATA_STATE_TIMER 0x10  /* byte: countdown for that state */
-#define PANEL_STATE_DURATION 0x5A    /* 90 frames */
+/* panel data entry, layout as this function uses it */
+typedef struct {
+    u8 pad_00[3];
+    u8 State;
+    u8 pad_04[12];
+    u8 StateTimer; /* countdown for the state */
+} PanelStateRecord;
+
+enum {
+    PANEL_STATE_DURATION_FRAMES = 90
+};
 
 /* Give the panels in column panelX the state `state` and restart their state timer.
  * Bit n of rowMask selects row n (rows start at 1; bit 0 is ignored). */
@@ -2406,19 +2403,20 @@ void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
         rowsLeft >>= 1;
 
         if (selected) {
-            u32 panel = (uintptr_t)call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
-            ST8(panel + PANEL_DATA_STATE, state);
-            ST8(panel + PANEL_DATA_STATE_TIMER, PANEL_STATE_DURATION);
-            /* the panel update's handler reads r4 (panel X), so pass r4-r7 as the original holds them */
-            call_object_updatePanelParameters_battle_setPanelState(panelX, panelY, panelX, panelY, state, rowsLeft);
+            PanelStateRecord *panel = (PanelStateRecord *)call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
+            panel->State = state;
+            panel->StateTimer = PANEL_STATE_DURATION_FRAMES;
+            update_panel_parameters(panelX, panelY);
         }
         panelY++;
     } while (rowsLeft != 0);
 }
 
-/* battle_setPanelState(r0 = panel X, r1 = row mask, r2 = panel state); r4-r7 are preserved */
+/* battle_setPanelState(r0 = panel X, r1 = row mask, r2 = panel state); r4-r7 are preserved.
+ * The panel update's handler reads the panel X from r4, so it is held there during the call. */
 Next battle_setPanelState(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    R4 = R0;
     set_column_panel_states(R0, R1, R2);
     R4 = savedR4;
     R5 = savedR5;
@@ -4611,47 +4609,28 @@ Next object_getClosestPanelMatchingRowFiltered(void) {
 }
 
 /* ── object_getFirstPanelInDirectionFiltered ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 matches, flagsFound, flagsMissing; bool c, v; } call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_object_getFirstPanelInDirectionFiltered){ R0, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 inBoard; bool c, v; } call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_object_getFirstPanelInDirectionFiltered){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PanelOnGrid panel_on_grid(u32 column, u32 row);
 
 /* Result of the panel search, plus the caller's arguments that survive it. */
 
 /* Walk along row panelY from column panelX, stepping by stepX, until a panel
  * passes the parameter filter or the walk leaves the board. The starting panel
- * is checked too. The C and V flags are left as the last callee set them. */
+ * is checked too. */
 PanelSearch_object_getFirstPanelInDirectionFiltered find_first_panel_in_direction(u32 panelX, u32 panelY,
                                                  u32 requiredFlags, u32 forbiddenFlags,
                                                  u32 stepX) {
     PanelSearch_object_getFirstPanelInDirectionFiltered search = { 0, panelY, requiredFlags, forbiddenFlags, 0 };
 
     do {
-        u32 matches = call_object_checkPanelParameters_object_getFirstPanelInDirectionFiltered(panelX, panelY,
-                                                       requiredFlags, forbiddenFlags).matches;
+        u32 matches = check_panel_flags(panelX, panelY, requiredFlags, forbiddenFlags).result;
         if (matches != 0) {
             search.panelX = panelX;
             search.flagValue = matches;
             return search;
         }
         panelX += stepX;
-    } while (call_object_isValidPanel_object_getFirstPanelInDirectionFiltered(panelX, panelY).inBoard != 0);
+    } while (panel_on_grid(panelX, panelY).valid != 0);
 
     return search;
 }
@@ -7928,27 +7907,30 @@ Next object_setInvulnerableTime(void) {
 }
 
 /* ── object_clearInvulnerableTime ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_clearFlag_result_object_clearInvulnerableTime;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result_object_clearInvulnerableTime call_object_clearFlag_object_clearInvulnerableTime(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result_object_clearInvulnerableTime){ R1, R2 };
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 
-/* object_clearInvulnerableTime: zero the invulnerability timer in the object's
- * collision data, then clear flag 8 on the object. */
-void clear_invulnerable_time(BattleObject *object) {
+enum {
+    CLEAR_MASK_INVULNERABLE = 8 /* ObjectFlags1 bit of post-hit invulnerability */
+};
+
+/* Zero the invulnerability timer in the object's collision data, then clear the
+ * invulnerable flag. Returns what the flag clear reports. */
+static ObjectFlagsResult end_invulnerability(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     collision->InvulnerabilityTimer = 0;
-    call_object_clearFlag_object_clearInvulnerableTime(8, (uintptr_t)object);
+    return clear_object_flags(CLEAR_MASK_INVULNERABLE, object);
 }
 
-/* object_clearInvulnerableTime(r5 = object) */
+/* object_clearInvulnerableTime: end a battle object's post-hit invulnerability. */
+void clear_invulnerable_time(BattleObject *object) {
+    end_invulnerability(object);
+}
+
+/* object_clearInvulnerableTime(r5 = object) -> r1 = collision data, r2 = flags */
 Next object_clearInvulnerableTime(void) {
-    clear_invulnerable_time(G(BattleObject, R5));
+    ObjectFlagsResult result = end_invulnerability(G(BattleObject, R5));
+    R1 = result.collision_data;
+    R2 = result.flags;
     RETURN_TO_CALLER();
 }
 

@@ -3,3 +3,4 @@ blindVisualHandledHere_8016934	timing: the route menus3 differs when its call is
 object_getPanelDataOffset	its typed body is called for the registers it leaves (object_hidePanel, object_showPanel)
 chatbox_runScript_803FD78	r2 reaches the sound queue in ow_handleJackInDenied
 menu_moveCursorUpDown_811FA22	its r3 reaches a link handler (link_waitRecordThenShowChipPack_812C7B4, submenu_linkCursorWaitFedc_812F530)
+battle_endChipSelectionBeginTurn_8026DC4	r3 passes through transferBattleHandNaviStats_800B3D8, whose adapter keeps it; the typed function does not

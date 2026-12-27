@@ -767,15 +767,7 @@ static inline call_e_setEntryField14Signed_result call_e_setEntryField14Signed(u
     return (call_e_setEntryField14Signed_result){ result.r0, result.r1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_object_updatePosition_result;
-/* register form: generated wrapper: object_updatePosition has no typed C interface yet */
-static inline call_object_updatePosition_result call_object_updatePosition(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_updatePosition);
-    return (call_object_updatePosition_result){ R0, R1, R2, R3, R5 };
-}
+void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -795,13 +787,14 @@ static inline void call_battle_initBeastOutEmotionEntries(u32 beast_index) {
  * moves the object to the emote state, plays the log-in sound, starts the emotion
  * entries, and reloads the timer. */
 
-#define oBeastOut_State          2       /* u8: stage number */
-#define oBeastOut_Timer          4       /* u16: frames left in the current stage */
-#define oBeastOut_Emotion        6       /* u8: emotion index */
-#define oBeastOut_Phase          8       /* s32: settle countdown */
-#define BEASTOUT_PHASE_STEP      0xC0    /* settle countdown decrement per frame */
-#define BEASTOUT_TIMER_RELOAD    0x95    /* timer value after the emote starts */
-#define BEASTOUT_STATE_EMOTE     0xC     /* stage number for the emote stage */
+enum {
+    BEASTOUT_ENTRY_FIRST = 0,        /* the three objects that settle together */
+    BEASTOUT_ENTRY_SECOND = 1,
+    BEASTOUT_ENTRY_THIRD = 2,
+    BEASTOUT_PHASE_STEP = 0xC0,      /* settle countdown decrement per frame */
+    BEASTOUT_TIMER_RELOAD = 0x95,    /* timer value after the emote starts */
+    BEASTOUT_STATE_EMOTE = 0xC       /* stage number for the emote stage */
+};
 
 static void beast_out_tick_settle_and_emote(Rec_beast_out_tick_settle_and_emote_obj *obj) {
     u32 phase = obj->unk_08;
@@ -812,37 +805,44 @@ static void beast_out_tick_settle_and_emote(Rec_beast_out_tick_settle_and_emote_
         offset = phase - BEASTOUT_PHASE_STEP;
         obj->unk_08 = offset;
     } else {
-        call_sub_811DBF0(0);
-        call_sub_811DBF0(1);
-        call_sub_811DBF0(2);
+        call_sub_811DBF0(BEASTOUT_ENTRY_FIRST);
+        call_sub_811DBF0(BEASTOUT_ENTRY_SECOND);
+        call_sub_811DBF0(BEASTOUT_ENTRY_THIRD);
         offset = 0;
     }
 
     /* Apply the offset to the three entries, then position the three objects. */
-    call_e_setEntryField14Signed(offset, 0);
-    call_e_setEntryField14Signed(offset, 1);
-    call_e_setEntryField14Signed_result entry = call_e_setEntryField14Signed(offset, 2);
+    call_e_setEntryField14Signed(offset, BEASTOUT_ENTRY_FIRST);
+    call_e_setEntryField14Signed(offset, BEASTOUT_ENTRY_SECOND);
+    call_e_setEntryField14Signed_result entry = call_e_setEntryField14Signed(offset, BEASTOUT_ENTRY_THIRD);
 
-    call_object_updatePosition_result pos = call_object_updatePosition(entry.value, entry.value2, 0);
-    pos = call_object_updatePosition(pos.r0, pos.r1, 1);
-    pos = call_object_updatePosition(pos.r0, pos.r1, 2);
+    /* Each position update takes the coordinates the previous one left behind. */
+    u32 x = entry.value;
+    u32 y = entry.value2;
+    u32 move = BEASTOUT_ENTRY_FIRST;
+    update_object_by_index(move, &x, &y, &move);
+    move = BEASTOUT_ENTRY_SECOND;
+    update_object_by_index(move, &x, &y, &move);
+    move = BEASTOUT_ENTRY_THIRD;
+    update_object_by_index(move, &x, &y, &move);
 
     /* Stage timer: keep ticking until it reaches zero. */
-    u16 timer = (u16)((u32)obj->unk_04 - 1);
-    obj->unk_04 = timer;
-    if (timer != 0)
+    if (--obj->unk_04 != 0)
         return;
 
     /* Timer expired: enter the emote stage and start the emotion sequence. */
     obj->unk_02 = BEASTOUT_STATE_EMOTE;
-    call_PlaySoundEffect_battle_beastOutTickSettleAndEmote_8038C78(SOUND_LOG_IN_77, pos.r2);
+    /* The sound parameter is what the last position update left behind. */
+    call_PlaySoundEffect_battle_beastOutTickSettleAndEmote_8038C78(SOUND_LOG_IN_77, move);
     call_battle_initBeastOutEmotionEntries(obj->unk_06);
     obj->unk_04 = BEASTOUT_TIMER_RELOAD;
 }
 
 /* battle_beastOutTickSettleAndEmote_8038C78(r5 = beast out object) */
 Next battle_beastOutTickSettleAndEmote_8038C78(void) {
+    u32 object = R5;
     beast_out_tick_settle_and_emote(G(Rec_beast_out_tick_settle_and_emote_obj, R5));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -1007,8 +1007,10 @@ static u32 tick_work_timer(Rec_tick_work_timer_work *work, u32 init_third) {
 }
 
 Next battle_exitStateDelayThenInitWorkArea5_8038D94(void) {
+    u32 kept_r5 = R5;
     u32 result = tick_work_timer(G(Rec_tick_work_timer_work, R5), R2);
     R2 = result;
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2305,12 +2307,7 @@ static inline void call_chatbox_8040818_init_resetGfxAndBranchState(void) {
     hide_chatbox_visible();
 }
 
-typedef struct { u32 r2, r4, r5; } call_sub_803993A_result;
-/* register form: generated wrapper: battle_initEStructRecordsFromList_803993A has no typed C interface yet */
-static inline call_sub_803993A_result call_sub_803993A(void) {
-    GUEST_CALL(battle_initEStructRecordsFromList_803993A);
-    return (call_sub_803993A_result){ R2, R4, R5 };
-}
+u32 load_emotion_table(u32 last_value);
 
 u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 /* generated wrapper: chatbox_dispatchNetworkScript_803BB2C calls its typed function run_chatbox_script_for_state directly (C values, no guest registers) */
@@ -2318,45 +2315,51 @@ static inline void call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBr
     run_chatbox_script_for_state(scriptIdx, r4, r5);
 }
 
-/* Battle-state record fields used below (byte offsets from the record base). */
-#define STATE_NEXT_STEP    1     /* next battle step: 8 or 4 after a network dispatch, 0x1C otherwise */
-#define STATE_SUB_STEP     2     /* cleared on the idle path */
-#define STATE_SCRIPT_ID    4     /* script id dispatched on the remote-ready path */
-#define STATE_PHASE        5     /* reset to 3 at the start of every init */
-#define STATE_LINK_FLAG    0x14  /* nonzero: network session, dispatch its script */
-#define STATE_REMOTE_FLAG  0x17  /* nonzero: remote side ready, dispatch script 4 */
+enum {
+    INIT_LCD_CONTROL = 0x1F40,     /* display control value for the fresh scene */
+    INIT_OVERLAY_PALETTE = 0x11,   /* overlay palette entry applied at init */
+    INIT_FADE_TYPE = 8,            /* screen fade type started at init */
+    INIT_FADE_STEP = 0x10,         /* step value of that fade */
+    INIT_MODE = 3,                 /* mode byte set by every init */
+    STEP_AFTER_LINK_SCRIPT = 4,    /* next step after the link script */
+    STEP_AFTER_REMOTE_SCRIPT = 8,  /* next step after the remote script */
+    STEP_LOCAL = 0x1C              /* next step when no script is dispatched */
+};
 
 /* Reset graphics, screen and battle records, then choose the next battle step
- * from the link and remote flags. */
-static void reset_gfx_and_branch_state(Rec_reset_gfx_and_branch_state_state *state) {
+ * from the link and remote flags (unk_14 and unk_17). */
+static void reset_gfx_and_branch_state(Rec_reset_gfx_and_branch_state_state *state,
+                                       u32 script_context, u32 state_address) {
     call_resetAllGraphicsState_8005F40_init_resetGfxAndBranchState();
     call_ZeroFillGFX30025c0_init_resetGfxAndBranchState();
-    call_SetRenderInfoLCDControl_init_resetGfxAndBranchState(0x1F40);
+    call_SetRenderInfoLCDControl_init_resetGfxAndBranchState(INIT_LCD_CONTROL);
     call_renderInfo_8001788_init_resetGfxAndBranchState();
     call_renderInfo_80017A0_init_resetGfxAndBranchState();
     call_cleareMemory_802FF2C_init_resetGfxAndBranchState();
-    call_toolkit_applyOverlayPalette_80015FC_init_resetGfxAndBranchState(0x11);
-    call_SetScreenFade_init_resetGfxAndBranchState(8, 0x10);
+    call_toolkit_applyOverlayPalette_80015FC_init_resetGfxAndBranchState(INIT_OVERLAY_PALETTE);
+    call_SetScreenFade_init_resetGfxAndBranchState(INIT_FADE_TYPE, INIT_FADE_STEP);
     call_copyData_803B216();
     call_sub_803C2EC();
     call_battle_resetEStructRecords_8046664_init_resetGfxAndBranchState();
     call_chatbox_8040818_init_resetGfxAndBranchState();
 
-    state->unk_05 = 3;
+    state->unk_05 = INIT_MODE;
 
     if (state->unk_14 != 0) {
-        /* Network session: dispatch the link script and go to step 4. */
-        call_sub_803993A_result net = call_sub_803993A();
-        call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBranchState(state->unk_14, net.r4, net.r5);
-        state->unk_01 = 4;
+        /* Network session: load the emotion table and dispatch the link script. */
+        load_emotion_table(0);
+        call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBranchState(
+            state->unk_14, script_context, state_address);
+        state->unk_01 = STEP_AFTER_LINK_SCRIPT;
     } else if (state->unk_17 != 0) {
-        /* Remote side ready: dispatch the remote script and go to step 8. */
-        call_sub_803993A_result net = call_sub_803993A();
-        call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBranchState(state->unk_04, net.r4, net.r5);
-        state->unk_01 = 8;
+        /* Remote side ready: load the emotion table and dispatch the stored script. */
+        load_emotion_table(0);
+        call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBranchState(
+            state->unk_04, script_context, state_address);
+        state->unk_01 = STEP_AFTER_REMOTE_SCRIPT;
     } else {
-        /* Local-only path: no script, go to step 0x1C. */
-        state->unk_01 = 0x1C;
+        /* Local-only path: no script. */
+        state->unk_01 = STEP_LOCAL;
         state->unk_02 = 0;
     }
 }
@@ -2365,7 +2368,7 @@ static void reset_gfx_and_branch_state(Rec_reset_gfx_and_branch_state_state *sta
  * dispatch call), so the adapter does not set flags. Result registers and
  * r4-r7 are left as the callees and the epilogue leave them. */
 Next init_resetGfxAndBranchState(void) {
-    reset_gfx_and_branch_state(G(Rec_reset_gfx_and_branch_state_state, R5));
+    reset_gfx_and_branch_state(G(Rec_reset_gfx_and_branch_state_state, R5), R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2938,34 +2941,43 @@ static inline void call_sub_803993A_sub_80398B0(void) {
     init_emotion_table();
 }
 
-typedef struct { u32 r1, r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_sub_80398B0;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_80398B0 call_SetScreenFade_sub_80398B0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_80398B0){ R1, R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* Reset the battle display: set the LCD control, dispatch the chatbox script
- * for the record at r5, reset the E-structure records, then fade the screen in
- * and set the record's state to 8 with its flag cleared. */
-void reset_battle_display(u32 r4_entry, u32 record) {
-    call_SetRenderInfoLCDControl_sub_80398B0(0x1F40);
-    call_chatbox_dispatchNetworkScript_803BB2C_sub_80398B0(LD8(record + 4), r4_entry, record);
+enum {
+    BATTLE_DISPLAY_LCD_CONTROL = 0x1F40,
+    BATTLE_FADE_TYPE = 0,
+    BATTLE_FADE_STEP = 0x10,
+    STATE_AFTER_FADE_START_screen_setupDisplayAndStartFade_80398B0 = 8,
+};
+
+/* layout as this function uses it */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 SubState;
+    u8 pad_03[1];
+    u8 ScriptIndex;
+} DisplaySetupRecord;
+
+/* Reset the battle display: set the LCD control, dispatch the record's chatbox
+ * script, reset the E-structure records, then start the screen fade and move the
+ * record to its next state with the sub-state cleared. */
+static void reset_battle_display(u32 scriptContext, u32 recordAddress, DisplaySetupRecord *record) {
+    call_SetRenderInfoLCDControl_sub_80398B0(BATTLE_DISPLAY_LCD_CONTROL);
+    call_chatbox_dispatchNetworkScript_803BB2C_sub_80398B0(record->ScriptIndex, scriptContext, recordAddress);
     call_battle_resetEStructRecords_8046664_sub_80398B0();
     call_sub_803993A_sub_80398B0();
-    /* The callees change r5, so the record pointer is taken from SetScreenFade's result. */
-    call_SetScreenFade_result_sub_80398B0 fade = call_SetScreenFade_sub_80398B0(0, 0x10);
-    fade.r5->JumpOffset01 = 8;
-    fade.r5->JumpOffset02 = 0;
+    /* The fade's scratch inputs and its result are not used here. */
+    set_screen_fade(BATTLE_FADE_TYPE, BATTLE_FADE_STEP, 0, recordAddress, 0);
+    record->State = STATE_AFTER_FADE_START_screen_setupDisplayAndStartFade_80398B0;
+    record->SubState = 0;
 }
 
 /* screen_setupDisplayAndStartFade_80398B0: the callees overwrite r4-r7 and LR, so the entry values are
  * put back, as the original's pop {r4-r7,pc} does. */
 Next screen_setupDisplayAndStartFade_80398B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
-    reset_battle_display(saved_r4, saved_r5);
+    reset_battle_display(saved_r4, saved_r5, G(DisplaySetupRecord, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -14094,62 +14106,66 @@ static inline u32 call_sub_8146BB8(void) {
     return classify_slot_entry();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r3; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 #define CUSTOM_CURSOR_OAM_ATTR01     0x40000000u  /* OAM size bits OR'd onto the cursor position */
 #define CUSTOM_CURSOR_OAM_ATTR2      0xE3F4u      /* tile, priority and palette of the cursor */
 #define CUSTOM_CURSOR_VRAM_DEST      0x6017E80u   /* object VRAM slot for the cursor tiles */
 #define CUSTOM_CURSOR_FRAME_SIZE     0x80u        /* bytes of tile graphics per animation frame */
 
+enum {
+    CURSOR_TICKS_PER_FRAME_SHIFT = 4,  /* 16 ticks per animation frame */
+    CURSOR_FRAME_INDEX_MASK = 3
+};
+
+typedef struct {
+    CustomCursorRegs cursor;
+    u32 transfer_size;  /* bytes of the tile upload */
+    u32 queue_word;     /* what the tile upload's queueing left behind */
+} CustomCursorDraw;
+
 /* Draw and animate the custom screen's chip cursor at (x, y) for one frame.
- * Does nothing if the comms check returns Z set. */
-CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
+ * Does nothing if the comms check returns Z set; the transfer size and queue word
+ * then stay as passed in. */
+static CustomCursorDraw draw_custom_chip_cursor(u32 x, u32 y, u32 transfer_size, u32 queue_word) {
     if (call_library_isCommsBusy_8146BF4())
-        return (CustomCursorRegs){ x, y };
+        return (CustomCursorDraw){ { x, y }, transfer_size, queue_word };
 
     /* Index of the last animation frame to use. */
-    ST8(A_byte_200BC61, call_sub_8146BB8() - 1);
+    byte_200BC61 = call_sub_8146BB8() - 1;
 
     u32 attr01 = CUSTOM_CURSOR_OAM_ATTR01 | (x << 16) | y;
-    call_sprite_queueOamEntryThunk_802FE28(attr01, CUSTOM_CURSOR_OAM_ATTR2, 0, 0);
+    queue_sprite_oam_entry(attr01, CUSTOM_CURSOR_OAM_ATTR2, 0, 0);
 
     /* The animation advances one frame every 16 ticks, wrapping past the last frame. */
-    u32 timer = LD8(A_byte_200BC60) + 1;
-    ST8(A_byte_200BC60, timer);
+    u32 timer = byte_200BC60 + 1;
+    byte_200BC60 = timer;
 
-    u32 frame = (timer >> 4) & 3;
-    if (frame > LD8(A_byte_200BC61)) {
+    u32 frame = (timer >> CURSOR_TICKS_PER_FRAME_SHIFT) & CURSOR_FRAME_INDEX_MASK;
+    if (frame > byte_200BC61) {
         frame = 0;
-        ST8(A_byte_200BC60, 0);
+        byte_200BC60 = 0;
     }
 
     u32 frame_tiles = A_CustomChipCursorTileGraphicsTable + frame * CUSTOM_CURSOR_FRAME_SIZE;
-    call_QueueEightWordAlignedGFXTransfer(frame_tiles, CUSTOM_CURSOR_VRAM_DEST, CUSTOM_CURSOR_FRAME_SIZE);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer upload =
+        queue_eight_word_transfer(frame_tiles, CUSTOM_CURSOR_VRAM_DEST, CUSTOM_CURSOR_FRAME_SIZE);
 
-    return (CustomCursorRegs){ frame_tiles, CUSTOM_CURSOR_VRAM_DEST };
+    return (CustomCursorDraw){ { frame_tiles, CUSTOM_CURSOR_VRAM_DEST },
+                               CUSTOM_CURSOR_FRAME_SIZE,
+                               upload.count_address_or_queue_word };
+}
+
+/* Draw and animate the chip cursor for callers that only need the cursor result. */
+CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
+    return draw_custom_chip_cursor(x, y, 0, 0).cursor;
 }
 
 Next battleObject_setupCustomChipCursorState_803C59C(void) {
-    CustomCursorRegs regs = update_custom_chip_cursor(R0, R1);
+    CustomCursorDraw draw = draw_custom_chip_cursor(R0, R1, R2, R3);
+    R2 = draw.transfer_size;
+    R3 = draw.queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -15364,21 +15380,36 @@ Next rfu_returnZeroPair_803C9B6(void) {
 }
 
 /* ── rfu_dispatchLinkSubstep_803C9BE ── */
-static void call_state_handler_sub_803C9BE(u32 handler, u32 table) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table;
-    GUEST_CALL_ADDR(handler);
-}
+SetupRfuTransferResult setup_rfu_transfer(Rec_setup_rfu_transfer_state *state, bool carry, bool overflow);
+CmpOperands_sub_8146C20 update_state_flag(u32 step_context, u32 step_extra, u32 step_buffer);
 
-/* The state byte is a byte offset into the handler table. */
-static void update_state(Rec_update_state_self *self) {
-    u32 state = self->unk_03;
-    u32 handler = off_803C9D4[state / sizeof(*off_803C9D4)];
-    call_state_handler_sub_803C9BE(handler, A_off_803C9D4);
+/* Link substeps, as byte offsets into the handler table. */
+enum {
+    SUBSTEP_INIT_BLOCK = 0,
+    SUBSTEP_RUN_LINK_STEP = 4
+};
+
+/* Run the current link substep. Only the block init step produces a transfer status; the other
+ * step leaves *transfer_status to whatever it did itself. */
+static void update_state(Rec_update_state_self *self, u32 step_extra, u32 step_buffer, bool carry,
+                         bool overflow, u32 *transfer_status) {
+    switch (self->unk_03) {
+    case SUBSTEP_INIT_BLOCK: {
+        SetupRfuTransferResult result =
+            setup_rfu_transfer((Rec_setup_rfu_transfer_state *)self, carry, overflow);
+        *transfer_status = result.status_state;
+        break;
+    }
+    case SUBSTEP_RUN_LINK_STEP:
+        update_state_flag((uintptr_t)self, step_extra, step_buffer);
+        break;
+    default:
+        break; /* past the two-entry table: out of domain */
+    }
 }
 
 Next rfu_dispatchLinkSubstep_803C9BE(void) {
-    update_state(G(Rec_update_state_self, R7));
+    update_state(G(Rec_update_state_self, R7), R8, R9, CARRY_FLAG(), OVERFLOW_FLAG(), &R3);
     R0 = 0;
     R1 = 0;
     RETURN_TO_CALLER();
@@ -21966,36 +21997,50 @@ Next eStruct200BC30_getRef(void) {
 }
 
 /* ── eStruct200BC30_runStep ── */
-/* eStruct200BC30_runStep (0803EBFC): read the step-state byte at JumpOffset05 of
- * eStruct200BC30, look up the matching handler in the two-entry table at
- * off_803EC10, and run it. The handler gets the same registers as in the original
- * (r1 = state byte, r5 = eStruct200BC30). Returns the handler's R0 unchanged. */
+/* eStruct200BC30_runStep (0803EBFC): run the handler for the current step of the
+ * eStruct200BC30 link sequence and return the handler's result (nonzero means the
+ * step has finished). */
 
-/* register form: indirect call through a code address read from the jump table.
- * The original pushes and pops r4-r7 around the call, so the handler cannot
- * change them, and r5 is set to eStruct200BC30 for the handler. */
-static u32 call_step_handler(u32 handler_addr, u32 state_byte) {
-    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    R0 = handler_addr;
-    R1 = state_byte;
-    R5 = A_eStruct200BC30;
-    GUEST_CALL_ADDR(handler_addr);
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    return R0;
-}
+u32 rfu_service_recv_queue(Rec_rfu_service_recv_queue_entry *entry, u32 *rfu_state);
+u32 link_state_step_sub_803EC54(void);
 
-static u32 run_step_handler(void) {
-    u8 state = eStruct200BC30_JumpOffset05;
-    u32 handler_addr = off_803EC10[state / sizeof(*off_803EC10)];
-    return call_step_handler(handler_addr, state);
+/* Byte offsets into the two-entry step handler table, as kept in JumpOffset05. */
+enum {
+    STEP_SERVICE_RECV_QUEUE = 0,
+    STEP_QUEUE_TRANSFER_BUFFER = 4
+};
+
+/* rfu_state receives the RFU state from the receive-queue step; the transfer
+ * buffer step does not write it. */
+static u32 run_step_handler(u32 *rfu_state) {
+    u32 step_result = 0;
+
+    switch (eStruct200BC30_JumpOffset05) {
+    case STEP_SERVICE_RECV_QUEUE: {
+        u32 queue_rfu_state;
+        step_result = rfu_service_recv_queue(
+            (Rec_rfu_service_recv_queue_entry *)&eStruct200BC30, &queue_rfu_state);
+        *rfu_state = queue_rfu_state;
+        break;
+    }
+    case STEP_QUEUE_TRANSFER_BUFFER:
+        step_result = link_state_step_sub_803EC54();
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
+    return step_result;
 }
 
 /* eStruct200BC30_runStep(void) */
 Next eStruct200BC30_runStep(void) {
-    R0 = run_step_handler();
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    R5 = A_eStruct200BC30;
+    R0 = run_step_handler(&R3);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

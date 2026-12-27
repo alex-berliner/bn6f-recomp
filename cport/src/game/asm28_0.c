@@ -548,109 +548,80 @@ static u32 run_l_message_text_script(void) {
 }
 
 Next RunLMessageTextScript(void) {
+    u32 kept_r5 = R5;
     R0 = run_l_message_text_script();
     SET_FLAGS_NZ(R0);
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_applySpawnEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection_ow_applySpawnEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-}
+/* ow_applySpawnEntry: applies a scripted player/camera state from the spawn table to the overworld.
+ * The table entry is selected by the cutscene state's parameter byte. */
 
-typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_applySpawnEntry;
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_applySpawnEntry call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_applySpawnEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-    return (call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_applySpawnEntry){ R3 };
-}
+u32 set_ow_player_facing_direction(u8 facing);
+u32 set_player_coords(u32 x, u32 y, u32 z);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2_ow_applySpawnEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-}
+enum {
+    /* the two bytes of the "current direction locked" event flag */
+    CUR_DIR_LOCKED_FLAG_HIGH = 0x17,
+    CUR_DIR_LOCKED_FLAG_LOW = 0x15,
+    NO_CAMERA_SHAKE = 0
+};
 
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline void call_SetCameraXYZ_ow_applySpawnEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-}
+typedef struct {
+    u32 status;              /* always 0 */
+    u32 tableOffsetOrMask;   /* the entry's table offset, or the cleared flag's bit mask */
+    u32 cameraZ;             /* the camera Z position, if one was set */
+    u32 flagArray;           /* the event flag array, if a flag was cleared */
+} OwSpawnEntryResult;
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_ow_applySpawnEntry;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_applySpawnEntry call_ClearEventFlagFromImmediate_ow_applySpawnEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_applySpawnEntry){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* ow_applySpawnEntry: applies a scripted player/camera state from the spawn table to the OW state.
- * r5 points to the overworld state; the script entry is selected by state[4] (0x14 bytes each). */
-
-/* camera_writeUnk03_14 wrapper that preserves r10 in the caller frame. */
-static void call_camera_writeUnk03_preserve(u32 r0, u32 r1) {
-    /* register form: camera_writeUnk03_14 uses r10 as a base pointer; the caller must not have
-     * r10 shifted into its slot.  A single push of r10 around the call prevents the trampoline
-     * from landing on a stale value. */
-    SP -= 4;
-    ST32(SP, R10);
-    call_camera_writeUnk03_14_80301b2_ow_applySpawnEntry(r0, r1);
-    R10 = LD32(SP);
-    SP += 4;
-}
-
-/* Apply one script entry; returns 0 (always).  If the entry's coord flag is set, also calls
- * SetOWPlayerFacingDirection / owPlayer coords / camera write / SetCameraXYZ / ClearEventFlag.
- * *r1_out receives the value left in r1: the entry's table offset if the flag is clear, else
- * what ClearEventFlag leaves there. */
-static u32 apply_spawn_script(CutsceneState *state, u32 *r1_out) {
+/* Apply one spawn entry. The player and camera are only moved if the entry's apply flag is set;
+ * otherwise cameraZ and flagArray keep the values passed in. */
+static OwSpawnEntryResult apply_spawn_script(CutsceneState *state, u32 cameraZ, u32 flagArray) {
     u8 index = state->CutsceneParam32;
     const Rec_byte_809929C *entry = &byte_809929C[index];
-    *r1_out = 0x14u * index;
+    OwSpawnEntryResult result = { 0, index * sizeof(Rec_byte_809929C), cameraZ, flagArray };
 
-    u32 dest = entry->unk_00;
-    if (dest != 0)
-        state->TextArchivePtr = dest;
+    u32 textArchive = entry->unk_00;
+    if (textArchive != 0)
+        state->TextArchivePtr = textArchive;
 
     state->Unk_05 = entry->unk_04;
 
     if (entry->unk_07 == 0)
-        return 0;
+        return result;
 
-    call_SetOWPlayerFacingDirection_ow_applySpawnEntry(entry->unk_05);
+    set_ow_player_facing_direction(entry->unk_05);
 
-    s32 px = (u32)entry->unk_08 << 16;
-    s32 py = (u32)entry->unk_0A << 16;
-    s32 pz = (u32)entry->unk_0C << 16;
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_applySpawnEntry(px, py, pz);
+    u32 playerX = entry->unk_08 << 16;
+    u32 playerY = entry->unk_0A << 16;
+    u32 playerZ = entry->unk_0C << 16;
+    set_player_coords(playerX, playerY, playerZ);
 
-    call_camera_writeUnk03_preserve(0, py);
+    set_camera_shake_and_source(NO_CAMERA_SHAKE, playerY);
 
-    s32 cx = (u32)entry->unk_0E << 16;
-    s32 cy = (u32)entry->unk_10 << 16;
-    s32 cz = (u32)entry->unk_12 << 16;
-    call_SetCameraXYZ_ow_applySpawnEntry(cx, cy, cz);
+    u32 cameraX = entry->unk_0E << 16;
+    u32 cameraY = entry->unk_10 << 16;
+    result.cameraZ = entry->unk_12 << 16;
+    set_camera_xyz(cameraX, cameraY, result.cameraZ);
 
-    *r1_out = call_ClearEventFlagFromImmediate_ow_applySpawnEntry(0x17u, 0x15u).r1;
-    return 0;
+    EventFlagByte flag = story_flag_clear_from_immediate(CUR_DIR_LOCKED_FLAG_HIGH, CUR_DIR_LOCKED_FLAG_LOW);
+    result.tableOffsetOrMask = flag.mask;
+    result.flagArray = flag.array;
+    return result;
 }
 
 /* ow_applySpawnEntry(r5 = OW state ptr, r10 = global, lr) -> nz r1 r2 r3 r4 r5 r7; clobbers c v r0 */
 Next ow_applySpawnEntry(void) {
-    u32 r1;
-    R0 = apply_spawn_script(G(CutsceneState, R5), &r1);
-    R1 = r1;
+    OwSpawnEntryResult result = apply_spawn_script(G(CutsceneState, R5), R2, R3);
+    R0 = result.status;
+    R1 = result.tableOffsetOrMask;
+    R2 = result.cameraZ;
+    R3 = result.flagArray;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4267,50 +4238,40 @@ Next ow_startCutsceneOnTriggerC0toCF_809B130(void) {
 }
 
 /* ── owPlayer_applyStepAnimTable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection_owPlayer_applyStepAnimTable(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-}
-
+u32 set_ow_player_facing_direction(u8 facing);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
-}
 
-/* Step animation table: 4-byte entries of { anim byte, facing byte, fixed anim select, unused }. */
-#define STEP_ANIM_TABLE       A_byte_809B7D4
-#define STEP_ANIM_ENTRY_SIZE  4
+typedef struct {
+    u32 status;        /* always 0 */
+    u32 facing_result; /* what setting the facing direction returned */
+} OwPlayerStepPoseResult;
 
-/* Copies the table entry for the player's current step into dst, sets the
- * player's facing and fixed animation, and clears the byte at owner+0x10.
- * Returns 0. */
-static u32 apply_step_anim_table(CutsceneState *dst) {
-    /* Step index lives at player->state(+0x3C)->[4]. */
+/* Poses the player from the step animation table entry of the current map group:
+ * copies the entry's animation and facing bytes into the cutscene state, sets the
+ * player's facing and fixed animation, and clears the warp state. */
+static OwPlayerStepPoseResult apply_step_anim_table(CutsceneState *cutscene) {
     GameState *state = eToolkit.GameStatePtr;
-    u32 stepIndex = state->MapGroup;
-    Rec_byte_809B7D4 *entry = G(Rec_byte_809B7D4, STEP_ANIM_TABLE + stepIndex * STEP_ANIM_ENTRY_SIZE);
+    const Rec_byte_809B7D4 *entry = &byte_809B7D4[state->MapGroup];
+    OwPlayerStepPoseResult result;
 
-    u32 animByte = entry->unk_00;
-    u32 facing = entry->unk_01;
+    cutscene->CutsceneParam32 = entry->unk_00;
 
-    dst->CutsceneParam32 = animByte;
-    dst->Unk_05 = facing;
+    u8 facing = entry->unk_01;
+    cutscene->Unk_05 = facing;
 
-    call_SetOWPlayerFacingDirection_owPlayer_applyStepAnimTable(facing);
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(entry->unk_02);
+    result.facing_result = set_ow_player_facing_direction(facing);
+    set_owPlayer_fixed_animation_select(entry->unk_02);
 
-    /* Clear the flag byte in the player's owner object. */
-    Warp2011bb0 *owner = eToolkit.Warp2011bb0_Ptr;
-    owner->WarpState = 0;
+    eToolkit.Warp2011bb0_Ptr->WarpState = 0;
 
-    return 0;
+    result.status = 0;
+    return result;
 }
 
 Next owPlayer_applyStepAnimTable(void) {
-    R0 = apply_step_anim_table(G(CutsceneState, R5));
+    OwPlayerStepPoseResult result = apply_step_anim_table(G(CutsceneState, R5));
+    R0 = result.status;
+    R3 = result.facing_result;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -434,39 +434,45 @@ Next GetTotalChipCount(void) {
 }
 
 /* ── chatbox_countChipAcrossFolders ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 pack_has_chip_of_code(u32 chip, u32 code);
-/* generated wrapper: pack_hasChipOfCode_8006EA4 calls its typed function pack_has_chip_of_code directly (C values, no guest registers) */
-static inline bool call_pack_hasChipOfCode_8006EA4(u32 chip, u32 code) {
-    u32 result = pack_has_chip_of_code(chip, code);
-    return result == 0;
-}
 
+enum {
+    FOLDER_CHIP_COUNT = 30,
+    CHIP_ID_MASK = 0x1FF,
+};
 
-#define FOLDER_SLOT_BYTES 0x3C
-#define CHIP_ID_MASK 0x1FF
+/* layout as this function uses it: the number of folders to scan */
+typedef struct {
+    u8 pad_00[5];
+    u8 FolderCount;
+} FolderListInfo;
+
+/* layout as this function uses it: one folder of packed entries (chip ID low, code above it) */
+typedef struct {
+    u16 Chips[FOLDER_CHIP_COUNT];
+} ChipFolder;
 
 /* Count the chips with the given ID and code across the folders, counting a slot
- * only when pack_hasChipOfCode reports Z set. Also returns the base address of the
- * last folder scanned, which the original leaves in r3. */
+ * only when pack_has_chip_of_code returns 0. Also returns the address of the
+ * last folder scanned. */
 ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId, u32 chipCode) {
-    u32 folderCount = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
+    u32 folderCount = ((const FolderListInfo *)eToolkit.S2001c04_Ptr)->FolderCount;
     u32 folderIdx = 0;
     u32 count = 0;
-    u32 folderBase;
+    const ChipFolder *folder;
 
     do {
-        u32 chipsBase = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+        const ChipFolder *folders = (const ChipFolder *)eToolkit.S_Chip_2002178_Ptr;
         u32 folderNum = unk_20018EC[folderIdx] >> 4;
-        u32 offset;
+        u32 slot;
 
-        folderBase = folderNum * FOLDER_SLOT_BYTES + chipsBase;
-        for (offset = 0; offset < FOLDER_SLOT_BYTES; offset += 2) {
-            u32 entry = LD16(folderBase + offset);
+        folder = &folders[folderNum];
+        for (slot = 0; slot < FOLDER_CHIP_COUNT; slot++) {
+            u32 entry = folder->Chips[slot];
             u32 entryId = entry & CHIP_ID_MASK;
             u32 entryCode = entry >> 9;
             if (chipId == entryId && chipCode == entryCode) {
-                if (call_pack_hasChipOfCode_8006EA4(entryId, entryCode))
+                if (pack_has_chip_of_code(entryId, entryCode) == 0)
                     count++;
             }
         }
@@ -476,17 +482,18 @@ ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId
 
     ChipCountResult_chatbox_countChipAcrossFolders result;
     result.count = count;
-    result.folderBase = folderBase;
+    result.folderBase = (uintptr_t)folder;
     return result;
 }
 
 /* chatbox_countChipAcrossFolders(r0 = chip ID, r1 = chip code, r10 = toolkit) -> r0 count, r3 */
 Next chatbox_countChipAcrossFolders(void) {
-    u32 savedR1 = R1;
-    ChipCountResult_chatbox_countChipAcrossFolders res = countChipAcrossFolders(R0, R1);
+    u32 code = R1, heldR4 = R4, heldR5 = R5, heldR6 = R6, heldR7 = R7;
+    ChipCountResult_chatbox_countChipAcrossFolders res = countChipAcrossFolders(R0, code);
     R0 = res.count;
     R3 = res.folderBase;
-    R1 = savedR1;
+    R1 = code, R4 = heldR4, R5 = heldR5;
+    R6 = heldR6, R7 = heldR7;
     RETURN_TO_CALLER();
 }
 
