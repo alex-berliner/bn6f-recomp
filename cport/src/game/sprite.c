@@ -61,7 +61,7 @@ Next sprite_update(void) {
     R0 = update.r0;
     R1 = update.r1;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);  /* C and V */
     SET_FLAGS_NZ(update.r1);
     RETURN_TO_CALLER();
@@ -825,9 +825,9 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     u32 count = LD8(queue);
     u32 top, entry, bank, value, record, delta;
 
-    res.r2 = r2;
+    res.entry_value = r2;
     res.record_address = r8;
-    res.r3 = count;
+    res.count_or_bank = count;
 
     if (count == 0)                       /* empty queue: nothing to pop */
         return res;
@@ -837,8 +837,8 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     entry = LD16(queue + SPRITE_QUEUE_ENTRIES + top * 2);
     bank = LD32(A_SpritePointersList + (entry >> 8));
     value = LD32(bank + ((entry & 0xFF) << 2));
-    res.r2 = value;
-    res.r3 = bank;
+    res.entry_value = value;
+    res.count_or_bank = bank;
     if ((s32)value >= 0)                  /* not marked for release: leave the queue alone */
         return res;
 
@@ -851,16 +851,16 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     ST16(queue + SPRITE_QUEUE_ENTRIES + top * 2, 0x7FFF);
     ST32(queue + SPRITE_QUEUE_SLOTS + top * 4, 0xFFFFFFFF);
 
-    res.r2 = delta;
-    res.r3 = top;
+    res.entry_value = delta;
+    res.count_or_bank = top;
     res.record_address = record;
     return res;
 }
 
 Next sprite_popLastEntryIfBit31_8002ADE(void) {
     SpriteQueuePopResult res = pop_sprite_queue_entry(R2, R8);
-    R2 = res.r2;
-    R3 = res.r3;
+    R2 = res.entry_value;
+    R3 = res.count_or_bank;
     R8 = res.record_address;
     RETURN_TO_CALLER();
 }

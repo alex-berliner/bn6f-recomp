@@ -504,7 +504,7 @@ typedef struct { u32 palette_row, palette_record, last_value, carry_overflow; } 
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *object) {
     SpriteUpdateResult result = sprite_update_frame(object);
-    return (call_sprite_update_result){ result.r1, result.palette_record, result.r3, result.carry_overflow };
+    return (call_sprite_update_result){ result.r1, result.palette_record, result.last_sub_frame, result.carry_overflow };
 }
 
 enum {

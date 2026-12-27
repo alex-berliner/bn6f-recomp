@@ -8191,7 +8191,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_ow_objectBrightenToWhiteUpdate call_sprite_update_ow_objectBrightenToWhiteUpdate(OverworldMapObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_ow_objectBrightenToWhiteUpdate){ result.r0, result.r1, result.palette_record, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_ow_objectBrightenToWhiteUpdate){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 enum {
@@ -10228,7 +10228,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C call_sprite_update_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(BattleObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C){ result.r0, result.r1, result.palette_record, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* Update a battle object's sprite. If the event-flag-driven priority differs
@@ -11796,7 +11796,7 @@ Next ow_npcLoadSpriteAndInit_80A8814(void) {
     SpriteUpdateResult done = ow_npc_load_sprite_and_init(G(OverworldMapObject, R5));
     R1 = done.r1;
     R2 = done.palette_record;
-    R3 = done.r3;
+    R3 = done.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -11824,7 +11824,7 @@ Next sprite_finishLoad(void) {
     SpriteUpdateResult update = finish_sprite_load(G(OverworldMapObject, R5));
     R1 = update.r1;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -12809,7 +12809,7 @@ typedef struct { u32 value; u32 value2; u32 value3; u32 value4; } call_sprite_up
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sub_80A8BBC call_sprite_update_sub_80A8BBC(u32 header) {
     SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, header));
-    return (call_sprite_update_result_sub_80A8BBC){ result.r0, result.r1, result.palette_record, result.r3 };
+    return (call_sprite_update_result_sub_80A8BBC){ result.r0, result.r1, result.palette_record, result.last_sub_frame };
 }
 
 /* Turn limit from the literal at off_80A8C04: the turn step is compared against it after << 8. */
@@ -14774,7 +14774,7 @@ Next ow_sprite_refreshLayerAndPriority_80A9360(void) {
     SpriteUpdateResult update = refresh_layer_and_sprite(G(ObjectHeader, R5));
     R1 = update.r1;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -15226,7 +15226,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_object_fadeSpriteToWhiteStep call_sprite_update_object_fadeSpriteToWhiteStep(OverworldMapObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_object_fadeSpriteToWhiteStep){ result.r0, result.r1, result.palette_record, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_object_fadeSpriteToWhiteStep){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* Per-frame data for the "fade to white" sprite effect. */
@@ -18616,7 +18616,7 @@ Next sub_80AA282(void) {
     SpriteUpdateResult update = arm_landing_wait_and_update_sprite(G(OverworldMapObject, R5));
     R1 = update.r1;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -18669,7 +18669,7 @@ Next object_waitTimerUpdate(void) {
     SpriteUpdateResult update = run_wait_timer(G(OverworldMapObject, R5));
     R1 = update.r1;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

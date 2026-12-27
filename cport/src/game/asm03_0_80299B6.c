@@ -3545,86 +3545,81 @@ Next battle_panelTargetCursorUpdate(void) {
 }
 
 /* ── battle_stepRemoveSlotObjects_802AD84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object);
-/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
-static inline BattleObject *call_battle_getEnemySpriteBySlot_sub_802AD84(S20364C0 *object) {
-    return get_enemy_sprite_by_slot(object);
-}
-
-typedef struct { u32 r2, r5; } call_sub_800EC3C_result;
-/* register form: generated wrapper: battle_objectSetFlag2Bit8000_800EC3C has no typed C interface yet */
-static inline call_sub_800EC3C_result call_sub_800EC3C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetFlag2Bit8000_800EC3C);
-    return (call_sub_800EC3C_result){ R2, R5 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_sub_8002ADE_result;
-/* register form: generated wrapper: sprite_popLastEntryIfBit31_8002ADE has no typed C interface yet */
-static inline call_sub_8002ADE_result call_sub_8002ADE(void) {
-    GUEST_CALL(sprite_popLastEntryIfBit31_8002ADE);
-    return (call_sub_8002ADE_result){ R1, R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 set_object_flag2_8000(BattleObject *object);
+SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8);
 void object_set_flag_80000(BattleObject *object);
-/* generated wrapper: object_setFlag80000 calls its typed function object_set_flag_80000 directly (C values, no guest registers) */
-static inline void call_object_setFlag80000_sub_802AD84(u32 object) {
-    object_set_flag_80000(G(BattleObject, object));
-}
 
-/* Per-frame update for one enemy entry. The first time an entry is seen (flag byte +3 clear),
- * it is marked, its sprite is set up, and it is removed from the alliance counts. Afterward,
- * once the enemy sprite is idle, the entry runs its pending action or, when its counter
- * reaches zero, clears its state. Later steps operate on the sprite returned by the first
- * lookup, as the original does. */
-void update_enemy_entry(S20364C0 *unit) {
-    u32 sprite;
-    BattleState *battle;
+enum {
+    STEP_SET_UP_NEXT_SLOT = 0x28,   /* step entered for the next lower slot */
+    NEXT_SLOT_WAIT_FRAMES = 8
+};
+
+/* Per-frame battle step that removes the enemy in the current slot. The first time
+ * (step flag clear) the enemy is marked uncounted, flagged, and taken out of the battle counts.
+ * Once the enemy object is inactive, the step either moves on to the next lower slot or,
+ * at slot 0, resets the step bytes. Later accesses go through the object returned by the
+ * first lookup, as the original does.
+ * `carry` holds scratch values that the flag call and the sprite queue pop may change. */
+static SpriteQueuePopResult remove_slot_step(S20364C0 *unit, SpriteQueuePopResult carry) {
+    BattleObject *sprite;
 
     if (unit->CustMenuStep == 0) {
-        /* First pass: mark the unit and prepare its sprite. */
-        unit->CustMenuStep = 1;
-        sprite = (u32)(uintptr_t)call_battle_getEnemySpriteBySlot_sub_802AD84(unit);
-        unit = G(S20364C0, sprite);
-        ST8(LD32(sprite + 0x58) + 2, 1);
-        call_sub_800EC3C(sprite);
+        BattleState *battle;
 
-        /* Remove the unit from the alliance counts. */
+        unit->CustMenuStep = 1;
+        sprite = get_enemy_sprite_by_slot(unit);
+        unit = (S20364C0 *)sprite;
+        sprite->AIDataPtr->IsUncountedActor = 1;
+        carry.entry_value = set_object_flag2_8000(sprite);
+
+        /* Remove the enemy from the battle counts. */
         battle = eToolkit.BattleStatePtr;
-        battle->AllianceEntryCount = (u8)((u32)battle->AllianceEntryCount - 1);
-        battle->AliveActorTurnIndex = (u8)((u32)battle->AliveActorTurnIndex - 1);
+        battle->AllianceEntryCount--;
+        battle->AliveActorTurnIndex--;
     }
 
-    /* Wait until the enemy sprite is idle (first byte zero). */
-    sprite = (u32)(uintptr_t)call_battle_getEnemySpriteBySlot_sub_802AD84(unit);
-    if (LD8(sprite) != 0)
-        return;
+    /* Wait until the enemy object is inactive. */
+    sprite = get_enemy_sprite_by_slot(unit);
+    if (sprite->Flags != 0)
+        return carry;
 
-    /* A nonzero flag at unit[5] + 10 + unit[5] index means a pending action. */
-    if (LD8((u32)(uintptr_t)unit + (u32)unit->Unk_05 + 0xA) != 0)
-        call_sub_8002ADE();
+    /* A nonzero per-slot byte means a sprite queue entry may need popping. */
+    if ((&unit->Unk_0a)[unit->Unk_05] != 0)
+        carry = pop_sprite_queue_entry(carry.entry_value, carry.record_address);
 
     if (unit->Unk_05 == 0) {
-        /* Nothing left to do: clear the state byte and the 16-bit field. */
+        /* Last slot done: reset the step bytes. */
         unit->CustMenuState = 0;
         unit->StateHandledAndCustMenuStep = 0;
-        return;
+        return carry;
     }
 
-    /* Count down and copy the sprite's two position bytes into the unit. */
-    unit->Unk_05 = (u8)((u32)unit->Unk_05 - 1);
-    sprite = (u32)(uintptr_t)call_battle_getEnemySpriteBySlot_sub_802AD84(unit);
-    unit->NumChipsSelected = LD8(sprite + 0x12);
-    unit->Unk_09 = LD8(sprite + 0x13);
-    ST16(sprite + 0x12, 0);
-    call_object_setFlag80000_sub_802AD84(sprite);
-    unit->CustMenuState = 0x28;
-    unit->WaitTimer = 8;
+    /* Go to the next lower slot: save that enemy's panel position and clear it. */
+    unit->Unk_05--;
+    sprite = get_enemy_sprite_by_slot(unit);
+    unit->NumChipsSelected = sprite->PanelX;
+    unit->Unk_09 = sprite->PanelY;
+    sprite->PanelXY = 0;
+    object_set_flag_80000(sprite);
+    unit->CustMenuState = STEP_SET_UP_NEXT_SLOT;
+    unit->WaitTimer = NEXT_SLOT_WAIT_FRAMES;
+    return carry;
+}
+
+/* Entry point for C callers, which do not use the carried scratch values. */
+void update_enemy_entry(S20364C0 *unit) {
+    SpriteQueuePopResult unused = { 0, 0, 0 };
+
+    remove_slot_step(unit, unused);
 }
 
 Next battle_stepRemoveSlotObjects_802AD84(void) {
-    update_enemy_entry(G(S20364C0, R5));
+    SpriteQueuePopResult entry = { R2, R3, R8 };
+    SpriteQueuePopResult res = remove_slot_step(G(S20364C0, R5), entry);
+    R2 = res.entry_value;
+    R3 = res.count_or_bank;
+    R8 = res.record_address;
     RETURN_TO_CALLER();
 }
 
@@ -11371,7 +11366,7 @@ typedef struct {
 static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(
     u32 panel_y, BattleObject *obj, AIAttackVars *attack_vars) {
     RowPickRegs picked = pick_random_row_object_field(panel_y, (uintptr_t)obj, attack_vars);
-    return (call_battle_pickRandomRowObjectFields_810971A_result){ picked.r0, picked.r1, picked.r2, picked.r3 };
+    return (call_battle_pickRandomRowObjectFields_810971A_result){ picked.column_or_count, picked.row, picked.r2, picked.r3 };
 }
 
 enum {

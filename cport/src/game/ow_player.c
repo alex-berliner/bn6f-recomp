@@ -4344,7 +4344,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.r0, result.r1, result.palette_record, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,

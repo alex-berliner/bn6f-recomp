@@ -1538,7 +1538,7 @@ SpriteUpdateResult apply_computed_palette_and_update(ObjectHeader *header) {
 Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
     SpriteUpdateResult update = apply_computed_palette_and_update(G(ObjectHeader, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -3245,7 +3245,7 @@ Next sprite_cyclePaletteAnim(void) {
     SpriteUpdateResult update = sprite_advancePaletteAnim(G(S2008450, R5));
     R0 = update.r0;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -4713,7 +4713,7 @@ Next gui_syncFlagBitFromEvent_811A8D0(void) {
     SpriteUpdateResult update = sync_flag_bit_from_event(G(ObjectHeader, R5));
     R0 = update.r0;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -5956,7 +5956,7 @@ Next sprite_objectUpdateAnimation_811B284(void) {
     u32 entrySprite = R5;
     SpriteUpdateResult result = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(G(S2008450, entrySprite), R5);
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     R5 = entrySprite;
     RETURN_TO_CALLER();
 }
@@ -6620,7 +6620,7 @@ SpriteUpdateResult sprite_update_wrapper(ObjectHeader *header) {
 Next sprite_updateWrapper_811B45C(void) {
     SpriteUpdateResult result = sprite_update_wrapper(G(ObjectHeader, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -8044,7 +8044,7 @@ Next object_updateStateAndSprite(void) {
         G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
     R0 = update.r0;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -9552,7 +9552,7 @@ Next sprite_callUpdate_811C07C(void) {
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     SET_FLAGS_ADD(result.carry_overflow, result.carry_overflow);
     SET_FLAGS_NZ(result.r1);
     RETURN_TO_CALLER();
@@ -9620,9 +9620,9 @@ static void dispatch_object_state_object_dispatchStateHandler(BattleObject *obje
 /* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
     u32 entryR1 = R1;
-    SpriteUpdateResult sprite = { .palette_record = R2, .r3 = R3 };
+    SpriteUpdateResult sprite = { .palette_record = R2, .last_sub_frame = R3 };
     dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), G(ObjectHeader, R5), &sprite);
-    R1 = entryR1, R2 = sprite.palette_record, R3 = sprite.r3;
+    R1 = entryR1, R2 = sprite.palette_record, R3 = sprite.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -9716,7 +9716,7 @@ SpriteUpdateResult init_centered_sprite(S2008450 *object, u32 spriteParam) {
 Next object_initCenteredSprite(void) {
     SpriteUpdateResult result = init_centered_sprite(G(S2008450, R5), R1);
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -9748,7 +9748,7 @@ SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj) {
 Next object_updateSpriteTimerState8(void) {
     SpriteUpdateResult result = update_sprite_timer_state8(G(BattleObject, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -9848,7 +9848,7 @@ Next battleObject_initBeastOutOverworldGui_811C13C(void) {
     u32 object = R5;
     SpriteUpdateResult frame = init_beast_out_overworld_gui(R1, G(BattleObject, object));
     R2 = frame.palette_record;
-    R3 = frame.r3;
+    R3 = frame.last_sub_frame;
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -9874,7 +9874,7 @@ Next reqBBS_updateFrame_811C18C(void)
 {
     SpriteUpdateResult update = update_request_bbs_frame(G(ObjectHeader, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -10069,7 +10069,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(S2008450 *sprite) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
-    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.palette_record, result.r3, (u32)(uintptr_t)sprite };
+    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.palette_record, result.last_sub_frame, (u32)(uintptr_t)sprite };
 }
 
 /* sprite_updateAnimPassthrough_811C22C: calls sprite_update with the object's sprite and
@@ -10200,7 +10200,7 @@ Next sprite_setCoordsAndUpdate_811C27C(void) {
     SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
     R0 = result.r0;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -10218,7 +10218,7 @@ Next sprite_updateCurrentObject_811C298(void) {
     SpriteUpdateResult result = update_object_sprite_sprite_updateCurrentObject_811C298(G(ObjectHeader, R5));
     R0 = result.r0;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

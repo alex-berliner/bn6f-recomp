@@ -2816,7 +2816,7 @@ CrackPanelResult crack_panel_object_crackPanel(u32 x, u32 y) {
 
 Next object_crackPanel(void) {
     CrackPanelResult result = crack_panel_object_crackPanel(R0, R1);
-    R1 = result.r1;
+    R1 = result.panel_flags;
     R2 = result.r2;
     RETURN_TO_CALLER();
 }
@@ -3319,55 +3319,44 @@ Next object_panel_setPoison(void) {
 }
 
 /* ── object_highlightPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_object_isValidPanel_result_object_highlightPanel;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_object_highlightPanel call_object_isValidPanel_object_highlightPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_object_highlightPanel){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-typedef struct { PanelData *r0; u32 r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_highlightPanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_highlightPanel call_object_getPanelDataOffset_object_highlightPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_highlightPanel){ G(PanelData, R0), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The highlight result, plus the two values the panel data lookup leaves behind
+ * (both stay as they were when the panel is off the grid). */
+typedef struct {
+    highlight_result highlight;
+    u32 lookupRoutine;
+    u32 checkedIndex;
+} PanelHighlight;
 
-/* Result of object_highlightPanel. nzSource feeds SET_FLAGS_NZ in the adapter:
- * 0 when the panel was invalid (Z set, N clear), 1 when it was highlighted (Z and N clear). */
+/* Mark the panel at (column, row) as highlighted if it is on the battle grid.
+ * The highlight result holds the row and 0 for an off-grid panel, else 1 and 1. */
+static PanelHighlight highlight_panel_with_lookup(u32 column, u32 row, u32 lookupRoutine, u32 checkedIndex) {
+    PanelOnGrid onGrid = panel_on_grid(column, row);
 
-/* Mark a panel as highlighted if it is valid. The original restores r0/r1 on the
- * invalid path, so the arguments are returned unchanged there. C and V and the
- * remaining registers are left by the wrapper calls. */
-highlight_result highlight_panel(u32 panel, u32 arg1) {
-    highlight_result res;
-    call_object_isValidPanel_result_object_highlightPanel valid = call_object_isValidPanel_object_highlightPanel(panel, arg1);
-
-    if (valid.z) {
-        /* Invalid panel: nothing to do. */
-        res.r1 = arg1;
-        res.nzSource = 0;
-        return res;
+    if (onGrid.valid == 0) {
+        /* Off the grid: nothing to do. */
+        return (PanelHighlight){ { row, 0 }, lookupRoutine, checkedIndex };
     }
 
-    call_object_getPanelDataOffset_result_object_highlightPanel data = call_object_getPanelDataOffset_object_highlightPanel(panel, arg1);
-    data.r0->HighlightState = 1;
+    PanelDataLookup lookup = panel_data_lookup(column, row);
+    lookup.panelData->HighlightState = 1;
 
-    res.r1 = 1;
-    res.nzSource = 1;
-    return res;
+    return (PanelHighlight){ { 1, 1 }, A__object_getPanelDataOffset + 1, lookup.checkedIndex };
 }
 
-/* object_highlightPanel(r0 = panel, r1 = arg1) -> r0, r1, flags */
+highlight_result highlight_panel(u32 column, u32 row) {
+    return highlight_panel_with_lookup(column, row, 0, 0).highlight;
+}
+
+/* object_highlightPanel(r0 = column, r1 = row) -> r1, r2, r3, flags */
 Next object_highlightPanel(void) {
-    highlight_result res = highlight_panel(R0, R1);
-    R1 = res.r1;
-    SET_FLAGS_NZ(res.nzSource);
+    PanelHighlight res = highlight_panel_with_lookup(R0, R1, R2, R3);
+    R1 = res.highlight.highlighted;
+    R2 = res.lookupRoutine;
+    R3 = res.checkedIndex;
+    SET_FLAGS_NZ(res.highlight.nzSource);
     RETURN_TO_CALLER();
 }
 

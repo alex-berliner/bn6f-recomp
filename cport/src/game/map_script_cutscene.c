@@ -8926,7 +8926,7 @@ static CutsceneInitCommandResult run_cutscene_init_command(u32 script) {
 Next MapScriptCutsceneCmd_init_eStruct200a6a0(void) {
     CutsceneInitCommandResult res = run_cutscene_init_command(R7);
     R1 = res.init.r1;
-    R2 = res.init.r2;
+    R2 = res.init.struct_word_0C;
     R4 = res.third_word;
     R7 = res.next_script;
     SET_FLAGS_NZ(1);

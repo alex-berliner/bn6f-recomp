@@ -2117,7 +2117,7 @@ static SpriteUpdateResult object_countWaitTimer(S2008450 *object) {
 Next object_waitTimerGotoState23(void) {
     SpriteUpdateResult sprite = object_countWaitTimer(G(S2008450, R5));
     R2 = sprite.palette_record;
-    R3 = sprite.r3;
+    R3 = sprite.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -4094,7 +4094,7 @@ Next sprite_initStateAndCoordinates_811DC54(void) {
     SpriteUpdateResult result = init_sprite_object_at_fixed_position(G(BattleObject, R5), R2);
     R0 = result.r0;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -4122,7 +4122,7 @@ Next sprite_updateIfFlagSet(void) {
     SpriteUpdateResult result = update_sprite_if_flagged(G(ObjectHeader, R5), R2, R3);
     R0 = result.r0;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -4497,7 +4497,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(BattleObject *sprite) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
-    return (call_sprite_update_result){ result.r0, result.r1, result.palette_record, result.r3, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result){ result.r0, result.r1, result.palette_record, result.last_sub_frame, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* EVENT_BF2 flag constants (disassembled from "movflag EVENT_BF2"). */
@@ -5540,7 +5540,7 @@ static SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update
 Next battleObject_beastSp_update_811E2B4(void) {
     SpriteUpdateResult update = beast_sp_update(G(BattleObject, R5), G(Rec_beast_sp_update_owner, R6));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -5816,7 +5816,7 @@ SpriteUpdateResult set_object_coords_from_cutscene(ObjectHeader *object, Rec_set
 Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
     SpriteUpdateResult update = set_object_coords_from_cutscene(G(ObjectHeader, R5), G(Rec_set_object_coords_from_cutscene_owner, R6));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -6136,7 +6136,7 @@ Next object_stepColorFadeInAndUpdate(void) {
     SpriteUpdateResult result = step_color_fade_in_and_update(G(ObjectHeader, R5));
     R0 = result.r0;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -6329,7 +6329,7 @@ Next initGuiTopRightSprite(void) {
     u32 object = R5;
     SpriteUpdateResult result = init_gui_top_right_sprite(R1, G(BattleObject, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -6360,7 +6360,7 @@ SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState) {
 Next gui_tickTopRightSprite_811E5EC(void) {
     SpriteUpdateResult result = tick_top_right_sprite(G(ObjectHeader, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -6433,33 +6433,50 @@ Next gui_updateTopRightSpriteMaskFromEventFlags_811E600(void) {
 }
 
 /* ── battleObject_dispatchSpriteInitByMode_811E61C ── */
-/* Table of sprite-init handlers, indexed by byte offset (not scaled) from the table base. */
-#define SPRITE_HANDLER_TABLE A_off_811E630
+SpriteUpdateResult init_sprite_type23(u32 gui_arg, BattleObject *object);
+SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr);
+void forward_clear_scale_and_unscalable(ObjectHeader *sprite);
 
-/* Call a handler through its code address. The handler gets r0 = target, r1 = index
- * and r5 = object, and leaves its registers as it leaves them. The guest call clobbers
- * LR, so it is saved here and restored afterwards, because the final return uses it.
- * register form: the guest call clobbers LR, which must be restored for the return. */
-static void call_handler_entry(u32 target, u32 index, u32 object) {
-    u32 return_addr = LR;
-    R0 = target;
-    R1 = index;
-    R5 = object;
-    GUEST_CALL_ADDR(target);
-    LR = return_addr;
-}
+/* The selector byte is a byte offset into the table of sprite-init handlers. */
+enum {
+    SPRITE_INIT_CREATE = 0,
+    SPRITE_INIT_UPDATE = 4,
+    SPRITE_INIT_CLEAR_SCALE = 8
+};
 
-/* Look up the handler for this object's selector byte (at offset 8) and run it. */
-static void run_object_handler(Rec_run_object_handler_object *object) {
-    u32 index = object->unk_08;
-    u32 target = LD32(SPRITE_HANDLER_TABLE + index);
-    call_handler_entry(target, index, (uintptr_t)object);
+/* Run the sprite-init handler picked by the object's selector byte.
+ * The two sprite-updating handlers report the palette record address and one more
+ * left-over value; the scale-clearing handler leaves both outputs to its own callees,
+ * so nothing is stored for it. */
+static void run_object_handler(Rec_run_object_handler_object *object, u32 *palette_record, u32 *left_over) {
+    u32 handler_offset = object->unk_08;
+    SpriteUpdateResult outcome;
+
+    switch (handler_offset) {
+    case SPRITE_INIT_CREATE:
+        outcome = init_sprite_type23(handler_offset, (BattleObject *)object);
+        *palette_record = outcome.palette_record;
+        *left_over = outcome.last_sub_frame;
+        break;
+    case SPRITE_INIT_UPDATE:
+        outcome = init_sprite_type23_tail((ObjectHeader *)object);
+        *palette_record = outcome.palette_record;
+        *left_over = outcome.last_sub_frame;
+        break;
+    case SPRITE_INIT_CLEAR_SCALE:
+        forward_clear_scale_and_unscalable((ObjectHeader *)object);
+        break;
+    default: /* past the three-entry table: not a valid selector */
+        break;
+    }
 }
 
 /* battleObject_dispatchSpriteInitByMode_811E61C: r5 = object -> returns after running its handler.
  * Only the handler's own outputs (r2 r3 r5 r11) remain; r10 stays A_eToolkit. */
 Next battleObject_dispatchSpriteInitByMode_811E61C(void) {
-    run_object_handler(G(Rec_run_object_handler_object, R5));
+    u32 return_addr = LR;
+    run_object_handler(G(Rec_run_object_handler_object, R5), &R2, &R3);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -6581,7 +6598,7 @@ SpriteUpdateResult init_sprite_type23(u32 gui_arg, BattleObject *object) {
 Next object_initSpriteType23(void) {
     SpriteUpdateResult result = init_sprite_type23(R1, G(BattleObject, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -6617,7 +6634,7 @@ Next object_initSpriteType23Tail(void) {
     u32 return_addr = LR;
     SpriteUpdateResult result = init_sprite_type23_tail(G(ObjectHeader, R5));
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -6829,7 +6846,7 @@ SpriteUpdateResult reset_sprite_to_center(BattleObject *sprite) {
 Next sprite_resetToCenter(void) {
     SpriteUpdateResult update = reset_sprite_to_center(G(BattleObject, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -7099,7 +7116,7 @@ static SpriteUpdateResult update_sprite_at_center(BattleObject *object) {
 Next sprite_updateAtCenter(void) {
     SpriteUpdateResult update = update_sprite_at_center(G(BattleObject, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -7293,7 +7310,7 @@ SpriteUpdateResult step_sprite_at_fixed_position(ObjectHeader *object) {
 Next sprite_stepSetPos22462(void) {
     SpriteUpdateResult update = step_sprite_at_fixed_position(G(ObjectHeader, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -7536,7 +7553,7 @@ Next groundmanMinigame_placeCountdownMarker_811E980(void) {
     u32 object = R5;
     SpriteUpdateResult update = place_countdown_marker(G(BattleObject, object));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     R4 = saved_r4;
     R5 = object;
     RETURN_TO_CALLER();
@@ -7726,7 +7743,7 @@ static SpriteUpdateResult update_digit_mask_at_fixed_pos(u32 initial_flag_value,
 Next sprite_updateDigitMaskAtFixedPos_811EA0C(void) {
     SpriteUpdateResult update = update_digit_mask_at_fixed_pos(R3, G(ObjectHeader, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -10061,15 +10078,15 @@ static CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index,
     }
 
     result.index = cursor;
-    result.r1 = count;
-    result.r2 = wrap;
-    result.r3 = lastLoaded;
+    result.item_count = count;
+    result.wrap_or_sound = wrap;
+    result.last_loaded = lastLoaded;
 
     if (moved) {
-        result.r1 = CURSOR_NO_SOUND;
+        result.item_count = CURSOR_NO_SOUND;
         if (!(options & CURSOR_NO_SOUND)) {
             /* the sound call keeps r1 and r3, but changes r2 */
-            result.r2 = call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(SOUND_MENU_CUR_MOVE, wrap).r2;
+            result.wrap_or_sound = call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(SOUND_MENU_CUR_MOVE, wrap).r2;
         }
     }
     return result;
@@ -10096,9 +10113,9 @@ static CursorMove move_cursor_with_frame(u32 keys, u32 count, u32 wrap, u32 inde
 Next menu_moveCursorUpDown_811FA22(void) {
     CursorMove r = move_cursor_up_down(R0, R1, R2, R3);
     R0 = r.index;
-    R1 = r.r1;
-    R2 = r.r2;
-    R3 = r.r3;
+    R1 = r.item_count;
+    R2 = r.wrap_or_sound;
+    R3 = r.last_loaded;
     RETURN_TO_CALLER();
 }
 
@@ -10106,9 +10123,9 @@ Next menu_moveCursorUpDown_811FA22(void) {
 Next menu_moveCursor_811FA36(void) {
     CursorMove r = move_cursor_with_frame(R0, R1, R2, R3, SP);
     R0 = r.index;
-    R1 = r.r1;
-    R2 = r.r2;
-    R3 = r.r3;
+    R1 = r.item_count;
+    R2 = r.wrap_or_sound;
+    R3 = r.last_loaded;
     SP += 0x10;
     RETURN_POP_FRAME(0xF0);
 }

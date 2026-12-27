@@ -1418,7 +1418,7 @@ static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_QueueE
     if ((s32)count >= GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer) {
         /* Queue full: nothing is written. CMP count, #0x60 sets the flags,
          * and ADDS(count, -0x60) sets the same ones. */
-        res.r3 = A_eGfxTransferQueueCount;
+        res.count_address_or_queue_word = A_eGfxTransferQueueCount;
         res.flag_a = count;
         res.flag_b = -GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer;
         return res;
@@ -1441,7 +1441,7 @@ static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_QueueE
     entry->unk_0C = table_word;
 
     AddOperands flags = operands_for_flags(copy_offset, (copy_type >> 30) & 1);
-    res.r3 = table_word;
+    res.count_address_or_queue_word = table_word;
     res.flag_a = flags.a;
     res.flag_b = flags.b;
     return res;
@@ -1455,7 +1455,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 sr
 /* QueueEightWordAlignedGFXTransfer: r0 = src, r1 = dest, r2 = size. */
 Next QueueEightWordAlignedGFXTransfer(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer res = queue_eight_word_transfer(R0, R1, R2);
-    R3 = res.r3;
+    R3 = res.count_address_or_queue_word;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -1463,7 +1463,7 @@ Next QueueEightWordAlignedGFXTransfer(void) {
 /* loc_8000ACA: r0 = src, r1 = dest, r2 = size, r3 = copy type. */
 Next loc_8000ACA(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer res = queue_gfx_transfer_QueueEightWordAlignedGFXTransfer(R0, R1, R2, R3);
-    R3 = res.r3;
+    R3 = res.count_address_or_queue_word;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -6149,7 +6149,7 @@ InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third
 Next Initialize_eStruct200a6a0(void) {
     InitEStructResult res = init_eStruct200a6a0(R0, R1, R2);
     R1 = res.r1;
-    R2 = res.r2;
+    R2 = res.struct_word_0C;
     RETURN_TO_CALLER();
 }
 

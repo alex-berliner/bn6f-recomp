@@ -3862,7 +3862,9 @@ static void init_scenario_scene(SubMenu *scene, u32 arg6, u32 arg7, u32 arg8,
 /* Thin adapter: arguments come from the registers, results and flags are
  * left by the callees. */
 Next battle_initScenarioScene(void) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;   /* the typed functions called below use them for their guest calls */
     init_scenario_scene(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4429,7 +4431,7 @@ typedef struct { u32 index; u32 value; u32 value2; u32 value3; } call_menu_moveC
 /* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
 static inline call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(u32 keys, u32 count, u32 options, u32 index, u32 r4, u32 r5, u32 unused_r6, u32 unused_r7) {
     CursorMove result = move_cursor_up_down(keys, count, options, index);
-    return (call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate){ result.index, result.r2, r4, r5 };
+    return (call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate){ result.index, result.wrap_or_sound, r4, r5 };
 }
 
 void load_cutscene_text_glyphs(void);
@@ -6727,7 +6729,7 @@ typedef struct { u32 index; u32 limit; u32 options; u32 optionCount; u32 menuAdd
 /* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
 static inline call_menu_moveCursorUpDown_811FA22_result_sub_81320AC call_menu_moveCursorUpDown_811FA22_sub_81320AC(u32 keys, u32 count, u32 options, u32 index, u32 r4, u32 r5, u32 unused_r6, u32 unused_r7) {
     CursorMove result = move_cursor_up_down(keys, count, options, index);
-    return (call_menu_moveCursorUpDown_811FA22_result_sub_81320AC){ result.index, result.r1, result.r2, r4, r5 };
+    return (call_menu_moveCursorUpDown_811FA22_result_sub_81320AC){ result.index, result.item_count, result.wrap_or_sound, r4, r5 };
 }
 
 enum {
@@ -8444,7 +8446,7 @@ typedef struct { u32 value; u32 value2; } call_battleObject_setupCustomChipCurso
 /* generated wrapper: battleObject_setupCustomChipCursorState_803C59C calls its typed function update_custom_chip_cursor directly (C values, no guest registers) */
 static inline call_battleObject_setupCustomChipCursorState_803C59C_result_sub_81327B0 call_battleObject_setupCustomChipCursorState_803C59C_sub_81327B0(u32 x, u32 y) {
     CustomCursorRegs result = update_custom_chip_cursor(x, y);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_81327B0){ result.r0, result.r1 };
+    return (call_battleObject_setupCustomChipCursorState_803C59C_result_sub_81327B0){ result.x_or_tiles, result.r1 };
 }
 
 /* Result of battle_setupAndSetState12_81327B0's typed body: the r0/r1 values the original leaves,
@@ -8555,7 +8557,7 @@ CustomCursorRegs setup_custom_chip_cursor(void) {
 /* custom_callChipCursorWithDa2_8132810: no arguments; returns to the caller with the cursor update's results. */
 Next custom_callChipCursorWithDa2_8132810(void) {
     CustomCursorRegs regs = setup_custom_chip_cursor();
-    R0 = regs.r0;
+    R0 = regs.x_or_tiles;
     R1 = regs.r1;
     RETURN_TO_CALLER();
 }

@@ -2745,7 +2745,7 @@ typedef struct { u32 value; bool c; bool v; } call_QueueEightWordAlignedGFXTrans
 /* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
 static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer result = queue_eight_word_transfer(src, dest, size);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ result.r3, (u32)result.flag_a + (u32)result.flag_b < (u32)result.flag_a, ((~((u32)result.flag_a ^ (u32)result.flag_b) & ((u32)result.flag_a ^ ((u32)result.flag_a + (u32)result.flag_b))) >> 31) != 0 };
+    return (call_QueueEightWordAlignedGFXTransfer_result){ result.count_address_or_queue_word, (u32)result.flag_a + (u32)result.flag_b < (u32)result.flag_a, ((~((u32)result.flag_a ^ (u32)result.flag_b) & ((u32)result.flag_a ^ ((u32)result.flag_a + (u32)result.flag_b))) >> 31) != 0 };
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);

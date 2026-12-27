@@ -1565,7 +1565,7 @@ Next _sprite_update(void) {
     R0 = regs.r0;
     R1 = regs.r1;
     R2 = regs.palette_record;
-    R3 = regs.r3;
+    R3 = regs.last_sub_frame;
     SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow);  /* C and V */
     SET_FLAGS_NZ(regs.r1);
     RETURN_TO_CALLER();

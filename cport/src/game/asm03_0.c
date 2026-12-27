@@ -9,92 +9,65 @@
 #include "runtime.h"
 
 /* ── battle_findTargetablePanelInOffsets_8026450 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getFrontDirection_result;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result){ R0, R1 };
-}
+FrontDirection front_direction_of(BattleObject *obj);
+u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj);
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_object_checkEnemyOrAllyPanel_800E680_result;
-/* register form: generated wrapper: object_checkEnemyOrAllyPanel_800E680 has no typed C interface yet */
-static inline call_object_checkEnemyOrAllyPanel_800E680_result call_object_checkEnemyOrAllyPanel_800E680(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_checkEnemyOrAllyPanel_800E680);
-    return (call_object_checkEnemyOrAllyPanel_800E680_result){ R0, R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    END_OF_OFFSETS = 0x7F,  /* dx value that ends the offset table */
+    GRID_COLUMN_MAX = 6,    /* valid columns after the facing mirror: 0..6 */
+    GRID_ROW_MAX = 3        /* valid rows: 0..3 */
+};
 
-/* Sentinel that ends the (dx, dy) offset table at the candidate pointer. */
-#define END_OF_LIST 0x7F
-/* Valid offsets after the facing mirror: columns 0..6, rows 0..3. */
-#define GRID_X_MAX 6
-#define GRID_Y_MAX 3
+/* One candidate panel relative to the origin; layout as this function uses it. */
+typedef struct { s8 dx; s8 dy; } PanelOffset;
 
-/* keep_rN == 0xFFFFFFFF: rN still holds what the last call left in it;
- * keep_rN == 0: use rN. The adapter selects between the two without branching. */
+/* The panel found. When none matches, column is 0 and row holds the last value
+ * the search worked out, which the original also hands back. */
+typedef struct { u32 column; u32 row; } TargetablePanel;
 
-/* Scans the (dx, dy) offset table for a panel that passes the enemy/ally check.
- * Offsets are mirrored by the unit's facing; x must stay in 0..GRID_X_MAX,
- * y in 0..GRID_Y_MAX, and column * facing must not exceed range * facing.
- * Returns the first matching column and row, or column 0 if none matches. */
-FindPanelResult_battle_findTargetablePanelInOffsets_8026450 find_targetable_panel(u32 x_offset, u32 y_offset, u32 table,
-                                             u32 unit, u32 range) {
-    FindPanelResult_battle_findTargetablePanelInOffsets_8026450 res;
-    u32 facing = call_object_getFrontDirection(unit).r0;
+/* Scans the offset table for a panel that passes the enemy/ally check.
+ * The x offsets are mirrored by the unit's facing; the column must stay on the grid
+ * and must not lie past the limit column in the facing direction, and the row must
+ * stay on the grid. */
+TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset *offset,
+                                      BattleObject *unit, u32 unit_address, u32 limit_column) {
+    TargetablePanel result;
+    FrontDirection front = front_direction_of(unit);
+    s32 facing = front.facing_multiplier;
+    u32 flip_column_or_row = front.direction_flip;
 
-    u32 scratch_r1 = 0, scratch_r2 = 0;
-    bool r1_is_scratch = false, r2_is_scratch = false;
-
-    for (u32 p = table; ; p += 2) {
-        s32 dx = LDS8(p);
-        if (dx == END_OF_LIST)
-            break;
-
-        u32 col = dx * facing + x_offset;
-        r2_is_scratch = true;
-        scratch_r2 = x_offset;
-        if (col < 0 || col > GRID_X_MAX)
+    for (; offset->dx != END_OF_OFFSETS; offset++) {
+        s32 column = offset->dx * facing + origin_column;
+        if (column < 0 || column > GRID_COLUMN_MAX)
             continue;
 
-        r1_is_scratch = true;
-        scratch_r1 = col * facing;
-        r2_is_scratch = true;
-        scratch_r2 = range * facing;
-        if ((s32)(col * facing) > (s32)(range * facing))
+        s32 facing_column = column * facing;
+        s32 facing_limit = limit_column * facing;
+        flip_column_or_row = facing_column;
+        if (facing_column > facing_limit)
             continue;
 
-        s32 dy = LDS8(p + 1);
-        r2_is_scratch = true;
-        scratch_r2 = y_offset;
-        u32 row = dy + y_offset;
-        r1_is_scratch = true;
-        scratch_r1 = row;
-        if (row < 0 || row > GRID_Y_MAX)
+        s32 row = offset->dy + origin_row;
+        flip_column_or_row = row;
+        if (row < 0 || row > GRID_ROW_MAX)
             continue;
 
-        if (call_object_checkEnemyOrAllyPanel_800E680(col, row, unit).r0 != 0) {
-            res.r0 = col;
-            res.r1 = row;
-            res.keep_r1 = 0;
-            return res;
+        if (check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(column, row, unit) != 0) {
+            result.column = column;
+            result.row = row;
+            return result;
         }
-        r2_is_scratch = false;
     }
 
-    res.r0 = 0;
-    res.r1 = scratch_r1;
-    res.keep_r1 = r1_is_scratch ? 0 : 0xFFFFFFFFu;
-    return res;
+    result.column = 0;
+    result.row = flip_column_or_row;
+    return result;
 }
 
 Next battle_findTargetablePanelInOffsets_8026450(void) {
-    FindPanelResult_battle_findTargetablePanelInOffsets_8026450 res = find_targetable_panel(R0, R1, R2, R5, R6);
-    R0 = res.r0;
-    R1 = (R1 & res.keep_r1) | (res.r1 & ~res.keep_r1);
+    TargetablePanel panel = find_targetable_panel(R0, R1, G(PanelOffset, R2), G(BattleObject, R5), R5, R6);
+    R0 = panel.column;
+    R1 = panel.row;
     RETURN_TO_CALLER();
 }
 
@@ -2926,7 +2899,7 @@ Next battle_queueActiveChipGfx(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer =
         queue_active_chip_gfx(G(Rec_queue_active_chip_gfx_chip_state, R5));
     R2 = UI_PALETTE_SIZE;
-    R3 = transfer.r3;
+    R3 = transfer.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -7382,7 +7355,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_battle_gfx(u32 dest, Battl
 Next battle_queueGfxVariant(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer queued = queue_battle_gfx(R1, G(BattleObject, R4));
 
-    R3 = queued.r3;
+    R3 = queued.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -7400,7 +7373,7 @@ GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u
 
 /* battle_queueGfx86E79CCOffset200_80282C2(r1 = dest) -> r3 as the queueing call leaves it */
 Next battle_queueGfx86E79CCOffset200_80282C2(void) {
-    R3 = queue_gfx_transfer_sub_80282C2(R1).r3;
+    R3 = queue_gfx_transfer_sub_80282C2(R1).count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -7427,7 +7400,7 @@ u32 queue_indexed_gfx_chunk_queueIndexedGfxChunk(Rec_queue_indexed_gfx_chunk_que
 Next queueIndexedGfxChunk(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer;
     R1 = queue_indexed_gfx_chunk_queueIndexedGfxChunk(G(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner, R4), R1, &transfer);
-    R3 = transfer.r3;
+    R3 = transfer.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -7554,7 +7527,7 @@ BattleGfxChunkResult load_gfx_chunk_by_selector(u32 destination, u32 selector) {
 Next battle_loadGfxChunkBySelector_8028320(void) {
     BattleGfxChunkResult result = load_gfx_chunk_by_selector(R1, R7);
     R1 = result.destination;
-    R3 = result.queued.r3;
+    R3 = result.queued.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -7582,7 +7555,7 @@ IndexedGfxChunkResult queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record
 Next battle_queueIndexedGfxChunk(void) {
     IndexedGfxChunkResult result = queue_indexed_gfx_chunk(G(Rec_queue_indexed_gfx_chunk_record, R4), R1);
     R1 = result.next_dest;
-    R3 = result.transfer.r3;
+    R3 = result.transfer.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -11292,7 +11265,7 @@ static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u
 
     match.result = 0;
     match.chip = 0;
-    match.r2 = r2;
+    match.combo_length = r2;
     match.combo_pattern = r3;
 
     ST32(frame + FRAME_SEEN_ARG, seen_arg);
@@ -11303,10 +11276,10 @@ static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u
         match.chip = chip;
         if (chip == -1)
             break;
-        match.r2 = (u32)chip >> 9;
+        match.combo_length = (u32)chip >> 9;
         match.chip = chip & 0x1FF;
         ST16(frame + FRAME_IDS + offset, match.chip);
-        ST16(frame + FRAME_CODES + offset, match.r2);
+        ST16(frame + FRAME_CODES + offset, match.combo_length);
         offset += 2;
     } while (offset != COMBO_MAX_CHIPS * 2);
 
@@ -11329,11 +11302,11 @@ static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u
                 break;
 
             length = LD8(pattern);
-            match.r2 = length;
+            match.combo_length = length;
             if ((s32)count >= (s32)length) {
                 u32 matcher = off_80295C0[(LD8(pattern + 1)) / sizeof(*off_80295C0)];
                 u32 found = run_combo_matcher(matcher, length, pattern, list, count, dropped,
-                                              frame, &match.chip, &match.r2, &match.combo_pattern);
+                                              frame, &match.chip, &match.combo_length, &match.combo_pattern);
                 if (found != 0) {
                     call_custMenu_markIdSeenIfNew_8029652_result seen =
                         call_custMenu_markIdSeenIfNew_8029652(found, LD32(frame + FRAME_SEEN_ARG));
@@ -11345,7 +11318,7 @@ static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u
                             match.result = seen.r0;
                         } else {
                             /* r1-r3 survive this call, so match keeps the matcher's values */
-                            restore_scratch(match.chip, match.r2, match.combo_pattern);
+                            restore_scratch(match.chip, match.combo_length, match.combo_pattern);
                             match.result =
                                 call_encryption_applyPackAndSetEventFlag_802963C(seen.r0).r0;
                         }
@@ -11393,7 +11366,7 @@ Next custMenu_matchChipComboPattern(void) {
     ComboMatch match = match_chip_combo_default(R0, R1, R3, R4);
     R0 = match.result;
     R1 = match.chip;
-    R2 = match.r2;
+    R2 = match.combo_length;
     R3 = match.combo_pattern;
     RETURN_TO_CALLER();
 }
@@ -11404,7 +11377,7 @@ Next loc_802952A(void) {
     ComboMatch match = match_chip_combo(R7, R0, R1, R2, R3);
     R0 = match.result;
     R1 = match.chip;
-    R2 = match.r2;
+    R2 = match.combo_length;
     R3 = match.combo_pattern;
     SP += COMBO_FRAME_SIZE;
     RETURN_POP_FRAME(0xF0);

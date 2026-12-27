@@ -107,7 +107,7 @@ Next battle_getSelectedChipForUse_800ED90(void) {
     u32 saved_r5 = R5;   /* the original pushes and pops it */
     ChipSelection_battle_getSelectedChipForUse_800ED90 out =
         select_chip_for_use(G(BattleObject, R0), R4, G(Struct2035280, R5), R6, R7);
-    R0 = out.chip, R1 = out.r1, R2 = out.damage, R3 = out.chips_held;
+    R0 = out.chip, R1 = out.chip_stat, R2 = out.damage, R3 = out.chips_held;
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -4728,7 +4728,7 @@ enum {
 /* (Re)fill the AI data block of the navi that owns battle_object from its alliance's navi
  * stats table: navi bonus index, the B-button ability, the attack powers and the BeastOut
  * attack.  A set self-managed stat means the navi manages its own AI data and is left untouched. */
-static void refresh_ai_data(BattleObject *battle_object) {
+void refresh_ai_data(BattleObject *battle_object) {
     AIData *ai = battle_object->AIDataPtr;
 
     if (get_alliance_navi_stats_byte(battle_object, STAT_SELF_MANAGED_AI) != 0)
@@ -6383,7 +6383,7 @@ typedef struct { u32 value; u32 value2; u32 value3; } call_sub_80E1D7A_result_ba
 /* generated wrapper: battle_spawnType4Object14_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
 static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit(u32 x, u32 y, u32 z, u32 params) {
     SpawnedBattleObject result = spawn_type4_object(x, y, z, params);
-    return (call_sub_80E1D7A_result_battle_onHit){ result.r1, result.r2, result.r3 };
+    return (call_sub_80E1D7A_result_battle_onHit){ result.list_head_or_slot_map, result.neighbor_or_slot_mask, result.z_or_pool_end };
 }
 
 
@@ -6467,7 +6467,7 @@ Next battle_stepObjectForward(void) {
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
     SpawnedBattleObject spawned = spawn_step_forward_effect(G(BattleObject, R5));
-    R1 = spawned.r1;
+    R1 = spawned.list_head_or_slot_map;
     R3 = spawned.z_or_pool_end;
     R4 = saved_r4;
     R7 = saved_r7;
@@ -7112,154 +7112,102 @@ static inline u32 call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R1, R6 };
-}
-
-typedef struct { u32 r0; bool c, v; } call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740 call_getChip8021DA8_battleObject_stealChipFromEnemyNavi_8010740(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void store_navi_stats_byte(u32 alliance, u32 offset, u32 value);
 /* generated wrapper: SetBattleNaviStatsByte calls its typed function store_navi_stats_byte directly (C values, no guest registers) */
 static inline void call_SetBattleNaviStatsByte(u32 alliance, u32 offset, u32 value) {
     store_navi_stats_byte(alliance, offset, value);
 }
 
-typedef struct { BattleObject *r0; u32 r4, r5; } call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740){ G(BattleObject, R0), R4, R5 };
-}
+u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+FindPlayerResult find_player_actor(u32 alliance);
+PanelSpawnResult_sub_80E90FE spawn_panel_object_sub_80E90FE(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *owner, u32 damageCounterDisabler, u32 chipId);
+QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
 
-typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
-static inline call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
-    return (call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R4, G(BattleObject, R5) };
-}
+enum {
+    STEAL_EFFECT_CHIP_ID = 0x179,    /* chip ID the steal effect carries */
+    BATTLE_EFFECT_CHIP_STEAL = 0x08, /* GetBattleEffects bit: chip stealing enabled */
+    NAVI_STAT_STEAL_INDEX = 0x0D,    /* navi stats byte holding the steal flags */
+    NAVI_STAT_NONE = 0xFF,           /* byte value meaning no navi data */
+    NAVI_STAT_STEAL_BIT = 0x01,      /* set while a steal is pending; cleared when it is taken */
+    CHIP_FLAG_STEALABLE = 0x02,      /* chip may be stolen */
+    STEAL_REQUEST_KIND = 1           /* type of the queued effect request */
+};
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
-static inline call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740 call_battle_queueEffectRequest_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_queueEffectRequest);
-    return (call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Chip data record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x16];
+    u8 Flags;
+} StealableChipRecord;
 
-/* Register state the steal routine hands back to the adapter. r4..r7 are the
- * values the original restores on return (r5 is the value it pushed after
- * battle_findPlayer). */
-
-#define BATTLE_EFFECT_CHIP_STEAL  0x08u   /* GetBattleEffects bit: chip stealing enabled */
-#define NAVI_STAT_STEAL_INDEX     0x0Du   /* GetBattleNaviStatsByte index holding the steal flags */
-#define NAVI_STAT_NONE            0xFFu   /* byte value meaning no navi data */
-#define NAVI_STAT_STEAL_BIT       0x01u   /* set while a steal is pending; cleared when it is taken */
-#define CHIP_DATA_FLAGS_OFFSET    0x16u   /* ChipData byte holding the flags */
-#define CHIP_FLAG_STEALABLE       0x02u   /* chip may be stolen */
-#define STEAL_CHIP_EFFECT_ID      0x179u  /* effect id passed to battleObject_spawnType4Obj79AtPanel_80E90FE */
+/* Outcome of a steal attempt: whether a chip was taken, and the carry and overflow flags. */
+typedef struct {
+    u32 stolen;
+    bool carry;
+    bool overflow;
+} ChipStealOutcome;
 
 /* Steal a chip from the opposing navi: needs the steal effect enabled, a pending
  * steal bit on the opponent's navi, and a stealable chip. Clears the steal bit
- * and queues the steal effect on the target's panel. Returns 0 on any early exit.
- *
- * Callee-left values are read where the original reads them (r5 after findPlayer,
- * r4 and r5 after battleObject_spawnType4Obj79AtPanel_80E90FE). Preserved registers are
- * passed in and handed back unchanged.
- *
- * Known difference: on the two exits taken after the "cmp r0, #0xFF" test, the
- * original leaves C/V from that compare. This port leaves them from the navi call,
- * since a flag-setting macro cannot be applied on those paths only. */
-StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, BattleObject *self_obj,
-                                                u32 entry_r2, u32 entry_r3,
-                                                u32 entry_r4, u32 entry_r6,
-                                                u32 entry_r7)
+ * and queues the steal effect on the target's panel. */
+ChipStealOutcome try_steal_chip_from_enemy_navi(u32 chip_index, BattleObject *self_obj, bool carry, bool overflow)
 {
-    /* Defaults for every early exit: r0 = 0, everything else as the original leaves it. */
-    StealChipRegs out = { 0, 0, entry_r2, entry_r3, entry_r4, self_obj, entry_r6, entry_r7 };
+    ChipStealOutcome outcome = { 0, carry, overflow };
 
     u32 effects = call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010740();
-    out.r1 = BATTLE_EFFECT_CHIP_STEAL;
     if ((effects & BATTLE_EFFECT_CHIP_STEAL) == 0)
-        return out;
+        return outcome;
 
     /* The opponent is the other alliance. */
     u32 opponent = self_obj->Alliance ^ 1;
-    call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi =
-        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(opponent, NAVI_STAT_STEAL_INDEX);
-    out.r1 = navi.r1;
-    if (navi.r0 == NAVI_STAT_NONE)
-        return out;
-    out.r2 = 1;
-    if ((navi.r0 & NAVI_STAT_STEAL_BIT) == 0)
-        return out;
+    u32 steal_flags = get_navi_stats_byte_GetBattleNaviStatsByte(opponent, NAVI_STAT_STEAL_INDEX);
+    /* Flags of the comparison with the "no navi data" value. */
+    outcome.carry = steal_flags >= NAVI_STAT_NONE;
+    outcome.overflow = false;
+    if (steal_flags == NAVI_STAT_NONE)
+        return outcome;
+    if ((steal_flags & NAVI_STAT_STEAL_BIT) == 0)
+        return outcome;
 
     /* The chip being stolen must allow it. */
-    call_getChip8021DA8_result_battleObject_stealChipFromEnemyNavi_8010740 chip = call_getChip8021DA8_battleObject_stealChipFromEnemyNavi_8010740(chip_index);
-    u32 chip_flags = LD8(chip.r0 + CHIP_DATA_FLAGS_OFFSET);
-    out.r1 = chip_flags;
-    out.r2 = 2;
+    ChipDataPtr chip = chip_data_ptr_getChip8021DA8(chip_index);
+    u32 chip_flags = ((const StealableChipRecord *)chip.addr)->Flags;
+    u32 record_address = chip.offset + chip.base;
+    /* Flags of the chip record address addition. */
+    outcome.carry = record_address < chip.base;
+    outcome.overflow = ((~(chip.offset ^ chip.base) & (chip.offset ^ record_address)) >> 31) != 0;
     if ((chip_flags & CHIP_FLAG_STEALABLE) == 0)
-        return out;
+        return outcome;
 
     /* Clear the pending steal bit. */
-    call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi2 =
-        call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(opponent, NAVI_STAT_STEAL_INDEX);
-    u32 new_byte = navi2.r0 & ~NAVI_STAT_STEAL_BIT;
-    call_SetBattleNaviStatsByte(opponent, NAVI_STAT_STEAL_INDEX, new_byte);
+    u32 pending_flags = get_navi_stats_byte_GetBattleNaviStatsByte(opponent, NAVI_STAT_STEAL_INDEX);
+    call_SetBattleNaviStatsByte(opponent, NAVI_STAT_STEAL_INDEX, pending_flags & ~NAVI_STAT_STEAL_BIT);
 
-    /* Queue the steal effect on the target's panel. */
-    call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_8010740 found = call_battle_findPlayer_battleObject_stealChipFromEnemyNavi_8010740(opponent);
-    BattleObject *target = found.r0;
-
+    /* Spawn the steal effect on the target's panel and queue its request. */
+    BattleObject *target = find_player_actor(opponent).actor;
     u32 panel_x = target->PanelX;
     u32 panel_y = target->PanelY;
-    call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 effect = call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(panel_x, panel_y, 0, 0,
-                                                      chip_index << 16, (u32)(uintptr_t)target, 0,
-                                                      STEAL_CHIP_EFFECT_ID);
+    u32 chip_param = chip_index << 16;
+    PanelSpawnResult_sub_80E90FE effect =
+        spawn_panel_object_sub_80E90FE(panel_x, panel_y, 0, 0, chip_param, target, 0, STEAL_EFFECT_CHIP_ID);
 
-    u32 target_alliance = effect.r5->Alliance;
-    call_battle_queueEffectRequest_result_battleObject_stealChipFromEnemyNavi_8010740 queued =
-        call_battle_queueEffectRequest_battleObject_stealChipFromEnemyNavi_8010740(target_alliance, 1, effect.r0, effect.r4, (u32)(uintptr_t)effect.r5);
-
-    /* Success: return 1. r5 comes back as the value found by battle_findPlayer. */
-    out.r0 = 1;
-    out.r1 = queued.r1;
-    out.r2 = queued.r2;
-    out.r3 = queued.r3;
-    out.r5 = G(BattleObject, found.r5);
-    return out;
+    u32 target_alliance = effect.owner->Alliance;
+    queue_effect_with_head(target_alliance, STEAL_REQUEST_KIND,
+                           (uintptr_t)effect.object, chip_param);
+    /* Queuing the request leaves carry and overflow clear. */
+    outcome.carry = false;
+    outcome.overflow = false;
+    outcome.stolen = 1;
+    return outcome;
 }
 
-/* battleObject_stealChipFromEnemyNavi_8010740(r0 = chip index, r5 = self object,
- * with the caller's r2..r4, r6, r7 preserved) -> r0 = 1 if a chip was stolen, else 0 */
+/* battleObject_stealChipFromEnemyNavi_8010740(r0 = chip index, r5 = self object)
+ * -> r0 = 1 if a chip was stolen, else 0 */
 Next battleObject_stealChipFromEnemyNavi_8010740(void) {
-    StealChipRegs regs = steal_chip_from_enemy_navi(R0, G(BattleObject, R5), R2, R3, R4, R6, R7);
-    R0 = regs.r0, R1 = regs.r1, R2 = regs.r2, R3 = regs.r3,
-    R4 = regs.r4, R5 = (u32)(uintptr_t)regs.r5, R6 = regs.r6, R7 = regs.r7;
+    ChipStealOutcome outcome = try_steal_chip_from_enemy_navi(R0, G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = outcome.stolen;
+    cpu.c = outcome.carry;
+    cpu.v = outcome.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -8697,7 +8645,7 @@ Next battle_spawnRelatedObject56Variant(void) {
     u32 saved_r4 = R4, owner = R5;
     linked_spawn_result result = spawn_related_object56_variant(R1, R2, R3, G(BattleObject, owner));
     R0 = (u32)(uintptr_t)result.spawned;
-    R1 = result.r1;
+    R1 = result.header_flags;
     R2 = result.r2;
     R4 = saved_r4, R5 = owner;
     SET_FLAGS_ADD(result.nz_value, 0);
@@ -8779,7 +8727,7 @@ Next battle_spawnObject56IntoRelatedObject2(void) {
     u32 entry_r4 = R4, entry_lr = LR;
     BattleObject *owner = G(BattleObject, R5);
     linked_spawn_result result = spawn_object56_into_related_object2(owner, R1, R2, R3);
-    R0 = (u32)(uintptr_t)result.spawned, R1 = result.r1, R2 = result.r2;
+    R0 = (u32)(uintptr_t)result.spawned, R1 = result.header_flags, R2 = result.r2;
     SET_FLAGS_ADD(result.nz_value, 0);
     R4 = entry_r4, R5 = (u32)(uintptr_t)owner, LR = entry_lr;
     RETURN_TO_CALLER();
@@ -8848,72 +8796,44 @@ Next battle_spawnObject56AtYOffset(void) {
 }
 
 /* ── battle_spawnOwnerHelperPair_8010FD8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnObject56LinkedToOwner_80C44A8_result;
-/* register form: generated wrapper: battle_spawnObject56LinkedToOwner_80C44A8 has no typed C interface yet */
-static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result call_battle_spawnObject56LinkedToOwner_80C44A8(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_spawnObject56LinkedToOwner_80C44A8);
-    return (call_battle_spawnObject56LinkedToOwner_80C44A8_result){ R0, R1, R2, R3, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u32 y, u32 z, u32 params);
 
-/* Results of spawning the two companion objects: the registers the original
- * leaves behind in r0/r3/r5/r6/r7 after the second spawn, plus r4 carried
- * through unchanged (the original pushes/pops it around everything). */
-typedef struct {
-    u32 r0;
-    u32 r3;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-    u32 r7;
-} SpawnPairResult;
+enum {
+    /* kind and slot of the helper kept in RelatedObject2Ptr */
+    RELATED_HELPER_KIND = 0x14,
+    RELATED_HELPER_SLOT = 6,
+    /* kind and slot of the helper kept in ExtraWord60 */
+    EXTRA_HELPER_KIND = 0x28,
+    EXTRA_HELPER_SLOT = 7
+};
 
 /* Spawn the two helper objects attached to a battle object and record their
- * pointers in the owner's fields: the type-0x14/slot-6 object goes into
- * RelatedObject2Ptr, the type-0x28/slot-7 object into ExtraVars. Both spawns
- * pack the parent id (tag) into bits 16-23 of the layout word r4. Whatever
- * the first spawn returns in r1/r3/r5 is fed into the second call, exactly
- * as the original's registers carry over. */
-static SpawnPairResult spawn_paired_objects(u32 arg1, u32 tag, u32 arg3, u32 r4, BattleObject *owner) {
-    /* Kind 0x14, slot 6 -> owner->RelatedObject2Ptr. */
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result related =
-        call_battle_spawnObject56LinkedToOwner_80C44A8(
-            arg1, 0x14000000u, arg3,
-            0x14000000u + (tag << 16) + 6, owner);
-    ST32((uintptr_t)related.r5 + oBattleObject_RelatedObject2Ptr, related.r0);
+ * pointers in the owner. Both spawns pack the helper kind (bits 24-31), the
+ * parent tag (bits 16-23) and the slot into the parameter word. The second
+ * spawn takes its first coordinate from what the first spawn hands back.
+ * Returns the second helper. */
+static BattleObject *spawn_paired_objects(u32 spawn_x, u32 parent_tag, u32 spawn_z, BattleObject *owner) {
+    linked_spawn_result related = spawn_object56_linked_to_owner(
+        owner, spawn_x, RELATED_HELPER_KIND << 24, spawn_z,
+        (RELATED_HELPER_KIND << 24) + (parent_tag << 16) + RELATED_HELPER_SLOT);
+    owner->RelatedObject2Ptr = related.spawned;
 
-    /* Kind 0x28, slot 7 -> owner->ExtraVars. */
-    call_battle_spawnObject56LinkedToOwner_80C44A8_result extra =
-        call_battle_spawnObject56LinkedToOwner_80C44A8(
-            related.r1, 0x28000000u, related.r3,
-            0x28000000u + (tag << 16) + 7, related.r5);
-    extra.r5->ExtraWord60 = extra.r0;
+    linked_spawn_result second_helper = spawn_object56_linked_to_owner(
+        owner, related.header_flags, EXTRA_HELPER_KIND << 24, spawn_z,
+        (EXTRA_HELPER_KIND << 24) + (parent_tag << 16) + EXTRA_HELPER_SLOT);
+    owner->ExtraWord60 = (uintptr_t)second_helper.spawned;
 
-    SpawnPairResult out;
-    out.r0 = extra.r0;
-    out.r3 = extra.r3;
-    out.r4 = r4; /* preserved across both spawns by the original */
-    out.r5 = (uintptr_t)extra.r5;
-    out.r6 = extra.r6;
-    out.r7 = extra.r7;
-    return out;
+    return second_helper.spawned;
 }
 
 /* battle_spawnOwnerHelperPair_8010FD8(r1 = spawn arg, r2 = parent tag, r3 = spawn arg, r5 = owner)
- * -> r0 = ExtraVars pointer; r3/r4/r5/r6/r7 left as the original leaves them. */
+ * -> r0 = second helper; the parameter word and owner registers are kept as on entry. */
 Next battle_spawnOwnerHelperPair_8010FD8(void) {
-    SpawnPairResult res = spawn_paired_objects(R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = res.r0;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    u32 saved_params = R4;
+    u32 owner = R5;
+    R0 = (u32)(uintptr_t)spawn_paired_objects(R1, R2, R3, G(BattleObject, owner));
+    R4 = saved_params;
+    R5 = owner;
     RETURN_TO_CALLER();
 }
 
@@ -10901,7 +10821,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
 Next object_exitAttackState(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, R5));
     R0 = 0;
-    R1 = result.r1;
+    R1 = result.ai_or_collision_data;
     R2 = (R2 & result.keep_mask) | result.object_flags;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     SET_FLAGS_ADD(0u - result.carry, result.carry);
@@ -10925,7 +10845,7 @@ ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
     AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + AI_DATA_ATTACK_VARS);
-    ExitAttackResult result = { .r1 = (uintptr_t)aiData, .carry = 1, .keep_mask = 0xFFFFFFFF };
+    ExitAttackResult result = { .ai_or_collision_data = (uintptr_t)aiData, .carry = 1, .keep_mask = 0xFFFFFFFF };
 
     attackVars->IsInvincible = 0;
 
@@ -10940,7 +10860,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
         clear_ai_data_flags_ClearAIData_Unk_44_Flag(ATTACK_AI_FLAGS, object);
         result.ai_data = clear_pwr_atk_state_and_flags(object);
         ObjectFlagsResult cleared = clear_object_flags(OBJECT_FLAGS_USING_ACTION, object);
-        result.r1 = cleared.collision_data;
+        result.ai_or_collision_data = cleared.collision_data;
         result.object_flags = cleared.flags;
         result.carry = 0;
         result.keep_mask = 0;
@@ -10955,7 +10875,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
 Next object_exitAttackState_801171C(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
-    R1 = result.r1;
+    R1 = result.ai_or_collision_data;
     R2 = (R2 & result.keep_mask) | result.object_flags;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     SET_FLAGS_ADD(0u - result.carry, result.carry);
@@ -10966,7 +10886,7 @@ Next object_exitAttackState_801171C(void) {
 Next loc_801171E(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
-    R1 = result.r1;
+    R1 = result.ai_or_collision_data;
     R2 = (R2 & result.keep_mask) | result.object_flags;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     SET_FLAGS_ADD(0u - result.carry, result.carry);

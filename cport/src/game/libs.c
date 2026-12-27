@@ -9198,8 +9198,8 @@ LinkStepLeftovers update_link_step(Rec_update_link_step_state *state, u32 sequen
     Rec_update_link_step_slot *slot = G(Rec_update_link_step_slot, rfuConnectionSlots[slot_id]);
     u32 command = slot->unk_34;
 
-    left.r1 = A_rfuConnectionSlots;
-    left.r2 = slot_id;
+    left.sequence_or_slot_table = A_rfuConnectionSlots;
+    left.slot_id = slot_id;
 
     if (command == 0x46) {
         call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
@@ -9207,12 +9207,12 @@ LinkStepLeftovers update_link_step(Rec_update_link_step_state *state, u32 sequen
         call_t1StepSequence_result_sub_8147DE0 stepped = call_t1StepSequence_sub_8147DE0(
             sequence, cleared.r2, cleared.r3, (u32)(uintptr_t)state, cleared.r6,
             cleared.r8, cleared.r9, r11, r12);
-        left.r1 = stepped.r1;
-        left.r2 = stepped.r2;
+        left.sequence_or_slot_table = stepped.r1;
+        left.slot_id = stepped.r2;
     } else if (command == 0x47 || command == 0x48) {
         call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
-        left.r1 = CLEAR_SLOT_RETURN_R1;
-        left.r2 = cleared.r2;
+        left.sequence_or_slot_table = CLEAR_SLOT_RETURN_R1;
+        left.slot_id = cleared.r2;
         if (LD16(A_eS200BC50 + 8) == 0x31)
             state->unk_01 = 2;
     }
@@ -9224,8 +9224,8 @@ LinkStepLeftovers update_link_step(Rec_update_link_step_state *state, u32 sequen
 Next rfu_handleSlotState46To48_8147DE0(void) {
     u32 saved_r4 = R4;
     LinkStepLeftovers left = update_link_step(G(Rec_update_link_step_state, R0), R1, R2, R11, R12);
-    R1 = left.r1;
-    R2 = left.r2;
+    R1 = left.sequence_or_slot_table;
+    R2 = left.slot_id;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -11768,8 +11768,8 @@ Next rfu_initializeAPI(void) {
     R12 = R2;
     RfuInitResult result = rfu_initialize(R0, R1, G(u32, R12), R3);
     R0 = result.status;
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.size_or_state_address;
+    R3 = result.required_size;
     RETURN_TO_CALLER();
 }
 
@@ -13134,7 +13134,7 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     link_strength = G(u8, SP);
 
     remaining = LD8(LD32(LD32(A_dword_2010CC8) + 0xDC) + 1);
-    regs.r2 = remaining;
+    regs.remaining_or_status_address = remaining;
     regs.status_address = entry_r12;
 
     if (remaining != 0) {
@@ -13148,13 +13148,13 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
         regs.status_address = sent.r12;
 
         call_STWI_poll_CommandEnd_result_rfu_STC_readChildList poll = call_STWI_poll_CommandEnd_rfu_STC_readChildList();
-        regs.r2 = poll.state_addr;
+        regs.remaining_or_status_address = poll.state_addr;
         if ((u16)poll.result == 0) {
             u8 *src = G(u8, LD32(LD32(A_dword_2010CC8) + 0xDC) + 4);
             u32 i;
             for (i = 0; i < 4; i++)
                 ST8((u32)(uintptr_t)link_strength + i, LD8((u32)(uintptr_t)src + i));
-            regs.r2 = i;
+            regs.remaining_or_status_address = i;
         }
 
         ST32(LD32(LD32(A_dword_2010CC8) + 0xDC) + 4, saved_word);
@@ -13165,7 +13165,7 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
 
     while (remaining != 0) {
         u32 slot = LD8(entry + 2);
-        regs.r2 = slot;
+        regs.remaining_or_status_address = slot;
 
         if (slot <= 3) {
             Rec_read_child_list_link_status *link_status = G(Rec_read_child_list_link_status, LD32(A_dword_2010CC0));
@@ -13208,7 +13208,7 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
                     ST16((u32)(uintptr_t)rfu_static + 0x12 + (slot << 1),
                          LD16(LD32(A_dword_2010CC0) + child_offset + 0x14));
 
-                    regs.r2 = A_dword_2010CC4;
+                    regs.remaining_or_status_address = A_dword_2010CC4;
                 }
             }
         }
@@ -13225,7 +13225,7 @@ ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12) {
 Next rfu_STC_readChildList(void) {
     u32 entry_r7 = R7, entry_r8 = R8, entry_r9 = R9, entry_r10 = R10;
     ChildListRegs regs = read_child_list(R9, R11, R12);
-    R2 = regs.r2;
+    R2 = regs.remaining_or_status_address;
     R3 = R8 = entry_r8;
     R7 = entry_r7;
     R9 = entry_r9, R10 = entry_r10;
@@ -15321,7 +15321,7 @@ Next rfu_NI_setSendData(void) {
     RfuSendResult result = ni_set_send_data((u8)R0, (u8)R1, R2, R3, G(u32, SP), G(u32, SP), G(u8, R9), R12);
     SP += NI_SEND_FRAME_BYTES;
     R0 = result.error;
-    R2 = result.r2;
+    R2 = result.link_status_or_slot;
     R3 = R8;   /* as the shared send routine leaves it */
     R12 = result.uni_slot_address;
     RETURN_TO_CALLER();
@@ -15450,7 +15450,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
     u32 savedIme;
     u32 i;
 
-    result.r2 = linkStatus;
+    result.link_status_or_slot = linkStatus;
     result.uni_slot_address = r12;
 
     if (LD8(linkStatus) == 0xFF) {
@@ -15478,7 +15478,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
             slot++;
         } while (slot <= 3 && !((slotMask >> slot) & 1));
     }
-    result.r2 = slot;
+    result.link_status_or_slot = slot;
 
     /* pick the frame budget byte: parent has one, a child has one per slot */
     linkStatus = LD32(A_dword_2010CC0);
@@ -15524,7 +15524,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         ST8((u32)(uintptr_t)budget, LD8((u32)(uintptr_t)budget) - size);
         ST16(uni, 0x8021);
 
-        result.r2 = uni;
+        result.link_status_or_slot = uni;
         result.uni_slot_address = uni;
     } else if (state & SEND_STATE_NI) {
         u32 ni = LD32(A_off_2010CA0 + slot * 4);
@@ -15537,7 +15537,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         linkStatus = LD32(A_dword_2010CC0);
         ST8(linkStatus + 6, slotMask | LD8(linkStatus + 6));
 
-        result.r2 = linkStatus;
+        result.link_status_or_slot = linkStatus;
     }
 
     ST16(A_InterruptMasterEnableRegister, savedIme);
@@ -15549,7 +15549,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
 Next rfu_STC_setSendData_org(void) {
     RfuSendResult result = rfu_set_send_data(R0, R1, R2, R3, G(u32, SP), G(u8, R9), R12);
     R0 = result.error;
-    R2 = result.r2;
+    R2 = result.link_status_or_slot;
     R3 = R8;  /* the original's epilogue leaves the caller's r8 in r3 */
     R12 = result.uni_slot_address;
     RETURN_TO_CALLER();
@@ -15713,7 +15713,7 @@ Next rfu_changeSendTarget(void) {
     u32 entryLr = LR;   /* the original returns through `pop {r1}`, i.e. the caller's lr */
     SendTargetExit x = change_send_target((u8)R0, (u8)R1, (u8)R2);
     R1 = entryLr;
-    R2 = x.r2;
+    R2 = x.targets_or_status;
     R12 = (x.table_address & x.r12Mask) | (R12 & ~x.r12Mask);
     RETURN_TO_CALLER();
 }
@@ -15773,7 +15773,7 @@ StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 
 
 Next rfu_NI_stopReceivingData(void) {
     StopReceivingResult res = stop_receiving_data(R0, R2, R6);
-    R2 = res.r2;
+    R2 = res.slot_address;
     R1 = LR;   /* the original pops its return address into r1 and then does bx r1 */
     RETURN_TO_CALLER();
 }
@@ -19101,7 +19101,7 @@ ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 con
 Next STWI_send_MS_ChangeREQ(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
     ChangeRequestResult result = send_ms_change_request(R3, R7, R8, R9, R11, R12);
-    R1 = result.handoff, R2 = result.left.r2, R3 = result.left.r3;
+    R1 = result.handoff, R2 = result.left.callback_or_sio_control, R3 = result.left.sending_or_callback;
     R4 = savedR4, R5 = savedR5, R6 = savedR6;
     SET_FLAGS_NZ(result.status);
     cpu.c = result.carry, cpu.v = false;
@@ -19504,42 +19504,33 @@ Next STWI_send_CPR_EndREQ(void) {
 }
 
 /* ── STWI_send_StopModeREQ ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_init_result_STWI_send_StopModeREQ;
-/* register form: generated wrapper: STWI_init has no typed C interface yet */
-static inline call_STWI_init_result_STWI_send_StopModeREQ call_STWI_init_STWI_send_StopModeREQ(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(STWI_init);
-    return (call_STWI_init_result_STWI_send_StopModeREQ){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+StwiStartResult stwi_start_command(void);
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_STWI_start_Command_result_STWI_send_StopModeREQ;
-/* register form: generated wrapper: STWI_start_Command has no typed C interface yet */
-static inline call_STWI_start_Command_result_STWI_send_StopModeREQ call_STWI_start_Command_STWI_send_StopModeREQ(void) {
-    GUEST_CALL(STWI_start_Command);
-    return (call_STWI_start_Command_result_STWI_send_StopModeREQ){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    STWI_REQUEST_STOP_MODE = 0x3D,          /* wireless adapter command ID: stop mode */
+    STOP_MODE_STARTED_SIO_CONTROL = 0x5083, /* serial control value left behind once the command is started */
+};
 
-/* STWI_send_StopModeREQ (0814C8E4): call STWI_init(0x3D). If it returns 0 in its
- * low 16 bits, clear the flag byte at +4 of the STWI work area and send the
- * StopMode command. The callee wrappers leave r2 and r4-r12 in the guest registers. */
-void send_stop_mode_request(u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
-    u16 init_status = (u16)call_STWI_init_STWI_send_StopModeREQ(0x3D, in_r7, in_r8, in_r9, in_r11, in_r12).r0;
+/* Send the wireless adapter's StopMode request: set up the link for the command and,
+ * unless the setup refuses it, clear the work area's flag byte and start sending.
+ * Returns the value left over by the last step, which the caller receives. */
+u32 send_stop_mode_request(u32 init_arg, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
+    StwiInitResult init = stwi_init_STWI_init(STWI_REQUEST_STOP_MODE, init_arg, in_r7, in_r8, in_r9, in_r11, in_r12);
+    u16 init_status = init.failed;
     if (init_status != 0)
-        return;
+        return init.callback_or_sio_control;
 
     Rec_send_stop_mode_request_stwi_work *stwi_work = (Rec_send_stop_mode_request_stwi_work *)pSTWIWork;
     stwi_work->unk_04 = 0;
-    call_STWI_start_Command_STWI_send_StopModeREQ();
+    stwi_start_command();
+    return STOP_MODE_STARTED_SIO_CONTROL;
 }
 
 Next STWI_send_StopModeREQ(void) {
-    send_stop_mode_request(R7, R8, R9, R11, R12);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    R2 = send_stop_mode_request(R3, R7, R8, R9, R11, R12);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6;
     RETURN_TO_CALLER();
 }
 
@@ -19921,13 +19912,13 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
         work = (u32)(uintptr_t)pSTWIWork;
         ST16(work + STWI_WORK_ERROR, STWI_ERROR_INTERRUPTS_OFF);
         callback = LD32(work + STWI_WORK_CALLBACK);
-        result.r2 = callback;
-        result.r3 = r3;
+        result.callback_or_sio_control = callback;
+        result.sending_or_callback = r3;
         if (callback != 0) {
             call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
                 call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
-            result.r2 = called.r2;
-            result.r3 = called.r3;
+            result.callback_or_sio_control = called.r2;
+            result.sending_or_callback = called.r3;
         }
         return result;
     }
@@ -19940,13 +19931,13 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
         ST8(sending, 0);
         work = (u32)(uintptr_t)pSTWIWork;
         callback = LD32(work + STWI_WORK_CALLBACK);
-        result.r2 = callback;
-        result.r3 = sending;
+        result.callback_or_sio_control = callback;
+        result.sending_or_callback = sending;
         if (callback != 0) {
             call_rfu_callFuncByPtr_814DA68_result_STWI_init called =
                 call_rfu_callFuncByPtr_814DA68_STWI_init(LD16(work + STWI_WORK_ERROR), callback);
-            result.r2 = called.r2;
-            result.r3 = called.r3;
+            result.callback_or_sio_control = called.r2;
+            result.sending_or_callback = called.r3;
         }
         return result;
     }
@@ -19954,15 +19945,15 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
     if (LD8(work + STWI_WORK_MS_MODE) == 0) {
         ST16(work + STWI_WORK_ERROR, STWI_ERROR_CLOCK_SLAVE);
         callback = LD32(work + STWI_WORK_CALLBACK);
-        result.r2 = work;
-        result.r3 = callback;
+        result.callback_or_sio_control = work;
+        result.sending_or_callback = callback;
         if (callback != 0) {
             call_rfu_dispatchCallFromCallback_814DA6C_result_STWI_init called =
                 call_rfu_dispatchCallFromCallback_814DA6C_STWI_init(
                     command, LD16(work + STWI_WORK_ERROR), work, callback,
                     A_pSTWIWork, command, command, r7, r8, r9, r11, r12);
-            result.r2 = called.r2;
-            result.r3 = called.r3;
+            result.callback_or_sio_control = called.r2;
+            result.sending_or_callback = called.r3;
         }
         return result;
     }
@@ -19989,8 +19980,8 @@ StwiInitResult stwi_init_STWI_init(u32 request, u32 r3, u32 r7, u32 r8, u32 r9, 
     ST16(A_SIOModeSelect_GeneralPurposeData - SIO_CONTROL_FROM_MODE, SIO_CONTROL_WIRELESS);
 
     result.failed = 0;
-    result.r2 = SIO_CONTROL_WIRELESS;
-    result.r3 = sending;
+    result.callback_or_sio_control = SIO_CONTROL_WIRELESS;
+    result.sending_or_callback = sending;
     return result;
 }
 
@@ -20001,8 +19992,8 @@ Next STWI_init(void) {
     StwiInitResult result = stwi_init_STWI_init(R0, R3, R7, R8, R9, R11, R12);
     R0 = result.failed;
     R1 = returnAddress;
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.callback_or_sio_control;
+    R3 = result.sending_or_callback;
     R4 = savedR4, R5 = savedR5, R6 = savedR6;
     RETURN_TO_CALLER();
 }

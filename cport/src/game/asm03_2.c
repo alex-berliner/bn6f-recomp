@@ -500,7 +500,7 @@ Next sprite_blitTileEntryToBitBuffer(void) {
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 /* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
 static inline u32 call_QueueEightWordAlignedGFXTransfer_sub_8046290(u32 src, u32 dest, u32 size) {
-    return queue_eight_word_transfer(src, dest, size).r3;
+    return queue_eight_word_transfer(src, dest, size).count_address_or_queue_word;
 }
 
 /* Work area describing the graphic to be rearranged. */
@@ -5620,12 +5620,9 @@ Next scene_teardownAndSetNextState_804900C(void) {
 
 /* ── battle_resetVideoAndScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_resetVideoAndScene;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_resetVideoAndScene call_IsScreenFadeActive_battle_resetVideoAndScene(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_resetVideoAndScene){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+u32 hide_chatbox_visible(void);
+void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r5 *scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g);
 
 void zero_fill_vram_zeroFillVRAM(void);
 /* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
@@ -5645,62 +5642,42 @@ static inline void call_copyMemory_8001850_battle_resetVideoAndScene(void) {
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r2, r5; bool z, n; } call_chatbox_8040818_result_battle_resetVideoAndScene;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_battle_resetVideoAndScene call_chatbox_8040818_battle_resetVideoAndScene(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_battle_resetVideoAndScene){ R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 /* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
 static inline void call_SetRenderInfoLCDControl_battle_resetVideoAndScene(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_resetAndInitScene_result_battle_resetVideoAndScene;
-/* register form: generated wrapper: battle_resetAndInitScene has no typed C interface yet */
-static inline call_battle_resetAndInitScene_result_battle_resetVideoAndScene call_battle_resetAndInitScene_battle_resetVideoAndScene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_resetAndInitScene);
-    return (call_battle_resetAndInitScene_result_battle_resetVideoAndScene){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_LCD_CONTROL = 0x40 /* LCD control value the battle scene starts with */
+};
 
 /* battle_resetVideoAndScene (08049058): reset the video hardware, clear the
- * tile and sprite graphics, reset the chatbox, set the LCD control to 0x40,
- * then reinitialize the battle scene. Does nothing if IsScreenFadeActive
- * reports Z set. The flags and result registers the original leaves behind
- * come from the last callee that ran, and the generated wrappers already
- * leave those in place. */
-static void reset_video_and_scene(u32 r4, u32 r5, u32 r6, u32 r7,
-                                  u32 r9, u32 r11, u32 r12) {
-    /* Skip the whole reset if the screen fade check says Z is set. */
-    if (call_IsScreenFadeActive_battle_resetVideoAndScene().z)
-        return;
+ * tile and sprite graphics, reset the chatbox, set the LCD control, then
+ * reinitialize the battle scene. Does nothing if the screen fade flag is 1.
+ * Returns true if the reset was skipped. The arguments are handed straight to
+ * the scene reset. */
+static bool reset_video_and_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r5 *scene_arg, u32 saved_c, u32 saved_d,
+                                  u32 saved_e, u32 saved_f, u32 saved_g) {
+    if (screen_fade_active_flag() == 1)
+        return true;
 
     call_zeroFillVRAM_battle_resetVideoAndScene();
     call_ZeroFillGFX30025c0_battle_resetVideoAndScene();
     call_copyMemory_8001850_battle_resetVideoAndScene();
-    call_chatbox_8040818_battle_resetVideoAndScene();
-    call_SetRenderInfoLCDControl_battle_resetVideoAndScene(0x40);
-    call_battle_resetAndInitScene_battle_resetVideoAndScene(r4, r5, r6, r7, r9, r11, r12);
+    hide_chatbox_visible();
+    call_SetRenderInfoLCDControl_battle_resetVideoAndScene(BATTLE_LCD_CONTROL);
+    reset_and_init_scene(saved_a, scene_arg, saved_c, saved_d, saved_e, saved_f, saved_g);
+    return false;
 }
 
-/* battle_resetVideoAndScene: the callers' registers pass straight through to
- * the scene reset. The original pops r4-r7 from its stack on return, so the
- * entry values are saved here and written back after the call. */
+/* A skipped reset means the check compared equal, which also sets carry. The scene reset can change
+ * r7, which the original restores. */
 Next battle_resetVideoAndScene(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    reset_video_and_scene(R4, R5, R6, R7, R9, R11, R12);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
+    u32 saved_r7 = R7;
+    R3 = 0;
+    bool skipped = reset_video_and_scene(R4, G(Rec_init_battle_scene_sub_8129248_state_r5, R5), R6, R7, R9, R11, R12);
+    cpu.c = CARRY_FLAG() | skipped;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }

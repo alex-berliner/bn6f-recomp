@@ -1255,7 +1255,7 @@ Next ai_attackUpdate(void) {
     u32 saved_r6 = R6;
     AttackUpdateResult_ai_attackUpdate result =
         update_attack_ai(G(BattleObject, R5), G(AIAttackVars, R7), saved_r4, saved_r6, R3);
-    R1 = (R1 & result.exit_keep_mask) | result.exit_state.r1;
+    R1 = (R1 & result.exit_keep_mask) | result.exit_state.ai_or_collision_data;
     R3 = result.leftover;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -3358,16 +3358,6 @@ Next battleObject_resetForRegenStart_810E928(void) {
 }
 
 /* ── battleObject_tickSpawnAnimPhase_810E97A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; BattleObject *r5; u32 r6, r10; bool c, v; } call_PlaySoundEffect_result_sub_810E97A;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_810E97A call_PlaySoundEffect_sub_810E97A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_810E97A){ R2, R3, G(BattleObject, R5), R6, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 typedef struct { u32 attr_flags; u32 value; } call_sprite_getFrameParameters_result_sub_810E97A;
 /* generated wrapper: sprite_getFrameParameters calls its typed function read_sprite_frame_params directly (C values, no guest registers) */
@@ -3376,64 +3366,57 @@ static inline call_sprite_getFrameParameters_result_sub_810E97A call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_810E97A){ result.attr_flags, (u32)(uintptr_t)result.sprite };
 }
 
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
 /* Battle-object animation step (battleObject_tickSpawnAnimPhase_810E97A).
  * First entry: mark the object initialized, play the start sound, switch to animation 3,
  * and set the extra-vars byte to 8.
  * Later entries: wait for sprite frame flag 0x80, then switch to animation 4 and load
- * the timer from the per-version byte table.
- * Returns the registers the original leaves for the caller. */
-#define SFX_ANIM_START      0x184   /* 0x85 + 0xFF in the original */
-#define FRAME_FLAG_READY    0x80
-#define ANIM_START          3
-#define ANIM_ACTIVE         4
-#define PHASE_NEXT          8
+ * the timer from the per-version byte table. */
+enum {
+    SFX_ANIM_START   = 0x184,   /* 0x85 + 0xFF in the original */
+    FRAME_FLAG_READY = 0x80,
+    ANIM_START       = 3,
+    ANIM_ACTIVE      = 4,
+    EXTRA_VARS_INIT  = 8,
+    PHASE_NEXT       = 8
+};
 
-typedef struct {
-    u32 r1;
-    u32 r3;
-    u32 r5;
-} anim_step_result;
 
-static anim_step_result battle_object_anim_step(BattleObject *obj, AIData *aiData, u32 soundArg2) {
+static u32 battle_object_anim_step(BattleObject *obj, AIData *aiData, u32 sound_param) {
     if (obj->PhaseInitialized == 0) {
         /* First entry: mark initialized before the sound call, as the original does. */
         obj->PhaseInitialized = 1;
 
-        call_PlaySoundEffect_result_sub_810E97A snd = call_PlaySoundEffect_sub_810E97A(SFX_ANIM_START, soundArg2);
-
-        /* The callee may change r5; the original uses the returned value from here on. */
-        obj = snd.r5;
+        play_sound_effect(SFX_ANIM_START, sound_param);
 
         obj->CurAnim = ANIM_START;
 
-        Rec_battle_object_anim_step_extraVars *extraVars = G(Rec_battle_object_anim_step_extraVars, obj->ExtraWord64);
-        extraVars->unk_10 = PHASE_NEXT;
 
-        /* r1 = 8 (the original's last mov), r3 = callee's r3. */
-        return (anim_step_result){ .r1 = PHASE_NEXT, .r3 = snd.r3, .r5 = (uintptr_t)obj };
+        Rec_battle_object_anim_step_extraVars *extraVars = (Rec_battle_object_anim_step_extraVars *)obj->ExtraBytes64;
+        extraVars->unk_10 = EXTRA_VARS_INIT;
+
+        return EXTRA_VARS_INIT;
     }
 
     /* Later entries: wait for the frame-ready flag before advancing. */
     call_sprite_getFrameParameters_result_sub_810E97A frame = call_sprite_getFrameParameters_sub_810E97A(((ObjectHeader *)obj));
     if ((frame.attr_flags & FRAME_FLAG_READY) == 0)
-        return (anim_step_result){ .r1 = FRAME_FLAG_READY, .r3 = frame.value, .r5 = (uintptr_t)obj };
+        return FRAME_FLAG_READY;
 
     obj->CurAnim = ANIM_ACTIVE;
 
-    /* Timer comes from a per-version byte table; r1 keeps the version index. */
+    /* Timer comes from a per-version byte table. */
     u32 versionIndex = aiData->Version_16;
     obj->Timer = byte_810E7FC[versionIndex];
     obj->CurPhaseAndPhaseInitialized = PHASE_NEXT;
 
-    return (anim_step_result){ .r1 = versionIndex, .r3 = frame.value, .r5 = (uintptr_t)obj };
+    return versionIndex;
 }
 
-/* battleObject_tickSpawnAnimPhase_810E97A(r2 = sound arg, r4 = AI data, r5 = battle object) -> r1, r3, r5 */
 Next battleObject_tickSpawnAnimPhase_810E97A(void) {
-    anim_step_result res = battle_object_anim_step(G(BattleObject, R5), G(AIData, R4), R2);
-    R1 = res.r1;
-    R3 = res.r3;
-    R5 = res.r5;
+    u32 res = battle_object_anim_step(G(BattleObject, R5), G(AIData, R4), R2);
+    R1 = res;
     RETURN_TO_CALLER();
 }
 
@@ -4295,8 +4278,8 @@ static ExitAttackResult tick_attack_step(BattleObject *battleObject, AIAttackVar
  * r1 is unchanged on the two early-return paths and set by the exit routine
  * on the last path. */
 Next aiAttack_tickStepTimer_810EE3E(void) {
-    ExitAttackResult result = tick_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), (ExitAttackResult){ .r1 = R1, .keep_mask = 0xFFFFFFFF });
-    R1 = result.r1;
+    ExitAttackResult result = tick_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), (ExitAttackResult){ .ai_or_collision_data = R1, .keep_mask = 0xFFFFFFFF });
+    R1 = result.ai_or_collision_data;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
@@ -5829,8 +5812,8 @@ Next aiSwoop_stepTickAndReversePath_810F7EC(void) {
     u32 ai_data_address = R4;
     u32 caller_r6 = R6;
     PanelListRegs regs = swoop_advance(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = regs.r1;
-    R3 = regs.r3;
+    R1 = regs.panel_row;
+    R3 = regs.direction;
     R4 = ai_data_address;
     R6 = caller_r6;
     RETURN_TO_CALLER();
@@ -10792,39 +10775,51 @@ Next spawn_effectAtPanel(void) {
 }
 
 /* ── ai_sweepAttackDispatch ── */
-/* register form: the handler is reached through a jump table, and the original keeps
- * r4-r7 (the AI's object pointers) intact across it, whatever the handler does to them.
- * r0/r1 enter the handler holding the table offset and the handler address. */
-static void call_sweep_attack_handler(u32 stepOffset, u32 handler) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
+PanelListRegs sweep_highlight_step(BattleObject *battleObject, AIAttackVars *attackVars, u32 previousAddress);
+u32 attack_step_update(u32 param_r4, BattleObject *obj, AIAttackVars *ai);
+void exit_attack_state_after_delay(AIAttackVars *attack_vars, bool use_801171C_variant, u32 entry_r5);
+
+/* Byte offsets of the sweep attack steps, as stored in HitElement. */
+enum {
+    STEP_HIGHLIGHT_PANELS = 0,
+    STEP_FIRE_AND_RECOVER = 4,
+    STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch = 8
+};
+
+/* Run the current step of the sweep attack: highlight the panels, then fire and
+ * recover, then leave the attack state after a delay.
+ * stepValue and panelAddress keep what the step leaves in them. */
+static void dispatch_sweep_attack(BattleObject *battleObject, AIAttackVars *attackVars,
+                                  u32 aiData, u32 objectValue,
+                                  u32 *stepValue, u32 *panelAddress) {
+    switch (attackVars->HitElement) {
+    case STEP_HIGHLIGHT_PANELS: {
+        PanelListRegs highlight = sweep_highlight_step(battleObject, attackVars, *panelAddress);
+        *stepValue = highlight.panel_row;
+        *panelAddress = highlight.direction;
+        break;
+    }
+    case STEP_FIRE_AND_RECOVER:
+        *stepValue = attack_step_update(aiData, battleObject, attackVars);
+        break;
+    case STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch:
+        /* the exit step's table entry stays as the step value unless the exit replaces it */
+        *stepValue = off_8111230[STEP_EXIT_AFTER_DELAY_ai_sweepAttackDispatch / sizeof(*off_8111230)];
+        exit_attack_state_after_delay(attackVars, true, objectValue);
+        break;
+    default:
+        /* past the end of the step table: out of domain */
+        break;
+    }
+}
+
+/* ai_sweepAttackDispatch(r4 = AI data, r5 = battle object, r7 = AI attack vars) */
+Next ai_sweepAttackDispatch(void) {
     u32 savedR6 = R6;
     u32 savedR7 = R7;
-
-    R0 = stepOffset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = savedR4;
-    R5 = savedR5;
+    dispatch_sweep_attack(G(BattleObject, R5), G(AIAttackVars, R7), R4, R5, &R1, &R3);
     R6 = savedR6;
     R7 = savedR7;
-}
-
-/* Run the current step of the sweep attack: highlight the panels, then the
- * follow-up step, then leave the attack state after a delay. */
-static void dispatch_sweep_attack(AIAttackVars *attackVars) {
-    /* byte offset into the handler table (0, 4 or 8) */
-    u32 stepOffset = attackVars->HitElement;
-    /* Table of sweep attack step handler addresses */
-    u32 handler = off_8111230[stepOffset / sizeof(*off_8111230)];
-
-    call_sweep_attack_handler(stepOffset, handler);
-}
-
-/* ai_sweepAttackDispatch(r7 = AI attack vars) */
-Next ai_sweepAttackDispatch(void) {
-    dispatch_sweep_attack(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -10878,8 +10873,8 @@ PanelListRegs sweep_highlight_step(BattleObject *battleObject, AIAttackVars *att
 /* ai_sweepPanelHighlightStep (0811123C): r5 = battle object, r7 = AI attack vars */
 Next ai_sweepPanelHighlightStep(void) {
     PanelListRegs result = sweep_highlight_step(G(BattleObject, R5), G(AIAttackVars, R7), R3);
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.panel_row;
+    R3 = result.direction;
     RETURN_TO_CALLER();
 }
 
@@ -11204,132 +11199,102 @@ Next ai_beginAnchoredAttack(void) {
 }
 
 /* ── ai_sweepAttackInit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; AIData *r4; BattleObject *r5; AIState *r6; AIAttackVars *r7; } call_ai_sweepTargetSelect_result;
-/* register form: generated wrapper: ai_sweepTargetSelect has no typed C interface yet */
-static inline call_ai_sweepTargetSelect_result call_ai_sweepTargetSelect(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ai_sweepTargetSelect);
-    return (call_ai_sweepTargetSelect_result){ R0, R1, R2, R3, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7) };
-}
+SweepResult_ai_sweepTargetSelect sweep_target_select(BattleObject *obj);
+PickedMoveTarget pick_move_target_ai_pickMoveTargetFromClosestEnemy(BattleObject *battleObject);
+ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self);
+u32 set_attack_zero(u32 attack, u32 object);
+void sweep_attack_run_step(AIAttackVars *attackVars, u32 entry_r5, u32 entry_r6);
 
-typedef struct { u32 r0, r1, r2, r3; AIData *r4; BattleObject *r5; AIState *r6; AIAttackVars *r7; } call_ai_pickMoveTargetFromClosestEnemy_result;
-/* register form: generated wrapper: ai_pickMoveTargetFromClosestEnemy has no typed C interface yet */
-static inline call_ai_pickMoveTargetFromClosestEnemy_result call_ai_pickMoveTargetFromClosestEnemy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_pickMoveTargetFromClosestEnemy);
-    return (call_ai_pickMoveTargetFromClosestEnemy_result){ R0, R1, R2, R3, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7) };
-}
-
-typedef struct { BattleObject *r0; u32 r3; AIData *r4; BattleObject *r5; u32 r6; AIAttackVars *r7; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_sweepAttackInit;
-/* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
-static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_sweepAttackInit call_battleObject_findClosestEnemyBattleObject_80103F8_ai_sweepAttackInit(u32 r0, BattleObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battleObject_findClosestEnemyBattleObject_80103F8);
-    return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_sweepAttackInit){ G(BattleObject, R0), R3, G(AIData, R4), G(BattleObject, R5), R6, G(AIAttackVars, R7) };
-}
-
-typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack0_result_ai_sweepAttackInit;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_ai_sweepAttackInit call_object_setAttack0_ai_sweepAttackInit(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_ai_sweepAttackInit){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r3, r5; AIState *r6; u32 r8, r9, r10, r11, r12; } call_ai_sweepAttackRunStep_result;
-/* register form: generated wrapper: ai_sweepAttackRunStep has no typed C interface yet */
-static inline call_ai_sweepAttackRunStep_result call_ai_sweepAttackRunStep(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ai_sweepAttackRunStep);
-    return (call_ai_sweepAttackRunStep_result){ R1, R3, R5, G(AIState, R6), R8, R9, R10, R11, R12 };
-}
+enum {
+    SWEEPS_PER_ENEMY_PICK = 4,      /* this sweep count aims from the closest enemy */
+    SWEEP_ATTACK_ACTION_ai_sweepAttackInit = 0xB,      /* attack state queued for the sweep */
+    SWEEP_ATTACK_VARIANT_ai_sweepAttackInit = 3,
+    SWEEP_ATTACK_BOOST = 0x14,
+    SWEEP_TIMER_FRAMES = 0x15,
+    FLAGGED_START_SUB_STEP = 3,
+    FLAGGED_START_STEP = 3,
+    NORMAL_START_STEP = 4
+};
 
 /* Start one sweep attack: store the callback and target, load the timing from
- * the AI tables, then run the first attack step. The AI data, battle object,
- * AI state and attack-vars pointers are the values after the target search. */
+ * the AI tables, then run the first attack step. */
 static void sweep_attack_begin(u32 callback, AIData *aiData, BattleObject *battleObj,
-                               u32 state, AIAttackVars *attackVars) {
-    call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_sweepAttackInit enemy;
-    call_ai_sweepAttackRunStep_result run;
+                               AIState *aiState, AIAttackVars *attackVars) {
+    ClosestEnemy enemy;
     u32 enemyAlliance;
-    u32 tableIndex;
     u32 param;
 
     attackVars->PanelChooseCallback = callback;
 
     /* Target the closest enemy of the opposing alliance. */
     enemyAlliance = battleObj->Alliance ^ 1;
-    enemy = call_battleObject_findClosestEnemyBattleObject_80103F8_ai_sweepAttackInit(enemyAlliance, battleObj);
-    aiData = enemy.r4;
-    battleObj = enemy.r5;
-    state = enemy.r6;
-    attackVars = enemy.r7;
-    attackVars->TargetObjectPtr = enemy.r0;
+    enemy = find_closest_enemy(enemyAlliance, battleObj);
+    attackVars->TargetObjectPtr = enemy.object;
 
     /* Attack timing depends on the AI version. */
-    tableIndex = aiData->Version_16;
-    attackVars->AttackDuration = byte_811136C[tableIndex];
-    attackVars->AttackVariant = 3;
-    attackVars->AttackBoost2 = 0x14;
-    attackVars->TimerOrCycles = 0x15;
+    attackVars->AttackDuration = byte_811136C[aiData->Version_16];
+    attackVars->AttackVariant = SWEEP_ATTACK_VARIANT_ai_sweepAttackInit;
+    attackVars->AttackBoost2 = SWEEP_ATTACK_BOOST;
+    attackVars->TimerOrCycles = SWEEP_TIMER_FRAMES;
 
-    /* A nonzero flag in the battle object starts at sub-step 3 and step 3;
-     * otherwise it starts at sub-step 0 and step 4. */
+    /* A nonzero flag in the battle object changes the starting sub-step and step. */
     if (battleObj->ExtraByte68 != 0) {
-        attackVars->SubStepIndex = 3;
-        attackVars->AttackStepIndex = 3;
+        attackVars->SubStepIndex = FLAGGED_START_SUB_STEP;
+        attackVars->AttackStepIndex = FLAGGED_START_STEP;
     } else {
         attackVars->SubStepIndex = 0;
-        attackVars->AttackStepIndex = 4;
+        attackVars->AttackStepIndex = NORMAL_START_STEP;
     }
 
     param = byte_8111364[aiData->Version_16];
     attackVars->ScratchVarWord = param;
     attackVars->AiAttackParamWord = param;
 
-    call_object_setAttack0_ai_sweepAttackInit(0xB, (u32)(uintptr_t)battleObj);
+    set_attack_zero(SWEEP_ATTACK_ACTION_ai_sweepAttackInit, (uintptr_t)battleObj);
 
     /* Run the first step, then clear the script so the AI moves on. */
-    run = call_ai_sweepAttackRunStep((u32)(uintptr_t)aiData, (u32)(uintptr_t)battleObj, state, (u32)(uintptr_t)attackVars);
-    run.r6->ScriptId = 0;
+    sweep_attack_run_step(attackVars, (uintptr_t)battleObj, (uintptr_t)aiState);
+    aiState->ScriptId = 0;
 }
 
-/* Advance the sweep counter. On every fourth sweep, pick the target from the
+/* Advance the sweep counter. On the fourth sweep, pick the target from the
  * closest enemy; otherwise use the target selector. If no target is found,
- * the script ends without starting an attack. */
-void sweep_attack_init(BattleObject *battleObj) {
-    u32 sweepCount = (u32)battleObj->ExtraByte67 + 1;
+ * the script ends without starting an attack, and the values the failed search
+ * hands back to the caller are stored through the out-parameters. */
+void sweep_attack_init(BattleObject *battleObj, AIData *aiData, AIState *aiState,
+                       AIAttackVars *attackVars, u32 *searchSecondValue,
+                       u32 *searchFourthValue, u32 *objectAddress) {
+    u32 sweepCount = battleObj->ExtraByte67 + 1;
     battleObj->ExtraByte67 = sweepCount;
 
-    if (sweepCount == 4) {
-        call_ai_pickMoveTargetFromClosestEnemy_result pick =
-            call_ai_pickMoveTargetFromClosestEnemy((u32)(uintptr_t)battleObj);
-        if (pick.r0 == 0) {
-            pick.r6->ScriptId = 0;
+    if (sweepCount == SWEEPS_PER_ENEMY_PICK) {
+        PickedMoveTarget pick = pick_move_target_ai_pickMoveTargetFromClosestEnemy(battleObj);
+        if (pick.panelX == 0) {
+            aiState->ScriptId = 0;
+            *searchSecondValue = pick.panelY;
+            *objectAddress = (uintptr_t)battleObj;
             return;
         }
         sweep_attack_begin(A_ai_pickMoveTargetFromClosestEnemy + 1,
-                           pick.r4, pick.r5, (u32)(uintptr_t)pick.r6, pick.r7);
+                           aiData, battleObj, aiState, attackVars);
     } else {
-        call_ai_sweepTargetSelect_result sel = call_ai_sweepTargetSelect(battleObj);
-        if (sel.r0 == 0) {
-            sel.r6->ScriptId = 0;
+        SweepResult_ai_sweepTargetSelect selection;
+        selection = sweep_target_select(battleObj);
+        if (selection.target_x == 0) {
+            aiState->ScriptId = 0;
+            *searchSecondValue = selection.target_y;
+            *searchFourthValue = selection.facing_result;
             return;
         }
         sweep_attack_begin(A_ai_sweepTargetSelect + 1,
-                           sel.r4, sel.r5, (u32)(uintptr_t)sel.r6, sel.r7);
+                           aiData, battleObj, aiState, attackVars);
     }
 }
 
 /* ai_sweepAttackInit(r4 = AI data, r5 = battle object, r6 = AI state, r7 = attack vars, r10 = toolkit) */
 Next ai_sweepAttackInit(void) {
-    sweep_attack_init(G(BattleObject, R5));
+    sweep_attack_init(G(BattleObject, R5), G(AIData, R4), G(AIState, R6), G(AIAttackVars, R7),
+                      &R1, &R3, &R5);
     RETURN_TO_CALLER();
 }
 
@@ -11408,7 +11373,7 @@ Next ai_sweepTargetSelect(void) {
     R0 = r.target_x;
     R1 = r.target_y;
     R2 = r.r2;
-    R3 = r.r3;
+    R3 = r.facing_result;
     RETURN_TO_CALLER();
 }
 
@@ -15528,7 +15493,7 @@ Next aiAttack_selectPanelAndStartMove_81127E8(void) {
 highlight_result highlight_panel(u32 panel, u32 arg1);
 /* generated wrapper: object_highlightPanel calls its typed function highlight_panel directly (C values, no guest registers) */
 static inline u32 call_object_highlightPanel_ai_teleportToPanelStep(u32 panel, u32 arg1) {
-    return highlight_panel(panel, arg1).r1;
+    return highlight_panel(panel, arg1).highlighted;
 }
 
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
@@ -17249,7 +17214,7 @@ static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, AIAttackVa
  * with the attack variables in R7; returns R1 and R3. */
 Next aiAttack_tickAnimAndExitState_8112EC4(void) {
     AttackTickResult out = ai_attack_tick_sub_8112EC4(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
-    R1 = out.exit_state.r1;
+    R1 = out.exit_state.ai_or_collision_data;
     R3 = out.anim_attributes;
     RETURN_TO_CALLER();
 }
@@ -19479,8 +19444,8 @@ PanelListRegs battle_aiAttackStepUpdate_step(BattleObject *battleObject, AIAttac
 Next battle_aiAttackStepUpdate(void) {
     u32 object = R5;
     PanelListRegs left = battle_aiAttackStepUpdate_step(G(BattleObject, R5), G(AIAttackVars, R7), R3);
-    R1 = left.r1;
-    R3 = left.r3;
+    R1 = left.panel_row;
+    R3 = left.direction;
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -19661,7 +19626,7 @@ Next ai_moveToTargetPanelStartAttack(void) {
     u32 ai_data = R4;
     u32 object = R5;
     u32 saved_r6 = R6;
-    R1 = move_to_target_panel_start_attack(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7)).r1;
+    R1 = move_to_target_panel_start_attack(G(AIData, R4), G(BattleObject, R5), G(AIAttackVars, R7)).panel_flags_or_owner;
     R4 = ai_data;
     R5 = object;
     R6 = saved_r6;
@@ -21783,8 +21748,8 @@ PanelListRegs snakearm_attack_step(AIAttackVars *vars, BattleObject *obj, AIData
 Next snakearmAI_attack0xa_0x0_81144E8(void) {
     u32 aiData = R4, object = R5, saved6 = R6, vars = R7;
     PanelListRegs res = snakearm_attack_step(G(AIAttackVars, vars), G(BattleObject, object), G(AIData, aiData), &R3);
-    R1 = res.r1;
-    R3 = res.r3;
+    R1 = res.panel_row;
+    R3 = res.direction;
     R4 = aiData, R5 = object, R6 = saved6, R7 = vars;
     RETURN_TO_CALLER();
 }
@@ -22027,8 +21992,8 @@ PanelListRegs highlight_snakearm_panels(BattleObject *object) {
  * last highlight call leaves them */
 Next snakearmAI_highlightPanelIfSomeCondition_8114694(void) {
     PanelListRegs regs = highlight_snakearm_panels(G(BattleObject, R5));
-    R1 = regs.r1;
-    R3 = regs.r3;
+    R1 = regs.panel_row;
+    R3 = regs.direction;
     RETURN_TO_CALLER();
 }
 
@@ -23987,8 +23952,8 @@ Next ai_attackLungeStep_811523C(void) {
     R4 = savedR4;
     R5 = object;
     R7 = attackVars;
-    R1 = out.r1;
-    R3 = out.r3;
+    R1 = out.panel_row;
+    R3 = out.direction;
     RETURN_TO_CALLER();
 }
 
@@ -24541,7 +24506,7 @@ static ExitAttackResult update_attack_animation(BattleObject *battle_obj, AIAtta
 Next battle_advanceAttackAnimStep_8115404(void) {
     u32 frame_param = R3;
     ExitAttackResult result = update_attack_animation(G(BattleObject, R5), G(AIAttackVars, R7), R1, &frame_param);
-    R1 = result.r1;
+    R1 = result.ai_or_collision_data;
     R3 = frame_param;
     RETURN_TO_CALLER();
 }
@@ -24768,8 +24733,8 @@ PanelListRegs advance_attack_step_ai_attackStepHighlightFrontPanel_8115492(Battl
 /* ai_attackStepHighlightFrontPanel_8115492(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
 Next ai_attackStepHighlightFrontPanel_8115492(void) {
     PanelListRegs regs = advance_attack_step_ai_attackStepHighlightFrontPanel_8115492(G(BattleObject, R5), G(AIAttackVars, R7), R3);
-    R1 = regs.r1;
-    R3 = regs.r3;
+    R1 = regs.panel_row;
+    R3 = regs.direction;
     RETURN_TO_CALLER();
 }
 
@@ -25482,8 +25447,8 @@ void update_sweep_attack(BattleObject *attacker, AIAttackVars *attackVars) {
 
 Next battle_aiAttackSweepHighlightCountdown_81158A4(void) {
     PanelListRegs sweep = advance_sweep_attack(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
-    R1 = sweep.r1;
-    R3 = sweep.r3;
+    R1 = sweep.panel_row;
+    R3 = sweep.direction;
     RETURN_TO_CALLER();
 }
 
@@ -25604,8 +25569,8 @@ PanelListRegs sweep_highlight_target_panel(BattleObject *attacker, AIAttackVars 
 
 Next ai_sweepHighlightTargetPanel(void) {
     PanelListRegs result = sweep_highlight_target_panel(G(BattleObject, R5), G(AIAttackVars, R7), R3);
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.panel_row;
+    R3 = result.direction;
     RETURN_TO_CALLER();
 }
 
@@ -28744,7 +28709,7 @@ Next battleObject_navigationArrowInit_8116B00(void) {
     u32 saved = R4;
     VariantUpdateResult res = init_sprite_variant(G(S2008450, R5), G(Rec_init_sprite_variant_player_slot, R7));
     R2 = res.update.palette_record;
-    R3 = res.update.r3;
+    R3 = res.update.last_sub_frame;
     R4 = saved;
     R5 = res.object;
     RETURN_TO_CALLER();
@@ -28794,7 +28759,7 @@ Next sprite_dispatchVariantUpdate_8116B9C(void) {
     VariantUpdateResult result = dispatch_variant_then_update(
         G(BattleObject, R5), G(Rec_sprite_scrollStepAndCullOffscreen_spriteRecord, R7));
     R2 = result.update.palette_record;
-    R3 = result.update.r3;
+    R3 = result.update.last_sub_frame;
     R5 = result.object;
     RETURN_TO_CALLER();
 }
@@ -29310,7 +29275,7 @@ SpriteUpdateResult battle_run_behavior_step(BattleObject *object) {
 Next battle_objectRunBehaviorStep_8116D6C(void) {
     SpriteUpdateResult update = battle_run_behavior_step(G(BattleObject, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -30263,7 +30228,7 @@ Next battleObject_initBeastOut_8117130(void) {
     u32 object = R5;
     SpriteUpdateResult anim = init_beast_out_sprite_battleObject_initBeastOut_8117130(G(S2008450, object));
     R2 = anim.palette_record;
-    R3 = anim.r3;
+    R3 = anim.last_sub_frame;
     R5 = object; /* the callees' register code can move it; the caller's object stays */
     RETURN_TO_CALLER();
 }
@@ -30288,7 +30253,7 @@ SpriteUpdateResult set_beast_out_anim(BattleObject *obj) {
 Next battleObject_setBeastOutAnim(void) {
     SpriteUpdateResult sprite = set_beast_out_anim(G(BattleObject, R5));
     R2 = sprite.palette_record;
-    R3 = sprite.r3;
+    R3 = sprite.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -31455,7 +31420,7 @@ Next sprite_slotInitKind23_81178FC(void) {
     SpriteUpdateResult update = start_slot_animation(G(S2008450, object), G(Rec_refresh_sprite_animation_obj_ptr, R7));
     R5 = object;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -31513,7 +31478,7 @@ SpriteUpdateResult refresh_sprite_animation(S2008450 *sprite, Rec_refresh_sprite
 Next sprite_refreshAnimationAndPosition_811794C(void) {
     SpriteUpdateResult update = refresh_sprite_animation(G(S2008450, R5), G(Rec_refresh_sprite_animation_obj_ptr, R7));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -32142,7 +32107,7 @@ SpriteUpdateResult run_sub_state_and_update(S2008450 *sprite) {
 Next sprite_runSubStateHandlerAndUpdate_8117C4C(void) {
     SpriteUpdateResult updated = run_sub_state_and_update(G(S2008450, R5));
     R2 = updated.palette_record;
-    R3 = updated.r3;
+    R3 = updated.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -32674,7 +32639,7 @@ SpriteUpdateResult battle_refresh_object_sprite(S2008450 *obj, SubMenu *owner) {
 Next battle_refreshObjectSprite_8117E20(void) {
     SpriteUpdateResult update = battle_refresh_object_sprite(G(S2008450, R5), G(SubMenu, R7));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -32723,7 +32688,7 @@ SpriteUpdateResult update_sprite_animation_sprite_pickAnimByOwnerFacing_8117E60(
 Next sprite_pickAnimByOwnerFacing_8117E60(void) {
     SpriteUpdateResult update = update_sprite_animation_sprite_pickAnimByOwnerFacing_8117E60(G(S2008450, R5), G(SubMenu, R7));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -33519,38 +33484,52 @@ Next calc_stepHalfwayToTarget_8118320(void) {
 }
 
 /* ── submenu_dispatchByIndex_8118344 ── */
-/* Rotate-right used to reproduce ARM7TDMI LDR behaviour on unaligned addresses. */
-static u32 rotate_right_32(u32 value, u32 bits) {
-    if (bits == 0)
-        return value;
-    return (value >> bits) | (value << (32 - bits));
+SpriteUpdateResult init_beast_out_actor(BattleObject *actor, BattleObject *source, BeastOutResult_sub_81184EC *sequence_result);
+SpriteUpdateResult beast_out_run_battle_step(S2008450 *object, AIState *ai_state, SubMenu *menu, BeastOutResult_sub_81184EC *sequence_result);
+void make_sprite_unscalable(S2008450 *sprite);
+
+/* The actor's state byte is a byte offset into the handler table. */
+enum {
+    STATE_INIT_ACTOR = 0,
+    STATE_RUN_BATTLE_STEP = 4,
+    STATE_MAKE_SPRITE_UNSCALABLE = 8
+};
+
+/* Run the submenu handler selected by the actor's state.
+ * The Beast Out handlers report a palette record and the last sub-frame through the
+ * out-parameters; the unscalable-sprite handler leaves both as its own call does. */
+static void submenu_dispatch_by_index(S2008450 *actor, SubMenu *menu, BeastOutResult_sub_81184EC *sequence_result,
+                                      u32 *palette_record, u32 *last_sub_frame) {
+    SpriteUpdateResult report;
+
+    switch (actor->CurState) {
+    case STATE_INIT_ACTOR:
+        /* the submenu block serves as the source object */
+        report = init_beast_out_actor((BattleObject *)actor, (BattleObject *)menu, sequence_result);
+        *palette_record = report.palette_record;
+        *last_sub_frame = report.last_sub_frame;
+        break;
+    case STATE_RUN_BATTLE_STEP:
+        report = beast_out_run_battle_step(actor, (AIState *)menu, menu, sequence_result);
+        *palette_record = report.palette_record;
+        *last_sub_frame = report.last_sub_frame;
+        break;
+    case STATE_MAKE_SPRITE_UNSCALABLE:
+        make_sprite_unscalable(actor);
+        break;
+    default:
+        /* past the handler table: out of domain */
+        break;
+    }
 }
 
-/* Call a code address (Thumb, bit 0 set) with the usual return-to-caller link.
- * The address is passed in r0, as the original's bx r0 expects. */
-static void call_through_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(target);
-}
-
-/* Look up the handler in the submenu table by the actor's state byte (actor+8)
- * and run it. The table index is a raw byte offset, not scaled, and the word
- * read is done the same way the ARM LDR instruction does it. */
-static void submenu_dispatch_by_index(S2008450 *actor) {
-    u32 index = actor->CurState;
-
-    u32 entry_addr = A_off_8118358 + index;
-    u32 aligned_word = LD32(entry_addr & ~3u);
-    u32 shift = (entry_addr & 3u) * 8;
-    u32 handler = rotate_right_32(aligned_word, shift);
-
-    call_through_address(handler);
-}
-
-/* sSubmenu base goes into r6 before the handler runs; r6 is a clobber register,
- * so the adapter sets it here. */
+/* The sSubmenu base is set up before the handler runs and is passed on to it. */
 Next submenu_dispatchByIndex_8118344(void) {
     R6 = A_sSubmenu;
-    submenu_dispatch_by_index(G(S2008450, R5));
+    BeastOutResult_sub_81184EC kept = { .r5 = R5, .r11 = R11 };
+    submenu_dispatch_by_index(G(S2008450, R5), G(SubMenu, R6), &kept, &R2, &R3);
+    R5 = kept.r5;
+    R11 = kept.r11;
     RETURN_TO_CALLER();
 }
 
@@ -33617,7 +33596,7 @@ Next battle_beastOut_initActor_8118368(void) {
     BeastOutResult_sub_81184EC kept = { .r5 = R5, .r11 = R11 };
     SpriteUpdateResult update = init_beast_out_actor(G(BattleObject, R5), G(BattleObject, R6), &kept);
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     R5 = kept.r5;
     R11 = kept.r11;
     RETURN_TO_CALLER();
@@ -33724,7 +33703,7 @@ Next battle_beastOut_runBattleStep_81183C4(void) {
     BeastOutResult_sub_81184EC kept = { .r5 = R5, .r11 = R11 };
     SpriteUpdateResult update = beast_out_run_battle_step(G(S2008450, R5), G(AIState, R6), G(SubMenu, R6), &kept);
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     R5 = kept.r5;
     R11 = kept.r11;
     RETURN_TO_CALLER();
@@ -35794,7 +35773,7 @@ SpriteUpdateResult battle_object_update_by_type_battleObject_updateByType_8118C2
 Next battleObject_updateByType_8118C2C(void) {
     SpriteUpdateResult update = battle_object_update_by_type_battleObject_updateByType_8118C2C(G(S2008450, R5), G(SubMenu, R6));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -36122,7 +36101,7 @@ SpriteUpdateResult update_gui_sprite_entry(BattleObject *object, SubMenu *work) 
 Next spawn_updateGuiSpriteEntry(void) {
     SpriteUpdateResult update = update_gui_sprite_entry(G(BattleObject, R5), G(SubMenu, R6));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -36409,7 +36388,7 @@ Next sprite_updateWrapper_8118F14(void) {
 
     R0 = update.r0;
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
 
     RETURN_TO_CALLER();
 }
@@ -36620,7 +36599,7 @@ Next sprite_dispatchUpdate_8118FC0(void) {
     R5 = update_sprite_sprite_dispatchUpdate_8118FC0(G(S2008450, R5), G(BattleObject, R5), G(ObjectHeader, R5), R5);
     SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
     R2 = update.palette_record;
-    R3 = update.r3;
+    R3 = update.last_sub_frame;
     LR = return_address;
     RETURN_TO_CALLER();
 }

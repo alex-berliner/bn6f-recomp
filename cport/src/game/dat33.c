@@ -1392,7 +1392,7 @@ typedef struct { u32 index; u32 value; } call_menu_moveCursorUpDown_811FA22_resu
 /* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
 static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 keys, u32 count, u32 options, u32 index, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
     CursorMove result = move_cursor_up_down(keys, count, options, index);
-    return (call_menu_moveCursorUpDown_811FA22_result){ result.index, result.r3 };
+    return (call_menu_moveCursorUpDown_811FA22_result){ result.index, result.last_loaded };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812C7B4;
@@ -3376,121 +3376,73 @@ Next eStruct200BC30_stopRfuOrClearAndFade_812CE50(void) {
 }
 
 /* ── battle_initSceneAfterFade_812CEA4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812CEA4;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_812CEA4 call_IsScreenFadeActive_sub_812CEA4(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_812CEA4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+JumpOffsetResult read_jump_offset00(void);
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1);
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
+void zero_fill_by_word(u32 dest, u32 size);
+void screens3_load_background_tiles(void);
+u32 spawn_emotion_records(u32 record);
 
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_812CEA4;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812CEA4 call_eStruct200BC30_getJumpOffset00_sub_812CEA4(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812CEA4){ R0 };
-}
+enum {
+    SCREEN_FADE_BUSY = 1,             /* fade flag value that postpones the setup */
+    SCENE_READY_JUMP_OFFSET = 0x10,   /* jump offset of the entity once the scene is set up */
+    AFTER_RFU_WAIT_ADDR = 0x0812CEBD  /* code address the RFU wait returns to */
+};
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r3; } call_rfu_waitREQComplete_result;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result){ R2, R3 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_initScene_8129248_result;
-/* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
-static inline call_battle_initScene_8129248_result call_battle_initScene_8129248(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_initScene_8129248);
-    return (call_battle_initScene_8129248_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result;
-/* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result call_loadEntityJumpOffset00Gfx_812B530(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8132614_result;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result call_sub_8132614(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_sub_812CEA4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_screens3_loadBackgroundTiles_result;
-/* register form: generated wrapper: screens3_loadBackgroundTiles has no typed C interface yet */
-static inline call_screens3_loadBackgroundTiles_result call_screens3_loadBackgroundTiles(void) {
-    GUEST_CALL(screens3_loadBackgroundTiles);
-    return (call_screens3_loadBackgroundTiles_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+typedef struct {
+    u32 status;       /* fade flag if postponed, else the record spawner's result */
+    u32 entity_addr;  /* entity pointer after the menu sub-state update */
+} BattleSceneSetupResult;
 
 /* Battle scene setup that runs once the screen fade has finished (bn6f battle_initSceneAfterFade_812CEA4).
- * entity:  struct pointer in r5; the RFU stop call can replace it.
- * r6..r12: values passed through to rfu_REQ_stopMode (r10 is the toolkit, not passed). */
-static void battle_scene_setup(SubMenu *entity, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Nothing to do while the screen fade is still active (Z set). */
-    if (call_IsScreenFadeActive_sub_812CEA4().z)
-        return;
+ * The two stop values are handed on to the wireless adapter stop request. */
+static BattleSceneSetupResult battle_scene_setup(SubMenu *entity, u32 stop_value_a, u32 stop_value_b) {
+    BattleSceneSetupResult result;
+    u32 init_status;
+    u32 scene_variant;
+    SubStateResult sub_state;
+
+    /* Nothing to do while the screen fade is still active. */
+    result.status = screen_fade_active_flag();
+    result.entity_addr = (uintptr_t)entity;
+    if (result.status == SCREEN_FADE_BUSY)
+        return result;
 
     /* If the jump offset is nonzero, stop RFU REQ mode and wait for it to finish. */
-    if (call_eStruct200BC30_getJumpOffset00_sub_812CEA4().r0 != 0) {
-        entity = G(SubMenu, call_rfu_REQ_stopMode(r6, r7, r8, r9, r11, r12).r5);
-        call_rfu_waitREQComplete();
+    if (read_jump_offset00().offset_byte != 0) {
+        request_stop_mode(stop_value_a, stop_value_b);
+        rfu_wait_req_complete(AFTER_RFU_WAIT_ADDR);
     }
 
-    /* Set up the battle scene and entity graphics; each call may hand back the entity pointer. */
-    entity = G(SubMenu, call_battle_initScene_8129248((uintptr_t)entity).r5);
-    entity = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530((uintptr_t)entity).r5);
-    entity = G(SubMenu, call_sub_8132614((uintptr_t)entity).r5);
+    /* Set up the battle scene and entity graphics. */
+    init_battle_scene_sub_8129248((Rec_init_battle_scene_sub_8129248_state_r5 *)entity, &init_status, &scene_variant);
+    load_entity_jump_offset00_gfx(entity);
+    sub_state = update_menu_sub_state((uintptr_t)entity, (BattleObject *)entity);
+    result.entity_addr = (uintptr_t)sub_state.objectAddr;
 
-    /* Per-entity state bytes: [entity+3] = 0x10, [entity+0x1E] = 0. */
-    entity->JumpOffset03 = 0x10;
+    entity->JumpOffset03 = SCENE_READY_JUMP_OFFSET;
     entity->NextIndex = 0;
 
-    /* Clear the 16-byte RAM block at unk_20251A0 and load the background tiles. */
-    call_ZeroFillByWord_sub_812CEA4(A_unk_20251A0, 0x10);
-    call_screens3_loadBackgroundTiles();
+    /* Clear the RAM block at unk_20251A0 and load the background tiles. */
+    zero_fill_by_word(A_unk_20251A0, sizeof(unk_20251A0));
+    screens3_load_background_tiles();
 
     /* Spawn the enemy struct records from the battle setup table. */
-    call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8129150);
+    result.status = spawn_emotion_records(A_byte_8129150);
+    return result;
 }
 
-/* battle_initSceneAfterFade_812CEA4(r5, r6, r7, r8, r9, r10, r11, r12, lr): thin adapter, flags come from the last call. */
+/* battle_initSceneAfterFade_812CEA4(r5, r9, r11): thin adapter. R1 and R3 are what the fade check leaves; later calls
+ * overwrite them when the setup runs. Both paths end with the flags of an equal compare. */
 Next battle_initSceneAfterFade_812CEA4(void) {
-    battle_scene_setup(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    BattleSceneSetupResult result = battle_scene_setup(G(SubMenu, R5), R9, R11);
+    R5 = result.entity_addr;
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

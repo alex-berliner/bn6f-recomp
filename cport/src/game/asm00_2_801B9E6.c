@@ -569,7 +569,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
     if (panel == 0) {
         /* No panel here: flags are the lookup's own. */
         res.released = 0;
-        res.r1 = lookup.r1;
+        res.panel_flags_or_owner = lookup.r1;
         res.r2 = lookup.r2;
         cmp_operands_for_cv(lookup.c, lookup.v, &res.cmp_a, &res.cmp_b);
         return res;
@@ -579,7 +579,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
     if (reserverPtr != reserver) {
         /* Another object holds the panel: compare flags as the original does. */
         res.released = 0;
-        res.r1 = (uintptr_t)reserverPtr;
+        res.panel_flags_or_owner = (uintptr_t)reserverPtr;
         res.r2 = lookup.r2;
         res.cmp_a = (uintptr_t)reserverPtr;
         res.cmp_b = reserver;
@@ -592,7 +592,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
     panel->Flags = flags;
 
     res.released = 1;
-    res.r1 = flags;
+    res.panel_flags_or_owner = flags;
     res.r2 = 0x80;
     res.cmp_a = (uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
     res.cmp_b = reserver;
@@ -603,7 +603,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
 Next object_removePanelReserve(void) {
     RemovePanelReserveResult res = remove_panel_reserve(R0, R1, R5);
     R0 = res.released;
-    R1 = res.r1;
+    R1 = res.panel_flags_or_owner;
     R2 = res.r2;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     SET_FLAGS_NZ(R0);
@@ -1075,7 +1075,7 @@ Next UpdateBattleObjectSprite(void) {
     SpriteUpdateResult result = update_battle_object_sprite_UpdateBattleObjectSprite(G(BattleObject, R5), R2, R3);
     R1 = result.r1;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -1153,7 +1153,7 @@ Next object_updateSpritePaused(void) {
     R0 = result.sprite.r0;
     R1 = result.sprite.r1;
     R2 = result.sprite.palette_record;
-    R3 = result.sprite.r3;
+    R3 = result.sprite.last_sub_frame;
     SET_FLAGS_ADD(result.sprite.carry_overflow, result.sprite.carry_overflow);
     SET_FLAGS_NZ(result.sprite.r1 & result.nz_mask);
     RETURN_TO_CALLER();
@@ -8952,7 +8952,7 @@ Next battle_loadModeGfx_801E10E(void) {
     R0 = GFX_PREPARED_FLAG;
     R1 = A_eStruct2035280;
     R2 = result.flag_word;
-    R3 = result.transfer.r3;
+    R3 = result.transfer.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 
@@ -11138,7 +11138,7 @@ Next chip_renderListEntry(void) {
     u32 list_pos = R4, object = R5, held_a = R6, held_b = R7;
     GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
         render_chip_list_entry(R1, R2, R3, list_pos, G(Rec_render_list_entry_chip, object));
-    R3 = queued.r3;
+    R3 = queued.count_address_or_queue_word;
     R4 = list_pos;
     R5 = object;
     R6 = held_a;
@@ -11275,67 +11275,48 @@ Next e_setFlagBit16(void) {
 }
 
 /* ── submenu_refreshChipListLine ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; Rec_render_list_entry_chip *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_chip_renderListEntry_result_submenu_refreshChipListLine;
-/* register form: generated wrapper: chip_renderListEntry has no typed C interface yet */
-static inline call_chip_renderListEntry_result_submenu_refreshChipListLine call_chip_renderListEntry_submenu_refreshChipListLine(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chip_renderListEntry);
-    return (call_chip_renderListEntry_result_submenu_refreshChipListLine){ R3, G(Rec_render_list_entry_chip, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
+GfxQueueResult_QueueEightWordAlignedGFXTransfer render_chip_list_entry(u32 value, u32 second_value, u32 chip_id, u32 list_pos, Rec_render_list_entry_chip *chip);
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
-/* generated wrapper: eStruct2035280_SetRequestBits_801BECC calls its typed function set_request_bits_eStruct2035280_SetRequestBits_801BECC directly (C values, no guest registers) */
-static inline void call_eStruct2035280_SetRequestBits_801BECC_submenu_refreshChipListLine(u32 request_bits) {
-    set_request_bits_eStruct2035280_SetRequestBits_801BECC(request_bits);
-}
-
 void run_selected_routines(u32 mask);
-/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
-static inline void call_dispatch_801DA48_submenu_refreshChipListLine(u32 mask) {
-    run_selected_routines(mask);
-}
 
-/* Registers the original restores from its stack frame before returning.
- * Callers see r4 and r5 exactly as they were on entry. */
+enum {
+    CHIP_LINE_RECORD_SLOT = 20,      /* pointer to the line record, just past the banner table (pt_801EFD4) */
+    CHIP_LINE_LIST_POS = 1,          /* list position the chip entry is rendered at */
+    CHIP_LINE_INITIAL_UNK_07 = 0x3C, /* written to the line state after rendering */
+    CHIP_LINE_REQUEST_BIT = 1 << 16  /* requested and then dispatched */
+};
 
-/* Copies the chip-list line record into the line state buffer, renders the
- * line, sets the line's trailing byte, then requests the render and dispatch
- * update. The callees leave r3 and r6-r12 with their results. */
-ChipLineSavedRegs refresh_chip_list_line(u32 entryIndex, u32 renderArg1,
-                                                u32 renderArg2, u32 savedR4,
-                                                BattleObject *savedR5) {
-    /* Pointer table entry at pt_801EFD4 (battleBannerTable_801EF84 + 0x50). */
-    Rec_refresh_chip_list_line_recordPtr *recordPtr = G(Rec_refresh_chip_list_line_recordPtr, LD32(A_battleBannerTable_801EF84 + 0x50));
-    u32 lineState = A_unk_2036850;
+/* Loads the line's starting values from its ROM record, renders the list entry
+ * for the chip, then requests and runs the matching battle setup routine.
+ * Returns the value the chip renderer hands back to the caller. */
+u32 refresh_chip_list_line(u32 chip_id, u32 value, u32 second_value) {
 
-    /* Copy the record's halfword and trailing byte into the line state. */
-    word_2036852 = recordPtr->unk_00;
-    byte_2036858 = recordPtr->unk_02;
+    const Rec_refresh_chip_list_line_recordPtr *record =
+        ((Rec_refresh_chip_list_line_recordPtr *)battleBannerTable_801EF84[CHIP_LINE_RECORD_SLOT]);
 
-    /* Render the line. Keep the returned r5 as the line state base,
-     * since the callee's output is what the original sees afterwards. */
-    lineState = (uintptr_t)call_chip_renderListEntry_submenu_refreshChipListLine(renderArg1, renderArg2, entryIndex, 1, lineState).r5;
-    ST8(lineState + 7, 0x3C);
+    word_2036852 = record->unk_00;
+    byte_2036858 = record->unk_02;
 
-    /* Request the update and dispatch it. Both take 0x10000 (1 << 16). */
-    call_eStruct2035280_SetRequestBits_801BECC_submenu_refreshChipListLine(1u << 16);
-    call_dispatch_801DA48_submenu_refreshChipListLine(1u << 16);
+    /* The line state buffer is also the renderer's chip entry. */
+    Rec_render_list_entry_chip *line = (Rec_render_list_entry_chip *)&unk_2036850;
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        render_chip_list_entry(value, second_value, chip_id, CHIP_LINE_LIST_POS, line);
+    line->unk_07 = CHIP_LINE_INITIAL_UNK_07;
 
-    /* The original pops r4 and r5 back to their entry values. */
-    ChipLineSavedRegs result = { savedR4, savedR5 };
-    return result;
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(CHIP_LINE_REQUEST_BIT);
+    run_selected_routines(CHIP_LINE_REQUEST_BIT);
+
+    return queued.count_address_or_queue_word;
 }
 
 /* submenu_refreshChipListLine (0x0801EB18): thin adapter. */
 Next submenu_refreshChipListLine(void) {
-    ChipLineSavedRegs saved = refresh_chip_list_line(R0, R1, R2, R4, G(BattleObject, R5));
-    R4 = saved.r4;
-    R5 = (u32)(uintptr_t)saved.r5;
+    u32 held_a = R4, held_b = R5, held_c = R6, held_d = R7;
+    R3 = refresh_chip_list_line(R0, R1, R2);
+    R4 = held_a;
+    R5 = held_b;
+    R6 = held_c;
+    R7 = held_d;
     RETURN_TO_CALLER();
 }
 
@@ -11672,7 +11653,7 @@ Next battle_queueGfxAndSetFlagBit19_801EBDE(void) {
     R0 = result.flag_bit;
     R1 = A_eStruct2035280;
     R2 = result.flag_word;
-    R3 = result.transfer.r3;
+    R3 = result.transfer.count_address_or_queue_word;
     RETURN_TO_CALLER();
 }
 

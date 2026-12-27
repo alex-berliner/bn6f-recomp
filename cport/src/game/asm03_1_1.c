@@ -14408,7 +14408,7 @@ CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
  * r2, r3 and the flags are left as the last callee set them. */
 Next battleObject_setupCustomChipCursorState_803C59C(void) {
     CustomCursorRegs regs = update_custom_chip_cursor(R0, R1);
-    R0 = regs.r0;
+    R0 = regs.x_or_tiles;
     R1 = regs.r1;
     RETURN_TO_CALLER();
 }

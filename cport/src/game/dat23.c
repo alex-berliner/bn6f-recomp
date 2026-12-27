@@ -168,15 +168,10 @@ enum {
     SPIN_STATE_TARGET_REACHED = 2   /* sequence state once the spin has reached its target */
 };
 
-typedef struct {
-    u32 step_count;                 /* frames of the spin counted so far */
-    u32 z;                          /* the player's new Z coordinate */
-    u32 facing_value;               /* what setting the facing direction left behind */
-} PlayerSpinProgress;
 
 /* Advance the player's spin around the center object by one frame, count the step, and once the
  * new Z coordinate reaches the value from the enemy table, move the sequence's state on. */
-static PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state,
+PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state,
                                                        OverworldMapObject *center) {
     u32 target_z = get_shifted_enemy_table_byte();
 

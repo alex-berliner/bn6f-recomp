@@ -436,7 +436,7 @@ Next chatbox_runScriptAndSetWhiteDot803FE74(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     WhiteDotLoadResult r = run_script_and_load_white_dot(G(u16, R0), R1);
     R2 = r.copied.size;
-    R3 = r.queued.r3;
+    R3 = r.queued.count_address_or_queue_word;
     cpu.c = r.copied.carry;
     cpu.v = r.overflow;
     R4 = saved_r4, R5 = saved_r5;
@@ -6625,18 +6625,11 @@ enum {
     SCRIPT_COMMAND_SIZE_chatbox_8041EB0 = 2    /* bytes this script command occupies */
 };
 
-typedef struct {
-    u32 finished;           /* 1 once the script has moved past this command */
-    u32 cursor;             /* script position after this step */
-    bool keeps_lock_flags;  /* carry and overflow stay as the player lock left them */
-    bool carry;             /* carry to report otherwise */
-    bool overflow;          /* overflow to report otherwise */
-} ChatboxLockStepResult;
 
 /* One step of the chatbox text script command that locks the overworld player.
  * The first call locks the player. A later call sets the player's fixed
  * animation from the facing direction and moves the script past the command. */
-static ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
+ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
     call_chatbox_setflags_3e_chatbox_8041EB0(FLAGS_3E_UNK_0001, chatbox);
 
     if (chatbox->CommandState == STEP_LOCK_PLAYER) {
@@ -6685,16 +6678,11 @@ enum {
     PLAYER_FIXED_ANIM_CMD_SIZE = 3  /* script bytes taken by this command */
 };
 
-typedef struct {
-    PlayerFixedAnimResult command;
-    u32 passthrough;          /* value handed through the animation request */
-    OWPlayerObject *player;   /* overworld player the command acted on */
-} PlayerFixedAnimRun;
 
 /* Text script command: put the overworld player into a fixed animation.
  * The animation number is the command's third byte. The player's current
  * animation selection is saved in the chatbox first. */
-static PlayerFixedAnimRun run_player_fixed_anim(Rec_cmd_player_fixed_anim_script *script, Chatbox *chatbox,
+PlayerFixedAnimRun run_player_fixed_anim(Rec_cmd_player_fixed_anim_script *script, Chatbox *chatbox,
                                                 u32 passthrough) {
     PlayerFixedAnimRun run;
 
@@ -8817,7 +8805,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result){ result.r1, result.palette_record, result.r3 };
+    return (call_sprite_update_result){ result.r1, result.palette_record, result.last_sub_frame };
 }
 
 enum {

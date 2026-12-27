@@ -2707,16 +2707,10 @@ enum {
     OW_ENTRY_COUNT = 20   /* slots in the overworld entry table at byte_2006670 */
 };
 
-typedef struct {
-    u32 count;      /* active entries on or next to the player's tile */
-    u32 lastTile;   /* tile of the last active entry */
-    u32 distance;   /* Manhattan distance to the last active entry */
-    u32 rowDelta;   /* |dy| to the last active entry */
-} OwAdjacentScan;
 
 /* Count the active overworld entries whose tile is the player's tile or a 4-neighbour of it.
  * lastTile, distance and rowDelta keep the values passed in when no slot is active. */
-static OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta) {
+OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta) {
     OwAdjacentScan scan = { 0, lastTile, distance, rowDelta };
     Rec_byte_2006670 *entry = byte_2006670;
 

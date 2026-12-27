@@ -8352,135 +8352,101 @@ Next battle_initFullCutscene_81292D8(void) {
 }
 
 /* ── battle_submenuInputUpdate_812933C ── */
-#define JOYPAD_A_sub_812933C  1
-#define JOYPAD_B_sub_812933C  2
-#define MENU_SCRIPT_TABLE  dword_81293FC  /* word 0x5B5A → bytes [0]=0x5A, [1]=0x5B */
+#define MENU_SCRIPT_TABLE  dword_81293FC  /* one dialogue script index per option */
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_812933C(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG();  /* Z set → fade active → skip input */
-}
+enum {
+    FADE_ACTIVE_FLAG = 1,           /* value of the fade slot's flag while a fade runs */
+    OPTION_COUNT = 2,
+    CURSOR_MOVE_OPTIONS = 1,
+    FIRST_OPTION_SCRIPT = 0x5A,
+    SECOND_OPTION_SCRIPT = 0x5B,
+    FIRST_OPTION_ALT_SCRIPT = 0x5F,
+    SECOND_OPTION_ALT_SCRIPT = 0x60,
+    FIRST_OPTION_ALT_FLAG = 1 << 0, /* game state flags that swap in the other dialogue */
+    SECOND_OPTION_ALT_FLAG = 1 << 1,
+    CANCEL_SOUND = 0x83,
+    CANCEL_EXIT_SELECTION = 0x40,
+    EXIT_JUMP_OFFSET = 8,           /* menu state entered by the first option */
+    ITEM_JUMP_OFFSET = 8,           /* menu step entered by the other option */
+    MENU_FADE_TYPE = 0xC,
+    MENU_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_battle_submenuInputUpdate_812933C = 0
+};
 
-/* register form: calls menu_moveCursorUpDown_811FA22 outside this file, which has no typed C interface yet */
-static u32 move_cursor(u32 pressed, u32 cursor) {
-    R0 = pressed; R1 = 2; R2 = 1; R3 = cursor;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return R0;
-}
-
-/* register form: calls gameState_GetUnk74_8006DEC outside this file, which has no typed C interface yet */
-static u32 get_game_flags(void) {
-    GUEST_CALL(gameState_GetUnk74_8006DEC);
-    return R0;
-}
-
-/* register form: calls chatbox_runScript_803FD9C_on_eTextScript201BA20 outside this file, which has no typed C interface yet */
-static void run_chat_script(u32 script_id) {
-    R0 = script_id;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-}
-
-/* register form: calls IsButtonPressed outside this file, which has no typed C interface yet */
-static bool is_pressed(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(IsButtonPressed);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound_sub_812933C(u32 id) {
-    R0 = id;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* register form: calls eStruct200BC30_setJumpOffset00 outside this file, which has no typed C interface yet */
-static void set_jump_offset00(u32 val) {
-    R0 = val;
-    GUEST_CALL(eStruct200BC30_setJumpOffset00);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void fade_screen(u32 kind, u32 speed) {
-    R0 = kind; R1 = speed;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* register form: calls submenu_ConfirmExitAndFade_811FB64 outside this file, which has no typed C interface yet */
-static void confirm_exit_fade(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
-}
-
-/* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
-static void run_entity_updates_sub_812933C(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-}
-
-/* register form: calls battle_updateEStructSprites_80465F8 outside this file, which has no typed C interface yet */
-static void run_secondary_update(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-}
-
-/* register form: calls submenu_positionOptionSprite outside this file, which has no typed C interface yet */
-static void set_menu_tick(u32 ticks) {
-    R0 = ticks;
-    GUEST_CALL(submenu_positionOptionSprite);
-}
+u32 screen_fade_active_flag(void);
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+u32 read_anti_tamper_flags(void);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+u32 read_pressed_buttons(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 r2);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+u32 position_option_sprite_submenu_positionOptionSprite(u8 *submenu, u32 option_offset);
 
 /*
  * Battle-menu input handler: processes cursor movement and button presses
- * (A = confirm current option, B = exit submenu).  state_ptr is the menu
- * state block; toolkit_ptr gives access to the joypad.
+ * (A = confirm current option, B = exit submenu).  menu is the menu state
+ * block and menu_addr its guest address.
  */
-static void menu_input_update(SubMenu *state_ptr) {
-    if (!screen_fade_active_sub_812933C()) {
+static void menu_input_update(SubMenu *menu, u32 menu_addr) {
+    if (screen_fade_active_flag() != FADE_ACTIVE_FLAG) {
         u32 pressed = eToolkit.JoypadPtr->Pressed;
-        u32 cursor  = state_ptr->YesNoCursor;
-        u32 new_cur = move_cursor(pressed, cursor);
+        u32 cursor = menu->YesNoCursor;
+        CursorMove result;
+        result = move_cursor_up_down(pressed, OPTION_COUNT, CURSOR_MOVE_OPTIONS, cursor);
 
-        if (new_cur != cursor) {
-            /* Cursor moved to a different option – show its dialogue */
-            state_ptr->YesNoCursor = new_cur;
-            u32 script = MENU_SCRIPT_TABLE[new_cur];
-            u32 gs     = get_game_flags();
-            if ((gs & 1) && script == 0x5A) script = 0x5F;
-            if ((gs & 2) && script == 0x5B) script = 0x60;
-            run_chat_script(script);
-        } else if (is_pressed(JOYPAD_A_sub_812933C)) {
-            /* Confirm the currently-highlighted option */
-            play_sound_sub_812933C(SOUND_MENU_SELECT);
-            if (state_ptr->YesNoCursor == 0) {
-                /* "Exit" selected – reset state and fade out */
-                set_jump_offset00(0);
-                state_ptr->JumpOffset01 = 8;
-                state_ptr->JumpOffset02 = 0;
-                state_ptr->JumpOffset03 = 0;
-                state_ptr->PaletteStep = 0;
-                fade_screen(0xC, 0x10);
+        if (result.index != cursor) {
+            /* Cursor moved to a different option: show its dialogue */
+            menu->YesNoCursor = result.index;
+            u32 script = MENU_SCRIPT_TABLE[result.index];
+            u32 game_flags = read_anti_tamper_flags();
+            if ((game_flags & FIRST_OPTION_ALT_FLAG) && script == FIRST_OPTION_SCRIPT)
+                script = FIRST_OPTION_ALT_SCRIPT;
+            if ((game_flags & SECOND_OPTION_ALT_FLAG) && script == SECOND_OPTION_SCRIPT)
+                script = SECOND_OPTION_ALT_SCRIPT;
+            run_chatbox_text_script(script, script, menu_addr);
+        } else if (read_pressed_buttons() & JOYPAD_A) {
+            /* Confirm the currently highlighted option */
+            play_sound_effect(SOUND_MENU_SELECT, result.wrap_or_sound);
+            if (menu->YesNoCursor == 0) {
+                /* "Exit" selected: reset state and fade out */
+                eStruct200BC30_store_jump_offset00(0);
+                menu->JumpOffset01 = EXIT_JUMP_OFFSET;
+                menu->JumpOffset02 = 0;
+                menu->JumpOffset03 = 0;
+                menu->PaletteStep = 0;
+                set_screen_fade(MENU_FADE_TYPE, MENU_FADE_STEP, result.wrap_or_sound,
+                                menu_addr, FIRST_FADE_SLOT_OFFSET_battle_submenuInputUpdate_812933C);
             } else {
-                /* A submenu item – advance and fade */
-                state_ptr->JumpOffset02 = 8;
-                state_ptr->YesNoCursorCopy = 0;
-                fade_screen(0xC, 0x10);
+                /* A submenu item: advance and fade */
+                menu->JumpOffset02 = ITEM_JUMP_OFFSET;
+                menu->YesNoCursorCopy = 0;
+                set_screen_fade(MENU_FADE_TYPE, MENU_FADE_STEP, result.wrap_or_sound,
+                                menu_addr, FIRST_FADE_SLOT_OFFSET_battle_submenuInputUpdate_812933C);
             }
-        } else if (is_pressed(JOYPAD_B_sub_812933C)) {
-            /* Cancel / back out of the menu */
-            play_sound_sub_812933C(0x83);
-            confirm_exit_fade(0x40);
-            fade_screen(0xC, 0x10);
+        } else if (read_pressed_buttons() & JOYPAD_B) {
+            /* Cancel: back out of the menu */
+            play_sound_effect(CANCEL_SOUND, result.wrap_or_sound);
+            submenu_confirm_exit_and_fade(CANCEL_EXIT_SELECTION, menu, result.wrap_or_sound);
+            set_screen_fade(MENU_FADE_TYPE, MENU_FADE_STEP, result.wrap_or_sound,
+                            menu_addr, FIRST_FADE_SLOT_OFFSET_battle_submenuInputUpdate_812933C);
         }
     }
 
-    /* Always tick entity and secondary updates, then advance menu timer */
-    run_entity_updates_sub_812933C();
-    run_secondary_update();
-    set_menu_tick(0xD);
+    /* Always run entity and sprite updates, then place the option sprite */
+    run_all_update_handlers();
+    update_estruct_sprites();
+    position_option_sprite_submenu_positionOptionSprite(&menu->idx_00, offsetof(SubMenu, YesNoCursor));
 }
 
 /* battle_submenuInputUpdate_812933C(r5 = menu state ptr, r10 = toolkit ptr) */
 Next battle_submenuInputUpdate_812933C(void) {
-    menu_input_update(G(SubMenu, R5));
+    u32 saved_r4 = R4, menu_addr = R5, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    menu_input_update(G(SubMenu, R5), R5);
+    R4 = saved_r4, R5 = menu_addr, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

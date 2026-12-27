@@ -5653,10 +5653,6 @@ AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_obje
 
 /* What the function hands back: the flag word and AI data address from setting the flag,
  * or the values the caller already had when the flag is left alone. */
-typedef struct {
-    u32 flags;
-    u32 ai_data_address;
-} NonstandardBoardFlagResult;
 
 /* Enable the AI's 0x48 flag unless the panel pattern is standard or the battle is a Dustman mini-game. */
 NonstandardBoardFlagResult enable_ai_flag_for_nonstandard_board(BattleObject *battle_object,
@@ -16590,8 +16586,8 @@ static inline void set_call_r1_handleRenderBlindForSpecificObjectsMaybe_80169BE(
 /* The original ends with CMP a, b: its N and Z are those of a - b. */
 static RenderBlindResult compare_result(u32 r0, u32 r1, BattleObject *r5, u32 a, u32 b) {
     RenderBlindResult res;
-    res.r0 = r0;
-    res.r1 = r1;
+    res.action_type_or_flags = r0;
+    res.alliance_or_blind_flag = r1;
     res.object = r5;
     res.cmpA = a;
     res.cmpB = b;
@@ -16603,8 +16599,8 @@ static RenderBlindResult compare_result(u32 r0, u32 r1, BattleObject *r5, u32 a,
 static RenderBlindResult carry_overflow_result(u32 r0, u32 r1, ObjectHeader *r5,
                                                bool c, bool v, u32 nzValue) {
     RenderBlindResult res;
-    res.r0 = r0;
-    res.r1 = r1;
+    res.action_type_or_flags = r0;
+    res.alliance_or_blind_flag = r1;
     res.object = (BattleObject *)r5;
     if (c) {
         if (v) { res.cmpA = 0x80000000u; res.cmpB = 1u; }          /* C=1 V=1 */
@@ -16697,8 +16693,8 @@ RenderBlindResult render_blind_for_object(BattleObject *obj_addr) {
 
 Next handleRenderBlindForSpecificObjectsMaybe_80169BE(void) {
     RenderBlindResult res = render_blind_for_object(G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.action_type_or_flags;
+    R1 = res.alliance_or_blind_flag;
     R5 = (u32)(uintptr_t)res.object;
     SET_FLAGS_CMP(res.cmpA, res.cmpB);  /* final C and V */
     SET_FLAGS_NZ(res.nzValue);          /* final N and Z; keeps C and V */

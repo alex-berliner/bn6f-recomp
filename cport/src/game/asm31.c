@@ -12110,7 +12110,7 @@ PanelListRegs highlight_two_vertical_panels(BattleObject *object, u32 keptValue)
 /* battle_highlightTwoVerticalPanels(r5 = battle object) -> r3
  * r3 is what the last highlight call leaves, or the caller's value when skipped. */
 Next battle_highlightTwoVerticalPanels(void) {
-    R3 = highlight_two_vertical_panels(G(BattleObject, R5), R3).r3;
+    R3 = highlight_two_vertical_panels(G(BattleObject, R5), R3).direction;
     RETURN_TO_CALLER();
 }
 
@@ -16577,7 +16577,7 @@ Next battleObject_spawnChildLinked_80BC38A(void) {
     u32 parent = R5;
     SpawnedBattleObject spawned = spawn_child_object_sub_80BC38A(R1, R2, R3, R4, G(BattleObject, parent));
     R0 = (u32)(uintptr_t)spawned.object;
-    R3 = spawned.r3;
+    R3 = spawned.z_or_pool_end;
     R5 = parent;    /* the spawn leaves the new object in r5; the caller keeps its own */
     RETURN_TO_CALLER();
 }
@@ -16715,7 +16715,7 @@ typedef struct { u32 palette_row, palette_record, last_value; } call_UpdateBattl
 static inline call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite(
     BattleObject *object, u32 kept_palette_record, u32 kept_last_value) {
     SpriteUpdateResult result = update_battle_object_sprite_UpdateBattleObjectSprite(object, kept_palette_record, kept_last_value);
-    return (call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite){ result.r1, result.palette_record, result.r3 };
+    return (call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite){ result.r1, result.palette_record, result.last_sub_frame };
 }
 
 /* Object flags (ObjectFlags1) that stop the sprite from being updated */
@@ -32871,38 +32871,33 @@ Next battle_playOneShotAnimState(void) {
 }
 
 /* ── object_spawnType28LinkedToParent ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; BattleObject *r5; } call_object_spawnType1_result_object_spawnType28LinkedToParent;
-/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
-static inline call_object_spawnType1_result_object_spawnType28LinkedToParent call_object_spawnType1_object_spawnType28LinkedToParent(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType1);
-    return (call_object_spawnType1_result_object_spawnType28LinkedToParent){ R1, R2, R3, G(BattleObject, R5) };
-}
+SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
 
-/* BattleObject type index passed to object_spawnType1 */
+/* BattleObject type index passed to spawn_type1 */
 #define SPAWNED_OBJECT_INDEX_object_spawnType28LinkedToParent 0x28
 
+/* The spawn's result and the parent of the new child. The second word of the
+ * spawn's leftovers is replaced by the copied alliance/facing when a child was made. */
+typedef struct {
+    SpawnedBattleObject outcome;
+    BattleObject *parent;
+} Type28ChildSpawn;
 
 /* Spawn a type 1 object (index 0x28) that belongs to `parent`: link it back
  * to the parent and give it the same alliance and facing direction. */
-LinkedSpawn_object_spawnType28LinkedToParent spawn_linked_to_parent(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
-    call_object_spawnType1_result_object_spawnType28LinkedToParent spawned =
-        call_object_spawnType1_object_spawnType28LinkedToParent(SPAWNED_OBJECT_INDEX_object_spawnType28LinkedToParent, x, y, z, params);
-    LinkedSpawn_object_spawnType28LinkedToParent result;
+static Type28ChildSpawn spawn_type28_child(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+    Type28ChildSpawn result;
+    BattleObject *child;
 
-    result.child = spawned.r5;
-    result.r1 = spawned.r1;
+    result.outcome =
+        spawn_type1(SPAWNED_OBJECT_INDEX_object_spawnType28LinkedToParent, x, y, z, params);
     result.parent = parent;
 
-    if (result.child != 0) {
-        ST32((u32)(uintptr_t)result.child + oBattleObject_RelatedObject1Ptr, parent);
-        result.r1 = parent->AllianceAndDirectionFlip;
-        result.child->AllianceAndDirectionFlip = result.r1;
+    child = result.outcome.object;
+    if (child != NULL) {
+        child->RelatedObject1Ptr = parent;
+        result.outcome.list_head_or_slot_map = parent->AllianceAndDirectionFlip;
+        child->AllianceAndDirectionFlip = result.outcome.list_head_or_slot_map;
     }
     return result;
 }
@@ -32910,11 +32905,10 @@ LinkedSpawn_object_spawnType28LinkedToParent spawn_linked_to_parent(u32 x, u32 y
 /* object_spawnType28LinkedToParent(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent)
  * -> r0 = child (flags set from it), r5 = parent */
 Next object_spawnType28LinkedToParent(void) {
-    LinkedSpawn_object_spawnType28LinkedToParent spawn = spawn_linked_to_parent(R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = (u32)(uintptr_t)spawn.child;
-    R1 = spawn.r1;
+    Type28ChildSpawn spawn = spawn_type28_child(R1, R2, R3, R4, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)spawn.outcome.object;
+    R3 = spawn.outcome.z_or_pool_end;
     R5 = (u32)(uintptr_t)spawn.parent;
-    SET_FLAGS_ADD((u32)(uintptr_t)spawn.child, 0);
     RETURN_TO_CALLER();
 }
 
@@ -37519,93 +37513,69 @@ Next loc_80C1014(void) {
 }
 
 /* ── battle_objectAttachAndCheckStateBit1_80C1078 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 posX, posY, posZ; bool overflowFlag; } call_sub_80C10FE_result;
-/* register form: generated wrapper: battleObject_attachToParentPosition_80C10FE has no typed C interface yet */
-static inline call_sub_80C10FE_result call_sub_80C10FE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_attachToParentPosition_80C10FE);
-    return (call_sub_80C10FE_result){ R1, R2, R3, OVERFLOW_FLAG() };
-}
-
 u32 read_alliance_permission_flags(u32 unused_arg);
-/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
-static inline u32 call_battle_getStateUnk5c_800139A_sub_80C1078(void) {
-    return read_alliance_permission_flags(A_eToolkit);
-}
+AttachResult attach_to_parent(BattleObject *obj);
+RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 r5);
 
+/* Bit of the battle state's Unk5c that switches the object to its next action. */
+enum { BATTLE_STATE_SIGNAL_BIT = 1 };
+
+/* What following the parent and reading the battle state produce. */
 typedef struct {
-    u32 resultValue;
-    u32 scratch1, scratch2, scratch3, scratch4, scratch5, scratch6, scratch7;
-    u32 scratch8, scratch9, scratch10, scratch11, scratch12;
-    bool zeroFlag, negativeFlag, carryFlag, overflowFlag;
-} call_sub_80C1094_result;
-/* register form: generated wrapper: battle_objectCheckRelatedDefeatThenRefresh_80C1094 has no typed C interface yet */
-static inline call_sub_80C1094_result call_sub_80C1094(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_objectCheckRelatedDefeatThenRefresh_80C1094);
-    return (call_sub_80C1094_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    AttachResult attach; /* positions left by following the parent */
+    u32 upperStateBits;  /* the battle state bits above the signal */
+    bool signalled;
+    bool overflow;       /* signed overflow of the parent follow's last subtraction */
+} AttachAndSignalState;
 
-/* 32-bit extremes used to build the carry/overflow operands. */
-static const u32 S32_SIGN_BIT = 0x80000000;
-static const u32 S32_MAX = 0x7FFFFFFF;
-static const u32 U32_ALL_ONES = 0xFFFFFFFF;
-
-/* Exit state of battle_objectAttachAndCheckStateBit1_80C1078: the return value, plus operand values that recreate the flags
- * (cvLhs + cvRhs gives C and V; nzValue gives N and Z). */
+/* What the signal check leaves for its caller. */
 typedef struct {
-    u32 returnValue;
-    u32 nzValue;
-    u32 cvLhs;
-    u32 cvRhs;
-} Sub80C1078Result;
+    u32 value;   /* the battle state bits above the signal, or the spawn's result */
+    u32 nzValue; /* value the N and Z flags describe */
+} SignalActionResult;
 
-/* Operands whose 32-bit addition produces the requested carry and overflow. */
-static void pick_carry_overflow_operands(Sub80C1078Result *result, bool carry, bool overflow) {
-    if (carry) {
-        result->cvLhs = overflow ? S32_SIGN_BIT : U32_ALL_ONES;
-        result->cvRhs = overflow ? S32_SIGN_BIT : 1;
-    } else {
-        result->cvLhs = overflow ? S32_MAX : 0;
-        result->cvRhs = overflow ? 1 : 0;
-    }
+/* Keep the object attached to its parent, then read the battle state's signal bit. */
+static AttachAndSignalState attach_and_read_battle_signal(BattleObject *object) {
+    AttachAndSignalState state;
+    state.attach = attach_to_parent(object);
+
+    u32 stateFlags = read_alliance_permission_flags(0);
+    u32 nudgedZ = state.attach.z16BeforeNudge;
+
+    state.upperStateBits = stateFlags >> (BATTLE_STATE_SIGNAL_BIT + 1);
+    state.signalled = (stateFlags >> BATTLE_STATE_SIGNAL_BIT) & 1;
+    /* signed overflow of the parent follow's final "z - 1" */
+    state.overflow = (((nudgedZ ^ 1) & (nudgedZ ^ (nudgedZ - 1))) >> 31) != 0;
+    return state;
 }
 
-/* Run the object's update, then, if bit 1 of the battle state's Unk5c is set,
- * switch the object to action 4 and start that action right away. */
-static Sub80C1078Result update_and_check_battle_signal(BattleObject *object, u32 object_addr) {
-    Sub80C1078Result result;
-    call_sub_80C10FE_result update = call_sub_80C10FE(object_addr);
-    u32 shiftedState = call_battle_getStateUnk5c_800139A_sub_80C1078() >> 2;
-    bool signalled = (call_battle_getStateUnk5c_800139A_sub_80C1078() >> 1) & 1;
+/* If the battle state's signal bit is set, switch the object to its wait-animation
+ * action and start that action right away. */
+static SignalActionResult start_action_if_signalled(BattleObject *object, u32 objectAddress,
+                                                    AttachAndSignalState state) {
+    SignalActionResult result;
+    result.value = state.upperStateBits;
+    result.nzValue = state.upperStateBits;
 
-    if (!signalled) {
-        /* flags of the shift: carry clear, overflow left over from the update */
-        result.returnValue = shiftedState;
-        result.nzValue = shiftedState;
-        pick_carry_overflow_operands(&result, false, update.overflowFlag);
-        return result;
+    if (state.signalled) {
+        object->CurAction = CUR_ACTION_WAIT_ANIM;
+        object->CurPhaseAndPhaseInitialized = 0;
+        RelatedSpawnResult spawn = spawn_related_object_and_refresh(
+            state.attach.z_out, state.attach.y_out, state.attach.z_or_offset_out, objectAddress);
+        result.value = spawn.render_state;
+        result.nzValue = spawn.nz_value;
     }
-
-    object->CurAction = CUR_ACTION_WAIT_ANIM;
-    object->CurPhaseAndPhaseInitialized = 0;
-    call_sub_80C1094_result action = call_sub_80C1094(update.posX, update.posY, update.posZ, object_addr);
-
-    result.returnValue = action.resultValue;
-    result.nzValue = action.zeroFlag ? 0 : action.negativeFlag ? S32_SIGN_BIT : 1;
-    pick_carry_overflow_operands(&result, action.carryFlag, action.overflowFlag);
     return result;
 }
 
 /* battle_objectAttachAndCheckStateBit1_80C1078(r5 = battle object) */
 Next battle_objectAttachAndCheckStateBit1_80C1078(void) {
-    Sub80C1078Result result = update_and_check_battle_signal(G(BattleObject, R5), R5);
-    R0 = result.returnValue;
-    SET_FLAGS_ADD(result.cvLhs, result.cvRhs);
+    AttachAndSignalState state = attach_and_read_battle_signal(G(BattleObject, R5));
+    /* these are set before the action starts, which may replace them */
+    R1 = state.attach.z_out, R2 = state.attach.y_out, R3 = state.attach.z_or_offset_out;
+    cpu.c = state.signalled, cpu.v = state.overflow;
+    SignalActionResult result = start_action_if_signalled(G(BattleObject, R5), R5, state);
+    R0 = result.value;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
@@ -37668,7 +37638,7 @@ RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 
 
     if (spawn.r0 == 0) {
         /* TST r0, r0 with r0 == 0: Z set, N clear */
-        result.r0 = 0;
+        result.render_state = 0;
         result.nz_value = 0;
         return result;
     }
@@ -37679,7 +37649,7 @@ RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 
 
     call_handleRenderBlindForSpecificObjectsMaybe_80169BE_result_sub_80C1094 render =
         call_handleRenderBlindForSpecificObjectsMaybe_80169BE_sub_80C1094(object);
-    result.r0 = render.r0;
+    result.render_state = render.r0;
     result.nz_value = nz_value_from_flags_sub_80C1094(render.z, render.n);
     return result;
 }
@@ -37689,7 +37659,7 @@ RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 
  * original. SET_FLAGS_NZ only sets N and Z. */
 Next battle_objectCheckRelatedDefeatThenRefresh_80C1094(void) {
     RelatedSpawnResult result = spawn_related_object_and_refresh(R1, R2, R3, R5);
-    R0 = result.r0;
+    R0 = result.render_state;
     SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
@@ -37976,7 +37946,7 @@ static SpriteUpdateResult skipped_sprite_update(u32 lastChecked, u32 paletteReco
  * is also skipped if the related object has no HP, has one of the blocking
  * collision flags, or time is stopped.
  * The values passed in are returned unchanged on the paths that do not replace them. */
-static SpriteUpdateResult advance_linked_object_sprite(BattleObject *object, u32 lastChecked, u32 paletteRecord, u32 lastValue) {
+SpriteUpdateResult advance_linked_object_sprite(BattleObject *object, u32 lastChecked, u32 paletteRecord, u32 lastValue) {
     if (get_battle_mode() != BATTLE_MODE_IGNORES_PAUSE_battle_updateRelatedObjectSprite) {
         BattlePauseQuery query = query_battle_paused();
         lastChecked = (uintptr_t)query.game_state;
@@ -38008,7 +37978,7 @@ Next battle_updateRelatedObjectSprite(void) {
     SpriteUpdateResult result = advance_linked_object_sprite(G(BattleObject, R5), R1, R2, R3);
     R1 = result.r1;
     R2 = result.palette_record;
-    R3 = result.r3;
+    R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -38053,9 +38023,9 @@ Next battleObject_spawnOnRelatedDefeat_80C1182(void) {
     RelatedDefeatSpawn result = spawn_linked_object_on_related_defeat(R1, R2, R3, G(BattleObject, R5));
     R5 = (u32)(uintptr_t)result.object;
     R0 = result.related_hp;
-    R1 = result.spawn.r1;
-    R2 = result.spawn.r2;
-    R3 = result.spawn.r3;
+    R1 = result.spawn.list_head_or_slot_map;
+    R2 = result.spawn.neighbor_or_slot_mask;
+    R3 = result.spawn.z_or_pool_end;
     SET_FLAGS_CMP(result.related_hp, result.spawned); /* carry set only while the related object is alive */
     RETURN_TO_CALLER();
 }
@@ -41227,7 +41197,7 @@ typedef struct { u32 value; bool c; bool v; } call_object_removePanelReserve_res
 /* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
 static inline call_object_removePanelReserve_result_object_stateDespawn call_object_removePanelReserve_object_stateDespawn(u32 gridX, u32 gridY, u32 reserver) {
     RemovePanelReserveResult result = remove_panel_reserve(gridX, gridY, reserver);
-    return (call_object_removePanelReserve_result_object_stateDespawn){ result.r1, (u32)result.cmp_a >= (u32)result.cmp_b, ((((u32)result.cmp_a ^ (u32)result.cmp_b) & ((u32)result.cmp_a ^ ((u32)result.cmp_a - (u32)result.cmp_b))) >> 31) != 0 };
+    return (call_object_removePanelReserve_result_object_stateDespawn){ result.panel_flags_or_owner, (u32)result.cmp_a >= (u32)result.cmp_b, ((((u32)result.cmp_a ^ (u32)result.cmp_b) & ((u32)result.cmp_a ^ ((u32)result.cmp_a - (u32)result.cmp_b))) >> 31) != 0 };
 }
 
 /* Despawn state of a battle object. First frame: release the panel the object reserved, switch to
@@ -50595,7 +50565,7 @@ Next object_spawnType55Linked(void) {
     BattleObject *parent = G(BattleObject, R5);
     SpawnedBattleObject spawn = spawn_linked_object_object_spawnType55Linked(parent, R1, R2, R3, R4);
     R0 = (u32)(uintptr_t)spawn.object;
-    R3 = spawn.r3;
+    R3 = spawn.z_or_pool_end;
     R5 = (u32)(uintptr_t)parent;
     RETURN_TO_CALLER();
 }
@@ -50975,7 +50945,7 @@ linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u
     BattleObject *spawned = call.r5;
 
     out.spawned = spawned;
-    out.r1 = call.r1;
+    out.header_flags = call.r1;
     out.r2 = call.r2;
     out.nz_value = 0;
     if (spawned == 0)
@@ -50987,7 +50957,7 @@ linked_spawn_result spawn_object56_linked_to_owner(BattleObject *owner, u32 x, u
     {
         u32 flags = ((ObjectHeader *)spawned)->Flags | 0x14;
         ((ObjectHeader *)spawned)->Flags = flags;
-        out.r1 = flags;
+        out.header_flags = flags;
         out.r2 = 0x14;
         out.nz_value = flags;
     }
@@ -51000,7 +50970,7 @@ Next battle_spawnObject56LinkedToOwner_80C44A8(void) {
     BattleObject *owner = G(BattleObject, R5);
     linked_spawn_result result = spawn_object56_linked_to_owner(owner, R1, R2, R3, R4);
     R0 = (u32)(uintptr_t)result.spawned;
-    R1 = result.r1;
+    R1 = result.header_flags;
     R2 = result.r2;
     R5 = (u32)(uintptr_t)owner;
     SET_FLAGS_ADD(result.nz_value, 0);
@@ -57001,7 +56971,7 @@ static inline void call_PlaySoundEffect_battleObject_throwAndLandAction_80C58E0(
 highlight_result highlight_panel(u32 panel, u32 arg1);
 /* generated wrapper: object_highlightPanel calls its typed function highlight_panel directly (C values, no guest registers) */
 static inline u32 call_object_highlightPanel_battleObject_throwAndLandAction_80C58E0(u32 panel, u32 arg1) {
-    return highlight_panel(panel, arg1).r1;
+    return highlight_panel(panel, arg1).highlighted;
 }
 
 /* Drive a BattleObject through its throw-arc animation each tick.
@@ -57185,7 +57155,7 @@ typedef struct { u32 second, third, fourth; BattleObject *object; } call_object_
 /* generated wrapper: object_spawnType3 calls its typed function spawn_type3 directly (C values, no guest registers) */
 static inline call_object_spawnType3_result_sub_80C59F6 call_object_spawnType3_sub_80C59F6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     SpawnedBattleObject spawn = spawn_type3(r0, r1, r2, r3, r4);
-    return (call_object_spawnType3_result_sub_80C59F6){ spawn.r1, spawn.r2, spawn.r3, spawn.object };
+    return (call_object_spawnType3_result_sub_80C59F6){ spawn.list_head_or_slot_map, spawn.neighbor_or_slot_mask, spawn.z_or_pool_end, spawn.object };
 }
 
 /* battleObject_spawnType6Copy_80C59F6: spawn an object. If the spawn succeeds, copy the source object's
@@ -58122,7 +58092,7 @@ SpawnedBattleObject spawn_linked_object_battle_spawnLinkedObject(u32 x, u32 y, u
  * Outputs: r3 is left by the spawn call; r5 is restored to its entry value. */
 Next battle_spawnLinkedObject(void) {
     u32 related = R5;
-    R3 = spawn_linked_object_battle_spawnLinkedObject(R1, R2, R3, R4, G(BattleObject, related), R6).r3;
+    R3 = spawn_linked_object_battle_spawnLinkedObject(R1, R2, R3, R4, G(BattleObject, related), R6).z_or_pool_end;
     R5 = related;
     RETURN_TO_CALLER();
 }

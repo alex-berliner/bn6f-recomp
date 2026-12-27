@@ -651,7 +651,7 @@ Next sub_810C604(void) {
     u32 caller_r4 = R4;
     SlideStepResult result = advance_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), &panels);
     R1 = (R1 & ~panels.done_mask) | panels.delta_y,
-    R1 = (R1 & result.timing_keep_mask) | result.timing_value | result.exit.r1,
+    R1 = (R1 & result.timing_keep_mask) | result.timing_value | result.exit.ai_or_collision_data,
     R3 = (R3 & result.data_keep_mask) | result.data_value;
     R4 = caller_r4;
     LR = return_addr;
@@ -1268,7 +1268,7 @@ static ExitAttackResult run_attack_or_exit(BattleObject *object, AIAttackVars *a
 Next battle_initAttackStepOrExit_810C9F4(void) {
     u32 object = R5;
     ExitAttackResult out = run_attack_or_exit(G(BattleObject, R5), G(AIAttackVars, R7));
-    R1 = out.r1;
+    R1 = out.ai_or_collision_data;
     R3 = (R3 & out.keep_mask) | out.ai_data;
     R5 = object;
     RETURN_TO_CALLER();
@@ -1379,7 +1379,7 @@ static inline call_object_checkPanelParameters_result_sub_810CA8E call_object_ch
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 /* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
 static inline u32 call_object_removePanelReserve_sub_810CA8E(u32 gridX, u32 gridY, u32 reserver) {
-    return remove_panel_reserve(gridX, gridY, reserver).r1;
+    return remove_panel_reserve(gridX, gridY, reserver).panel_flags_or_owner;
 }
 
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -2505,8 +2505,8 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
     u32 target_y;
 
     /* Defaults: registers the original leaves as they came in. */
-    out.r0 = 0;
-    out.r1 = 0;
+    out.target_column = 0;
+    out.row_or_reject_flag = 0;
     out.r3 = r3_in;
     out.object_address = (uintptr_t)target;
     out.r6 = r6_in;
@@ -2515,12 +2515,12 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
     /* Object flag and AI parameter flags decide the early exits. */
     flags = call_object_getFlag_sub_810CEAE(target);
     if (flags & OBJ_FLAG_SKIP_PANEL) {
-        out.r1 = OBJ_FLAG_SKIP_PANEL;
+        out.row_or_reject_flag = OBJ_FLAG_SKIP_PANEL;
         return out;
     }
     flags |= ai_vars->PanelParamFlags2;
     if (flags & PARAM_FLAG_REJECT) {
-        out.r1 = PARAM_FLAG_REJECT;
+        out.row_or_reject_flag = PARAM_FLAG_REJECT;
         return out;
     }
 
@@ -2529,8 +2529,8 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
         call_GetAllianceDependentPanelParamArgs_result_sub_810CEAE args =
             call_GetAllianceDependentPanelParamArgs_sub_810CEAE(A_byte_810CFC0, (uintptr_t)target);
         call_sub_8015C94_result s = call_sub_8015C94(args.param, args.args, (uintptr_t)target);
-        out.r0 = s.r0;
-        out.r1 = s.r1;
+        out.target_column = s.r0;
+        out.row_or_reject_flag = s.r1;
         out.r3 = s.r3;
         out.r6 = s.r6;
         out.attack_vars_address = s.r7;
@@ -2541,8 +2541,8 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
     facing = call_object_getFrontDirection_sub_810CEAE((uintptr_t)target);
     front_x = actor->PanelX - facing;   /* 32-bit wrap, as in the original */
     target_y = target->PanelY;
-    out.r0 = front_x;
-    out.r1 = target_y;
+    out.target_column = front_x;
+    out.row_or_reject_flag = target_y;
 
     if (front_x == target->PanelX) {
         /* The original compares the target's Y with itself here (the actor's Y load was
@@ -2556,7 +2556,7 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
             call_GetAllianceDependentPanelParamArgs_sub_810CEAE(A_byte_810CFAC, (uintptr_t)target);
         call_object_checkPanelParameters_result_sub_810CEAE check =
             call_object_checkPanelParameters_sub_810CEAE(front_x, target_y, args.param, args.args);
-        out.r0 = (check.r0 != 0) ? front_x : 0;
+        out.target_column = (check.r0 != 0) ? front_x : 0;
         out.r3 = check.r3;
         out.object_address = check.r5;
         return out;
@@ -2566,8 +2566,8 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
 /* sub_810CEAE(r0 = actor, r5 = target, r3, r6, r7 = ai vars) -> r0 r1 r3 r5 r6 r7 */
 Next sub_810CEAE(void) {
     PanelCheckResult_sub_810CEAE res = check_panel_for_target(G(Rec_check_panel_for_target_actor, R0), G(BattleObject, R5), R3, R6, G(Rec_battle_ai_action_step_attackVars, R7));
-    R0 = res.r0;
-    R1 = res.r1;
+    R0 = res.target_column;
+    R1 = res.row_or_reject_flag;
     R3 = res.r3;
     R5 = res.object_address;
     R6 = res.r6;
@@ -2697,7 +2697,7 @@ Next battle_ai_setupAttackOnTargetPanel_810CF4A(void) {
     attack_target_setup res = battle_ai_setupAttackOnTargetPanel(R5);
     u32 take_r1 = 0u - (u32)res.r1_set;   /* all ones when this path sets r1 */
     R0 = res.result;
-    R1 = (R1 & ~take_r1) | (res.r1 & take_r1);
+    R1 = (R1 & ~take_r1) | (res.limit_value & take_r1);
     RETURN_TO_CALLER();
 }
 

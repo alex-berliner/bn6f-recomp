@@ -260,15 +260,15 @@ static void set_spawn_flags(SpawnedBattleObject *out, u32 nz_value, u32 cmp_a, u
 /* Spawn a battle object of OBJ_TYPE from the five words of its record and attach it to the linked list, if a slot was free. */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params) {
     BattleObjectSpawn spawned = spawn_battle_object_from_words(obj_type, index, x, y, z, params);
-    SpawnedBattleObject out = { .r0 = spawned.r0, .r1 = spawned.r1, .r2 = spawned.r2, .r3 = spawned.r3, .object = G(BattleObject, spawned.r5) };
+    SpawnedBattleObject out = { .r0 = spawned.r0, .list_head_or_slot_map = spawned.r1, .neighbor_or_slot_mask = spawned.r2, .z_or_pool_end = spawned.r3, .object = G(BattleObject, spawned.r5) };
 
     if (spawned.r5 == 0) {
         set_spawn_flags(&out, 0, spawned.cmp_a, spawned.cmp_b);
     } else {
         AttachOutcome attached = attach_or_update(G(BattleObjectsLinkedListSentinel, spawned.r5));
         out.r0 = attached.r0;
-        out.r1 = attached.r1;
-        out.r2 = attached.r2;
+        out.list_head_or_slot_map = attached.r1;
+        out.neighbor_or_slot_mask = attached.r2;
         set_spawn_flags(&out, attached.nz_value, attached.cmp_a, attached.cmp_b);
     }
     return out;
@@ -286,9 +286,9 @@ SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params) {
 Next object_spawnType1(void) {
     SpawnedBattleObject out = spawn_type1(R0, R1, R2, R3, R4);
     R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R1 = out.list_head_or_slot_map;
+    R2 = out.neighbor_or_slot_mask;
+    R3 = out.z_or_pool_end;
     R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
@@ -389,9 +389,9 @@ SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params) {
 
 Next object_spawnType3(void) {
     SpawnedBattleObject out = spawn_type3(R0, R1, R2, R3, R4);
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R1 = out.list_head_or_slot_map;
+    R2 = out.neighbor_or_slot_mask;
+    R3 = out.z_or_pool_end;
     R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
@@ -541,9 +541,9 @@ SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params) {
 Next object_spawnType4(void) {
     SpawnedBattleObject out = spawn_type4(R0, R1, R2, R3, R4);
     R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R1 = out.list_head_or_slot_map;
+    R2 = out.neighbor_or_slot_mask;
+    R3 = out.z_or_pool_end;
     R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();

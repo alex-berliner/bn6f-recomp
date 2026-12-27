@@ -3060,9 +3060,9 @@ BattleObject *spawn_linked_object_battle_spawnLinkedObject_80E1A6A(u32 arg1, u32
 Next battle_spawnLinkedObject_80E1A6A(void) {
     u32 parent = R5;
     SpawnedBattleObject spawn = spawn_and_link_object_battle_spawnLinkedObject_80E1A6A(R1, R2, R3, R4, G(BattleObject, R5), G(u32, R7));
-    R1 = spawn.r1;
-    R2 = spawn.r2;
-    R3 = spawn.r3;
+    R1 = spawn.list_head_or_slot_map;
+    R2 = spawn.neighbor_or_slot_mask;
+    R3 = spawn.z_or_pool_end;
     R5 = parent;
     SET_FLAGS_ADD(0, 0); /* C and V end clear: the original copies the new object with an add of 0 */
     RETURN_TO_CALLER();
@@ -3307,7 +3307,7 @@ SpawnedBattleObject spawn_panel_object_battle_spawnPanelObjectAndLink_80E1B1E(u3
 Next battle_spawnPanelObjectAndLink_80E1B1E(void) {
     u32 sourceAddr = R5;
     SpawnedBattleObject spawned = spawn_panel_object_battle_spawnPanelObjectAndLink_80E1B1E(R0, R1, R2, R3, R4, G(BattleObject, R5), G(BattleObject *, R7));
-    R3 = spawned.r3;
+    R3 = spawned.z_or_pool_end;
     R5 = sourceAddr;
     RETURN_TO_CALLER();
 }
@@ -4308,9 +4308,9 @@ SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params) {
  * object, along with what the spawn left in the other result registers. */
 Next battle_spawnType4Object14_80E1D7A(void) {
     SpawnedBattleObject spawned = spawn_type4_object(R1, R2, R3, R4);
-    R1 = spawned.r1;
-    R2 = spawned.r2;
-    R3 = spawned.r3;
+    R1 = spawned.list_head_or_slot_map;
+    R2 = spawned.neighbor_or_slot_mask;
+    R3 = spawned.z_or_pool_end;
     RETURN_TO_CALLER();
 }
 
@@ -6920,15 +6920,15 @@ CollectPanelsResult collect_shuffled_matching_panels(BattleObject *object, u32 e
 
     if (count == 0) {
         /* nothing to shuffle: flags are those of "count + 0" */
-        result.r2 = required_flags;
-        result.r3 = forbidden_flags;
+        result.required_or_count = required_flags;
+        result.forbidden_or_last_index = forbidden_flags;
         result.flag_a = 0;
         result.flag_b = 0;
     } else {
         call_ShuffleByteList_PrimaryRNG_result_battle_collectShuffledMatchingPanels shuffled =
             call_ShuffleByteList_PrimaryRNG_battle_collectShuffledMatchingPanels((u32)(uintptr_t)panel_list, count, count);
-        result.r2 = shuffled.count;
-        result.r3 = shuffled.last_index;
+        result.required_or_count = shuffled.count;
+        result.forbidden_or_last_index = shuffled.last_index;
         flags_as_addition(shuffled.n, shuffled.z, shuffled.c, shuffled.v,
                           &result.flag_a, &result.flag_b);
     }
@@ -6938,8 +6938,8 @@ CollectPanelsResult collect_shuffled_matching_panels(BattleObject *object, u32 e
 /* battle_collectShuffledMatchingPanels(r5 = battle object) */
 Next battle_collectShuffledMatchingPanels(void) {
     CollectPanelsResult result = collect_shuffled_matching_panels(G(BattleObject, R5), R4);
-    R2 = result.r2;
-    R3 = result.r3;
+    R2 = result.required_or_count;
+    R3 = result.forbidden_or_last_index;
     RETURN_TO_CALLER();
 }
 
@@ -11546,7 +11546,7 @@ static inline call_object_getCoordinatesForPanels_result_battle_damageLinkedObje
 SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
 /* generated wrapper: battle_spawnType4Object14_80E1D7A calls its typed function spawn_type4_object directly (C values, no guest registers) */
 static inline u32 call_sub_80E1D7A_battle_damageLinkedObjectStep(u32 x, u32 y, u32 z, u32 params) {
-    return spawn_type4_object(x, y, z, params).r2;
+    return spawn_type4_object(x, y, z, params).neighbor_or_slot_mask;
 }
 
 SpawnAtPanelResult spawn_type4_at_panel(u32 panelX, u32 panelY, u32 spawnArg2, u32 relatedObject, u32 spawnArg4, BattleObject *parent);
@@ -12065,7 +12065,7 @@ Next battle_spawnLinkedPanelObject(void) {
     PanelChildSpawn out = spawn_panel_child(R0, R1, R2, R3, R4, G(BattleObject, R5), G(u32, R7));
     R1 = out.xOrFlagMask;
     R2 = out.yOrHeaderFlags;
-    R3 = out.spawned.r3;
+    R3 = out.spawned.z_or_pool_end;
     R5 = linkedObject;
     /* The original's last flag-setting op before the branch is ADDS r0, r5, #0,
      * which leaves C and V clear on both paths. */
@@ -13687,9 +13687,9 @@ u32 spawn_linked_object31(u32 x, u32 y, u32 z, u32 params, BattleObject *parent)
 Next battle_spawnLinkedObject31(void) {
     LinkedObject31Spawn linked = spawn_and_link_object31(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)linked.spawned.object;
-    R1 = linked.spawned.r1;
-    R2 = linked.spawned.r2;
-    R3 = linked.spawned.r3;
+    R1 = linked.spawned.list_head_or_slot_map;
+    R2 = linked.spawned.neighbor_or_slot_mask;
+    R3 = linked.spawned.z_or_pool_end;
     SET_FLAGS_ADD(R0, 0);   /* N/Z from the object, C and V clear */
     R5 = (u32)(uintptr_t)linked.parent;
     RETURN_TO_CALLER();
@@ -14825,7 +14825,7 @@ SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 /* generated wrapper: object_spawnType4 calls its typed function spawn_type4 directly (C values, no guest registers) */
 static inline call_object_spawnType4_result_sub_80E43F6 call_object_spawnType4_sub_80E43F6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     SpawnedBattleObject spawn = spawn_type4(r0, r1, r2, r3, r4);
-    return (call_object_spawnType4_result_sub_80E43F6){ spawn.r1, spawn.r2, spawn.r3, spawn.object };
+    return (call_object_spawnType4_result_sub_80E43F6){ spawn.list_head_or_slot_map, spawn.neighbor_or_slot_mask, spawn.z_or_pool_end, spawn.object };
 }
 
 /* Type-4 object spawned by this routine */
@@ -17720,7 +17720,7 @@ SpawnedBattleObject spawn_linked_obj3c(u32 x, u32 y, u32 z, u32 params,
 Next battle_spawnLinkedObj3C(void) {
     u32 parent = R5;
     SpawnedBattleObject spawn = spawn_linked_obj3c(R1, R2, R3, R4, G(BattleObject, parent), G(u32, R7));
-    R3 = spawn.r3;
+    R3 = spawn.z_or_pool_end;
     R5 = parent;
     RETURN_TO_CALLER();
 }
@@ -20211,9 +20211,9 @@ Next object_spawnLinkedType41Helper(void) {
     u32 owner = R5;
     SpawnedBattleObject result = spawn_linked_type41_object(R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.object;
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
+    R1 = result.list_head_or_slot_map;
+    R2 = result.neighbor_or_slot_mask;
+    R3 = result.z_or_pool_end;
     R5 = owner;
     RETURN_TO_CALLER();
 }
@@ -22755,9 +22755,9 @@ Type4Obj71Spawn spawn_type4_obj71(u32 x, u32 y, u32 z, u32 params, BattleObject 
 Next battle_spawnType4Obj71(void) {
     Type4Obj71Spawn out = spawn_type4_obj71(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)out.spawned.object;
-    R1 = out.spawned.r1;
-    R2 = out.spawned.r2;
-    R3 = out.spawned.r3;
+    R1 = out.spawned.list_head_or_slot_map;
+    R2 = out.spawned.neighbor_or_slot_mask;
+    R3 = out.spawned.z_or_pool_end;
     R5 = (u32)(uintptr_t)out.caller_object;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
@@ -30446,7 +30446,7 @@ Next battle_spawnRelatedType4Object(void) {
     BattleObject *related = G(BattleObject, R5);
     SpawnedBattleObject spawned = spawn_and_link_battle_spawnRelatedType4Object(R1, R2, R3, R4, related);
     R0 = (u32)(uintptr_t)spawned.object;
-    R3 = spawned.r3;
+    R3 = spawned.z_or_pool_end;
     R5 = (u32)(uintptr_t)related;
     RETURN_TO_CALLER();
 }
@@ -31775,7 +31775,7 @@ Next battle_spawnType4Object0x60_80E7774(void) {
     u32 caller_r5 = R5;
     SpawnedBattleObject spawned = spawn_type4_object_60(R1, R2, R3, R4);
     R0 = (u32)(uintptr_t)spawned.object;
-    R2 = spawned.r2;
+    R2 = spawned.neighbor_or_slot_mask;
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -32086,7 +32086,7 @@ LinkedChildSpawn_80E7896 spawn_linked_child_80E7896(u32 x, u32 y, u32 z, u32 par
 Next battleObject_spawnLinkedChildObject_80E7896(void) {
     LinkedChildSpawn_80E7896 child = spawn_linked_child_80E7896(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)child.spawned.object;
-    R1 = child.spawned.r1;
+    R1 = child.spawned.list_head_or_slot_map;
     R2 = child.spawned.neighbor_or_slot_mask;
     R3 = child.spawned.z_or_pool_end;
     R5 = (u32)(uintptr_t)child.parent; /* the caller expects the parent object back */
@@ -34915,8 +34915,8 @@ BattleObject *spawn_object_and_link_related(u32 a1, u32 a2, u32 a3, u32 a4, Batt
 Next battle_spawnObject6B_linkRelated_80E8124(void) {
     u32 related = R5;
     SpawnedBattleObject spawned = spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(R1, R2, R3, R4, G(BattleObject, related));
-    R2 = spawned.r2;
-    R3 = spawned.r3;
+    R2 = spawned.neighbor_or_slot_mask;
+    R3 = spawned.z_or_pool_end;
     R5 = related;
     RETURN_TO_CALLER();
 }
@@ -37623,7 +37623,7 @@ LinkedSpawn spawn_linked_type4_object(u32 x, u32 y, u32 z, u32 params, BattleObj
 Next setRelatedObject1FromR5(void) {
     LinkedSpawn out = spawn_linked_type4_object(R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)out.spawned.object;
-    R1 = out.spawned.r1;
+    R1 = out.spawned.list_head_or_slot_map;
     R2 = out.spawned.neighbor_or_slot_mask;
     R3 = out.spawned.z_or_pool_end;
     R5 = (u32)(uintptr_t)out.parent; /* the caller keeps its own object */
@@ -37973,7 +37973,7 @@ Next battleObject_spawnAllianceLinkedEffect_80E887C(void) {
     u32 parent = R5;
     SpawnedBattleObject effect = spawn_alliance_linked_effect(R1, R2, R3, R4, G(BattleObject, parent));
     R0 = (u32)(uintptr_t)effect.object;
-    R1 = effect.r1;
+    R1 = effect.list_head_or_slot_map;
     R2 = effect.neighbor_or_slot_mask;
     R3 = effect.z_or_pool_end;
     R5 = parent;   /* the caller keeps its own object; the new one is returned as the result */
@@ -40827,29 +40827,27 @@ Next object_markInactiveGroup(void) {
 }
 
 /* ── sprite_updateFlipsFromDirections ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateFlipFromDirection_result;
-/* register form: generated wrapper: sprite_updateFlipFromDirection has no typed C interface yet */
-static inline call_sprite_updateFlipFromDirection_result call_sprite_updateFlipFromDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_updateFlipFromDirection);
-    return (call_sprite_updateFlipFromDirection_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+UpdateFlipResult update_flip_from_direction(BattleObject *object, u32 object_addr, u32 frame, u32 flip, u32 sprite, bool carry, bool overflow);
+
+/* Update the sprite flip for each of the three sub-objects whose addresses this
+ * object holds, based on each one's direction. */
+static void update_flips_from_directions(BattleObject *object) {
+    BattleObject *first_addr = object->ExtraObject60;
+    update_flip_from_direction(first_addr, (uintptr_t)first_addr, 0, 0, 0, false, false);
+
+    BattleObject *second_addr = object->ExtraObject64;
+    update_flip_from_direction(second_addr, (uintptr_t)second_addr, 0, 0, 0, false, false);
+
+    BattleObject *third_addr = object->ExtraObject68;
+    update_flip_from_direction(third_addr, (uintptr_t)third_addr, 0, 0, 0, false, false);
 }
 
-/* Update the sprite flip for each of the three entries this object holds at
- * +0x60, +0x64 and +0x68, based on each one's direction. */
-void update_flips_from_directions(BattleObject *object) {
-    call_sprite_updateFlipFromDirection(object->ExtraWord60);
-    call_sprite_updateFlipFromDirection(object->ExtraWord64);
-    call_sprite_updateFlipFromDirection(object->ExtraWord68);
-}
-
-/* sprite_updateFlipsFromDirections(r0 = object); r0-r3 and the flags are
- * whatever the last sprite_updateFlipFromDirection call leaves behind. */
+/* sprite_updateFlipsFromDirections(r0 = object); r0-r3 are whatever the last
+ * sprite flip update leaves behind. */
 Next sprite_updateFlipsFromDirections(void) {
-    /* The original's `mov r5, r0` clears C and V before the first call. */
-    SET_FLAGS_ADD(R0, 0);
+    u32 callerR5 = R5;
     update_flips_from_directions(G(BattleObject, R0));
+    R5 = callerR5;
     RETURN_TO_CALLER();
 }
 
@@ -44242,7 +44240,7 @@ SpawnedBattleObject spawn_linked_type4(u32 x, u32 y, u32 z, u32 params, BattleOb
 Next battle_spawnLinkedType4(void) {
     u32 parent = R5;
     SpawnedBattleObject spawned = spawn_linked_type4(R1, R2, R3, R4, G(BattleObject, parent), G(u32, R7));
-    R3 = spawned.r3;
+    R3 = spawned.z_or_pool_end;
     R5 = parent;
     RETURN_TO_CALLER();
 }
@@ -50207,7 +50205,7 @@ static ExitAttackResult ai_attack_timer_tick(BattleObject *battle_object, AIAtta
 /* aiAttackTimerTick_80EB758: r5 r6 r7 -> (r1 r3 r6 r7 when the attack ends) */
 Next aiAttackTimerTick_80EB758(void) {
     ExitAttackResult result = ai_attack_timer_tick(G(BattleObject, R5), G(AIAttackVars, R7), R1);
-    R1 = result.r1;
+    R1 = result.ai_or_collision_data;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }

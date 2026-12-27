@@ -3562,48 +3562,36 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) 
     spawn_emotion_records(G(EmotionRecord, record));
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result;
-/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
-static inline call_setFieldsInThreeTableEntries_811980C_result call_setFieldsInThreeTableEntries_811980C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
-    return (call_setFieldsInThreeTableEntries_811980C_result){ R4, R5, R6, R7 };
-}
+SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4 call_sprite_setPositionForIdRange3_8119854_sub_809ACA4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SPRITE_GROUP_X = -48,
+    SPRITE_GROUP_Y_battle_resetObjectAndPlaceSprite_809ACA4 = 0x58
+};
 
-/* Resets the flag byte at object+4, reloads the object's two table fields,
- * and positions the sprite at a fixed offset. */
-static void reset_object_and_place_sprite(Rec_reset_object_and_place_sprite_object *object) {
-    /* Clear the flag byte at object+4. */
+/* Resets the flag byte of the object, reloads the spawn table, reapplies the
+ * object's two table fields, and moves the sprite group to a fixed position. */
+static void reset_object_and_place_sprite(Rec_reset_object_and_place_sprite_object *object, u32 object_address) {
+    /* Clear the flag byte. */
     object->unk_04 = 0;
 
     /* Load the spawn table and set up its entries. Must run before the
      * fields below are read, since the call may change them. */
     call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_809AA24);
 
-    u32 field7C = object->unk_7C;
-    u32 field80 = object->unk_80;
-    call_setFieldsInThreeTableEntries_811980C(field7C, field80, 0, 0);
+    set_fields_in_three_entries(object->unk_7C, object->unk_80, 0, 0);
 
-    /* Place the sprite at (-48, 88). */
-    call_sprite_setPositionForIdRange3_8119854_sub_809ACA4(0xFFFFFFD0, 0x58, 0);
+    /* Place the three sprites starting at id 0. */
+    setPositionForIdRange3(SPRITE_GROUP_X, SPRITE_GROUP_Y_battle_resetObjectAndPlaceSprite_809ACA4, 0, object_address);
 }
 
 /* battle_resetObjectAndPlaceSprite_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
 Next battle_resetObjectAndPlaceSprite_809ACA4(void) {
-    reset_object_and_place_sprite(G(Rec_reset_object_and_place_sprite_object, R5));
+    u32 object = R5;
+    R3 = 0; /* the last table field value is zero and stays so through the field writer */
+    reset_object_and_place_sprite(G(Rec_reset_object_and_place_sprite_object, object), object);
+    R5 = object;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

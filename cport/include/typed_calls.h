@@ -56,7 +56,7 @@ typedef struct {
     u32 r0;   /* sub-frame resource offset */
     u32 r1;   /* palette row index */
     u32 palette_record;   /* address of the palette record */
-    u32 r3;   /* last r3 value left by the original */
+    u32 last_sub_frame;   /* index of the last sub-frame read */
     u32 carry_overflow;  /* x such that x + x gives the C and V it leaves (N and Z: r1) */
 } SpriteUpdateResult;
 
@@ -1225,9 +1225,9 @@ typedef struct {
 
 /* highlightPanelIfSomeCondition_8109660 */
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
+    u32 panel_row;   /* row of the last panel highlighted, or the timer bit that skipped the step */
+    u32 list_offset;   /* byte offset of the panel list in the table */
+    u32 direction;   /* the side the offsets are mirrored for */
 } PanelListRegs;
 
 /* ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 */
@@ -1379,7 +1379,8 @@ typedef struct {
 /* object_crackPanel */
 typedef struct {
     u32 changed;  /* 1 if the panel was cracked or broken */
-    u32 r1, r2;   /* values the original leaves in r1 and r2 */
+    u32 panel_flags;   /* the panel's flags */
+    u32 r2;   /* values the original leaves in r1 and r2 */
 } CrackPanelResult;
 
 /* object_crackPanelDup1 */
@@ -1461,7 +1462,7 @@ typedef struct {
 
 /* object_highlightPanel */
 typedef struct {
-    u32 r1;
+    u32 highlighted;   /* 1 when the panel was highlighted, else the row passed in */
     u32 nzSource;
 } highlight_result;
 
@@ -1471,7 +1472,7 @@ typedef struct { u32 resultX, resultY; bool z, n, c, v; } call_object_isValidPan
 /* object_removePanelReserve */
 typedef struct {
     u32 released;
-    u32 r1;
+    u32 panel_flags_or_owner;   /* the panel's flags once released, or the object that holds the reserve */
     u32 r2;
     u32 cmp_a;   /* CMP operands whose C and V flags match the original's */
     u32 cmp_b;
@@ -2405,9 +2406,9 @@ typedef struct {
 /* object_spawnType1, 3, 4 */
 typedef struct {
     u32 r0;
-    union { u32 r1; u32 list_head_or_slot_map; };   /* head of the object list; with no free slot the address of the slot bit map */
-    union { u32 r2; u32 neighbor_or_slot_mask; };   /* the list node beside the new object; with no free slot the last slot's bit */
-    union { u32 r3; u32 z_or_pool_end; };           /* the Z coordinate; with no free slot the end of the object pool */
+    u32 list_head_or_slot_map;   /* head of the object list; with no free slot the address of the slot bit map */
+    u32 neighbor_or_slot_mask;   /* the list node beside the new object; with no free slot the last slot's bit */
+    u32 z_or_pool_end;           /* the Z coordinate; with no free slot the end of the object pool */
     BattleObject *object;   /* the new battle object, or NULL */
     u32 flag_a, flag_b;  /* operands of the addition that gives the flags */
 } SpawnedBattleObject;
@@ -2448,7 +2449,7 @@ typedef struct {
 
 /* QueueEightWordAlignedGFXTransfer */
 typedef struct {
-    u32 r3;               /* r3 on return */
+    u32 count_address_or_queue_word;   /* address of the queue count when it is full, else the word queued */
     u32 flag_a, flag_b;   /* flag source for the adapter */
 } GfxQueueResult_QueueEightWordAlignedGFXTransfer;
 
@@ -2491,7 +2492,8 @@ typedef struct {
 
 /* battleObject_setupCustomChipCursorState_803C59C */
 typedef struct {
-    u32 r0, r1;
+    u32 x_or_tiles;   /* the cursor X, or the address of its frame tiles */
+    u32 r1;
 } CustomCursorRegs;
 
 /* battle_chipElementWeaknessBonus_800EF34 */
@@ -2823,7 +2825,7 @@ typedef struct {
 /* Initialize_eStruct200a6a0 */
 typedef struct {
     u32 r1;
-    u32 r2;
+    u32 struct_word_0C;   /* the word stored at offset 0x0C of eStruct200a6a0 */
 } InitEStructResult;
 
 /* LoadBGAnimData */
@@ -2870,8 +2872,8 @@ typedef struct {
 /* STWI_init */
 typedef struct {
     u32 failed;   /* 1 if the request was refused */
-    u32 r2;       /* left in r2/r3 for the caller */
-    u32 r3;
+    u32 callback_or_sio_control;   /* the ready callback or work address when refused, else the SIO control value */
+    u32 sending_or_callback;   /* the library's sending flag, or the ready callback */
 } StwiInitResult;
 
 /* STWI_reset_ClockCounter */
@@ -3907,7 +3909,8 @@ typedef struct {
 
 /* ai_sweepTargetSelect */
 typedef struct {
-    u32 target_x, target_y, r2, r3;
+    u32 target_x, target_y, r2;
+    u32 facing_result;   /* result of turning toward the target */
 } SweepResult_ai_sweepTargetSelect;
 
 /* ai_swordyTryStepOrFlipDir */
@@ -4678,7 +4681,7 @@ typedef struct {
 /* battle_ai_setupAttackOnTargetPanel_810CF4A */
 typedef struct {
     u32  result;
-    u32  r1;
+    u32 limit_value;   /* the state or HP limit that stopped the attack */
     bool r1_set;
 } attack_target_setup;
 
@@ -4878,7 +4881,8 @@ typedef struct {
 
 /* battle_collectShuffledMatchingPanels */
 typedef struct {
-    u32 r2, r3;
+    u32 required_or_count;   /* the required panel flags, or the number of panels once shuffled */
+    u32 forbidden_or_last_index;   /* the forbidden panel flags, or the last shuffled index */
     u32 flag_a, flag_b;
 } CollectPanelsResult;
 
@@ -5130,7 +5134,9 @@ typedef struct {
 
 /* battle_getSelectedChipForUse_800ED90 */
 typedef struct {
-    u32 chip, r1, damage, chips_held;
+    u32 chip;
+    u32 chip_stat;   /* the chip's use frames */
+    u32 damage, chips_held;
 } ChipSelection_battle_getSelectedChipForUse_800ED90;
 
 /* battle_getSubstateFinishedFlag_801FE5E */
@@ -6015,7 +6021,7 @@ typedef struct {
 /* battle_spawnObject3COnPanel */
 typedef struct {
     u32 panel_x;     /* panel X */
-    u32 r3;     /* element, or the parent's alliance/flip if the spawn succeeded */
+    u32 element_or_side;   /* the element, or the parent's alliance and flip once spawned */
     u32 parent; /* back in r5 */
 } SpawnOnPanelResult;
 
@@ -6034,7 +6040,7 @@ typedef struct {
 /* battle_spawnObject56LinkedToOwner_80C44A8 */
 typedef struct {
     BattleObject *spawned;
-    u32 r1;
+    u32 header_flags;   /* header flags of the new object */
     u32 r2;
     u32 nz_value;
 } linked_spawn_result;
@@ -7080,8 +7086,8 @@ typedef struct {
 
 /* handleRenderBlindForSpecificObjectsMaybe_80169BE */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 action_type_or_flags;   /* the current action, the actor type or the state flags, whichever was tested last */
+    u32 alliance_or_blind_flag;   /* the object's alliance, or the blind bit it was tested with */
     BattleObject *object;
     u32 cmpA;     /* CMP cmpA, cmpB gives the final C and V */
     u32 cmpB;
@@ -7226,9 +7232,9 @@ typedef struct {
 /* menu_moveCursorUpDown_811FA22 */
 typedef struct {
     u32 index; /* new cursor position */
-    u32 r1;    /* leftovers the original returns in r1-r3 */
-    u32 r2;
-    u32 r3;
+    u32 item_count;   /* number of menu items */
+    u32 wrap_or_sound;   /* the wrap option, or what the cursor sound request leaves */
+    u32 last_loaded;   /* the last key mask or index loaded */
 } CursorMove;
 
 /* mysteryData_lookupForNavi_809FC96 */
@@ -7474,7 +7480,7 @@ typedef struct {
 
 /* object_exitAttackState_801171C */
 typedef struct {
-    union { u32 r1; u32 ai_or_collision_data; };   /* address of the AI data, or of the collision data when the flags were cleared */
+    u32 ai_or_collision_data;   /* address of the AI data, or of the collision data when the flags were cleared */
     u32 carry; /* C flag on return: 0 when the attack's flags were cleared */
     u32 keep_mask;    /* all ones when r2 and r3 keep what they held (the flags stay), else 0 */
     u32 object_flags; /* the object flags for r2, or 0 */
@@ -8138,7 +8144,7 @@ typedef struct {
 
 /* rfu_NI_stopReceivingData */
 typedef struct {
-    u32 r2;      /* slot object pointer, or the callee's r2 after releasing the frame */
+    u32 slot_address;   /* address of the receive slot */
 } StopReceivingResult;
 
 /* rfu_REQBN_softReset_and_checkID */
@@ -8166,7 +8172,7 @@ typedef struct {
 /* rfu_STC_setSendData_org */
 typedef struct {
     u32 error;  /* r0: 0 on success */
-    u32 r2;     /* leftover in r2, differs by path */
+    u32 link_status_or_slot;   /* the link status address, or the send slot once it is known */
     u32 uni_slot_address;    /* UNI slot pointer if one was set up, else unchanged */
 } RfuSendResult;
 
@@ -8191,7 +8197,7 @@ typedef struct {
 
 /* rfu_changeSendTarget */
 typedef struct {
-    u32 r2;
+    u32 targets_or_status;   /* the target mask, or the link status that refused the change */
     u32 table_address;      /* value written to r12 when r12Mask is all ones */
     u32 r12Mask;  /* all ones: r12 = r12; zero: r12 keeps what the register already holds */
 } SendTargetExit;
@@ -8226,8 +8232,8 @@ typedef struct {
 /* rfu_initializeAPI */
 typedef struct {
     u32 status;
-    u32 r2;
-    u32 r3;
+    u32 size_or_state_address;   /* the size passed in, or the address of the RFU state pointer */
+    u32 required_size;   /* bytes the library needs; 0xFFFF once started */
 } RfuInitResult;
 
 /* rfu_isNotConnected */
@@ -8646,7 +8652,9 @@ typedef struct { u32 r0; u32 r3; } style_result_t;
 
 /* sprite_popLastEntryIfBit31_8002ADE */
 typedef struct {
-    u32 r2, r3, record_address;   /* values the original leaves in these registers */
+    u32 entry_value;   /* the entry read from the queue, or the value passed in */
+    u32 count_or_bank;   /* entries in the queue, or the entry's bank */
+    u32 record_address;   /* values the original leaves in these registers */
 } SpriteQueuePopResult;
 
 /* sub_8007F14 */
@@ -8876,7 +8884,7 @@ typedef struct {
 
 /* battle_objectCheckRelatedDefeatThenRefresh_80C1094 */
 typedef struct {
-    u32 r0;
+    u32 render_state;   /* the render check's action, actor type or flags */
     u32 nz_value;
 } RelatedSpawnResult;
 
@@ -9028,7 +9036,8 @@ struct timed_attack_result {
 
 /* sub_80DDDCC */
 typedef struct {
-    u32 r1, element;
+    u32 x_or_flip;   /* the panel X, or the direction flip once spawned */
+    u32 element;
 } PanelSpawnRegs_sub_80DDDCC;
 
 /* sub_80DE112 */
@@ -9282,7 +9291,9 @@ typedef struct {
 
 /* sub_810CEAE */
 typedef struct {
-    u32 r0, r1, r3, object_address, r6, attack_vars_address;
+    u32 target_column;   /* column of the panel to attack, 0 when it is refused */
+    u32 row_or_reject_flag;   /* its row, or the object flag that refuses it */
+    u32 r3, object_address, r6, attack_vars_address;
 } PanelCheckResult_sub_810CEAE;
 
 /* sub_810DC4C */
@@ -9481,8 +9492,8 @@ typedef struct {
 
 /* sub_8147DE0 */
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 sequence_or_slot_table;   /* the sequence number, or the connection slot table once the slot is looked up */
+    u32 slot_id;   /* the slot the step works on */
 } LinkStepLeftovers;
 
 /* sub_8148FC0 */
@@ -12319,7 +12330,7 @@ typedef struct {
 
 /* rfu_STC_readChildList */
 typedef struct {
-    u32 r2;
+    u32 remaining_or_status_address;   /* slots still to poll, or the address of the link status pointer */
     u32 status_address;
 } ChildListRegs;
 
@@ -12351,7 +12362,7 @@ typedef struct {
 
 /* rfu_handleDisconnectMsg */
 typedef struct {
-    u32 r2;         /* the current slot id, or what rfu_clearSlot left in r2 */
+    u32 slot_id;   /* the slot that disconnected */
     bool carry;
     bool overflow;
 } DisconnectResult;
@@ -13178,7 +13189,7 @@ typedef struct {
 
 /* aiAttack_setLinkedByteAndWait10Frames_80F3E7A */
 typedef struct {
-    u32 r0;
+    u32 frames_left;   /* frames left in the step */
     bool counted_down;  /* the timer was decremented this call */
     u32 old_timer;      /* timer value before that decrement */
 } AttackStepResult_sub_80F3E7A;
@@ -13206,7 +13217,7 @@ typedef struct {
 
 /* aiAttack_sweepFrontRowTick_80F1902 */
 typedef struct {
-    u32 r0;
+    u32 timer;   /* frames left in the sweep, or its start or end value */
     u32 nzValue;     /* a value with the N and Z flags to leave behind */
     u32 cvOperand;   /* x such that adding x + x gives the C and V flags to leave behind */
 } SweepTickResult;
@@ -13267,7 +13278,8 @@ typedef struct {
 
 /* ai_beginWoodAttack */
 typedef struct {
-    u32 timer, r1;
+    u32 timer;
+    u32 linked_state;   /* the state written to the linked object */
 } WoodAttackResult;
 
 /* ai_chargeAndStrikeStep */
@@ -13547,7 +13559,7 @@ typedef struct {
 typedef struct {
     u32 x;  /* r0: panel column in front of the object */
     u32 y;  /* r1: chosen panel row */
-    u32 r2; /* r2: row offset sum, chosen row code, or what the last check left */
+    u32 row_code;   /* which row was chosen: the row sum, or the code of the row above or below */
 } TargetPanel_battle_pickFrontTargetPanel;
 
 /* battle_pickRandomPanelFromOffsetList */
@@ -13565,8 +13577,8 @@ typedef struct {
 
 /* battle_pickRandomRowObjectFields_810971A */
 typedef struct {
-    union { u32 r0; u32 column_or_count; };   /* column of the picked panel, 0 when no panel of the row passes */
-    union { u32 r1; u32 row; };               /* its row, when a panel was picked */
+    u32 column_or_count;   /* column of the picked panel, 0 when no panel of the row passes */
+    u32 row;               /* its row, when a panel was picked */
     u32 r2, r3;
 } RowPickRegs;
 
@@ -13648,7 +13660,9 @@ typedef struct {
 /* custMenu_matchChipComboPattern */
 typedef struct {
     u32 result;
-    u32 chip, r2, combo_pattern;             /* scratch registers as the original leaves them */
+    u32 chip;
+    u32 combo_length;   /* number of chips in the matched pattern */
+    u32 combo_pattern;             /* scratch registers as the original leaves them */
 } ComboMatch;
 
 /* e_linkDispatchSubStateTick_8131C04 */
@@ -14464,5 +14478,42 @@ typedef struct {
     u8 phase;
     u8 n;
 } LlsfHeader;
+
+/* battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4 */
+typedef struct {
+    u32 flags;
+    u32 ai_data_address;
+} NonstandardBoardFlagResult;
+
+/* chatbox_8041EB0 */
+typedef struct {
+    u32 finished;           /* 1 once the script has moved past this command */
+    u32 cursor;             /* script position after this step */
+    bool keeps_lock_flags;  /* carry and overflow stay as the player lock left them */
+    bool carry;             /* carry to report otherwise */
+    bool overflow;          /* overflow to report otherwise */
+} ChatboxLockStepResult;
+
+/* chatbox_cmd_playerFixedAnim_8041EE8 */
+typedef struct {
+    PlayerFixedAnimResult command;
+    u32 passthrough;          /* value handed through the animation request */
+    OWPlayerObject *player;   /* overworld player the command acted on */
+} PlayerFixedAnimRun;
+
+/* cutscene_stepPlayerSpinUntilTarget_8089F40 */
+typedef struct {
+    u32 step_count;                 /* frames of the spin counted so far */
+    u32 z;                          /* the player's new Z coordinate */
+    u32 facing_value;               /* what setting the facing direction left behind */
+} PlayerSpinProgress;
+
+/* ow_countEntriesAdjacentToPlayer_8142ADA */
+typedef struct {
+    u32 count;      /* active entries on or next to the player's tile */
+    u32 lastTile;   /* tile of the last active entry */
+    u32 distance;   /* Manhattan distance to the last active entry */
+    u32 rowDelta;   /* |dy| to the last active entry */
+} OwAdjacentScan;
 
 #endif
