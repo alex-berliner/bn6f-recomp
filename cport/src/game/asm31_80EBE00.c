@@ -48122,103 +48122,60 @@ Next battleObject_gateFlagsByAiDifficulty_80F651C(void) {
 }
 
 /* ── battleObject_initCollisionAndStatusSlot_80F6560 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_battleObject_initCollisionAndStatusSlot_80F6560(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
-}
-
-typedef struct { u32 r4, r6, r7; } call_battle_statusListClaimSlot_801DC7C_result_battleObject_initCollisionAndStatusSlot_80F6560;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result_battleObject_initCollisionAndStatusSlot_80F6560 call_battle_statusListClaimSlot_801DC7C_battleObject_initCollisionAndStatusSlot_80F6560(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result_battleObject_initCollisionAndStatusSlot_80F6560){ R4, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r6, r7; bool c, v; } call_object_updateCollisionData_result_battleObject_initCollisionAndStatusSlot_80F6560;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_battleObject_initCollisionAndStatusSlot_80F6560 call_object_updateCollisionData_battleObject_initCollisionAndStatusSlot_80F6560(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_battleObject_initCollisionAndStatusSlot_80F6560){ R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_setCollisionRegion_battleObject_initCollisionAndStatusSlot_80F6560(u32 region, u32 object) {
-    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
-}
 
-/* Flag operands for the final LSR #16 on the counter value. SET_FLAGS_ADD(a, b) gives
- * N/Z from the result (a + b), C from the carry out, and V from signed overflow.
- * Result must be y = counter >> 16 (fixed), so the operands are chosen to produce:
- *   carry_in=0, v=0 : a = 0,          b = y
- *   carry_in=1, v=0 : a = 0xFFFFFFFF, b = y + 1      (wraps, carry=1, no overflow)
- *   carry_in=1, v=1 : a = 0x80000000, b = 0x80000000 + y (wraps, carry=1, overflow)
- * The case carry_in=0, v=1 cannot be expressed with any ADD/CMP pair giving result y;
- * this falls back to V=0 there. */
+enum {
+    INIT_CLEARED_OBJECT_FLAGS = 0x40,   /* object flag cleared before the collision setup */
+    INIT_HIT_MODIFIER_BASE = 3,
+    INIT_SELF_COLLISION_TYPE = 0x35,    /* picks the object's own collision type table entry */
+    INIT_TARGET_COLLISION_TYPE = 2,     /* picks the target collision type table entry */
+    INIT_COLLISION_REGION = 1
+};
+
 typedef struct {
-    u32 r0;      /* low halfword of the counter disabler */
-    u32 r1;      /* high halfword of the counter disabler */
-    u32 r2;      /* collision data pointer */
-    u32 flag_a;  /* SET_FLAGS_ADD operands for N/Z/C/V */
-    u32 flag_b;
+    u32 self_damage;          /* low halfword of the counter disabler field */
+    u32 upper_half;           /* high halfword of the counter disabler field */
+    CollisionData *collision; /* the object's collision record */
+    bool carry;               /* top bit of the low halfword */
 } CollisionInitResult;
 
+/* Set up a new battle object: clear a flag, claim a status list slot, refresh its collision
+ * record, set the collision region and copy the counter disabler into the record. */
 static CollisionInitResult init_collision_and_status_slot(BattleObject *battle_object) {
-    CollisionInitResult res;
+    CollisionInitResult result;
     u32 counter_disabler;
-    CollisionData *collision_data;
-    u32 carry_in;
-    u32 v_in;
-    u32 flag_a;
+    CollisionData *collision;
 
-    /* Clear flag 0x40, claim a status slot, set up collision and its region. */
-    call_object_clearFlag_battleObject_initCollisionAndStatusSlot_80F6560(0x40, (uintptr_t)battle_object);
-    call_battle_statusListClaimSlot_801DC7C_battleObject_initCollisionAndStatusSlot_80F6560(0, 0, (uintptr_t)battle_object);
-    v_in = call_object_updateCollisionData_battleObject_initCollisionAndStatusSlot_80F6560(0x35, 2, 3, (uintptr_t)battle_object).v;
-    call_object_setCollisionRegion_battleObject_initCollisionAndStatusSlot_80F6560(1, (uintptr_t)battle_object);
+    clear_object_flags(INIT_CLEARED_OBJECT_FLAGS, battle_object);
+    status_list_add(0, 0, battle_object);
+    update_collision_data(battle_object, INIT_HIT_MODIFIER_BASE, INIT_SELF_COLLISION_TYPE,
+                          INIT_TARGET_COLLISION_TYPE);
+    set_collision_region_object_setCollisionRegion(battle_object, INIT_COLLISION_REGION);
 
-    /* Copy the counter disabler into the collision data:
-     * a 16-bit self-damage field and an 8-bit stamina-damage counter disabler. */
+    /* 16-bit self damage, and its low byte as the stamina damage counter disabler */
     counter_disabler = battle_object->DamageAndStaminaDamageCounterDisabler;
-    collision_data = battle_object->CollisionDataPtr;
-    collision_data->SelfDamage = counter_disabler & 0xFFFF;
-    collision_data->StaminaDamageCounterDisabler = counter_disabler & 0xFF;
+    collision = battle_object->CollisionDataPtr;
+    collision->SelfDamage = counter_disabler;
+    collision->StaminaDamageCounterDisabler = counter_disabler;
 
-    res.r0 = counter_disabler & 0xFFFF;
-    res.r1 = counter_disabler >> 16;
-    res.r2 = (uintptr_t)collision_data;
-
-    /* The final flag-setting instruction is LSR #16 on the counter value:
-     * N/Z come from the result, C is bit 15 of the counter, V is kept from the collision call. */
-    carry_in = (counter_disabler >> 15) & 1;
-    if (carry_in == 0) {
-        flag_a = 0;
-    } else if (v_in) {
-        flag_a = 0x80000000u;
-    } else {
-        flag_a = 0xFFFFFFFFu;
-    }
-    res.flag_a = flag_a;
-    res.flag_b = res.r1 - flag_a;   /* so that flag_a + flag_b == res.r1 (mod 2^32) */
-    return res;
+    result.self_damage = counter_disabler & 0xFFFF;
+    result.upper_half = counter_disabler >> 16;
+    result.collision = collision;
+    result.carry = (counter_disabler >> 15) & 1;
+    return result;
 }
 
 /* battleObject_initCollisionAndStatusSlot_80F6560(r5 = battle object) -> r0, r1, r2, flags */
 Next battleObject_initCollisionAndStatusSlot_80F6560(void) {
     CollisionInitResult res = init_collision_and_status_slot(G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
+    R0 = res.self_damage;
+    R1 = res.upper_half;
+    R2 = (uintptr_t)res.collision;
+    SET_FLAGS_NZ(R1);
+    cpu.c = res.carry;
     RETURN_TO_CALLER();
 }
 
@@ -52784,19 +52741,13 @@ static inline u32 call_object_getFlag_getFlaggedSubId(BattleObject *object) {
     return object_read_flags(object);
 }
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-
 u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
-/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
-static inline u32 call_sub_800FE28_getFlaggedSubId(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
-}
 
 /* getFlaggedSubId: 080F7744-080F7768 THUMB, bn6f asm31.s:142659
  * Returns the sub id of the object's slot, shifted by one sub-id block when the object's
  * flag word has the flagged-object bits set.
- * ai_getTableByteByDifficultyTier_800FE28 reads the id list at dword_80F7764 and resolves the base sub id for the object.
- * object_getFlag returns the first object-flag word from the object's collision data. */
+ * read_ai_tier_byte picks the base sub id for the object's AI difficulty tier.
+ * object_read_flags returns the first object-flag word from the object's collision data. */
 
 #define FLAGGED_OBJECT_FLAG_MASK 0xA000u
 
@@ -52806,8 +52757,9 @@ enum { FIRST_BLOCK_SUB_IDS = 0x3C };
 /* The object is passed through unchanged, so the adapter can leave it in its register */
 
 FlaggedSubIdResult get_flagged_sub_id(BattleObject *object) {
-    u32 sub_id =
-        call_sub_800FE28_getFlaggedSubId(A_dword_80F7764, (uintptr_t)object);
+    /* The tier is not limited to the four bytes of the table's first word, so the table
+     * is read in place in ROM: higher tiers read the bytes that follow it. */
+    u32 sub_id = read_ai_tier_byte(dword_80F7764, object);
     u32 flags = call_object_getFlag_getFlaggedSubId(object);
 
     /* Flagged objects use the second block of sub ids */
@@ -61468,31 +61420,25 @@ Next ai_getAttackTimingForDifficulty(void) {
 }
 
 /* ── ai_getTierValueWithFlagBonus_80F9F00 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
-/* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
-static inline u32 call_sub_800FE28_sub_80F9F00(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
-}
-
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_80F9F00(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
 
-/* Object flag bits that earn the 60 extra (their individual meanings aren't
- * evident from this function). */
-#define BONUS_OBJECT_FLAGS_sub_80F9F00 0xA000
-#define FLAG_BONUS_sub_80F9F00         0x3C
+enum {
+    /* object flag bits that earn the extra amount (their individual meanings
+     * aren't evident from this function) */
+    BONUS_OBJECT_FLAGS_ai_getTierValueWithFlagBonus_80F9F00 = 0xA000,
+    FLAG_BONUS_ai_getTierValueWithFlagBonus_80F9F00 = 60
+};
 
-/* Pick this object's value from the byte table {60, 50, 40, 30} (selected by
- * the tier table lookup), adding 60 if the object has either of the bonus flags. */
+/* Pick this object's value from the ROM byte table {60, 50, 40, 30} by its AI
+ * difficulty tier, adding the bonus if the object has either of the bonus flags.
+ * The tier is not limited to the four entries here, so the table is read in place
+ * in ROM, where an index past its end reads the bytes that follow it. */
 u32 select_value_with_flag_bonus(BattleObject *object) {
-    u32 tierValue = call_sub_800FE28_sub_80F9F00(A_dword_80F9F20, (uintptr_t)object);
+    u32 tierValue = read_ai_tier_byte(dword_80F9F20, object);
 
-    if (call_object_getFlag_sub_80F9F00(object) & BONUS_OBJECT_FLAGS_sub_80F9F00)
-        tierValue += FLAG_BONUS_sub_80F9F00;
+    if (object_read_flags(object) & BONUS_OBJECT_FLAGS_ai_getTierValueWithFlagBonus_80F9F00)
+        tierValue += FLAG_BONUS_ai_getTierValueWithFlagBonus_80F9F00;
 
     return tierValue;
 }

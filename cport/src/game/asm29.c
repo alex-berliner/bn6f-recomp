@@ -18121,31 +18121,32 @@ Next ow_stateFreeMapObject_80AA0FC(void) {
 }
 
 /* ── palette_copyTableRow_80AA104 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 remainingCount, cursorAddr; bool carry, overflow; } call_CopyBytes_result;
-/* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyBytes);
-    return (call_CopyBytes_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 
 /* Size of one palette-table row in bytes. */
 enum { PALETTE_ROW_BYTES = 8 };
 
-/* Copy the 8-byte palette-table row selected by rowIndex (row = 8 bytes)
- * into the palette copy work buffer. Always returns 0 (the original sets r0 = 0). */
+/* Copy the 8-byte palette-table row selected by rowIndex into the palette copy
+ * work buffer. Returns the byte that the backwards copy reports. */
+static u8 copy_palette_row_bytes(u32 rowIndex) {
+    /* the ROM row table has no typed declaration */
+    const u8 *row = byte_80AA11C + rowIndex * PALETTE_ROW_BYTES;
+    return copy_bytes_backward(row, paletteCopyWorkBuffer, PALETTE_ROW_BYTES);
+}
+
+/* Load a palette-table row into the work buffer. Always returns 0. */
 u32 copy_palette_table_row(u32 rowIndex) {
-    u32 rowAddr = A_byte_80AA11C + rowIndex * PALETTE_ROW_BYTES;
-    call_CopyBytes(rowAddr, A_paletteCopyWorkBuffer, PALETTE_ROW_BYTES);
+    copy_palette_row_bytes(rowIndex);
     return 0;
 }
 
-/* palette_copyTableRow_80AA104(r0 = row index) -> r0 = 0 */
+/* palette_copyTableRow_80AA104(r0 = row index) -> r0 = 0, r1 = work buffer,
+ * r2 = 0, r3 = byte reported by the copy */
 Next palette_copyTableRow_80AA104(void) {
-    R0 = copy_palette_table_row(R0);
+    R3 = copy_palette_row_bytes(R0);
+    R0 = 0;
+    R1 = A_paletteCopyWorkBuffer;
+    R2 = 0;
     RETURN_TO_CALLER();
 }
 

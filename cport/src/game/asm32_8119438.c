@@ -723,55 +723,63 @@ Next npc_clearSpriteScaleCounter_8119804(void) {
 }
 
 /* ── setFieldsInThreeTableEntries_811980C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n; } call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C call_getStructFrom2008450_setFieldsInThreeTableEntries_811980C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* entry of eStructArr2008450, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x0C];
+    u8 unk_0C;
+    u8 pad_0D[1];
+    u16 unk_0E;
+    u8 pad_10[8];
+    u16 unk_18;
+    u8 pad_1A[0x3E];
+} Struct2008450Entry_setFieldsInThreeTableEntries_811980C;
+
+enum {
+    FILLED_ENTRY_COUNT = 3
+};
+
+StructEntryLookup lookup_struct_entry(u32 index);
 
 /* Writes three fields into the table entries at first_index, first_index+1 and first_index+2.
- * Entries that getStructFrom2008450 reports as absent (Z set) are skipped.
- * Returns r0 (the last value loaded into r0), and the operands of the final
- * compare (index after the last increment, and the loop bound), which set the flags. */
-
+ * Entries whose first byte is zero (absent) are skipped.
+ * Returns the last value looked up or stored (the entry's first byte when skipped, field_c when
+ * filled), and the operands of the loop's final compare (index after the last increment, and the
+ * loop bound), which set the flags. */
 SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b,
                                                    u32 first_index, u32 field_c) {
     u32 index = first_index;
-    u32 end_index = first_index + 3;
-    u32 r0_out;
+    u32 end_index = first_index + FILLED_ENTRY_COUNT;
+    u32 last_value;
 
     do {
-        call_getStructFrom2008450_result_setFieldsInThreeTableEntries_811980C entry = call_getStructFrom2008450_setFieldsInThreeTableEntries_811980C(index);
-        r0_out = entry.r0;
+        StructEntryLookup lookup = lookup_struct_entry(index);
+        last_value = lookup.flagByte;
 
         /* Only fill entries the lookup found. */
-        if (!entry.z) {
-            ST16(entry.r1 + 0x0E, field_a);
-            ST8(entry.r1 + 0x0C, field_b);
-            ST16(entry.r1 + 0x18, field_c);
-            r0_out = field_c;
+        if (lookup.flagByte != 0) {
+            Struct2008450Entry_setFieldsInThreeTableEntries_811980C *entry = (Struct2008450Entry_setFieldsInThreeTableEntries_811980C *)lookup.address;
+
+            entry->unk_0E = field_a;
+            entry->unk_0C = field_b;
+            entry->unk_18 = field_c;
+            last_value = field_c;
         }
 
-        index = index + 1;
+        index++;
     } while ((s32)index < (s32)end_index);
 
-    {
-        SetFieldsResult result;
-        result.r0 = r0_out;
-        result.cmp_lhs = index;
-        result.cmp_rhs = end_index;
-        return result;
-    }
+    return (SetFieldsResult){ last_value, index, end_index };
 }
 
 /* setFieldsInThreeTableEntries_811980C(r0 = field_a, r1 = field_b, r2 = first index, r3 = field_c)
- * -> r0; flags from the loop's final compare. r1 and r2 are left by the lookup call. */
+ * -> r0; flags from the loop's final compare. r1 and r2 hold the address and array offset of the
+ * last entry looked up; the lookup only reads, so repeating it gives the same values. */
 Next setFieldsInThreeTableEntries_811980C(void) {
     SetFieldsResult res = set_fields_in_three_entries(R0, R1, R2, R3);
+    StructEntryLookup last = lookup_struct_entry(res.cmp_lhs - 1);
     R0 = res.r0;
+    R1 = (u32)(uintptr_t)last.address;
+    R2 = last.offset;
     SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
@@ -811,56 +819,61 @@ Next e_setField13(void) {
 }
 
 /* ── sprite_setPositionForIdRange3_8119854 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 inUseFlag, entryAddr, entryAux; bool z, n; } call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 subEntry; } call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854 call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_sprite_setPositionForIdRange3_8119854){ R3 };
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
 /* Number of consecutive sprite-table entries moved by one call. */
 enum { SPRITES_PER_GROUP = 3 };
 
-/* sprite_setPositionForIdRange3_8119854: sets the position of the three sprites
- * with ids firstId, firstId+1, firstId+2. Entities that do not exist are skipped.
- * Flags come from the final loop comparison (counter vs. end).
- * The caller's preserved value is saved on entry and restored on return,
- * so it is passed in and returned unchanged. */
+/* The loop's end state and the values the last lookups and moves leave behind. */
+typedef struct {
+    IdRangeLoopEnd loop;
+    u32 xOrFlagByte;     /* x if the last id was moved, else its in-use byte */
+    u32 yOrEntryAddress; /* y if the last id was moved, else its entry address */
+    u32 entryOffset;     /* table offset of the last id's entry */
+    u32 spriteBlock;     /* sprite sub-block of the last entry moved */
+} IdRangePlacement;
 
-IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue) {
+/* Sets the position of the three sprites with ids firstId, firstId+1, firstId+2.
+ * Ids whose entry is not in use are skipped. The preserved value is handed back unchanged. */
+static IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock) {
+    IdRangePlacement placement;
     u32 id = firstId;
     u32 end = firstId + SPRITES_PER_GROUP;
 
+    placement.spriteBlock = spriteBlock;
     do {
-        call_getStructFrom2008450_result_sprite_setPositionForIdRange3_8119854 found = call_getStructFrom2008450_sprite_setPositionForIdRange3_8119854(id);
-        /* Skip ids whose entity does not exist (Z set by getStructFrom2008450). */
-        if (!found.z) {
-            call_sprite_setCoordinates_sprite_setPositionForIdRange3_8119854(x, y, found.entryAddr);
+        StructEntryLookup entry = lookup_struct_entry(id);
+
+        placement.entryOffset = entry.offset;
+        if (entry.flagByte != 0) {
+            /* the lookup gives the entry's address as a number */
+            placement.spriteBlock = set_sprite_coordinates(x, y, entry.address).block;
+            placement.xOrFlagByte = x;
+            placement.yOrEntryAddress = y;
+        } else {
+            placement.xOrFlagByte = entry.flagByte;
+            placement.yOrEntryAddress = (uintptr_t)entry.address;
         }
-        id += 1;
+        id++;
     } while ((s32)id < (s32)end);
 
-    IdRangeLoopEnd loop = { id, end, preservedValue };
-    return loop;
+    placement.loop = (IdRangeLoopEnd){ id, end, preservedValue };
+    return placement;
+}
+
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue) {
+    return place_id_range(x, y, firstId, preservedValue, 0).loop;
 }
 
 /* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = firstId, r5 preserved) */
 Next sprite_setPositionForIdRange3_8119854(void) {
-    IdRangeLoopEnd loop = setPositionForIdRange3(R0, R1, R2, R5);
-    R5 = loop.preservedValue;
-    SET_FLAGS_CMP(loop.counter, loop.end);
+    IdRangePlacement placement = place_id_range(R0, R1, R2, R5, R3);
+    R0 = placement.xOrFlagByte;
+    R1 = placement.yOrEntryAddress;
+    R2 = placement.entryOffset;
+    R3 = placement.spriteBlock;
+    SET_FLAGS_CMP(placement.loop.counter, placement.loop.end);
     RETURN_TO_CALLER();
 }
 

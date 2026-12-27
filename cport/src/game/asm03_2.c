@@ -1697,33 +1697,34 @@ Next sprite_clearScaleAndMakeUnscalable_80468E0(void)
 }
 
 /* ── battle_clearEntryFlagAndMakeUnscalable_80468EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_makeUnscalable_result_sub_80468EC;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_sub_80468EC call_sprite_makeUnscalable_sub_80468EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_sub_80468EC){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+
+enum {
+    BATTLE_ENTRY_SIZE = 0x58   /* stride of the entries in the battle array at byte_2011860 */
+};
+
+/* Clear the flag byte of one battle entry, then mark its sprite unscalable.
+ * Returns what sprite_makeUnscalable reports; pass_through is the value it may hand back. */
+static UnscalableResult clear_entry_flag_and_unscale(u32 index, u32 pass_through) {
+    ObjectHeader *entry = (ObjectHeader *)&byte_2011860[index * BATTLE_ENTRY_SIZE];
+
+    entry->Flags = 0;
+    return sprite_makeUnscalable_body(entry, pass_through);
 }
 
-/* battle_clearEntryFlagAndMakeUnscalable_80468EC: clear the flag byte of one battle entry and mark its sprite
- * unscalable. r0 = entry index; entries are 0x58 bytes apart starting at
- * byte_2011860. The entry pointer is built in r5 and passed to
- * sprite_makeUnscalable in r5; r1/r2/r3 (and c/v) after the call are whatever
- * that callee leaves behind. Because the original pushes/pops r4-r7 around
- * the body, r5 ends the call with its entry-time value even though the
- * pointer is formed in it, so it is passed in and returned unchanged. */
-CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_r5) {
-    u8 *entry = &byte_2011860[index * 0x58];
-
-    *entry = 0;                        /* mov r0,#0; strb r0,[r5] */
-    call_sprite_makeUnscalable_sub_80468EC((uintptr_t)entry);    /* bl sprite_makeUnscalable (r5 = entry) */
-    return saved_r5;                      /* pop {r4-r7} restores r5 */
+/* The same for callers that have no use for the sprite routine's report.
+ * saved_value is handed back unchanged. */
+CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_value) {
+    clear_entry_flag_and_unscale(index, 0);
+    return saved_value;
 }
 
 /* battle_clearEntryFlagAndMakeUnscalable_80468EC(r0 = entry index) -> r1 r2 r3 from sprite_makeUnscalable; r5 unchanged */
 Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
-    R5 = (u32)(uintptr_t)clear_entry_and_make_unscalable(R0, G(CutsceneState, R5));
+    UnscalableResult res = clear_entry_flag_and_unscale(R0, R2);
+    R1 = res.mask_or_addr;
+    R2 = res.pass_or_after;
+    R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
 
@@ -5382,35 +5383,28 @@ Next isIdInList(void) {
 }
 
 /* ── shop_addStockEntry_kind4_8048F88 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, stock_cursor, stock_end, items_left, aux_8, aux_9, aux_12; bool z, n, c, v; } call_shop_addItemStockEntry_result;
-/* register form: generated wrapper: shop_addItemStockEntry has no typed C interface yet */
-static inline call_shop_addItemStockEntry_result call_shop_addItemStockEntry(u32 entry_kind, u8 *item_table) {
-    R0 = entry_kind;
-    R1 = (u32)(uintptr_t)item_table;
-    GUEST_CALL(shop_addItemStockEntry);
-    return (call_shop_addItemStockEntry_result){ R0, R1, R2, R3, R8, R9, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList, u32 initialRemainingBytes);
 
 /* Stock entry kind for an item described by an item table. */
 enum { STOCK_ENTRY_KIND_ITEM_TABLE = 4 };
 
-/* shop_addStockEntry_kind4_8048F88 — shop stock setup: register one stock entry for the item
- * described by the table at byte_8048BE4 (entry kind 4), then return.
- *
- * Everything the caller observes (the result values, the stock cursor and end values,
- * the auxiliary values and the condition flags) is exactly what shop_addItemStockEntry
- * leaves behind, and the wrapper's guest execution already put those values in place,
- * so nothing is written back here. The link value also keeps whatever
- * shop_addItemStockEntry's own branch-with-link left in it, so it must NOT be
- * overwritten with this function's own return address. The saved registers are pushed
- * and popped untouched by the original and are preserved the same way. */
+/* Merge the items of the table at byte_8048BE4 into the shop stock (entry kind 4).
+ * The remaining byte count is the starting value handed on to the merge routine. */
+static StockAddResult add_item_table_stock(u32 initial_remaining_bytes) {
+    return addItemStockEntries(STOCK_ENTRY_KIND_ITEM_TABLE, byte_8048BE4, initial_remaining_bytes);
+}
+
+/* Shop stock setup: register the kind 4 stock entry, ignoring the merge results. */
 void add_stock_entry_kind4(void) {
-    call_shop_addItemStockEntry(STOCK_ENTRY_KIND_ITEM_TABLE, byte_8048BE4);
+    add_item_table_stock(0);
 }
 
 Next shop_addStockEntry_kind4_8048F88(void) {
-    add_stock_entry_kind4();
+    StockAddResult out = add_item_table_stock(R2);
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    SET_FLAGS_CMP(out.cmpA, out.cmpB);
     RETURN_TO_CALLER();
 }
 

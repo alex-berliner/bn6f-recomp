@@ -597,35 +597,18 @@ Next ow_seatPlayerForBusRide(void) {
 }
 
 /* ── owPlayer_stepTowardTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void player_turn_toward_target(void);
-/* generated wrapper: owPlayer_turnTowardTarget_808FA38 calls its typed function player_turn_toward_target directly (C values, no guest registers) */
-static inline void call_owPlayer_turnTowardTarget_808FA38(void) {
-    player_turn_toward_target();
-}
+OWPlayerCoords read_ow_player_coords(void);
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget call_ReadOWPlayerObjectCoords_owPlayer_stepTowardTarget(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget){ R0, R1 };
-}
+/* Positions and targets are 16.16 fixed point. */
+#define OW_STEP_UNIT 0x10000u          /* distance moved per axis in one step */
+#define OW_PLAYER_STEP_Z (0x40u << 16) /* height the player is placed at */
 
-typedef struct { u32 r3; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_stepTowardTarget(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_stepTowardTarget){ R3 };
-}
+typedef struct { u32 moved; u32 y; } OWPlayerStepResult;
 
-/* One axis of owPlayer_stepTowardTarget's step. Positions and targets are 16.16 fixed
- * point, compared as signed values. Moves pos one unit (0x10000) toward target, but only
- * if at least one full unit remains. Sets *stepped when it moves. */
-#define OW_STEP_UNIT 0x10000u
-
+/* One axis of the step. Positions are compared as signed values. Moves pos one unit
+ * toward target, but only if at least one full unit remains. Sets *stepped when it moves. */
 static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
     if (pos == target)
         return pos;
@@ -641,38 +624,43 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
     return pos - OW_STEP_UNIT;
 }
 
-/* Steps the player's coordinates toward the target record at A_owPlayerStatePtr_808F5D4, then
- * writes them back. Returns 1 if either axis moved, else 0. */
-u32 ow_player_step_toward_target(void) {
-    /* The turn routine's r4/r5 results are not used: the original keeps its own
-     * moved flag (starting at 0) and the object pointer loaded before the call. */
-    Rec_ow_player_step_toward_target_obj *obj = (Rec_ow_player_step_toward_target_obj *)owPlayerStatePtr_808F5D4;
+/* Turns the player toward the target, steps X and Y toward it and writes the coordinates
+ * back. Reports whether either axis moved, and the new Y. */
+static OWPlayerStepResult step_player_toward_target(void) {
+
+    OWPlayerStepState *state = owPlayerStatePtr_808F5D4;
     bool stepped = false;
 
-    call_owPlayer_turnTowardTarget_808FA38();
+    player_turn_toward_target();
 
-    call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget coords = call_ReadOWPlayerObjectCoords_owPlayer_stepTowardTarget();
-    u32 x = coords.r0;
-    u32 y = coords.r1;
+    OWPlayerCoords coords = read_ow_player_coords();
 
-    /* Target X is a 16-bit field at +0x12, Y a 32-bit field at +0x14; both are
-     * shifted into 16.16 form. */
-    u32 target_x = (u32)obj->unk_12 << 16;
-    x = step_axis_toward(x, target_x, &stepped);
+    /* Target X is 16 bits wide, target Y 32 bits; both are shifted into 16.16 form. */
+    u32 target_x = state->TargetX << 16;
+    u32 x = step_axis_toward(coords.x, target_x, &stepped);
 
-    u32 target_y = obj->unk_14 << 16;
-    y = step_axis_toward(y, target_y, &stepped);
+    u32 target_y = state->unk_14 << 16;
+    u32 y = step_axis_toward(coords.y, target_y, &stepped);
 
-    /* Second argument of the write-back is 0x40 << 16 = 0x400000. */
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_stepTowardTarget(x, y, 0x40u << 16);
+    move_overworld_player(x, y, OW_PLAYER_STEP_Z);
 
-    return stepped ? 1u : 0u;
+    return (OWPlayerStepResult){ stepped ? 1 : 0, y };
 }
 
-/* owPlayer_stepTowardTarget: r0 = moved flag, NZ set from it.
+/* Steps the player toward the target. Returns 1 if either axis moved, else 0. */
+u32 ow_player_step_toward_target(void) {
+    return step_player_toward_target().moved;
+}
+
+/* owPlayer_stepTowardTarget: r0 = moved flag, NZ set from it; r1 = new Y, r2 = new Z,
+ * r3 = the shared overworld player state, as the coordinate write-back leaves them.
  * r4-r7 are restored by the original's pop, so they are not written here. */
 Next owPlayer_stepTowardTarget(void) {
-    R0 = ow_player_step_toward_target();
+    OWPlayerStepResult result = step_player_toward_target();
+    R0 = result.moved;
+    R1 = result.y;
+    R2 = OW_PLAYER_STEP_Z;
+    R3 = A_eStruct200ace0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1431,46 +1419,54 @@ Next owPlayer_stepOnce_808FD1C(void) {
 }
 
 /* ── weather_requestMapParams_808FD64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: req_setFourParams has no typed C interface yet */
-static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(req_setFourParams);
-}
+void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3);
 
-/* Per-map parameter table: three 8-byte entries of four halfwords each, read from
- * byte_808FD98. The selected entry's halfwords are passed to req_setFourParams in
- * the high halves of r0-r3 (the "lsl #16" packing the original uses). */
-#define MAP_PARAM_TABLE   A_byte_808FD98
-#define MAP_PARAM_STRIDE  8
-#define UNDERGROUND_MAP_INDEX 3
+/* Per-map parameter table byte_808FD98: 8-byte entries of four halfwords each.
+ * The selected entry's halfwords are requested as the high halves of the four
+ * parameters. */
+enum {
+    OVERWORLD_GROUP_ENTRY = 3   /* entry used by every map of the overworld group */
+};
 
-/* Load the four halfwords for the current map and hand them to req_setFourParams.
- * r2/r3 afterwards are whatever req_setFourParams leaves there (they are this
- * function's outputs, produced by the callee itself). */
-void request_map_params(void)
+/* The last three parameters requested, which this function's callers also receive. */
+typedef struct {
+    u32 param1;
+    u32 param2;
+    u32 param3;
+} SentMapParams;
+
+/* Load the four halfwords for the current map and queue them as a request. */
+static SentMapParams send_map_params(void)
 {
     GameState *gameState = eToolkit.GameStatePtr;
 
     u32 index;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
-        index = UNDERGROUND_MAP_INDEX;
+        index = OVERWORLD_GROUP_ENTRY;
     else
         index = gameState->MapNumber;
 
-    Rec_byte_808FD98 *entry = G(Rec_byte_808FD98, MAP_PARAM_TABLE + index * MAP_PARAM_STRIDE);
-    call_req_setFourParams(entry->unk_00     << 16,
-                           entry->unk_02 << 16,
-                           entry->unk_04 << 16,
-                           entry->unk_06 << 16);
+    const Rec_byte_808FD98 *entry = &byte_808FD98[index];
+    u32 param0 = entry->unk_00 << 16;
+    SentMapParams sent;
+    sent.param1 = entry->unk_02 << 16;
+    sent.param2 = entry->unk_04 << 16;
+    sent.param3 = entry->unk_06 << 16;
+    store_four_params(param0, sent.param1, sent.param2, sent.param3);
+    return sent;
 }
 
-/* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */
+void request_map_params(void)
+{
+    send_map_params();
+}
+
+/* weather_requestMapParams_808FD64(r10 = toolkit) -> r1 r2 r3 = the last three parameters requested */
 Next weather_requestMapParams_808FD64(void) {
-    request_map_params();
+    SentMapParams sent = send_map_params();
+    R1 = sent.param1;
+    R2 = sent.param2;
+    R3 = sent.param3;
     RETURN_TO_CALLER();
 }
 

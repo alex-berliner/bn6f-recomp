@@ -1018,65 +1018,47 @@ Next internet_tickAlertSoundTimer(void) {
 }
 
 /* ── gfxTransfer_8033DA0 ── */
-typedef struct { u32 navi_slot; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0 };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 read_event_byte_200AD04(void);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-typedef struct { u32 flag_value; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { bool z, n; } call_notZero_eByte200AD04_result;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 queue_result; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define EVENT_163_GROUP     1
-#define EVENT_163_ID        0x63
-#define NAVI_FALLBACK_SLOT  0xC
-#define GFX_TRANSFER_SIZE   0x20
+enum {
+    EVENT_163_GROUP    = 1,
+    EVENT_163_ID       = 0x63,
+    NAVI_FALLBACK_SLOT = 0xC,   /* tileset table entry used in place of the PET navi's own */
+    GFX_TRANSFER_SIZE  = 0x20,  /* bytes in one tile */
+};
 
 /* Use the fallback tileset when the story flag is clear and the state byte is nonzero. */
 static u32 pick_source_slot(void) {
-    u32 slot = call_GetCurPETNavi().navi_slot;
+    u32 slot = read_cur_pet_navi().navi;
+    EventFlagByte event = story_flag_test_from_immediate(EVENT_163_GROUP, EVENT_163_ID);
 
-    if (call_TestEventFlagFromImmediate(EVENT_163_GROUP, EVENT_163_ID).z &&
-        !call_notZero_eByte200AD04().z)
+    if ((event.value & event.mask) == 0 && read_event_byte_200AD04() != 0)
         slot = NAVI_FALLBACK_SLOT;
 
     return slot;
 }
 
-/* Queue one PET Navi tile for the VRAM staging area. */
-void queue_navi_gfx(u32 base_offset) {
+/* Queue the PET navi's tile and return the transfer queue's result. */
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_navi_tile(u32 base_offset) {
     u32 slot = pick_source_slot();
     u32 source = off_8033DD4[slot] + base_offset;
 
-    call_QueueEightWordAlignedGFXTransfer(source, A_byte_30016D0, GFX_TRANSFER_SIZE);
+    return queue_eight_word_transfer(source, A_byte_30016D0, GFX_TRANSFER_SIZE);
+}
+
+/* Queue one PET Navi tile for the VRAM staging area. */
+void queue_navi_gfx(u32 base_offset) {
+    queue_navi_tile(base_offset);
 }
 
 Next gfxTransfer_8033DA0(void) {
-    queue_navi_gfx(R0);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued = queue_navi_tile(R0);
+    R2 = GFX_TRANSFER_SIZE;
+    R3 = queued.count_address_or_queue_word;
+    SET_FLAGS_ADD(queued.flag_a, queued.flag_b);
     RETURN_TO_CALLER();
 }
 

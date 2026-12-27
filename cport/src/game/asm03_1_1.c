@@ -7147,28 +7147,9 @@ Next battle_dispatchTransitionPhase_803A2A4(void) {
 }
 
 /* ── chatbox_waitFlagThenSetupWipe_803A2CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_waitFlagThenSetupWipe_803A2CC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_waitFlagThenSetupWipe_803A2CC call_chatbox_mask_eFlags2009F38_chatbox_waitFlagThenSetupWipe_803A2CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_waitFlagThenSetupWipe_803A2CC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_chatbox_waitFlagThenSetupWipe_803A2CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnim_result_chatbox_waitFlagThenSetupWipe_803A2CC;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_chatbox_waitFlagThenSetupWipe_803A2CC call_LoadGFXAnim_chatbox_waitFlagThenSetupWipe_803A2CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_chatbox_waitFlagThenSetupWipe_803A2CC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
 
 void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
 /* generated wrapper: chatbox_waitStepUpdateEntities calls its typed function chatbox_wait_step_update_entities directly (C values, no guest registers) */
@@ -7176,41 +7157,65 @@ static inline void call_chatbox_waitStepUpdateEntities_chatbox_waitFlagThenSetup
     chatbox_wait_step_update_entities(chatbox);
 }
 
-/* Chatbox wait-then-wipe step. While flag 0x80 is clear, keep waiting. Once it is set,
- * reset the LCD, write the wipe parameters into the toolkit's wipe block, load the wipe
- * animation, copy the palette word, and move the chatbox to state 4. Both paths then
- * run one wait/update step. */
-void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
-    call_chatbox_mask_eFlags2009F38_result_chatbox_waitFlagThenSetupWipe_803A2CC flag = call_chatbox_mask_eFlags2009F38_chatbox_waitFlagThenSetupWipe_803A2CC(0x80);
+enum {
+    CHATBOX_WAIT_FLAG_chatbox_waitFlagThenSetupWipe_803A2CC = 0x80,             /* chatbox event flag this step tests */
+    WIPE_LCD_CONTROL = 0x7F40,            /* display control value used for the wipe */
+    WIPE_WIN0_LEFT = 0,
+    WIPE_WIN0_RIGHT = 0xF0,
+    WIPE_WIN0_TOP = 0,
+    WIPE_WIN0_BOTTOM = 0xF0,
+    WIPE_WIN1_LEFT = 0,
+    WIPE_WIN1_RIGHT = 0x61,
+    WIPE_WIN1_TOP = 0x40,
+    WIPE_WIN1_BOTTOM = 0xA1,
+    WIPE_WINDOW_INSIDE_LAYERS = 0x1F,
+    WIPE_OUTSIDE_WINDOW_LAYERS = 0x11,
+    CHATBOX_STATE_WIPE_STARTED = 4
+};
 
-    if (flag.z) {
-        call_SetRenderInfoLCDControl_chatbox_waitFlagThenSetupWipe_803A2CC(0x7F40);
+/* Horizontal window edges at the start of the wipe block, layout as this function uses it. */
+typedef struct {
+    u8 Win0Right;
+    u8 Win0Left;
+    u8 pad_02[2];
+    u8 Win1Right;
+    u8 Win1Left;
+} WipeWindowEdges;
+
+/* Chatbox wait-then-wipe step. When the chatbox event flag is clear, set the LCD control,
+ * write the window parameters of the wipe, load the wipe animation, copy the palette word
+ * and move the chatbox to its next state. Every call then runs one wait/update step. */
+void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
+    if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG_chatbox_waitFlagThenSetupWipe_803A2CC) == 0) {
+        set_render_info_lcd_control_SetRenderInfoLCDControl(WIPE_LCD_CONTROL);
 
         S200F3A0 *wipe = eToolkit.Unk200f3a0_Ptr;
-        ST8((u32)(uintptr_t)wipe + 1, 0x00);
-        ST8((u32)(uintptr_t)wipe + 5, 0x00);
-        ST8((u32)(uintptr_t)wipe + 0, 0xF0);
-        ST8((u32)(uintptr_t)wipe + 4, 0x61);
-        wipe->Unk_03 = 0x00;
-        wipe->Win1Top = 0x40;
-        wipe->Unk_02 = 0xF0;
-        wipe->Win1Bottom = 0xA1;
-        wipe->Window0InsideLayers = 0x1F;
-        wipe->Win1InsideLayers = 0x1F;
-        wipe->OutsideWindowLayers = 0x11;
+        WipeWindowEdges *edges = (WipeWindowEdges *)wipe;
+        edges->Win0Left = WIPE_WIN0_LEFT;
+        edges->Win1Left = WIPE_WIN1_LEFT;
+        edges->Win0Right = WIPE_WIN0_RIGHT;
+        edges->Win1Right = WIPE_WIN1_RIGHT;
+        wipe->Unk_03 = WIPE_WIN0_TOP;
+        wipe->Win1Top = WIPE_WIN1_TOP;
+        wipe->Unk_02 = WIPE_WIN0_BOTTOM;
+        wipe->Win1Bottom = WIPE_WIN1_BOTTOM;
+        wipe->Window0InsideLayers = WIPE_WINDOW_INSIDE_LAYERS;
+        wipe->Win1InsideLayers = WIPE_WINDOW_INSIDE_LAYERS;
+        wipe->OutsideWindowLayers = WIPE_OUTSIDE_WINDOW_LAYERS;
 
-        call_LoadGFXAnim_chatbox_waitFlagThenSetupWipe_803A2CC(A_byte_80392A8);
+        /* wipe animation script in ROM; no typed global is declared for it */
+        load_gfx_anim(byte_80392A8);
 
         u16 paletteWord = word_87E672E;
         palette_3001960 = paletteWord;
 
-        chatbox->unk_02 = 4;
+        chatbox->unk_02 = CHATBOX_STATE_WIPE_STARTED;
     }
 
     call_chatbox_waitStepUpdateEntities_chatbox_waitFlagThenSetupWipe_803A2CC(chatbox);
 }
 
-/* chatbox_waitFlagThenSetupWipe_803A2CC: returns 1 in r0 with flags set from it. */
+/* chatbox_waitFlagThenSetupWipe_803A2CC: always returns 1. */
 Next chatbox_waitFlagThenSetupWipe_803A2CC(void) {
     chatbox_wait_then_setup_wipe(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
     R0 = 1;
@@ -13400,45 +13405,41 @@ Next clearStructBufferPair(void) {
 }
 
 /* ── object_endLinkStateAndPlaySfx_803C28A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool c, v; } call_rfu_setStateEnded_result;
-/* register form: generated wrapper: rfu_setStateEnded has no typed C interface yet */
-static inline call_rfu_setStateEnded_result call_rfu_setStateEnded(void) {
-    GUEST_CALL(rfu_setStateEnded);
-    return (call_rfu_setStateEnded_result){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_rfu_state_ended(void);
+u32 rfu_or_flags(u32 mask);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    RFU_FLAG_LINK_ENDED_object_endLinkStateAndPlaySfx_803C28A = 0x8, /* bit set in the RFU flags word once the link state has ended */
+    SFX_DEFAULT_PARAM = 0      /* second argument of the sound effect call */
+};
+
+/* The RFU flags word after the update, and what the sound request reports for the C and V flags. */
+typedef struct {
+    u32 rfuFlags;
+    SoundQueueFlags sound;
+} EndLinkSfxResult;
+
+/* Ends the RFU link state, flags it as ended, then plays the sound effect. */
+static EndLinkSfxResult end_link_state_then_play(u32 sfxId) {
+    EndLinkSfxResult result;
+
+    set_rfu_state_ended();
+    result.rfuFlags = rfu_or_flags(RFU_FLAG_LINK_ENDED_object_endLinkStateAndPlaySfx_803C28A);
+    result.sound = play_sound_effect(sfxId, SFX_DEFAULT_PARAM);
+    return result;
 }
 
-typedef struct { u32 r1, r3; } call_rfu_orFlags_result_object_endLinkStateAndPlaySfx_803C28A;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_object_endLinkStateAndPlaySfx_803C28A call_rfu_orFlags_object_endLinkStateAndPlaySfx_803C28A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_object_endLinkStateAndPlaySfx_803C28A){ R1, R3 };
-}
-
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_object_endLinkStateAndPlaySfx_803C28A;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_endLinkStateAndPlaySfx_803C28A call_PlaySoundEffect_object_endLinkStateAndPlaySfx_803C28A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_endLinkStateAndPlaySfx_803C28A){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Ends the RFU link state, sets flag 0x8, then plays the sound effect.
- * The effect ID is the caller's r0. PlaySoundEffect's r2 is whatever
- * rfu_setStateEnded left in r2, which the original does not change before
- * the call. Its r1-r3, r10, C and V results remain in the registers from
- * the last callee, so the adapter does not set them. */
 void end_link_state_and_play_sfx(u32 sfxId) {
-    call_rfu_setStateEnded_result ended = call_rfu_setStateEnded();
-    call_rfu_orFlags_object_endLinkStateAndPlaySfx_803C28A(0x8);
-    call_PlaySoundEffect_object_endLinkStateAndPlaySfx_803C28A(sfxId, ended.r2);
+    end_link_state_then_play(sfxId);
 }
 
-/* 0803C28A: r0 = sound effect ID -> (flags and registers left by PlaySoundEffect) */
+/* 0803C28A: r0 = sound effect ID -> r1 = RFU flags word, r3 = RFU state address, C/V from the sound request */
 Next object_endLinkStateAndPlaySfx_803C28A(void) {
-    end_link_state_and_play_sfx(R0);
+    EndLinkSfxResult result = end_link_state_then_play(R0);
+    R1 = result.rfuFlags;
+    R3 = A_eS200BC50;
+    SET_FLAGS_ADD(result.sound.lhs, result.sound.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -17838,37 +17839,30 @@ Next keyItems_removeAndGiveByAllianceSlot_803D118(void) {
 }
 
 /* ── TakeNaviCustPrograms ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battleObject_findSlotByAlliance_803D148_result;
-/* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
-static inline call_battleObject_findSlotByAlliance_803D148_result call_battleObject_findSlotByAlliance_803D148(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_findSlotByAlliance_803D148);
-    return (call_battleObject_findSlotByAlliance_803D148_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r5, r6, r7; } call_TakeItem_result;
-/* register form: generated wrapper: TakeItem has no typed C interface yet */
-static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TakeItem);
-    return (call_TakeItem_result){ R2, R3, R5, R6, R7 };
-}
+u32 find_battle_object_by_alliance(u32 table, u32 alliance);
+TakeItemResult take_item(u32 index, u32 amount);
 
 /* Take `count` NaviCust programs from the player's inventory.
- * findSlotByAlliance_803D148 turns (program, variant) into the inventory item to remove.
- * The count is held across that lookup and then handed to TakeItem.
- * The registers the caller reads back are the ones the two callees leave behind. */
-void take_navicust_programs(u32 program, u32 variant, u32 count) {
-    u32 item = call_battleObject_findSlotByAlliance_803D148(program, variant).r0;
-    call_TakeItem(item, count);
+ * The (program, variant) pair is looked up to get the key item slot, and `count` items are removed from it.
+ * Returns what the removal reports: its result code and the key item table. */
+static TakeItemResult remove_program_items(u32 program, u32 variant, u32 count) {
+    u32 item = find_battle_object_by_alliance(program, variant);
+    return take_item(item, count);
 }
 
-/* TakeNaviCustPrograms(r0 = program, r1 = variant, r2 = count) */
+/* Take `count` NaviCust programs, for callers that ignore the result. */
+void take_navicust_programs(u32 program, u32 variant, u32 count) {
+    remove_program_items(program, variant, count);
+}
+
+/* TakeNaviCustPrograms(r0 = program, r1 = variant, r2 = count)
+ * -> r1 = count, r2 = key item table, r3 = result code */
 Next TakeNaviCustPrograms(void) {
-    take_navicust_programs(R0, R1, R2);
+    u32 count = R2;
+    TakeItemResult taken = remove_program_items(R0, R1, count);
+    R1 = count;
+    R2 = taken.keyItems;
+    R3 = taken.result;
     RETURN_TO_CALLER();
 }
 

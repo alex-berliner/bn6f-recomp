@@ -303,8 +303,10 @@ def game() -> co.Analysis:
 
 def test_every_fact_names_something_in_the_game():
     p, words = game().p, game()._at
-    for facts in (co.NAMED_TABLES, co.TABLE_PARAM, co.BALANCED, co.QUEUES, co.PAIRED, co.OPEN_FROM):
+    for facts in (co.NAMED_TABLES, co.TABLE_PARAM, co.BALANCED, co.QUEUES, co.PAIRED, co.OPEN_FROM, co.OPERANDS, co.STUB_CALLS, co.CUTSCENE_BEHIND, co.SAVED_IN_PIECES):
         assert not [n for n in facts if n not in p.fns]
+    assert not [n for _, more in co.OPERANDS.values() for n in more if n not in p.fns]
+    assert not [n for _, _, more in co.STUB_CALLS.values() for n in more if n not in p.fns]
     assert not [t for ts in co.NAMED_TABLES.values() for t in ts if t.startswith("off_80") and t not in words]
 
 
@@ -313,6 +315,16 @@ def test_paired_tables_have_a_row_for_each_other():
     for root, (first, _, second, _) in co.PAIRED.items():
         steps = game().p.funcs[root].steps
         assert steps[first].kind == "call" and steps[second].kind == "icall"
+
+
+def test_a_script_calls_only_what_stands_behind_its_command_byte():
+    a = game()
+    assert a._commands("MapScriptCmd_call_native_function") == [(0x25, 1)]          # map_script.inc:509
+    assert a._commands("CutsceneCmd_call_native_with_return_value") == [(0x4B, 1)]  # cutscene_script.inc:1299
+    assert a._commands("npc_runNativeCallback_809ea74") == [(0x35, 1), (0x37, 5)]
+    assert a._commands("run_eStruct200a6a0_Callback_8002484") == [(0x58, 5), (0x38, 5)]
+    assert a._may_reach("MapScriptCmd_call_native_function", "camera_tickRaiseTimer_8072B54")
+    assert not a._may_reach("MapScriptCmd_call_native_function", "object_spawnType4")         # a word of asm31.s
 
 
 def test_dead_code_is_never_called_from_live_code():

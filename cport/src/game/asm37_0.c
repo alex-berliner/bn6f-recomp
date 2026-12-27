@@ -2499,81 +2499,76 @@ Next navicust_NCP_SuperArmor(void) {
 }
 
 /* ── navicust_NCP_Custom1 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, aux; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1 call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom1){ R0, R3 };
-}
-
-typedef struct { u32 result_a, result_b, result_c, result_d; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1 call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 enum {
     CUSTOM1_STAT = 0xA,       /* navi stat raised by the Custom+1 program */
     CUSTOM1_STAT_MAX = 8
 };
 
-/* NaviCust "Custom +1": raise the current navi's Custom stat by one, capped at 8. */
-void apply_custom1_program(void) {
-    s32 custom = call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT).value + 1;
+typedef struct {
+    s32 custom_level;         /* the new Custom stat */
+    u8 *stats_entry;          /* the current navi's stats record */
+} Custom1Result;
+
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+
+/* Raise the current navi's Custom stat by one, capped at 8. */
+static Custom1Result raise_custom_level_navicust_NCP_Custom1(void) {
+    s32 custom = find_curpet_navi_stats_byte(0, CUSTOM1_STAT).value + 1;
 
     if (custom > CUSTOM1_STAT_MAX)
         custom = CUSTOM1_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT, custom);
+    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, CUSTOM1_STAT, custom);
+    return (Custom1Result){ custom, slot.entry };
 }
 
-/* navicust_NCP_Custom1(): the result values and flags are left as SetCurPETNaviStatsByte returns them */
+/* NaviCust "Custom +1" program. */
+void apply_custom1_program(void) {
+    raise_custom_level_navicust_NCP_Custom1();
+}
+
+/* navicust_NCP_Custom1(): also leaves the new Custom stat and the navi's stats record */
 Next navicust_NCP_Custom1(void) {
-    apply_custom1_program();
+    Custom1Result result = raise_custom_level_navicust_NCP_Custom1();
+    R2 = result.custom_level;
+    R3 = (u32)(uintptr_t)result.stats_entry;
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_Custom2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2 call_GetCurPETNaviStatsByte_navicust_NCP_Custom2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_Custom2){ R0, R3 };
+enum {
+    CUSTOM_LEVEL_STAT = offsetof(NaviStats, CustomLevel), /* which navi stat byte is raised */
+    CUSTOM_LEVEL_BONUS = 2, /* what this NaviCust program adds to the custom level */
+    CUSTOM_LEVEL_MAX = 8    /* the raised custom level is capped here */
+};
+
+typedef struct {
+    u32 level;       /* custom level that was stored */
+    u8 *stats_entry; /* the selected navi's stats record */
+} CustomLevelRaise;
+
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+
+/* Raises the selected PET navi's CustomLevel stat by 2, capped at 8. */
+static CustomLevelRaise raise_custom_level(void) {
+    u32 level = find_curpet_navi_stats_byte(0, CUSTOM_LEVEL_STAT).value + CUSTOM_LEVEL_BONUS;
+    if (level > CUSTOM_LEVEL_MAX)
+        level = CUSTOM_LEVEL_MAX;
+    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, CUSTOM_LEVEL_STAT, level);
+    return (CustomLevelRaise){ level, slot.entry };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2 call_SetCurPETNaviStatsByte_navicust_NCP_Custom2(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_Custom2){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Raises NCP custom slot 2 by 2, capped at 8.
- * The Get/Set wrappers leave r0-r3, flags and lr as the callees do, so this writes nothing back. */
 void navicust_NCP_Custom2_update(void) {
-    u32 current = call_GetCurPETNaviStatsByte_navicust_NCP_Custom2(0, 0xA).r0;
-    u32 next = current + 2;
-    if ((s32)next > 8)
-        next = 8;
-    call_SetCurPETNaviStatsByte_navicust_NCP_Custom2(0, 0xA, next);
+    raise_custom_level();
 }
 
-/* navicust_NCP_Custom2(void) at 0x0813C838: no register results; flags and lr come from the last callee. */
+/* navicust_NCP_Custom2(void) at 0x0813C838: leaves the stored level and the navi's stats record. */
 Next navicust_NCP_Custom2(void) {
-    navicust_NCP_Custom2_update();
+    CustomLevelRaise raised = raise_custom_level();
+    R2 = raised.level;
+    R3 = (u32)(uintptr_t)raised.stats_entry;
     RETURN_TO_CALLER();
 }
 
@@ -5238,69 +5233,69 @@ Next clearSelectedPETNaviStat(void) {
 }
 
 /* ── battle_clearIncompatibleChipSlot_813CEA0 ── */
-/* register form: calls GetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static u8 get_pet_navi_stat_sub_813CEA0(u32 a1, u32 a2) {
-    R0 = a1; R1 = a2;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (u8)R0;
-}
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+Bitfield9Split split9BitsFromBitfield(u32 bitfield);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-/* register form: calls SetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static void set_pet_navi_stat_sub_813CEA0(u32 a1, u32 a2, u32 a3) {
-    R0 = a1; R1 = a2; R2 = a3;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-}
+enum {
+    CURRENT_PET_NAVI = 0,
+    STAT_REG_MEMORY = 9,            /* largest chip size allowed as Regular chip */
+    STAT_EQUIPPED_FOLDER = 0x2D,
+    STAT_FOLDER_REG_CHIP = 0x2E,    /* one byte per folder: position of its Regular chip */
+    NO_REG_CHIP = 0xFF,
+    FOLDER_CHIP_COUNT = 30
+};
 
-/* register form: calls split9BitsFromBitfield_8021AE0 then getChip8021DA8;
- * returns chip data pointer in R0, leaves R2 set (high chip-ID part – the output) */
-static u32 decode_chip_from_bitfield(u32 bitfield) {
-    R0 = bitfield;
-    GUEST_CALL(split9BitsFromBitfield_8021AE0);
-    GUEST_CALL(getChip8021DA8);
-    return R0;
-}
+/* layout as this function uses it: one folder of the chip folder table */
+typedef struct {
+    u16 chips[FOLDER_CHIP_COUNT];
+} RegChipFolder;
+
+/* layout as this function uses it: the memory size in a chip data record */
+typedef struct {
+    u8 pad_00[8];
+    u8 memory_size;
+} RegChipData;
 
 /*
- * Inspect the PET Navi's equipped chip slot.  If the chip's element level
- * exceeds the Navi's own stat byte 9, the slot is marked as consumed (0xFF).
- * `toolkit` is the Toolkit struct pointer (R10 at entry).
+ * Unset the equipped folder's Regular chip if it is too big for the current
+ * PET Navi's Regular Memory.
+ * The result is the value the original leaves behind: `untouched` when there is
+ * no Regular chip, the chip record size when the chip fits, and the "no chip"
+ * marker when it was unset.
  */
+static u32 clear_oversized_reg_chip(u32 untouched) {
+    u32 reg_memory = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, STAT_REG_MEMORY).value;
+    u32 folder = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, STAT_EQUIPPED_FOLDER).value;
+    u32 reg_chip_stat = folder + STAT_FOLDER_REG_CHIP;
+    u32 reg_chip = find_curpet_navi_stats_byte(CURRENT_PET_NAVI, reg_chip_stat).value;
+
+    if (reg_chip == NO_REG_CHIP)
+        return untouched;
+
+    const RegChipFolder *folders = (const RegChipFolder *)eToolkit.S_Chip_2002178_Ptr;
+
+    /* the folder entry packs the chip ID in its low 9 bits */
+    Bitfield9Split entry = split9BitsFromBitfield(folders[folder].chips[reg_chip]);
+    ChipDataPtr chip = chip_data_ptr_getChip8021DA8(entry.low);
+    const RegChipData *chip_data = (const RegChipData *)chip.addr;
+
+    if (chip_data->memory_size <= reg_memory)
+        return chip.stride;
+
+    store_cur_pet_navi_stats_byte(CURRENT_PET_NAVI, reg_chip_stat, NO_REG_CHIP);
+    return NO_REG_CHIP;
+}
+
+/* Entry for callers that only need the Regular chip check done. */
 void check_chip_vs_navi_stat(void) {
-    /* stat 9: the Navi's threshold */
-    u32 navi_stat = get_pet_navi_stat_sub_813CEA0(0, 9);
-
-    /* stat 0x2D: index of the chip pack currently in use */
-    u32 chip_index = get_pet_navi_stat_sub_813CEA0(0, 0x2D);
-
-    /* slot = chip_index + 0x2E */
-    u32 slot_index = chip_index + 0x2E;
-
-    /* read the current slot value; 0xFF means already empty */
-    u32 slot_val = get_pet_navi_stat_sub_813CEA0(0, slot_index);
-    if (slot_val == 0xFF)
-        return;
-
-    /* locate the u16 chip-ID entry in the pack's data table */
-    u32 chip_table = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
-    u16 *entry_addr = G(u16, (chip_index * 0x3C) + chip_table + (slot_val << 1));
-    u16 chip_bitfield = *entry_addr;
-
-    /* split the 18-bit field into two 9-bit halves, fetch chip record */
-    u32 chip_ptr = decode_chip_from_bitfield(chip_bitfield);
-    u32 element_level = LD8(chip_ptr + 8);
-
-    /* if chip element <= navi stat, no action needed */
-    if (element_level <= navi_stat)
-        return;
-
-    /* clear the slot so the Navi can't use this chip */
-    set_pet_navi_stat_sub_813CEA0(0, slot_index, 0xFF);
+    clear_oversized_reg_chip(0);
 }
 
 /* battle_clearIncompatibleChipSlot_813CEA0(r4, r5, r6, r7, r10, lr) -> r2 */
 Next battle_clearIncompatibleChipSlot_813CEA0(void) {
-    check_chip_vs_navi_stat();
-    /* R2 is set by decode_chip_from_bitfield's GUEST_CALL; left alone on early exits */
+    R2 = clear_oversized_reg_chip(R2);
     RETURN_TO_CALLER();
 }
 

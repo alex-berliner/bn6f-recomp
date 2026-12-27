@@ -37,17 +37,6 @@ Next getChip8021DA8(void) {
 }
 
 /* ── sChip_loadRecordIntoSlot_8021AB4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R3 };
-}
-
 Bitfield9Split split9BitsFromBitfield(u32 bitfield);
 typedef struct { u32 low; u32 high; } call_split9BitsFromBitfield_8021AE0_result;
 /* generated wrapper: split9BitsFromBitfield_8021AE0 calls its typed function split9BitsFromBitfield directly (C values, no guest registers) */
@@ -56,44 +45,45 @@ static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitf
     return (call_split9BitsFromBitfield_8021AE0_result){ result.low, result.high };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_pack_addChipByIdSetLibraryFlag_8021B2A_result;
-/* register form: generated wrapper: pack_addChipByIdSetLibraryFlag_8021B2A has no typed C interface yet */
-static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addChipByIdSetLibraryFlag_8021B2A(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(pack_addChipByIdSetLibraryFlag_8021B2A);
-    return (call_pack_addChipByIdSetLibraryFlag_8021B2A_result){ R2, R3, R4, R5, R6, R7 };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+PackAddResult pack_add_chip(u32 chip_idx, u32 search_item, u32 count, u32 status);
 
-/* Copy one chip record (0x3C bytes, from src) into the slot at slot_index in the
- * toolkit's chip table, then add each 9-bit chip ID in that record to the library
- * and set its library flag. Callee-saved registers r4, r6 and r7 are never written,
- * so they keep their entry values, as the original's pop restores them. */
-#define CHIP_RECORD_SIZE 0x3C
-#define CHIP_SET_LIBRARY_FLAG 1
+enum {
+    CHIPS_PER_RECORD = 30,      /* packed chip entries in one record */
+    CHIP_COPIES_PER_ENTRY = 1   /* copies added to the pack for each entry */
+};
 
+/* One slot of the S-chip table, layout as this function uses it. */
+typedef struct { u16 chips[CHIPS_PER_RECORD]; } SChipRecord;
+
+/* Copy one chip record from src into the slot at slot_index in the toolkit's
+ * S-chip table, then add the chip of each packed entry to the chip pack, which
+ * also sets its library flag. */
 void load_record_into_slot(u32 src, u32 slot_index) {
-    /* Each slot is one record; the table base lives in the toolkit struct. */
-    u32 slot_addr = slot_index * CHIP_RECORD_SIZE
-                  + (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+    SChipRecord *table = (SChipRecord *)eToolkit.S_Chip_2002178_Ptr;
+    SChipRecord *slot = table + slot_index;
 
-    call_CopyWords(src, slot_addr, CHIP_RECORD_SIZE);
+    copy_words_CopyWords(src, (uintptr_t)slot, sizeof(SChipRecord));
 
-    /* The record holds one packed 9-bit chip ID per halfword. */
-    for (u32 offset = 0; offset < CHIP_RECORD_SIZE; offset += 2) {
-        u32 bitfield = LD16(slot_addr + offset);
+    /* The first add is handed the table address as its incoming status, each
+     * later one the status left by the add before it. */
+    u32 status = (uintptr_t)table;
+
+    /* The record holds one packed pair of 9-bit values per halfword. */
+    for (u32 i = 0; i < CHIPS_PER_RECORD; i++) {
         call_split9BitsFromBitfield_8021AE0_result ids =
-            call_split9BitsFromBitfield_8021AE0(bitfield);
-        call_pack_addChipByIdSetLibraryFlag_8021B2A(ids.low, ids.high, CHIP_SET_LIBRARY_FLAG);
+            call_split9BitsFromBitfield_8021AE0(slot->chips[i]);
+        PackAddResult added = pack_add_chip(ids.low, ids.high, CHIP_COPIES_PER_ENTRY, status);
+        status = added.status;
     }
 }
 
 /* sChip_loadRecordIntoSlot_8021AB4: r0 = src, r1 = slot index, r10 = toolkit base.
- * Outputs (r2, r4, r6, r7) are left as the last callee wrapper set them, so the
- * adapter writes no results. */
+ * r2 is left holding the copy count of the last chip add; r4, r6 and r7 keep
+ * their entry values. */
 Next sChip_loadRecordIntoSlot_8021AB4(void) {
     load_record_into_slot(R0, R1);
+    R2 = CHIP_COPIES_PER_ENTRY;
     RETURN_TO_CALLER();
 }
 

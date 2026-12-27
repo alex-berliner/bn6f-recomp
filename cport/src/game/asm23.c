@@ -728,121 +728,112 @@ Next battle_scenarioEffectInputStep(void) {
 }
 
 /* ── battleObject_scenarioEffectInputHandler_8089704 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_scenario_effect_state_byte(void);
-/* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
-static inline u32 call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704(void) {
-    return read_scenario_effect_state_byte();
-}
-
 u32 read_scenario_effect_byte(u8 *effect_state_address);
-typedef struct { u32 result; bool z; } call_battle_checkScenarioEffectActive_8142190_result;
-/* generated wrapper: battle_checkScenarioEffectActive_8142190 calls its typed function read_scenario_effect_byte directly (C values, no guest registers) */
-static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_checkScenarioEffectActive_8142190(u32 r0) {
-    u32 result = read_scenario_effect_byte(G(u8, A_eScenarioEffectState2000780 + 0x10 + r0));
-    return (call_battle_checkScenarioEffectActive_8142190_result){ result, result == 0 };
-}
-
-typedef struct { u32 r2, r3, r4; bool z, n; } call_sub_8142A84_result;
-/* register form: generated wrapper: ow_countPanelChipsAtPlayerPos_8142A84 has no typed C interface yet */
-static inline call_sub_8142A84_result call_sub_8142A84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_countPanelChipsAtPlayerPos_8142A84);
-    return (call_sub_8142A84_result){ R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battleObject_scenarioEffectInputHandler_8089704;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battleObject_scenarioEffectInputHandler_8089704 call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battleObject_scenarioEffectInputHandler_8089704){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
-
 void set_scenario_effect_state_b(u8 value);
-/* generated wrapper: e_setScenarioEffectStateB calls its typed function set_scenario_effect_state_b directly (C values, no guest registers) */
-static inline void call_e_setScenarioEffectStateB(u32 value) {
-    set_scenario_effect_state_b((u8)value);
-}
+PanelChipCount count_matching_overworld_objects(u32 playerZ, u32 playerObject);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    /* joypad bits read by the selection menu */
+    SELECTION_BUTTON_CONFIRM = 0x1,   /* A */
+    SELECTION_BUTTON_CANCEL = 0x2,    /* B */
+    SELECTION_KEY_UP = 0x40,
+    SELECTION_KEY_DOWN = 0x80,
+
+    /* what the input did this frame */
+    SCENARIO_INPUT_NONE = 0,
+    SCENARIO_INPUT_CYCLED = 1,
+    SCENARIO_INPUT_CONFIRMED = 2,
+    SCENARIO_INPUT_CANCELLED = 3,
+
+    SCENARIO_EFFECT_COUNT = 4,
+    /* start of the per-effect "active" bytes in the scenario effect state */
+    SCENARIO_EFFECT_ACTIVE_FLAGS = 0x10
+};
+
+typedef struct {
+    u32 action;
+    u32 lookupDetail;   /* left by the panel chip count */
+    u32 soundParam;     /* passed to sound effects; the panel chip count replaces it with the player's Z */
+    u32 playerObject;   /* left by the panel chip count */
+} ScenarioInputResult;
 
 /* Handle one frame of the scenario-effect selection input during battle.
- *
- * Reads the joypad held-button word (offset +2) and shoulder word (offset +4) from
- * the toolkit's joypad pointer.  Dispatches:
- *   A (0x1):  attempt to advance the effect sub-state; on failure play CANT_JACK_IN,
- *             on success play SELECT; ow_countPanelChipsAtPlayerPos_8142A84 gates whether the advance is allowed.
- *   B (0x2):  play UNSELECT.
- *   L (0x40): play 0x66, cycle the effect state backward (0→3 wrap).
- *   R (0x80): play UNK_66, cycle the effect state forward (3→0 wrap).
- *
- * Returns an action code: 0 = nothing / blocked, 1 = shoulder cycled,
- * 2 = A advanced, 3 = B unselected.  The caller tests Z on the return. */
-u32 handle_scenario_effect_input(u32 r2) {
+ * A confirms the selected effect (if it is active and a matching panel chip exists),
+ * B cancels, and Up/Down cycle the selection with wraparound. */
+static ScenarioInputResult process_scenario_effect_input(u32 lookupDetail, u32 soundParam, u32 playerObject) {
+    ScenarioInputResult result = { SCENARIO_INPUT_NONE, lookupDetail, soundParam, playerObject };
     Joypad *joypad = eToolkit.JoypadPtr;
-    u16 held   = joypad->Pressed;
+    u16 pressed = joypad->Pressed;
 
-    /* A button */
-    if (held & 1) {
-        u32 state = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
-        call_battle_checkScenarioEffectActive_8142190_result act =
-            call_battle_checkScenarioEffectActive_8142190(state);
+    if (pressed & SELECTION_BUTTON_CONFIRM) {
+        u32 selected = read_scenario_effect_state_byte();
 
-        if (act.z) {
-            /* No active effect to jack into */
-            call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(SOUND_CANT_JACK_IN, r2);
-            return 0;
+        if (read_scenario_effect_byte(&eScenarioEffectState2000780[SCENARIO_EFFECT_ACTIVE_FLAGS + selected]) == 0) {
+            /* no active effect to jack into */
+            play_sound_effect(SOUND_CANT_JACK_IN, result.soundParam);
+            return result;
         }
 
-        call_sub_8142A84_result gate = call_sub_8142A84(act.result);
-        if (gate.z) {
-            /* Advance not allowed this frame */
-            return 0;
-        }
+        PanelChipCount matches = count_matching_overworld_objects(result.soundParam, result.playerObject);
+        result.lookupDetail = matches.detail;
+        result.soundParam = matches.playerZ;
+        result.playerObject = matches.playerObject;
+        if (matches.count == 0)
+            return result;
 
-        call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(SOUND_SELECT_67, gate.r2);
-        return 2;
+        play_sound_effect(SOUND_SELECT_67, result.soundParam);
+        result.action = SCENARIO_INPUT_CONFIRMED;
+        return result;
     }
 
-    /* B button */
-    if (held & 2) {
-        call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(SOUND_UNSELECT_68, r2);
-        return 3;
+    if (pressed & SELECTION_BUTTON_CANCEL) {
+        play_sound_effect(SOUND_UNSELECT_68, result.soundParam);
+        result.action = SCENARIO_INPUT_CANCELLED;
+        return result;
     }
 
-    /* Shoulder buttons (separate joypad word at offset +4) */
-    u16 shoulder = joypad->LowSensitivityHeld;
+    u16 directions = joypad->LowSensitivityHeld;
 
-    if (shoulder & 0x40) {
-        /* L: cycle backward with wrap 0→3 */
-        call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(0x66, r2);
-        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
-        s32 dec = cur - 1;
-        if (dec < 0)
-            dec = 3;
-        call_e_setScenarioEffectStateB(dec);
-        return 1;
+    if (directions & SELECTION_KEY_UP) {
+        /* select the previous effect, wrapping from the first to the last */
+        play_sound_effect(SOUND_UNK_66, result.soundParam);
+        s32 previous = read_scenario_effect_state_byte() - 1;
+        if (previous < 0)
+            previous = SCENARIO_EFFECT_COUNT - 1;
+        set_scenario_effect_state_b(previous);
+        result.action = SCENARIO_INPUT_CYCLED;
+        return result;
     }
 
-    if (shoulder & 0x80) {
-        /* R: cycle forward with wrap 3→0 */
-        call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(SOUND_UNK_66, r2);
-        u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704();
-        u32 inc = cur + 1;
-        if ((s32)inc >= 4)
-            inc = 0;
-        call_e_setScenarioEffectStateB(inc);
-        return 1;
+    if (directions & SELECTION_KEY_DOWN) {
+        /* select the next effect, wrapping from the last to the first */
+        play_sound_effect(SOUND_UNK_66, result.soundParam);
+        s32 next = read_scenario_effect_state_byte() + 1;
+        if (next >= SCENARIO_EFFECT_COUNT)
+            next = 0;
+        set_scenario_effect_state_b(next);
+        result.action = SCENARIO_INPUT_CYCLED;
+        return result;
     }
 
-    return 0;
+    return result;
+}
+
+/* The same input handling, for callers that only need the action code. */
+u32 handle_scenario_effect_input(u32 sound_param) {
+    return process_scenario_effect_input(0, sound_param, 0).action;
 }
 
 /* battleObject_scenarioEffectInputHandler_8089704
- * (r2 = sound param, r10 = toolkit ptr, lr = return addr) -> r0, nz
- *  r2 r3 r5 r7 r10 outputs are left by callee wrappers. */
+ * (r1, r3 = passed through, r2 = sound param) -> r0 = action, r1-r3, nz */
 Next battleObject_scenarioEffectInputHandler_8089704(void) {
-    R0 = handle_scenario_effect_input(R2);
+    ScenarioInputResult result = process_scenario_effect_input(R1, R2, R3);
+    R0 = result.action;
+    R1 = result.lookupDetail;
+    R2 = result.soundParam;
+    R3 = result.playerObject;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2844,89 +2835,74 @@ Next battle_tickChipLockout_8089CB4(void) {
 }
 
 /* ── cutscene_startCameraScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 matrix_value; CutsceneState *cutscene; } call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result;
-/* register form: generated wrapper: battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA has no typed C interface yet */
-static inline call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
-    GUEST_CALL(battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA);
-    return (call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result){ R3, G(CutsceneState, R5) };
-}
+u32 init_player_offset_matrix(void);
+u32 set_cutscene_camera_script(u32 script_ptr);
 
-typedef struct { u32 script_arg_out, script_aux_out; } call_SetCutsceneCameraScript_result_cutscene_startCameraScript;
-/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result_cutscene_startCameraScript call_SetCutsceneCameraScript_cutscene_startCameraScript(u32 script) {
-    R0 = script;
-    GUEST_CALL(SetCutsceneCameraScript);
-    return (call_SetCutsceneCameraScript_result_cutscene_startCameraScript){ R1, R2 };
-}
+typedef struct {
+    u32 matrix_value;
+    u32 camera_setup_value;
+} CameraScriptStartResult;
 
 /* cutscene_startCameraScript: 08089CC4-08089CDC THUMB, bn6f asm23.s:1861
  *
  * Point the cutscene state's camera script at byte_8089480, run the camera
- * setup for it, and set the script-active flag. The cutscene state comes
- * from the scenario effect call. Returns the matrix value that call
- * leaves behind, which the caller expects as a result.
+ * setup for it, and set the script-active flag. Returns the values left by
+ * the offset matrix setup and the camera script setup, which the caller
+ * expects as results.
  */
-u32 start_camera_script_returning_matrix_value(void) {
-    call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result init =
-        call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA();
-    CutsceneState *cutscene = init.cutscene;
+static CameraScriptStartResult start_camera_script(CutsceneState *cutscene) {
+    CameraScriptStartResult result;
 
+    result.matrix_value = init_player_offset_matrix();
     cutscene->CutsceneCameraScriptPtr = A_byte_8089480;
-    call_SetCutsceneCameraScript_cutscene_startCameraScript(A_byte_8089480);
+    result.camera_setup_value = set_cutscene_camera_script(A_byte_8089480);
     cutscene->CutsceneCameraScriptActive = 1;
-    return init.matrix_value;
+    return result;
 }
 
 void start_cutscene_camera_script(void) {
-    start_camera_script_returning_matrix_value();
+    start_camera_script(&eCutsceneState);
 }
 
-/* cutscene_startCameraScript: the callee wrappers leave the other results
- * as the original does; the matrix value is written here. */
+/* cutscene_startCameraScript: also leaves the camera info address and both
+ * setup values for the caller. */
 Next cutscene_startCameraScript(void) {
-    R3 = start_camera_script_returning_matrix_value();
+    CameraScriptStartResult result = start_camera_script(G(CutsceneState, R5));
+    R1 = A_eCutsceneCameraInfo;
+    R2 = result.camera_setup_value;
+    R3 = result.matrix_value;
     RETURN_TO_CALLER();
 }
 
 /* ── camera_startCutsceneScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result;
-/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCutsceneCameraScript);
-    return (call_SetCutsceneCameraScript_result){ R1, R2 };
-}
-
-u32 free_map_object_trio(u32 caller_object, const u32 *objects);
-/* generated wrapper: ow_freeMapObjectTrio calls its typed function free_map_object_trio directly (C values, no guest registers) */
-static inline void call_ow_freeMapObjectTrio(u32 objects) {
-    free_map_object_trio(0, G(u32, objects));
-}
-
-typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript;
-/* register form: generated wrapper: battle_initAIChipQueueSlot3 has no typed C interface yet */
-static inline call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript call_battle_initAIChipQueueSlot3_camera_startCutsceneScript(void) {
-    GUEST_CALL(battle_initAIChipQueueSlot3);
-    return (call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* camera_startCutsceneScript: 08089CDC-08089CF8 THUMB, bn6f asm23.s:1880 */
 
-/* Point the camera state at the cutscene script, mark it active, free the
- * map object trio, and reset the AI chip queue. */
-void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio) {
-    cameraState->CutsceneCameraScriptPtr = A_byte_808948A;   /* script pointer */
-    call_SetCutsceneCameraScript(A_byte_808948A);
-    cameraState->CutsceneCameraScriptActive = 1;                 /* cutscene active flag */
-    call_ow_freeMapObjectTrio((u32)(uintptr_t)mapObjectTrio);
-    call_battle_initAIChipQueueSlot3_camera_startCutsceneScript();
+u32 set_cutscene_camera_script(u32 script_ptr);
+u32 free_map_object_trio(u32 caller_object, const u32 *objects);
+init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value);
+
+/* Point the camera state at the fixed cutscene camera script, mark it active,
+ * free the map object trio, and reset the AI chip queue. Returns the queue
+ * reset's result. */
+static init_ai_chip_queue_slot3_result launch_cutscene_camera(CutsceneState *cameraState, const u32 *mapObjects) {
+    cameraState->CutsceneCameraScriptPtr = A_byte_808948A;
+    set_cutscene_camera_script(A_byte_808948A);
+    cameraState->CutsceneCameraScriptActive = 1;
+    free_map_object_trio((uintptr_t)cameraState, mapObjects);
+    return init_ai_chip_queue_slot3(cameraState);
 }
 
-/* Thin adapter: r5 = camera state, r7 = map object trio. */
+/* Entry for the other callers, which pass the map object trio as an address. */
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio) {
+    launch_cutscene_camera(cameraState, mapObjectTrio);
+}
+
+/* Thin adapter: r5 = camera state (kept), r7 = map object trio -> r1 = queue reset result. */
 Next camera_startCutsceneScript(void) {
-    start_cutscene_script(G(CutsceneState, R5), G(u32, R7));
+    u32 cameraStateAddress = R5;
+    init_ai_chip_queue_slot3_result result = launch_cutscene_camera(G(CutsceneState, R5), G(u32, R7));
+    R1 = result.queue_result;
+    R5 = cameraStateAddress;
     RETURN_TO_CALLER();
 }
 
@@ -3027,44 +3003,40 @@ Next battle_initBeastSpAIChipQueues(void) {
 }
 
 /* ── battle_initAIChipQueueSlot3 ── */
-/* generated wrapper of the game function it calls (tools/abi/gen.py) */
-typedef struct { u32 queue_result; bool carry, overflow; } call_battleObject_initAIChipQueueSlot_80468C6_result;
-/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
-static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
-    return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Typed interface of battle_clearEntryFlagAndMakeUnscalable_80468EC: clears the flag
  * byte of entry `index` and makes its sprite unscalable. The value it returns is not
  * needed here; the caller's kept value is passed through unchanged. */
 CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *kept_value);
 
-/* Battle actor slot whose AI chip queue is initialized here. */
-enum { BATTLE_ACTOR_SLOT_AI_QUEUE = 3 };
+AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
 
+enum {
+    AI_QUEUE_ENTRY_INDEX = 0,   /* entry of the battle array set up here */
+    AI_QUEUE_ACTOR_TYPE = 3,    /* actor type written into the queue slot */
+    AI_QUEUE_NO_OBJECT = 0      /* no BattleObject is attached to the slot */
+};
 
-/* Clear the entry flag for slot 0, then initialize the AI chip queue slot for battle
- * actor slot 3 with list arguments (0, 0). The kept value is handed back unchanged so
- * the caller's value is restored on return. */
+/* Clear the flag of entry 0, then initialize that entry's AI chip queue slot for actor
+ * type 3 with no battle object. The result carries the slot's byte offset in the array,
+ * and the kept value is handed back unchanged so the caller's value is restored. */
 init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value) {
     init_ai_chip_queue_slot3_result result;
-    clear_entry_and_make_unscalable(0, kept_value);
-    call_battleObject_initAIChipQueueSlot_80468C6_result queue_init =
-        call_battleObject_initAIChipQueueSlot_80468C6(BATTLE_ACTOR_SLOT_AI_QUEUE, 0, 0);
-    result.queue_result = queue_init.queue_result;
+    clear_entry_and_make_unscalable(AI_QUEUE_ENTRY_INDEX, kept_value);
+    AiChipQueueSlot slot = init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
+        AI_QUEUE_ACTOR_TYPE, AI_QUEUE_ENTRY_INDEX, AI_QUEUE_NO_OBJECT);
+    result.queue_result = slot.offset;
     result.kept_value = (uintptr_t)kept_value;
     return result;
 }
 
 /* battle_initAIChipQueueSlot3(void): thin adapter; r1 and r5 come from the typed function,
- * and the flags are left by the queue-init call. */
+ * r2 holds the zero object argument of the queue init, and c and v are clear, as the queue
+ * init leaves them. */
 Next battle_initAIChipQueueSlot3(void) {
     init_ai_chip_queue_slot3_result result = init_ai_chip_queue_slot3(G(CutsceneState, R5));
     R1 = result.queue_result;
+    R2 = 0;
     R5 = result.kept_value;
+    SET_FLAGS_ADD(result.queue_result, 0);
     RETURN_TO_CALLER();
 }

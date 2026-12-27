@@ -3200,26 +3200,19 @@ Next StartCutscene(void) {
 }
 
 /* ── cutscene_end_8036ED4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_value, flag_scratch; bool c, v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* cutscene_end_8036ED4: 08036ED4-08036EFE THUMB, bn6f map_script_cutscene.s:2622 */
 
-/* Event flag EVENT_1731 is passed to ClearEventFlagFromImmediate as its two id bytes. */
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+
+/* Event flag EVENT_1731 is passed to the flag clear as its two id bytes. */
 enum {
     EVENT_1731_HIGH_BYTE = 0x17,
     EVENT_1731_LOW_BYTE = 0x31,
 };
 
-/* Resets the cutscene script pointers and the encounter counters, then clears EVENT_1731. */
-void end_cutscene(void) {
+/* Resets the cutscene script pointers and the encounter counters, then clears EVENT_1731.
+ * Returns where that flag lives and its bit. */
+static EventFlagByte reset_cutscene_state(void) {
     CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
     cutscene->CutsceneScriptPos = CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1;
     cutscene->CutsceneScriptPos2 = A_DummyCutsceneScript;
@@ -3232,11 +3225,20 @@ void end_cutscene(void) {
     encounter->LastEncounterCheckSteps = 0;
 
     /* movflag EVENT_1731: flag id bytes high and low */
-    call_ClearEventFlagFromImmediate(EVENT_1731_HIGH_BYTE, EVENT_1731_LOW_BYTE);
+    return story_flag_clear_from_immediate(EVENT_1731_HIGH_BYTE, EVENT_1731_LOW_BYTE);
+}
+
+/* Ends the running cutscene. */
+void end_cutscene(void) {
+    reset_cutscene_state();
 }
 
 Next cutscene_end_8036ED4(void) {
-    end_cutscene();
+    EventFlagByte flag = reset_cutscene_state();
+    R1 = flag.mask;
+    R3 = flag.address;
+    cpu.c = false; /* the flag clear leaves carry and overflow clear for EVENT_1731 */
+    cpu.v = false;
     RETURN_TO_CALLER();
 }
 

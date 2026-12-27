@@ -3816,100 +3816,62 @@ Next owPlayer_setS2000AA0Param0x4_809e314(void) {
 }
 
 /* ── ow_restorePlayerSpriteAfterBeastOut ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_ow_restorePlayerSpriteAfterBeastOut;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_ow_restorePlayerSpriteAfterBeastOut call_sprite_load_ow_restorePlayerSpriteAfterBeastOut(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_ow_restorePlayerSpriteAfterBeastOut){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_ow_restorePlayerSpriteAfterBeastOut(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBeastOut;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBeastOut call_sprite_loadAnimationData_ow_restorePlayerSpriteAfterBeastOut(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_ow_restorePlayerSpriteAfterBeastOut){ R2, R4, R5 };
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_ow_restorePlayerSpriteAfterBeastOut(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct { u32 r1, r2, r4, r5; bool c, v; } call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut call_sprite_update_ow_restorePlayerSpriteAfterBeastOut(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_ow_restorePlayerSpriteAfterBeastOut){ R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 u32 set_jack_out_lock_state(u8 lock_state);
-/* generated wrapper: gameState_setUnk09_8001172 calls its typed function set_jack_out_lock_state directly (C values, no guest registers) */
-static inline void call_gameState_setUnk09_8001172_ow_restorePlayerSpriteAfterBeastOut(u32 lock_state) {
-    set_jack_out_lock_state((u8)lock_state);
-}
-
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
-
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
 
-/* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
- * bytes, reload the overworld player's sprite, then set event flag 0x68E and clear
- * 0x68F. `toolkit` is the toolkit pointer the original passes in r10. */
-void ow_restore_player_sprite_after_beast_out(void) {
-    ST8(A_eStruct2000aa0 + 0x8, 0);   /* byte_2000AA8 */
-    eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
+enum {
+    PLAYER_SPRITE_LOAD_FLAGS_ow_restorePlayerSpriteAfterBeastOut = 0x80,
+    PLAYER_SPRITE_CATEGORY_ow_restorePlayerSpriteAfterBeastOut = 0x18,
+    PLAYER_SPRITE_INDEX_ow_restorePlayerSpriteAfterBeastOut = 0x48,
+    JACK_OUT_UNLOCKED = 0
+};
+
+/* Start of eStruct2000aa0, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u8 BeastOutState_08;
+} BeastOutSpriteRecord;
+
+/* Clear the two beast-out state bytes, reload the overworld player's sprite,
+ * release the jack-out lock, then set event flag 68E and clear 68F.
+ * Returns what the sprite update found (sub-frame and palette data). */
+static SpriteUpdateResult restore_player_sprite(void) {
+    ((BeastOutSpriteRecord *)&eStruct2000aa0)->BeastOutState_08 = 0;
+    eStruct2000aa0.Sprite_04 = 0;
 
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    ObjectHeader *header = (ObjectHeader *)player;
 
-    /* Load the player's sprite; the callee returns the object pointer in r5. */
-    player = G(OWPlayerObject, call_sprite_load_ow_restorePlayerSpriteAfterBeastOut(0x80, 0x18, 0x48, (u32)(uintptr_t)player).r5);
+    load_object_sprite_sprite_load(PLAYER_SPRITE_LOAD_FLAGS_ow_restorePlayerSpriteAfterBeastOut, PLAYER_SPRITE_CATEGORY_ow_restorePlayerSpriteAfterBeastOut,
+                                   PLAYER_SPRITE_INDEX_ow_restorePlayerSpriteAfterBeastOut, header);
+    set_sprite_animation_sprite_setAnimation(header, player->AnimationSelect);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    SpriteUpdateResult update = sprite_update_frame(header);
 
-    /* Animation index is byte 0x14 of the player object. */
-    u32 animation = player->AnimationSelect;
-    call_sprite_setAnimation_ow_restorePlayerSpriteAfterBeastOut(animation, ((ObjectHeader *)player));
+    set_jack_out_lock_state(JACK_OUT_UNLOCKED);
 
-    player = G(OWPlayerObject, call_sprite_loadAnimationData_ow_restorePlayerSpriteAfterBeastOut((u32)(uintptr_t)player).r5);
-    call_sprite_noShadow_ow_restorePlayerSpriteAfterBeastOut(((ObjectHeader *)player));
-    call_sprite_update_ow_restorePlayerSpriteAfterBeastOut((u32)(uintptr_t)player);
+    story_flag_set_from_immediate(EVENT_68E >> 8, EVENT_68E & 0xFF);
+    story_flag_clear_from_immediate(EVENT_68F >> 8, EVENT_68F & 0xFF);
 
-    call_gameState_setUnk09_8001172_ow_restorePlayerSpriteAfterBeastOut(0);
-
-    call_SetEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(6, 0x8E);    /* EVENT_68E */
-    call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterBeastOut(6, 0x8F);  /* EVENT_68F */
+    return update;
 }
 
-/* Thin adapter. The original pops r4-r7 back on return, so r5 must end with its
- * entry value; the wrapper calls overwrite it, so it is saved and restored here.
- * r2 is left as sprite_update's call sets it, and r7 is preserved, so no other
- * output register is written. */
+/* Put the overworld player's normal sprite back after Beast Out. */
+void ow_restore_player_sprite_after_beast_out(void) {
+    restore_player_sprite();
+}
+
+/* Thin adapter: the palette record address from the sprite update is left for the caller. */
 Next ow_restorePlayerSpriteAfterBeastOut(void) {
-    /* register form: the wrappers clobber r5, and the original restores it from the stack */
-    u32 entry_r5 = R5;
-    ow_restore_player_sprite_after_beast_out();
-    R5 = entry_r5;
+    R2 = restore_player_sprite().palette_record;
     RETURN_TO_CALLER();
 }
 

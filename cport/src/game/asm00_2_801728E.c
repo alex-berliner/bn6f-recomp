@@ -4099,17 +4099,6 @@ Next object_startErase(void) {
 
 /* ── battleObject_stepEraseAndSpawnPanelReplacement_8018186 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battleObject_stepEraseAndSpawnPanelReplacement_8018186;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battleObject_stepEraseAndSpawnPanelReplacement_8018186 call_spawn_t1_0x0_EffectObject_battleObject_stepEraseAndSpawnPanelReplacement_8018186(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battleObject_stepEraseAndSpawnPanelReplacement_8018186){ R1, R2, R3, R5, R6, R7 };
-}
-
 u32 battle_object_slot_code(u32 object);
 /* generated wrapper: battle_getObjectListSlotCode_800F806 calls its typed function battle_object_slot_code directly (C values, no guest registers) */
 static inline u32 call_sub_800F806(u32 object) {
@@ -4148,31 +4137,41 @@ static inline u32 call_battle_spawnA3SetupObject(u32 panelX, u32 panelY, u32 spa
     return setup_a3_object(panelX, panelY, spawnY, spawnZ, spawnParams, damageWord, G(BattleObject, parent));
 }
 
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+
+enum {
+    ERASE_FLASH_VISIBLE_FLAG = 2,              /* header flag toggled to make the object flash */
+    ERASE_FLASH_TIMER_BIT = 2,                 /* timer bit that selects the flash phase */
+    ERASE_EFFECT_PARAMS = 0x42,                /* parameters of the erase effect object */
+    OBJECT_LIST_NODE_SIZE = 0x10,              /* list node in front of each battle object */
+    REPLACEMENT_PARAMS_BASE = 0x100,           /* added to the object's list slot code */
+    FIELD_PANEL_PARAMS_VARIANT = 3,            /* added to the parameters for a field panel object */
+    REPLACE_WITH_FIELD_PANEL_FLAG = 0x10000000 /* object flag choosing a field panel replacement */
+};
+
 /* Flash the object and play its erase effect until the timer expires. */
 u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
-    u8 *flagsAddr = &object->Flags;
-    u8 *timerAddr = &object->WobbleOrEffectTimer;
-    u32 result = 2;
+    u32 result = ERASE_FLASH_VISIBLE_FLAG;
 
-    *flagsAddr = *flagsAddr | 2;
-    if ((*timerAddr & 2) == 0) {
-        *flagsAddr = *flagsAddr & ~2u;
+    object->Flags |= ERASE_FLASH_VISIBLE_FLAG;
+    if ((object->WobbleOrEffectTimer & ERASE_FLASH_TIMER_BIT) == 0) {
+        object->Flags &= ~ERASE_FLASH_VISIBLE_FLAG;
 
         u32 x = object->XCoord;
         u32 y = object->YCoord;
         u32 z = object->ZCoord;
-        result = call_spawn_t1_0x0_EffectObject_battleObject_stepEraseAndSpawnPanelReplacement_8018186(x, y, z, 0x42).r1;
+        spawn_effect_object_0(x, y, z, ERASE_EFFECT_PARAMS);
+        /* spawning leaves the address of this object's list node as the result */
+        result = (uintptr_t)object - OBJECT_LIST_NODE_SIZE;
     }
 
-    u32 remaining = (u32)*timerAddr - 1u;
-    *timerAddr = remaining;
-    if (remaining != 0)
+    if (--object->WobbleOrEffectTimer != 0)
         return result;
 
     /* Remove the old object from the battle and drop lists. */
-    u32 panelParams = (0x100u + call_sub_800F806((u32)(uintptr_t)object)) << 8;
-    call_clearEntryOfBattleStateBattleObjectList_800F656((u32)(uintptr_t)object);
-    u32 dropResult = call_battle_clearDropEntryById((u32)(uintptr_t)object);
+    u32 panelParams = (REPLACEMENT_PARAMS_BASE + call_sub_800F806((uintptr_t)object)) << 8;
+    call_clearEntryOfBattleStateBattleObjectList_800F656((uintptr_t)object);
+    u32 dropResult = call_battle_clearDropEntryById((uintptr_t)object);
     u32 objectFlags = call_object_getFlag_battleObject_stepEraseAndSpawnPanelReplacement_8018186(object);
 
     /* Spawn the replacement on the same panel and alliance. */
@@ -4181,12 +4180,12 @@ u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
     u8 alliance = object->Alliance;
     u32 damageData = object->DamageAndStaminaDamageCounterDisabler;
 
-    if (objectFlags & 0x10000000u) {
+    if (objectFlags & REPLACE_WITH_FIELD_PANEL_FLAG) {
         result = call_battle_spawnFieldPanelObject(
-            panelX, panelY, alliance, dropResult, panelParams + 3, damageData);
+            panelX, panelY, alliance, dropResult, panelParams + FIELD_PANEL_PARAMS_VARIANT, damageData);
     } else {
         result = call_battle_spawnA3SetupObject(
-            panelX, panelY, alliance, dropResult, 1, (u32)(uintptr_t)object, damageData);
+            panelX, panelY, alliance, dropResult, 1, (uintptr_t)object, damageData);
     }
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -4195,9 +4194,11 @@ u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
 
 Next battleObject_stepEraseAndSpawnPanelReplacement_8018186(void) {
     u32 savedR4 = R4;
+    u32 savedR5 = R5;
     u32 savedLR = LR;
     R1 = step_erase_and_spawn_panel_replacement(G(BattleObject, R5));
     R4 = savedR4;
+    R5 = savedR5;
     LR = savedLR;
     RETURN_TO_CALLER();
 }

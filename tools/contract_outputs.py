@@ -158,6 +158,7 @@ class Step:
     kind: str                 # op, call, icall, jmp, cjmp, tail, ctail, ret, switch, opaque
     reads: int = 0
     writes: int = 0           # every register or flag the instruction writes (liveness kills)
+    saved: int = 0            # what a prologue push saves (not among its reads)
     kills: int = 0            # writes that count for the function's must-kill summary
     target: tuple[str, int] | None = None   # call/tail: (function, entry index); None when unknown
     local: int | None = None  # jmp/cjmp: instruction index
@@ -276,6 +277,10 @@ class Program:
                 f.steps.append(self._step(name, fn, i, x, saves))
                 if x.op == "push" and loads is not None and i not in saves and (self.frames or i in lead):
                     f.steps[-1].reads = mask(loads[i])
+                    f.steps[-1].saved = mask(full_reglist(x.args)) & ~mask(loads[i])
+                if x.op == "push" and not self.frames and name in SAVED_IN_PIECES:
+                    s, b = f.steps[-1], BIT[SAVED_IN_PIECES[name]]
+                    s.reads, s.saved = s.reads & ~b, s.saved | s.reads & b
             f.falls_off = bool(ins) and falls_through(f.steps[-1])
         order = sorted(self.fns.values(), key=lambda fn: (fn.file, fn.line))
         for a, b in zip(order, order[1:]):
@@ -344,7 +349,7 @@ class Program:
                 re.fullmatch(r"(r\d+),\s*\1,\s*#0(x0+)?", x.args.strip()) or \
                 (norm in ("add", "sub") and re.fullmatch(r"r\d+,\s*#0(x0+)?", x.args.strip())):
             kills = fw                                  # a restore or a value-preserving write: not a kill
-        return Step("op", reads=r | fr, writes=w | fw, kills=kills & ~HI)
+        return Step("op", reads=r | fr, writes=w | fw, kills=kills & ~HI, saved=mask(full_reglist(x.args)) if op == "push" and i in saves else 0)
 
 
 def falls_through(s: Step) -> bool:
@@ -381,7 +386,7 @@ NAMED_TABLES = {
         f"off_80008{x}" for x in ("68", "6C", "70", "74", "78", "7C", "80", "84", "88", "8C", "90", "94", "98", "9C")),
     "chatbox_E8_msgbox": ("off_8040FD4",), "sprite_buildOamShadow": ("off_30068E0",),
     "palette_addOrSubtractColor": ("off_3005F1C",), "palette_fadeTowardWhiteOrBlack": ("off_3005FAC",),
-    "RunAIAttack": ("off_801BB10",),
+    "RunAIAttack": ("off_801BB10",), "ai_beastSpAttackStep": ("off_80EDD48",),       # a stack slot (asm31.s:126576-126610)
 }
 # The caller of a TABLE_PARAM function takes the table it passes and, after the call, the function it calls next out of two
 # tables with the same index (r4 = AIIndex * 4, kept across the call: asm31.s): caller -> (the call, its table of tables, the
@@ -419,37 +424,95 @@ NOT_A_POINTER = {0x080A6623, 0x080A667D}
 # Where the address an open indirect call goes to can come from (read in bn6f/asm, 2026-12-26). `rom` is an address in
 # bn6f.gba that the source does not spell; it stays possible everywhere.
 _AI = re.compile(r"rom$|(?:file|pool|table) (?:asm31|asm32|dat31|asm00_2|asm03_0)\.s$")
-_CODE = re.compile(r"rom$|file |pool |table ")
 _LIBS = re.compile(r"(?:file|pool|table) (?:libs|dat37)\.s$")
-# scripts are macros or, where bn6f has not taken them apart, plain words: everything but the literal pools of code and its
-# tables of functions (pointer_tables())
-_SCRIPT = re.compile(r"rom$|macro |file ")
-_ARMED = re.compile(r"rom$|macro |file |pool dat21\.s$")
 OPEN_FROM = {
-    # the word behind a script command: map_script_cutscene.s; npc.s:2393-2464, NPCCommand_init_native_callback(_with_args)
-    "CutsceneCmd_call_native_with_return_value": _SCRIPT, "MapScriptCmd_call_native_function": _SCRIPT, "npc_runNativeCallback_809ea74": _SCRIPT,
-    # eStruct200a6a0 +4 and +8: only Initialize_eStruct200a6a0 stores there; its callers are the script command (map_script_cutscene.s)
-    # and code of dat21.s with literal pools
-    "run_eStruct200a6a0_Callback_8002484": _ARMED, "event_runArmedCallback_80024AE": _ARMED,
-    # SetBGScrollCallbacks (asm00_0.s) stores two words of a BGScrollCallbacksData record, `.word`s
-    "CallBGScrollCallback0": _CODE, "CallBGScrollCallback1": _CODE,
     # the m4a driver's command table: words of dat37.s copied to RAM (sound_copyJumpTable_814E09C) and its own functions
     "m4a_mplay_trackEndJumpStub_814E4CC": _LIBS,
-    # `bx` into the mixer's IWRAM copy, its ARM parts, `umull`, and back
-    "SoundMain": _LIBS, "SoundMainRAM": _LIBS, "sub_814DCE8": _LIBS, "sub_814E008": _LIBS, "umul3232H32": _LIBS,
-    # callbacks kept in RAM that code stores out of its literal pools: no script command writes these fields
-    "rfufunc_tailCallStub_814DA64": _CODE, "rfu_callFuncByPtr_814DA68": _CODE, "rfu_dispatchCallFromCallback_814DA6C": _CODE,
-    "battle_panelTrailStepUpdate": _CODE, "t1_screenFadeBlankAndDispatch": _CODE, "ai_beastSpAttackStep": _CODE,
-    "decompAndCopyMapTiles_8030472": _CODE, "redrawBGTileIdsWindowCellByCell_8030808": _CODE,
-    "drawBGTileMapLeftColumns_803066E": _CODE, "drawBGTileMapRightColumns_80306C8": _CODE,
-    "drawBGTileMapTopRows_8030722": _CODE, "drawBGTileMapBottomRows_803077C": _CODE,
+    # `bx r1/r2/r3` stubs, called in libs.s only. The fields they call are STWIWork+0x18, +0x1C (STWI_set_Callback_M/S), eStruct200FE00+0x40,
+    # +0x44 (rfu_initREQ, rfu_setCallbackArg, rfu_setMscCallbackArg), *dword_2010CC8 +0, +4, code copied to the stack and the
+    # sound driver's: every caller of these setters is in libs.s and loads a literal pool there
+    # sub_814E008 ends in `pop {r3}; bx r3`, and SoundMain (21616, 21621) calls that `bx r3` too, for SoundInfo+0x20 and +0x28
+    "sub_814E008": _LIBS,
+    "rfufunc_tailCallStub_814DA64": _LIBS, "rfu_callFuncByPtr_814DA68": _LIBS, "rfu_dispatchCallFromCallback_814DA6C": _LIBS,
 }
+# The address is an operand of a script command (read in bn6f/asm, 2026-12-26): the interpreter takes the command byte at the script
+# cursor as the index of its table, and the handler reads the address at a fixed distance behind that byte. So only an address with
+# that byte before it in the ROM is ever called. Scripts run from the ROM; of the 1,455 compressed blocks none has such a word
+# for the two script interpreters. Site -> ((the interpreter's table, the handler, the distance) ..., functions that code stores there).
+OPERANDS: dict[str, tuple[tuple[tuple[str, str, int], ...], tuple[str, ...]]] = {
+    # map_script_cutscene.s:1136-1148 and 5826-5839: `mov r6, #1; bl ReadMapScriptWord` (r7 is the cursor); `bx r4`
+    "MapScriptCmd_call_native_function": ((("MapScriptCommandJumptable", "MapScriptCmd_call_native_function", 1),), ()),
+    "CutsceneCmd_call_native_with_return_value": ((("CutsceneCommandJumptable", "CutsceneCmd_call_native_with_return_value", 1),), ()),
+    # npc.s:2393-2475: the only two writers of oOverworldNPCObject_NativeCallbackPtr, `add r0, r6, #1` or `#5` (r6 is the cursor)
+    "npc_runNativeCallback_809ea74": ((("NPCCommandsJumptable", "NPCCommand_init_native_callback", 1),
+                                       ("NPCCommandsJumptable", "NPCCommand_init_native_callback_with_args", 5)), ()),
+    # eStruct200a6a0 +4 and +8: only Initialize_eStruct200a6a0 (asm00_0.s:5462-5479) stores there, r0 and r1. Its callers: the
+    # command (map_script_cutscene.s:6159-6174, operands at 1 and 5) and dat21.s:4622, 4646 with two literal pools
+    "event_runArmedCallback_80024AE": ((("CutsceneCommandJumptable", "MapScriptCutsceneCmd_init_eStruct200a6a0", 1),
+                                        ("MapScriptCommandJumptable", "MapScriptCutsceneCmd_init_eStruct200a6a0", 1)),
+                                       ("chatbox_dispatchTable_804C058",)),
+    "run_eStruct200a6a0_Callback_8002484": ((("CutsceneCommandJumptable", "MapScriptCutsceneCmd_init_eStruct200a6a0", 5),
+                                             ("MapScriptCommandJumptable", "MapScriptCutsceneCmd_init_eStruct200a6a0", 5)),
+                                            ("chatbox_clearEventAndRenderFlag_804C074",)),
+    # asm31.s:99515-99620: ExtraVars points to one of the three 0x18-byte records of byte_80E2588 (0x18 * Param1), +0x14 is called
+    # asm00_0.s:3643-3656: only SetBGScrollCallbacks stores the two words. Its 18 calls (bn6f/maps/*/loader.s, asm21.s:33, 69) load them
+    # at +0 and +4 of a 16-byte record of the table in r7; these are all records of the 16 tables
+    "CallBGScrollCallback0": ((), ("nullsub_39",)),
+    "CallBGScrollCallback1": ((), ("nullsub_35", "nullsub_36", "nullsub_39", *(f"BGScrollCB_{x}Scroll" for x in (
+        "BG1Diagonal3to2", "BG1Down", "BG1FastLeft", "BG1SlowRight", "BG1Up", "BG3Diagonal3to2", "BG3Down", "BG3FastLeft", "BG3SlowRight", "BG3Up")))),
+    # libs.s:21639-21668, 21878, 22025-22051: SoundMain jumps into the mixer's IWRAM copy (m4aSoundInit copies SoundMainRAM), that to its
+    # ARM parts and back. umul3232H32 (21556): the ARM code behind it
+    "SoundMain": ((), ("SoundMainRAM",)), "SoundMainRAM": ((), ("sound_eeMixEcho",)), "sub_814DCE8": ((), ("sub_814DE20",)),
+    "umul3232H32": ((), ()),
+    # asm03_0.s:23150-23196: only initMapTilesState_803037c stores MapTilesState's three callbacks, one column each of the triples behind
+    # realWorldMapCallbackTable and internetMapCallbackTable; all of them have the same three functions. The draw functions
+    # (23680-23890) call +0x18, and +0x20 when the camera moved by five cells or more
+    "decompAndCopyMapTiles_8030472": ((), ("redrawBGTileIdsWindowCellByCell_8030808",)),
+    "redrawBGTileIdsWindowCellByCell_8030808": ((), ("setBGTileIdsBlocks1And2_8030628",)),
+    **{f"drawBGTileMap{x}": ((), ("setBGTileIdsBlocks1And2_8030628", "redrawBGTileMapWholeWindow_803086C")) for x in (
+        "LeftColumns_803066E", "RightColumns_80306C8", "TopRows_8030722", "BottomRows_803077C")},
+    # asm03_1_1.s:8945-8953: t1_setMainState1cWithArg stores its r0; its three callers load this address
+    "t1_screenFadeBlankAndDispatch": ((), ("game_resetStateAndSetMode_8039570",)),
+    # asm00_0.s:469-511: two literal pools; chatbox.s:8799: the word at byte_8043898
+    "sound_8000822": ((), ("sound_tickAllMusicPlayers_814EA58", "m4a_SongNumStart")),
+    "chatbox_80436E8": ((), ("chatbox_renderLineSubtitleGfx_03007038",)),
+    "battle_panelTrailStepUpdate": ((), ("object_crackPanelDup1", "object_breakPanel_dup3", "object_panel_setPoison")),
+}
+# The functions that the cutscene command 0x4B calls and that read a register they did not get: function -> (the register, the command
+# before it in its script as (command byte, length), or the function that command 0x4B calls there). RunCutscene (map_script_cutscene.s:
+# 6816-6902) runs the commands of a script one after the other, so the register is what that command left; _behind() checks the bytes
+# in the ROM, and that nothing else points at the command. The rows go back to a command that writes the register on every path, or
+# to the start of the script (STARTS_SCRIPT). Each is (length of that command, its handler or the function that command 0x4B calls);
+# a jump to the command after it has the distance of its destination from its command byte, negative.
+# Another way into a command is the start of a frame (the callers of RunCutscene: always counted) and the script in the slot
+# before: r1 is loaded between two slots; the scripts of the r2 and r3 rows run in the first slot (asm03_1_0.s:2422 and asm37_1.s:1458 start
+# them, no cs_spawn_cutscene_process names one).
+_PAUSE, _NOP, _DECOMP = (3, "CutsceneCmd_pause"), (1, "CutsceneCmd_nop_80377d0"), (5, "CutsceneCmd_decomp_text_archive")
+_LOCK, _FLAG = (2, "CutsceneCmd_ow_player_sprite_special"), (4, "MapScriptCutsceneCmd_set_event_flag")
+_NAVI_SELECT = ((5, "petNaviSelectDialogStep"), (5, "pet_runEffect0AndChatbox30"), (4, "CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac"),
+                _FLAG, _NOP, _LOCK)             # asm28_0.s:5094-5100, from byte_809CAD8
+_IF_VAR, _TO = "CutsceneCmd_jump_if_var_equal", -3
+CUTSCENE_BEHIND: dict[str, tuple[str, tuple[tuple[int, str], ...]]] = {
+    "camera_loadMapCameraPos": ("r1", (_PAUSE,)),
+    "camera_runScriptedMove": ("r1", ((3, "MapScriptCutsceneCmd_do_pet_effect"),)),
+    "camera_snapToIndexedTarget": ("r1", (_DECOMP, _FLAG)),
+    "mysteryData_gatherForNavi": ("r1", (_DECOMP, (1, "CutsceneCmd_wait_screen_fade"), (4, "MapScriptCutsceneCmd_set_screen_fade"))),
+    "battleObject_runUpdateJumpTable_80895A8": ("r2 r3", (_PAUSE, _DECOMP, _NOP, _LOCK)),       # asm23.s:791
+    "battle_waitLink": ("r2", ((_TO, _IF_VAR), *_NAVI_SELECT)),
+    "pet_confirmNaviSelect": ("r2", ((_TO, _IF_VAR), _PAUSE, (5, "battle_waitLink"), (_TO, _IF_VAR), *_NAVI_SELECT)),
+    "battle_pollLinkStateThenRunScript31_809CD60": ("r2", ((5, "chatbox_runScript1F_809CDC4"), (-4, "MapScriptCutsceneCmd_jump_if_flag_set"),
+                                                           (7, _IF_VAR), (7, _IF_VAR), *_NAVI_SELECT)),
+}
+STARTS_SCRIPT = {n for n, (reg, _) in CUTSCENE_BEHIND.items() if "r2" in reg}
 # AIAttackVars.PanelChooseCallback (r7 + 0x28, also ScratchVar): the attack code of asm31.s, asm32.s, dat31.s, asm00_2.s and
 # asm03_0.s stores it, out of its literal pools and tables
 AI_CALLBACK = re.compile(r"ldr r\d, \[r7, ?#(?:oAIAttackVars_PanelChooseCallback|oAIAttackVars_ScratchVar|0x28)\]")
 # sound_8000808 (asm00_0.s) stores r0-r3 as one entry of the queue that main_drainPendingRequestQueue... calls later: r3(r0, r1, r2).
 # So its call reads r3 and what the function in r3 reads of r0-r2; the rest of the entry is a leftover that nobody looks at.
 QUEUES = {"sound_8000808": ("r3", ("r0", "r1", "r2"))}
+# A call of a stub that only does `bx rN`, where the caller loads rN from one field: caller -> (the stub, rN, what the field holds).
+# libs.s:22887-22909 (its one call of the stub): SoundInfo+0x2c, written by soundInit (24241) and by the CGB sound's setup (24045) only
+STUB_CALLS = {"sound_stopAllChannelsInBank_814E4DC": ("m4a_mplay_trackEndJumpStub_814E4CC", "r3", ("nullsub_23", "soundStartChannel_814F44C"))}
 # These jump through a table their caller gives them in this register (read in bn6f/asm/asm00_2.s, 2026-12-26): each starts
 # with `str r0, [sp]` below its saved registers and loads it back with `ldr rN, [sp]` right before the indirect call, or
 # before the call that hands it on; nothing else is stored in that slot.
@@ -460,6 +523,12 @@ TABLE_PARAM = {
     "RunAIAttack": "r0",                    # lines 1-13: the caller's table in r0, or AIAttackJumptable (NAMED_TABLES)
     "indexByActorTypeAndAIIdxThenDispatch_800F420": "r0",       # `ldr r2, [r0,r1]; ldr r0, [r2,r1]; bx r0`
 }
+# Their `push {r0-r3}` only saves r3, although the `pop {r0-r3}` stands in a tail they share (map_script_cutscene.s, read 2026-12-26:
+# CutsceneCamera_InitializeSmoothAutoScroll, _UpdateSmoothAutoScroll, _DoneSmoothAutoScroll): behind each pop they push r3 again or
+# return, no instruction uses it before writing it, and SetCameraXYZ does not read it.
+SAVED_IN_PIECES = dict.fromkeys(("CutsceneCameraCmd_smooth_auto_scroll_to_pos", "CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec",
+                                 "CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor",
+                                 "CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player"), "r3")
 # Functions that return to their caller although the stack walk cannot count their pushes (read in bn6f/asm, 2026-12-26):
 BALANCED = {
     "getMapCellTileIds_80305E4",    # asm03_0.s, loc_8030608: `push {r2}` in a loop with r4 = 8, 4 (two rounds), then `pop {r0,r1}`
@@ -617,6 +686,8 @@ POPS = re.compile(r"pops more|returns (?:through|with)|frees more|stores into it
 
 
 DATA = re.compile(r"^\s*\.(?:word|4byte|int|long|byte|hword|2byte|short|ascii|asciz|string|incbin|space|fill|zero|skip)\b")
+# a local label without a colon on its own line
+COLONLESS = re.compile(r"\s*(?!\.(?:word|4byte|int|long))(?:\.\w+|(?:loc|if)_[0-9A-F]{7})\s*")
 ALIGN = re.compile(r"^\s*\.(?:align|balign|p2align)\b")
 
 
@@ -663,6 +734,7 @@ class Analysis:
         self.isites: dict[str, list[tuple[str, int]]] = {}           # a table function -> the calls that reach it
         self.inner: dict[str, set[int]] = {}      # function -> the instructions whose label's address is taken
         self.direct: list[tuple[str, int, str]] = []                 # the calls through a literal pool, made plain
+        self._operands: dict[str, list[tuple[int, int]]] = {}        # _commands()
         self.open_in = ALL                        # what a function reached by an address nobody traced may read
         self._entry_ok: dict[tuple[str, int], bool] = {}
         self.open_of: dict[str, int] = {}         # the same for the calls OPEN_FROM knows more about, by their function
@@ -687,6 +759,7 @@ class Analysis:
         self._closed()
         self._must_kill()
         self._unwinding()
+        self._more_kills()
         self._inputs()
         self._passes()
         self._callers()
@@ -731,7 +804,7 @@ class Analysis:
                     line = line[m.end():]
                 if (base, n) in p.analysed_lines:
                     continue
-                if re.fullmatch(r"\s*(?:\.\w+|(?:loc|if)_[0-9A-F]{7})\s*", line) and not line.strip().startswith((".word", ".4byte", ".int", ".long")):
+                if COLONLESS.fullmatch(line):
                     continue        # a colon-less local label on its own line
                 op = line.split(None, 1)[0].lower() if line.strip() else ""
                 use = f"pool {base}" if pool and op.startswith(".") and "," not in line or op == "ldr" else \
@@ -770,6 +843,7 @@ class Analysis:
             return
         self._switches = False
         self._counts: dict[str, int] = {}
+        self._words: dict[tuple[str, int], list[int]] = {}   # the same function and index -> where in the ROM
         self._hits: dict[tuple[str, int], int] = {}          # (function, entry index) -> how often the ROM has that address
         odd: dict[int, str] = {}
         even: dict[int, str] = {}
@@ -826,6 +900,7 @@ class Analysis:
                     self._counts[owner] = self._counts.get(owner, 0) + 1
                     at = (owner, labels.get(v & ~1, 0))
                     self._hits[at] = self._hits.get(at, 0) + 1
+                    self._words.setdefault(at, []).append(off)
                     if v & ~1 in labels:
                         self.inner.setdefault(owner, set()).add(labels[v & ~1])
                 if owner and owner not in self.taken:
@@ -1002,6 +1077,8 @@ class Analysis:
                     continue
                 if (base, n) in p.analysed_lines:
                     continue
+                if COLONLESS.fullmatch(line):
+                    continue                        # its definition, not a use
                 if re.match(r"^\s*(?:ldr|adr)\b", line):
                     continue                        # a literal pool's label, read below from the parsed code
                 for t in token.findall(line):
@@ -1057,7 +1134,7 @@ class Analysis:
                     self.uses.setdefault((f, k), set()).add("rom")
             names = {f} | {x for x in p.fns[f].labels if where.get(x) and x not in self.data}
             if len(names) > 1:
-                self.table_why[f] = "an inner label is in data too"
+                self.table_why[f] = "an inner label is in data too: "+" ".join(sorted(names-{f})[:4])
                 continue
             if not labs or "" in labs:
                 self.table_why[f] = "used outside a .word"
@@ -1176,8 +1253,28 @@ class Analysis:
                     OPEN_FROM.setdefault(n, _AI)
         self.open_in = 0
 
+    def _commands(self, site: str) -> list[tuple[int, int]] | None:
+        """OPERANDS of SITE as (command byte, distance), the byte being where the ROM's table has the handler; None without them."""
+        if self.p.texts is not None or site not in OPERANDS or not getattr(self, "_rom", None):
+            return None
+        if site not in self._operands:
+            found = []
+            for table, handler, distance in OPERANDS[site][0]:
+                start, word = self._at[table] - 0x08000000, (self._at[handler] | 1).to_bytes(4, "little")
+                rows = [k for k in range(256) if self._rom[start + 4 * k:start + 4 * k + 4] == word]
+                if not rows:
+                    raise ValueError(f"{table} has no {handler}: read its command again (OPERANDS)")
+                found += [(k, distance) for k in rows]
+            self._operands[site] = found
+        return self._operands[site]
+
     def _may_reach(self, site: str, target: str, at: int | None = None) -> bool:
-        """May the open indirect call of SITE reach TARGET, whose address is taken (OPEN_FROM); with AT, at that instruction?"""
+        """May the open indirect call of SITE reach TARGET, whose address is taken (OPERANDS, OPEN_FROM); with AT, at that instruction?"""
+        if (commands := self._commands(site)) is not None:
+            if target in OPERANDS[site][1] and not at:
+                return True
+            return any(self._rom[o - d] == k for i in ({0, *self.inner.get(target, ())} if at is None else {at})
+                       if i == 0 or self._enterable(target, i) for o in self._words.get((target, i), ()) for k, d in commands if o >= d)
         rule = OPEN_FROM.get(site) if self.p.texts is None else None
         if rule is None:
             return True
@@ -1318,7 +1415,8 @@ class Analysis:
         """(function, entry index) of everything in the tables of POOLS, in the source or the ROM; None: a label two functions have."""
         p = self.p
         tables = {w for pool in pools for t in words.get(pool, []) for w in self._closure(t, words)}
-        inner = {w for w in tables if w not in p.fns and w in inside}      # labels inside a function
+        # labels inside a function, not the tables behind its code (their index is the end of the code)
+        inner = {w for w in tables if w not in p.fns and w in inside and not (w in self.data and words.get(w))}
         if any(not p.owner.get(w) for w in inner):
             return None
         entries = {(w, 0) for w in tables if w in p.fns} | {(p.owner[w], p.fns[p.owner[w]].labels[w]) for w in inner}
@@ -1441,6 +1539,7 @@ class Analysis:
                 if s.kind == "ret":
                     r |= s.popped
             restore[n] = r | HI
+        self.restore = restore
         changed = True
         while changed:
             changed = False
@@ -1451,7 +1550,31 @@ class Analysis:
                     changed = True
         self.kill = kill
 
-    def _kill_of(self, f: Func, kill: dict[str, int]) -> int:
+    def _more_kills(self) -> None:
+        """A register that _must_kill() leaves out because a pop or a load from the stack writes it is killed all the same when the
+        function never reads the value it had at the call, no push of it included, in no callee either: then it is nowhere to be
+        restored from. Not for functions that may pop their caller's frame. Twice: what is killed now makes callees' inputs fewer."""
+        p = self.p
+        opened = self.open_in, self.open_of
+        held = [s for f in p.funcs.values() for s in f.steps if s.saved]
+        for _ in range(2):
+            self.open_in, self.open_of = opened[0], dict(opened[1])
+            for s in held:
+                s.reads |= s.saved
+            self._inputs()
+            for s in held:
+                s.reads &= ~s.saved
+            free = {n: ~self.live0[n][0] & ALL & ~HI if f.steps and not f.arm and n not in self.unwind else 0 for n, f in p.funcs.items()}
+            kill, changed = dict(self.kill), True
+            while changed:                          # upwards from what is known
+                changed = False
+                for n, f in p.funcs.items():
+                    if free[n] and (k := kill[n] | self._kill_of(f, kill, free[n]) & ~(self.restore[n] & ~free[n])) != kill[n]:
+                        kill[n], changed = k, True
+            self.kill = kill
+        self.open_in, self.open_of = opened
+
+    def _kill_of(self, f: Func, kill: dict[str, int], free: int = 0) -> int:
         steps = f.steps
         if not steps or f.arm:
             return 0
@@ -1465,7 +1588,7 @@ class Analysis:
             s = steps[i]
             outs: list[tuple[int, int]] = []
             if s.kind == "op":
-                outs.append((i + 1, d | s.kills))
+                outs.append((i + 1, d | s.kills | s.writes & free))
             elif s.kind == "call":
                 k = kill.get(s.target[0], 0) if s.target and s.target[1] == 0 else 0
                 outs.append((i + 1, d | k))
@@ -1483,6 +1606,7 @@ class Analysis:
                 if s.kind == "ctail":
                     outs.append((i + 1, d))
             elif s.kind == "ret":
+                d |= s.popped & free
                 result = d if result is None else result & d
             else:
                 result = 0
@@ -1717,6 +1841,8 @@ class Analysis:
                         if (name, i) in self.queued:
                             reg, args = QUEUES[t]
                             callee_in &= ~mask(args) | self._table_inputs(tuple((q, 0) for q in self.queued[name, i]), inputs)
+                        elif name in STUB_CALLS and t == STUB_CALLS[name][0] and self.p.texts is None:
+                            callee_in &= self._table_inputs(tuple((q, 0) for q in STUB_CALLS[name][2]), inputs) | BIT[STUB_CALLS[name][1]]
                         v = ((callee_in if gen else 0) | (after & ~k_))
                 elif k == "icall":
                     ts = self.ientries.get((name, i))
@@ -1784,7 +1910,7 @@ class Analysis:
                     changed = True
             if self.open_sites and (reads := self.open_in | self._open_reads(live)) != self.open_in:
                 self.open_in, changed = reads, True
-            for site in {n for n, _ in self.open_sites if n in OPEN_FROM} if p.texts is None and self.open_in != ALL else ():
+            for site in {n for n, _ in self.open_sites if n in OPEN_FROM or n in OPERANDS} if p.texts is None and self.open_in != ALL else ():
                 if (reads := self.open_of.get(site, 0) | self._open_reads(live, site)) != self.open_of.get(site):
                     self.open_of[site], changed = reads, True
         self.live0 = live
@@ -1830,6 +1956,65 @@ class Analysis:
         finally:
             self.ientries[root, call] = keep
 
+    def _behind(self) -> dict[tuple[str, int, str], int]:
+        """CUTSCENE_BEHIND: (caller, instruction, callee) -> the registers that nothing reads behind this callee although something
+        reads them behind another one, for the commands of RunCutscene and the functions its command 0x4B calls."""
+        loop, call = "RunCutscene", "CutsceneCmd_call_native_with_return_value"
+        at = [k for k in self.ientries if k[0] == loop]
+        if self.p.texts is not None or len(at) != 1 or self._commands(call) is None:
+            return {}
+        i, j = at[0][1], next(k for n, k in self.open_sites if n == call)
+        start, (op, _) = self._at["CutsceneCommandJumptable"] - 0x08000000, self._commands(call)[0]
+
+        def handler(k: int) -> str:
+            return self._odd[int.from_bytes(self._rom[start + 4 * k:start + 4 * k + 4], "little")]
+        prevs, readers = {}, {}              # register -> what runs before the functions that read it, and those functions
+        for n, reg, chain in ((n, reg, chain) for n, (regs, chain) in CUTSCENE_BEHIND.items() for reg in regs.split()):
+            for at in (o - 1 for o in self._words[n, 0] if self._rom[o - 1] == op):
+                last = ""
+                for size, prev in chain:
+                    word, refs, q = (0x08000000 + at).to_bytes(4, "little"), [], -1
+                    while (q := self._rom.find(word, q + 1)) >= 0:
+                        refs.append(q)
+                    if size < 0:                # a jump to here, its destination -size bytes behind the command byte
+                        ok, at = refs and all(self._rom[q + size] == self._rom[refs[0] + size] for q in refs), refs[0] + size if refs else at
+                    else:
+                        ok, at = not refs, at - size
+                    last = self._odd[int.from_bytes(self._rom[at + 1:at + 5], "little")] if self._rom[at] == op else handler(self._rom[at])
+                    if not ok or last != prev:
+                        raise ValueError(f"{prev} is not the command at {0x08000000 + at:#x}, before {n} in the cutscene script (CUTSCENE_BEHIND)")
+                    prevs.setdefault(reg, set()).add(last)
+                readers.setdefault(reg, set()).add(n)
+                if n not in STARTS_SCRIPT and not self.kill.get(last, 0) & BIT[reg]:
+                    raise ValueError(f"{last} hands on {reg}: name the command before it too (CUTSCENE_BEHIND, {n})")
+        free: dict[tuple[str, int, str], int] = {}
+        natives = [(n, k) for n in self.taken.keys() | self.inner.keys() for k in {0} | self.inner.get(n, set())
+                   if n in self.p.funcs and self._may_reach(call, n, k)]
+        for reg, rows in readers.items():
+            b = BIT[reg]
+            reads = {n for n, k in natives if self.p.funcs[n].arm or k >= len(self.live0[n]) or self.live0[n][k] & b}
+            if not reads <= rows or any(self.live0[h][k] & b for h, k in self.ientries[loop, i] if h != call):
+                continue            # one more reader
+            for h, _ in self.ientries[loop, i]:
+                if h not in prevs[reg] and (h != call or not prevs[reg] & {n for n, _ in natives}):
+                    free[loop, i, h] = free.get((loop, i, h), 0) | b
+            for n, _ in natives:
+                if n not in prevs[reg]:
+                    free[call, j, n] = free.get((call, j, n), 0) | b
+        return free
+
+    def _without(self, name: str, site: int, bits: int) -> tuple[int, int]:
+        """after() the indirect call at NAME's instruction SITE when that call reads nothing of BITS the next time round."""
+        keep = self.open_of
+        call = "CutsceneCmd_call_native_with_return_value"
+        live = self.live0
+        self.open_of = {**keep, call: self._open_in(call) & ~bits}
+        try:
+            self.live0 = {**live, call: self._liveness(self.p.funcs[call], 0, True, live)}
+            return self._liveness(self.p.funcs[name], 0, True, self.live0)[site + 1], self.pass_[name][site + 1]
+        finally:
+            self.open_of, self.live0 = keep, live
+
     def _returns_to(self, caller: str, i: int) -> bool:
         """The call at CALLER's instruction I comes back there (not a tail call)."""
         return self.p.funcs[caller].steps[i].kind in ("call", "icall")
@@ -1843,7 +2028,7 @@ class Analysis:
             if n in self.unwind:
                 why.append("may not return to its caller: " + self.unwind[n])
             if n in self.taken and self.open_sites:
-                self.isites.setdefault(n, []).extend(at for at in self.open_sites if self._may_reach(at[0], n))
+                self.isites.setdefault(n, []).extend(at for at in self.open_sites if p.funcs[at[0]].steps[at[1]].kind != "ret" and self._may_reach(at[0], n))
             if not p.sites.get(n) and not self.isites.get(n) and not self.chains.get(n):
                 why.append("no call site found")
             if why:
@@ -1854,6 +2039,8 @@ class Analysis:
         cl = {n: (ALL if n in self.why and n not in never else self.arm_live if n in self.taken else 0) for n in p.funcs}
         rows = {(root, i, call, t): self._after_row(root, i, call, t) for (_, (root, i)), nexts in self.rows.items()
                 for call, t in nexts if (root, call) in self.ientries}
+        behind = self.behind = self._behind()
+        after_of = {k: self._without(k[0], k[1], bits) for k, bits in behind.items() if k[0] == "RunCutscene"}
         changed = True
         while changed:
             changed = False
@@ -1896,8 +2083,15 @@ class Analysis:
                 v = cl[callee]
                 for caller, i in isites:
                     if p.funcs[caller].steps[i].kind == "icall":
-                        a, ps = self.after(caller, i)
-                        v |= a | (cl[caller] & ps)
+                        a, ps = after_of.get((caller, i, callee)) or self.after(caller, i)
+                        up = cl[caller]
+                        if bits := behind.get((caller, i, callee), 0) if (caller, i, callee) not in after_of else 0:
+                            seen = 0
+                            for c, k in self.isites[caller]:
+                                x, y = self._without(c, k, bits) if c == "RunCutscene" else self.after(c, k)
+                                seen |= x | (cl[c] & y) if self._returns_to(c, k) else cl[c]
+                            up &= ~bits | seen
+                        v |= a | (up & ps)
                     else:
                         v |= cl[caller]
                 if v != cl[callee]:

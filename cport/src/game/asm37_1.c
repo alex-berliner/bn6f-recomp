@@ -43,34 +43,30 @@ Next story_initStateAndSetEventFlag700_814187C(void) {
 }
 
 /* ── story_initStateAndSumFlagGroups_814189A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r7; } call_sub_814187C_result;
-/* register form: generated wrapper: story_initStateAndSetEventFlag700_814187C has no typed C interface yet */
-static inline call_sub_814187C_result call_sub_814187C(void) {
-    GUEST_CALL(story_initStateAndSetEventFlag700_814187C);
-    return (call_sub_814187C_result){ R2, R3, R4, R5, R7 };
+EventFlagByte reset_event_block_and_set_flag(void);
+FlagSumResult sum_flag_counts_and_store(u32 last_flag_address);
+
+/* Reset the story event block and set event flag 700, then total the three flag groups and store the sum.
+ * The address of the flag byte just set is handed on to the summing step. */
+static FlagSumResult init_state_and_sum_flag_groups(void) {
+    EventFlagByte flag = reset_event_block_and_set_flag();
+    return sum_flag_counts_and_store(flag.address);
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sub_81418F0_result;
-/* register form: generated wrapper: battle_sumBeastSpFlagGroups_81418F0 has no typed C interface yet */
-static inline call_sub_81418F0_result call_sub_81418F0(void) {
-    GUEST_CALL(battle_sumBeastSpFlagGroups_81418F0);
-    return (call_sub_81418F0_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* story_initStateAndSumFlagGroups_814189A: runs story_initStateAndSetEventFlag700_814187C, then battle_sumBeastSpFlagGroups_81418F0, then returns to the caller.
- * The original's r5 literal load is dropped: r4-r7 are preserved, and
- * story_initStateAndSetEventFlag700_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
- * not needed. r1-r3 and c/v are left by the battle_sumBeastSpFlagGroups_81418F0 call and are not
- * re-set here. */
+/* Same two steps, for callers that need none of the results. */
 void run_both_steps(void) {
-    call_sub_814187C();
-    call_sub_81418F0();
+    init_state_and_sum_flag_groups();
 }
 
 /* story_initStateAndSumFlagGroups_814189A(): thin adapter. */
 Next story_initStateAndSumFlagGroups_814189A(void) {
-    run_both_steps();
+    u32 entry_r4 = R4, entry_r5 = R5;
+    FlagSumResult sum = init_state_and_sum_flag_groups();
+    R1 = sum.second_count;
+    R2 = sum.first_count;
+    R3 = sum.last_flag_address;
+    R4 = entry_r4, R5 = entry_r5;
+    SET_FLAGS_ADD(sum.partial, sum.first_count);
     RETURN_TO_CALLER();
 }
 

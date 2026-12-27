@@ -1742,70 +1742,73 @@ Next chipTrader_runScriptAndDraw_809A3EC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 /* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A404(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A404(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
+    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A404;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A404 call_chatbox_mask_eFlags2009F38_sub_809A404(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A404){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 chatbox_get_state(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result_sub_809A404;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_sub_809A404 call_chatbox_GetState_8045F4C_sub_809A404(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_sub_809A404){ R0, R1 };
-}
+enum {
+    CHATBOX_TRADER_PROMPT_FLAG = 8,        /* chatbox flag that lets the prompt start */
+    TRADER_PROMPT_SCRIPT = 0x33,           /* script in the chip trader's text archive */
+    TRADER_EVENT_FLAG_HIGH = 0x17,         /* event flag 0x1725, cleared when the script starts */
+    TRADER_EVENT_FLAG_LOW = 0x25,
+    TRADER_STEP_AFTER_SCRIPT_START = 8,
+};
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A404;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_809A404 call_chatbox_runScript_sub_809A404(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_809A404){ R2, R4, R5, R6, R7 };
-}
+typedef struct {
+    u32 done;               /* 1 when the prompt is over, 0 while still running */
+    bool carry, overflow;
+    bool flags_kept;        /* carry and overflow stay as the redraw left them */
+} TraderChipTickResult;
 
-typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result_sub_809A404;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_sub_809A404 call_ClearEventFlagFromImmediate_sub_809A404(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_sub_809A404){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Trader chip prompt: each tick redraws the trader, then checks chatbox flag 8.
+ * If it is clear, the prompt is done. If the chatbox is busy, it clears the trader's
+ * "script started" byte. If the chatbox is idle, it starts the trader's chip script,
+ * clears event flag 0x1725, stores the next step and marks the script as started.
+ * Only that last path fills in the two values left behind for the caller. */
+static TraderChipTickResult trader_chip_tick(Rec_chip_trader_menu_step_traderObj *trader,
+                                             u32 *step_offset_left, u32 *flag_address_left) {
+    TraderChipTickResult result = { 0, false, false, false };
 
-/* Trader chip prompt: each tick redraws the trader tiles, then checks the chatbox mask
- * for flag 8. If it is clear, the prompt is done and returns 1. If the chatbox is idle,
- * it starts the trader's chip script, sets flag 0x17/0x25, marks the object's state as
- * active, and returns 0. If the chatbox is busy, it clears the object's flag byte and
- * returns 0. */
-static u32 trader_chip_tick(u32 obj) {
-    call_menu_drawTraderTilesAndText_809A80C_sub_809A404(LD32(obj + 0x74), obj);
+    call_menu_drawTraderTilesAndText_809A80C_sub_809A404(trader->unk_74, trader);
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A404(8).z)
-        return 1;
-
-    if (call_chatbox_GetState_8045F4C_sub_809A404().r0 != 0) {
-        ST8(obj + 9, 0);
-        return 0;
+    if (chatbox_mask_eFlags(CHATBOX_TRADER_PROMPT_FLAG) == 0) {
+        result.done = 1;
+        result.flags_kept = true;
+        return result;
     }
 
-    call_chatbox_runScript_sub_809A404(A_TextScriptChipTrader86C580C, 0x33);
-    call_ClearEventFlagFromImmediate_sub_809A404(0x17, 0x25);
-    ST32(obj + 0x84, 8);
-    ST8(obj + 9, 1);
-    return 0;
+    if (chatbox_get_state() != 0) {
+        trader->unk_09 = 0;
+        /* as the comparison of the chatbox state with 0 leaves them */
+        result.carry = true;
+        return result;
+    }
+
+    chatbox_runScript_impl(TextScriptChipTrader86C580C, TRADER_PROMPT_SCRIPT);
+    EventFlagByte flag = story_flag_clear_from_immediate(TRADER_EVENT_FLAG_HIGH, TRADER_EVENT_FLAG_LOW);
+    trader->unk_84 = TRADER_STEP_AFTER_SCRIPT_START;
+    trader->unk_09 = 1;
+
+    /* carry and overflow stay clear after the flag's address calculation */
+    *step_offset_left = __builtin_offsetof(Rec_chip_trader_menu_step_traderObj, unk_84);
+    *flag_address_left = flag.address;
+    return result;
 }
 
 /* chipTrader_waitFlag8ThenRunScript33_809A404(r5 = trader object) -> r0 = 1 when done, 0 while still running */
 Next chipTrader_waitFlag8ThenRunScript33_809A404(void) {
-    R0 = trader_chip_tick(R5);
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6, saved_r7 = R7;
+    TraderChipTickResult result = trader_chip_tick(G(Rec_chip_trader_menu_step_traderObj, R5), &R1, &R3);
+    R0 = result.done;
+    R4 = saved_r4, R5 = object, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry | (CARRY_FLAG() & result.flags_kept);
+    cpu.v = result.overflow | (OVERFLOW_FLAG() & result.flags_kept);
     RETURN_TO_CALLER();
 }
 
@@ -3886,71 +3889,66 @@ Next owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
 }
 
 /* ── owPlayer_prepareCopyBotScene_809AF7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-}
-
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-}
-
+/* prototypes of the typed callees */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 set_player_coords(u32 x, u32 y, u32 z);
+u32 set_ow_player_facing_direction(u8 facing);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
+u32 zero_ow_player_navi_palette_index(void);
+
+enum {
+    SPOT_ENTRY_BYTES = 0x3C,       /* table stride for one CopyBot spot */
+    PRE_COPYBOT_START_OFFSET = 0x10 /* variant used while the CopyBot event is not active */
+};
+
+/* One scene start of a byte_809ADB4 entry, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 unk_01;
+    u8 unk_02;
+    u8 Facing; /* also the fixed animation */
+    u32 X;
+    u32 Y;
+    u32 Z;
+} CopyBotSceneStart;
+
+typedef struct {
+    u32 z;
+    u32 palette_reset_result;
+} CopyBotSceneSetup;
+
+/* Picks the scene start for the current CopyBot spot (the pre-CopyBot variant unless
+ * EVENT_COPYBOT_ACTIVE is set), stores it in the cutscene state, then places and poses
+ * the OW player there and resets the Navi palette. */
+static CopyBotSceneSetup apply_ow_player_state(CutsceneState *cutscene) {
+    u32 spot = eToolkit.GameStatePtr->CopyBotSpotIndex;
+    u32 start_address = A_byte_809ADB4 + SPOT_ENTRY_BYTES * spot;
+
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_COPYBOT_ACTIVE >> 8,
+                                                        EVENT_COPYBOT_ACTIVE & 0xFF);
+    if (!(flag.value & flag.mask))
+        start_address += PRE_COPYBOT_START_OFFSET;
+
+    cutscene->DefaultScriptTable = start_address;
+
+    /* the stored word, seen as the pointer it is */
+    const CopyBotSceneStart *start = (const CopyBotSceneStart *)cutscene->DefaultPhaseTable;
+    CopyBotSceneSetup setup;
+    setup.z = start->Z;
+    set_player_coords(start->X, start->Y, setup.z);
+    set_ow_player_facing_direction(start->Facing);
+    set_owPlayer_fixed_animation_select(start->Facing);
+    setup.palette_reset_result = zero_ow_player_navi_palette_index();
+    return setup;
 }
 
-typedef struct { u32 r3; } call_ZeroOWPlayerNaviPaletteIndex_result;
-/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
-static inline call_ZeroOWPlayerNaviPaletteIndex_result call_ZeroOWPlayerNaviPaletteIndex(void) {
-    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
-    return (call_ZeroOWPlayerNaviPaletteIndex_result){ R3 };
-}
-
-/* Chooses the OW player state entry from byte_809ADB4 (0x3C bytes per entry, indexed by
- * the owner's form byte at +0x12). The entry at +0x10 is used unless EVENT_COPYBOT_ACTIVE
- * is set. Stores the chosen entry at out_addr+0x34, then applies its position, facing and
- * animation to the OW player. The original pops r4-r7 on exit, so r7 is left as it was on
- * entry; the adapter does not write it. */
-static void apply_ow_player_state(CutsceneState *out_addr) {
-    GameState *player_data = eToolkit.GameStatePtr;
-    u32 form_index = player_data->CopyBotSpotIndex;
-    u32 entry = A_byte_809ADB4 + 0x3C * form_index;
-
-    /* Z is clear when EVENT_COPYBOT_ACTIVE is set. */
-    bool copybot_active = !call_TestEventFlagFromImmediate(0x17, 0x29).z;
-    if (!copybot_active)
-        entry += 0x10;
-
-    out_addr->DefaultScriptTable = entry;
-
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(
-        LD32(entry + 0x4), LD32(entry + 0x8), LD32(entry + 0xC));
-    call_SetOWPlayerFacingDirection(LD8(entry + 0x3));
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809AF7C(LD8(entry + 0x3));
-    call_ZeroOWPlayerNaviPaletteIndex();
-}
-
-/* owPlayer_prepareCopyBotScene_809AF7C(r5 = out address, r10 = owner object) -> flags from r0 = 0 */
+/* owPlayer_prepareCopyBotScene_809AF7C(r5 = cutscene state) -> r2, r3, flags from r0 = 0;
+ * r1 stays as the animation select call left it */
 Next owPlayer_prepareCopyBotScene_809AF7C(void) {
-    apply_ow_player_state(G(CutsceneState, R5));
+    CopyBotSceneSetup setup = apply_ow_player_state(G(CutsceneState, R5));
     R0 = 0;
+    R2 = setup.z;
+    R3 = setup.palette_reset_result;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

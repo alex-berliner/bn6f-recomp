@@ -482,73 +482,70 @@ Next ow_restorePlayerToNormal_808A0A6(void) {
 }
 
 /* ── owPlayer_orbitAroundAnchor_808A0BE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ReadOWPlayerObjectCoords_result_sub_808A0BE;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_808A0BE call_ReadOWPlayerObjectCoords_sub_808A0BE(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_808A0BE){ R2 };
-}
-
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_808A0BE(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-}
-
+OWPlayerCoords read_ow_player_coords(void);
+u32 set_player_coords(u32 x, u32 y, u32 z);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808A0BE(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
-}
+u32 set_ow_player_facing_direction(u8 facing);
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_sub_808A0BE;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_sub_808A0BE call_SetOWPlayerFacingDirection_sub_808A0BE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_sub_808A0BE){ R3 };
-}
+enum {
+    ORBIT_ANGLE_STEP = 4,       /* how far the orbit angle moves back each frame */
+    ORBIT_SINK_SPEED = 0x8000,  /* drop per frame while above the anchor */
+    ORBIT_FACING_OFFSET = 2,    /* turns the orbit octant into the direction of travel */
+    ORBIT_FACING_MASK = 7       /* wraps to the 8 facing directions */
+};
+
+typedef struct {
+    u32 z;            /* the player's new Z coordinate */
+    u32 facingResult; /* what setting the facing direction returned */
+} OrbitStepResult;
 
 /* Orbit the player around a centre point: advance the orbit angle stored in the
  * object, place the player on the circle (radius from the object, centre from
- * the anchor struct), sink the player by 0x8000 when above the anchor height,
- * and turn the player to face along the orbit.
- * Returns the player's new Z coordinate. */
-u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
-    u32 playerZ = call_ReadOWPlayerObjectCoords_sub_808A0BE().r2;
+ * the anchor struct), sink the player when above the anchor height, and turn
+ * the player to face along the orbit. */
+static OrbitStepResult orbit_step(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
+    OrbitStepResult result;
+    u32 playerZ = read_ow_player_coords().z;
 
-    /* Step the orbit angle backwards by 4 each frame */
+    /* Step the orbit angle backwards each frame; the position uses the old angle */
     u32 angle = orbitObj->unk_01;
-    orbitObj->unk_01 = angle - 4;
+    orbitObj->unk_01 = angle - ORBIT_ANGLE_STEP;
 
     s32 sinValue = (s16)math_sinTable[angle];
     s32 cosValue = math_cosTable[angle];
     u32 radius = orbitObj->unk_18 >> 3;
 
-    u32 x = ((radius * sinValue) << 8) + (u32)(u32)anchor->X;
-    u32 y = ((radius * cosValue) << 8) + (u32)(u32)anchor->Y;
+    u32 x = ((radius * sinValue) << 8) + anchor->X;
+    u32 y = ((radius * cosValue) << 8) + anchor->Y;
 
     /* Drift down toward the anchor height when the player is above it */
     u32 z = playerZ;
-    if ((s32)(u32)anchor->Z < (s32)playerZ)
-        z = playerZ - 0x8000;
+    s32 anchorZ = anchor->Z;
+    if (anchorZ < (s32)playerZ)
+        z = playerZ - ORBIT_SINK_SPEED;
 
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_808A0BE(x, y, z);
+    set_player_coords(x, y, z);
 
     /* Face along the orbit: one of 8 directions derived from the new angle */
-    u32 direction = (~(orbitObj->unk_01 >> 5) - 2) & 7;
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_808A0BE(direction);
-    call_SetOWPlayerFacingDirection_sub_808A0BE(direction);
+    u32 direction = (~(orbitObj->unk_01 >> 5) - ORBIT_FACING_OFFSET) & ORBIT_FACING_MASK;
+    set_owPlayer_fixed_animation_select(direction);
+    result.facingResult = set_ow_player_facing_direction(direction);
 
-    return z;
+    result.z = z;
+    return result;
 }
 
-/* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct, r10 = toolkit) -> r0 = new Z */
+/* One frame of the orbit; returns the player's new Z coordinate. */
+u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
+    return orbit_step(orbitObj, anchor).z;
+}
+
+/* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct) -> r0 = r2 = new Z, r3 = facing result */
 Next owPlayer_orbitAroundAnchor_808A0BE(void) {
-    R0 = orbit_player_around_anchor(G(Rec_orbit_player_around_anchor_orbitObj, R5), G(OverworldMapObject, R7));
+    OrbitStepResult result = orbit_step(G(Rec_orbit_player_around_anchor_orbitObj, R5), G(OverworldMapObject, R7));
+    R0 = result.z;
+    R2 = result.z;
+    R3 = result.facingResult;
     RETURN_TO_CALLER();
 }
 

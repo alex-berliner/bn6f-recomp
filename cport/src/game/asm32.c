@@ -2246,12 +2246,6 @@ Next battle_throwObjectByAiAttack(void) {
 
 /* ── battle_throwObjectAway ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_battle_throwObjectAway(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
 void clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(BattleObject *battle_object);
 /* generated wrapper: battle_ClearObjectCollisionResult_801A5E2 calls its typed function clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2 directly (C values, no guest registers) */
 static inline void call_battle_ClearObjectCollisionResult_801A5E2_battle_throwObjectAway(BattleObject *battle_object) {
@@ -2264,32 +2258,10 @@ static inline void call_battle_resetCollisionState_80101C4_battle_throwObjectAwa
     battle_resetCollisionState(battleObject);
 }
 
-typedef struct { u32 r2, r3, r4, r6, r7; } call_releaseSlotByValue_801DC36_result_battle_throwObjectAway;
-/* register form: generated wrapper: releaseSlotByValue_801DC36 has no typed C interface yet */
-static inline call_releaseSlotByValue_801DC36_result_battle_throwObjectAway call_releaseSlotByValue_801DC36_battle_throwObjectAway(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(releaseSlotByValue_801DC36);
-    return (call_releaseSlotByValue_801DC36_result_battle_throwObjectAway){ R2, R3, R4, R6, R7 };
-}
-
 void clear_AI_data_and_barrier(BattleObject *battleObject);
 /* generated wrapper: battle_clearAIDataAndBarrier_801A7F4 calls its typed function clear_AI_data_and_barrier directly (C values, no guest registers) */
 static inline void call_battle_clearAIDataAndBarrier_801A7F4_battle_throwObjectAway(BattleObject *battleObject) {
     clear_AI_data_and_barrier(battleObject);
-}
-
-/* register form: generated wrapper: RemoveGivenAliveBattleActorFromList has no typed C interface yet */
-static inline void call_RemoveGivenAliveBattleActorFromList_battle_throwObjectAway(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RemoveGivenAliveBattleActorFromList);
-}
-
-typedef struct { u32 r2, r3; } call_battle_statusListReleaseSlot_801DD34_result_battle_throwObjectAway;
-/* register form: generated wrapper: battle_statusListReleaseSlot_801DD34 has no typed C interface yet */
-static inline call_battle_statusListReleaseSlot_801DD34_result_battle_throwObjectAway call_battle_statusListReleaseSlot_801DD34_battle_throwObjectAway(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_statusListReleaseSlot_801DD34);
-    return (call_battle_statusListReleaseSlot_801DD34_result_battle_throwObjectAway){ R2, R3 };
 }
 
 void request_battle_end(void);
@@ -2298,92 +2270,80 @@ static inline void call_sub_800AAE8(void) {
     request_battle_end();
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_throwObjectAway;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battle_throwObjectAway call_object_getFrontDirection_battle_throwObjectAway(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battle_throwObjectAway){ R0 };
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+SlotReleaseResult release_slot_by_value(u32 value);
+RemoveActorScan remove_alive_actor(u32 actor_id);
+u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out);
+FrontDirection front_direction_of(BattleObject *obj);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+ThrowSpeeds get_throw_speeds(Rec_get_throw_speeds_start_ptr *start_ptr, u32 target_x, u32 target_y, u32 target_z, u32 duration, u32 gravity);
 
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_throwObjectAway;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battle_throwObjectAway call_object_getCoordinatesForPanels_battle_throwObjectAway(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battle_throwObjectAway){ R0, R1 };
-}
+enum {
+    NO_CHIP = 0xFFFF,
+    THROW_DISTANCE_X = 0xF00000, /* 240 pixels in 16.16 fixed point */
+    THROW_FRAMES = 0x28,
+    THROWN_HIT_ELEMENT = 4
+};
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool c, v; } call_math_getThrowSpeeds_result_battle_throwObjectAway;
-/* register form: generated wrapper: math_getThrowSpeeds has no typed C interface yet */
-static inline call_math_getThrowSpeeds_result_battle_throwObjectAway call_math_getThrowSpeeds_battle_throwObjectAway(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(math_getThrowSpeeds);
-    return (call_math_getThrowSpeeds_result_battle_throwObjectAway){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+#define THROW_GRAVITY_battle_throwObjectAway 0xFFFF8000u /* -0.5 pixels per frame squared, 16.16 fixed point */
 
 /* Throw an object away from its panel: clear its collision and battle links,
  * then launch it toward the target with computed throw speeds.
- * Returns the hit element (4) that the original leaves in r0. */
-u32 throw_object_away(BattleObject *object, Rec_throw_object_away_ai_vars *ai_vars) {
+ * Stores the launch speeds in *speeds and returns the hit element. */
+static u32 launch_object_away(BattleObject *object, Rec_throw_object_away_ai_vars *ai_vars, ThrowSpeeds *speeds) {
+    u32 status_slot;
+    u32 status_slots_remaining;
+
     /* Release the object from collision, AI, and battle lists. */
-    call_object_clearCollisionRegion_battle_throwObjectAway((u32)(uintptr_t)object);
+    clear_collision_region_object_clearCollisionRegion(object);
     call_battle_ClearObjectCollisionResult_801A5E2_battle_throwObjectAway(object);
     call_battle_resetCollisionState_80101C4_battle_throwObjectAway(object);
-    call_releaseSlotByValue_801DC36_battle_throwObjectAway((u32)(uintptr_t)object);
+    release_slot_by_value((uintptr_t)object);
 
-    /* Clear chip-held state: no chips held, no chip selected (-1), no related object. */
+    /* Clear chip-held state: no chips held, no chip selected, no related object. */
     object->ChipsHeld = 0;
-    object->Chip = 0xFFFF;
-    ST32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr, 0);
+    object->Chip = NO_CHIP;
+    object->RelatedObject1Ptr = NULL;
 
     call_battle_clearAIDataAndBarrier_801A7F4_battle_throwObjectAway(object);
-    call_RemoveGivenAliveBattleActorFromList_battle_throwObjectAway((u32)(uintptr_t)object);
-    call_battle_statusListReleaseSlot_801DD34_battle_throwObjectAway((u32)(uintptr_t)object);
+    remove_alive_actor((uintptr_t)object);
+    release_matching_slot((uintptr_t)object, &status_slot, &status_slots_remaining);
     call_sub_800AAE8();
 
-    /* Work out the landing point: the panel position, shifted by one
-     * panel-width step (0xF00000, fixed-point) in the facing direction. */
-    u32 front_direction = call_object_getFrontDirection_battle_throwObjectAway((u32)(uintptr_t)object).r0;
-    u32 facing_offset = 0xF00000 * front_direction;
+    /* Work out the landing point: the panel position, shifted by the throw
+     * distance against the facing direction. */
+    u32 facing_offset = THROW_DISTANCE_X * front_direction_of(object).facing_multiplier;
+    PanelPos_object_getCoordinatesForPanels panel_position = panel_to_screen_coords(object->PanelX, object->PanelY);
+    u32 target_x = panel_position.x - facing_offset;
+    u32 target_y = panel_position.y;
 
-    u32 panel_x = object->PanelX;
-    u32 panel_y = object->PanelY;
-    call_object_getCoordinatesForPanels_result_battle_throwObjectAway coords =
-        call_object_getCoordinatesForPanels_battle_throwObjectAway(panel_x, panel_y);
-    u32 target_x = coords.r0 - facing_offset;
-    u32 target_y = coords.r1;
+    /* Set the airborne timer, then compute the throw arc from the object's position. */
+    ai_vars->StepTimer = THROW_FRAMES;
+    *speeds = get_throw_speeds((Rec_get_throw_speeds_start_ptr *)&object->X, target_x, target_y, 0, THROW_FRAMES,
+                               THROW_GRAVITY_battle_throwObjectAway);
 
-    /* Airborne timer of 0x28 frames, then compute the throw arc. */
-    ai_vars->StepTimer = 0x28;
-    call_math_getThrowSpeeds_result_battle_throwObjectAway throw =
-        call_math_getThrowSpeeds_battle_throwObjectAway((u32)(uintptr_t)object + 0x34, target_x, target_y, 0, 0x28, 0xFFFF8000);
+    object->XVelocity = speeds->x;
+    object->ZVelocity = speeds->z;
 
-    object->XVelocity = throw.r0;
-    object->ZVelocity = throw.r2;
+    ai_vars->HitElement = THROWN_HIT_ELEMENT;
+    return THROWN_HIT_ELEMENT;
+}
 
-    /* The object now hits with element 4. */
-    ai_vars->HitElement = 4;
-    return 4;
+/* Throw an object away; returns the hit element it now has. */
+u32 throw_object_away(BattleObject *object, Rec_throw_object_away_ai_vars *ai_vars) {
+    ThrowSpeeds speeds;
+    return launch_object_away(object, ai_vars, &speeds);
 }
 
 /* battle_throwObjectAway: r5 = object, r7 = AI attack vars.
- * Returns r0 = hit element (4); sets N/Z from it. r4 and r6 are restored
- * to their entry values, as the original's pop does. */
+ * Returns r0 = hit element, r1/r2 = the y and z launch speeds. N/Z come from r0;
+ * C and V are clear, as the throw-speed math leaves them. */
 Next battle_throwObjectAway(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 hit_element = throw_object_away(G(BattleObject, R5), G(Rec_throw_object_away_ai_vars, R7));
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R0 = hit_element;
-    SET_FLAGS_NZ(R0);
+    ThrowSpeeds speeds;
+    R0 = launch_object_away(G(BattleObject, R5), G(Rec_throw_object_away_ai_vars, R7), &speeds);
+    R1 = speeds.y;
+    R2 = speeds.z;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -3815,35 +3775,37 @@ Next battle_regenSpawnEffectObject(void) {
 }
 
 /* ── sub_810EB5C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, arg1_out, arg2_out, arg3_out; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
-/* Bit 2 of the timer selects the blink phase: 4 frames highlighted, 4 frames not. */
-#define BLINK_OFF_BIT (1 << 2)
-/* Third argument to the highlight helper; selects its panel-offset list (meaning not fully confirmed). */
-#define HIGHLIGHT_OFFSET_LIST (1 << 4)
+enum {
+    BLINK_OFF_BIT = 1 << 2,       /* timer bit: 4 frames highlighted, 4 frames not */
+    HIGHLIGHT_OFFSET_LIST = 0x10, /* panel-offset list the highlight draws */
+};
 
-/* Tick the object's Timer2 and blink a highlight on the panel it occupies. */
-void blink_object_panel(BattleObject *obj) {
+/* Tick the object's Timer2 and blink a highlight on the panel it occupies.
+ * Returns what the highlight helper leaves behind; on frames without a highlight,
+ * the incoming row and direction pass through unchanged. */
+static PanelListRegs tick_panel_blink(BattleObject *obj, u32 incomingRow, u32 incomingDirection) {
+    PanelListRegs leftover = { incomingRow, 0, incomingDirection };
+
     obj->Timer2++;
 
     if (!(obj->Timer2 & BLINK_OFF_BIT)) {
-        call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(obj->PanelX, obj->PanelY, HIGHLIGHT_OFFSET_LIST, 0);
+        leftover = highlight_panels_in_list(obj->PanelX, obj->PanelY, HIGHLIGHT_OFFSET_LIST, 0);
     }
+    return leftover;
+}
+
+/* Per-frame panel blink for callers that need no leftover values. */
+void blink_object_panel(BattleObject *obj) {
+    tick_panel_blink(obj, 0, 0);
 }
 
 /* sub_810EB5C(battle object) */
 Next sub_810EB5C(void) {
-    blink_object_panel(G(BattleObject, R5));
+    PanelListRegs regs = tick_panel_blink(G(BattleObject, R5), R1, R3);
+    R1 = regs.panel_row;
+    R3 = regs.direction;
     RETURN_TO_CALLER();
 }
 

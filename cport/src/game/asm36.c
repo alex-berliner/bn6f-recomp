@@ -21774,21 +21774,9 @@ static inline bool call_TestEventFlagFromImmediate_navicust_advanceBeastEventDia
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result;
-/* register form: generated wrapper: navicust_call8001048WithTableWord_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result call_sub_81375F4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(navicust_call8001048WithTableWord_81375F4);
-    return (call_sub_81375F4_result){ R4, R5, R6, R7, R10 };
-}
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
 
 u32 count_beast_out_uses(OverworldNPCObject *entry);
-/* generated wrapper: navicust_countBeastOutUses calls its typed function count_beast_out_uses directly (C values, no guest registers) */
-static inline void call_navicust_countBeastOutUses(u32 entry) {
-    count_beast_out_uses(G(OverworldNPCObject, entry));
-}
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -21798,43 +21786,44 @@ static inline bool call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDia
 }
 
 void clear_beast_sp_state(OverworldNPCObject *object);
-/* generated wrapper: clearBeastSpState calls its typed function clear_beast_sp_state directly (C values, no guest registers) */
-static inline void call_clearBeastSpState(u32 object) {
-    clear_beast_sp_state(G(OverworldNPCObject, object));
-}
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_advanceBeastEventDialog;
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_advanceBeastEventDialog call_RunTextScriptNaviCustDialog_navicust_advanceBeastEventDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_advanceBeastEventDialog){ R2, R4, R5, R6, R7 };
-}
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
+
+enum {
+    BEAST_DIALOG_EVENT_FLAG = 0xEE,      /* story flag EVENT_EE */
+    DIALOG_SPRITE_X = 0x48,
+    DIALOG_SPRITE_Y = 0x40,
+    DIALOG_SPRITE_TABLE_ENTRY = 0,
+    CHATBOX_DIALOG_GATE_MASK = 8,        /* bit tested in eFlags2009F38 */
+    BEAST_DIALOG_TEXT_SCRIPT = 1,        /* script in the NaviCust dialog archive */
+    DIALOG_STATE_SCRIPT_STARTED = 0x0C
+};
 
 /* navicust_advanceBeastEventDialog: if EVENT_EE is set and the chatbox mask
  * check passes, clear the Beast SP state, run the NaviCust dialog, and set
- * the dialog state byte to 0x0C. */
-static void advance_beast_event_dialog(u32 dialog_state_addr) {
-    /* beq returns when Z is set: the EVENT_EE check fails if Z is set. */
-    if (call_TestEventFlagFromImmediate_navicust_advanceBeastEventDialog(0, 0xEE))
+ * the dialog state byte. The dialog's tile base is only written when the
+ * script runs. */
+static void advance_beast_event_dialog(OverworldNPCObject *dialog, u32 *tile_base) {
+    /* stop if the EVENT_EE flag is clear */
+    if (call_TestEventFlagFromImmediate_navicust_advanceBeastEventDialog(0, BEAST_DIALOG_EVENT_FLAG))
         return;
 
-    call_sub_81375F4(0x48, 0x40, 0);
-    call_navicust_countBeastOutUses(dialog_state_addr);
+    jump_table_dispatch(DIALOG_SPRITE_TABLE_ENTRY, DIALOG_SPRITE_X, DIALOG_SPRITE_Y);
+    count_beast_out_uses(dialog);
 
-    /* beq returns when Z is set: the chatbox mask check fails if Z is set. */
-    if (call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(8))
+    /* stop if the chatbox flag bit is clear */
+    if (call_chatbox_mask_eFlags2009F38_navicust_advanceBeastEventDialog(CHATBOX_DIALOG_GATE_MASK))
         return;
 
-    call_clearBeastSpState(dialog_state_addr);
-    call_RunTextScriptNaviCustDialog_navicust_advanceBeastEventDialog(1);
-    ST8(dialog_state_addr, 0x0C);
+    clear_beast_sp_state(dialog);
+    *tile_base = run_navicust_dialog(BEAST_DIALOG_TEXT_SCRIPT).tile_base;
+    dialog->Flags = DIALOG_STATE_SCRIPT_STARTED; /* the dialog's state byte */
 }
 
-/* navicust_advanceBeastEventDialog: no results or flags to write back;
- * the callees leave their output registers in place. */
+/* navicust_advanceBeastEventDialog: the dialog object comes in; the script's
+ * tile base goes out through the pointer. No flags to write back. */
 Next navicust_advanceBeastEventDialog(void) {
-    advance_beast_event_dialog(R5);
+    advance_beast_event_dialog(G(OverworldNPCObject, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -21847,15 +21836,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_8136F40(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_sub_8136F40;
-/* register form: generated wrapper: navicust_call8001048WithTableWord_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result_sub_8136F40 call_sub_81375F4_sub_8136F40(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(navicust_call8001048WithTableWord_81375F4);
-    return (call_sub_81375F4_result_sub_8136F40){ R4, R5, R6, R7, R10 };
-}
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
 
 u32 count_beast_out_uses(OverworldNPCObject *entry);
 /* generated wrapper: navicust_countBeastOutUses calls its typed function count_beast_out_uses directly (C values, no guest registers) */
@@ -21871,43 +21852,44 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_8136F40(u32 flag_mask) {
 }
 
 void clear_beast_sp_state(OverworldNPCObject *object);
-/* generated wrapper: clearBeastSpState calls its typed function clear_beast_sp_state directly (C values, no guest registers) */
-static inline void call_clearBeastSpState_sub_8136F40(u32 object) {
-    clear_beast_sp_state(G(OverworldNPCObject, object));
-}
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_8136F40;
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_sub_8136F40 call_RunTextScriptNaviCustDialog_sub_8136F40(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_sub_8136F40){ R2, R4, R5, R6, R7 };
-}
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
 
-/* beastSp_triggerBeastOutDialog_8136F40: Beast Out dialog trigger. Runs only when event flag EVENT_EE (0xEE)
- * is set. If chatbox mask bit 8 is also set, it clears the Beast SP state, shows
- * NaviCust dialog 2, and writes 0x10 to the status byte at status_addr. */
-static void trigger_beast_out_dialog(u32 status_addr) {
-    /* TestEventFlagFromImmediate: Z is set when the flag is clear */
-    if (call_TestEventFlagFromImmediate_sub_8136F40(0, 0xEE))
+enum {
+    BEAST_OUT_SETUP_TABLE_INDEX = 1,        /* selects the table word for the setup call */
+    BEAST_OUT_SETUP_FIRST_ARG = 0x7A,
+    BEAST_OUT_SETUP_SECOND_ARG = 0x30,
+    CHATBOX_DIALOG_ALLOWED_MASK = 8,        /* chatbox event flag bit that lets the dialog run */
+    BEAST_OUT_DIALOG_SCRIPT_beastSp_triggerBeastOutDialog_8136F40 = 2,            /* NaviCust dialog text script */
+    STATE_BEAST_OUT_DIALOG_SHOWN = 0x10
+};
+
+/* Beast Out dialog trigger. Runs only when event flag EVENT_EE is set. If the chatbox mask
+ * also allows it, clears the Beast SP state, shows the NaviCust Beast Out dialog and advances
+ * the state byte. The dialog's tile base is stored only when the dialog runs. */
+static void trigger_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+    if (call_TestEventFlagFromImmediate_sub_8136F40(EVENT_EE >> 8, EVENT_EE & 0xFF))
         return;
 
-    /* Count Beast Out uses and refresh the related state (args: 0x7A, 0x30, 1) */
-    call_sub_81375F4_sub_8136F40(0x7A, 0x30, 1);
-    call_navicust_countBeastOutUses_sub_8136F40(status_addr);
+    /* Run the setup call, then count Beast Out uses */
+    jump_table_dispatch(BEAST_OUT_SETUP_TABLE_INDEX, BEAST_OUT_SETUP_FIRST_ARG,
+                        BEAST_OUT_SETUP_SECOND_ARG);
+    count_beast_out_uses(object);
 
-    /* chatbox_mask_eFlags2009F38: Z is set when mask bit 8 is clear */
-    if (call_chatbox_mask_eFlags2009F38_sub_8136F40(8))
+    if (call_chatbox_mask_eFlags2009F38_sub_8136F40(CHATBOX_DIALOG_ALLOWED_MASK))
         return;
 
-    call_clearBeastSpState_sub_8136F40(status_addr);
-    call_RunTextScriptNaviCustDialog_sub_8136F40(2);
-    ST8(status_addr, 0x10);
+    clear_beast_sp_state(object);
+    NaviCustDialogResult dialog = run_navicust_dialog(BEAST_OUT_DIALOG_SCRIPT_beastSp_triggerBeastOutDialog_8136F40);
+    *tile_base = dialog.tile_base;
+    object->Flags = STATE_BEAST_OUT_DIALOG_SHOWN;
 }
 
-/* beastSp_triggerBeastOutDialog_8136F40(r5 = status address) */
+/* beastSp_triggerBeastOutDialog_8136F40(r5 = state record) */
 Next beastSp_triggerBeastOutDialog_8136F40(void) {
-    trigger_beast_out_dialog(R5);
+    u32 object = R5;
+    trigger_beast_out_dialog(G(OverworldNPCObject, R5), &R2);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -23733,44 +23715,38 @@ Next navicust_call8001048WithTableWord_81375F4(void) {
 }
 
 /* ── navicust_countBeastOutUses ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_navicust_countBeastOutUses;
-/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
-static inline call_navicust_testFlag_result_navicust_countBeastOutUses call_navicust_testFlag_navicust_countBeastOutUses(u32 r0, u32 r1, OverworldNPCObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_testFlag);
-    return (call_navicust_testFlag_result_navicust_countBeastOutUses){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
-    story_flag_set_from_immediate(high, low);
-}
+
+enum {
+    BEAST_OUT_FLAG_TABLE_OFFSET = 2,  /* which flag halfword navicust_testFlag reads */
+    BEAST_OUT_FLAG_MASK_OFFSET = 8,   /* which bit mask it tests against */
+    BEAST_OUT_FLAGGED_USE_LIMIT = 0x20,  /* cap threshold while the flag bit matches */
+    BEAST_OUT_USE_MAX = 0x4F             /* highest value the counter keeps */
+};
 
 /* navicust_countBeastOutUses: 08137618-08137648 THUMB, bn6f asm36.s:15958
  *
- * Bumps the Beast Out use counter stored at +3 of the given entry. The counter is
- * capped at 0x4F and the EVENT_EF flag is set when the cap is reached. The cap applies
- * when the navicust_testFlag check fails and the count is at least 0x20, or when the
- * count is above 0x4F. Returns 1 if the cap was hit, else 0.
+ * Bumps the Beast Out use counter of the given entry. The counter is capped at
+ * BEAST_OUT_USE_MAX and the EVENT_EF flag is set when the cap is applied. That happens
+ * when the NaviCust flag bit matches and the count is at least
+ * BEAST_OUT_FLAGGED_USE_LIMIT, or when the count is above BEAST_OUT_USE_MAX.
+ * Returns 1 if the cap was applied, else 0.
  */
 u32 count_beast_out_uses(OverworldNPCObject *entry) {
     u32 capped = 0;
-    u32 uses = (u32)entry->ListIndex + 1;
+    u32 uses = entry->ListIndex + 1;
 
-    call_navicust_testFlag_result_navicust_countBeastOutUses flag_check = call_navicust_testFlag_navicust_countBeastOutUses(2, 8, entry);
+    u32 flag_match = navicust_flag_match(BEAST_OUT_FLAG_TABLE_OFFSET, BEAST_OUT_FLAG_MASK_OFFSET, entry);
 
-    if (!flag_check.z && uses >= 0x20)
+    if (flag_match != 0 && uses >= BEAST_OUT_FLAGGED_USE_LIMIT)
         capped = 1;
-    else if (uses > 0x4F)
+    else if (uses > BEAST_OUT_USE_MAX)
         capped = 1;
 
     if (capped) {
-        uses = 0x4F;
-        call_SetEventFlagFromImmediate(0, EVENT_EF);
+        uses = BEAST_OUT_USE_MAX;
+        story_flag_set_from_immediate(0, EVENT_EF);
     }
 
     entry->ListIndex = uses;
@@ -23779,6 +23755,7 @@ u32 count_beast_out_uses(OverworldNPCObject *entry) {
 
 Next navicust_countBeastOutUses(void) {
     u32 capped = count_beast_out_uses(G(OverworldNPCObject, R5));
+    R2 = A_byte_813765C;  /* left behind by the flag test */
     SET_FLAGS_NZ(capped);
     RETURN_TO_CALLER();
 }

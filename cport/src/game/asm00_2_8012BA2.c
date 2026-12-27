@@ -13971,44 +13971,21 @@ Next battle_pickRandomPanelAlongRow(void) {
 }
 
 /* ── panelFlagCheck_8015D80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
-/* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
-static inline u32 call_object_getEnemyDirection(BattleObject *object) {
-    return get_alliance_direction_object_getEnemyDirection(object).direction;
-}
-
-typedef struct { u32 accepted, panelY, panelArg2, panelArg3, tablePtr, objectPtr; } call_object_checkPanelParameters_result_panelFlagCheck_8015D80;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_panelFlagCheck_8015D80 call_object_checkPanelParameters_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_panelFlagCheck_8015D80){ R0, R1, R2, R3, R4, R5 };
-}
-
-typedef struct { u32 randomValue, scratchA, scratchB, savedCounter; bool overflow; } call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80 call_GetPositiveSignedRNG_panelFlagCheck_8015D80(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_panelFlagCheck_8015D80){ R0, R2, R3, R7, OVERFLOW_FLAG() };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+PositiveRngResult step_positive_rng(void);
 
 /* panelFlagCheck_8015D80 (bn6f 0x08015D80): walk a table of (dx, dy) signed byte
  * pairs ending at a terminator. Each offset is scaled by the enemy's direction (dx only),
- * added to the panel position, and kept if object_checkPanelParameters accepts it.
- * One accepted entry is picked at random with the RNG modulo the count, and its
+ * added to the panel position, and kept if the panel check accepts it.
+ * One accepted entry is picked at random with the RNG modulo the count; its
  * low 3 bits become the result, with the high nibble as y.
  *
  * Notes:
- *   - When no entry is accepted, the second result and the quotient keep whatever
- *     the last callee left. The adapter selects those via keepMask instead of branching.
- *   - Flags: the empty case reproduces N0 Z1 C1 V0 (from the loop's final compare),
- *     and the picked case reproduces N0 Z(bits==0) C0 with V=0.
- *     Known gap: the original leaves V as the RNG call's V. If that is
- *     ever 1, this port differs, because no flag-setting macro can produce N0 C0 V1.
+ *   - When no entry is accepted, no random number is drawn: the result is 0 and
+ *     what the last panel check left behind stays in place.
+ *   - Flags: the empty case gives N0 Z1 C1 V0 (from the loop's final compare),
+ *     and the picked case gives N0 Z(bits==0) C0, with V as the RNG step left it.
  *   - The packed-entry buffer mirrors the 24 bytes the original keeps below its
  *     locals; tables longer than that are not supported. */
 
@@ -14019,65 +13996,86 @@ enum {
     PACKED_BITS_MASK = 7           /* low bits of the picked entry returned as the result */
 };
 
+typedef struct {
+    PanelFlagResult_panelFlagCheck_8015D80 panel;
+    u32 second_value;              /* picked y, or the last panel check's second result */
+    u32 second_mask;               /* all ones when second_value is to be written */
+    u32 seed_shl1;                 /* left by the RNG step; only meaningful after a draw */
+    bool overflow;                 /* final V flag */
+} PanelDraw;
 
-PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
-                                        const s8 *table, BattleObject *enemy_object) {
-    PanelFlagResult_panelFlagCheck_8015D80 result;
-    u32 direction = call_object_getEnemyDirection(enemy_object);
+static PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
+                                    const s8 *table, BattleObject *enemy_object) {
+    PanelDraw draw;
+    u32 direction = get_alliance_direction_object_getEnemyDirection(enemy_object).direction;
     u8 packed[MAX_PACKED_ENTRIES];
     u32 count = 0;
-    const s8 *entry = table;
+    u32 check_aux = 0;             /* second result of the latest panel check */
+    bool checked_any = false;
 
-    while (entry[0] != PANEL_TABLE_END) {
-        s32 dx = entry[0];          /* relative x offset */
-        s32 dy = entry[1];          /* relative y offset */
+    for (const s8 *entry = table; entry[0] != PANEL_TABLE_END; entry += PANEL_TABLE_ENTRY_SIZE) {
+        s32 dx = entry[0];         /* relative x offset */
+        s32 dy = entry[1];         /* relative y offset */
         u32 x = dx * direction + panel_x;
         u32 y = dy + panel_y;
+        PanelCheckResult_object_checkPanelParameters check = check_panel_flags(x, y, arg2, arg3);
 
-        if (call_object_checkPanelParameters_panelFlagCheck_8015D80(x, y, arg2, arg3).accepted != 0)
+        check_aux = check.panel_aux;
+        checked_any = true;
+        if (check.result != 0)
             packed[count++] = x | (y << 4);
-
-        entry += PANEL_TABLE_ENTRY_SIZE;
     }
 
     if (count == 0) {
-        /* Nothing accepted: result 0, the rest stays as the callees left it. */
-        result.resultBits = 0;
-        result.pickedY = 0;
-        result.quotient = 0;
-        result.keepMask = 0;
-        result.flagA = ~0u;          /* ADD(-1, 1): N0 Z1 C1 V0 */
-        result.flagB = 1;
-        return result;
+        /* Nothing accepted: result 0. */
+        draw.panel.resultBits = 0;
+        draw.panel.pickedY = 0;
+        draw.panel.quotient = 0;
+        draw.panel.keepMask = 0;
+        draw.panel.flagA = ~0u;    /* -1 + 1: N0 Z1 C1 V0 */
+        draw.panel.flagB = 1;
+        draw.second_value = check_aux;
+        draw.second_mask = 0;
+        if (checked_any)
+            draw.second_mask = ~0u;
+        draw.seed_shl1 = 0;
+        draw.overflow = false;
+        return draw;
     }
 
-    /* Pick one accepted entry: index = random % count, quotient magnitude is returned. */
-    {
-        u32 roll = call_GetPositiveSignedRNG_panelFlagCheck_8015D80().randomValue;
-        s32 quotient = (s32)roll / (s32)count;
-        s32 remainder = (s32)roll % (s32)count;
-        u8 picked = packed[remainder];
+    /* Pick one accepted entry: index = random % count. */
+    PositiveRngResult roll = step_positive_rng();
+    u8 picked = packed[roll.value % count];
+    u32 sum = roll.flag_lhs + roll.flag_rhs;
 
-        result.resultBits = picked & PACKED_BITS_MASK;
-        result.pickedY = picked >> 4;
-        result.quotient = quotient < 0 ? -quotient : quotient;
-        result.keepMask = ~0u;
-        result.flagA = result.resultBits;    /* ADD(bits, 0): N0 Z(bits==0) C0 V0 */
-        result.flagB = 0;
-        return result;
-    }
+    draw.panel.resultBits = picked & PACKED_BITS_MASK;
+    draw.panel.pickedY = picked >> 4;
+    draw.panel.quotient = roll.value / count;    /* the roll is never negative */
+    draw.panel.keepMask = ~0u;
+    draw.panel.flagA = draw.panel.resultBits;    /* bits + 0: N0 Z(bits==0) C0 */
+    draw.panel.flagB = 0;
+    draw.second_value = draw.panel.pickedY;
+    draw.second_mask = ~0u;
+    draw.seed_shl1 = roll.seed_shl1;
+    draw.overflow = ((~(roll.flag_lhs ^ roll.flag_rhs) & (roll.flag_lhs ^ sum)) >> 31) != 0;
+    return draw;
+}
+
+PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
+                                        const s8 *table, BattleObject *enemy_object) {
+    return draw_flagged_panel(panel_x, panel_y, arg2, arg3, table, enemy_object).panel;
 }
 
 /* panelFlagCheck_8015D80(panel x, panel y, arg2, arg3, table, enemy object) -> result bits */
 Next panelFlagCheck_8015D80(void) {
-    PanelFlagResult_panelFlagCheck_8015D80 res = panel_flag_check(R0, R1, R2, R3, G(s8, R4), G(BattleObject, R5));
-    u32 leftR1 = R1;   /* left by the last callee; used when nothing was accepted */
-    u32 leftR3 = R3;
+    PanelDraw draw = draw_flagged_panel(R0, R1, R2, R3, G(s8, R4), G(BattleObject, R5));
 
-    R0 = res.resultBits;
-    R1 = (res.pickedY & res.keepMask) | (leftR1 & ~res.keepMask);
-    R3 = (res.quotient & res.keepMask) | (leftR3 & ~res.keepMask);
-    SET_FLAGS_ADD(res.flagA, res.flagB);
+    R0 = draw.panel.resultBits;
+    R1 = (draw.second_value & draw.second_mask) | (R1 & ~draw.second_mask);
+    R2 = (draw.seed_shl1 & draw.panel.keepMask) | (R2 & ~draw.panel.keepMask);
+    R3 = (draw.panel.quotient & draw.panel.keepMask) | (R3 & ~draw.panel.keepMask);
+    SET_FLAGS_ADD(draw.panel.flagA, draw.panel.flagB);
+    cpu.v = draw.overflow;
     RETURN_TO_CALLER();
 }
 

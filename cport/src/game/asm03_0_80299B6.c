@@ -4078,12 +4078,13 @@ Next object_setFlag80000(void) {
 }
 
 /* ── battle_getEnemySpriteBySlot ── */
-/* Look up the enemy sprite for the object's current slot:
- * the byte at +5 selects an entry in the word table starting at +0x30. */
+/* Look up the cached decompressed enemy sprite for the current slot.
+ * The sprite pointer table starts at the ConfirmCount field. */
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object) {
-    u32 slot = object->Unk_05;
+    u8 slot = object->Unk_05;
+    BattleObject **sprites = (BattleObject **)&object->ConfirmCount;
 
-    return G(BattleObject, LD32((uintptr_t)object + 0x30 + slot * 4));
+    return sprites[slot];
 }
 
 /* battle_getEnemySpriteBySlot(r5 = object) -> r0 = sprite for its current slot */
