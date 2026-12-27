@@ -434,7 +434,6 @@ Next battle_loadTileGridByNavi_8123300(void) {
     decompress_navi_graphic(G(u32, R0), G(u8, dest_buf), G(u32, out_buf));
 
     R1 = dest_buf;
-    R2 = out_buf;
     RETURN_TO_CALLER();
 }
 
@@ -1946,17 +1945,10 @@ static inline void call_prep_left_panel(u32 tileset_id, u32 battle_obj) {
     build_chip_slot_list(tileset_id, G(ChipFolderEntry, A_unk_201D220), G(ChipTilePair, A_unk_201D7F8), (0xAu << 12) | 0x35Cu, 5);
 }
 
-/* register form: callee needs r5,r7 as inputs; saves r4-r7 around GUEST_CALL */
-static void call_prep_mid_strip(u32 tileset_id, u32 battle_obj) {
-    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    R0 = tileset_id;
-    R1 = A_unk_201D220;
-    R2 = A_unk_201D830;
-    R3 = (0xBu << 12) | 0x216u;
-    R5 = 5;
-    R7 = battle_obj;
-    GUEST_CALL(battle_loadChipIconSlots_8120458);
-    R4 = s4; R5 = s5; R6 = s6; R7 = s7;
+void load_chip_icon_slots(u32 list_pos, const ChipIconListEntry *list, Rec_load_chip_icon_slots_entry *table, s32 count, u32 tile_base);
+/* generated wrapper: battle_loadChipIconSlots_8120458 calls its typed function load_chip_icon_slots directly (C values, no guest registers) */
+static inline void call_prep_mid_strip(u32 tileset_id, u32 battle_obj) {
+    load_chip_icon_slots(tileset_id, G(ChipIconListEntry, A_unk_201D220), G(Rec_load_chip_icon_slots_entry, A_unk_201D830), (s32)5, (0xBu << 12) | 0x216u);
 }
 
 void fill_chip_pack_entries(u32 first_index, ChipFolderEntry *records, u32 *entries, u32 pack_arg, s32 count);
@@ -3667,8 +3659,6 @@ static u32 advance_subchip_submenu_after_fade_check(SubMenu *state) {
 
 Next submenu_subchip_8124340(void) {
     u32 fade_active = advance_subchip_submenu_after_fade_check(G(SubMenu, R5));
-    R3 = 0;
-    SET_FLAGS_CMP(fade_active, 1);
     RETURN_TO_CALLER();
 }
 
@@ -5208,13 +5198,10 @@ static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_i
     return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sprite_initForBattleEntry_8124D78){ R5, R6 };
 }
 
-typedef struct { u32 r2, r5, r6; } call_e_setField13_result_sprite_initForBattleEntry_8124D78;
-/* register form: generated wrapper: e_setField13 has no typed C interface yet */
-static inline call_e_setField13_result_sprite_initForBattleEntry_8124D78 call_e_setField13_sprite_initForBattleEntry_8124D78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(e_setField13);
-    return (call_e_setField13_result_sprite_initForBattleEntry_8124D78){ R2, R5, R6 };
+u32 set_field13_with_result(u32 value, u32 id);
+/* generated wrapper: e_setField13 calls its typed function set_field13_with_result directly (C values, no guest registers) */
+static inline u32 call_e_setField13_sprite_initForBattleEntry_8124D78(u32 value, u32 id) {
+    return set_field13_with_result(value, id);
 }
 
 typedef struct { u32 r5, r8, r9, r10, r12; } call_menu_tickInput_81255F8_result;
@@ -5251,14 +5238,11 @@ static inline call_wrapper_sub8126570_fixedArgs_812650C_result call_wrapper_sub8
     return (call_wrapper_sub8126570_fixedArgs_812650C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result call_sprite_setStructHalfwordPairOnThree_8117084(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result){ R4, R5, R6, R7 };
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
+/* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
+static inline void call_sprite_setStructHalfwordPairOnThree_8117084(u32 value_a, u32 value_b, u32 first) {
+    u32 last_offset;
+    fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result_sprite_initForBattleEntry_8124D78;
@@ -5284,13 +5268,13 @@ static inline call_sprite_queueBattleOamEntry_result_sprite_initForBattleEntry_8
  * and finalise.  `base` is the R5 struct pointer from the caller. */
 static void sub_8124D78_impl(SubMenu *base) {
     call_battleObject_initChipSpriteSlotBuffer_8126818_sprite_initForBattleEntry_8124D78(0, (u32)(uintptr_t)base);        /* reset controller */
-    call_e_setField13_result_sprite_initForBattleEntry_8124D78 tick = call_e_setField13_sprite_initForBattleEntry_8124D78(1, 1);  /* enable tick */
+    u32 tick = call_e_setField13_sprite_initForBattleEntry_8124D78(1, 1);  /* enable tick */
 
     base->YesNoCursor = 1;                                    /* mark in-play */
     base->CursorA = base->EntryCount;                   /* prev pose X */
     base->CursorB = base->CursorAPrev;                   /* prev pose Y */
 
-    call_menu_tickInput_81255F8(0xA, tick.r2, (u32)(uintptr_t)base);       /* entry anim type 0xA */
+    call_menu_tickInput_81255F8(0xA, tick, (u32)(uintptr_t)base);       /* entry anim type 0xA */
     call_battle_runTransition_8125444_sprite_initForBattleEntry_8124D78(base);
     call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(base);    /* also leaves r4-r9 behind */
     call_wrapper_sub8126570_fixedArgs_812650C(base);
@@ -5818,14 +5802,11 @@ static inline call_battle_redrawChipSelectScrollColumn_result_battle_updateIntro
     return (call_battle_redrawChipSelectScrollColumn_result_battle_updateIntroState){ R3, R4, R5, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateIntroState(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
+/* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
+static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateIntroState(u32 value_a, u32 value_b, u32 first) {
+    u32 last_offset;
+    fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
 /* Battle object fields used by the intro. The names are descriptive guesses from how the code uses them.
@@ -6021,14 +6002,11 @@ static inline call_battle_drawChipSlotStripsTick_8126114_result call_battle_draw
     return (call_battle_drawChipSlotStripsTick_8126114_result){ R3, R4, R5, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0 call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
+/* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
+static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(u32 value_a, u32 value_b, u32 first) {
+    u32 last_offset;
+    fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
 /* Field offsets used by the chip-select scroll-out tick (battle object struct). */
@@ -6122,14 +6100,11 @@ static inline void call_battle_drawChipSlotStripsTick_8126114_battle_tickChipSen
     GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipSendTransition;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipSendTransition call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_tickChipSendTransition){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SetHalfwordsResult fill_halfword_pairs(u32 value_a, u32 value_b, u32 first, u32 *last_offset);
+/* generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 calls its typed function fill_halfword_pairs directly (C values, no guest registers) */
+static inline void call_sprite_setStructHalfwordPairOnThree_8117084_battle_tickChipSendTransition(u32 value_a, u32 value_b, u32 first) {
+    u32 last_offset;
+    fill_halfword_pairs(value_a, value_b, first, &last_offset);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_queueFixedOverlayOam_result_battle_tickChipSendTransition;
@@ -6390,11 +6365,11 @@ static inline call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transition
     return (call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transitionStepWaitForFade){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 fadeActive, scratch1, scratch3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_transitionStepWaitForFade;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_transitionStepWaitForFade call_IsScreenFadeActive_battle_transitionStepWaitForFade(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_transitionStepWaitForFade){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_transitionStepWaitForFade(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 /* Battle state step reached once the intro fade has finished. */
@@ -6415,9 +6390,9 @@ static u32 transition_wait_for_fade(BattleState *battleState, u32 battleStateAdd
     transition = call_submenu_redrawFolderScreen_battle_transitionStepWaitForFade(transition).transition;
     transition = call_wrapper_sub8126570_fixedArgs_812650C_battle_transitionStepWaitForFade(transition).transition;
 
-    call_IsScreenFadeActive_result_battle_transitionStepWaitForFade fade = call_IsScreenFadeActive_battle_transitionStepWaitForFade();
+    bool fade = call_IsScreenFadeActive_battle_transitionStepWaitForFade();
 
-    if (fade.z) {
+    if (fade) {
         /* Fade still running: stay on this step. */
     } else {
         battleState->PhaseIndex = TRANSITION_STEP_AFTER_FADE;
@@ -6474,11 +6449,11 @@ static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_bat
     return (call_sub_8126524_result_battle_drawIntroScene){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 fadeActiveFlag, scratch1, scratch3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_drawIntroScene;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_drawIntroScene call_IsScreenFadeActive_battle_drawIntroScene(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_drawIntroScene){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_drawIntroScene(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 /* Step the intro moves to while a screen fade is running. */
@@ -6495,11 +6470,11 @@ static u32 draw_battle_intro_scene(ObjectHeader *controller) {
     call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(controller);
     call_sub_8126524_battle_drawIntroScene(controller);
 
-    call_IsScreenFadeActive_result_battle_drawIntroScene fade = call_IsScreenFadeActive_battle_drawIntroScene();
+    bool fade = call_IsScreenFadeActive_battle_drawIntroScene();
 
     u32 result;
     result = transition.entity;
-    if (fade.z) {
+    if (fade) {
     } else {
         controller->Index = INTRO_STEP_FADING;
     }
@@ -6549,7 +6524,6 @@ static u32 battle_transitionAnimUpdate_impl(SubMenu *transitionObj, u32 keptFirs
 Next battle_transitionAnimUpdate(void) {
     u32 saved4 = R4, object = R5, saved6 = R6, saved7 = R7;
     R2 = battle_transitionAnimUpdate_impl(G(SubMenu, object), saved4, saved6, saved7, R3);
-    R3 = 0;   /* as the screen fade check leaves it */
     R4 = saved4;
     R5 = object;
     R6 = saved6;
@@ -7062,12 +7036,9 @@ CopyTilesResult redraw_object_tiles(SubMenu *obj) {
     return copy;
 }
 
-/* battle_drawBgTileRows_812546C(r5 = submenu, r10, lr) -> r3 r4 r5 r6 r7
- * r3/r4 are what the last tile copy left; r5 is kept and also returned in r7. */
 Next battle_drawBgTileRows_812546C(void) {
     u32 object = R5;
     CopyTilesResult last_copy = redraw_object_tiles(G(SubMenu, object));
-    R3 = last_copy.tile_ptr;
     R4 = last_copy.end_col;
     R5 = object;
     R7 = object;
@@ -8514,7 +8485,7 @@ u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unch
 
 Next submenu_redrawFolderScreen(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R3 = redraw_folder_screen(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_submenu_redrawFolderScreen), R6, R3);
+    redraw_folder_screen(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_submenu_redrawFolderScreen), R6, R3);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -8556,14 +8527,13 @@ void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
-/* Returns the result of the last tile patch copy, or prior_result unchanged when nothing is drawn.
- * carried_value is handed through to the chip icon loader. */
-static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32 carried_value) {
+/* carried_value is handed through to the chip icon loader. */
+static void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
     const u32 tiles = A_byte_2017A00;
     u32 mode = arena->HistoryCursor;
 
     if (mode == LAYOUT_HIDDEN)
-        return prior_result;
+        return;
 
     bool showNumbers = mode == LAYOUT_WITH_NUMBERS;
     u32 columnOffset = showNumbers ? NUMBER_COLUMNS : 0;
@@ -8592,14 +8562,14 @@ static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32
 
     /* Draw the selection slots beside the chip names. */
     fill_chip_slots(arena->PieceY, (ChipListEntry *)dword_201EC20, (SelectionSlot *)byte_2017A00);
-    return copy_tile_patch_block2(
+    copy_tile_patch_block2(
         arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 }
 
 Next bg_drawArenaTiles_8125E78(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     /* the adapter supplies the fixed VRAM destination as a pointer */
-    R3 = draw_arena_tiles(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78), R3, R6);
+    draw_arena_tiles(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_bg_drawArenaTiles_8125E78), R6);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -8618,40 +8588,22 @@ static inline call_battle_drawBcdRowNumbers_81261FC_result_battle_redrawChipSele
     return (call_battle_drawBcdRowNumbers_81261FC_result_battle_redrawChipSelectScrollColumn){ R7 };
 }
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_battle_redrawChipSelectScrollColumn;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result_battle_redrawChipSelectScrollColumn call_bg_drawTileStrip3Wide_battle_redrawChipSelectScrollColumn(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result_battle_redrawChipSelectScrollColumn){ R7 };
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+/* generated wrapper: bg_drawTileStrip3Wide calls its typed function draw_tile_strip_3_wide directly (C values, no guest registers) */
+static inline void call_bg_drawTileStrip3Wide_battle_redrawChipSelectScrollColumn(u32 start_x, u32 start_y, u32 tile_ids, u32 count) {
+    draw_tile_strip_3_wide(start_x, start_y, tile_ids, count);
 }
 
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_battle_redrawChipSelectScrollColumn;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result_battle_redrawChipSelectScrollColumn call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result_battle_redrawChipSelectScrollColumn){ R7, R8, R9 };
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
+/* generated wrapper: submenu_drawChipNameTiles calls its typed function draw_chip_name_tiles directly (C values, no guest registers) */
+static inline void call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout) {
+    draw_chip_name_tiles(first_index, G(ChipNameListEntry, chip_list), G(u16, tiles), normal_color, alt_color, layout);
 }
 
-typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result_battle_redrawChipSelectScrollColumn;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_redrawChipSelectScrollColumn call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result_battle_redrawChipSelectScrollColumn){ R7 };
+u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
+/* generated wrapper: bg_drawTileStripTileBlock2_8126404 calls its typed function draw_tile_strip_block directly (C values, no guest registers) */
+static inline void call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(u32 col, u32 row, u32 tile_ids_addr, u32 height, u32 submenu) {
+    draw_tile_strip_block(col, row, G(u16, tile_ids_addr), height, G(SubMenu, submenu));
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_battle_redrawChipSelectScrollColumn;
@@ -8678,14 +8630,10 @@ static inline void call_packSelectionSlots_8126494_battle_redrawChipSelectScroll
     fill_chip_slots(chipIndex, G(ChipListEntry, baseAddr), G(SelectionSlot, slotAddr));
 }
 
-typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_battle_redrawChipSelectScrollColumn;
-/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
-static inline call_bg_copyTilePatchBlock2_81264E4_result_battle_redrawChipSelectScrollColumn call_bg_copyTilePatchBlock2_81264E4_battle_redrawChipSelectScrollColumn(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
-    return (call_bg_copyTilePatchBlock2_81264E4_result_battle_redrawChipSelectScrollColumn){ R3 };
+u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
+/* generated wrapper: bg_copyTilePatchBlock2_81264E4 calls its typed function copy_tile_patch_block2 directly (C values, no guest registers) */
+static inline void call_bg_copyTilePatchBlock2_81264E4_battle_redrawChipSelectScrollColumn(u32 j, u32 i, u32 tile_ids) {
+    copy_tile_patch_block2(j, i, tile_ids);
 }
 
 /* battle_redrawChipSelectScrollColumn: 08125F5C-08126030
@@ -9035,7 +8983,7 @@ u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result) {
 
 Next battle_drawChipSlotStripsTick_8126114(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R3 = draw_chip_slot_strips(G(SubMenu, R5), R3);
+    draw_chip_slot_strips(G(SubMenu, R5), R3);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -9062,12 +9010,11 @@ enum {
     NAME_STRIP_HEIGHT = 0xE
 };
 
-/* Redraw the second set of chip slot strips. Returns what the name strip blit
- * returned, or strip_value unchanged when there is nothing to draw. */
-static u32 draw_chip_slot_strips_alt_tick(SubMenu *slot, u32 strip_value) {
+/* Redraw the second set of chip slot strips. */
+static void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
     u32 tick = slot->SpawnState;
     if (tick == 0)
-        return strip_value;
+        return;
 
     /* On the number tick, draw the row numbers before the chip name. */
     bool showNumber = tick == NUMBER_TICK;
@@ -9082,12 +9029,12 @@ static u32 draw_chip_slot_strips_alt_tick(SubMenu *slot, u32 strip_value) {
 
     /* Leave room for the number when it is visible. */
     u32 nameX = slot->FrameTimer - (showNumber ? NAME_COL_OFFSET_WITH_NUMBER : NAME_COL_OFFSET_ALONE);
-    return draw_tile_strip_block(nameX, STRIP_ROW, (u16 *)byte_2017A00, NAME_STRIP_HEIGHT, slot);
+    draw_tile_strip_block(nameX, STRIP_ROW, (u16 *)byte_2017A00, NAME_STRIP_HEIGHT, slot);
 }
 
 Next battle_drawChipSlotStripsAltTick_8126184(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R3 = draw_chip_slot_strips_alt_tick(G(SubMenu, R5), R3);
+    draw_chip_slot_strips_alt_tick(G(SubMenu, R5));
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;

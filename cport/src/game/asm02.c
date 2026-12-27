@@ -219,11 +219,8 @@ PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 
     return pack_add_chip(chip_idx, search_item, count, 0);
 }
 
-/* pack_addChipByIdSetLibraryFlag_8021B2A: r0 = chip index, r1 = search item, r2 = count, r3 = status kept when count is 0 */
 Next pack_addChipByIdSetLibraryFlag_8021B2A(void) {
     PackAddResult res = pack_add_chip(R0, R1, R2, R3);
-    R0 = res.result;
-    R1 = res.outcome;
     R2 = res.count;
     R3 = res.status;
     RETURN_TO_CALLER();
@@ -265,10 +262,8 @@ ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount) {
     return result;
 }
 
-/* addChipsToChipPackOffset_8021b5a(r0 = count address, r2 = amount) -> r1 = new count, r3 = status */
 Next addChipsToChipPackOffset_8021b5a(void) {
     ChipPackAddResult result = add_chips_to_chip_pack(G(u8, R0), R2);
-    R1 = result.value;
     R3 = result.status;
     RETURN_TO_CALLER();
 }
@@ -374,12 +369,11 @@ Next TakeChips(void) {
 }
 
 /* ── GetChipCountOfCode ── */
-/* register form: calls pack_hasChipOfCode_8006EA4 outside this file, which has no typed C interface yet */
-static bool chip_code_is_valid(u32 chip_idx, u32 search_item) {
-    R0 = chip_idx;
-    R1 = search_item;
-    GUEST_CALL(pack_hasChipOfCode_8006EA4);
-    return ZERO_FLAG();          /* Z set ⇒ code is recognised; fall through to count path */
+u32 pack_has_chip_of_code(u32 chip, u32 code);
+/* generated wrapper: pack_hasChipOfCode_8006EA4 calls its typed function pack_has_chip_of_code directly (C values, no guest registers) */
+static inline bool call_chip_code_is_valid(u32 chip_idx, u32 search_item) {
+    u32 result = pack_has_chip_of_code(chip_idx, search_item);
+    return (result == 0);
 }
 
 /* register form: calls getOffsetToQuantityOfChipCodeMaybe_8021c7c outside this file, which has no typed C interface yet */
@@ -393,7 +387,7 @@ static u8 *chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
 
 /* Return the number of copies owned with this chip code. */
 u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
-    if (!chip_code_is_valid(chip_id, code))
+    if (!call_chip_code_is_valid(chip_id, code))
         return 0;
 
     const u8 *quantity = (const u8 *)(uintptr_t)chip_code_quantity_addr(chip_id, code, quantity_offset);
@@ -441,13 +435,11 @@ Next GetTotalChipCount(void) {
 
 /* ── chatbox_countChipAcrossFolders ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5; bool z, n; } call_pack_hasChipOfCode_8006EA4_result;
-/* register form: generated wrapper: pack_hasChipOfCode_8006EA4 has no typed C interface yet */
-static inline call_pack_hasChipOfCode_8006EA4_result call_pack_hasChipOfCode_8006EA4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pack_hasChipOfCode_8006EA4);
-    return (call_pack_hasChipOfCode_8006EA4_result){ R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 pack_has_chip_of_code(u32 chip, u32 code);
+/* generated wrapper: pack_hasChipOfCode_8006EA4 calls its typed function pack_has_chip_of_code directly (C values, no guest registers) */
+static inline bool call_pack_hasChipOfCode_8006EA4(u32 chip, u32 code) {
+    u32 result = pack_has_chip_of_code(chip, code);
+    return result == 0;
 }
 
 
@@ -474,7 +466,7 @@ ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId
             u32 entryId = entry & CHIP_ID_MASK;
             u32 entryCode = entry >> 9;
             if (chipId == entryId && chipCode == entryCode) {
-                if (call_pack_hasChipOfCode_8006EA4(entryId, entryCode).z)
+                if (call_pack_hasChipOfCode_8006EA4(entryId, entryCode))
                     count++;
             }
         }
@@ -655,44 +647,29 @@ Next battle_ClearWorkBuffer_8021D08(void) {
 }
 
 /* ── incrementRecordCounterByte_8021D14 ── */
-/* Counter bytes are 0x170 apart per record. A counter saturates at 0xFF.
- * The original sets its flags from CMP count, #0xFF (saturated) or
- * ADDS count, #1 (bumped). ADDS(flag_lhs, flag_rhs) reproduces both,
- * since CMP a, b has the same N/Z/C/V as ADDS a, -b. */
+/* Counter bytes are 0x170 apart per record. A counter saturates at 0xFF. */
 #define RECORD_TABLE_STRIDE 0x170
 #define RECORD_COUNTER_MAX  0xFF
 
-typedef struct {
-    u32 new_count;  /* counter value after the call */
-    u32 flag_lhs;   /* counter value before the call */
-    u32 flag_rhs;   /* second ADDS operand for the N/Z/C/V flags */
-} CounterBumpResult;
-
 /* Increment one byte counter of a record, unless it is already saturated at 0xFF. */
-static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offset) {
+static u32 bump_record_counter(u32 record_index, u32 counter_offset) {
     u8 *counter = &unk_203A0A0[record_index * RECORD_TABLE_STRIDE + counter_offset];
     u32 count = *counter;
-    CounterBumpResult res;
+    u32 res;
 
-    res.flag_lhs = count;
     if (count == RECORD_COUNTER_MAX) {
-        /* Saturated: the original's CMP count, #0xFF gives the flags of ADDS count, -255 */
-        res.new_count = count;
-        res.flag_rhs = 0u - RECORD_COUNTER_MAX;
+        res = count;
     } else {
-        /* Bump: the original's ADDS count, #1 */
-        res.new_count = count + 1;
-        *counter = res.new_count;
-        res.flag_rhs = 1;
+        res = count + 1;
+        *counter = res;
     }
     return res;
 }
 
 /* incrementRecordCounterByte_8021D14(r0 = record index, r1 = counter offset) -> r2 */
 Next incrementRecordCounterByte_8021D14(void) {
-    CounterBumpResult res = bump_record_counter(R0, R1);
-    R2 = res.new_count;
-    SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);
+    u32 res = bump_record_counter(R0, R1);
+    R2 = res;
     RETURN_TO_CALLER();
 }
 

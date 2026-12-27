@@ -4810,10 +4810,10 @@ static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearB
     return (call_clearBattleStateIfEvent1708Pending_809F90C_result){ R3 };
 }
 
-/* npc_checkProximityDiamond_809F942: scan the NPC proximity list (count at byte_2000210[0], entries at +0x10)
- * for an NPC inside the player's collision diamond (same Z, and dx/dy within the
- * diamond bounds). On a hit, store the NPC pointer at byte_2000210+8. Short-circuits
- * when event flag 0x0817 is set. r3 is the only register output that changes. */
+/* npc_checkProximityDiamond_809F942: scan the NPC proximity list (count at byte_2000210[0], entries at
+ * +0x10) for an NPC inside the player's collision diamond (same Z, and dx/dy within the diamond
+ * bounds). On a hit, store the NPC pointer at byte_2000210+8. Short-circuits when event flag 0x0817 is
+ * set. */
 
 /* Collision diamond half-widths (in 1/65536-pixel units, matching the subpixel coords). */
 #define DIAMOND_DX_MAX       0x00240000
@@ -4858,7 +4858,6 @@ u32 check_npc_collision(void) {
         list_ptr += 4;
     }
 
-    /* Clear the event-1708 battle-state flag (output r3, clobbers some regs). */
     call_clearBattleStateIfEvent1708Pending_809F90C_result cl =
         call_clearBattleStateIfEvent1708Pending_809F90C();
 
@@ -4868,9 +4867,8 @@ u32 check_npc_collision(void) {
     return cl.r3;
 }
 
-/* npc_checkProximityDiamond_809F942(r10 = toolkit pointer) -> r3;  r4-r7 preserved */
 Next npc_checkProximityDiamond_809F942(void) {
-    R3 = check_npc_collision();
+    check_npc_collision();
     RETURN_TO_CALLER();
 }
 

@@ -909,7 +909,6 @@ static u32 check_submenu_diff(S2008450 *context, u32 previous_submenu,
 Next battleObject_checkPwrAtkTargetSwitch_8119880(void) {
     u32 submenu;
     u32 result = check_submenu_diff(G(S2008450, R5), R6, ZERO_FLAG(), &submenu);
-    R6 = submenu;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -2874,33 +2873,28 @@ SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 /* Number of consecutive sprite slots in one group. */
 #define SPRITE_GROUP_SLOT_COUNT 4
 
-/* Move every in-use slot of the group starting at first_slot to (x, y); empty slots are skipped.
- * Returns the sprite sub-block of the last slot moved, or previous_block if none was. */
-static u32 move_live_slots(u32 x, u32 y, u32 first_slot, u32 previous_block) {
-    u32 block = previous_block;
+/* Move every in-use slot of the group starting at first_slot to (x, y); empty slots are skipped. */
+static void move_live_slots(u32 x, u32 y, u32 first_slot) {
     s32 slot = first_slot;
     s32 end = (s32)first_slot + SPRITE_GROUP_SLOT_COUNT;
 
     do {
         StructEntryLookup found = lookup_struct_entry(slot);
         if (found.flagByte != 0) {
-
-            block = set_sprite_coordinates(x, y, found.address).block;
+            set_sprite_coordinates(x, y, found.address);
         }
         slot++;
     } while (slot < end);
-
-    return block;
 }
 
 /* Move the group of sprite slots starting at first_slot to (x, y). */
 void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
-    move_live_slots(x, y, first_slot, 0);
+    move_live_slots(x, y, first_slot);
 }
 
 /* sprite_moveSlotGroupXY_811A220(x, y, first slot) -> sprite sub-block of the last slot moved */
 Next sprite_moveSlotGroupXY_811A220(void) {
-    R3 = move_live_slots(R0, R1, R2, R3);
+    move_live_slots(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3811,9 +3805,6 @@ typedef struct {
 /* sprite_setEntityAnimation (0811A610): switch an entity's animation when the entity
  * is present, not flagged to keep its animation, and not already on the requested one. */
 
-/* A result whose flag comparison leaves overflow equal to the given value
- * (0x80000000 - 1 overflows, 0 - 0 does not), together with the scratch value
- * the original leaves behind. */
 static SetEntityAnimResult result_keep_v(bool overflow, u32 leftover) {
     u32 overflow_bit = overflow;
     SetEntityAnimResult out = { overflow_bit << 31, overflow_bit};
@@ -3829,7 +3820,6 @@ SetEntityAnimResult set_entity_animation(u32 animation, u32 entity_index) {
     if (found.z)
         return result_keep_v(found.v, found.offset);
 
-    /* From here on the flag mask is what is left behind. */
     entity = (EntityAnimationRecord *)found.address;
     if (entity->Flags & ENTITY_FLAG_KEEP_ANIMATION)
         return result_keep_v(found.v, ENTITY_FLAG_KEEP_ANIMATION);
@@ -3857,7 +3847,6 @@ Next sprite_setEntityAnimation(void) {
     SetEntityAnimResult res = set_entity_animation(R0, R1);
     R4 = saved_r4;
     R5 = saved_r5;
-    SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -4144,13 +4133,11 @@ SpriteStepLeftResult step_sprite_left_and_check_offscreen(u32 dx, BattleObject *
     return result;
 }
 
-/* sub_811A768(r0 = X offset, r1 = object, r4/r5 preserved) -> r0 = still on screen, r3 = position block */
 Next sub_811A768(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     SpriteStepLeftResult res = step_sprite_left_and_check_offscreen(R0, G(BattleObject, R1));
     R0 = res.on_screen;
-    R3 = (u32)(uintptr_t)res.coords_base;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -4799,33 +4786,18 @@ typedef union {
     u8 unk_00[OBJECT_ENTRY_SIZE];
 } ObjectEntry;
 
-typedef struct {
-    u32 flags;          /* first (status) byte of the object */
-    u32 object_address; /* address of the object's entry */
-    u32 entry_offset;   /* byte offset of the entry in the struct array */
-    u32 sprite_addr;    /* from storing the OAM attribute */
-    u32 sprite_offset;  /* from storing the OAM attribute */
-} ObjOamAttrResult;
-
 /* Look up the OAM attribute for attrIndex in the table at byte_811A938, apply it to
  * the object selected by structIndex, then return that object's flag byte. */
-static ObjOamAttrResult apply_obj_oam_attr(u32 attrIndex, u32 structIndex, ObjectEntry *entries) {
+static u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex, ObjectEntry *entries) {
     StructEntryLookup entry = lookup_struct_entry(structIndex);
     ObjectHeader *object = &entries[structIndex].header;
-    SpriteSlot slot = store_script_param(object, byte_811A938[attrIndex]);
-    return (ObjOamAttrResult){ object->Flags, (uintptr_t)entry.address, entry.offset,
-                               slot.sprite_addr, slot.sprite_offset };
+    store_script_param(object, byte_811A938[attrIndex]);
+    return entry.offset;
 }
 
-/* battle_applyObjOamAttrByIndex(r0 = attrIndex, r1 = structIndex) -> r0 = flag byte, r1 = OAM_TEST_BIT */
 Next battle_applyObjOamAttrByIndex(void) {
-    ObjOamAttrResult result = apply_obj_oam_attr(R0, R1, G(ObjectEntry, A_eStructArr2008450));
-    R0 = result.flags;
-    R1 = OAM_TEST_BIT;
-    R2 = result.entry_offset;
-    R3 = result.sprite_addr;
-    SET_FLAGS_ADD(result.sprite_offset, result.object_address);
-    SET_FLAGS_NZ(result.flags & OAM_TEST_BIT);
+    u32 result = apply_obj_oam_attr(R0, R1, G(ObjectEntry, A_eStructArr2008450));
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -4849,53 +4821,29 @@ typedef struct {
 } Struct2008450Entry;
 
 /* What starting the animation leaves behind for the caller. */
-typedef struct {
-    u32 spriteValue;    /* new sprite flags, or the value stored in unk0x2c */
-    u32 shadowResult;   /* result flag of removing the shadow */
-    u32 paletteSum;     /* palette table pointer from loading the animation data */
-    u32 spriteAddress;  /* address of the sprite block that was last written */
-    u32 flagAddLhs;     /* the final flags are those of flagAddLhs + flagAddRhs */
-    u32 flagAddRhs;
-} SpriteAnimationStart;
 
 /* Start an animation on the sprite of the given entry in the 0x2008450 structs,
  * load its data and turn off its shadow. Animation 1 also clears unk0x2c. */
-static SpriteAnimationStart start_sprite_animation(Struct2008450Entry *entries, u32 animation, u32 index) {
-    StructEntryLookup entry = lookup_struct_entry(index);
+static u32 start_sprite_animation(Struct2008450Entry *entries, u32 animation, u32 index) {
+    lookup_struct_entry(index);
     ObjectHeader *object = &entries[index].header;
 
     set_sprite_animation_sprite_setAnimation(object, animation);
     AnimLoadResult loaded = load_sprite_animation_data_sprite_loadAnimationData(object);
-    SpriteNoShadowResult shadow = set_sprite_no_shadow(object);
+    set_sprite_no_shadow(object);
 
-    SpriteAnimationStart result;
-    result.shadowResult = shadow.resultFlag;
-    result.paletteSum = loaded.sum;
+    u32 result;
+    result = loaded.sum;
 
     if (animation == ANIM_RESETS_UNK2C) {
-        SpriteSlot slot = store_script_param(object, UNK2C_CLEARED);
-        result.spriteValue = UNK2C_CLEARED;
-        result.spriteAddress = slot.sprite_addr;
-        result.flagAddLhs = slot.sprite_offset;
-        result.flagAddRhs = (uintptr_t)entry.address;
-    } else {
-        result.spriteValue = shadow.flags;
-        result.spriteAddress = (u32)shadow.sprite;
-        /* same flags as comparing the animation with ANIM_RESETS_UNK2C */
-        result.flagAddLhs = animation;
-        result.flagAddRhs = -ANIM_RESETS_UNK2C;
+        store_script_param(object, UNK2C_CLEARED);
     }
     return result;
 }
 
-/* sprite_startAnimationNoShadow_811A940(r0 = animation, r1 = struct index) -> r0-r3, flags */
 Next sprite_startAnimationNoShadow_811A940(void) {
-    SpriteAnimationStart started = start_sprite_animation(G(Struct2008450Entry, A_eStructArr2008450), R0, R1);
-    R0 = started.spriteValue;
-    R1 = started.shadowResult;
-    R2 = started.paletteSum;
-    R3 = started.spriteAddress;
-    SET_FLAGS_ADD(started.flagAddLhs, started.flagAddRhs);
+    u32 started = start_sprite_animation(G(Struct2008450Entry, A_eStructArr2008450), R0, R1);
+    R2 = started;
     RETURN_TO_CALLER();
 }
 
@@ -5720,10 +5668,8 @@ call_getStructFrom2008450_result_e_setEntryValue0C set_entry_value_0C(u32 value,
     };
 }
 
-/* e_setEntryValue0C(r0 = value, r2 = index) -> r1 = entry pointer, r2 = entry offset */
 Next e_setEntryValue0C(void) {
     call_getStructFrom2008450_result_e_setEntryValue0C found = set_entry_value_0C(R0, R2);
-    R1 = found.r1;
     R2 = found.r2;
     RETURN_TO_CALLER();
 }
@@ -5746,20 +5692,19 @@ static inline u32 call_sprite_setCoordinates_object_setPositionIfEntryActive(u32
 
 /* Set the sprite coordinates for an active entry.
  * Inactive entries leave the previous sprite block value unchanged. */
-static u32 set_position_if_entry_active(u32 x, u32 y, u32 entry_index, u32 previous_block) {
+static void set_position_if_entry_active(u32 x, u32 y, u32 entry_index) {
     call_getStructFrom2008450_result_object_setPositionIfEntryActive entry =
         call_getStructFrom2008450_object_setPositionIfEntryActive(entry_index);
 
     if (entry.z)
-        return previous_block;
+        return;
 
-    return call_sprite_setCoordinates_object_setPositionIfEntryActive(x, y, entry.address);
+    call_sprite_setCoordinates_object_setPositionIfEntryActive(x, y, entry.address);
 }
 
-/* object_setPositionIfEntryActive(r0 = x, r1 = y, r2 = entry index) -> r3 */
 Next object_setPositionIfEntryActive(void) {
     u32 caller_r5 = R5;
-    R3 = set_position_if_entry_active(R0, R1, R2, R3);
+    set_position_if_entry_active(R0, R1, R2);
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -8526,15 +8471,9 @@ u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKey, u32 
     return update_window_state(stateWord, stateByte, lookupKey, extraWord).value;
 }
 
-/* r0 = stateWord, r1 = stateByte, r2 = lookupKey, r3 = extraWord -> r0.
- * r1, r2 and the flags are what the entry lookup leaves. */
 Next battle_setWindowStateIfInUse_811BC00(void) {
     WindowStateUpdate update = update_window_state(R0, R1, R2, R3);
-    R0 = update.value;
-    R1 = (u32)(uintptr_t)update.entry;
     R2 = update.entryOffset;
-    SET_FLAGS_ADD((u32)A_eStructArr2008450, update.entryOffset);
-    SET_FLAGS_NZ(update.inUseByte);
     RETURN_TO_CALLER();
 }
 
@@ -8568,7 +8507,7 @@ u32 set_sprite_coords_if_entity_exists(u32 x, u32 y, u32 entityId, u32 entryValu
  * The original saves and restores the fifth register around its calls, so it is written back. */
 Next sprite_setCoordinatesIfEntityExists(void) {
     u32 savedR5 = R5;
-    R3 = set_sprite_coords_if_entity_exists(R0, R1, R2, R3);
+    set_sprite_coords_if_entity_exists(R0, R1, R2, R3);
     R5 = savedR5;
     RETURN_TO_CALLER();
 }

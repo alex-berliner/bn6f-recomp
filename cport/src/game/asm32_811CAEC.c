@@ -1448,7 +1448,6 @@ static CycleStepResult step_anim_cycle_timer(ObjectHeader *obj, u32 *paletteTabl
     cycle->CycleTimer = CYCLE_RELOAD_FRAMES;
     cycle->CyclePhase = CYCLE_PHASE_DONE;
 
-    /* Comparing 0 with -1 leaves N, Z, C and V all clear, as at the end of a completed cycle. */
     return (CycleStepResult){ CYCLE_PHASE_DONE, .cmp_lhs = 0, .cmp_rhs = -1 };
 }
 
@@ -1465,8 +1464,6 @@ Next object_animCycleTimerStep(void) {
     CycleStepResult res = step_anim_cycle_timer(G(ObjectHeader, R5), &paletteTableEntry, &sprite);
     R2 = paletteTableEntry;
     R3 = (u32)sprite;
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -9418,8 +9415,6 @@ Next CopyBackgroundTiles_onNaviSelect_811F54C(void) {
     u32 lastCounter = navi_select_scroll_background(G(Rec_navi_select_scroll_background_work, R5));
     R4 = savedR4;
     R5 = savedR5;
-    R3 = lastCounter - 1;
-    SET_FLAGS_CMP(lastCounter, 1);
     RETURN_TO_CALLER();
 }
 
@@ -9654,7 +9649,6 @@ void exit_to_map(void) {
 Next next_exitToMap_811F728(void) {
     Sub809F68C_Result npcSweep = leave_for_overworld();
     R2 = npcSweep.r2;
-    R3 = npcSweep.r3;
     RETURN_TO_CALLER();
 }
 
@@ -9687,13 +9681,9 @@ void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r
                        scene_arg_in);
 }
 
-/* battle_resetAndInitScene: r4 r5 r6 r7 in -> r0 r1 nz out */
 Next battle_resetAndInitScene(void) {
     SceneStartResult result = start_battle_scene(R4, R5, R6, R7,
                                                  G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
-    R0 = result.status;
-    R1 = result.init_value;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9937,7 +9927,6 @@ Next menu_adjustCursorOrValue_811F7F8(void) {
     R1 = result.paged;
     R2 = result.cursor, R3 = result.scroll;
     R9 = result.lastRow, R12 = result.wrap;
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -10350,22 +10339,16 @@ Next battleObject_queueOamFromTableRow_811FAF4(void) {
 
 /* ── submenu_ConfirmExitAndFade_811FB64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 /* submenu_ConfirmExitAndFade_811FB64: 0811FB64-0811FB78 THUMB
@@ -10840,19 +10823,12 @@ Next battle_ClearBuffer_811FE34(void) {
 }
 
 /* ── registerHitCounter_811FE48 ── */
-/* Register a hit on a 30-slot, 4-bytes-per-entry counter array.
- *
- *   entry[i] : u16 id at offset +0, u16 count at offset +2, for i in [0, 30).
- *
- * The id to record arrives in source[0x1C]; the counter array base is given
- * as a guest pointer. We scan the entries:
- *   - empty slot (id == 0)  -> claim it: store the id, set count = 1.
- *   - matching id           -> increment its count.
- *   - otherwise             -> skip to the next 4-byte entry.
- *
- * Returns the final r3: the byte offset of the count field that was touched,
- * or 0x78 if the array was scanned without finding either a match or an empty slot. */
-static u32 register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source) {
+/* Register a hit on a 30-slot, 4-bytes-per-entry counter array. entry[i] : u16 id at offset +0, u16
+ * count at offset +2, for i in [0, 30). The id to record arrives in source[0x1C]; the counter array
+ * base is given as a guest pointer. We scan the entries: - empty slot (id == 0) -> claim it: store the
+ * id, set count = 1. - matching id -> increment its count. - otherwise -> skip to the next 4-byte
+ * entry. */
+static void register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source) {
     u16 new_id = source->unk_1C;
     u32 offset = 0;
     while (offset < 0x78) {
@@ -10860,20 +10836,19 @@ static u32 register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_cou
         if (slot_id == 0) {
             ST16((uintptr_t)counter_array + offset, new_id);
             ST16((uintptr_t)counter_array + offset + 2, 1);
-            return offset + 2;
+            return;
         }
         if (slot_id == new_id) {
             u16 count = LD16((uintptr_t)counter_array + offset + 2);
             ST16((uintptr_t)counter_array + offset + 2, count + 1);
-            return offset + 2;
+            return;
         }
         offset += 4;
     }
-    return offset;  /* 0x78: array full, nothing matched */
 }
 
 Next registerHitCounter_811FE48(void) {
-    R3 = register_counter_hit(G(Rec_unk_20343E0, R0), G(Rec_register_counter_hit_source, R5));
+    register_counter_hit(G(Rec_unk_20343E0, R0), G(Rec_register_counter_hit_source, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12057,7 +12032,7 @@ enum {
 typedef struct {
     u32 attr01;             /* position word of the last step */
     u32 keptBits;           /* which bits of the digit routine's leftover layer/order survive */
-    u32 layer, order;       /* layer and list position used for the label */
+    u32 layer;       /* layer and list position used for the label */
     bool labelQueued;       /* the label step ran, so its condition flags stand */
 } IndicatorDraw;
 
@@ -12067,11 +12042,11 @@ static IndicatorDraw draw_indicator(u32 number, u32 baseAttr2, u32 attr01) {
     u32 digitsAttr01 = queue_two_digit_sprites(number, baseAttr2, attr01, DIGIT_TILE_SHIFT);
 
     if ((s32)digitsAttr01 < 0)
-        return (IndicatorDraw){ digitsAttr01, ~0u, 0, 0, false };
+        return (IndicatorDraw){ digitsAttr01, ~0u, 0, false };
 
     u32 labelAttr01 = (digitsAttr01 & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
     queue_sprite_oam_entry(labelAttr01, baseAttr2 + LABEL_TILE_OFFSET, LABEL_LAYER, LABEL_ORDER);
-    return (IndicatorDraw){ labelAttr01, 0, LABEL_LAYER, LABEL_ORDER, true };
+    return (IndicatorDraw){ labelAttr01, 0, LABEL_LAYER, true };
 }
 
 /* Queues the status icon for a battle object. */
@@ -12079,14 +12054,12 @@ u32 battleObject_drawIndicatorOrStatusIcon(u32 number, u32 baseAttr2, u32 attr01
     return draw_indicator(number, baseAttr2, attr01).attr01;
 }
 
-/* battleObject_drawIndicatorOrStatusIcon_812053C(r0 = number, r1 = base attr2, r2 = attr01)
- * -> c v r2 r3. C and V are clear after the digits alone, else as the label step leaves them. */
+/* C and V are clear after the digits alone, else as the label step leaves them. */
 Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
     cpu.c = false;
     cpu.v = false;
     IndicatorDraw drawn = draw_indicator(R0, R1, R2);
     R2 = (R2 & drawn.keptBits) | drawn.layer;
-    R3 = (R3 & drawn.keptBits) | drawn.order;
     cpu.c = CARRY_FLAG() && drawn.labelQueued;
     cpu.v = OVERFLOW_FLAG() && drawn.labelQueued;
     RETURN_TO_CALLER();
@@ -13133,7 +13106,6 @@ typedef struct {
  * Returns what the final pack call returned and the folder number of the last pass
  * (the original's flags come from counting that number down). */
 pack_all_folder_result add_all_folder_chips_to_pack(void) {
-    call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack added = {0};
     s32 folder = ((FolderCountRecord *)eToolkit.S2001c04_Ptr)->folderCount;
     s32 last_folder;
 
@@ -13148,7 +13120,7 @@ pack_all_folder_result add_all_folder_chips_to_pack(void) {
             call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack split =
                 call_split9BitsFromBitfield_8021AE0_pack_addAllFolderChipsToPack(record->chips[slot]);
 
-            added = call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(split.low, split.high, 1);
+            call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(split.low, split.high, 1);
         }
 
         last_folder = folder;
@@ -13161,7 +13133,6 @@ pack_all_folder_result add_all_folder_chips_to_pack(void) {
  * count down of the folder number (compare of the counter with 1). */
 Next pack_addAllFolderChipsToPack(void) {
     pack_all_folder_result res = add_all_folder_chips_to_pack();
-    SET_FLAGS_CMP(res.last_count, 1);
     RETURN_TO_CALLER();
 }
 
@@ -13254,12 +13225,9 @@ CountChipsResult count_chips_with_byte7(u32 wanted_byte, const u16 *chips) {
     return result;
 }
 
-/* get_countChipsWithByte7(r0 = wanted byte, r1 = list address) -> r0 = match count, r1 = wanted byte,
- * r2 = chip record size (left by the chip data lookup) */
 Next get_countChipsWithByte7(void) {
     CountChipsResult result = count_chips_with_byte7(R0, G(u16, R1));
     R0 = result.count;
-    R1 = result.wanted_byte;
     R2 = CHIP_RECORD_BYTES;
     RETURN_TO_CALLER();
 }
@@ -13660,13 +13628,10 @@ static inline call_GetCurPETNaviStatsByte_result_petNaviCheckElementChipLimits c
     return (call_GetCurPETNaviStatsByte_result_petNaviCheckElementChipLimits){ R0, R3 };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r6, r7; } call_get_countChipsWithByte7_result;
-/* register form: generated wrapper: get_countChipsWithByte7 has no typed C interface yet */
-static inline call_get_countChipsWithByte7_result call_get_countChipsWithByte7(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(get_countChipsWithByte7);
-    return (call_get_countChipsWithByte7_result){ R0, R1, R2, R4, R6, R7 };
+CountChipsResult count_chips_with_byte7(u32 wanted_byte, const u16 *chips);
+/* generated wrapper: get_countChipsWithByte7 calls its typed function count_chips_with_byte7 directly (C values, no guest registers) */
+static inline u32 call_get_countChipsWithByte7(u32 wanted_byte, u32 chips) {
+    return count_chips_with_byte7(wanted_byte, G(u16, chips)).count;
 }
 
 /* Result of the chip-limit check. over_limit is 1 if a chip count exceeds its
@@ -13681,14 +13646,14 @@ ChipLimitCheck check_element_chip_limits(u32 element) {
 
     /* Class 1: stat 0x0B against the class-1 chip count */
     check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xB).r0;
-    check.count = call_get_countChipsWithByte7(1, element).r0;
+    check.count = call_get_countChipsWithByte7(1, element);
     check.over_limit = 1;
     if ((s32)check.count > (s32)check.limit)
         return check;
 
     /* Class 2: stat 0x0C against the class-2 chip count */
     check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xC).r0;
-    check.count = call_get_countChipsWithByte7(2, element).r0;
+    check.count = call_get_countChipsWithByte7(2, element);
     check.over_limit = 0;
     if ((s32)check.count > (s32)check.limit)
         check.over_limit = 1;

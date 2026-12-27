@@ -218,11 +218,10 @@ static inline call_SetPrimaryToolkitPointers_result call_SetPrimaryToolkitPointe
     return (call_SetPrimaryToolkitPointers_result){ R10 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
-/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
-static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolkitPointers(void) {
-    GUEST_CALL(RandomizeExtraToolkitPointers);
-    return (call_RandomizeExtraToolkitPointers_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
+/* generated wrapper: RandomizeExtraToolkitPointers calls its typed function randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers directly (C values, no guest registers) */
+static inline void call_RandomizeExtraToolkitPointers(void) {
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);

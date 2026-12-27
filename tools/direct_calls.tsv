@@ -1,2 +1,5 @@
 # Parts tools/direct_calls.py leaves as they are, for a reason that no function test shows. part<TAB>reason
 blindVisualHandledHere_8016934	timing: the route menus3 differs when its call is direct (2026-12-22, round 1); the function test does not compare cycles
+object_getPanelDataOffset	its typed body is called for the registers it leaves (object_hidePanel, object_showPanel)
+chatbox_runScript_803FD78	r2 reaches the sound queue in ow_handleJackInDenied
+menu_moveCursorUpDown_811FA22	its r3 reaches a link handler (link_waitRecordThenShowChipPack_812C7B4, submenu_linkCursorWaitFedc_812F530)

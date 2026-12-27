@@ -1854,12 +1854,10 @@ u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_p
  * r4 is never written here, so it keeps its entry value as the original's pop does. */
 Next spawn_getEncounterTableByte(void) {
     R0 = spawn_encounter_table_byte(G(Rec_spawn_encounter_table_byte_spawn_ptr, R5));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
-/* Shared tail: the callers already pushed {r4,lr}. r0 passes through unchanged and
- * the flags are left alone, so nothing here sets them. */
+/* Shared tail: the callers already pushed {r4,lr}. */
 static u32 spawn_tail_keep_r0(u32 table_byte) {
     return table_byte;
 }

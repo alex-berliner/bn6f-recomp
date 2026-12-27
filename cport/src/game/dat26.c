@@ -388,7 +388,6 @@ Next sub8092_setByte8UnlessCountdownZ_8092FBE(void) {
     LongPauseResult pause = tick_long_pause(G(CutsceneState, R5));
     R0 = pause.stillWaiting;
     SET_FLAGS_CMP(pause.timerBefore, 1);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -523,7 +522,6 @@ Next groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2(void) {
     R5 = result.r5;
     R6 = result.r6;
     R7 = result.r7;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1092,7 +1090,6 @@ Next minigame_groundmanStartMotionToPlayerCell_809319C(void) {
         G(u32, entry_r7), G(Rec_offset_ow_player_coords_params, entry_r7));
     R0 = result.value;
     R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
-    SET_FLAGS_NZ(result.value);
     cpu.c = result.carry;
     cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -1116,7 +1113,6 @@ CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_ad
 u32 enable_player_wall_collision(u32 unused);
 
 enum {
-    /* bit of event flag 0x1719 within its flag byte, left behind by the fixed animation setter */
     FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40
 };
 
@@ -1165,7 +1161,6 @@ Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
     R2 = step.shiftedZ;
     R3 = step.lastSetterResult;
     SET_FLAGS_CMP(step.timerBefore, 1);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

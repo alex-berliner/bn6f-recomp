@@ -34,11 +34,7 @@ void copy_background_tiles_from_buffer(void) {
 /* CopyBackgroundTiles812EAAC: no arguments. */
 Next CopyBackgroundTiles812EAAC(void) {
     CopyTilesResult copy = copy_screen_tiles_from_buffer();
-    R0 = SCREEN_BLOCK_START_COL;
-    R1 = copy.row;
     R2 = copy.offset;
-    R3 = copy.tile_ptr;
-    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -385,11 +381,8 @@ void load_selected_entry(void) {
 
 /* submenu_loadSelectedEntry: no arguments; leaves the window call's result and its arguments behind. */
 Next submenu_loadSelectedEntry(void) {
-    R1 = ENTRY_WINDOW_STATE_BYTE;
     R2 = ENTRY_WINDOW_RECORD;
     LoadedEntry entry = load_entry_window();
-    R0 = entry.windowResult;
-    R3 = entry.slot;
     RETURN_TO_CALLER();
 }
 
@@ -808,12 +801,9 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_spawnSceneEStructRecords_812EDE4: 0812EDE4-0812EDFC THUMB, bn6f asm35.s:510
- *
- * Spawns the E-struct records for a scene. The head selects the scene's record
- * table (byte_812DAD4); loc_812EDEA selects the other table (byte_812DADC). Both
- * then share the same spawn call. The flags and r0-r2 come from the callee's last
- * flag-setting instruction, which the call wrapper leaves in place. */
+/* battle_spawnSceneEStructRecords_812EDE4: 0812EDE4-0812EDFC THUMB, bn6f asm35.s:510. Spawns the
+ * E-struct records for a scene. The head selects the scene's record table (byte_812DAD4); loc_812EDEA
+ * selects the other table (byte_812DADC). Both then share the same spawn call. */
 
 /* Shared body: spawn the E-struct records described by one table. */
 call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 battle_spawnSceneEStructRecords(u32 recordTable) {
@@ -824,8 +814,6 @@ call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStruct
 Next battle_spawnSceneEStructRecords_812EDE4(void) {
     call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnSceneEStructRecords_812EDE4 res =
         battle_spawnSceneEStructRecords(A_byte_812DAD4);
-    R0 = res.r0;
-    R1 = res.r1;
     R2 = res.r2;
     RETURN_TO_CALLER();
 }
@@ -981,14 +969,11 @@ TableRectFill draw_table_pair(u32 index) {
     return (TableRectFill){ row + FILL_HEIGHT, fill_result, FILL_TILE };
 }
 
-/* bg_call3005EBAByIndex_812EE78(r0 = index) -> r1 = bottom row of the fill, r2 = result of the fill, r3 = tile.
- * r4 and r5 keep their entry values. */
+/* r4 and r5 keep their entry values. */
 Next bg_call3005EBAByIndex_812EE78(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     TableRectFill fill = draw_table_pair(R0);
-    R1 = fill.bottom;
     R2 = fill.fill_result;
-    R3 = fill.tile;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

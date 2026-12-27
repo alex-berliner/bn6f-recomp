@@ -7315,7 +7315,6 @@ void clear_link_packet_queue(void) {
  * overflow clear, as the zero fill does. */
 Next rfu_clearLinkPacketQueue(void) {
     clear_link_packet_queue();
-    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 

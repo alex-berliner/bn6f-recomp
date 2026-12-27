@@ -548,12 +548,10 @@ SpriteCoords sprite_get_coordinates(BattleObject *sprite) {
     return coords;
 }
 
-/* sprite_getCoordinates(r5 = sprite) -> r0 = X, r1 = Y, r3 = base */
 Next sprite_getCoordinates(void) {
     SpriteCoords c = sprite_get_coordinates(G(BattleObject, R5));
     R0 = (u32)c.x;
     R1 = (u32)c.y;
-    R3 = (u32)(uintptr_t)c.base;
     RETURN_TO_CALLER();
 }
 

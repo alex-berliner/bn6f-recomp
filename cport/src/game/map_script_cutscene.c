@@ -1261,7 +1261,6 @@ enum {
 
 typedef struct {
     u32 target;            /* script position to jump to */
-    u32 target_first_byte; /* as returned by the script word read */
     NaviStats *stats;      /* record the state was read from */
 } NaviStateSwitch;
 
@@ -1280,14 +1279,13 @@ static NaviStateSwitch switch_script_on_navi_state(u32 scriptPos) {
         targetOffset = SWITCH_TARGET_DEFAULT;
 
     jump = map_script_word_at(targetOffset, scriptPos);
-    return (NaviStateSwitch){ jump.word, jump.first_byte, lookup.record };
+    return (NaviStateSwitch){ jump.word, lookup.record };
 }
 
 /* MapScriptCmd_switch_case_from_navi_stats_4c(r7 = script position) -> r7 */
 Next MapScriptCmd_switch_case_from_navi_stats_4c(void) {
     NaviStateSwitch result = switch_script_on_navi_state(R7);
     R7 = R4 = result.target;
-    R6 = result.target_first_byte;
     R3 = (uintptr_t)result.stats;
     R1 = oNaviStats_NaviScriptState;
     R0 = 1;
@@ -1328,7 +1326,6 @@ enum {
 typedef struct {
     u32 cursor;
     u32 value;
-    u32 offset;
     u32 flag_lhs;
     u32 flag_rhs;
 } MapScriptStep;
@@ -1351,7 +1348,6 @@ static MapScriptStep map_script_cutscene_check(u8 *cursor, u32 *tier_limit, u32 
         /* Not this tier: skip the command. The add sets the C and V flags. */
         step.cursor = after_byte + TIER_JUMP_COMMAND_SIZE;
         step.value = script_byte;
-        step.offset = TIER_BYTE_OFFSET;
         step.flag_lhs = after_byte;
         step.flag_rhs = TIER_JUMP_COMMAND_SIZE;
         return step;
@@ -1362,20 +1358,15 @@ static MapScriptStep map_script_cutscene_check(u8 *cursor, u32 *tier_limit, u32 
     call_ReadMapScriptWord_result_MapScriptCmd_cmd_8035cd6 word_read = call_ReadMapScriptWord_MapScriptCmd_cmd_8035cd6(TARGET_WORD_OFFSET_MapScriptCmd_cmd_8035cd6, after_byte);
     step.cursor = word_read.word;
     step.value = word_read.word;
-    step.offset = word_read.first_byte;
     step.flag_lhs = 0;
     step.flag_rhs = 0;
     return step;
 }
 
-/* sub_8035CD6(r7 = script cursor) -> r0 = 1, r1-r3 = time tier lookup leftovers,
- * r4 = value, r6 = read offset, r7 = new cursor */
 Next MapScriptCmd_cmd_8035cd6(void) {
     MapScriptStep step = map_script_cutscene_check(G(u8, R7), &R1, &R2, &R3);
     R4 = step.value;
-    R6 = step.offset;
     R7 = step.cursor;
-    R0 = 1;
     SET_FLAGS_ADD(step.flag_lhs, step.flag_rhs);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -2241,7 +2232,6 @@ enum {
 
 typedef struct {
     u32 value;            /* halfword read from the script */
-    u32 value_low_byte;   /* low byte of that halfword, as the halfword read leaves it */
     u32 command_script;   /* script cursor before advancing */
     u32 next_script;      /* script cursor after advancing */
 } MapScriptWriteHwordResult;
@@ -2264,17 +2254,14 @@ static MapScriptWriteHwordResult write_hword_cutscene_cmd(u32 script_cursor) {
     /* Advance past the bytes consumed by this command. */
     MapScriptWriteHwordResult result;
     result.value = half.halfword;
-    result.value_low_byte = half.low_byte;
     result.command_script = half.script;
     result.next_script = half.script + WRITE_HWORD_COMMAND_SIZE;
     return result;
 }
 
-/* MapScriptCutsceneCmd_write_hword(r7 = script cursor, lr) -> nz c v r0 r4 r6 r7 lr */
 Next MapScriptCutsceneCmd_write_hword(void) {
     MapScriptWriteHwordResult w = write_hword_cutscene_cmd(R7);
     R4 = w.value;
-    R6 = w.value_low_byte;
     R7 = w.next_script;
     R0 = 1;
     SET_FLAGS_ADD(w.command_script, WRITE_HWORD_COMMAND_SIZE);   /* C and V from ADDS r7, #7 */
@@ -3315,7 +3302,6 @@ u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut)
 Next cutscene_checkOriginalCutsceneScriptPos_8036F70(void) {
     u32 posOut, flagOut;
     R0 = check_original_cutscene_script_pos(R0, &posOut, &flagOut);
-    R1 = posOut;
     R2 = flagOut;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -6289,7 +6275,6 @@ Next CutsceneCmd_write_byte_to_extended_var_plus_param(void) {
     ExtendedVarWriteResult res = write_byte_to_extended_var(G(CutsceneState, R5), G(u8, R7));
     R0 = 1;
     R4 = res.written_byte;
-    R6 = OPERAND_VALUE;     /* last ReadMapScriptByte selector */
     R7 = res.cursor;
     SET_FLAGS_ADD(res.cursor_before_add, COMMAND_SIZE_CutsceneCmd_write_byte_to_extended_var_plus_param);  /* ADDS r7, #4 sets C and V */
     SET_FLAGS_NZ(R0);                                    /* MOV r0, #1 overrides N and Z */
@@ -7136,7 +7121,6 @@ enum {
 
 typedef struct {
     u32 routine;        /* the word read from the script */
-    u32 first_byte;     /* as returned by the script word reader */
     u32 store_result;   /* as returned by the routine pointer writer */
 } CutsceneRoutineWrite;
 
@@ -7145,7 +7129,6 @@ static CutsceneRoutineWrite cutscene_write_unk20(u32 script_cursor) {
 
     CutsceneRoutineWrite written;
     written.routine = read.word;
-    written.first_byte = read.first_byte;
     written.store_result = write_ow_routine_pointer(read.word);
     return written;
 }
@@ -7156,7 +7139,6 @@ Next CutsceneCmd_write_S200ace0_unk_20(void) {
     CutsceneRoutineWrite written = cutscene_write_unk20(R7);
     R1 = written.store_result;
     R4 = written.routine;
-    R6 = written.first_byte;
     SET_FLAGS_ADD(R7, COMMAND_SIZE_CutsceneCmd_write_S200ace0_unk_20);
     R7 += COMMAND_SIZE_CutsceneCmd_write_S200ace0_unk_20;
     SET_FLAGS_NZ(R0 = 1);
@@ -7494,7 +7476,6 @@ static u8 set_player_coords_anim_facing_as_npc(u8 *script, u32 *npcY, u32 *npcZ,
  * Flags: the script pointer addition sets C/V; the final result sets N/Z. */
 Next CutsceneCmd_set_player_coords_anim_facing_as_npc(void) {
     R4 = set_player_coords_anim_facing_as_npc(G(u8, R7), &R1, &R2, &R3);
-    R6 = FACING_OPERAND;
     SET_FLAGS_ADD(R7, COMMAND_LENGTH_CutsceneCmd_set_player_coords_anim_facing_as_npc);
     R7 += COMMAND_LENGTH_CutsceneCmd_set_player_coords_anim_facing_as_npc;
     R0 = 1;
@@ -8953,14 +8934,11 @@ static u8 read_skipped_argument(u8 *script) {
     return read_map_script_byte(script, SKIPPED_ARG_OFFSET);
 }
 
-/* CutsceneCmd_nop_8038246: no-op cutscene command. Reads and discards one script
- * byte, then steps the script cursor past the command. The original ends with
- * MOVS r0, #1, so r0 is 1 and N and Z are cleared; C and V come from the cursor ADDS. */
+/* CutsceneCmd_nop_8038246: no-op cutscene command. Reads and discards one script byte, then steps the
+ * script cursor past the command. */
 Next CutsceneCmd_nop_8038246(void) {
     u32 script = R7;
     R4 = read_skipped_argument(G(u8, script));
-    R0 = 1;
-    R6 = SKIPPED_ARG_OFFSET;
     R7 = script + NOP_CMD_LENGTH;
     SET_FLAGS_ADD(script, NOP_CMD_LENGTH);
     SET_FLAGS_NZ(1);
@@ -8968,21 +8946,17 @@ Next CutsceneCmd_nop_8038246(void) {
 }
 
 /* ── CutsceneCmd_nop_8038256 ── */
-/* CutsceneCmd_nop_8038256: a no-op cutscene command. It bumps the script
- * counter in r7 by one and returns 1 in r0. */
+/* CutsceneCmd_nop_8038256: a no-op cutscene command. */
 
 /* Advance the cutscene script counter by one. */
 static u32 advance_script_counter(u32 counter) {
     return counter + 1;
 }
 
-/* CutsceneCmd_nop_8038256(r7 = script counter, lr = return) -> r0 = 1, r7 + 1.
- * Flags: C and V come from the ADDS r7, #1; N and Z come from the MOVS r0, #1
- * (MOVS leaves C and V alone), so the flags are set in that order. */
+/* Flags: C and V come from the ADDS r7, #1. */
 Next CutsceneCmd_nop_8038256(void) {
     u32 old_counter = R7;
     R7 = advance_script_counter(R7);
-    R0 = 1;
     SET_FLAGS_ADD(old_counter, 1);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -9292,7 +9266,6 @@ static MapScriptHalfword encryption_cmd(const u8 *script) {
 Next CutsceneCmd_encryption_cmd_80382de(void) {
     MapScriptHalfword index = encryption_cmd(G(u8, R7));
     R4 = index.halfword;
-    R6 = index.low_byte;
     SET_FLAGS_ADD(R7, ENCRYPTION_CMD_SIZE);
     R7 += ENCRYPTION_CMD_SIZE;
     R0 = 1;

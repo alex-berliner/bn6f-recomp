@@ -643,12 +643,10 @@ static inline void call_playOamSeq_802F9EC(u32 sequence) {
     play_oam_sequence(sequence);
 }
 
-typedef struct { u32 r5; } call_startScreen_runTriggerHandler_802FC9C_result;
-/* register form: generated wrapper: startScreen_runTriggerHandler_802FC9C has no typed C interface yet */
-static inline call_startScreen_runTriggerHandler_802FC9C_result call_startScreen_runTriggerHandler_802FC9C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(startScreen_runTriggerHandler_802FC9C);
-    return (call_startScreen_runTriggerHandler_802FC9C_result){ R5 };
+void run_start_screen_trigger(const StartScreen_startScreen_runTriggerHandler_802FC9C *startScreen);
+/* generated wrapper: startScreen_runTriggerHandler_802FC9C calls its typed function run_start_screen_trigger directly (C values, no guest registers) */
+static inline void call_startScreen_runTriggerHandler_802FC9C(u32 startScreen) {
+    run_start_screen_trigger(G(StartScreen_startScreen_runTriggerHandler_802FC9C, startScreen));
 }
 
 void play_flagged_start_screen_sfx(StartScreen *startScreen);
@@ -1873,7 +1871,6 @@ u32 apply_next_pos_to_scroll(Camera *camera) {
 Next camera_applyNextPosToScroll(void) {
     u32 scrollYBase = apply_next_pos_to_scroll(G(Camera, R5));
     R4 = scrollYBase + SCROLL_Y_ADJUST;
-    SET_FLAGS_ADD(scrollYBase, SCROLL_Y_ADJUST);
     RETURN_TO_CALLER();
 }
 
@@ -2131,8 +2128,7 @@ static u32 random_shake_offset(Rec_random_shake_offset_entry *entry) {
     return masked - entry->unk_04;
 }
 
-/* Apply one frame of shake using the given table entry.
- * Returns the mirror flag value (the original leaves it in r4). */
+/* Apply one frame of shake using the given table entry. */
 static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shake_offset_entry *entry) {
     u32 offset_x = random_shake_offset(entry);
     cam->nextX_3c = cam->X + offset_x;
@@ -2160,8 +2156,7 @@ static bool use_duration_shake(void) {
     return call_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4() != 0;
 }
 
-/* Advance the camera shake by one frame and set the next camera position.
- * Returns the value for r4: the mirror flag after a shake, or value_if_idle when the shake has ended. */
+/* Advance the camera shake by one frame and set the next camera position. */
 u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam,
                          Rec_random_shake_offset_entry *shake_table,
                          u32 value_if_idle) {
@@ -2190,9 +2185,8 @@ u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam,
     return shake_camera_frame(cam, &shake_table[index]);
 }
 
-/* camera_doShakeEffect_80301e8(r5 = camera, r4 = r4 on entry) -> r4 */
 Next camera_doShakeEffect_80301e8(void) {
-    R4 = camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5),
+    camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5),
                               G(Rec_random_shake_offset_entry, SHAKE_TABLE), R4);
     RETURN_TO_CALLER();
 }
@@ -2475,7 +2469,6 @@ BgScrollSyncResult sync_camera_bg_scroll(void) {
 /* camera_syncBgScroll: 0803035E-0803037A THUMB, bn6f asm03_0.s:23116 inputs: r10 lr; clobbers: r1 r7 */
 Next camera_syncBgScroll(void) {
     BgScrollSyncResult res = sync_camera_bg_scroll();
-    R3 = res.r3;
     R4 = res.r4;
     R5 = res.r5;
     RETURN_TO_CALLER();

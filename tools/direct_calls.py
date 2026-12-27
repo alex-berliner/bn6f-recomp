@@ -108,13 +108,35 @@ def add(file: Path, more) -> None:
     file.write_text("".join(f"{n}\n" for n in sorted(names(file) | set(more))))
 
 
+class NoBuild(SystemExit):
+    """The tree does not compile or link."""
+
+
 def build() -> None:
     log = WORK / "build.log"
     with log.open("w") as f:
         r = subprocess.run(["make", "-k", f"-j{JOBS}", "BUILD=../build-wf-host"], cwd=ROOT / "cport" / "host", stdout=f, stderr=f)
     if r.returncode:
         err = [l for l in log.read_text(errors="replace").splitlines() if re.search(r"error:|undefined reference|multiple definition", l)]
-        raise SystemExit("does not build:\n" + "\n".join(dict.fromkeys(err[:25])))
+        raise NoBuild("does not build:\n" + "\n".join(dict.fromkeys(err[:25])))
+
+
+def broken(done: set[str]) -> set[str]:
+    """The parts in DONE that hold a line of build.log's errors, or a function an error of another part names."""
+    log, bad, named = (WORK / "build.log").read_text(errors="replace"), set(), set()
+    for f, l, msg in re.findall(r"([\w./]+\.c):(\d+):\d+: error: (.*)", log):
+        t = (GAME / os.path.basename(f)).read_text(errors="replace").split("\n")
+        i = next((i for i in range(min(int(l), len(t)) - 1, -1, -1) if t[i].startswith("/* ── ")), -1)
+        who = t[i].split()[2] if i >= 0 else ""
+        if who in done:
+            bad.add(who)
+        else:
+            named |= set(re.findall(r"[‘'](\w+)[’']", msg))
+    named |= set(re.findall(r"undefined reference to [`‘'](\w+)", log)) | set(re.findall(r"multiple definition of [`‘'](\w+)", log))
+    if not bad and named:
+        new = texts()
+        bad = {n for n in done if named & set(re.findall(r"\w+", new.get(n, "")))}
+    return bad
 
 
 def one_round() -> tuple[list[str], dict[str, dict[str, str]]]:
@@ -316,7 +338,15 @@ def rounds(keep: Path, limit: int = 12) -> None:
             done, direct = one_round()
             if not done:
                 return
-            build()
+            try:
+                build()
+            except NoBuild:
+                bad = broken(set(done))
+                if not bad:
+                    raise
+                say(f"round {i + 1}: {len(done)} parts change, {len(bad)} do not compile and are held back: {sorted(bad)[:8]}")
+                add(keep, bad)
+                continue
             bad = blamed(set(done))
             whole = refuse(bad, direct) if bad else set()
             say(f"round {i + 1}: {len(done)} parts change, {len(bad)} leave a register changed: "
@@ -360,10 +390,12 @@ def farm(which: list[str], old: dict[str, str] | None = None) -> dict:
     return now
 
 
-def dead() -> None:
+def dead(resume: bool = False) -> None:
     """After the direct calls: the results nobody reads go (tools/dead_results.py). A part that fails the function test only
     now, or leaves a register changed, keeps its text."""
-    save("direct")
+    if not resume:
+        save("direct")
+    load("direct")
     skip = WORK / "dead-fails.txt"
     skip.touch()
     before = texts()
@@ -373,7 +405,15 @@ def dead() -> None:
             raise SystemExit("tools/dead_results.py failed")
         new = texts()
         done = {n for n in new if new[n] != before.get(n)}
-        build()
+        try:
+            build()
+        except NoBuild:
+            now = broken(done)
+            if not now:
+                raise
+            say(f"results nobody reads: {len(now)} parts do not compile and are put back: {sorted(now)[:8]}")
+            add(skip, now)
+            continue
         shutil.rmtree(WORK / "before", ignore_errors=True)
         shutil.copytree(WORK / "direct", WORK / "before")
         now = blamed(done) | set(farm(sorted(done), before))
@@ -417,7 +457,17 @@ def run() -> None:
             raise SystemExit(f"these fail though held back: {sorted(now)}")
         add(fails, now)
     dead()
+    finish()
+
+
+def finish() -> None:
     save("result")
+    # the callers of the changed parts too: the function test above runs the changed parts only
+    r = subprocess.run([sys.executable, "tools/retest.py", "--all", "-j", str(JOBS)], cwd=ROOT, capture_output=True, text=True)
+    (WORK / "retest.log").write_text(r.stdout + r.stderr)
+    say("retest --all: " + (r.stdout.splitlines() or ["no output"])[-1])
+    if r.returncode:
+        raise SystemExit(f"functions differ from the original with the direct calls in place: {WORK / 'retest.log'}")
     say(f"settled: {len(changed())} parts changed, {sites()} GUEST_CALL(X) sites")
 
 
@@ -431,6 +481,7 @@ def main() -> None:
     ap.add_argument("-j", type=int, default=JOBS)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run").add_argument("--from-tree", action="store_true")
+    sub.add_parser("dead", help="only the last step of a run of --from-tree that stopped there")
     sub.add_parser("changed")
     sub.add_parser("farm").add_argument("names", nargs="*")
     sub.add_parser("_round").add_argument("out")
@@ -443,6 +494,10 @@ def main() -> None:
         if a.from_tree:
             os.environ[FROM_TREE] = "1"
         run()
+    elif a.cmd == "dead":
+        os.environ[FROM_TREE] = "1"
+        dead(resume=True)
+        finish()
     elif a.cmd == "_round":
         _round(a.out)
     elif a.cmd == "_leaving":

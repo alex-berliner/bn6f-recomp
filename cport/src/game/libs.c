@@ -1510,11 +1510,8 @@ RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
     return result;
 }
 
-/* rfu_initREQ(r0 = value40, r1 = value44) -> r0 = status */
 Next rfu_initREQ(void) {
     RfuInitResult_rfu_initREQ result = rfu_init_request(R0, R1);
-    R0 = result.status;
-    SET_FLAGS_CMP(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -5196,7 +5193,6 @@ RfuConnectionCheck check_rfu_connection(void) {
 Next rfu_isNotConnected(void) {
     RfuConnectionCheck check = check_rfu_connection();
     R0 = check.notConnected;
-    SET_FLAGS_CMP(check.state, RFU_STATE_CONNECTED);
     RETURN_TO_CALLER();
 }
 
@@ -5582,7 +5578,6 @@ Next populateLookupEntriesFromStaging(void) {
         G(u8, A_unk_20098B0), G(u8, A_unk_2009750), &lastCopyCount, &lastCopyCountMirror);
     R2 = lastCopyCount;
     R3 = lastCopyCountMirror;
-    SET_FLAGS_CMP(result.index, result.count);
     RETURN_TO_CALLER();
 }
 
@@ -5655,7 +5650,6 @@ PeerRefreshEnd refresh_peer_buffers(void) {
 Next rfu_refreshPeerBuffers(void) {
     u32 returnAddress = LR;
     PeerRefreshEnd end = refresh_peer_buffers();
-    SET_FLAGS_CMP(end.slot, end.count);
     RETURN_TO_CALLER();
 }
 
@@ -5781,7 +5775,6 @@ Next rfu_trySetByte20103E4_8146888(void) {
     RfuModeRequestResult result = latch_mode_request(R0);
     R0 = result.status;
     R2 = result.request;
-    SET_FLAGS_CMP(result.mode_index, RFU_LAST_ACCEPTING_MODE_INDEX);
     RETURN_TO_CALLER();
 }
 
@@ -5940,7 +5933,6 @@ RfuStateBytes read_rfu_state_bytes(const RfuSavedRecord *saved) {
 
 Next rfu_checkStateChanged(void) {
     RfuStateBytes state = read_rfu_state_bytes(G(RfuSavedRecord, A_dword_2010CC0));
-    SET_FLAGS_CMP(state.current_state, state.saved_state);
     R0 = (u32)(state.current_state != state.saved_state);
     R2 = A_byte_2010280;
     RETURN_TO_CALLER();
@@ -6068,10 +6060,8 @@ u32 unk_2010150_address(void) {
     return A_unk_2010150;
 }
 
-/* sub_81469E8: 081469E8-081469F0 THUMB, bn6f libs.s:6044
- * Returns the address of unk_2010150 in r0. */
 Next sub_81469E8(void) {
-    R0 = unk_2010150_address();
+    unk_2010150_address();
     RETURN_TO_CALLER();
 }
 
@@ -6308,11 +6298,8 @@ static inline call_rfu_handleDisconnectMsg_result call_rfu_handleDisconnectMsg(u
     return (call_rfu_handleDisconnectMsg_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Link-state step for the RFU/link handler. Reads the state byte at the
- * object pointer and runs the matching step. Returns the CMP operands that
- * reproduce the carry and overflow flags the original leaves behind. */
-
-/* Operands of a CMP lhs, rhs. Used to reproduce C and V (N and Z are clobbered). */
+/* Link-state step for the RFU/link handler. Reads the state byte at the object pointer and runs the
+ * matching step. */
 
 static CmpOperands_sub_8146C20 make_cmp(u32 lhs, u32 rhs) {
     CmpOperands_sub_8146C20 ops;
@@ -6321,8 +6308,6 @@ static CmpOperands_sub_8146C20 make_cmp(u32 lhs, u32 rhs) {
     return ops;
 }
 
-/* Operands of a CMP whose C flag is c and whose V flag is v.
- * CMP sets C when lhs >= rhs (unsigned) and V on signed overflow of lhs - rhs. */
 static CmpOperands_sub_8146C20 cmp_operands_for_cv(bool c, bool v) {
     if (c) {
         if (v)
@@ -6376,7 +6361,6 @@ CmpOperands_sub_8146C20 link_state_step_sub_8146C20(Rec_copy_words_from_request_
 /* rfu_stepSendState_8146C20(r0 = state object, r7, r8, r9) -> flags only */
 Next rfu_stepSendState_8146C20(void) {
     CmpOperands_sub_8146C20 flags = link_state_step_sub_8146C20(G(Rec_copy_words_from_request_request, R0), R7, R8, R9);
-    SET_FLAGS_CMP(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -6431,7 +6415,6 @@ u32 start_rfu_ni_send(Rec_copy_words_from_request_request *transfer, u32 r7, u32
 
 Next rfu_startNiSend_8146C60(void) {
     u32 error = start_rfu_ni_send(G(Rec_copy_words_from_request_request, R0), R7, R8, R9);
-    SET_FLAGS_CMP(error, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6567,12 +6550,11 @@ u8 claim_flag(void) {
     return old;
 }
 
-/* rfu_testAndSetByte200AF82_8146D20(r1 = return address in LR) -> r0 = 0 if the flag was claimed here, 1 if it was already
- * set. C is set and V clear, as after CMP r0, #0 with an unsigned value that cannot borrow. */
+/* rfu_testAndSetByte200AF82_8146D20(r1 = return address in LR) -> r0 = 0 if the flag was claimed here,
+ * 1 if it was already set. */
 Next rfu_testAndSetByte200AF82_8146D20(void) {
     u8 old = claim_flag();
     R0 = (u32)(old != 0);
-    SET_FLAGS_CMP((u32)old, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6634,7 +6616,6 @@ u32 arm_recv_buffers(Rec_arm_recv_buffers_ctx *ctx) {
 Next rfu_setSlotRecvBuffers_8146D40(void) {
     u32 result = arm_recv_buffers(G(Rec_arm_recv_buffers_ctx, R0));
     R0 = result;
-    SET_FLAGS_CMP(result, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6762,24 +6743,17 @@ enum {
 
 RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR8);
 
-/* rfu_reinitRecvSlots: reset the RFU receive slots to their default buffers.
- * Passes the byte_20101E0 table and rfuPerSlotRecvBuffers to the slot reset with
- * a size of 12. The reset's leftover values go out through reset_values.
- * Returns the caller's return address. */
-static u32 reinit_recv_slots(u32 return_addr, u32 carried_value, RfuResetRegs *reset_values) {
+/* rfu_reinitRecvSlots: reset the RFU receive slots to their default buffers. Passes the byte_20101E0
+ * table and rfuPerSlotRecvBuffers to the slot reset with a size of 12. The reset's leftover values go
+ * out through reset_values. */
+static void reinit_recv_slots(u32 carried_value, RfuResetRegs *reset_values) {
     *reset_values = reset_recv_slots(A_byte_20101E0, A_rfuPerSlotRecvBuffers,
                                      REINIT_RECV_BUFFER_SIZE, carried_value);
-    return return_addr;
 }
 
-/* rfu_reinitRecvSlots(lr = return address) -> r0 = return address */
 Next rfu_reinitRecvSlots(void) {
     RfuResetRegs regs;
-    R0 = reinit_recv_slots(LR, R8, &regs);
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    SET_FLAGS_CMP(0, 0);
+    reinit_recv_slots(R8, &regs);
     RETURN_TO_CALLER();
 }
 
@@ -8740,11 +8714,9 @@ void init_rfu_comm_state(void) {
 }
 
 Next rfu_initCommStateCall(void) {
-    /* As the original call leaves them: the size stays in r2, and r3 and r8 end as r8 was on entry. */
     u32 entry_r8 = R8;
     R2 = RFU_RECV_BYTES;
     init_rfu_comm_state();
-    R3 = entry_r8;
     R8 = entry_r8;
     RETURN_TO_CALLER();
 }
@@ -9487,14 +9459,10 @@ static inline void call_rfu_initREQ_sub_8147F98(u32 value40, u32 value44) {
     rfu_init_request(value40, value44);
 }
 
-typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_8147F98;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_sub_8147F98 call_SWI_CpuSet_sub_8147F98(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_8147F98){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_sub_8147F98(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 typedef struct { u32 r2, r3; } call_mem_fillZeroSharedStateBlock_8146CFC_result;
@@ -9982,12 +9950,12 @@ static inline call_rfu_UNI_setSendData_result_rfu_startLinkTransfer call_rfu_UNI
     return (call_rfu_UNI_setSendData_result_rfu_startLinkTransfer){ R0, R2, R5, R6, R8, R9, R10, R12 };
 }
 
-typedef struct { u32 r0; bool c, v; } call_rfu_UNI_readySendData_result;
-/* register form: generated wrapper: rfu_UNI_readySendData has no typed C interface yet */
-static inline call_rfu_UNI_readySendData_result call_rfu_UNI_readySendData_rfu_startLinkTransfer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_UNI_readySendData);
-    return (call_rfu_UNI_readySendData_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index);
+typedef struct { bool c; bool v; } call_rfu_UNI_readySendData_result;
+/* generated wrapper: rfu_UNI_readySendData calls its typed function rfu_ready_send_data directly (C values, no guest registers) */
+static inline call_rfu_UNI_readySendData_result call_rfu_UNI_readySendData_rfu_startLinkTransfer(u32 slot_index) {
+    CompareOperands_rfu_UNI_readySendData result = rfu_ready_send_data((u8)slot_index);
+    return (call_rfu_UNI_readySendData_result){ (u32)result.lhs >= (u32)result.rhs, ((((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs - (u32)result.rhs))) >> 31) != 0 };
 }
 
 #define LINK_SLOT_COUNT 4
@@ -10889,14 +10857,10 @@ Next rfu_uniPollPeerValueChanges(void) {
 
 /* ── rfu_initWirelessSession ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_initWirelessSession;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_initWirelessSession call_SWI_CpuSet_rfu_initWirelessSession(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_initWirelessSession){ R3 };
+void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
+/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
+static inline void call_SWI_CpuSet_rfu_initWirelessSession(u32 source, u32 destination, u32 control) {
+    bios_cpu_set_copy(source, destination, control);
 }
 
 void clear_slot_buffer(u8 *slot_buffer);
@@ -11375,12 +11339,12 @@ static inline call_rfu_clearAllSlot_result_sub_8148FC0 call_rfu_clearAllSlot_sub
     return (call_rfu_clearAllSlot_result_sub_8148FC0){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_softResetLinkState_result;
-/* register form: generated wrapper: rfu_softResetLinkState has no typed C interface yet */
+u32 soft_reset_link_state(u32 r6);
+typedef struct { bool c; bool v; } call_rfu_softResetLinkState_result;
+/* generated wrapper: rfu_softResetLinkState calls its typed function soft_reset_link_state directly (C values, no guest registers) */
 static inline call_rfu_softResetLinkState_result call_rfu_softResetLinkState(u32 r6) {
-    R6 = r6;
-    GUEST_CALL(rfu_softResetLinkState);
-    return (call_rfu_softResetLinkState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    soft_reset_link_state(r6);
+    return (call_rfu_softResetLinkState_result){ false, false };
 }
 
 u32 clear_rfu_conn_flag(void);
@@ -15880,12 +15844,8 @@ CompareOperands_rfu_UNI_readySendData rfu_ready_send_data(u32 slot_index) {
     return last_cmp;
 }
 
-/* rfu_UNI_readySendData: r0 = slot index (low byte used), lr = return address.
- * The original pops the saved LR back into r0 and returns through it. */
 Next rfu_UNI_readySendData(void) {
     CompareOperands_rfu_UNI_readySendData cmp = rfu_ready_send_data((u8)R0);
-    R0 = LR;
-    SET_FLAGS_CMP(cmp.lhs, cmp.rhs);
     RETURN_TO_CALLER();
 }
 

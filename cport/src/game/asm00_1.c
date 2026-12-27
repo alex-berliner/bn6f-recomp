@@ -963,14 +963,9 @@ InitStructsResult initialize_structs_of_object_type(u32 object_type) {
     return result;
 }
 
-/* InitializeStructsOfObjectType(r0 = object type) -> r0..r3, flags from the loop's final CMP */
 Next InitializeStructsOfObjectType(void) {
     InitStructsResult result = initialize_structs_of_object_type(R0);
     R0 = result.cursor;
-    R1 = result.counter;
-    R2 = result.sprite_data;
-    R3 = result.object_count;
-    SET_FLAGS_CMP(R1, R3);
     RETURN_TO_CALLER();
 }
 
@@ -983,14 +978,9 @@ InitStructsResult init_ow_player_object_struct(void) {
     return initialize_structs_of_object_type(OVERWORLD_PLAYER_OBJECT);
 }
 
-/* InitializeOWPlayerObjectStruct: inputs lr; outputs nz c v r0 r1 r2 r3 r4 r7 lr */
+/* InitializeOWPlayerObjectStruct: inputs lr */
 Next InitializeOWPlayerObjectStruct(void) {
     InitStructsResult result = init_ow_player_object_struct();
-    R0 = result.cursor;
-    R1 = result.counter;
-    R2 = result.sprite_data;
-    R3 = result.object_count;
-    SET_FLAGS_CMP(result.counter, result.object_count);
     RETURN_TO_CALLER();
 }
 
@@ -1292,14 +1282,11 @@ ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_positio
     return out;
 }
 
-/* projectObjectToScreen_800362C(r0 = object ptr, r10 = toolkit) -> r0 = screen x, r1 = screen y,
- * r2 = visible flag, r3 = camera ptr; r4-r7 preserved. */
 Next projectObjectToScreen_800362C(void) {
     ScreenProjection out = project_object_to_screen(G(Rec_draw_and_refresh_hp_gauges_position, R0));
     R0 = out.x;
     R1 = out.y;
     R2 = out.visible;
-    R3 = out.camera;
     RETURN_TO_CALLER();
 }
 
@@ -3758,11 +3745,9 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 
 Next FreeOverworldMapObject(void) {
     UnscalableResult res = free_overworld_map_object_FreeOverworldMapObject(G(ObjectHeader, R5));
-    R0 = res.value;
     R1 = res.mask_or_addr;
     R2 = res.pass_or_after;
     R3 = res.offset_or_mask;
-    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -9387,27 +9372,22 @@ Next gameState_beginEndingSequence_800596C(void) {
 
 /* ── gamestate_setEventFlagsAndFadeOut ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r1, r2, r5; } call_SetScreenFade_result_gamestate_setEventFlagsAndFadeOut;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_gamestate_setEventFlagsAndFadeOut call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_gamestate_setEventFlagsAndFadeOut){ R1, R2, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_timer_tickCountdownTable_8035738_result_gamestate_setEventFlagsAndFadeOut;
-/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
-static inline call_timer_tickCountdownTable_8035738_result_gamestate_setEventFlagsAndFadeOut call_timer_tickCountdownTable_8035738_gamestate_setEventFlagsAndFadeOut(void) {
-    GUEST_CALL(timer_tickCountdownTable_8035738);
-    return (call_timer_tickCountdownTable_8035738_result_gamestate_setEventFlagsAndFadeOut){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+TickResult tick_countdown_table(void);
+/* generated wrapper: timer_tickCountdownTable_8035738 calls its typed function tick_countdown_table directly (C values, no guest registers) */
+static inline void call_timer_tickCountdownTable_8035738_gamestate_setEventFlagsAndFadeOut(void) {
+    tick_countdown_table();
 }
 
 /* Subsystem index for the overworld map (run by overworld_owMap_renderAndTickSubsystems_800536E). */

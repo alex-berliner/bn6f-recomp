@@ -1592,7 +1592,6 @@ sub_80062EC_result run_sub_80062EC(u32 slot) {
 /* screenFade_resetSecondSlot_80062EC(slot = input, lr = return address) -> reset status, slot */
 Next screenFade_resetSecondSlot_80062EC(void) {
     sub_80062EC_result out = run_sub_80062EC(R5);
-    R2 = out.reset_status;
     R5 = out.slot;
     RETURN_TO_CALLER();
 }
@@ -5724,7 +5723,6 @@ Next RemoveGivenAliveBattleActorFromList(void) {
     R1 = scan.end_ptr;
     R2 = scan.last_value;
     R3 = ALIVE_ACTOR_SLOTS;                        /* loop counter ends at the slot count */
-    SET_FLAGS_CMP(R3, ALIVE_ACTOR_SLOTS);          /* final cmp of the loop */
     RETURN_TO_CALLER();
 }
 
@@ -7819,9 +7817,6 @@ Next battle_showCommError(void) {
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
-    R0 = BATTLE_STATE_AFTER_COMM_ERROR;
-    /* Only N and Z are set here; C and V stay as the chatbox script start left them. */
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

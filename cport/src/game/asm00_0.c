@@ -151,9 +151,8 @@ enum {
     BG_MUSIC_SOUND_TASK = 0x63
 };
 
-/* Record the background music indicator in the game state, then start the matching
- * track: one id goes through the sound task dispatcher, any other through the m4a driver.
- * Returns the flag operands left by whichever one ran. */
+/* Record the background music indicator in the game state, then start the matching track: one id goes
+ * through the sound task dispatcher, any other through the m4a driver. */
 SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->BGMusicIndicator = indicator;
@@ -163,14 +162,12 @@ SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg) {
     return m4a_forward_to_sound(indicator, request_arg);
 }
 
-/* music_80005F2(r0 = bg_music_indicator, r2) -> flags C, V; r1 and r3 restored */
 Next music_80005F2(void) {
     u32 saved_r1 = R1;
     u32 saved_r3 = R3;
     SoundQueueFlags flags = set_bg_music(R0, R2);
     R1 = saved_r1;
     R3 = saved_r3;
-    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -400,7 +397,6 @@ u32 music_game_state_tick(u32 r0_in, u32 r2_in) {
 Next musicGameState_8000784(void) {
     R1 = music_game_state_tick(R0, R2);
     R0 = 0xFF;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1645,11 +1641,10 @@ Next decompAndCopyData(void) {
 /* Size of one entry in the transfer list handled below. */
 #define GFX_TRANSFER_ENTRY_SIZE 12
 
-/* register form: calls SWI_LZ77UnCompReadNormalWrite8bit outside this file, which has no typed C interface yet */
-static void lz77_unpack_to_buffer(u32 src, u32 dest) {
-    R0 = src;
-    R1 = dest;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_lz77_unpack_to_buffer(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* register form: calls QueueByteAlignedGFXTransfer outside this file, which has no typed C interface yet */
@@ -1709,7 +1704,7 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
         if (source & GFX_SOURCE_PACKED) {
             /* Unpack the compressed graphics into the scratch buffer. */
             u32 *buffer = G(u32, LD32(entry + 8));
-            lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (uintptr_t)buffer);
+            call_lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (uintptr_t)buffer);
 
             dest = LD32(entry + 4);
             if (dest == 0)
@@ -2304,11 +2299,9 @@ S2001c04Read read_s2001c04_field_18(void) {
     return result;
 }
 
-/* toolkit_getS2001c04Word18_8000E28(toolkit = A_eToolkit) -> r0 = field value, r3 = struct address */
 Next toolkit_getS2001c04Word18_8000E28(void) {
     S2001c04Read result = read_s2001c04_field_18();
     R0 = result.value;
-    R3 = (u32)(uintptr_t)result.structPtr;
     RETURN_TO_CALLER();
 }
 
@@ -2748,55 +2741,31 @@ Next reqBBS_addMissingMessagesForFlags17A0_8001002(void) {
 EventFlagByte story_flag_test(u32 flag);
 RequestAppend append_request(u32 requestPtr, u32 keptValue, u8 *keptPointer);
 
-/* What the walk over the flags leaves behind for the caller. */
-typedef struct {
-    u32 count_or_flag_byte;    /* last request's block fill count, or the last tested flag byte */
-    u32 counter_or_flag_mask;  /* last request's counter address, or the last tested flag's bit */
-    u32 request_block;         /* block of the latest request; the incoming value if there was none */
-    u32 flag_address;          /* address of the last tested flag's byte */
-    s32 last_remaining;        /* flags left before the final count-down step */
-} FlagRangeRequest;
-
 /* Walks `count` consecutive event flags starting at `first_flag` and queues a
  * BBS request for each one that is not set. At least one flag is always checked. */
-static FlagRangeRequest request_unset_flag_range(u32 first_flag, s32 count, u32 request_block, u8 *kept_pointer) {
-    FlagRangeRequest result;
+static s32 request_unset_flag_range(u32 first_flag, s32 count, u8 *kept_pointer) {
+    s32 result;
     u32 flag = first_flag;
     s32 remaining = count;
 
-    result.request_block = request_block;
     do {
         EventFlagByte tested = story_flag_test(flag);
 
-        result.count_or_flag_byte = tested.value;
-        result.counter_or_flag_mask = tested.mask;
-        result.flag_address = tested.address;
-
         if ((tested.value & tested.mask) == 0) {
-            RequestAppend request = append_request(flag, tested.address, kept_pointer);
-
-            result.count_or_flag_byte = request.newCount;
-            result.counter_or_flag_mask = request.counterAddr;
-            result.request_block = request.blockAddr;
-            result.flag_address = request.savedR3;
+            append_request(flag, tested.address, kept_pointer);
         }
 
         flag++;
-        result.last_remaining = remaining;
+        result = remaining;
         remaining--;
-    } while (result.last_remaining > 1);
+    } while (result > 1);
 
     return result;
 }
 
 /* bbs_requestUnsetFlagRange_8001014(r0 = first flag, r1 = count) */
 Next bbs_requestUnsetFlagRange_8001014(void) {
-    FlagRangeRequest result = request_unset_flag_range(R0, (s32)R1, R2, G(u8, R7));
-    R0 = result.count_or_flag_byte;
-    R1 = result.counter_or_flag_mask;
-    R2 = result.request_block;
-    R3 = result.flag_address;
-    SET_FLAGS_CMP(result.last_remaining, 1);   /* flags from the final count-down */
+    s32 result = request_unset_flag_range(R0, (s32)R1, G(u8, R7));
     RETURN_TO_CALLER();
 }
 
@@ -3715,7 +3684,7 @@ u32 set_alliance_permission_flags(u32 flags) {
 
 /* Adapter: the flags come in the first argument register and the battle state pointer goes back in the second. */
 Next battle_SetStateUnk5c_80013A2(void) {
-    R1 = set_alliance_permission_flags(R0);
+    set_alliance_permission_flags(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4493,10 +4462,7 @@ TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
  * -> offset, address, screen offset; flags from the final address add. */
 Next bgmap_WriteTileIdAtBlock_800187C(void) {
     TileIdWriteResult result = write_tile_id_at_block(R0, R1, R2, R3);
-    R0 = result.offset;
-    R1 = (u32)(uintptr_t)result.address;
     R2 = result.screen_offset;
-    SET_FLAGS_ADD(result.map_base, result.offset);
     RETURN_TO_CALLER();
 }
 
@@ -4642,7 +4608,6 @@ Next bg_writeTileIdRow_80018E0(void) {
     R1 = out.columnMask;
     R2 = out.layerOffset;
     R3 = out.srcEnd;
-    SET_FLAGS_CMP(out.remaining, 0);
     RETURN_TO_CALLER();
 }
 
@@ -5942,14 +5907,8 @@ u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_c
     return active;
 }
 
-/* palette_fillSoftwareSlot_8002378(r0 = priority, r1 = source, r2 = color count, r3 = slot, r4 = palette ptr) -> r3
- * The original's "add r7, r7, r3" is flag-setting, so C and V come from A_ePalette20097a0 +
- * slot * Size. The later tst/mov set N and Z: N is always 0, Z is set when the slot was not
- * activated. Set C/V first, then N/Z, so the final flags match the original. */
 Next palette_fillSoftwareSlot_8002378(void) {
-    SET_FLAGS_ADD(A_ePalette20097a0, R3 * oPalette20097a0_Size);
     R3 = set_palette_slot(G(Palette20097a0, A_ePalette20097a0 + R3 * oPalette20097a0_Size), R0, R1, R2, R4);
-    SET_FLAGS_NZ(R3);
     RETURN_TO_CALLER();
 }
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import os
 import re
 import sys
 from collections import Counter
@@ -665,6 +666,7 @@ def plans(only: set[str] | None = None, skip: frozenset[str] | set[str] = frozen
 
 
 def main() -> None:
+    os.environ["KEEP_QUEUE_COPIES"] = "1"          # a register copied into the sound queue stays a result
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["stats", "show", "apply"])
     ap.add_argument("names", nargs="*")

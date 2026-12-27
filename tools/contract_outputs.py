@@ -509,6 +509,7 @@ STARTS_SCRIPT = {n for n, (reg, _) in CUTSCENE_BEHIND.items() if "r2" in reg}
 AI_CALLBACK = re.compile(r"ldr r\d, \[r7, ?#(?:oAIAttackVars_PanelChooseCallback|oAIAttackVars_ScratchVar|0x28)\]")
 # sound_8000808 (asm00_0.s) stores r0-r3 as one entry of the queue that main_drainPendingRequestQueue... calls later: r3(r0, r1, r2).
 # So its call reads r3 and what the function in r3 reads of r0-r2; the rest of the entry is a leftover that nobody looks at.
+# A copy there is still a store the function test compares: with KEEP_QUEUE_COPIES=1 (tools/dead_results.py) it counts as a read
 QUEUES = {"sound_8000808": ("r3", ("r0", "r1", "r2"))}
 # A call of a stub that only does `bx rN`, where the caller loads rN from one field: caller -> (the stub, rN, what the field holds).
 # libs.s:22887-22909 (its one call of the stub): SoundInfo+0x2c, written by soundInit (24241) and by the CGB sound's setup (24045) only
@@ -1195,7 +1196,7 @@ class Analysis:
                         self.itargets[d, i] = tuple(sorted({w for w, _ in entries}))
                     if entries and d in targets and all(w in reach and not k for w, k in entries):
                         traced[d, i] = {w for w, _ in entries}
-        for q in QUEUES.keys() & p.funcs.keys() if p.texts is None else ():
+        for q in QUEUES.keys() & p.funcs.keys() if p.texts is None and os.environ.get("KEEP_QUEUE_COPIES") != "1" else ():
             for d, i, kind in p.sites.get(q, []):
                 fs = {w for pool in self._tables_of(d, i, loads, QUEUES[q][0], 1) for w in words.get(pool, [])}
                 if kind == "call" and fs and fs <= p.fns.keys():
@@ -2225,6 +2226,7 @@ def _all_real_outputs() -> dict[str, list[str] | None]:
                        glob.glob(os.path.join(ROOT, "bn6f", "maps", "**", "*.s"), recursive=True) +
                        glob.glob(os.path.join(ROOT, "bn6f", "include", "**", "*.inc"), recursive=True) + glob.glob(os.path.join(ROOT, "cport", "src", "lifted", "*.c"))):
         h.update(open(path, "rb").read())
+    h.update(os.environ.get("KEEP_QUEUE_COPIES", "").encode())
     key = h.hexdigest()
     try:
         with open(_CACHE_FILE) as fh:

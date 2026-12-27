@@ -998,11 +998,10 @@ Next loc_80400E2(void) {
 #define CHATBOX_RESULT_B_HELD 2 /* B is held: skip to the next text-print phase */
 #define CHATBOX_RESULT_NO_B   1 /* no advance requested */
 
-/* Decides whether the chatbox should stop waiting on the text printer.
- * Returns CHATBOX_RESULT_B_HELD if B is held, otherwise CHATBOX_RESULT_NO_B.
- * Clears JumpTableOffset_11 unless printing is still running
- * (non-zero print speed and no advance key), in which case it is left alone. */
-static u32 chatbox_check_advance_text_print(Chatbox *chatbox) {
+/* Decides whether the chatbox should stop waiting on the text printer. Clears JumpTableOffset_11
+ * unless printing is still running (non-zero print speed and no advance key), in which case it is left
+ * alone. */
+static void chatbox_check_advance_text_print(Chatbox *chatbox) {
     u16 held_keys = chatbox->JoypadHeld;
     u16 up_keys = chatbox->JoypadPressed;
     u8 print_speed = chatbox->TextScriptPrintSpeed;
@@ -1015,15 +1014,13 @@ static u32 chatbox_check_advance_text_print(Chatbox *chatbox) {
     else if (print_speed == 0)
         result = CHATBOX_RESULT_NO_B;
     else
-        return CHATBOX_RESULT_NO_B; /* text is still printing: leave the jump offset as it is */
+        return; /* text is still printing: leave the jump offset as it is */
 
     chatbox->JumpTableOffset_11 = 0;
-    return result;
 }
 
-/* chatbox_checkAdvanceTextPrint_8040154(r5 = chatbox) -> r2 */
 Next chatbox_checkAdvanceTextPrint_8040154(void) {
-    R2 = chatbox_check_advance_text_print(G(Chatbox, R5));
+    chatbox_check_advance_text_print(G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1812,19 +1809,16 @@ enum {
 
 u32 clear_eflags_bits(u32 mask);
 
-/* Hide the chatbox and clear its effects. Returns the flag bits that remain set
- * after the clear, which is what the N and Z flags reflect. */
+/* Hide the chatbox and clear its effects. */
 u32 hide_chatbox_visible(void) {
     eToolkit.ChatboxPtr->Visible = 0;
 
     return clear_eflags_bits(CHATBOX_HIDE_CLEARED_FLAGS);
 }
 
-/* chatbox_8040818: inputs r10 lr; outputs nz r0 r1 r2 r5 lr; preserved r1 r2 r5 */
+/* chatbox_8040818: inputs r10 lr; preserved r1 r2 r5 */
 Next chatbox_8040818(void) {
     u32 remaining_flags = hide_chatbox_visible();
-    R0 = CHATBOX_HIDE_CLEARED_FLAGS;
-    SET_FLAGS_NZ(remaining_flags);
     RETURN_TO_CALLER();
 }
 
@@ -2486,9 +2480,6 @@ typedef struct {
 typedef struct {
     u32 fieldOffset;    /* offset of the next-state byte, left behind for the caller */
     u32 leftover;       /* previous next state if stepping, else the value passed in */
-    u32 compared;       /* operands of the last comparison made */
-    u32 comparedWith;
-    u32 flagValue;      /* value that gives the final N and Z */
 } ChatboxCharResult;
 
 /* Chatbox character handler: decides from the current character whether the text
@@ -2497,7 +2488,6 @@ static ChatboxCharResult handle_chatbox_char(s32 character, Chatbox *chatbox, u3
     ChatboxTextAdvance *text = (ChatboxTextAdvance *)chatbox;
     ChatboxCharResult result;
     bool stepping;
-    s32 bound = STEPPING_RANGE_FIRST;
 
     result.fieldOffset = TEXT_ADVANCE_OFFSET;
 
@@ -2510,7 +2500,6 @@ static ChatboxCharResult handle_chatbox_char(s32 character, Chatbox *chatbox, u3
     } else if (character < ADVANCING_RANGE_FIRST) {
         stepping = true;
     } else {
-        bound = STEPPING_TAIL_FIRST;
         stepping = character >= STEPPING_TAIL_FIRST;
     }
 
@@ -2525,18 +2514,12 @@ static ChatboxCharResult handle_chatbox_char(s32 character, Chatbox *chatbox, u3
             text->NextState = state;
 
         result.leftover = previousNext;
-        result.compared = previousNext;
-        result.comparedWith = TEXT_STATE_FINISHED;
-        result.flagValue = previousNext - TEXT_STATE_FINISHED;
     } else {
         /* Keep advancing: the current state carries over. */
         text->AutoAdvance = AUTO_ADVANCE_ON;
         text->NextState = text->CurState;
 
         result.leftover = leftover;
-        result.compared = character;
-        result.comparedWith = bound;
-        result.flagValue = AUTO_ADVANCE_ON;
     }
     return result;
 }
@@ -2545,8 +2528,6 @@ Next chatbox_8040C44(void) {
     ChatboxCharResult result = handle_chatbox_char((s32)R1, G(Chatbox, R5), R3);
     R2 = result.fieldOffset;
     R3 = result.leftover;
-    SET_FLAGS_CMP(result.compared, result.comparedWith);
-    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -3367,11 +3348,9 @@ u32 advance_chatbox_entry(u32 entry_flag_bitfield, u32 entry_ptr) {
     return toggle_entry_flag_and_advance(entry_flag_bitfield, entry_ptr).next_entry;
 }
 
-/* chatbox_80411C8(r0 = entry flag bitfield, r4 = entry pointer) -> r4, nz/c/v from the add;
- * r1 and r3 as the flag toggle leaves them */
+/* chatbox_80411C8(r0 = entry flag bitfield, r4 = entry pointer) -> r4, nz/c/v from the add */
 Next chatbox_80411C8(void) {
     ChatboxFlagStep step = toggle_entry_flag_and_advance(R0, R4);
-    SET_FLAGS_ADD(R4, CHATBOX_ENTRY_SIZE_chatbox_80411C8);
     R1 = step.flag_mask;
     R3 = step.flag_address;
     R4 = step.next_entry;
@@ -3394,12 +3373,11 @@ static u32 chatbox_mail_slot_after_add(u32 mail_r0) {
     return call_addMail_802f238(mail_r0).r4;
 }
 
-/* chatbox_80411D4: call addMail_802f238(r0), then advance r4 by 4.
- * ADDS sets N, Z, C and V from the sum. The return address comes back through lr. */
+/* chatbox_80411D4: call addMail_802f238(r0), then advance r4 by 4. The return address comes back
+ * through lr. */
 Next chatbox_80411D4(void) {
     u32 mail_slot = chatbox_mail_slot_after_add(R0);
     R4 = mail_slot + 4;
-    SET_FLAGS_ADD(mail_slot, 4);
     RETURN_TO_CALLER();
 }
 
@@ -3413,9 +3391,7 @@ static u32 chatbox_advance_word(u32 ptr) {
     return ptr + WORD_BYTES;
 }
 
-/* chatbox_80411E0(r4 = pointer) -> r4 + one word, flags as ADDS sets them, then return to lr */
 Next chatbox_80411E0(void) {
-    SET_FLAGS_ADD(R4, WORD_BYTES);
     R4 = chatbox_advance_word(R4);
     RETURN_TO_CALLER();
 }
@@ -3451,7 +3427,6 @@ Next chatbox_80411E8(void) {
     R2 = r.flag_range.remaining;
     R3 = (u32)(uintptr_t)r.flag_range.last_byte;
     R4 = r.next_command;
-    SET_FLAGS_ADD(entry, FLAG_RANGE_COMMAND_SIZE);
     RETURN_TO_CALLER();
 }
 
@@ -3471,15 +3446,13 @@ ClearedFlags clear_flag_range_from_entry(Rec_clear_flag_range_from_entry_entry *
     return clear_event_flag_range_ClearEventFlagRange(firstFlag, flagCount);
 }
 
-/* chatbox_8041200(r4 = script entry) -> r4 = entry + 5, flags from ADDS.
- * r1-r3 are left as the flag clear sets them. */
+/* r1-r3 are left as the flag clear sets them. */
 Next chatbox_8041200(void) {
     u32 cursor = R4;
     ClearedFlags last = clear_flag_range_from_entry(G(Rec_clear_flag_range_from_entry_entry, R4));
     R1 = last.mask;
     R2 = last.remaining;
     R3 = last.address;
-    SET_FLAGS_ADD(cursor, CLEAR_FLAGS_COMMAND_SIZE);
     R4 = cursor + CLEAR_FLAGS_COMMAND_SIZE;
     RETURN_TO_CALLER();
 }
@@ -3531,15 +3504,14 @@ static ChatboxBbsResult chatbox_advance_cursor(u32 message_flag, u32 cursor) {
     return (ChatboxBbsResult){ cursor + BBS_CURSOR_STEP, added.indexTable, added.messageLog };
 }
 
-/* chatbox_804122C(r0 = message flag, r4 = cursor) -> r4 = advanced cursor; flags from the ADDS on the cursor.
- * r1 and r2 are left as the BBS message handler returns them. */
+/* chatbox_804122C(r0 = message flag, r4 = cursor) -> r4 = advanced cursor. r1 and r2 are left as the
+ * BBS message handler returns them. */
 Next chatbox_804122C(void) {
     u32 cursor_in = R4;
     ChatboxBbsResult result = chatbox_advance_cursor(R0, cursor_in);
     R1 = result.index_table;
     R2 = result.message_log;
     R4 = result.cursor;
-    SET_FLAGS_ADD(cursor_in, BBS_CURSOR_STEP);
     RETURN_TO_CALLER();
 }
 
@@ -3564,14 +3536,12 @@ static ChatboxRequestResult add_request_and_advance(u32 request, u32 keptValue, 
     return result;
 }
 
-/* chatbox_8041238(r0 = request, r4 = cursor) -> r4 = cursor + 4, flags from ADDS */
 Next chatbox_8041238(void) {
     u32 cursor = R4;
     ChatboxRequestResult r = add_request_and_advance(R0, R3, G(u8, R7), cursor);
     R1 = r.append.counterAddr;
     R2 = r.append.blockAddr;
     R4 = r.nextCursor;
-    SET_FLAGS_ADD(cursor, CHATBOX_CURSOR_STEP);
     RETURN_TO_CALLER();
 }
 
@@ -3651,7 +3621,6 @@ Next chatbox_EB_option(void) {
     R2 = res.gfxStateOffset;
     R3 = res.tileBufferOffset;
     R4 += sizeof(Rec_chatbox_eb_option_run_optionDef);
-    SET_FLAGS_ADD(R4, 0);
     RETURN_TO_CALLER();
 }
 
@@ -4265,11 +4234,9 @@ Next chatbox_8041670(void) {
                                                                    G(Chatbox, R5));
     R1 = result.script_value;
     R4 = (u32)(uintptr_t)result.next;
-    /* a started script keeps the C and V its setup left; a skip takes those of the step */
     cpu.c = result.skip_carry | (result.started & CARRY_FLAG());
     cpu.v = result.skip_overflow | (result.started & OVERFLOW_FLAG());
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4753,7 +4720,6 @@ Next chatbox_80417C0(void) {
     R0 = 1;
     R1 = res.script_value;
     R4 = (u32)(uintptr_t)res.cursor;
-    SET_FLAGS_NZ(R0);
     cpu.c = res.carry;
     cpu.v = res.overflow;
     RETURN_TO_CALLER();
@@ -5136,7 +5102,6 @@ Next chatbox_8041904(void) {
     KeyItemScriptResult_chatbox_8041904 res = start_script_for_key_item_count(
         G(KeyItemCountCommand, R4), G(Chatbox, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = 1, R1 = res.script_value, R2 = res.script_slot, R3 = res.checked_count, R4 = res.script_position;
-    SET_FLAGS_NZ(R0);
     cpu.c = res.carry;
     cpu.v = res.overflow;
     RETURN_TO_CALLER();
@@ -5259,7 +5224,6 @@ Next chatbox_8041964(void) {
     FlagJump next = jump_by_event_flags(R0, G(const u8, R4), G(Chatbox, R5));
     R1 = next.script_id, R2 = next.script_field, R3 = next.last_flag_byte, R4 = next.position;
     R0 = 1;
-    SET_FLAGS_ADD(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -5319,7 +5283,6 @@ Next chatbox_804198C(void) {
     R0 = 1;
     cpu.c = (res.skipped && res.carry) || (!res.skipped && CARRY_FLAG());
     cpu.v = (res.skipped && res.overflow) || (!res.skipped && OVERFLOW_FLAG());
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5459,10 +5422,9 @@ static inline call_chatbox_config_80408D0_result_chatbox_80419F8 call_chatbox_co
 
 typedef struct {
     u32 r1, r2, r3, r4;
-    u32 flags_x, flags_y;   /* operands for the final ADDS, so C and V match the original */
+    u32 flags_x, flags_y;
 } ChatboxResult_chatbox_80419F8;
 
-/* Choose ADDS operands whose sum sets the given carry and overflow flags. */
 static void flag_operands_chatbox_80419F8(bool carry, bool overflow, u32 *x, u32 *y) {
     if (carry) {
         *x = overflow ? 0x80000000u : 0xFFFFFFFFu;
@@ -5499,13 +5461,13 @@ static ChatboxResult_chatbox_80419F8 chatbox_80419F8_core(u8 *entry_addr, u32 r5
     res.r3 = slot_offset;
 
     if (script_id == CHATBOX_NO_SCRIPT_chatbox_80419F8) {
-        /* Nothing to run: move on to the next entry. The flags come from ADDS r4, #6. */
+        /* Nothing to run: move on to the next entry. */
         res.r1 = script_id;
         res.r4 = (u32)(uintptr_t)entry_addr + CHATBOX_ENTRY_SIZE_chatbox_80419F8;
         res.flags_x = (u32)(uintptr_t)entry_addr;
         res.flags_y = CHATBOX_ENTRY_SIZE_chatbox_80419F8;
     } else {
-        /* Run the script; its results and C/V flags are what the original leaves. */
+        /* Run the script. */
         config = call_chatbox_config_80408D0_chatbox_80419F8(script_id, r5);
         res.r1 = config.r1;
         res.r4 = config.r4;
@@ -5519,9 +5481,7 @@ static ChatboxResult_chatbox_80419F8 chatbox_80419F8_core(u8 *entry_addr, u32 r5
 Next chatbox_80419F8(void) {
     ChatboxResult_chatbox_80419F8 res = chatbox_80419F8_core(G(u8, R4), R5);
     R1 = res.r1, R2 = res.r2, R3 = res.r3, R4 = res.r4;
-    SET_FLAGS_ADD(res.flags_x, res.flags_y);   /* sets C and V (and N/Z, overwritten below) */
     R0 = 1;
-    SET_FLAGS_NZ(R0);                          /* MOV r0, #1: N and Z only */
     RETURN_TO_CALLER();
 }
 
@@ -5558,10 +5518,8 @@ typedef struct {
     u32 r4;
 } chatbox_result_chatbox_8041A28;
 
-/* Plays the chatbox script selected by the chip count, or skips to the next entry.
- * On the nothing-to-play path r1 stays 0xFF and r4 advances by 4 (the original's
- * ADDS r4, #4 also sets C and V; this adapter sets only N and Z, so C and V are
- * not reproduced there). On the play path r1 and r4 are whatever chatbox_config left. */
+/* Plays the chatbox script selected by the chip count, or skips to the next entry. On the play path r1
+ * and r4 are whatever chatbox_config left. */
 static chatbox_result_chatbox_8041A28 open_chatbox(u32 r5) {
     call_countEventFlagChips_81207F8_result_chatbox_8041A28 count = call_countEventFlagChips_81207F8_chatbox_8041A28(CHIP_COUNT_QUERY);
     u32 list = count.r4;
@@ -5592,7 +5550,6 @@ Next chatbox_8041A28(void) {
     R1 = res.r1;
     R4 = res.r4;
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5776,14 +5733,11 @@ static ChatboxRankStep run_rank_script(const u8 *command, Chatbox *chatbox) {
     return step;
 }
 
-/* chatbox_8041ABC: r4 r5 lr -> r0 r1 r4, r0 = 1 with N and Z from it.
- * C and V: from the pointer advance when skipping, else as chatbox_config leaves them. */
 Next chatbox_8041ABC(void) {
     ChatboxRankStep step = run_rank_script(G(const u8, R4), G(Chatbox, R5));
     R0 = 1;
     R1 = step.script_value;
     R4 = (u32)(uintptr_t)step.cursor;
-    SET_FLAGS_NZ(R0);
     cpu.c = step.carry || (!step.skipped && CARRY_FLAG());
     cpu.v = step.overflow || (!step.skipped && OVERFLOW_FLAG());
     RETURN_TO_CALLER();
@@ -6055,15 +6009,12 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, Chatbox *chatbox) {
     return out;
 }
 
-/* chatbox_F2_clearmsgbox(r4 = text-script pointer, r5 = chatbox object)
- * -> r0 = 1 (flags NZ set), r2 = leftover field offset,
- * r4 = advanced script pointer. r3 and r5 are left untouched. */
+/* r3 and r5 are left untouched. */
 Next chatbox_F2_clearmsgbox(void) {
     ClearMsgboxResult out = clear_msgbox(R4, G(Chatbox, R5));
     R0 = out.result;
     R2 = out.field_offset;
     R4 = out.script_ptr;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6431,19 +6382,13 @@ static u32 chatbox_textcolor_copy(Rec_chatbox_textcolor_copy_entry *entry, u32 *
     return (u32)(uintptr_t)entry + 3;
 }
 
-/* chatbox_F6_textcolor: 08041DBC-08041DF4 THUMB, bn6f chatbox.s:4929
- * inputs: r4 (entry), r5 (colour base)
- * outputs: r0 = 1 (sets NZ), r4 advanced by 3; C and V are whatever the copy routine leaves.
- *
- * Both original paths first run an ADDS (the palette or pointer-table address
- * computation). Those sums are small and positive, so they leave N=Z=C=V=0,
- * and the copy routine passes that V through to the flags it returns. The
- * flag setup below reproduces that entry state before the copy call. */
+/* chatbox_F6_textcolor: 08041DBC-08041DF4 THUMB, bn6f chatbox.s:4929 inputs: r4 (entry), r5 (colour
+ * base) outputs: r0 = 1 (sets NZ), r4 advanced by 3. Those sums are small and positive, so they leave
+ * N=Z=C=V=0, and the copy routine passes that V through to the flags it returns. The flag setup below
+ * reproduces that entry state before the copy call. */
 Next chatbox_F6_textcolor(void) {
-    SET_FLAGS_ADD(1, 1);              /* NZCV = 0000 on entry to the copy, as in the original */
     R4 = chatbox_textcolor_copy(G(Rec_chatbox_textcolor_copy_entry, R4), G(u32, R5));
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6658,7 +6603,6 @@ Next chatbox_8041EB0(void) {
     ChatboxLockStepResult res = chatbox_lock_player_step(G(Chatbox, R5), R4);
     R0 = res.finished;
     R4 = res.cursor;
-    SET_FLAGS_NZ(R0);
     cpu.c = res.carry | (res.keeps_lock_flags & CARRY_FLAG());
     cpu.v = res.overflow | (res.keeps_lock_flags & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
@@ -6725,9 +6669,7 @@ enum {
     SCRIPT_STEP_SIZE = 2 /* bytes the script cursor moves past this step */
 };
 
-/* Give the player control back after a non-NPC dialogue, then move the script cursor
- * past this step. The result also carries the cleared event flag's bit mask and byte
- * address, as left by the unlock. */
+/* Give the player control back after a non-NPC dialogue, then move the script cursor past this step. */
 chatbox_advance_result_chatbox_8041F10 advance_chatbox_after_unlock(u32 cursor) {
     EventFlagByte cleared_flag = end_nonnpc_dialogue();
     return (chatbox_advance_result_chatbox_8041F10){
@@ -6737,15 +6679,13 @@ chatbox_advance_result_chatbox_8041F10 advance_chatbox_after_unlock(u32 cursor) 
     };
 }
 
-/* chatbox_8041F10: r4 = cursor, returns r0 = 1; flags: N/Z from r0 = 1, C/V from the cursor advance */
+/* chatbox_8041F10: r4 = cursor, returns r0 = 1 */
 Next chatbox_8041F10(void) {
     chatbox_advance_result_chatbox_8041F10 res = advance_chatbox_after_unlock(R4);
-    SET_FLAGS_ADD(R4, SCRIPT_STEP_SIZE);
     R1 = res.r1;
     R3 = res.r3;
     R4 = res.r4;
     R0 = 1;
-    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -7156,8 +7096,6 @@ Next chatbox_pushTextLevel_8042128(void) {
     R0 = 1;
     R2 = 4;                 /* the original's multiply scratch survives to the end */
     R7 = 0;                 /* left by the number formatter */
-    /* the original ends with movs r0,#1 after an add: N/Z from 1, C/V cleared */
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -7221,7 +7159,6 @@ Next chatbox_8042184(void) {
     R2 = 4;
     R4 = result.textSlot;
     R7 = 0;
-    SET_FLAGS_ADD(0, 1); /* N, Z, C and V all clear */
     RETURN_TO_CALLER();
 }
 
@@ -7281,8 +7218,6 @@ Next chatbox_80421D8(void) {
     R1 = r.return_offset;
     R2 = 4;
     R4 = r.slot;
-    SET_FLAGS_ADD(r.slot, 0);   /* mov r4, r0: clears C and V */
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7537,15 +7472,12 @@ ChatboxMusicOffResult chatbox_advance_cursor_chatbox_804231C(u32 state_arg0, u32
     return result;
 }
 
-/* chatbox_804231C(r0, r2, r4) -> r0 = 1; r1 = music routine's result; r4 = cursor + 2.
- * Flags: C and V from the cursor advance, then NZ from r0. */
+/* chatbox_804231C(r0, r2, r4) -> r0 = 1; r1 = music routine's result; r4 = cursor + 2. */
 Next chatbox_804231C(void) {
     ChatboxMusicOffResult result = chatbox_advance_cursor_chatbox_804231C(R0, R2, R4);
-    SET_FLAGS_ADD(R4, CHATBOX_COMMAND_SIZE);
     R1 = result.tick_result;
     R4 = result.cursor;
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7604,13 +7536,10 @@ u32 chatbox_clear_and_advance(u32 script_cursor, Chatbox *chatbox) {
     return script_cursor + SCRIPT_COMMAND_SIZE_chatbox_8042340;
 }
 
-/* chatbox_8042340: r4 += 2 (ADDS, sets C and V), then r0 = 1 (MOVS, sets N and Z).
- * r1 is left as the callee's wrapper left it. Returns with lr unchanged. */
+/* r1 is left as the callee's wrapper left it. Returns with lr unchanged. */
 Next chatbox_8042340(void) {
     u32 old_r4 = R4;
     R4 = chatbox_clear_and_advance(R4, G(Chatbox, R5));
-    SET_FLAGS_ADD(old_r4, SCRIPT_COMMAND_SIZE_chatbox_8042340);
-    SET_FLAGS_NZ(1);
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -7658,17 +7587,13 @@ MapIds play_chatbox_music(void) {
     return map;
 }
 
-/* Script command: start the current map's music, skip the command's parameters
- * and report 1. C and V come from advancing the script position, N and Z from
- * the returned 1. */
+/* Script command: start the current map's music, skip the command's parameters and report 1. */
 Next chatbox_8042360(void) {
     MapIds map = play_chatbox_music();
     R1 = map.mapGroup;
     R2 = map.mapNumber;
-    SET_FLAGS_ADD(R4, SCRIPT_PARAM_BYTES);
     R4 += SCRIPT_PARAM_BYTES;
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7807,8 +7732,6 @@ Next chatbox_80423DC(void) {
     ChatboxGiveZennyResult result = chatbox_give_zenny(R2, G(GiveZennyScript, R4), G(Rec_chatbox_give_zenny_chatbox, R5), R3);
     R0 = 1, R1 = result.deposit.new_balance, R2 = result.deposit.game_state_address, R3 = result.deposit.deposit_status;
     R4 = result.next_script;
-    SET_FLAGS_ADD(R4 - 3, 3);   /* C and V come from the final `add r4, #3` */
-    SET_FLAGS_NZ(R0);           /* N and Z come from `mov r0, #1` */
     R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -7854,8 +7777,6 @@ Next chatbox_8042418(void) {
     R0 = 1;
     R1 = res.chips.entryField, R2 = res.chips.countField, R3 = res.chips.status;
     R4 = past_entries + SCRIPT_CMD_FIXED_SIZE;
-    SET_FLAGS_ADD(past_entries, SCRIPT_CMD_FIXED_SIZE);   /* C and V from the final ADDS */
-    SET_FLAGS_NZ(1);                                      /* final MOVS of 1 sets N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -7894,9 +7815,6 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* C and V for the adapter's flag-setting: the operands of a CMP that
- * produces the given carry and overflow flags (N and Z are overwritten later). */
-
 static CmpOperands_chatbox_804244C cmp_operands_for_cv_chatbox_804244C(bool c, bool v) {
     CmpOperands_chatbox_804244C ops;
     if (c) {
@@ -7909,9 +7827,7 @@ static CmpOperands_chatbox_804244C cmp_operands_for_cv_chatbox_804244C(bool c, b
     return ops;
 }
 
-/* If the chatbox script is idle, start a battle and fade the screen, then mark
- * the script as done. Returns the operands that reproduce the C/V flags the
- * original leaves behind. */
+/* If the chatbox script is idle, start a battle and fade the screen, then mark the script as done. */
 CmpOperands_chatbox_804244C start_battle_from_chatbox(Chatbox *chatbox) {
     call_chatbox_setflags_3e_chatbox_804244C(FLAGS_3E_UNK_0001, chatbox);
 
@@ -7932,12 +7848,10 @@ CmpOperands_chatbox_804244C start_battle_from_chatbox(Chatbox *chatbox) {
     return cmp_operands_for_cv_chatbox_804244C(fade.c, fade.v);
 }
 
-/* chatbox_804244C: r5 = chatbox -> r0 = 0. Flags: C/V as above, N/Z from MOV r0, #0. */
+/* chatbox_804244C: r5 = chatbox -> r0 = 0. */
 Next chatbox_804244C(void) {
     CmpOperands_chatbox_804244C ops = start_battle_from_chatbox(G(Chatbox, R5));
     R0 = 0;
-    SET_FLAGS_CMP(ops.a, ops.b);   /* sets C and V */
-    SET_FLAGS_NZ(R0);              /* final MOVS r0, #0 sets N and Z; C and V are kept */
     RETURN_TO_CALLER();
 }
 
@@ -8560,15 +8474,12 @@ static ChatboxFadeStep open_chatbox_and_advance(u32 cursor, u32 entryFadeParams,
     return step;
 }
 
-/* chatbox_80426C4(r4 = cursor) -> r0 = 1, r4 = advanced cursor; r1-r3 as the fade leaves them.
- * Flags: C and V come from advancing the cursor, N and Z from the success value,
- * so set the add flags first and then the N/Z flags. */
+/* chatbox_80426C4(r4 = cursor) -> r0 = 1, r4 = advanced cursor; r1-r3 as the fade leaves them. */
 Next chatbox_80426C4(void) {
     ChatboxFadeStep step = open_chatbox_and_advance(R4, R2, R5);
     R1 = step.fade.timer;
     R2 = step.fade.fade_params;
     R3 = step.fade.slot_offset;
-    SET_FLAGS_ADD(R4, SCRIPT_STEP_SIZE_chatbox_80426C4);
     R4 = step.cursor;
     SET_FLAGS_NZ(R0 = step.succeeded);
     RETURN_TO_CALLER();
@@ -8603,8 +8514,6 @@ static ChatboxStep_chatbox_80426D4 chatbox_grant_then_step(u32 script_cursor, u3
 Next chatbox_80426D4(void) {
     u32 cursor = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ChatboxStep_chatbox_80426D4 step = chatbox_grant_then_step(cursor, R9, R11, R12);
-    SET_FLAGS_ADD(cursor, SCRIPT_WORD_BYTES);  /* the cursor add sets C and V */
-    SET_FLAGS_NZ(step.status);                 /* the status move sets only N and Z */
     R0 = step.status;
     R1 = step.grant_result;
     R4 = step.next_cursor, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
@@ -8766,8 +8675,6 @@ static ChatboxQueueResult_chatbox_804271C queue_chatbox_slot(Rec_queue_chatbox_s
  * inputs: r4 r5 lr; outputs: nz c v r0 r1 r2 r3 r4 */
 Next chatbox_804271C(void) {
     ChatboxQueueResult_chatbox_804271C out = queue_chatbox_slot(G(Rec_queue_chatbox_slot_request_ptr, R4), G(Chatbox, R5), R3);
-    SET_FLAGS_ADD(R4, CHATBOX_COMMAND_SIZE_chatbox_804271C);   /* C and V from the add to the script position (R4 is still the entry value) */
-    SET_FLAGS_NZ(1);                           /* N and Z from the final mov of 1 */
     R0 = out.result, R1 = out.table_address, R2 = out.queue_offset, R3 = out.tile_offset, R4 = out.next_command;
     RETURN_TO_CALLER();
 }
@@ -8849,11 +8756,8 @@ Next chatbox_sprite_8042770(void) {
     u32 entry_r4 = R4, entry_r5 = R5;
     ChatboxSpriteResult res = init_chatbox_sprite(G(Rec_init_chatbox_sprite_entry_ptr, entry_r4));
 
-    /* ADDS r4, #3 sets C and V (and N, Z); the following MOVS r0, #1 then sets N and Z. */
-    SET_FLAGS_ADD(entry_r4, 3);
     R1 = res.update.scratch_a, R2 = res.update.scratch_b, R3 = res.update.scratch_c, R4 = (u32)(uintptr_t)res.next_entry, R5 = entry_r5;
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9215,14 +9119,11 @@ u32 advance_read_pointer(u32 ptr) {
     return ptr + SKIPPED_BYTES;
 }
 
-/* chatbox_advanceR4By2Return1_80428B8(r4 = read pointer) -> r4 = pointer + 2, r0 = 1.
- * The ADDS on r4 sets C and V; the following MOV sets only N and Z. */
+/* chatbox_advanceR4By2Return1_80428B8(r4 = read pointer) -> r4 = pointer + 2, r0 = 1. */
 Next chatbox_advanceR4By2Return1_80428B8(void) {
     u32 old_ptr = R4;
     R4 = advance_read_pointer(old_ptr);
-    SET_FLAGS_ADD(old_ptr, SKIPPED_BYTES);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9291,14 +9192,11 @@ u32 skip_script_bytes(u32 position) {
     return position + SKIPPED_SCRIPT_BYTES;
 }
 
-/* chatbox_addR4By2Return1_80428E4(r4 = pointer) -> r0 = 1, r4 = pointer + 2.
- * Flags: C and V come from the ADDS on r4; N and Z come from the final MOVS r0, #1. */
+/* chatbox_addR4By2Return1_80428E4(r4 = pointer) -> r0 = 1, r4 = pointer + 2. */
 Next chatbox_addR4By2Return1_80428E4(void) {
     u32 old_position = R4;
     R4 = skip_script_bytes(old_position);
-    SET_FLAGS_ADD(old_position, SKIPPED_SCRIPT_BYTES);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9393,11 +9291,9 @@ ChatboxBounds place_chatbox_cursors(Rec_place_chatbox_cursors_entry *entry, Chat
     return out;
 }
 
-/* chatbox_setCenteredBounds_8042910(r4 = entry, r5 = chatbox) -> r0 = 1, r1, r2, r4 advanced; flags as the original leaves them */
+/* chatbox_setCenteredBounds_8042910(r4 = entry, r5 = chatbox) -> r0 = 1, r1, r2, r4 advanced */
 Next chatbox_setCenteredBounds_8042910(void) {
     ChatboxBounds out = place_chatbox_cursors(G(Rec_place_chatbox_cursors_entry, R4), G(Chatbox, R5));
-    SET_FLAGS_ADD(R4, 4);   /* the ADDS r4, #4 sets C and V; MOVS r0, #1 then sets N and Z */
-    SET_FLAGS_NZ(1);
     R1 = out.rowCount;
     R2 = out.bottom;
     R4 = (u32)(uintptr_t)out.nextEntry;
@@ -9456,20 +9352,14 @@ ChatboxPlaceText chatbox_place_text(const Rec_chatbox_place_text_scriptPtr *scri
     return out;
 }
 
-/* chatbox_placeCenteredTextRun_804293C(r4 = text script command pointer, r5 = chatbox object)
- * -> r0 = 1, r1 = new draw position, r2 = aligned offset, r3 = next char X,
- *    r4 = command pointer + 3.
- * Flags: the original ends with adds r4,#3 then movs r0,#1, leaving
- * N=Z=0 (both results small and positive) and C=V=0 (a script pointer plus
- * 3 cannot carry or overflow). SET_FLAGS_ADD on the same r4+3 yields exactly
- * that N/Z/C/V combination. */
+/* chatbox_placeCenteredTextRun_804293C(r4 = text script command pointer, r5 = chatbox object) -> r0 =
+ * 1, r1 = new draw position, r2 = aligned offset, r3 = next char X, r4 = command pointer + 3. */
 Next chatbox_placeCenteredTextRun_804293C(void) {
     ChatboxPlaceText out = chatbox_place_text(G(Rec_chatbox_place_text_scriptPtr, R4), G(Chatbox, R5));
     R0 = out.result;
     R1 = out.nextDrawPos;
     R2 = out.alignedOffset;
     R3 = out.nextCharX;
-    SET_FLAGS_ADD(R4, 3);
     R4 += 3;
     RETURN_TO_CALLER();
 }
@@ -10596,16 +10486,12 @@ ChatboxStep_chatbox_8043008 chatbox_step_chatbox_8043008(Rec_chatbox_step_chatbo
     return step;
 }
 
-/* chatbox_8043008(r4 = record) -> r0 = 1, r1 = value, r4 = record + 4
- * Flags: C and V come from the ADDS of r4 + 4; N and Z come from MOV r0, #1. */
 Next chatbox_8043008(void) {
     u32 record = R4;
     ChatboxStep_chatbox_8043008 step = chatbox_step_chatbox_8043008(G(Rec_chatbox_step_chatbox_8043008_record, record));
     R1 = step.value;
     R4 = step.next_record;
-    SET_FLAGS_ADD(record, 4);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -10649,7 +10535,6 @@ Next chatbox_FF_copytext(void) {
     R2 = COPYTEXT_WORD_SIZE;
     R4 = res.dest;
     R7 = R5 + COPYTEXT_CHATBOX_CURSOR_OFFSET;
-    SET_FLAGS_ADD(COPYTEXT_DEPTH_SLOT_BASE, res.depthBytes);
     RETURN_TO_CALLER();
 }
 
@@ -11132,10 +11017,8 @@ Next chatbox_80432C8(void) {
     ChatboxQueueOffsets offsets = queue_chatbox_entry_chatbox_80432C8(G(Rec_queue_chatbox_entry_chatbox_80432C8_entry, R4), G(Chatbox, R5));
     R1 = offsets.list_offset;
     R2 = offsets.last_word_offset;
-    SET_FLAGS_ADD(R4, 3);   /* C and V come from the original's ADDS r4, #3 */
     R4 += 3;
     R0 = 1;
-    SET_FLAGS_NZ(R0);       /* the final MOV r0, #1 sets N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -11787,10 +11670,8 @@ static u32 chatbox_queue_tile_entry(Chatbox *chatbox, Rec_chatbox_queue_tile_ent
 Next chatbox_80436B0(void) {
     R2 = chatbox_queue_tile_entry(G(Chatbox, R5), G(Rec_chatbox_queue_tile_entry_cmd_ptr, R4));
     R1 = CHATBOX_ENTRY_TABLE_OFFSET_chatbox_80436B0;       /* the original's last load into r1 */
-    SET_FLAGS_ADD(R4, 3);                  /* ADDS r4, #3 sets C and V */
     R4 = R4 + 3;
     R0 = 1;
-    SET_FLAGS_NZ(R0);                      /* MOV r0, #1 sets N and Z last */
     RETURN_TO_CALLER();
 }
 
@@ -11851,17 +11732,13 @@ static ChatboxQueueResult_chatbox_80438B4 queue_chatbox_record(Rec_queue_chatbox
     return res;
 }
 
-/* chatbox_80438B4(r4 = command cursor, r5 = chatbox) -> r0, r1, r2, r4
- * Flags: the original's last C/V-setting op is `add r4, #3`, so C and V come
- * from cursor + 3. The final `mov r0, #1` sets only N (0) and Z (0), leaving C/V. */
+/* The final `mov r0, #1` sets only N (0) and Z (0), leaving C/V. */
 Next chatbox_80438B4(void) {
-    SET_FLAGS_ADD(R4, CHATBOX_COMMAND_LENGTH);  /* C and V from cursor + 3 */
     ChatboxQueueResult_chatbox_80438B4 res = queue_chatbox_record(G(Rec_queue_chatbox_record_cursor, R4), G(Chatbox, R5));
     R0 = res.queued;
     R1 = res.queueBaseOffset;
     R2 = res.lastFieldOffset;
     R4 = res.nextCursor;
-    SET_FLAGS_NZ(R0);                           /* N, Z from r0 = 1; C and V kept */
     RETURN_TO_CALLER();
 }
 
@@ -12383,8 +12260,7 @@ Next chatbox_set_eFlags2009F38(void) {
 }
 
 /* ── chatbox_clear_eFlags2009F38 ── */
-/* Clear the bits given in mask from the eFlags word at 0x02009F38.
- * Returns the new word value; the original sets N/Z from it. */
+/* Clear the bits given in mask from the eFlags word at 0x02009F38. Returns the new word value. */
 u32 clear_eflags_bits(u32 mask) {
     /* The header declares no global for this chatbox/event flag word */
     u32 flags = eFlags2009F38;
@@ -12396,7 +12272,6 @@ u32 clear_eflags_bits(u32 mask) {
 /* chatbox_clear_eFlags2009F38(mask = bits to clear) -> flags set from the result; r1/r2 preserved */
 Next chatbox_clear_eFlags2009F38(void) {
     u32 remaining = clear_eflags_bits(R0);
-    SET_FLAGS_NZ(remaining);
     RETURN_TO_CALLER();
 }
 

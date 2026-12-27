@@ -631,13 +631,10 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_updateO
     return (call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud;
-/* register form: generated wrapper: internet_tickAlertSoundTimer has no typed C interface yet */
-static inline call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud call_internet_tickAlertSoundTimer_internet_updateOverworldHud(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(internet_tickAlertSoundTimer);
-    return (call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7, R10 };
+TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 sound_param, S2011E30 *ui_state);
+/* generated wrapper: internet_tickAlertSoundTimer calls its typed function tick_alert_sound_timer directly (C values, no guest registers) */
+static inline void call_internet_tickAlertSoundTimer_internet_updateOverworldHud(u32 sound_param, u32 ui_state) {
+    tick_alert_sound_timer(sound_param, G(S2011E30, ui_state));
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_internet_updateOverworldHud;
@@ -861,9 +858,6 @@ u32 queue_real_world_navi_icon_oam(void) {
 Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
     queue_real_world_navi_icon_oam();
     /* The last OAM entry's arguments stay behind for the caller. */
-    R1 = NAVI_ICON_OAM_ATTR2;
-    R2 = NAVI_ICON_OAM_LAYER;
-    R3 = NAVI_ICON_OAM_ORDER;
     RETURN_TO_CALLER();
 }
 
@@ -979,9 +973,6 @@ void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay
 Next battle_animateIntroOverlayFrame_8033CF0(void) {
     battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, R5));
     /* the original ends with the arguments of the last sprite entry still loaded */
-    R1 = INTRO_OVERLAY_ATTR2;
-    R2 = INTRO_OVERLAY_OAM_LAYER;
-    R3 = INTRO_OVERLAY_OAM_ORDER;
     RETURN_TO_CALLER();
 }
 
@@ -1189,13 +1180,11 @@ Next internet_drawHpDigits_8033E0C(void) {
 
 /* ── RenderMapName_8033EE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_TestEventFlagFromImmediate_RenderMapName_8033EE8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_RenderMapName_8033EE8(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 u32 cutscene_script_position(void);
@@ -1210,40 +1199,22 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-typedef struct { u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R0, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+/* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
+static inline u32 call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    return render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset).glyph_count;
 }
 
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+/* generated wrapper: CopyByEightWords calls its typed function copy_by_eight_words_CopyByEightWords directly (C values, no guest registers) */
+static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
+    copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -1258,7 +1229,7 @@ enum {
 /* Show the current map's name, right-aligned near the bottom of the screen. */
 void render_map_name(void) {
     /* EVENT_1731 (Z clear when set) shows the name even during a cutscene script */
-    if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31).z
+    if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31)
             && (s32)call_IsCutsceneScriptNonNull() > 1)
         return;
 
@@ -1268,7 +1239,7 @@ void render_map_name(void) {
     /* render the name's glyphs; the result is how many tile columns it takes */
     u32 name_width = call_renderTextGfx_8045F8C(A_TextScriptMapNames, name_index,
                                                 A_unk_2027400, MAP_NAME_TILE_VRAM,
-                                                0xB, 1, A_dword_86B7AE0, 0).r0;
+                                                0xB, 1, A_dword_86B7AE0, 0);
 
     call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, MAP_NAME_PALETTE_SIZE);
 

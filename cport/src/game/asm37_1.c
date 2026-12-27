@@ -4614,7 +4614,6 @@ Next sub_814343A(void) {
     u32 entry_r5 = R5;
     weighted_pick pick = pick_cybercrow_spawn_cooldown();
     R5 = entry_r5;
-    R1 = A_byte_8143464;
     R2 = pick.index;
     R3 = pick.last_weight;
     RETURN_TO_CALLER();

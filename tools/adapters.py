@@ -110,7 +110,7 @@ def substitute(expr: str, values: dict[str, str]) -> str:
         if v is None:
             return m[0]
         whole = m.start() == 0 and m.end() == len(expr)
-        return v if whole else paren(v)
+        return v if whole or v.lstrip().startswith("{") else paren(v)       # `(T){ ... }`: braces take no brackets
     return IDENT.sub(one, expr)
 
 

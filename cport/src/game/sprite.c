@@ -1223,8 +1223,7 @@ Next sprite_setAlpha(void) {
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
-    SET_FLAGS_CMP(0, res.alphaMinus16);  /* C and V as NEG's 0 - (alpha - 0x10) */
-    SET_FLAGS_NZ(R0);                    /* N and Z from the final MOV r0, #0x3F */
+    SET_FLAGS_CMP(0, res.alphaMinus16);
     RETURN_TO_CALLER();
 }
 
@@ -1623,8 +1622,6 @@ Next sprite_setAnimation(void) {
 }
 
 /* ── sprite_forceWhitePalette ── */
-/* Result of the final-palette step: the values the adapters write back to r0..r3,
- * plus the operands of the last ADDS, which set the C and V flags. */
 
 #define SPRITE_PALETTE_MASK 0xF0u
 
@@ -1659,8 +1656,7 @@ Next sprite_forceWhitePalette(void) {
     R1 = res.palette;
     R2 = res.mask;
     R3 = (u32)(uintptr_t)res.sprite;
-    SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
-    SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
+    SET_FLAGS_ADD(res.sprite_base, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1671,8 +1667,8 @@ Next sprite_setFinalPalette(void) {
     R1 = res.palette;
     R2 = res.mask;
     R3 = (u32)(uintptr_t)res.sprite;
-    SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
-    SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
+    SET_FLAGS_ADD(res.sprite_base, R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1698,13 +1694,8 @@ Next sprite_getFinalPalette(void) {
 }
 
 /* ── sprite_clearFinalPalette ── */
-/* Clear the high nibble of a sprite's final-palette byte.
- * The sprite is located at header + (type_nibble << 4); its OAM attribute
- * byte is masked to the low nibble only.
- *
- * Flag sources (last-wins per flag):
- *   BIC Rd,Rm -> N, Z   (masked byte, 0-15)
- *   Thumb ADD Rdn,Rm -> C, V from   shifted + header */
+/* Clear the high nibble of a sprite's final-palette byte. The sprite is located at header +
+ * (type_nibble << 4); its OAM attribute byte is masked to the low nibble only. */
 
 #define SPRITE_PALETTE_LOW_NIBBLE_MASK 0x0F  /* keeps the palette index, drops the high nibble */
 #define FINAL_PALETTE_HIGH_NIBBLE      0xF0  /* the nibble cleared from the final palette */
@@ -1724,7 +1715,6 @@ Next sprite_clearFinalPalette(void) {
     SpritePaletteInfo info = clear_final_palette(G(ObjectHeader, R5));
     R3 = R5 + info.shifted;             /* guest address of the sprite */
     SET_FLAGS_ADD(info.shifted, R5);    /* C, V from the header + offset addition */
-    SET_FLAGS_NZ(info.masked);          /* N, Z from the BIC result (overwrites ADD's N, Z) */
     RETURN_TO_CALLER();
 }
 
@@ -1794,7 +1784,6 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 }
 
 /* ── sprite_setPriority_8002E14 ── */
-/* What the original leaves in r1-r3 after setting a sprite's priority. */
 
 #define OAM_PRIORITY_MASK 0xC
 #define OAM_PRIORITY_SHIFT 2
@@ -1814,10 +1803,8 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
     return result;
 }
 
-/* sprite_setPriority_8002E14(r0 = priority, r5 = object) -> r1, r2, r3 */
 Next sprite_setPriority_8002E14(void) {
     SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(R0, G(ObjectHeader, R5));
-    R1 = result.attributes;
     R2 = result.priorityMask;
     R3 = result.sprite;
     RETURN_TO_CALLER();
@@ -1884,7 +1871,6 @@ Next sprite_hasShadow(void) {
     ShadowFlagResult res = set_sprite_shadow_flags(G(ObjectHeader, R5));
     R1 = res.mask;
     R3 = res.sprite;
-    SET_FLAGS_ADD(res.offset, R5);
     RETURN_TO_CALLER();
 }
 

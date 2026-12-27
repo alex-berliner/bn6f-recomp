@@ -658,10 +658,9 @@ static u32 update_state_if_idle(CutsceneState *cutscene) {
     return 1;
 }
 
-/* battleObject_setState0CIfByte13Zero_80896C4: r5 = cutscene state; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
+/* battleObject_setState0CIfByte13Zero_80896C4: r5 = cutscene state. */
 Next battleObject_setState0CIfByte13Zero_80896C4(void) {
     R0 = update_state_if_idle(G(CutsceneState, R5));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1377,7 +1376,6 @@ static void process_chip_lockout(CutsceneState *state) {
 Next battle_processChipLockout(void) {
     process_chip_lockout(G(CutsceneState, R5));
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     cpu.c = true;
     cpu.v = false;
     RETURN_TO_CALLER();
@@ -1420,7 +1418,6 @@ Next ai_setStateIfTeamAlive(void) {
     R0 = set_state_if_team_alive(G(CutsceneState, R5));
     R5 = entry_r5;
     R7 = entry_r7;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1494,7 +1491,6 @@ static CutsceneTurnResult run_cutscene_turn_anim_step(CutsceneState *cutscene, u
 Next owPlayer_cutsceneTurnAnimStep(void) {
     CutsceneTurnResult result = run_cutscene_turn_anim_step(G(CutsceneState, R5), G(u32, R7));
     R0 = result.value;
-    SET_FLAGS_NZ(R0);
     cpu.c = CARRY_FLAG() || result.lockout_waiting;
     cpu.v = OVERFLOW_FLAG() && !result.lockout_waiting;
     RETURN_TO_CALLER();
@@ -1620,7 +1616,6 @@ Next cutscene_startFade0AndSetState50AfterFadeCheck_808997E(void) {
     R2 = result.fade.fade_params;
     R3 = result.fade.slot_offset;
     SET_FLAGS_CMP(result.fade.cmpLhs, result.fade.cmpRhs);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1721,7 +1716,6 @@ static u32 run_scenario_effect(u32 status_ptr) {
 /* battleObject_applyQueuedDamageAfterLockout_808999C(r5 = status pointer) -> r0 = 1 */
 Next battleObject_applyQueuedDamageAfterLockout_808999C(void) {
     R0 = run_scenario_effect(R5);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1761,7 +1755,6 @@ Next sub_80899D8(void) {
     cpu.v = false;
     wait_fade_and_lockout(G(CutsceneState, R5), R4, R5, R6, R7, LR);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1809,7 +1802,6 @@ static CameraStepResult run_camera_script_on_last_actor(CutsceneState *cutscene,
 Next object_stepRunCameraScriptOnLastActor(void) {
     CameraStepResult result = run_camera_script_on_last_actor(G(CutsceneState, R5), G(u32, R7));
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     cpu.c = result.carry || (result.scriptStarted && CARRY_FLAG());
     cpu.v = result.overflow || (result.scriptStarted && OVERFLOW_FLAG());
     RETURN_TO_CALLER();
@@ -2362,13 +2354,12 @@ static ChipLockoutCheckResult chip_lockout_check(CutsceneState *cutscene) {
     return (ChipLockoutCheckResult){ 1, still_counting };
 }
 
-/* sub_8089B7E(r5 = cutscene state) -> r0 = 1; N/Z from r0.
- * C/V: from the lockout tick's compare if no script ran, else as the chat script left them. */
+/* sub_8089B7E(r5 = cutscene state) -> r0 = 1. C/V: from the lockout tick's compare if no script ran,
+ * else as the chat script left them. */
 Next sub_8089B7E(void) {
     SET_FLAGS_CMP(0, 1);
     ChipLockoutCheckResult check = chip_lockout_check(G(CutsceneState, R5));
     R0 = check.handled;
-    SET_FLAGS_NZ(R0);
     cpu.c = check.still_counting || CARRY_FLAG();
     cpu.v = !check.still_counting && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
@@ -2407,7 +2398,6 @@ static u32 arm_chatbox_if_flag_clear(CutsceneState *cutscene) {
 /* chatbox_checkFlag80ElseSetByte8_8089B94(r5 = cutscene state, lr = return address) -> r0 (flags from r0) */
 Next chatbox_checkFlag80ElseSetByte8_8089B94(void) {
     R0 = arm_chatbox_if_flag_clear(G(CutsceneState, R5));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2450,7 +2440,6 @@ static WaitChipLockoutResult wait_chip_lockout_end(CutsceneState *ai) {
 Next battle_waitChipLockoutEnd(void) {
     WaitChipLockoutResult result = wait_chip_lockout_end(G(CutsceneState, R5));
     R0 = result.value;
-    SET_FLAGS_NZ(result.value);
     cpu.c = result.carry;
     cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -2501,7 +2490,6 @@ static Event745InitResult ai_event745_once_init(CutsceneState *ai_data, u32 flag
     EventFlagByte event_flag = story_flag_set_from_immediate(EVENT_745_FLAG_HIGH, EVENT_745_FLAG_LOW);
     result.flag_mask = event_flag.mask;
     result.flag_byte = event_flag.address;
-    /* setting this flag leaves carry and overflow clear */
     result.carry = false;
     result.overflow = false;
 
@@ -2512,14 +2500,12 @@ static Event745InitResult ai_event745_once_init(CutsceneState *ai_data, u32 flag
     return result;
 }
 
-/* ai_event745OnceInit: r5 = AI data pointer. Returns r0 = 1; N/Z set from that result,
- * C/V left as the last flag-setting callee left them. */
+/* ai_event745OnceInit: r5 = AI data pointer. Returns r0 = 1. */
 Next ai_event745OnceInit(void) {
     Event745InitResult r = ai_event745_once_init(G(CutsceneState, R5), R1, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = r.value;
     R1 = r.flag_mask;
     R3 = r.flag_byte;
-    SET_FLAGS_NZ(r.value);
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -2537,7 +2523,7 @@ enum {
 
 typedef struct {
     u32 value;          /* always 1 */
-    u32 lockout_tick;   /* what the lockout tick returned; the adapter derives C and V from it */
+    u32 lockout_tick;   /* what the lockout tick returned */
 } ChipLockoutWaitResult;
 
 u32 tick_chip_lockout(CutsceneState *obj);
@@ -2560,7 +2546,6 @@ Next battle_aiChipLockoutWait(void) {
     ChipLockoutWaitResult result = ai_chip_lockout_wait(G(CutsceneState, R5));
     R0 = result.value;
     SET_FLAGS_CMP(0, result.lockout_tick);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2609,7 +2594,6 @@ static u32 setup_state_timer_1c(CutsceneState *ai_state) {
 /* ai_setupStateTimer1C: r5 = AI state pointer -> r0 = 1 (nz from r0) */
 Next ai_setupStateTimer1C(void) {
     R0 = setup_state_timer_1c(G(CutsceneState, R5));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2725,7 +2709,6 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
 Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
     beastOverworldAi_decideTransformOrIdle_impl(G(CutsceneState, R5));
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

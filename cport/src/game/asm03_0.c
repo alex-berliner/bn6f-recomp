@@ -1495,24 +1495,22 @@ static void play_sound_effect_battle_custMenuAnimateCursorToOK_8026B04(u32 sound
     GUEST_CALL(PlaySoundEffect);
 }
 
-/* register form: calls battle_setNaviStatusGfx_801E71C outside this file, which has no typed C interface yet */
-static void bg_scroll_apply(u32 scroll_delta, u32 progress) {
-    R0 = scroll_delta;
-    R1 = progress;
-    GUEST_CALL(battle_setNaviStatusGfx_801E71C);
+void set_navi_status_gfx(u8 status_gfx);
+/* generated wrapper: battle_setNaviStatusGfx_801E71C calls its typed function set_navi_status_gfx directly (C values, no guest registers) */
+static inline void call_bg_scroll_apply(u32 scroll_delta, u32 progress) {
+    set_navi_status_gfx((u8)scroll_delta);
 }
 
-/* register form: calls dispatch_801DACC outside this file, which has no typed C interface yet */
-static void dispatch_bg_flags(u32 flags) {
-    R0 = flags;
-    GUEST_CALL(dispatch_801DACC);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_dispatch_bg_flags(u32 flags) {
+    run_update_handlers_dispatch_801DACC(flags, false);
 }
 
-/* register form: calls battle_eStruct2035280_postEvent_801E0A0 outside this file, which has no typed C interface yet */
-static void tile_bg_setup(u32 rows, u32 start) {
-    R0 = rows;
-    R1 = start;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
+void post_battle_event(u32 event_kind, u32 event_arg);
+/* generated wrapper: battle_eStruct2035280_postEvent_801E0A0 calls its typed function post_battle_event directly (C values, no guest registers) */
+static inline void call_tile_bg_setup(u32 rows, u32 start) {
+    post_battle_event(rows, start);
 }
 
 /* register form: calls bgmap_WriteTileIdAtBlock_800187C outside this file, which has no typed C interface yet */
@@ -1524,10 +1522,10 @@ static void write_bg_tile(u32 row, u32 col, u32 bg_index, u16 tile_id) {
     GUEST_CALL(bgmap_WriteTileIdAtBlock_800187C);
 }
 
-/* register form: calls GetBattleMode outside this file, which has no typed C interface yet */
-static u32 get_battle_mode_sub_8026B04(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
+u32 get_battle_mode(void);
+/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
+static inline u32 call_get_battle_mode_sub_8026B04(void) {
+    return get_battle_mode();
 }
 
 /* register form: calls RetrieveAndRenderEnemyVirusNamesInBattle_801E574 outside this file, which has no typed C interface yet */
@@ -1541,12 +1539,10 @@ static void damage_player_leave_1hp(u32 player_index) {
     GUEST_CALL(battle_damagePlayerLeave1HP_8013FD0);
 }
 
-/* register form: battleObject_chipSelectAnimTick_8029C08 reads r2-r7 as object method state carried across the
- * entire function's register flow (camera ptr in r2, scroll const in r3, etc.).
- * Typed C cannot express "value lives in a specific guest register across multiple calls." */
-static void s20364c0_finalize(u32 self) {
-    R5 = self;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
+/* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
+static inline void call_s20364c0_finalize(u32 self) {
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, self));
 }
 
 /* Update the tile-scrolling battle object (S20364C0).
@@ -1566,9 +1562,9 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
         Rec_s20364c0_update_render_info *render_info = G(Rec_s20364c0_update_render_info, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
         ST16((u32)(uintptr_t)render_info + 0x18, TILE_ANIM_TOTAL);
 
-        bg_scroll_apply(0, (u32)(uintptr_t)render_info);
-        dispatch_bg_flags(0x80);
-        tile_bg_setup(TILE_ROW_COUNT, 0);
+        call_bg_scroll_apply(0, (u32)(uintptr_t)render_info);
+        call_dispatch_bg_flags(0x80);
+        call_tile_bg_setup(TILE_ROW_COUNT, 0);
 
         ST32((u32)(uintptr_t)self + 0x44, TILE_ROW_COUNT);
         ST32((u32)(uintptr_t)self + 0x40, TILE_ANIM_TOTAL);
@@ -1592,7 +1588,7 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     }
 
     /* --- Camera adjustment: if not in battle mode 1, scroll camera up --- */
-    if (get_battle_mode_sub_8026B04() != 1) {
+    if (call_get_battle_mode_sub_8026B04() != 1) {
         Rec_s20364c0_update_camera *camera = G(Rec_s20364c0_update_camera, LD32((u32)(uintptr_t)&eToolkit + oToolkit_CameraPtr));
         ST32((u32)(uintptr_t)camera + 0x34, LD32((u32)(uintptr_t)camera + 0x34) - CAMERA_SCROLL_STEP);
         /* register form: battleObject_chipSelectAnimTick_8029C08 reads r2/r3 as accumulated register state; C locals
@@ -1605,7 +1601,7 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     ST32((u32)(uintptr_t)self + 0x40, progress);
     Rec_s20364c0_update_render_info *render_info = G(Rec_s20364c0_update_render_info, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
     ST16((u32)(uintptr_t)render_info + 0x18, progress);
-    bg_scroll_apply(TILE_ANIM_TOTAL - progress, progress);
+    call_bg_scroll_apply(TILE_ANIM_TOTAL - progress, progress);
 
     /* --- When animation completes (progress reached zero): resolve outcome --- */
     if (progress == 0) {
@@ -1640,7 +1636,7 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     }
 
     /* --- Finalize: call object method that produces this function's return registers --- */
-    s20364c0_finalize((u32)(uintptr_t)self);
+    call_s20364c0_finalize((u32)(uintptr_t)self);
 }
 
 /* battle_custMenuAnimateCursorToOK_8026B04(r5=self, r10=toolkit, r4, r6=state for battleObject_chipSelectAnimTick_8029C08) -> all regs + flags */
@@ -2458,16 +2454,16 @@ Next battle_updateObjectByKind_8026E98(void) {
 }
 
 /* ── runBattleDialog_8026EC8 ── */
-/* Register form: GetBattleEffects has no typed C interface yet. */
-static u32 get_battle_effects(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+u32 get_battle_effects_GetBattleEffects(void);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
+static inline u32 call_get_battle_effects(void) {
+    return get_battle_effects_GetBattleEffects();
 }
 
-/* Register form: GetBattleMode has no typed C interface yet. */
-static u32 get_battle_mode_sub_8026EC8(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
+u32 get_battle_mode(void);
+/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
+static inline u32 call_get_battle_mode_sub_8026EC8(void) {
+    return get_battle_mode();
 }
 
 /* Register form: chatbox_runScript has no typed C interface yet. */
@@ -2488,14 +2484,14 @@ static void play_sound_effect_sub_8026EC8(u32 id) {
  * (+2 = script-result slot, +0xC = tutorial-index byte); r4 is a base pointer
  * into the per-row text-script indices used by the run-away dialog. */
 static void run_battle_dialog(u32 base_r4, S20364C0 *state_ptr) {
-    u32 effects = get_battle_effects();
+    u32 effects = call_get_battle_effects();
 
     if (effects & 0x20) {
         state_ptr->StateHandledAndCustMenuStep = 4;
         chatbox_run_script(A_TextScriptBattleRunDialog, base_r4);
     } else {
         state_ptr->StateHandledAndCustMenuStep = 8;
-        if (get_battle_mode_sub_8026EC8() == 5) {
+        if (call_get_battle_mode_sub_8026EC8() == 5) {
             chatbox_run_script(LD32(A_TextScriptFirstBattleTutorials + 0x0C), 0x23);
         } else {
             u32 idx = state_ptr->FirstBattleTutorialStep;
@@ -6101,11 +6097,9 @@ ActiveChipLoc locate_active_chip(u32 slot) {
     return loc;
 }
 
-/* getLocOfActiveChips_8027E1C(r0 = slot) -> r0 = entry address, r1 = list base */
 Next getLocOfActiveChips_8027E1C(void) {
     ActiveChipLoc loc = locate_active_chip(R0);
     R0 = (u32)(uintptr_t)loc.entry;
-    R1 = loc.entries;
     RETURN_TO_CALLER();
 }
 
@@ -7745,13 +7739,10 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
     return (call_renderTextGfx_8045F8C_result){ R8, R9, G(Toolkit, R10), R11, R12 };
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result call_battle_chipEffectDispatcher_80109A4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover);
+/* generated wrapper: battle_chipEffectDispatcher_80109A4 calls its typed function dispatch_chip_effect directly (C values, no guest registers) */
+static inline u32 call_battle_chipEffectDispatcher_80109A4(u32 which_chip, u32 alliance) {
+    return dispatch_chip_effect(which_chip, alliance, 0).value;
 }
 
 typedef struct { Rec_chip_panel_row_chip *r0; } call_getChip8021DA8_result;
@@ -7850,7 +7841,7 @@ chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5,
     u32 chipId = chipArg & CHIP_PANEL_CHIP_ID_MASK;
     BattleState *battleState = G(BattleState, G(Toolkit, toolkit)->BattleStatePtr);
     u32 playerSide = battleState->PlayerSide;
-    u32 effectResult = call_battle_chipEffectDispatcher_80109A4(chipId, playerSide).r0;
+    u32 effectResult = call_battle_chipEffectDispatcher_80109A4(chipId, playerSide);
     u32 chip = (uintptr_t)call_getChip8021DA8(chipId).r0;
 
     /* Chip icon, only when the chip has main graphics */

@@ -3557,7 +3557,6 @@ RequestAppend append_request(u32 requestPtr, u32 keptValue, u8 *keptPointer) {
 /* Thin adapter. r3 and r7 are passed in and returned unchanged, as the original's pop does. */
 Next reqBBS_addRequest_813F9A0(void) {
     RequestAppend r = append_request(R0, R3, G(u8, R7));
-    R0 = r.newCount;
     R1 = r.counterAddr;
     R2 = r.blockAddr;
     R3 = r.savedR3;

@@ -525,8 +525,7 @@ Next sub_801FFD6(void) {
 }
 
 /* ── battle_requestSetBattleMode_80200A4 ── */
-/* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
- * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */
+/* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1. */
 void set_struct_byte_and_flag(u8 value) {
     eStruct203F7D8.SendCountdown = value;
     eStruct203F7D8.LinkSendFlags = eStruct203F7D8.LinkSendFlags | 1;
@@ -534,7 +533,6 @@ void set_struct_byte_and_flag(u8 value) {
 
 Next battle_requestSetBattleMode_80200A4(void) {
     set_struct_byte_and_flag((u8)R0);
-    R1 = 1;
     R3 = A_eStruct203F7D8;
     RETURN_TO_CALLER();
 }
