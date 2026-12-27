@@ -703,10 +703,10 @@ Next nullStub_8119800(void) {
 
 /* ── npc_clearSpriteScaleCounter_8119804 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_npc_clearSpriteScaleCounter_8119804(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Tail-forwarder: the original saves lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A
@@ -1067,10 +1067,10 @@ Next battleObject_beastSpChargeTick(void) {
 
 /* ── submenu_clearSpriteScaleState_81199DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_clearSpriteScaleState_81199DC(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clear the scale state of the sprite passed in r5. The callee's results
@@ -1529,17 +1529,17 @@ SpriteUpdateResult apply_computed_palette_and_update(ObjectHeader *header) {
 /* sprite_applyComputedPaletteAndUpdate_8119BD0 (0x08119BD0) */
 Next sprite_applyComputedPaletteAndUpdate_8119BD0(void) {
     SpriteUpdateResult update = apply_computed_palette_and_update(G(ObjectHeader, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_clearScaleCounterAndMakeUnscalableThunk_8119BE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_8119BE0(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Tail-forwards r5 to sprite_clearScaleCounterAndMakeUnscalable_804668A.
@@ -2792,7 +2792,7 @@ u32 set_sprite_palette(u32 palette, ObjectHeader *header);
  * byte_811A1E0 and applied to the sprite, and the current selection is
  * saved as the previous one.
  */
-static void update_chip_preview_sprite(S2008450 *menu, ObjectHeader *sprite) {
+void update_chip_preview_sprite(S2008450 *menu, ObjectHeader *sprite) {
     CursorCompare cursor = compare_cursor_bytes(menu);
 
     if (cursor.paletteStep == cursor.frameCounter) {
@@ -2831,10 +2831,10 @@ Next object_noOp_811A1E8(void) {
 
 /* ── sprite_resetScaleToUnscalable_811A1EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sprite_resetScaleToUnscalable_811A1EC(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clear the sprite's scale counter and make it unscalable. Pure pass-through:
@@ -3008,7 +3008,7 @@ enum {
 /* Update the flag bits of the object's sprite script parameter from the menu state's table entry.
  * When the entry applies, all the flag bits are set except the one its byte_8124B1C byte selects
  * (counted down from the top flag); otherwise the default flags replace them. */
-static void update_sprite_flags_from_menu_state(ObjectHeader *header) {
+void update_sprite_flags_from_menu_state(ObjectHeader *header) {
     MenuTableEntry entry = read_state_table_entry();
     u32 entry_id = entry.first_half;
 
@@ -3056,7 +3056,7 @@ static inline void call_sprite_setUnk0x2c(u32 script_param, ObjectHeader *header
 #define SPRITE_SCRIPT_PARAM_BITS 32u
 
 /* Fill the sprite state field and clear the selected bit, or restore its default. */
-static ObjectHeader *update_sprite_state_bits(ObjectHeader *sprite) {
+ObjectHeader *update_sprite_state_bits(ObjectHeader *sprite) {
     call_menu_getTableEntryForStateIndex_811A268_result menu =
         call_menu_getTableEntryForStateIndex_811A268();
     u32 script_param;
@@ -3269,7 +3269,7 @@ static SpriteUpdateResult sprite_advancePaletteAnim(S2008450 *sprite) {
 Next sprite_cyclePaletteAnim(void) {
     SpriteUpdateResult update = sprite_advancePaletteAnim(G(S2008450, R5));
     R0 = update.r0;
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -3428,7 +3428,7 @@ Next initGuiSprite_subEntry(void) {
 
 u32 setup_submenu_sprite(S2008450 *entry_sprite);
 void update_object_by_state_sub_811A4DC(u32 object);
-void clear_sprite_scale_and_unscalable(u32 scale_counter_addr);
+void clear_sprite_scale_and_unscalable(ObjectHeader *scale_counter_addr);
 
 enum {
     STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414 = 0,
@@ -3438,12 +3438,12 @@ enum {
 
 /* Run the handler for the object's state. Returns the object address the
  * handler leaves for the caller: only sprite initialisation gives a new one. */
-static u32 dispatch_object_state(S2008450 *icon, u32 icon_addr) {
+static u32 dispatch_object_state(S2008450 *icon, ObjectHeader *icon_addr) {
     switch (icon->CurState) {
     case STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414:
         return setup_submenu_sprite(icon);
     case STATE_UPDATE_SPRITE:
-        update_object_by_state_sub_811A4DC(icon_addr);
+        update_object_by_state_sub_811A4DC((u32)(uintptr_t)icon_addr);
         break;
     case STATE_CLEAR_SPRITE_SCALE:
         clear_sprite_scale_and_unscalable(icon_addr);
@@ -3451,11 +3451,11 @@ static u32 dispatch_object_state(S2008450 *icon, u32 icon_addr) {
     default:
         break; /* past the end of the handler table: not a valid state */
     }
-    return icon_addr;
+    return (u32)(uintptr_t)icon_addr;
 }
 
 Next battle_objDispatchStateHandler_811A414(void) {
-    R5 = dispatch_object_state(G(S2008450, R5), R5);
+    R5 = dispatch_object_state(G(S2008450, R5), G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3736,17 +3736,17 @@ Next sprite_updatePositionAndClamp_811A57C(void) {
 }
 
 /* ── sprite_clearScaleAndUnscalable_811A5B4 ── */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 /* Clear the sprite's scale counter and make the sprite unscalable. */
-void clear_sprite_scale_and_unscalable(u32 scale_counter_addr) {
+void clear_sprite_scale_and_unscalable(ObjectHeader *scale_counter_addr) {
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
 /* sprite_clearScaleAndUnscalable_811A5B4(r5 = scale counter address); r5 is unchanged,
  * r2 and r3 stay as the callee leaves them. */
 Next sprite_clearScaleAndUnscalable_811A5B4(void) {
-    clear_sprite_scale_and_unscalable(R5);
+    clear_sprite_scale_and_unscalable(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3835,7 +3835,7 @@ typedef struct {
  * the original leaves behind. */
 static SetEntityAnimResult result_keep_v(bool overflow, u32 leftover) {
     u32 overflow_bit = overflow;
-    SetEntityAnimResult out = { overflow_bit << 31, overflow_bit, leftover };
+    SetEntityAnimResult out = { overflow_bit << 31, overflow_bit};
     return out;
 }
 
@@ -3856,7 +3856,7 @@ SetEntityAnimResult set_entity_animation(u32 animation, u32 entity_index) {
     /* Already on this animation: the flags come from the comparison. */
     current = entity->Animation;
     if (animation == current) {
-        SetEntityAnimResult unchanged = { animation, current, ENTITY_FLAG_KEEP_ANIMATION };
+        SetEntityAnimResult unchanged = { animation, current};
         return unchanged;
     }
 
@@ -3876,7 +3876,6 @@ Next sprite_setEntityAnimation(void) {
     SetEntityAnimResult res = set_entity_animation(R0, R1);
     R4 = saved_r4;
     R5 = saved_r5;
-    R2 = res.r2;
     SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -4738,17 +4737,17 @@ SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header) {
 Next gui_syncFlagBitFromEvent_811A8D0(void) {
     SpriteUpdateResult update = sync_flag_bit_from_event(G(ObjectHeader, R5));
     R0 = update.r0;
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_makeUnscalableState_811A8EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811A8EC(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clears the sprite's scale counter and makes it unscalable. The original saves LR,
@@ -4921,11 +4920,11 @@ Next sprite_startAnimationNoShadow_811A940(void) {
 
 /* ── sprite_makeUnscalableByIndex ── */
 StructEntryLookup lookup_struct_entry(u32 index);
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 /* Look up the sprite struct for `index`, then clear its scale counter and make it unscalable. */
 void make_sprite_unscalable_by_index(u32 index) {
-    clear_scale_counter_and_make_unscalable((uintptr_t)lookup_struct_entry(index).address);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)lookup_struct_entry(index).address);
 }
 
 /* sprite_makeUnscalableByIndex(r0 = index); r3 is left as the callees leave it, r4 and r5 are
@@ -5301,10 +5300,10 @@ Next sprite_queuePlayerTextStrip_811AAB8(void) {
 
 /* ── sprite_callClearScaleAndMakeUnscalable_811AB0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811AB0C(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clears the sprite's scale counter and makes it unscalable.
@@ -5687,10 +5686,10 @@ Next sprite_queueHorizontalStrip(void) {
 }
 
 /* ── sprite_callClearScaleAndMakeUnscalable_811ACFC ── */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 /* Clear the sprite's scale counter and rebuild the sprite as unscalable. */
-static void sprite_clear_scale_and_return(u32 scale_counter_addr) {
+static void sprite_clear_scale_and_return(ObjectHeader *scale_counter_addr) {
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
@@ -5698,7 +5697,7 @@ static void sprite_clear_scale_and_return(u32 scale_counter_addr) {
 Next sprite_callClearScaleAndMakeUnscalable_811ACFC(void) {
     /* The callee may overwrite LR, so save the return address first. */
     u32 return_addr = LR;
-    sprite_clear_scale_and_return(R5);
+    sprite_clear_scale_and_return(G(ObjectHeader, R5));
     /* Note: the original leaves LR at the bl's return address (0x811AD03) and pops
      * the saved value into pc. Restoring LR here only matches the return target,
      * not the final LR value. */
@@ -5981,7 +5980,7 @@ SpriteUpdateResult sprite_object_update_animation_sprite_objectUpdateAnimation_8
 Next sprite_objectUpdateAnimation_811B284(void) {
     u32 entrySprite = R5;
     SpriteUpdateResult result = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(G(S2008450, entrySprite), R5);
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     R5 = entrySprite;
     RETURN_TO_CALLER();
@@ -5989,10 +5988,10 @@ Next sprite_objectUpdateAnimation_811B284(void) {
 
 /* ── battle_objectStateClearSpriteScale_811B290 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle_objectStateClearSpriteScale_811B290(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* battle_objectStateClearSpriteScale_811B290 (0x0811B290): clears the sprite's scale
@@ -6645,17 +6644,17 @@ SpriteUpdateResult sprite_update_wrapper(ObjectHeader *header) {
  * passes its results straight back to the caller. */
 Next sprite_updateWrapper_811B45C(void) {
     SpriteUpdateResult result = sprite_update_wrapper(G(ObjectHeader, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── object_clearSpriteScaleState_811B464 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_object_clearSpriteScaleState_811B464(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clear the scale counter of the object's sprite and make it unscalable.
@@ -7340,10 +7339,10 @@ Next battle_initQueuedTextObject_811B6B8(void) {
 
 /* ── sprite_makeObjectUnscalable_811B6D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811B6D8(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Make a sprite object unscalable: its scale counter is zeroed and the sprite
@@ -8069,7 +8068,7 @@ Next object_updateStateAndSprite(void) {
     SpriteUpdateResult update = update_object_sprite_object_updateStateAndSprite(
         G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
     R0 = update.r0;
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -8183,10 +8182,10 @@ Next battleObject_selectStateAndLoadAnimation_811BAC4(void) {
 
 /* ── sprite_callClearScaleAndMakeUnscalable_811BAEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811BAEC(u32 scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+    clear_scale_counter_and_make_unscalable(G(ObjectHeader, scale_counter_addr));
 }
 
 /* Clear the sprite's scale counter and rebuild the sprite as unscalable.
@@ -9130,10 +9129,10 @@ Next sprite_callAdjustByOffset_811BDEC(void) {
 
 /* ── submenu_makeSpriteUnscalableMode_811BDF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_makeSpriteUnscalableMode_811BDF4(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clears the sprite's scale counter and makes it unscalable. The original is a pure
@@ -9572,7 +9571,7 @@ Next sprite_callUpdate_811C07C(void) {
     SpriteUpdateResult result = update_sprite_and_pass_results(G(ObjectHeader, R5));
     R0 = result.r0;
     R1 = result.r1;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     SET_FLAGS_ADD(result.carry_overflow, result.carry_overflow);
     SET_FLAGS_NZ(result.r1);
@@ -9581,10 +9580,10 @@ Next sprite_callUpdate_811C07C(void) {
 
 /* ── sprite_callClearScaleCounter_811C084 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C084(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Forwards to sprite_clearScaleCounterAndMakeUnscalable_804668A with r5 as its argument.
@@ -9607,7 +9606,7 @@ Next sprite_callClearScaleCounter_811C084(void) {
 /* the handlers of off_811C0A0 (typed functions, called directly) */
 SpriteUpdateResult init_centered_sprite(S2008450 *object, u32 spriteParam);
 SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj);
-void copy_tiles_and_disable_scaling(u32 scale_counter_addr);
+void copy_tiles_and_disable_scaling(ObjectHeader *scale_counter_addr);
 /* Selectors of off_811C0A0 (a byte offset; the ROM words, in order: 0x0811c0ad, 0x0811c0f9, 0x0811c10f). */
 enum {
     RUN_OBJECT_INIT_CENTERED_SPRITE = 0,
@@ -9619,7 +9618,7 @@ enum {
  * update the sprite timer, or copy the tiles and make the sprite unscalable.
  * The sprite handlers replace the caller's sprite result; the other paths leave it as it was. */
 static void dispatch_object_state_object_dispatchStateHandler(BattleObject *object, S2008450 *centeredObject,
-                                                              u32 scale_counter_addr, SpriteUpdateResult *sprite) {
+                                                              ObjectHeader *scale_counter_addr, SpriteUpdateResult *sprite) {
     u32 stateOffset = object->CurState;
     /* State handler table, indexed by the state byte offset */
 
@@ -9641,9 +9640,9 @@ static void dispatch_object_state_object_dispatchStateHandler(BattleObject *obje
 /* object_dispatchStateHandler(object in the object register); the remaining outputs are left as the handler leaves them */
 Next object_dispatchStateHandler(void) {
     u32 entryR1 = R1;
-    SpriteUpdateResult sprite = { .r2 = R2, .r3 = R3 };
-    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), R5, &sprite);
-    R1 = entryR1, R2 = sprite.r2, R3 = sprite.r3;
+    SpriteUpdateResult sprite = { .palette_record = R2, .r3 = R3 };
+    dispatch_object_state_object_dispatchStateHandler(G(BattleObject, R5), G(S2008450, R5), G(ObjectHeader, R5), &sprite);
+    R1 = entryR1, R2 = sprite.palette_record, R3 = sprite.r3;
     RETURN_TO_CALLER();
 }
 
@@ -9736,7 +9735,7 @@ SpriteUpdateResult init_centered_sprite(S2008450 *object, u32 spriteParam) {
 
 Next object_initCenteredSprite(void) {
     SpriteUpdateResult result = init_centered_sprite(G(S2008450, R5), R1);
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -9768,25 +9767,25 @@ SpriteUpdateResult update_sprite_timer_state8(BattleObject *obj) {
 /* object_updateSpriteTimerState8(r5 = object) */
 Next object_updateSpriteTimerState8(void) {
     SpriteUpdateResult result = update_sprite_timer_state8(G(BattleObject, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_call8002676ThenMakeUnscalable_811C10E ── */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 void copy_chatbox_tiles(void);
 
 /* Run the chatbox tile copy, then clear the sprite's scale counter and make the
  * sprite unscalable. */
-void copy_tiles_and_disable_scaling(u32 scale_counter_addr) {
+void copy_tiles_and_disable_scaling(ObjectHeader *scale_counter_addr) {
     copy_chatbox_tiles();
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
 /* sprite_call8002676ThenMakeUnscalable_811C10E(r5 = sprite's scale counter); r2, r3 and r5 are left as the callees set them */
 Next sprite_call8002676ThenMakeUnscalable_811C10E(void) {
-    copy_tiles_and_disable_scaling(R5);
+    copy_tiles_and_disable_scaling(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9868,7 +9867,7 @@ SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObjec
 Next battleObject_initBeastOutOverworldGui_811C13C(void) {
     u32 object = R5;
     SpriteUpdateResult frame = init_beast_out_overworld_gui(R1, G(BattleObject, object));
-    R2 = frame.r2;
+    R2 = frame.palette_record;
     R3 = frame.r3;
     R5 = object;
     RETURN_TO_CALLER();
@@ -9894,17 +9893,17 @@ SpriteUpdateResult update_request_bbs_frame(ObjectHeader *sprite_object)
 Next reqBBS_updateFrame_811C18C(void)
 {
     SpriteUpdateResult update = update_request_bbs_frame(G(ObjectHeader, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastOutGuiClearSpriteScale_811C1A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle_beastOutGuiClearSpriteScale_811C1A4(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Beast-out GUI helper: clears the sprite's scale counter and makes it unscalable.
@@ -10090,7 +10089,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(S2008450 *sprite) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
-    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.r2, result.r3, (u32)(uintptr_t)sprite };
+    return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.palette_record, result.r3, (u32)(uintptr_t)sprite };
 }
 
 /* sprite_updateAnimPassthrough_811C22C: calls sprite_update with the object's sprite and
@@ -10114,10 +10113,10 @@ Next sprite_updateAnimPassthrough_811C22C(void) {
 
 /* ── battle_objectClearSpriteScale_811C234 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_battle_objectClearSpriteScale_811C234(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Clear the sprite scale counter and make the sprite unscalable.
@@ -10220,7 +10219,7 @@ static SpriteUpdateResult init_sprite_object(S2008450 *object) {
 Next sprite_setCoordsAndUpdate_811C27C(void) {
     SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
     R0 = result.r0;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -10238,17 +10237,17 @@ SpriteUpdateResult update_object_sprite_sprite_updateCurrentObject_811C298(Objec
 Next sprite_updateCurrentObject_811C298(void) {
     SpriteUpdateResult result = update_object_sprite_sprite_updateCurrentObject_811C298(G(ObjectHeader, R5));
     R0 = result.r0;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_makeUnscalable_811C2A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C2A0(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Zeros the sprite's scale counter and rebuilds it as unscalable, then hands
@@ -11394,7 +11393,7 @@ u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 u32 object_set_state_handler(BattleObject *object);
 void update_battle_object_state_battleObject_runStateMachineTick_811CA94(S2008450 *obj);
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 enum {
     OBJECT_SPRITE_ID = 0x89,
@@ -11409,18 +11408,18 @@ enum {
 /* Marks the object active and visible, builds its scalable sprite (palette chosen by Param1),
  * moves it to the update state and installs the state handler. If a handler was installed the
  * state machine runs one tick, else the scalable sprite setup is undone. */
-static void install_object_state_handler(S2008450 *obj, u32 obj_addr) {
+static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-    init_gui_sprite_initGuiSprite_8002770(OBJECT_SPRITE_ID, A_unk_201BA04, obj_addr, OBJECT_SPRITE_BYTE3);
+    init_gui_sprite_initGuiSprite_8002770(OBJECT_SPRITE_ID, A_unk_201BA04, (u32)(uintptr_t)obj_addr, OBJECT_SPRITE_BYTE3);
     set_sprite_animation_sprite_setAnimation(header, 0);
     load_sprite_animation_data_sprite_loadAnimationData(header);
     set_sprite_no_shadow(header);
-    sprite_make_scalable(header, obj_addr);
+    sprite_make_scalable(header, (u32)(uintptr_t)obj_addr);
     apply_scale_parameters(0, SPRITE_INITIAL_SCALE, SPRITE_INITIAL_SCALE, header);
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(obj->Param1, header, obj_addr);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(obj->Param1, header, (u32)(uintptr_t)obj_addr);
     slot_store_halfword_and_clear_field(obj->Param1 * SLOT_VALUE_PALETTE_STRIDE + SLOT_VALUE_BASE, obj);
     set_sprite_priority_sprite_setPriority_8002E14(0, header);
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
@@ -11436,7 +11435,7 @@ static void install_object_state_handler(S2008450 *obj, u32 obj_addr) {
 }
 
 Next install_object_state_handler_811CA1C(void) {
-    install_object_state_handler(G(S2008450, R5), R5);
+    install_object_state_handler(G(S2008450, R5), G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11507,10 +11506,10 @@ Next battleObject_runStateMachineTick_811CA94(void) {
 
 /* ── sprite_clearScalingHandler_811CAE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811CAE4(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Tail-call trampoline: sprite_clearScalingHandler_811CAE4 forwards its arguments to

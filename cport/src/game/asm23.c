@@ -1068,9 +1068,9 @@ static u32 start_fade_if_inactive(CutsceneState *object, u32 objectAddress, u32 
 Next battleObject_startFadeIfNoneActive_8089808(void) {
     ScreenFadeResult fade;
     R0 = start_fade_if_inactive(G(CutsceneState, R5), R5, R2, &fade);
-    R1 = fade.r1;
-    R2 = fade.r2;
-    R3 = fade.r3;
+    R1 = fade.timer;
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -1569,9 +1569,9 @@ static ChipLockoutResult chip_lockout_expire(CutsceneState *chip, u32 fadeTimer,
 /* battle_chipLockoutExpire: 08089960-0808997E. Always returns r0 = 1. */
 Next battle_chipLockoutExpire(void) {
     ChipLockoutResult r = chip_lockout_expire(G(CutsceneState, R5), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
-    R1 = r.fade.r1;
-    R2 = r.fade.r2;
-    R3 = r.fade.r3;
+    R1 = r.fade.timer;
+    R2 = r.fade.fade_params;
+    R3 = r.fade.slot_offset;
     SET_FLAGS_NZ(R0 = r.value);
     cpu.c = r.carry;
     cpu.v = r.overflow;
@@ -1625,9 +1625,9 @@ static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cu
 Next cutscene_startFade0AndSetState50AfterFadeCheck_808997E(void) {
     FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R5, R2);
     R0 = result.value;
-    R1 = result.fade.r1;
-    R2 = result.fade.r2;
-    R3 = result.fade.r3;
+    R1 = result.fade.timer;
+    R2 = result.fade.fade_params;
+    R3 = result.fade.slot_offset;
     SET_FLAGS_CMP(result.fade.cmpLhs, result.fade.cmpRhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2336,8 +2336,8 @@ static u32 owPlayer_handleBeastSpawnTransition(CutsceneState *cutscene, BbsClear
 Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
     BbsClearResult leftovers = { R1, R3 };
     R0 = owPlayer_handleBeastSpawnTransition(G(CutsceneState, R5), &leftovers);
-    R1 = leftovers.r1;
-    R3 = leftovers.r3;
+    R1 = leftovers.cleared_mask;
+    R3 = leftovers.slot_position;
     RETURN_TO_CALLER();
 }
 

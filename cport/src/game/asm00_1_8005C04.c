@@ -273,8 +273,8 @@ ScreenFadeResult launch_req_bbs(u32 initArg) {
  * r4-r7 are restored from the stack by the original's pop. */
 Next subsystem_launchReqBBS(void) {
     ScreenFadeResult fade = launch_req_bbs(R0);
-    R2 = fade.r2;
-    R3 = fade.r3;
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -384,7 +384,7 @@ Next subsystem_launchChipTrader(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     ChipTraderLaunchResult result = launch_chip_trader(R0);
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
-    R0 = result.status, R2 = result.fade.r2, R3 = result.fade.r3;
+    R0 = result.status, R2 = result.fade.fade_params, R3 = result.fade.slot_offset;
     SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }
@@ -1438,19 +1438,19 @@ ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
     }
     ST16(fade + 4, timer);
 
-    result.r0 = 0;
-    result.r1 = timer;
-    result.r2 = params;
+    result.fade_index = 0;
+    result.timer = timer;
+    result.fade_params = params;
     return result;
 }
 
 /* SetScreenFade(r0 = fade index, r1 = timer): first fade slot */
 Next SetScreenFade(void) {
     ScreenFadeResult r = set_screen_fade(R0, R1, R2, R5, 0);
-    R0 = r.r0;
-    R1 = r.r1;
-    R2 = r.r2;
-    R3 = r.r3;
+    R0 = r.fade_index;
+    R1 = r.timer;
+    R2 = r.fade_params;
+    R3 = r.slot_offset;
     R5 = r.r5;
     SET_FLAGS_CMP(r.cmpLhs, r.cmpRhs);
     RETURN_TO_CALLER();
@@ -1459,10 +1459,10 @@ Next SetScreenFade(void) {
 /* loc_8006274(r0 = fade index, r1 = timer): second fade slot */
 Next loc_8006274(void) {
     ScreenFadeResult r = set_screen_fade(R0, R1, R2, R5, 0x20);
-    R0 = r.r0;
-    R1 = r.r1;
-    R2 = r.r2;
-    R3 = r.r3;
+    R0 = r.fade_index;
+    R1 = r.timer;
+    R2 = r.fade_params;
+    R3 = r.slot_offset;
     R5 = r.r5;
     SET_FLAGS_CMP(r.cmpLhs, r.cmpRhs);
     RETURN_TO_CALLER();
@@ -3368,7 +3368,7 @@ ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 
 /* Is the chip in the player's pack with the given code (or any code when
  * code == CHIP_CODE_ANY)? Returns 0 if it is, 1 if not, as the original does. */
-static u32 pack_has_chip_of_code(u32 chip, u32 code) {
+u32 pack_has_chip_of_code(u32 chip, u32 code) {
     /* The pack failed its integrity check: treat the chip as missing. */
     if (!call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(chip))
         return 1;
@@ -6996,7 +6996,7 @@ Next battle_stateCountdownTick_8007BD0(void) {
 /* ── eStruct200BC30_dispatchJumpOffset00_8007BF0 ── */
 /* the handlers of off_8007C04 (typed functions, called directly) */
 void battle_stepSubstateToState4(BattleState *battleState);
-phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg);
+phase_check_result battle_phase_check(BattleState *battle_state, S200BC50 *wait_arg);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 JumpOffsetResult read_jump_offset00(void);
 /* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
@@ -7018,7 +7018,7 @@ enum {
  * The table holds byte offsets, so the offset is added to the table base unscaled.
  * Entries 0 and 3 point to battle_stepSubstateToState4_8007C14; entries 1 and 2 point to battle_optionalWaitThenSetStateIndex4_8007C50.
  * Handlers may change the other guest state; the wrapper call leaves those values in place. */
-void dispatch_jump_offset00(BattleState *battleState, u32 battle_state, u32 wait_arg) {
+void dispatch_jump_offset00(BattleState *battleState, BattleState *battle_state, S200BC50 *wait_arg) {
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00();
     /* Jump table of handler code addresses (read must stay, no header type covers it) */
     switch (jump_offset) {
@@ -7037,7 +7037,7 @@ void dispatch_jump_offset00(BattleState *battleState, u32 battle_state, u32 wait
 
 /* eStruct200BC30_dispatchJumpOffset00_8007BF0: no register inputs read; returns to the caller. */
 Next eStruct200BC30_dispatchJumpOffset00_8007BF0(void) {
-    dispatch_jump_offset00(G(BattleState, R5), R5, R7);
+    dispatch_jump_offset00(G(BattleState, R5), G(BattleState, R5), G(S200BC50, R7));
     RETURN_TO_CALLER();
 }
 
@@ -7129,26 +7129,15 @@ static inline u32 call_GetBattleEffects_sub_8007C50(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0, r2; } call_battle_getStateByteNibbles_800A832_result_sub_8007C50;
-/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
-static inline call_battle_getStateByteNibbles_800A832_result_sub_8007C50 call_battle_getStateByteNibbles_800A832_sub_8007C50(void) {
-    GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result_sub_8007C50){ R0, R2 };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r5; bool c, v; } call_battle_comparePhaseToCustCharge_result_sub_8007C50;
-/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
-static inline call_battle_comparePhaseToCustCharge_result_sub_8007C50 call_battle_comparePhaseToCustCharge_sub_8007C50(void) {
-    GUEST_CALL(battle_comparePhaseToCustCharge);
-    return (call_battle_comparePhaseToCustCharge_result_sub_8007C50){ R0, R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BattleResultNibbles get_battle_result_nibbles(void);
+CustChargeCompare compare_phase_to_cust_charge(void);
 
 u32 init_wait_timer(S200BC50 *self, u32 *status);
 typedef struct { u32 result; u32 value; bool z; bool n; } call_battle_initWaitTimer_result;
 /* generated wrapper: battle_initWaitTimer calls its typed function init_wait_timer directly (C values, no guest registers) */
-static inline call_battle_initWaitTimer_result call_battle_initWaitTimer(u32 self) {
+static inline call_battle_initWaitTimer_result call_battle_initWaitTimer(S200BC50 *self) {
     u32 status;
-    u32 result = init_wait_timer(G(S200BC50, self), &status);
+    u32 result = init_wait_timer(self, &status);
     return (call_battle_initWaitTimer_result){ result, status, status == 0, (s32)status < 0 };
 }
 
@@ -7166,93 +7155,65 @@ static inline u32 call_battle_clearSubstateFlag_801FE64_sub_8007C50(void) {
     return clear_substate_flag();
 }
 
-#define EFFECT_BIT_400 0x400u
-
-static cmp_pair cmp_operands_for_cv_sub_8007C50(bool carry, bool overflow) {
-    cmp_pair p;
-    if (carry && !overflow) {
-        p.a = 1u;  p.b = 0u;
-    } else if (carry) {
-        p.a = 0x80000000u;  p.b = 0x7FFFFFFFu;
-    } else if (overflow) {
-        p.a = 0x7FFFFFFFu;  p.b = 0x80000000u;
-    } else {
-        p.a = 0u;  p.b = 1u;
-    }
-    return p;
-}
-
-static u32 zn_source_for(bool zero, bool negative) {
-    if (zero)
-        return 0u;
-    return negative ? 0x80000000u : 1u;
-}
+enum {
+    EFFECT_WAIT_DEPENDS_ON_CHARGE = 0x400, /* battle effect that allows skipping the wait */
+    RESULT_ALWAYS_WAITS_FIRST = 5,         /* low result nibbles that never skip the wait */
+    RESULT_ALWAYS_WAITS_SECOND = 9,
+    RESULT_ALWAYS_WAITS_THIRD = 10,
+    PHASE_INDEX_AFTER_WAIT = 4             /* phase index set once this step is over */
+};
 
 /* End the battle sub-phase. */
-static phase_check_result reset_phase(Rec_reset_phase_state *state, phase_check_result res) {
-    state->Index_01 = 4;
+static void reset_phase(Rec_reset_phase_state *state) {
+    state->Index_01 = PHASE_INDEX_AFTER_WAIT;
     state->StatePhaseAndInitFlag = 0;
-    res.r0 = 0;
-    res.zn_source = 0;
-    return res;
 }
 
-/* Body of battle_optionalWaitThenSetStateIndex4_8007C50. A typed wrapper cannot expose those, so C = 0 and V = 0 are used here. */
-phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
-    phase_check_result res = {0};
-    u32 state = battle_state;
-    u32 out_r1 = 0x400u;
-    bool compare_failed = false;
-
-    u32 effects = call_GetBattleEffects_sub_8007C50();
-    res.cmp = cmp_operands_for_cv_sub_8007C50(false, false);
-
-    if ((effects & EFFECT_BIT_400) != 0) {
-        u32 nibbles = call_battle_getStateByteNibbles_800A832_sub_8007C50().r0;
-        if (nibbles == 5 || nibbles == 9 || nibbles == 10) {
-            res.cmp = cmp_operands_for_cv_sub_8007C50(true, false);
-        } else {
-            call_battle_comparePhaseToCustCharge_result_sub_8007C50 cp = call_battle_comparePhaseToCustCharge_sub_8007C50();
-            res.cmp = cmp_operands_for_cv_sub_8007C50(cp.c, cp.v);
-            out_r1 = cp.r1;
-            state = cp.r5;
-            compare_failed = (cp.r0 == 0);
+/* Battle step: move to the next phase, either at once or after a timed wait.
+ * scratch is a value the callers find afterwards: the last one left by the result
+ * and charge checks, else the one passed in. */
+static u32 run_phase_check(BattleState *state, S200BC50 *wait_arg, u32 scratch) {
+    if ((call_GetBattleEffects_sub_8007C50() & EFFECT_WAIT_DEPENDS_ON_CHARGE) != 0) {
+        BattleResultNibbles nibbles = get_battle_result_nibbles();
+        scratch = nibbles.mask;
+        if (nibbles.low != RESULT_ALWAYS_WAITS_FIRST && nibbles.low != RESULT_ALWAYS_WAITS_SECOND
+            && nibbles.low != RESULT_ALWAYS_WAITS_THIRD) {
+            CustChargeCompare charge = compare_phase_to_cust_charge();
+            scratch = charge.event_count;
+            if (charge.result == 0) {
+                reset_phase((Rec_reset_phase_state *)state);
+                return scratch;
+            }
         }
     }
 
-    res.r1 = out_r1;
-    if (compare_failed)
-        return reset_phase(G(Rec_reset_phase_state, state), res);
-
-    /* Start the sub-phase on first entry, otherwise wait on it. */
-    if (G(BattleState, state)->SubPhaseInitFlag == 0) {
-        call_battle_initWaitTimer_result timer;
-        G(BattleState, state)->SubPhaseInitFlag = 4;
-        timer = call_battle_initWaitTimer(wait_arg);
-        res.r0 = timer.result;
-        res.r1 = timer.value;
-        res.zn_source = zn_source_for(timer.z, timer.n);
-        return res;
+    /* Start the wait on first entry, otherwise check whether it is over. */
+    if (state->SubPhaseInitFlag == 0) {
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        call_battle_initWaitTimer(wait_arg);
+        return scratch;
     }
 
-    {
-        call_test0x200bc50_0x5_813D60C_result_sub_8007C50 test = call_test0x200bc50_0x5_813D60C_sub_8007C50();
-        res.r0 = test.value;
-        res.r1 = test.block;
-        res.zn_source = test.value;
-        if (test.value != 0)
-            return res;
-    }
+    if (call_test0x200bc50_0x5_813D60C_sub_8007C50().value != 0)
+        return scratch;
 
-    {
-        u32 cleared = call_battle_clearSubstateFlag_801FE64_sub_8007C50();
-        res.r1 = cleared;
-    }
-    return reset_phase(G(Rec_reset_phase_state, state), res);
+    call_battle_clearSubstateFlag_801FE64_sub_8007C50();
+    reset_phase((Rec_reset_phase_state *)state);
+    return scratch;
+}
+
+/* The phase step for C callers, which use nothing from the returned struct.
+ * The shared interface passes the battle state as a u32 address, so it has to be
+ * converted to a pointer here. */
+phase_check_result battle_phase_check(BattleState *battle_state, S200BC50 *wait_arg) {
+    phase_check_result unused = {0};
+
+    run_phase_check(battle_state, wait_arg, 0);
+    return unused;
 }
 
 Next battle_optionalWaitThenSetStateIndex4_8007C50(void) {
-    phase_check_result res = battle_phase_check(R5, R7);
+    R2 = run_phase_check(G(BattleState, R5), G(S200BC50, R7), R2);
     RETURN_TO_CALLER();
 }
 
@@ -7363,12 +7324,11 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result;
-void forward_battle_emotion(u32 alliance);
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 runs its typed function forward_battle_emotion directly (the adapter's statements, no GUEST_CALL) */
+BattleEmotion forward_battle_emotion(u32 alliance);
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 runs its typed function forward_battle_emotion directly; r4 to r6 are the values the callee leaves alone */
 static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 r0) {
-    R0 = r0;
-    forward_battle_emotion(R0);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){ R1, R2, R4, R5, R6 };
+    BattleEmotion emotion = forward_battle_emotion(r0);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result){ emotion.transformation, emotion.mood, R4, R5, R6 };
 }
 
 typedef struct { u32 r2, r3; bool c, v; } call_SetCurPETNaviStatsByte_result;
@@ -7865,66 +7825,56 @@ Next battle_showCommError(void) {
 }
 
 /* ── battle_startFadeWhenChatFlag80Clear_8007F14 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_8007F14;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_8007F14 call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_8007F14){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+/* The chatbox/cutscene flag that holds back the fade, the fade to start, and the battle phase that follows. */
+enum {
+    CHATBOX_FLAG_HOLDS_FADE = 0x80,
+    BATTLE_END_FADE_TYPE = 0xC,
+    BATTLE_END_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT = 0,
+    PHASE_AFTER_FADE_START = 8
+};
+
+u32 chatbox_mask_eFlags(u32 flag_mask);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+/* The carry and overflow conditions the battle step leaves behind for its caller. */
+typedef struct {
+    bool carry;
+    bool overflow;
+} ChatFadeConditions;
+
+/* While the chatbox flag is set, do nothing. Otherwise start a screen fade and advance the battle phase.
+ * Returns the held chatbox flag, or the new phase. The fade values and the carry/overflow conditions are
+ * left unchanged when no fade is started. */
+u32 fade_when_chatbox_idle(BattleState *state, u32 stateAddress, u32 *fadeTimer, u32 *fadeParams,
+                           u32 *fadeSlot, ChatFadeConditions *conditions) {
+    u32 heldFlags = chatbox_mask_eFlags(CHATBOX_FLAG_HOLDS_FADE);
+
+    if (heldFlags != 0)
+        return heldFlags;
+
+    ScreenFadeResult fade = set_screen_fade(BATTLE_END_FADE_TYPE, BATTLE_END_FADE_STEP, *fadeParams,
+                                            stateAddress, FIRST_FADE_SLOT);
+    state->PhaseIndex = PHASE_AFTER_FADE_START;
+
+    *fadeTimer = fade.timer;
+    *fadeParams = fade.fade_params;
+    *fadeSlot = fade.slot_offset;
+
+    /* Carry and overflow are those of the fade routine's last compare. */
+    conditions->carry = fade.cmpLhs >= fade.cmpRhs;
+    conditions->overflow = (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ (fade.cmpLhs - fade.cmpRhs))) >> 31) != 0;
+
+    return PHASE_AFTER_FADE_START;
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8007F14;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8007F14 call_SetScreenFade_sub_8007F14(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8007F14){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Result of battle_startFadeWhenChatFlag80Clear_8007F14: the registers it leaves behind, and the value whose
- * sign and zero-ness set the N and Z flags the caller sees. */
-
-/* If the chatbox mask flag is set, do nothing and pass the chatbox results through.
- * Otherwise start a screen fade (12, 16) and mark the battle state as index 8. */
-FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, BattleState *r5) {
-    FadeCheckResult res;
-    call_chatbox_mask_eFlags2009F38_result_sub_8007F14 mask = call_chatbox_mask_eFlags2009F38(0x80);
-
-    if (!mask.z) {
-        /* Flag is set: leave the battle state alone. N/Z come from the mask result. */
-        res.r0 = mask.r0;
-        res.r1 = mask.r1;
-        res.r2 = r2;
-        res.r3 = r3;
-        res.r5 = (u32)(uintptr_t)r5;
-        res.nzValue = mask.r0;
-        return res;
-    }
-
-    /* Flag is clear: fade the screen and set the battle state index. */
-    call_SetScreenFade_result_sub_8007F14 fade = call_SetScreenFade_sub_8007F14(0xC, 0x10);
-    r5->PhaseIndex = 8;
-
-    res.r0 = 8;
-    res.r1 = fade.r1;
-    res.r2 = fade.r2;
-    res.r3 = fade.r3;
-    res.r5 = (u32)(uintptr_t)r5;
-    res.nzValue = 8;
-    return res;
-}
-
-/* battle_startFadeWhenChatFlag80Clear_8007F14(r5 = battle object base) -> r0..r3, r5, nz, c, v */
+/* battle_startFadeWhenChatFlag80Clear_8007F14(r5 = battle state) -> r0..r3, r5, nz, c, v */
 Next battle_startFadeWhenChatFlag80Clear_8007F14(void) {
-    FadeCheckResult res = fade_when_chatbox_idle(R2, R3, G(BattleState, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
-    SET_FLAGS_NZ(res.nzValue);
+    ChatFadeConditions conditions = { CARRY_FLAG(), OVERFLOW_FLAG() };
+    R0 = fade_when_chatbox_idle(G(BattleState, R5), R5, &R1, &R2, &R3, &conditions);
+    SET_FLAGS_NZ(R0);
+    cpu.c = conditions.carry;
+    cpu.v = conditions.overflow;
     RETURN_TO_CALLER();
 }
 

@@ -227,7 +227,7 @@ Next eStruct203F7D8_getUnk01(void) {
 /* ── eStruct200BC30_dispatchStateHandler_801FEEE ── */
 JumpOffsetResult read_jump_offset00(void);
 void battle_link_exchange(u32 mode);
-BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link, u32 previousSource, u32 previousSlot);
+BattleLinkUpdateResult update_battle_link(S203CBE0 *mode, Struct203F7D8 *link, S203CBE0 *previousSource, u32 previousSlot);
 
 /* byte offsets into the handler jump table */
 enum {
@@ -240,7 +240,7 @@ enum {
 /* Runs the link handler for the current state of the 200BC30 record: its first byte is the offset into the
  * handler jump table. The mode is passed through. The handler slot receives the address of the selected
  * handler, or the slot value the link update hands back. */
-static void run_state_handler(u32 mode, Struct203F7D8 *link, u32 *handlerSlot) {
+static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerSlot) {
     u32 jumpOffset = read_jump_offset00().offset_byte;
     u32 handler = off_801FF08[jumpOffset / sizeof(*off_801FF08)]; /* Handler jump table */
 
@@ -248,11 +248,11 @@ static void run_state_handler(u32 mode, Struct203F7D8 *link, u32 *handlerSlot) {
     switch (jumpOffset) {
     case HANDLER_EXCHANGE:
     case HANDLER_EXCHANGE_ALT:
-        battle_link_exchange(mode);
+        battle_link_exchange((u32)(uintptr_t)mode);
         break;
     case HANDLER_UPDATE:
     case HANDLER_UPDATE_ALT:
-        *handlerSlot = update_battle_link(mode, link, A_off_801FF08, handler).slot;
+        *handlerSlot = update_battle_link(mode, link, (S203CBE0 *)off_801FF08, handler).slot;
         break;
     default: /* past the table: out of domain */
         break;
@@ -260,7 +260,7 @@ static void run_state_handler(u32 mode, Struct203F7D8 *link, u32 *handlerSlot) {
 }
 
 /* Entry for callers that supply only the mode: they have no link record to hand on. */
-void dispatch_state_handler(u32 ctx) {
+void dispatch_state_handler(S203CBE0 *ctx) {
     u32 handlerSlot;
     run_state_handler(ctx, NULL, &handlerSlot);
 }
@@ -268,7 +268,7 @@ void dispatch_state_handler(u32 ctx) {
 /* eStruct200BC30_dispatchStateHandler_801FEEE: r0 = context -> handler runs, r0 clobbered */
 Next eStruct200BC30_dispatchStateHandler_801FEEE(void) {
     u32 savedLink = R4, savedPacket = R5;
-    run_state_handler(R0, G(Struct203F7D8, R4), &R2);
+    run_state_handler(G(S203CBE0, R0), G(Struct203F7D8, R4), &R2);
     R4 = savedLink;
     R5 = savedPacket;
     RETURN_TO_CALLER();
@@ -425,17 +425,17 @@ static u32 apply_battle_link_entry(u32 player, Rec_unk_20399F0 *entry, u32 input
     return offset;
 }
 
-BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
-                                                 u32 previousSource,
+BattleLinkUpdateResult update_battle_link(S203CBE0 *mode, Struct203F7D8 *link,
+                                                 S203CBE0 *previousSource,
                                                  u32 previousSlot) {
     BattleLinkUpdateResult result = {
-        mode, G(S203CBE0, previousSource), previousSlot, mode - 1, mode, 1
+        (u32)(uintptr_t)mode, previousSource, previousSlot, (u32)(uintptr_t)mode - 1, (u32)(uintptr_t)mode, 1
     };
 
-    if (mode == 1)
+    if ((u32)(uintptr_t)mode == 1)
         return result;
 
-    if (!(mode & 8)) {
+    if (!((u32)(uintptr_t)mode & 8)) {
         u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
         u32 entry = A_unk_20399F0;
         u32 input = LD16(entry + 2);
@@ -461,8 +461,8 @@ BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
         }
     }
 
-    if (mode & 0x10) {
-        result.source = G(S203CBE0, mode);
+    if ((u32)(uintptr_t)mode & 0x10) {
+        result.source = mode;
         result.slot = 0x10;
         result.flagValue = 0x10;
         return result;
@@ -515,7 +515,7 @@ BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
 
 Next sub_801FFD6(void) {
     u32 savedLink = R4, savedPacket = R5;
-    BattleLinkUpdateResult result = update_battle_link(R0, G(Struct203F7D8, R4), R1, R2);
+    BattleLinkUpdateResult result = update_battle_link(G(S203CBE0, R0), G(Struct203F7D8, R4), G(S203CBE0, R1), R2);
     R0 = result.value;
     R1 = (u32)(uintptr_t)result.source;
     R2 = result.slot, R4 = savedLink, R5 = savedPacket;

@@ -12,7 +12,7 @@
 /* aiAttack_dispatchHitElementHandler_810C448: run the handler for this attack's hit element.
  * The attack's HitElement byte is a byte offset into the handler table (unscaled). */
 
-u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack);
+u32 attack_begin_or_end(BattleObject *obj, u32 param_r6, AIAttackVars *attack);
 void spawn_attack_effect_and_hit(BattleObject *actor);
 HitElementCheck apply_hit_element_if_flagged(BattleObject *battleObject, AIAttackVars *attackVars);
 u32 end_attack_if_frame_flagged(BattleObject *object, u32 r6, u32 r7);
@@ -32,7 +32,7 @@ static void dispatch_hit_element(BattleObject *object, u32 aiData, AIAttackVars 
                                  u32 *handlerValue, u32 *frameSprite) {
     switch (attackVars->HitElement) {
     case HIT_HANDLER_BEGIN_ATTACK:
-        *handlerValue = attack_begin_or_end((uintptr_t)object, aiData, attackVars);
+        *handlerValue = attack_begin_or_end(object, aiData, attackVars);
         break;
     case HIT_HANDLER_SPAWN_EFFECT:
         spawn_attack_effect_and_hit(object);
@@ -117,26 +117,26 @@ static inline call_sprite_getFrameParameters_result call_sprite_getFrameParamete
  * the hit element when the sprite frame has flag 0x80 set.
  * Returns the value the original leaves in r1 on each path: 0x80 for the
  * running-attack path (the tst mask), otherwise the r1 returned by the last callee. */
-u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack) {
+u32 attack_begin_or_end(BattleObject *obj, u32 param_r6, AIAttackVars *attack) {
     if (attack->AttackElement != 0) {
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(obj);
+        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)obj);
         if (frame.r0 & 0x80)
             attack->StepAndInitFlag = AI_ATTACK_STEP_START;
         return 0x80;
     }
 
-    if (call_object_canMove(obj)) {
+    if (call_object_canMove((u32)(uintptr_t)obj)) {
         call_object_exitAttackState_result exit_result =
-            call_object_exitAttackState(obj, param_r6, (uintptr_t)attack);
+            call_object_exitAttackState((u32)(uintptr_t)obj, param_r6, (uintptr_t)attack);
         return exit_result.r1;
     }
 
     attack->AttackElement = 1;
-    call_object_setFlag1_sub_810C46C(OBJECT_FLAGS_CANNOT_SLIDE, obj);
+    call_object_setFlag1_sub_810C46C(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)obj);
 
     /* The second setFlag1's r2 is the value PlaySoundEffect receives in r2. */
     u32 flags2 =
-        call_object_setFlag1_sub_810C46C(1 << OBJECT_FLAGS_UNK_BIT_22_BIT, obj);
+        call_object_setFlag1_sub_810C46C(1 << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)obj);
 
     /* PlaySoundEffect may change r5, so later steps use the r5 it returns. */
     call_PlaySoundEffect_result_sub_810C46C sfx = call_PlaySoundEffect_sub_810C46C(0xC9, flags2);
@@ -148,7 +148,7 @@ u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack) {
 
 /* battle_attackStartAnim1WaitFrameFlag_810C46C(r5 = object, r6 = extra, r7 = AI attack vars) */
 Next battle_attackStartAnim1WaitFrameFlag_810C46C(void) {
-    R1 = attack_begin_or_end(R5, R6, G(AIAttackVars, R7));
+    R1 = attack_begin_or_end(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -1505,56 +1505,38 @@ Next battle_tickStepTimerSetHitElement10_810CB14(void) {
 }
 
 /* ── aiAttack_stepSpawnFrontPanelRegion_810CB2A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; BattleObject *r5; AIAttackVars *r7; } call_aiAttack_spawnFrontPanelRegion_810CD38_result;
-/* register form: generated wrapper: aiAttack_spawnFrontPanelRegion_810CD38 has no typed C interface yet */
-static inline call_aiAttack_spawnFrontPanelRegion_810CD38_result call_aiAttack_spawnFrontPanelRegion_810CD38(u32 r0, u32 r5, AIAttackVars *r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(aiAttack_spawnFrontPanelRegion_810CD38);
-    return (call_aiAttack_spawnFrontPanelRegion_810CD38_result){ R2, G(BattleObject, R5), G(AIAttackVars, R7) };
-}
-
-typedef struct { u32 r4; BattleObject *r5; u32 r6; AIAttackVars *r7; u32 r10; } call_PlaySoundEffect_result_sub_810CB2A;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_810CB2A call_PlaySoundEffect_sub_810CB2A(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_810CB2A){ R4, G(BattleObject, R5), R6, G(AIAttackVars, R7), R10 };
-}
-
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sub_810CB2A;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_sub_810CB2A call_sprite_getFrameParameters_sub_810CB2A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_sub_810CB2A){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void spawn_front_panel_region_aiAttack_spawnFrontPanelRegion_810CD38(u32 region_arg, BattleObject *object, AIAttackVars *attack_vars, CollisionRegionResult *region);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
 /* Front-panel attack step (aiAttack_stepSpawnFrontPanelRegion_810CB2A, bn6f 0810CB2A-0810CB78).
  * The first frame starts the attack and sets the object's animation to 2.
  * Each frame advances the step timer. On the frame the timer reaches 3, a front-panel
  * region spawns and a sound plays. Once the frame flag 0x80 is seen, the timer is reset
- * and the hit element is set. Returns the final r1 value. */
-#define ATTACK_STARTED_FLAG    1
-#define ATTACK_SPAWN_TIMER     3
-#define ATTACK_ANIM_ID         2
-#define ATTACK_REGION_HARD     1
-#define ATTACK_REGION_NORMAL   3
-#define FRONT_PANEL_SOUND      0xED
-#define ATTACK_HIT_ELEMENT     0x14
-#define FRAME_FLAG_TRIGGER     0x80
-#define DIFFICULTY_TIER_HIGH   2
+ * and the hit element is set. */
+enum {
+    ATTACK_STARTED_FLAG = 1,
+    ATTACK_SPAWN_TIMER = 3,
+    ATTACK_ANIM_ID = 2,
+    ATTACK_REGION_HARD = 1,
+    ATTACK_REGION_NORMAL = 3,
+    FRONT_PANEL_SOUND = 0xED,
+    ATTACK_HIT_ELEMENT = 0x14,
+    FRAME_FLAG_TRIGGER = 0x80,
+    DIFFICULTY_TIER_HIGH = 2,
+    NEXT_TIMER_NORMAL = 3,
+    NEXT_TIMER_HIGH_TIER_EXTRA = 4
+};
 
-static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *attackVars) {
+typedef struct {
+    u32 value;            /* the frame flag tested, or the attack variant once the flag is seen */
+    ObjectSprite *sprite; /* sprite of the current animation frame */
+} FrontPanelStepResult;
+
+static FrontPanelStepResult ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *attackVars, u32 soundParam) {
     u32 timer;
-    u32 region;
     u32 difficulty;
-    call_aiAttack_spawnFrontPanelRegion_810CD38_result spawn;
-    call_PlaySoundEffect_result_sub_810CB2A sound;
-    call_sprite_getFrameParameters_result_sub_810CB2A frame;
+    struct sprite_frame_params_sprite_getFrameParameters frame;
 
     /* First frame: mark the attack as started and switch the object's animation. */
     if (attackVars->AttackElement == 0) {
@@ -1569,38 +1551,36 @@ static u32 ai_attack_step_sub_810CB2A(BattleObject *battleObj, AIAttackVars *att
 
     /* On the spawn frame, pick the region by difficulty and spawn it with its sound. */
     if (timer == ATTACK_SPAWN_TIMER) {
-        difficulty = attackVars->AttackVariant;
-        region = (difficulty > 1) ? ATTACK_REGION_HARD : ATTACK_REGION_NORMAL;
+        u32 regionKind = (attackVars->AttackVariant > 1) ? ATTACK_REGION_HARD : ATTACK_REGION_NORMAL;
+        CollisionRegionResult spawned = { 0 };
 
-        spawn = call_aiAttack_spawnFrontPanelRegion_810CD38(region, (uintptr_t)battleObj, attackVars);
-        battleObj = spawn.r5;
-        attackVars = spawn.r7;
-
-        sound = call_PlaySoundEffect_sub_810CB2A(FRONT_PANEL_SOUND, spawn.r2);
-        battleObj = sound.r5;
-        attackVars = sound.r7;
+        spawn_front_panel_region_aiAttack_spawnFrontPanelRegion_810CD38(regionKind, battleObj, attackVars, &spawned);
+        /* The sound takes the value the spawn produced, keeping the incoming bits it did not set. */
+        play_sound_effect(FRONT_PANEL_SOUND, (soundParam & ~spawned.done_mask) | spawned.panel_y);
     }
 
-    /* Wait for the animation frame flag. The original leaves r1 = 0x80 on this path. */
-    frame = call_sprite_getFrameParameters_sub_810CB2A((uintptr_t)battleObj);
-    if ((frame.r0 & FRAME_FLAG_TRIGGER) == 0)
-        return FRAME_FLAG_TRIGGER;
+    /* Wait for the animation frame flag. */
+    frame = read_sprite_frame_params((ObjectHeader *)battleObj);
+    if ((frame.attr_flags & FRAME_FLAG_TRIGGER) == 0)
+        return (FrontPanelStepResult){ FRAME_FLAG_TRIGGER, frame.sprite };
 
     /* Flag seen: set the next timer (7 on the high tier, otherwise 3) and the hit element. */
     difficulty = attackVars->AttackVariant;
     {
-        u32 nextTimer = 3;
+        u32 nextTimer = NEXT_TIMER_NORMAL;
         if (difficulty == DIFFICULTY_TIER_HIGH)
-            nextTimer += 4;
+            nextTimer += NEXT_TIMER_HIGH_TIER_EXTRA;
         attackVars->StepTimer = nextTimer;
     }
     attackVars->StepAndInitFlag = ATTACK_HIT_ELEMENT;
-    return difficulty;
+    return (FrontPanelStepResult){ difficulty, frame.sprite };
 }
 
-/* aiAttack_stepSpawnFrontPanelRegion_810CB2A(r5 = battle object, r7 = attack vars) -> r1 */
+/* aiAttack_stepSpawnFrontPanelRegion_810CB2A(r5 = battle object, r7 = attack vars) -> r1, r3 */
 Next aiAttack_stepSpawnFrontPanelRegion_810CB2A(void) {
-    R1 = ai_attack_step_sub_810CB2A(G(BattleObject, R5), G(AIAttackVars, R7));
+    FrontPanelStepResult result = ai_attack_step_sub_810CB2A(G(BattleObject, R5), G(AIAttackVars, R7), R2);
+    R1 = result.value;
+    R3 = (u32)(uintptr_t)result.sprite;
     RETURN_TO_CALLER();
 }
 
@@ -2157,7 +2137,7 @@ CollisionRegionResult spawn_collision_region_impl(u32 panel_x, u32 panel_y, u32 
 /* generated wrapper: object_spawnCollisionRegion calls its typed function spawn_collision_region_impl directly (C values, no guest registers) */
 static inline call_object_spawnCollisionRegion_result call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, CollisionRegionResult *region) {
     *region = spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
-    return (call_object_spawnCollisionRegion_result){ region->r1, region->r2, region->r3, (u32)(uintptr_t)region->r5 };
+    return (call_object_spawnCollisionRegion_result){ region->panel_x, region->panel_y, region->element, (u32)(uintptr_t)region->template_object };
 }
 
 /* Constants handed to object_spawnCollisionRegion for this attack. */
@@ -2185,7 +2165,7 @@ Next aiAttack_spawnFrontPanelRegion_810CD38(void) {
     /* r4, r6 and r7 carry arguments to the callee but must come back unchanged */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     spawn_front_panel_region_aiAttack_spawnFrontPanelRegion_810CD38(R0, G(BattleObject, R5), G(AIAttackVars, R7), &region);
-    R2 = (R2 & ~region.done_mask) | region.r2;
+    R2 = (R2 & ~region.done_mask) | region.panel_y;
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -2528,9 +2508,9 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
     out.r0 = 0;
     out.r1 = 0;
     out.r3 = r3_in;
-    out.r5 = (uintptr_t)target;
+    out.object_address = (uintptr_t)target;
     out.r6 = r6_in;
-    out.r7 = (uintptr_t)ai_vars;
+    out.attack_vars_address = (uintptr_t)ai_vars;
 
     /* Object flag and AI parameter flags decide the early exits. */
     flags = call_object_getFlag_sub_810CEAE(target);
@@ -2553,7 +2533,7 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
         out.r1 = s.r1;
         out.r3 = s.r3;
         out.r6 = s.r6;
-        out.r7 = s.r7;
+        out.attack_vars_address = s.r7;
         return out;
     }
 
@@ -2578,7 +2558,7 @@ PanelCheckResult_sub_810CEAE check_panel_for_target(Rec_check_panel_for_target_a
             call_object_checkPanelParameters_sub_810CEAE(front_x, target_y, args.param, args.args);
         out.r0 = (check.r0 != 0) ? front_x : 0;
         out.r3 = check.r3;
-        out.r5 = check.r5;
+        out.object_address = check.r5;
         return out;
     }
 }
@@ -2589,9 +2569,9 @@ Next sub_810CEAE(void) {
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
-    R5 = res.r5;
+    R5 = res.object_address;
     R6 = res.r6;
-    R7 = res.r7;
+    R7 = res.attack_vars_address;
     RETURN_TO_CALLER();
 }
 
@@ -4134,34 +4114,9 @@ Next battle_aiSetAttackByCounter_810D61E(void) {
 }
 
 /* ── virusAI_choosePanel_810D69A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_810D69A(BattleObject *object) {
-    return object_read_flags(object);
-}
-
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sub_810D69A;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_sub_810D69A call_GetAllianceDependentPanelParamArgs_sub_810D69A(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_sub_810D69A){ R2, R3 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool c, v; } call_panelFlagCheck_8015D80_result;
-/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
-static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(panelFlagCheck_8015D80);
-    return (call_panelFlagCheck_8015D80_result){ R0, R1, R2, R3, R4, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
 
 /* Object flag bit 14: when set, the object stands on the panel it reports in its own
  * PanelX/PanelY fields. When clear, the panel comes from the alliance-dependent check. */
@@ -4170,49 +4125,65 @@ static inline call_panelFlagCheck_8015D80_result call_panelFlagCheck_8015D80(u32
 typedef struct {
     u32 x;
     u32 y;
-} PanelPosition;
+    u32 yMask;              /* bits of y to report; the others stay as the panel check left them */
+    u32 quotient;           /* random quotient from the panel check */
+    u32 quotientMask;       /* bits of quotient to report; the others stay as they were left */
+    u32 offsetTableAddress; /* address of the candidate offset list the panel check used */
+} PanelChoice_virusAI_choosePanel_810D69A;
 
 /* Returns the panel an object should choose. The alliance-dependent flag check
  * (used when OBJECT_FLAG_DIRECT_PANEL is clear) may replace the position with
- * its own result, otherwise the object's own panel is returned. */
-static PanelPosition chooseObjectPanel(BattleObject *object) {
-    PanelPosition panel;
-    u32 objectFlags = call_object_getFlag_sub_810D69A(object);
+ * its own result, otherwise the object's own panel is returned. The offset list
+ * address keeps the value passed in when the check does not run. */
+static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *object, const u32 *paramTable, const s8 *offsetTable,
+                                     u32 offsetTableAddress) {
+    PanelChoice_virusAI_choosePanel_810D69A choice;
+    choice.yMask = ~0u;
+    choice.quotient = 0;
+    choice.quotientMask = 0;
+    choice.offsetTableAddress = offsetTableAddress;
+
+    u32 objectFlags = object_read_flags(object);
 
     /* Flag set: the object is already on its panel. */
     if (objectFlags & OBJECT_FLAG_DIRECT_PANEL) {
-        panel.x = object->PanelX;
-        panel.y = object->PanelY;
-        return panel;
+        choice.x = object->PanelX;
+        choice.y = object->PanelY;
+        return choice;
     }
 
     /* Flag clear: look up alliance-dependent panel parameters and run the panel flag check. */
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
-    call_GetAllianceDependentPanelParamArgs_result_sub_810D69A params =
-        call_GetAllianceDependentPanelParamArgs_sub_810D69A(A_byte_810D6D4, (uintptr_t)object);
-    call_panelFlagCheck_8015D80_result check =
-        call_panelFlagCheck_8015D80(panelX, panelY, params.r2, params.r3,
-                                    A_byte_810D6C8, (uintptr_t)object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(paramTable, object);
+    PanelFlagResult_panelFlagCheck_8015D80 check =
+        panel_flag_check(panelX, panelY, params.param, params.args, offsetTable, object);
+
+    choice.quotient = check.quotient;
+    choice.quotientMask = check.keepMask;
+    choice.offsetTableAddress = A_byte_810D6C8;
 
     /* Check returned non-zero: use its result position. */
-    if (check.r0 != 0) {
-        panel.x = check.r0;
-        panel.y = check.r1;
-        return panel;
+    if (check.resultBits != 0) {
+        choice.x = check.resultBits;
+        choice.y = check.pickedY;
+        choice.yMask = check.keepMask;
+        return choice;
     }
 
     /* Check returned zero: fall back to the object's own panel. */
-    panel.x = object->PanelX;
-    panel.y = object->PanelY;
-    return panel;
+    choice.x = object->PanelX;
+    choice.y = object->PanelY;
+    return choice;
 }
 
 /* virusAI_choosePanel_810D69A: r5 = battle object -> r0 = panel X, r1 = panel Y */
 Next virusAI_choosePanel_810D69A(void) {
-    PanelPosition panel = chooseObjectPanel(G(BattleObject, R5));
-    R0 = panel.x;
-    R1 = panel.y;
+    PanelChoice_virusAI_choosePanel_810D69A choice = chooseObjectPanel(G(BattleObject, R5), G(u32, A_byte_810D6D4), G(s8, A_byte_810D6C8), R4);
+    R0 = choice.x;
+    R1 = (choice.y & choice.yMask) | (R1 & ~choice.yMask);
+    R3 = (choice.quotient & choice.quotientMask) | (R3 & ~choice.quotientMask);
+    R4 = choice.offsetTableAddress;
     RETURN_TO_CALLER();
 }
 

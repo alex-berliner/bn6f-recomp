@@ -337,8 +337,10 @@ PTR_OVERRIDES = {
 # Fields that hold an address of elements or of a layout record (cport/include/bn6f_records.h), as `STRUCT.FIELD`: always a
 # C pointer, whatever bn6f calls the field (`ptr` or `u32`). The evidence is in the code that reads them.
 FIELD_TYPES: dict[str, str] = {
+    "AIData.AIScriptOffset": "Rec_object_reset_anim_frame_obj",
     "AIData.BubbleSourceObjectPtr": "BattleObject",
     "BattleState.BattleSettings": "BattleSettingsRecord",
+    "CollisionData.StatusEffectObjectPtr": "ObjectHeader",
     "LinkState.BlockSourcePtr": "u8",
     "MapTilesState200be70.TilemapPtr": "TilemapHeader",
     "OWObjectInteractionArea.InteractionFlagsPtr": "u32",
@@ -372,7 +374,7 @@ FIELD_TYPES: dict[str, str] = {
 # pointer type, `STRUCT.FIELD` -> [(type, name)]. Code uses the member of the type that its object keeps there.
 FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
     "BattleObject.ExtraWord60": [("BattleObject", "ExtraObject60"), ("u8", "ExtraBytes60"), ("u32", "ExtraWords60")],
-    "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64")],
+    "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64"), ("u32", "ExtraWords64")],
     "BattleObject.ExtraWord68": [("BattleObject", "ExtraObject68"), ("u8", "ExtraBytes68"), ("u32", "ExtraWords68")],
     "BattleObject.ExtraWord6c": [("BattleObject", "ExtraObject6c")],
     "BattleObject.ExtraWord70": [("BattleObject", "ExtraObject70"), ("u32", "ExtraWords70")],
@@ -382,7 +384,7 @@ FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
     "AIAttackVars.ScratchVarWord": [("u32", "ScratchWords"), ("BattleObject", "ScratchObject")],
     "AIAttackVars.ScratchPointerOrPanel": [("BattleObject", "ScratchObjectPtr")],
     "AIAttackVars.PanelChooseCallback": [("BattleObject", "PanelChooseObject")],
-    "AIAttackVars.AiAttackParamWord": [("u32", "AiAttackParams")],
+    "AIAttackVars.AiAttackParamWord": [("u32", "AiAttackParams"), ("BattleObject", "AiAttackParamObject")],
     "CutsceneState.DefaultScriptTable": [("Rec_step_phase_table_table", "DefaultPhaseTable")],
     "CutsceneState.TextArchivePtr": [("u16", "TextArchive")],
     "Camera.PositionSrcPtr": [("Rec_camera_load_position_from_source_source", "PositionSrc")],

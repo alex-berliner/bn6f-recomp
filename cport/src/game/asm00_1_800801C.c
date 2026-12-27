@@ -1769,7 +1769,7 @@ Next object_syncField24ToMinOrReset(void) {
 /* ── e_dispatchUpdateByState ── */
 u32 winner_announce_state(u32 obj);
 TimerStepResult step_timer(Rec_step_timer_obj *obj_addr);
-u32 cross_net_intro_wait_tick(u32 state, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
+u32 cross_net_intro_wait_tick(CrossNetIntroState *state, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
 void battle_end_countdown(Rec_battle_end_countdown_obj *obj);
 
 /* Update states, as byte offsets into the handler table at A_off_8008678. */
@@ -1784,12 +1784,12 @@ enum {
  * The carried values are only handed on to the Cross net intro tick.
  * Returns true when the winner announcement ran (the caller's value must
  * then be kept across it). */
-static bool dispatch_update_by_state(Rec_dispatch_update_by_state_object *object, u32 object_address,
+static bool dispatch_update_by_state(Rec_dispatch_update_by_state_object *object, CrossNetIntroState *object_address,
                                      u32 carried_a, u32 carried_b, u32 carried_c,
                                      u32 carried_d, u32 carried_e) {
     switch (object->unk_02) {
     case STATE_WINNER_ANNOUNCE:
-        winner_announce_state(object_address);
+        winner_announce_state((u32)(uintptr_t)object_address);
         return true;
     case STATE_TIMED_WAIT:
         step_timer((Rec_step_timer_obj *)object);
@@ -1814,7 +1814,7 @@ static bool dispatch_update_by_state(Rec_dispatch_update_by_state_object *object
 Next e_dispatchUpdateByState(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
-    bool winner_ran = dispatch_update_by_state(G(Rec_dispatch_update_by_state_object, R5), R5, R2, R3, R4, R6, R7);
+    bool winner_ran = dispatch_update_by_state(G(Rec_dispatch_update_by_state_object, R5), G(CrossNetIntroState, R5), R2, R3, R4, R6, R7);
     R4 ^= (R4 ^ entry_r4) & -(u32)winner_ran;
     R6 = entry_r6;
     RETURN_TO_CALLER();
@@ -2023,55 +2023,68 @@ Next e_count30CallsThenWrite8At2_80086F8(void) {
 }
 
 /* ── e_crossNetIntroWaitTick_8008716 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_e_crossNetIntroWaitTick_8008716;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_e_crossNetIntroWaitTick_8008716 call_battle_dispatchKindEffect_801E792_e_crossNetIntroWaitTick_8008716(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_e_crossNetIntroWaitTick_8008716){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
 static inline u32 call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716(void) {
     return check_cross_net_battle_ready(false).status;
 }
 
-/* Intro-wait tick for the CrossNet battle link.
- * state is the intro state block (r5). Byte +3 is the phase, halfword +2 is the
- * next screen state, and halfword +8 is a timer. Returns the value the original
- * leaves in r0: the link-ready result if nonzero, otherwise 0xC. */
-u32 cross_net_intro_wait_tick(u32 state, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    u32 ready;
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-    if (LD8(state + 3) == 0) {
-        /* First tick: play the intro effect (kind 0x58), reset the timer, advance to phase 4. */
-        call_battle_dispatchKindEffect_801E792_e_crossNetIntroWaitTick_8008716(0x58, r1, r2, r3, r4, G(Rec_winner_countdown_obj, state), r6, r7);
-        ST16(state + 8, 0);
-        ST8(state + 3, 4);
+enum {
+    INTRO_PHASE_BYTE = 1,         /* the phase is the high byte of the screen state halfword */
+    INTRO_PHASE_START = 0,        /* first tick: the intro effect has not been started */
+    INTRO_PHASE_WAIT_LINK = 4,    /* effect started, waiting on the CrossNet link */
+    INTRO_EFFECT_KIND_e_crossNetIntroWaitTick_8008716 = 0x58,     /* effect kind played when the intro starts */
+    STATE_AFTER_INTRO = 0xC       /* screen state entered once the link check returns zero */
+};
+
+
+typedef struct {
+    u32 status;              /* link check result, or the next state when that was zero */
+    KindEffectResult effect; /* what the effect dispatch leaves behind, else the third effect argument */
+    u32 carried;             /* third effect argument after a dispatch, else the value passed in */
+} CrossNetIntroResult;
+
+/* Intro-wait tick for the CrossNet battle link. */
+static CrossNetIntroResult tick_cross_net_intro(CrossNetIntroState *intro, u32 effectArg1, u32 effectArg2,
+                                                u32 effectArg3, u32 carried) {
+    CrossNetIntroResult result = { 0, { 0, effectArg3 }, carried };
+
+    if (intro->ScreenStateBytes[INTRO_PHASE_BYTE] == INTRO_PHASE_START) {
+        /* First tick: play the intro effect, reset the timer, start waiting. */
+        result.effect = dispatch_kind_effect(INTRO_EFFECT_KIND_e_crossNetIntroWaitTick_8008716, effectArg1, effectArg2, effectArg3, false);
+        result.carried = effectArg3;
+        intro->Timer = 0;
+        intro->ScreenStateBytes[INTRO_PHASE_BYTE] = INTRO_PHASE_WAIT_LINK;
     }
 
-    /* Wait until the CrossNet link reports ready; otherwise move on to the next state. */
-    ready = call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716();
-    if (ready == 0) {
-        ST16(state + 2, 0xC);
-        return 0xC;
+    /* Keep reporting the link status while it is nonzero; otherwise move on to the next state. */
+    result.status = call_comm_checkCrossNetBattleReady_801E754_e_crossNetIntroWaitTick_8008716();
+    if (result.status == 0) {
+        intro->ScreenState = STATE_AFTER_INTRO;
+        result.status = STATE_AFTER_INTRO;
     }
-    return ready;
+    return result;
+}
+
+/* Entry used by other C code: returns only the tick's status. */
+u32 cross_net_intro_wait_tick(CrossNetIntroState *state, u32 effectArg1, u32 effectArg2, u32 effectArg3, u32 carried, u32 unusedFirst, u32 unusedSecond) {
+    (void)unusedFirst;
+    (void)unusedSecond;
+
+    return tick_cross_net_intro(state, effectArg1, effectArg2, effectArg3, carried).status;
 }
 
 /* Thin adapter: r5 = intro state, r0 = result. Flags come from comparing the result with 0,
  * which matches the original's flags on both paths (N/Z from the result, C set, V clear). */
 Next e_crossNetIntroWaitTick_8008716(void) {
-    R0 = cross_net_intro_wait_tick(R5, R1, R2, R3, R4, R6, R7);
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    CrossNetIntroResult result = tick_cross_net_intro(G(CrossNetIntroState, R5), R1, R2, R3, R4);
+    R0 = result.status;
+    R3 = result.effect.r3;
+    R4 = result.carried;
+    R5 = saved5, R6 = saved6, R7 = saved7;
     SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -2383,7 +2396,7 @@ Next battle_effectWaitDispatch(void) {
 
 void cross_net_intro_step(Rec_cross_net_intro_step_state *state);
 void countdown_state(Rec_countdown_state_obj *obj);
-void intro_wait_cross_net_ready(u32 r1, u32 r2, u32 r3, u32 r4, u32 battle, u32 r6, u32 r7);
+void intro_wait_cross_net_ready(u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *battle, u32 r6, u32 r7);
 void battle_end_countdown_tick(Rec_battle_end_countdown_tick_state *state);
 
 /* Byte offsets of the handlers in the step table. */
@@ -2397,7 +2410,7 @@ enum {
 /* Run the handler for the current step. The values besides the step state and its
  * address are only handed on to the cross-net ready wait. */
 static void battle_introStepDispatch_typed(Rec_battle_introStepDispatch_typed_stepState *stepState,
-                                           u32 battle, u32 effectY, u32 effectZ,
+                                           Rec_winner_countdown_obj *battle, u32 effectY, u32 effectZ,
                                            u32 effectParam, u32 effectExtraA,
                                            u32 effectExtraB) {
     u32 stepOffset = stepState->unk_02;
@@ -2424,7 +2437,7 @@ static void battle_introStepDispatch_typed(Rec_battle_introStepDispatch_typed_st
 
 Next battle_introStepDispatch(void) {
     battle_introStepDispatch_typed(G(Rec_battle_introStepDispatch_typed_stepState, R5),
-                                   R5, R2, R3, R4, R6, R7);
+                                   G(Rec_winner_countdown_obj, R5), R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2542,21 +2555,7 @@ Next battle_introWait30CallsThenSetStep8_8008894(void) {
 }
 
 /* ── battle_introWaitCrossNetReady ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_introWaitCrossNetReady;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_introWaitCrossNetReady call_battle_dispatchKindEffect_801E792_battle_introWaitCrossNetReady(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_introWaitCrossNetReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
@@ -2564,29 +2563,52 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCro
     return check_cross_net_battle_ready(false).status;
 }
 
-#define BATTLE_OBJ_STEP_BYTE    3   /* byte: intro step, 0 until the intro wait has started */
-#define BATTLE_OBJ_TIMER_HALF   8   /* halfword: cleared when the intro wait starts */
-#define BATTLE_OBJ_NEXT_HALF    2   /* halfword: next battle state, set to 0xC when the peer is ready */
+enum {
+    INTRO_STEP_NOT_STARTED = 0,
+    INTRO_STEP_WAITING = 4,
+    INTRO_EFFECT_KIND = 0x1C,          /* effect started when the intro wait begins */
+    NEXT_STATE_ON_CHECK_CLEAR = 0xC    /* battle state queued when the cross-net check returns 0 */
+};
+
+/* values the intro wait leaves behind for its caller */
+typedef struct {
+    KindEffectResult effect;
+    u32 heldValue;
+} IntroWaitResult;
 
 /* Wait for the cross-network peer during battle intro. On the first call the intro effect is
- * dispatched and the step advances to 4. */
-void intro_wait_cross_net_ready(u32 r1, u32 r2, u32 r3, u32 r4,
-                                      u32 battle, u32 r6, u32 r7) {
-    if (LD8(battle + BATTLE_OBJ_STEP_BYTE) == 0) {
-        call_battle_dispatchKindEffect_801E792_battle_introWaitCrossNetReady(0x1C, r1, r2, r3, r4, G(Rec_winner_countdown_obj, battle), r6, r7);
-        ST16(battle + BATTLE_OBJ_TIMER_HALF, 0);
-        ST8(battle + BATTLE_OBJ_STEP_BYTE, 4);
+ * dispatched and the step advances. */
+static IntroWaitResult run_intro_wait(u32 effectArg1, u32 effectArg2, u32 effectArg3, u32 entryHeld,
+                                      Rec_winner_countdown_obj *battle) {
+    IntroWaitResult result = { { 0, effectArg3 }, entryHeld };
+    /* the intro step is the high byte of the next-state halfword */
+    u8 *step = &((u8 *)&battle->unk_02)[1];
+
+    if (*step == INTRO_STEP_NOT_STARTED) {
+        result.effect = dispatch_kind_effect(INTRO_EFFECT_KIND, effectArg1, effectArg2,
+                                             effectArg3, false);
+        result.heldValue = effectArg3;
+        battle->unk_08 = 0;
+        *step = INTRO_STEP_WAITING;
     }
 
-    u32 peerResult = call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady();
-    if (peerResult != 0)
-        return;
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_introWaitCrossNetReady() == 0)
+        battle->unk_02 = NEXT_STATE_ON_CHECK_CLEAR;
 
-    ST16(battle + BATTLE_OBJ_NEXT_HALF, 0xC);
+    return result;
+}
+
+void intro_wait_cross_net_ready(u32 effectArg1, u32 effectArg2, u32 effectArg3, u32 entryHeld, Rec_winner_countdown_obj *battle, u32 unused_a, u32 unused_b) {
+
+    run_intro_wait(effectArg1, effectArg2, effectArg3, entryHeld, battle);
 }
 
 Next battle_introWaitCrossNetReady(void) {
-    intro_wait_cross_net_ready(R1, R2, R3, R4, R5, R6, R7);
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    IntroWaitResult result = run_intro_wait(R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5));
+    R3 = result.effect.r3;
+    R4 = result.heldValue;
+    R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -3564,7 +3586,7 @@ Next battle_postMoveStartEffectAndRoute_8008BF0(void) {
 /* ── battle_effectStepByType ── */
 void cross_net_battle_start_step(u32 state);
 void tick_state_timer_sub_8008CAC(Rec_tick_state_timer_obj *obj);
-void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, u32 obj, u32 a6, u32 a7);
+void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, CrossNetWaitRecord *obj, u32 a6, u32 a7);
 void battle_end_countdown_sub_8008CEE(Rec_battle_end_countdown_sub_8008CEE_obj *obj);
 
 /* The effect's step is a byte offset into the handler table. */
@@ -3577,7 +3599,7 @@ enum {
 
 /* Run the current step of the battle effect (cross-network battle start and wait steps).
  * The values after the effect's address are only handed on to the cross-network wait step. */
-static void step_battle_effect(Rec_step_battle_effect_effect *effect, u32 effect_addr,
+static void step_battle_effect(Rec_step_battle_effect_effect *effect, CrossNetWaitRecord *effect_addr,
                                u32 wait_arg2, u32 wait_arg3, u32 wait_arg4,
                                u32 wait_arg6, u32 wait_arg7) {
     u32 step_offset = effect->unk_02;
@@ -3585,7 +3607,7 @@ static void step_battle_effect(Rec_step_battle_effect_effect *effect, u32 effect
 
     switch (step_offset) {
     case STEP_CROSS_NET_BATTLE_START:
-        cross_net_battle_start_step(effect_addr);
+        cross_net_battle_start_step((u32)(uintptr_t)effect_addr);
         break;
     case STEP_WAIT_THEN_SET_TYPE:
         tick_state_timer_sub_8008CAC((Rec_tick_state_timer_obj *)effect);
@@ -3605,7 +3627,7 @@ static void step_battle_effect(Rec_step_battle_effect_effect *effect, u32 effect
 
 /* battle_effectStepByType(r5 = effect state) -> registers and flags of the step handler */
 Next battle_effectStepByType(void) {
-    step_battle_effect(G(Rec_step_battle_effect_effect, R5), R5, R2, R3, R4, R6, R7);
+    step_battle_effect(G(Rec_step_battle_effect_effect, R5), G(CrossNetWaitRecord, R5), R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -3746,24 +3768,24 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCr
 /* Waits for the cross-net battle link to report ready. On the first pass it plays the effect (kind
  * 0x1C), resets the timer and moves to the next state. The result is never zero, so the caller's flags
  * come from it. */
-void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, u32 obj, u32 a6, u32 a7) {
-    if (LD8(obj + 3) == 0) {
+void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, CrossNetWaitRecord *obj, u32 a6, u32 a7) {
+    if (LD8((u32)(uintptr_t)obj + 3) == 0) {
         /* a1..a7 are passed through unchanged to the effect dispatcher */
         call_battle_dispatchKindEffect_801E792_battle_effectWaitCrossNetReady(0x1C, a1, a2, a3, a4, G(Rec_winner_countdown_obj, obj), a6, a7);
-        ST16(obj + 8, 0);   /* clear the state timer */
-        ST8(obj + 3, 4);    /* advance to the wait-for-link state */
+        ST16((u32)(uintptr_t)obj + 8, 0);   /* clear the state timer */
+        ST8((u32)(uintptr_t)obj + 3, 4);    /* advance to the wait-for-link state */
     }
 
     u32 linkStatus = call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady();
     if (linkStatus != 0)
         return;  /* link is ready: report its status */
 
-    ST16(obj + 2, 0xC);     /* still waiting: move to state 0xC */
+    ST16((u32)(uintptr_t)obj + 2, 0xC);     /* still waiting: move to state 0xC */
 }
 
 /* battle_effectWaitCrossNetReady: r1-r4, r6, r7 pass through; r5 is the battle object. */
 Next battle_effectWaitCrossNetReady(void) {
-    wait_cross_net_ready_battle_effectWaitCrossNetReady(R1, R2, R3, R4, R5, R6, R7);
+    wait_cross_net_ready_battle_effectWaitCrossNetReady(R1, R2, R3, R4, G(CrossNetWaitRecord, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4171,7 +4193,7 @@ Next battle_stepMainStateRunning_8008DDC(void) {
 /* ── battle_dispatchStateUpdate ── */
 void step_defeat_sequence(u32 sequence);
 TimerStepResult_sub_8008F10 timer_step_sub_8008F10(Rec_timer_step_record *record);
-void battle_linkIntroWaitStep(u32 obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
+void battle_linkIntroWaitStep(LinkIntroState *obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7);
 void wait_then_end_battle(NaviStats *step);
 
 /* The state phase is a byte offset into the state handler table. */
@@ -4188,7 +4210,7 @@ enum {
  * handlers work on; the remaining values are handed on to the link intro wait.
  * Returns the mask of the saved work value that must be put back afterwards:
  * all ones after the defeat sequence, which must leave it as it was. */
-static u32 dispatch_battle_state_update(BattleState *battleState, u32 stateAddress,
+static u32 dispatch_battle_state_update(BattleState *battleState, LinkIntroState *stateAddress,
                                         Rec_timer_step_record *timerRecord, NaviStats *endStep,
                                         u32 introWork2, u32 introWork3, u32 introWork4,
                                         u32 introWork6, u32 introWork7) {
@@ -4197,7 +4219,7 @@ static u32 dispatch_battle_state_update(BattleState *battleState, u32 stateAddre
 
     switch (stateOffset) {
     case STATE_PHASE_DEFEAT_SEQUENCE:
-        step_defeat_sequence(stateAddress);
+        step_defeat_sequence((u32)(uintptr_t)stateAddress);
         return -1;
     case STATE_PHASE_TIMER_STEP:
         timer_step_sub_8008F10(timerRecord);
@@ -4220,7 +4242,7 @@ static u32 dispatch_battle_state_update(BattleState *battleState, u32 stateAddre
 Next battle_dispatchStateUpdate(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    u32 restoreMask = dispatch_battle_state_update(G(BattleState, R5), R5, G(Rec_timer_step_record, R5),
+    u32 restoreMask = dispatch_battle_state_update(G(BattleState, R5), G(LinkIntroState, R5), G(Rec_timer_step_record, R5),
                                                    G(NaviStats, R5), R2, R3, R4, R6, R7);
     R4 ^= (R4 ^ savedR4) & restoreMask;
     R6 = savedR6;
@@ -4412,12 +4434,12 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIn
 /* Link-battle intro wait step. On the first call (state byte at +3 is 0), start the intro effect,
  * clear the timer at +8, and move the state to 4. Then check whether the cross-network battle is
  * ready. */
-void battle_linkIntroWaitStep(u32 obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    if (LD8(obj + 3) == 0) {
+void battle_linkIntroWaitStep(LinkIntroState *obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    if (LD8((u32)(uintptr_t)obj + 3) == 0) {
         /* The effect call can change r5, so keep the object pointer it returns. */
-        obj = (u32)(uintptr_t)call_battle_dispatchKindEffect_801E792_battle_linkBattleIntroWaitUpdate(0x58, r1, r2, r3, r4, G(Rec_winner_countdown_obj, obj), r6, r7).r5;
-        ST16(obj + 8, 0);
-        ST8(obj + 3, 4);
+        obj = G(LinkIntroState, (u32)(uintptr_t)call_battle_dispatchKindEffect_801E792_battle_linkBattleIntroWaitUpdate(0x58, r1, r2, r3, r4, G(Rec_winner_countdown_obj, obj), r6, r7).r5);
+        ST16((u32)(uintptr_t)obj + 8, 0);
+        ST8((u32)(uintptr_t)obj + 3, 4);
     }
 
     u32 ready = call_comm_checkCrossNetBattleReady_801E754_battle_linkBattleIntroWaitUpdate();
@@ -4425,12 +4447,12 @@ void battle_linkIntroWaitStep(u32 obj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u
         return;
 
     /* Not ready: advance the phase at +2 to 0xC. */
-    ST16(obj + 2, 0xC);
+    ST16((u32)(uintptr_t)obj + 2, 0xC);
 }
 
 /* Returns the step result in R0. */
 Next battle_linkBattleIntroWaitUpdate(void) {
-    battle_linkIntroWaitStep(R5, R1, R2, R3, R4, R6, R7);
+    battle_linkIntroWaitStep(G(LinkIntroState, R5), R1, R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4759,13 +4781,13 @@ enum {
 
 void setup_and_wait_cross_net(Rec_setup_and_wait_cross_net_state *state);
 u32 step_phase_timer(Rec_step_phase_timer_obj *obj);
-void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 obj, u32 arg6, u32 arg7);
+void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleStepState *obj, u32 arg6, u32 arg7);
 BattleEndTimerResult tick_battle_end_timer(Rec_battle_timer_tick_battle *battle, u32 passed_address);
 
 /* Run this frame's handler for the battle's current main state. The extra values are
  * handed on unchanged to the cross-net wait step. */
 static void dispatch_battle_main_state(Rec_dispatch_battle_main_state_battle_state *battle_state,
-                                       u32 battle_state_address, u32 wait_arg2, u32 wait_arg3,
+                                       BattleStepState *battle_state_address, u32 wait_arg2, u32 wait_arg3,
                                        u32 wait_arg4, u32 wait_arg6, u32 wait_arg7) {
     u32 state_offset = battle_state->unk_02;
     u32 handler = off_800906C[state_offset / sizeof(*off_800906C)];
@@ -4792,7 +4814,7 @@ static void dispatch_battle_main_state(Rec_dispatch_battle_main_state_battle_sta
 
 /* battle_dispatchMainStateHandler_8009058(r5 = battle state) */
 Next battle_dispatchMainStateHandler_8009058(void) {
-    dispatch_battle_main_state(G(Rec_dispatch_battle_main_state_battle_state, R5), R5, R2, R3, R4, R6, R7);
+    dispatch_battle_main_state(G(Rec_dispatch_battle_main_state_battle_state, R5), G(BattleStepState, R5), R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -4948,15 +4970,15 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepKindEffe
 
 /* Kind-effect step that waits for the cross-network battle link. */
 void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
-                                     u32 obj, u32 arg6, u32 arg7) {
+                                     BattleStepState *obj, u32 arg6, u32 arg7) {
     u32 link_result;
 
-    if (LD8(obj + OBJ_SUBPHASE_OFFSET) == 0) {
+    if (LD8((u32)(uintptr_t)obj + OBJ_SUBPHASE_OFFSET) == 0) {
         /* First visit: start the kind effect, reset its timer, move to the running sub-phase. */
-        obj = (u32)(uintptr_t)call_battle_dispatchKindEffect_801E792_battle_stepKindEffectWaitCrossNetReady(KIND_EFFECT_WAIT, arg1, arg2, arg3,
-                                                     arg4, G(Rec_winner_countdown_obj, obj), arg6, arg7).r5;
-        ST16(obj + OBJ_TIMER_OFFSET, 0);
-        ST8(obj + OBJ_SUBPHASE_OFFSET, SUBPHASE_EFFECT_RUNNING);
+        obj = G(BattleStepState, (u32)(uintptr_t)call_battle_dispatchKindEffect_801E792_battle_stepKindEffectWaitCrossNetReady(KIND_EFFECT_WAIT, arg1, arg2, arg3,
+                                                     arg4, G(Rec_winner_countdown_obj, obj), arg6, arg7).r5);
+        ST16((u32)(uintptr_t)obj + OBJ_TIMER_OFFSET, 0);
+        ST8((u32)(uintptr_t)obj + OBJ_SUBPHASE_OFFSET, SUBPHASE_EFFECT_RUNNING);
     }
 
     /* Poll the cross-network battle link. */
@@ -4965,12 +4987,12 @@ void step_wait_cross_net_ready(u32 arg1, u32 arg2, u32 arg3, u32 arg4,
         return;
 
     /* Link is ready: advance the battle step. */
-    ST16(obj + OBJ_STATE_OFFSET, STATE_NET_READY);
+    ST16((u32)(uintptr_t)obj + OBJ_STATE_OFFSET, STATE_NET_READY);
 }
 
 /* battle_stepKindEffectWaitCrossNetReady: r1-r4, r5 (object), r6, r7 in. */
 Next battle_stepKindEffectWaitCrossNetReady(void) {
-    step_wait_cross_net_ready(R1, R2, R3, R4, R5, R6, R7);
+    step_wait_cross_net_ready(R1, R2, R3, R4, G(BattleStepState, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9336,8 +9358,8 @@ static ScreenFadeResult fade_out_phase(BattleState *state, u32 stateAddress, u32
 /* battle_fadeOutPhase(r5 = battle state, r2) -> r2, r3 */
 Next battle_fadeOutPhase(void) {
     ScreenFadeResult left = fade_out_phase(G(BattleState, R5), R5, R2);
-    R2 = left.r2;
-    R3 = left.r3;
+    R2 = left.fade_params;
+    R3 = left.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -10283,11 +10305,6 @@ enum {
     ENTRY_BIT_TEST_FLAGS = 0x300       /* flag bits the per-entry check tests once it reads its table */
 };
 
-typedef struct {
-    u32 flags;                /* the gated index bits */
-    u32 tested_flags;         /* test mask left behind by the per-entry check */
-    BattleState *battle_state; /* state pointer left behind by the battle-over check */
-} GatedFlagsResult;
 
 /* Reads the status byte of battle entry `entry_index`. */
 static u32 entry_status_byte(u32 entry_index) {
@@ -10300,7 +10317,7 @@ static u32 entry_status_byte(u32 entry_index) {
  * not exactly 1, time stopped, battle over, or either entry busy). Otherwise gives
  * entry 0's bit, OR'd with entry 1's bit when the battle effects ask for it.
  * The test mask and state pointer are returned as passed in unless a check replaces them. */
-static GatedFlagsResult check_gated_flags(u32 tested_flags, BattleState *battle_state) {
+GatedFlagsResult check_gated_flags(u32 tested_flags, BattleState *battle_state) {
     GatedFlagsResult result = { 0, tested_flags, battle_state };
     BattleOverResult battle;
     EntryBitResult entry_bit;
@@ -12543,16 +12560,16 @@ CompactResult remove_from_next_list(u32 entry, u32 value) {
     remove_value_from_list(slots, value);
 
     CompactWords compacted = compact_entry_words(entry);
-    CompactResult out = { compacted.write_ptr, compacted.end_ptr, 0 };
+    CompactResult out = { compacted.write_ptr, compacted.end_ptr};
     return out;
 }
 
 /* battleObject_removeFromNextList_800AA40: r0 = entry, r5 = value -> r1 r3, flags of compare r1 with r3; r4 untouched */
 Next battleObject_removeFromNextList_800AA40(void) {
     CompactResult res = remove_from_next_list(R0, R5);
-    R1 = res.r1;
-    R3 = res.r3;
-    SET_FLAGS_CMP(res.r1, res.r3);
+    R1 = res.write_address;
+    R3 = res.end_address;
+    SET_FLAGS_CMP(res.write_address, res.end_address);
     RETURN_TO_CALLER();
 }
 
@@ -15691,7 +15708,7 @@ Next battle_dispatchNaviStatsByte18ById_800B79A(void) {
 }
 
 /* ── battleObject_raiseNaviStatByTwoCapped_800B7D0 ── */
-u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
 
 enum {
@@ -15702,7 +15719,7 @@ enum {
 
 /* Raise one of the battle object's NaviStats bytes by 2, capping the result at 7 (signed compare). */
 void raise_navi_stat_by_two_capped(BattleObject *battle_object) {
-    s32 raised = get_alliance_navi_stats_byte((uintptr_t)battle_object, RAISED_STAT_OFFSET) + STAT_RAISE_AMOUNT;
+    s32 raised = get_alliance_navi_stats_byte(battle_object, RAISED_STAT_OFFSET) + STAT_RAISE_AMOUNT;
 
     if (raised > RAISED_STAT_MAX)
         raised = RAISED_STAT_MAX;
@@ -15804,7 +15821,7 @@ Next nullsub_2(void) {
 }
 
 /* ── battle_naviStatsRaiseByFourCapped_800B80E ── */
-u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
 
 enum {
@@ -15816,7 +15833,7 @@ enum {
 /* Raise one stat byte of the battle object's navi by four, capped at 7.
  * Returns the value written back. */
 static s32 raise_navi_stat(BattleObject *battle_object) {
-    s32 raised = get_alliance_navi_stats_byte((uintptr_t)battle_object, RAISED_NAVI_STAT_OFFSET)
+    s32 raised = get_alliance_navi_stats_byte(battle_object, RAISED_NAVI_STAT_OFFSET)
         + NAVI_STAT_RAISE_AMOUNT;
 
     if (raised > NAVI_STAT_RAISE_CAP)

@@ -2006,16 +2006,9 @@ static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { SubMenu *r5; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ G(SubMenu, R5) };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result;
+typedef struct { u32 map_state, leftover_first, leftover_second, toolkit, leftover_third, leftover_fourth; } call_sub_80343B0_result;
 UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
 /* generated wrapper: ow_worldMapAnimTableAdvance_80343B0 calls its typed function update_world_map directly (C values, no guest registers) */
 static inline call_sub_80343B0_result call_sub_80343B0(Rec_update_world_map_state *r5) {
@@ -2023,82 +2016,90 @@ static inline call_sub_80343B0_result call_sub_80343B0(Rec_update_world_map_stat
     return (call_sub_80343B0_result){ result.r5, result.r8, result.r9, result.r10, result.r11, result.r12 };
 }
 
+enum {
+    JACK_IN_OVERLAY_PALETTE = 9,
+    JACK_IN_LCD_CONTROL = 0x1341,
+    JACK_IN_INITIAL_TIMER = 0x50,
+    JACK_IN_FADE_TYPE = 0,
+    JACK_IN_FADE_STEP = 4,
+    JACK_IN_INITIAL_STEP = 4,
+    FIRST_FADE_SLOT_OFFSET = 0
+};
+
+/* Jack In animation screen state, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Step;
+    u8 pad_02[2];
+    u16 Timer;
+    u8 pad_06[2];
+    u32 unk_08;
+} JackInScreenState;
+
 /* Set up the Jack In animation screen: clear VRAM and graphics, load the
  * animation graphics, set the LCD mode and fade, then run the per-frame
- * setup sub-routine. state is the screen's state block (r5 on entry). */
-static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
-    call_toolkit_applyOverlayPalette_80015FC(9);
+ * setup sub-routine. */
+static call_sub_80343B0_result init_jack_in_animation_screen(JackInScreenState *state, u32 fade_passthrough) {
+    call_toolkit_applyOverlayPalette_80015FC(JACK_IN_OVERLAY_PALETTE);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
-    state = (uintptr_t)call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
-    call_SetRenderInfoLCDControl(0x1341);
+    call_decompJackInAnimationGfx_8034314((Rec_jack_in_animation_gfx_obj *)state);
+    call_SetRenderInfoLCDControl(JACK_IN_LCD_CONTROL);
 
-    ST16(state + 4, 0x50);
-    ST32(state + 8, 0);
-    state = (uintptr_t)call_SetScreenFade(0, 4).r5;
-    ST8(state + 1, 4);
+    state->Timer = JACK_IN_INITIAL_TIMER;
+    state->unk_08 = 0;
+    set_screen_fade(JACK_IN_FADE_TYPE, JACK_IN_FADE_STEP, fade_passthrough, (uintptr_t)state,
+                    FIRST_FADE_SLOT_OFFSET);
+    state->Step = JACK_IN_INITIAL_STEP;
 
-    return call_sub_80343B0(G(Rec_update_world_map_state, state));
+    return call_sub_80343B0((Rec_update_world_map_state *)state);
 }
 
-/* initJackInAnimationScreen: r5 = state block. Returns r5 and r8-r12 as set by
- * the per-frame setup sub-routine. */
+/* initJackInAnimationScreen: r5 = state block, kept for the caller. r10 and r11
+ * are as set by the per-frame setup sub-routine. */
 Next initJackInAnimationScreen(void) {
-    call_sub_80343B0_result out = init_jack_in_animation_screen(R5);
-    R5 = out.r5;
-    R8 = out.r8;
-    R9 = out.r9;
-    R10 = out.r10;
-    R11 = out.r11;
-    R12 = out.r12;
+    u32 state = R5;
+    call_sub_80343B0_result out = init_jack_in_animation_screen(G(JackInScreenState, state), R2);
+    R11 = out.leftover_third;
+    R5 = state;
     RETURN_TO_CALLER();
 }
 
 /* ── fadeTimerTick_80342A4 ── */
-/* Offset within the screen-fade state structure (pointed to by R5) */
-#define FADE_PHASE    1
-#define FADE_TIMER    4
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_80342A4(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG();              /* Z set → no fade active */
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade_fadeTimerTick_80342A4(u32 phase, u32 intensity) {
-    R0 = phase;
-    R1 = intensity;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* register form: calls ow_worldMapAnimTableAdvance_80343B0 outside this file, which has no typed C interface yet */
-static void post_fade_update(void) {
-    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
-}
+enum {
+    TIMEOUT_FADE_TYPE = 4,          /* fade type started when the countdown expires */
+    TIMEOUT_FADE_STEP = 0x10,       /* step value of that fade */
+    PHASE_TIMER_EXPIRED = 8,        /* phase entered once that fade has been started */
+    FIRST_FADE_SLOT_OFFSET_fadeTimerTick_80342A4 = 0
+};
 
 /* Advance the fade countdown for one frame.
- * If a fade is active, decrement its timer; when the timer reaches zero,
- * start the next fade phase at intensity 0x10 and mark the structure
- * phase byte as 8.  Always runs the post-update routine at the end. */
-static void fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state) {
-    if (screen_fade_active_sub_80342A4()) {
-        u32 timer = fade_state->unk_04;
-        timer -= 1;
+ * Unless the first fade slot's flag reads 1, decrement the timer; when it runs out,
+ * start the next fade and move to the next phase.  Always finishes with the
+ * world-map update, whose results are passed back to the caller. */
+static UpdateWorldResult fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state, u32 fade_state_address) {
+    if (screen_fade_active_flag() != 1) {
+        s32 timer = fade_state->unk_04 - 1;
         fade_state->unk_04 = timer;
 
-        if ((s32)timer <= 0) {
-            set_screen_fade_fadeTimerTick_80342A4(4, 0x10);
-            fade_state->unk_01 = 8;
+        if (timer <= 0) {
+            set_screen_fade(TIMEOUT_FADE_TYPE, TIMEOUT_FADE_STEP, 0, fade_state_address,
+                            FIRST_FADE_SLOT_OFFSET_fadeTimerTick_80342A4);
+            fade_state->unk_01 = PHASE_TIMER_EXPIRED;
         }
     }
 
-    post_fade_update();               /* final callee sets r0-r3 and flags */
+    return update_world_map((Rec_update_world_map_state *)fade_state, A_eToolkit);
 }
 
-/* fadeTimerTick_80342A4 (r5 = fade state ptr) → void */
+/* fadeTimerTick_80342A4 (r5 = fade state ptr) -> r10, r11 as the world-map update leaves them */
 Next fadeTimerTick_80342A4(void) {
-    fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5));
+    UpdateWorldResult res = fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5), R5);
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 
@@ -2257,10 +2258,10 @@ static inline void call_sub_8046664(u32 table) {
     reset_entity_records();
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_sub_80465A0(u32 frameList) {
-    spawn_emotion_records(frameList);
+    spawn_emotion_records(G(EmotionRecord, frameList));
 }
 
 /* Decompress the jack-in animation graphics (chip selection screen) and set up the
@@ -4121,7 +4122,7 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_
  * values are passed through to the loader unchanged. */
 NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
                                           u32 free_context_b, u32 free_context_c) {
-    return load_npc_list(empty_list, entry_script, free_context_a, free_context_b, free_context_c);
+    return load_npc_list((u32 *)empty_list, entry_script, free_context_a, free_context_b, free_context_c);
 }
 
 /* npc_freeAllObjectsIfDifferentMap_80351b4: the list is the single 0xFF word at dword_80351C4. */
@@ -4550,7 +4551,7 @@ Next battle_loadDeathAnims_8035424(void) {
 }
 
 /* ── battle_spawnObjectListByIndex_8035450 ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     OBJECT_LIST_END_TYPE = 0xFF   /* type byte that ends a spawn list; the spawner leaves it behind */
@@ -4560,7 +4561,7 @@ enum {
  * by index from the pointer table at off_8035464 and spawns every object in it,
  * forwarding the caller's spawn argument to the spawner. */
 void spawn_selected_object_list(u32 list_index, u32 spawn_arg) {
-    u32 object_list = off_8035464[list_index];
+    Rec_spawner_entry *object_list = off_8035464[list_index];
     spawn_objects_from_list(object_list, spawn_arg);
 }
 
@@ -4794,7 +4795,7 @@ static bool layer_region_contains(u32 object, u32 region) {
 /* Find the layer effect for an overworld object: the first region of the current
  * map that contains it supplies the value. If none does, fall back to the
  * normal layer priority check. */
-u32 apply_layer_effect_to_ow_object(u32 object) {
+u32 apply_layer_effect_to_ow_object(LayerPoint *object) {
     u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 mapId = LD16(gameState + oGameState_MapId);
 
@@ -4802,16 +4803,16 @@ u32 apply_layer_effect_to_ow_object(u32 object) {
     for (u32 region = A_Struct8034460;
          (s32)LD32(region + oStruct8034460_MapId) >= 0;
          region += oStruct8034460_Size) {
-        if (LD32(region + oStruct8034460_MapId) == mapId && layer_region_contains(object, region))
+        if (LD32(region + oStruct8034460_MapId) == mapId && layer_region_contains((u32)(uintptr_t)object, region))
             return LD32(region + oStruct8034460_Unk_0c);
     }
 
-    return call_checkLayerPriority_80318b0(object).r0;
+    return call_checkLayerPriority_80318b0((u32)(uintptr_t)object).r0;
 }
 
 /* applyLayerEffectToOWObject_8035694(r0 = object coords) -> r0 */
 Next applyLayerEffectToOWObject_8035694(void) {
-    R0 = apply_layer_effect_to_ow_object(R0);
+    R0 = apply_layer_effect_to_ow_object(G(LayerPoint, R0));
     RETURN_TO_CALLER();
 }
 
@@ -5026,7 +5027,7 @@ static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex).r0;
+    return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
 /* Interaction values that are never acted on: a zero-terminated list in ROM. */

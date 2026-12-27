@@ -44,6 +44,7 @@ typedef struct Rec_read_pair_for_object_sub_object Rec_read_pair_for_object_sub_
 typedef struct Rec_read_stream_word_stream Rec_read_stream_word_stream;
 typedef struct Rec_refresh_camera_focus_data Rec_refresh_camera_focus_data;
 typedef struct Rec_render_hp_digits_ref Rec_render_hp_digits_ref;
+typedef struct Rec_rfu_state_block_result Rec_rfu_state_block_result;
 typedef struct Rec_run_dust_man_undernet_tutorial_text_owner Rec_run_dust_man_undernet_tutorial_text_owner;
 typedef struct Rec_setFixedAnimationFromLookup_state Rec_setFixedAnimationFromLookup_state;
 typedef struct Rec_set_entry_state_from_flag_entry Rec_set_entry_state_from_flag_entry;
@@ -55,7 +56,10 @@ typedef struct Rec_stop_track_channels_track Rec_stop_track_channels_track;
 typedef struct Rec_text_decompress_message_assets_asset_table Rec_text_decompress_message_assets_asset_table;
 typedef struct Rec_tick_low_hp_warning_actor Rec_tick_low_hp_warning_actor;
 typedef struct Rec_update_hp_meters_object Rec_update_hp_meters_object;
+typedef struct ScriptParamSet ScriptParamSet;
+typedef struct ShopInfo ShopInfo;
 typedef struct SmashSoundTrack SmashSoundTrack;
+typedef struct SongStartHeader SongStartHeader;
 typedef struct SystemConfigPacket SystemConfigPacket;
 typedef struct TextSlot TextSlot;
 
@@ -7726,7 +7730,7 @@ _Static_assert(sizeof(Rec_link_players_ready_state) == 40, "Rec_link_players_rea
 /* 0x00000000 Rec_load_next_queued_params_source: one record, 52 bytes, what these parameters point to: load_next_queued_params(source); field names are offsets, not meanings (python3 tools/param_types.py show loadNextQueuedParams_814E190) */
 typedef struct Rec_load_next_queued_params_source {
     u8 pad_00[48];   /* 0x00 */
-    u32 unk_30;   /* 0x30 */
+    ScriptParamSet *unk_30;   /* 0x30 -> ScriptParamSet */
 } Rec_load_next_queued_params_source;
 _Static_assert(sizeof(Rec_load_next_queued_params_source) == 52, "Rec_load_next_queued_params_source");
 
@@ -13623,7 +13627,7 @@ typedef struct Rec_reset_version_and_charge_flags_aiData {
     u8 pad_19[1];   /* 0x19 */
     u8 unk_1A;   /* 0x1A */
     u8 pad_1B[37];   /* 0x1B */
-    u32 unk_40;   /* 0x40 */
+    u8 *unk_40;   /* 0x40 -> u8 */
 } Rec_reset_version_and_charge_flags_aiData;
 _Static_assert(sizeof(Rec_reset_version_and_charge_flags_aiData) == 68, "Rec_reset_version_and_charge_flags_aiData");
 
@@ -18199,7 +18203,7 @@ _Static_assert(sizeof(Rec_rfu_default_callback_table) == 4, "Rec_rfu_default_cal
 /* 0x00000000 Rec_rfu_state_block_rfu: one record, 224 bytes, what these values point to: rfu_state_block(rfu); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_rfu_state_block_rfu {
     u8 pad_00[220];   /* 0x00 */
-    u32 unk_DC;   /* 0xDC */
+    Rec_rfu_state_block_result *unk_DC;   /* 0xDC -> Rec_rfu_state_block_result */
 } Rec_rfu_state_block_rfu;
 _Static_assert(sizeof(Rec_rfu_state_block_rfu) == 224, "Rec_rfu_state_block_rfu");
 
@@ -19263,7 +19267,7 @@ _Static_assert(sizeof(Rec_draw_request_bbs_textual_pointers) == 24, "Rec_draw_re
 /* 0x00000000 Rec_reqBBS_draw_step_textPtrs: one record, 8 bytes, what these values point to: reqBBS_draw_step(textPtrs); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_reqBBS_draw_step_textPtrs {
     u8 pad_00[4];   /* 0x00 */
-    u32 unk_04;   /* 0x04 */
+    u16 *unk_04;   /* 0x04 -> u16 */
 } Rec_reqBBS_draw_step_textPtrs;
 _Static_assert(sizeof(Rec_reqBBS_draw_step_textPtrs) == 8, "Rec_reqBBS_draw_step_textPtrs");
 
@@ -20320,6 +20324,388 @@ typedef struct LinkSlot_sub_81323B0 {
     LinkRecord_sub_81323B0 Half[2];
 } LinkSlot_sub_81323B0;
 _Static_assert(sizeof(LinkSlot_sub_81323B0) == 32, "LinkSlot_sub_81323B0");
+
+/* 0x00000000 MysteryDataSpawnPosition: Spawn coordinates of a mystery data, layout as this function uses it. layout as NPCCommand_init_mystery_data uses it */
+typedef struct MysteryDataSpawnPosition {
+    s16 x;
+    s16 y;
+    s16 z;
+} MysteryDataSpawnPosition;
+_Static_assert(sizeof(MysteryDataSpawnPosition) == 6, "MysteryDataSpawnPosition");
+
+/* 0x00000000 PanelOffset_aiAttack_spawnPatternStepHits_8102B84: a record; layout as aiAttack_spawnPatternStepHits_8102B84 uses it */
+typedef struct PanelOffset_aiAttack_spawnPatternStepHits_8102B84 {
+    s8 dx;
+    s8 dy;
+} PanelOffset_aiAttack_spawnPatternStepHits_8102B84;
+_Static_assert(sizeof(PanelOffset_aiAttack_spawnPatternStepHits_8102B84) == 2, "PanelOffset_aiAttack_spawnPatternStepHits_8102B84");
+
+/* 0x00000000 PanelPatternEntry_sub_80BFD02: One entry of a pattern's panel list, relative to the user (layout as this function uses it). layout as ai_spawnPanelPatternAttack_80BFD02 uses it */
+typedef struct PanelPatternEntry_sub_80BFD02 {
+    s8 columns_ahead;
+    s8 row_offset;
+} PanelPatternEntry_sub_80BFD02;
+_Static_assert(sizeof(PanelPatternEntry_sub_80BFD02) == 2, "PanelPatternEntry_sub_80BFD02");
+
+/* 0x00000000 LayerRegion: One record of the per-map layer region table; layout as this function uses it. layout as applyLayerEffectToOWObject_8035694 uses it */
+typedef struct LayerRegion {
+    s32 MapId;          /* negative terminates the table */
+    s32 XLowerBound;
+    s32 XUpperBound;
+    u32 LayerEffect;
+    s32 YLowerBound;
+    s32 YUpperBound;
+    s32 ZLowerBound;
+    s32 ZUpperBound;
+} LayerRegion;
+_Static_assert(sizeof(LayerRegion) == 32, "LayerRegion");
+
+/* 0x00000000 LayerPoint: Full-precision position of an overworld object; layout as this function uses it. layout as applyLayerEffectToOWObject_8035694 uses it */
+typedef struct LayerPoint {
+    s32 X;
+    s32 Y;
+    s32 Z;
+} LayerPoint;
+_Static_assert(sizeof(LayerPoint) == 12, "LayerPoint");
+
+/* 0x00000000 BeastOutOwner: The second object of the update; layout as this function uses it. layout as battle_beastOutLogoutAnimStep_80A5EC8 uses it */
+typedef struct BeastOutOwner {
+    u8 pad_00[5];
+    u8 unk_05;
+} BeastOutOwner;
+_Static_assert(sizeof(BeastOutOwner) == 6, "BeastOutOwner");
+
+/* 0x00000000 TrailPoint: One recorded position of the overworld player. layout as battle_beastSpRefreshAIDataFromBattleObject_8087184 uses it */
+typedef struct TrailPoint {
+    u32 x;
+    u32 y;
+    u32 z;
+} TrailPoint;
+_Static_assert(sizeof(TrailPoint) == 12, "TrailPoint");
+
+/* 0x00000000 PlayerTrailWork: Work area holding the player's recent positions, newest first (layout as this function uses it). layout as battle_beastSpRefreshAIDataFromBattleObject_8087184 uses it */
+typedef struct PlayerTrailWork {
+    u8 pad_00[0x10];
+    TrailPoint trail[10];
+} PlayerTrailWork;
+_Static_assert(sizeof(PlayerTrailWork) == 136, "PlayerTrailWork");
+
+/* 0x00000000 TimedDigitsRecord: Countdown record, layout as this function uses it. layout as battle_digitsStorePairTimed_802CC50 uses it */
+typedef struct TimedDigitsRecord {
+    u8 unk_00;
+    u8 State;
+    union {
+        u16 StepWord;          /* cleared as one halfword when the timer expires */
+        struct {
+            u8 unk_02;
+            u8 TimerStep;      /* 0 until the timer has been started */
+        };
+    };
+    u8 unk_04;
+    u8 Timer;                  /* frames left */
+    u8 pad_06[2];
+    u16 X;
+    u16 Y;
+} TimedDigitsRecord;
+_Static_assert(sizeof(TimedDigitsRecord) == 12, "TimedDigitsRecord");
+
+/* 0x00000000 CrossNetWaitRecord: The sub-effect's state record, layout as this function uses it. layout as battle_effectWaitCrossNetReady uses it */
+typedef struct CrossNetWaitRecord {
+    u8 pad_00[2];
+    union {
+        u16 StateAndStep;       /* writing this sets the state and resets the step */
+        struct {
+            u8 State;
+            u8 Step;
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} CrossNetWaitRecord;
+_Static_assert(sizeof(CrossNetWaitRecord) == 10, "CrossNetWaitRecord");
+
+/* 0x00000000 LinkIntroState: Battle state record, layout as this function uses it. layout as battle_linkBattleIntroWaitUpdate uses it */
+typedef struct LinkIntroState {
+    u8 pad_00[2];
+    union {
+        u16 PhaseAndStep;            /* writing the phase here also resets the step */
+        struct {
+            u8 Phase;
+            u8 Step;                 /* 0 until the intro effect has been started */
+        };
+    };
+    u8 pad_04[4];
+    u16 WaitTimer;
+} LinkIntroState;
+_Static_assert(sizeof(LinkIntroState) == 10, "LinkIntroState");
+
+/* 0x00000000 ScanPanelOffset: a record; layout as battle_scanPanelOffsetPattern uses it */
+typedef struct ScanPanelOffset {
+    s8 dx;
+    s8 dy;
+} ScanPanelOffset;
+_Static_assert(sizeof(ScanPanelOffset) == 2, "ScanPanelOffset");
+
+/* 0x00000000 PanelOffset_spawnAreaPanels: One panel of an area pattern, relative to the centre panel (layout as this function uses it). layout as battle_spawnAreaPanels uses it */
+typedef struct PanelOffset_spawnAreaPanels {
+    s8 dx;
+    s8 dy;
+} PanelOffset_spawnAreaPanels;
+_Static_assert(sizeof(PanelOffset_spawnAreaPanels) == 2, "PanelOffset_spawnAreaPanels");
+
+/* 0x00000000 EmotionRecord: One entry of an emotion table, layout as this function uses it. layout as battle_spawnEStructRecordsFromTable_80465A0 uses it */
+typedef struct EmotionRecord {
+    u8 kind;
+    u8 slot;
+    u16 value;
+} EmotionRecord;
+_Static_assert(sizeof(EmotionRecord) == 4, "EmotionRecord");
+
+/* 0x00000000 EffectOffset: a record; layout as battle_spawnEffectPattern uses it */
+typedef struct EffectOffset {
+    s8 dx;
+    s8 dy;
+} EffectOffset;
+_Static_assert(sizeof(EffectOffset) == 2, "EffectOffset");
+
+/* 0x00000000 BattleStepState: Battle step state, layout as this function uses it. layout as battle_stepKindEffectWaitCrossNetReady uses it */
+typedef struct BattleStepState {
+    u8 pad_00[2];
+    union {
+        u16 PhaseAndStarted;    /* writing it sets the phase and clears the started flag */
+        struct {
+            u8 Phase;
+            u8 Started;         /* 0 until the kind effect has been started */
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;                  /* cleared when the effect starts */
+} BattleStepState;
+_Static_assert(sizeof(BattleStepState) == 10, "BattleStepState");
+
+/* 0x00000000 TraderChipEntry: layout as this function uses it: one chip of the trader's code table; layout as chipTraderPickCode uses it */
+typedef struct TraderChipEntry {
+    u16 chipId;
+    u8 codes[4];
+} TraderChipEntry;
+_Static_assert(sizeof(TraderChipEntry) == 6, "TraderChipEntry");
+
+/* 0x00000000 TemplateBlock: The destination block, layout as this function uses it. layout as copyUnk20018C0WithByteSum_812C21C uses it */
+typedef struct TemplateBlock {
+    u8 Data[40]; /* copy of the template */
+    u8 pad_28[4];
+    u32 ByteSum;             /* sum of the bytes in Data */
+    u32 Ready;               /* set to 1 once Data and ByteSum are filled */
+} TemplateBlock;
+_Static_assert(sizeof(TemplateBlock) == 52, "TemplateBlock");
+
+/* 0x00000000 RandomPairObject: layout as this function uses it; layout as digits_tickRandomPair_802CC1A uses it */
+typedef struct RandomPairObject {
+    u8 pad_00[2];
+    u16 StateAndPhase;
+    u8 pad_04[1];
+    u8 Timer;
+    u8 pad_06[6];
+    u16 FirstNumber;
+    u16 SecondNumber;
+} RandomPairObject;
+_Static_assert(sizeof(RandomPairObject) == 16, "RandomPairObject");
+
+/* 0x00000000 CrossNetIntroState: a record; layout as e_crossNetIntroWaitTick_8008716 uses it */
+typedef struct CrossNetIntroState {
+    u8 pad_00[2];
+    union {
+        u16 ScreenState;
+        u8 ScreenStateBytes[2];
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} CrossNetIntroState;
+_Static_assert(sizeof(CrossNetIntroState) == 10, "CrossNetIntroState");
+
+/* 0x00000000 GroundmanMinigameEntry: One entry of a map's list, layout as this function uses it. layout as groundmanMinigameFindActiveEntry uses it */
+typedef struct GroundmanMinigameEntry {
+    u8 list_marker; /* GROUNDMAN_ENTRY_LIST_END closes the list */
+    u8 pad_01[1];
+    u16 target;
+} GroundmanMinigameEntry;
+_Static_assert(sizeof(GroundmanMinigameEntry) == 4, "GroundmanMinigameEntry");
+
+/* 0x00000000 EnemyVersionRecords: One word of the per-actor-type tables at off_80AED74. */
+typedef struct EnemyVersionRecords {
+    u16 *versions;   /* 0x00: the records of one AI index, 0x20 bytes for each version */
+} EnemyVersionRecords;
+_Static_assert(sizeof(EnemyVersionRecords) == 4, "EnemyVersionRecords");
+
+/* 0x00000000 StateCounterEntry: One 0x20-byte entry of the table at byte_203C4A0; layout as this function uses it. layout as initStateCounters100_802D08C uses it */
+typedef struct StateCounterEntry {
+    u8 pad_00[0xD];
+    u8 CounterA;
+    u8 pad_0E[1];
+    u8 CounterB;
+    u8 unk_10;
+    u8 pad_11[0xF];
+} StateCounterEntry;
+_Static_assert(sizeof(StateCounterEntry) == 32, "StateCounterEntry");
+
+/* 0x00000000 ListBlock: The block that receives both lists and their entry counts; layout as this function uses it. layout as list_copyTwoBlocksAndStoreCounts_8049CBC uses it */
+typedef struct ListBlock {
+    u8 pad_00[0x10];
+    u8 EntryCounts[2];
+    u8 pad_12[0x1E];
+    u8 FirstList[32];
+    u8 pad_50[0x40];
+    u8 SecondList[32];
+} ListBlock;
+_Static_assert(sizeof(ListBlock) == 176, "ListBlock");
+
+/* 0x00000000 ListRecord: layout of the receiving record as this function uses it; layout as list_loadTwoListsAndCounts_803BA28 uses it */
+typedef struct ListRecord {
+    u8 pad_00[16];
+    u8 ListACount;
+    u8 ListBCount;
+    u8 pad_12[30];
+    u8 ListA[32];
+    u8 pad_50[64];
+    u8 ListB[32];
+} ListRecord;
+_Static_assert(sizeof(ListRecord) == 176, "ListRecord");
+
+/* 0x00000000 ScriptParamSet: One entry of the parameter table: three script positions. layout as loadNextQueuedParams_814E190 uses it */
+typedef struct ScriptParamSet {
+    u32 script[3];
+} ScriptParamSet;
+_Static_assert(sizeof(ScriptParamSet) == 12, "ScriptParamSet");
+
+/* 0x00000000 NPCStepOffset: a record; layout as npc_nonCutsceneMovementInit_809E704 uses it */
+typedef struct NPCStepOffset {
+    s16 x;
+    s16 y;
+} NPCStepOffset;
+_Static_assert(sizeof(NPCStepOffset) == 4, "NPCStepOffset");
+
+/* 0x00000000 NPCStepUnit: a record; layout as npc_nonCutsceneMovementInit_809E704 uses it */
+typedef struct NPCStepUnit {
+    s8 x;
+    s8 y;
+} NPCStepUnit;
+_Static_assert(sizeof(NPCStepUnit) == 2, "NPCStepUnit");
+
+/* 0x00000000 ReqBbsScreen: Request BBS screen block; layout as this function uses it. layout as reqBBS_draw_813E4AC uses it */
+typedef struct ReqBbsScreen {
+    u8 State;
+    u8 pad_01[7];
+    u8 Step;
+} ReqBbsScreen;
+_Static_assert(sizeof(ReqBbsScreen) == 9, "ReqBbsScreen");
+
+/* 0x00000000 ShopBuyMenuState: Shop "buy" menu work area, layout as this function uses it; layout as shopBuyMenu_updateFrame_8047134 uses it */
+typedef struct ShopBuyMenuState {
+    u8 State;
+    u8 pad_01[10];
+    u8 CursorAnimColumn;   /* 0x0B: cursor animation counter */
+    u8 pad_0C[1];
+    u8 RebuildList;        /* 0x0D: item count must be recounted */
+    u16 BusyTimer;         /* 0x0E */
+    u8 pad_10[2];
+    u16 ItemCount;         /* 0x12 */
+    u16 CursorRow;         /* 0x14 */
+    u8 pad_16[2];
+    u16 ScrollRow;         /* 0x18: first visible item */
+} ShopBuyMenuState;
+_Static_assert(sizeof(ShopBuyMenuState) == 26, "ShopBuyMenuState");
+
+/* 0x00000000 ShopListEntry: One shop item; layout as this function uses it. layout as shop_buildFilteredList_8047B88 uses it */
+typedef struct ShopListEntry {
+    u8 Type;
+    u8 Stock;
+    u16 Num;
+    u8 Category;
+    u8 Flag;
+    u16 Extra;
+} ShopListEntry;
+_Static_assert(sizeof(ShopListEntry) == 8, "ShopListEntry");
+
+/* 0x00000000 ShopInfo: Description of the active shop; layout as this function uses it. layout as shop_buildFilteredList_8047B88 uses it */
+typedef struct ShopInfo {
+    u32 Mode;
+    u8 pad_04[4];
+    u32 ItemListOffset;     /* start of the item list within the shop data */
+    u32 ItemCount;
+} ShopInfo;
+_Static_assert(sizeof(ShopInfo) == 16, "ShopInfo");
+
+/* 0x00000000 ShopMenuState_shop_buildFilteredList_8047B88: The shop menu state; layout as this function uses it. layout as shop_buildFilteredList_8047B88 uses it */
+typedef struct ShopMenuState_shop_buildFilteredList_8047B88 {
+    u8 pad_00[0x1C];
+    ShopInfo *Shop;
+} ShopMenuState_shop_buildFilteredList_8047B88;
+_Static_assert(sizeof(ShopMenuState_shop_buildFilteredList_8047B88) == 32, "ShopMenuState_shop_buildFilteredList_8047B88");
+
+/* 0x00000000 SongStartHeader: Song header in ROM, layout as this function uses it. layout as sound_814F104 uses it */
+typedef struct SongStartHeader {
+    u8 trackCount;
+    u8 pad_01[1];
+    u8 priority;
+    u8 reverb;
+    u32 toneData;
+    u32 trackData[];
+} SongStartHeader;
+_Static_assert(sizeof(SongStartHeader) == 8, "SongStartHeader");
+
+/* 0x00000000 SpriteBlockObject: Object layout as this function uses it. layout as sprite_loadTilesAndPlaySfx_804A14C uses it */
+typedef struct SpriteBlockObject {
+    u8 pad_00[0x10];
+    u8 EntryCount;          /* entries in Tiles before the end marker */
+    u8 pad_11[0x11];
+    u16 SpriteId;           /* picks the source block */
+    u8 pad_24[0x0C];
+    u8 Tiles[0x20];
+} SpriteBlockObject;
+_Static_assert(sizeof(SpriteBlockObject) == 80, "SpriteBlockObject");
+
+/* 0x00000000 StartScreenFrameState: Title screen state: layout as this function uses it. layout as startScreen_updateFrame_802F8D8 uses it */
+typedef struct StartScreenFrameState {
+    u8 pad_00[2];
+    u8 playOamSequence;
+    u8 pad_03[3];
+    u8 cursorFrame;
+    u8 frameTimer;
+    u8 menuItem;
+} StartScreenFrameState;
+_Static_assert(sizeof(StartScreenFrameState) == 9, "StartScreenFrameState");
+
+/* 0x00000000 FullscreenBgState: layout as this function uses it: the state of the fullscreen background being set up; layout as sub_804C53C uses it */
+typedef struct FullscreenBgState {
+    u8 pad_00[12];
+    u8 Variant;     /* 0x0C: byte offset into the per-variant word tables */
+    u8 pad_0D[3];
+    u8 Step;        /* 0x10 */
+} FullscreenBgState;
+_Static_assert(sizeof(FullscreenBgState) == 17, "FullscreenBgState");
+
+/* 0x00000000 ChipNameListEntry: One entry of a chip list, layout as this function uses it; layout as submenu_drawChipNameTiles uses it */
+typedef struct ChipNameListEntry {
+    u16 ChipId;
+    u8 ColorState;   /* above 1 selects the alternate colour */
+    u8 unk_03;
+} ChipNameListEntry;
+_Static_assert(sizeof(ChipNameListEntry) == 4, "ChipNameListEntry");
+
+/* 0x00000000 SubmenuState: Submenu state, layout as this function uses it. layout as submenu_toggleMode uses it */
+typedef struct SubmenuState {
+    u8 pad_00[0x12];
+    u8 Mode; /* 0 or 1: selects which background tiles are loaded */
+} SubmenuState;
+_Static_assert(sizeof(SubmenuState) == 19, "SubmenuState");
+
+/* 0x00000000 RingCaptureRecord: The weather component, layout as this function uses it. layout as weatherComp_checkRingCapture_809019C uses it */
+typedef struct RingCaptureRecord {
+    u8 pad_00[0xA];
+    u8 TornadoCount;
+    u8 RemainingCaptures;
+} RingCaptureRecord;
+_Static_assert(sizeof(RingCaptureRecord) == 12, "RingCaptureRecord");
 
 /* 0x02000780 eScenarioEffectState2000780: one record, 16 bytes; field names are offsets, not meanings (python3 tools/data_types.py show eScenarioEffectState2000780) */
 typedef struct Rec_eScenarioEffectState2000780 {
@@ -24798,7 +25184,7 @@ _Static_assert(offsetof(Rec_byte_8143E94, unk_01) == 0x1, "Rec_byte_8143E94.unk_
 
 /* 0x081583F8 sound_MusicTable: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show sound_MusicTable) */
 typedef struct Rec_sound_MusicTable {
-    u32 MusicTable_Tup_Ptr_00;   /* 0x00 */
+    SongStartHeader *MusicTable_Tup_Ptr_00;   /* 0x00 -> SongStartHeader */
     u16 MusicTable_Tup_Unk_04;   /* 0x04 */
     u8 pad_06[2];   /* 0x06 */
 } Rec_sound_MusicTable;

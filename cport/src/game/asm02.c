@@ -424,24 +424,25 @@ static inline bool call_pack_test_passes(u32 chip_id) {
 }
 
 
-/* Sum the 4 chip-count bytes for a given chip ID from the toolkit table. */
+/* Total owned count of a chip: the sum of its 4 count bytes in the toolkit's chip table,
+ * or 0 if the pack integrity test fails for that chip. */
 ChipSum compute_chip_count(u32 chip_id) {
     if (!call_pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
-    Rec_compute_chip_count_entry *base  = G(Rec_compute_chip_count_entry, eToolkit.Unk2002230_Ptr);
-    Rec_compute_chip_count_entry *entry = G(Rec_compute_chip_count_entry, (uintptr_t)base + chip_id * 12);  /* 12 bytes per chip entry */
 
-    u32 b0 = entry->unk_00;
-    u32 b1 = entry->unk_01;
-    u32 b2 = entry->unk_02;
-    u32 b3 = entry->unk_03;
+    Rec_compute_chip_count_entry *chip_table = ((Rec_compute_chip_count_entry *)eToolkit.Unk2002230_Ptr);
+    Rec_compute_chip_count_entry *entry = &chip_table[chip_id];
 
-    return (ChipSum){b0 + b1 + b2 + b3, b3};
+    u32 count_0 = entry->unk_00;
+    u32 count_1 = entry->unk_01;
+    u32 count_2 = entry->unk_02;
+    u32 count_3 = entry->unk_03;
+
+    return (ChipSum){count_0 + count_1 + count_2 + count_3, count_3};
 }
 
-/* GetTotalChipCount: returns the sum of 4 count bytes for chip_id = r0. Calls encryption_testPack
- * first; returns 0 if that test fails. */
+/* GetTotalChipCount: returns the total owned count of a chip (0 if the pack integrity test fails). */
 Next GetTotalChipCount(void) {
     ChipSum res = compute_chip_count(R0);
     R0 = res.count;

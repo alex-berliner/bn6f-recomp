@@ -88,13 +88,20 @@ Next bg_drawTileStripTileBlock2_8126404(void) {
 }
 
 /* ── battle_loadChipIconSprites_8126430 ── */
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void copy_words(const u32 *src, u32 *dst, u32 count_u32) {
-    R0 = (u32)src;
-    R1 = (u32)dst;
-    R2 = count_u32;
-    GUEST_CALL(CopyWords);
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+
+/* Chip data record, layout as this function uses it: only the icon graphics pointer. */
+typedef struct {
+    u8 pad_00[0x20];
+    const u32 *Icon;
+} ChipIconRecord;
+
+enum {
+    WINDOW_SLOTS = 7,          /* chips shown in one window of the list */
+    ENTRY_BLOCK_BYTES = 0x38,  /* one 8-byte entry per window slot */
+    ICON_WORDS = 32,
+    ICON_BYTES = ICON_WORDS * 4
+};
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -103,71 +110,39 @@ static inline const void *call_get_chip_raw(s32 which_chip) {
     return (const void *)(u32)(uintptr_t)result.addr;
 }
 
-/* battle_loadChipIconSprites_8126430:
- *   Inputs:  r0 (slot index scale), r1 (chip-id table base), r2 (destination),
- *            r3 (source for first copy), r4 (chip-data dest base),
- *            r5/r6/r7 are loop-local in the original but our caller contract gives them in.
- *   Behaviour: copies 0x38 bytes from r3 to r2, then walks 7 entries: each entry is a 4-byte
- *   {u16 chip_id, u8 unused, u8 flag} at r1 + (r0<<2) + 4*idx; if chip_id==0 or flag!=0,
- *   write 0 to {r2+8*idx, r2+8*idx+4}; else load chip and CopyWords(0x80) from
- *   chip->field_0x20 into r4 + 0x80*idx.
- *   The original preserves r4 across the call; r5/r6/r7 are loop-local in the assembly but
- *   the contract says outputs are r4/r5/r6/r7, so we just pass them through unchanged.
- */
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, u32 r2_in, u32 *r3_in, u32 *r4_in,
-                         u32 r5_in, u32 r6_in, u32 r7_in) {
-    (void)r5_in; (void)r6_in; (void)r7_in;
+/* Prepare the icons for a 7-slot window of a chip list: copy the block of slot entries, then
+ * copy each listed chip's icon into its slot of the icon buffer. A slot with no chip, or whose
+ * record has a nonzero third byte, gets its entry zeroed instead. */
+void run_chip_row(u32 start_index, Rec_run_chip_row_r5 *chip_list, Rec_run_chip_row_r2 *entries_addr, u32 *entry_template, u32 *icon_buffer, u32 unused_a, u32 unused_b, u32 unused_c) {
+    (void)unused_a; (void)unused_b; (void)unused_c;
 
-    /* Stage 1: 0x38-byte copy from r3 to r2 (matches "mov r0,r3 / mov r1,r2 / mov r2,#0x38"). */
-    copy_words((const u32 *)r3_in, (u32 *)r2_in, 0x38u);
+    copy_words_CopyWords((uintptr_t)entry_template, (uintptr_t)entries_addr, ENTRY_BLOCK_BYTES);
 
-    /* Stage 2: 7-iteration loop.
-     *   r5 = r1 + (r0 << 2)          (table walker)
-     *   r6 = r4                      (chip-data dest, += 0x80 each iteration)
-     *   r7 = 0..6                    (loop index)
-     *   r2 = output walker, += 8 each iteration
-     */
-    Rec_run_chip_row_r5 *r5 = G(Rec_run_chip_row_r5, (u32)(uintptr_t)r1_in + (r0_in << 2));
-    u32 *r6 = r4_in;
-    u32 r7 = 0;
-    Rec_run_chip_row_r2 *r2 = G(Rec_run_chip_row_r2, r2_in);
+    Rec_run_chip_row_r5 *record = &chip_list[start_index];
+    u32 *icon_dest = icon_buffer;
+    /* the destination arrives as a number from callers in other files */
+    Rec_run_chip_row_r2 *entry = entries_addr;
 
-    for (; r7 < 7; r7 = r7 + 1) {
-        u16 slot_id = r5->unk_00;
-        if (slot_id == 0) {
-            /* Chip slot empty: zero out the 8-byte output pair. */
-            r2->unk_00 = 0;
-            r2->unk_04 = 0;
-        } else if (r5->unk_02 != 0) {
-            /* Slot's high byte set: also zero out the output pair. */
-            r2->unk_00 = 0;
-            r2->unk_04 = 0;
+    for (s32 slot = 0; slot < WINDOW_SLOTS; slot++) {
+        u16 chip_id = record->unk_00;
+        if (chip_id == 0 || record->unk_02 != 0) {
+            entry->unk_00 = 0;
+            entry->unk_04 = 0;
         } else {
-            /* Slot has a chip: pull its data block (field 0x20) and copy 0x80 bytes into r6. */
-            const void *chip = call_get_chip_raw(slot_id);
-            u32 *chip_data_src = G(u32, LD32(chip + 0x20));
-            copy_words((const u32 *)chip_data_src, (u32 *)r6, 0x80u);
+            const ChipIconRecord *chip = call_get_chip_raw(chip_id);
+            copy_words_CopyWords((uintptr_t)chip->Icon, (uintptr_t)icon_dest, ICON_BYTES);
         }
 
-        r5 = G(Rec_run_chip_row_r5, (u32)(uintptr_t)r5 + 4);
-        r6 = &r6[32];
-        r2 = G(Rec_run_chip_row_r2, (u32)(uintptr_t)r2 + 8);
+        record++;
+        icon_dest += ICON_WORDS;
+        entry++;
     }
 }
 
 Next battle_loadChipIconSprites_8126430(void) {
-    /* Thin adapter: read the inputs, do the work, write the outputs (r4/r5/r6/r7).
-     * The original preserves r4 and the loop uses r5/r6/r7 only internally; the caller
-     * contract lists r4..r7 as outputs, so we hand back the incoming values for them
-     * (r5/r6/r7 are loop-local and have no defined meaning to callers). */
-    u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-
-    run_chip_row(r0, G(Rec_run_chip_row_r5, r1), r2, G(u32, r3), G(u32, r4), r5, r6, r7);
-
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    u32 entry_template = R3;
+    run_chip_row(R0, G(Rec_run_chip_row_r5, R1), G(Rec_run_chip_row_r2, R2), G(u32, entry_template), G(u32, R4), R5, R6, R7);
+    R3 = entry_template;
     RETURN_TO_CALLER();
 }
 
@@ -294,54 +269,30 @@ Next bg_copyTilePatchBlock2_81264E4(void) {
 }
 
 /* ── battle_queueFixedAnimatedOam_81264F4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 entry_index, entry_extra; } call_battle_queueAnimatedOamEntry_result_sub_81264F4;
-/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
-static inline call_battle_queueAnimatedOamEntry_result_sub_81264F4 call_battle_queueAnimatedOamEntry_sub_81264F4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_queueAnimatedOamEntry);
-    return (call_battle_queueAnimatedOamEntry_result_sub_81264F4){ R2, R3 };
-}
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a, u32 table, u32 extra_b);
 
-/* Fixed parameters of the battle_queueAnimatedOamEntry call. The meaning of
- * each value is inferred from the routine's summary (screen position, size and
- * a fixed flag); the exact role of each argument is not confirmed. */
+/* Fixed arguments of the animated OAM queue call. */
 enum {
-    FIXED_OAM_SCREEN_X = 0x5A,      /* screen X position */
-    FIXED_OAM_SIZE = 0x20,          /* sprite size */
-    FIXED_OAM_SCREEN_Y = 0x14,      /* screen Y position */
-    FIXED_OAM_OFFSET = 0xC,         /* offset argument */
-    FIXED_OAM_PARAM_FLAG = 0x40000000 /* fixed flag argument */
+    FIXED_OAM_ATTR01 = 0x5A,             /* attribute 0/1 value */
+    FIXED_OAM_ATTR1_BASE = 0x20,         /* attribute 1 base */
+    FIXED_OAM_ROW_OFFSET = 0x14,         /* row offset */
+    FIXED_OAM_SLOT_OFFSET = 0xC,         /* slot offset */
+    FIXED_OAM_EXTRA_FLAG = 0x40000000    /* fixed flag argument */
 };
 
-/* Result of the fixed queue call: entry_index comes from battle_queueAnimatedOamEntry,
- * element_buffer and extra_arg are the values the function leaves behind on return. */
-
-/* Queue one animated OAM entry with fixed size/position parameters, the
- * byte_8124A84 and dword_8124A94 tables, and the fixed flag argument.
- * element_buffer and extra_arg are passed through unchanged: the element
- * buffer is only an argument here, and the extra argument is restored from
- * the caller's saved state, so both come back unchanged. */
+/* Queue one animated OAM entry with fixed placement, the byte_8124A84 table
+ * and a fixed flag, using the given per-element animation buffer.
+ * The element buffer and the extra argument are handed back unchanged. */
 queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_arg) {
-    call_battle_queueAnimatedOamEntry_result_sub_81264F4 queued =
-        call_battle_queueAnimatedOamEntry_sub_81264F4(FIXED_OAM_SCREEN_X,
-                                          FIXED_OAM_SIZE,
-                                          FIXED_OAM_SCREEN_Y,
-                                          FIXED_OAM_OFFSET,
-                                          A_byte_8124A84,
-                                          element_buffer,
-                                          FIXED_OAM_PARAM_FLAG,
-                                          A_dword_8124A94);
+    queue_animated_oam_entry(FIXED_OAM_ATTR01,
+                                                    FIXED_OAM_ATTR1_BASE,
+                                                    FIXED_OAM_ROW_OFFSET,
+                                                    FIXED_OAM_SLOT_OFFSET,
+                                                    byte_8124A84,
+                                                    element_buffer,
+                                                    FIXED_OAM_EXTRA_FLAG);
 
     queue_fixed_oam_result out;
-    out.entry_index = queued.entry_index;
     out.element_buffer = element_buffer;
     out.extra_arg = extra_arg;
     return out;
@@ -349,13 +300,13 @@ queue_fixed_oam_result queue_fixed_animated_oam(u32 element_buffer, u32 extra_ar
 
 /* battle_queueFixedAnimatedOam_81264F4(r5, r7, r4, r6) -> r2, r5, r7; r4 and r6 are preserved */
 Next battle_queueFixedAnimatedOam_81264F4(void) {
-    /* The original pops r4 and r6 back from its stack save, so keep their entry values. */
-    u32 entry_r4 = R4, entry_r6 = R6;
-    queue_fixed_oam_result res = queue_fixed_animated_oam(R5, R7);
-    R2 = res.entry_index;
+    /* The original pops r4, r6 and r7 back from its stack save, so keep their entry values. */
+    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
+    /* The queue routine's register code also reads these; its C prototype has no dword_8124A94 argument. */
+    R4 = A_byte_8124A84, R6 = FIXED_OAM_EXTRA_FLAG, R7 = A_dword_8124A94;
+    queue_fixed_oam_result res = queue_fixed_animated_oam(R5, entry_r7);
     R4 = entry_r4;
     R6 = entry_r6;
-    R5 = res.element_buffer;
     R7 = res.extra_arg;
     RETURN_TO_CALLER();
 }
@@ -370,14 +321,14 @@ enum {
     ANIM_QUEUE_FLAG_BIT30 = 0x40000000
 };
 
-AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u32 extra_a, u32 table, u32 extra_b);
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a, u32 table, u32 extra_b);
 
 /* Queues the fixed-parameter animated OAM entry for the submenu and returns
  * the callee's result. */
 AnimOamResult queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(u32 submenu) {
     return queue_animated_oam_entry(FIXED_ANIM_ATTR01_wrapper_sub8126570_fixedArgs_812650C, FIXED_ANIM_ATTR1_BASE,
                                     FIXED_ANIM_ROW_OFFSET, FIXED_ANIM_SLOT_OFFSET,
-                                    A_byte_8124A84, submenu,
+                                    (u16 *)byte_8124A84, submenu,
                                     ANIM_QUEUE_FLAG_BIT30);
 }
 
@@ -388,7 +339,7 @@ Next wrapper_sub8126570_fixedArgs_812650C(void) {
     /* The callee still runs register code that reads these, including the
      * second animation table, which has no parameter in its typed interface. */
     R4 = A_byte_8124A84, R6 = ANIM_QUEUE_FLAG_BIT30, R7 = A_dword_8124A94;
-    R2 = queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(R5).r2;
+    queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(R5);
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
@@ -396,7 +347,7 @@ Next wrapper_sub8126570_fixedArgs_812650C(void) {
 }
 
 /* ── battle_queueFixedAnimOamEntry28_8126524 ── */
-AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u32 extra_a, u32 table, u32 extra_b);
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a, u32 table, u32 extra_b);
 
 /* Fixed arguments of the overlay's animated OAM entry. */
 enum {
@@ -411,7 +362,7 @@ enum {
 AnimOamResult queue_fixed_anim_entry(u32 anim_buffer) {
     return queue_animated_oam_entry(OVERLAY_ATTR01, OVERLAY_ATTR1_BASE,
                                     OVERLAY_ROW_OFFSET, OVERLAY_SLOT_OFFSET,
-                                    A_byte_8124A84, anim_buffer, OVERLAY_ANIM_FLAGS);
+                                    (u16 *)byte_8124A84, anim_buffer, OVERLAY_ANIM_FLAGS);
 }
 
 /* battle_queueFixedAnimOamEntry28_8126524(r5 = animation buffer) -> r2 from the queued entry; r4-r7 preserved */
@@ -419,7 +370,7 @@ Next battle_queueFixedAnimOamEntry28_8126524(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_lr = LR;
     /* The callee still takes its animation data from registers, including one with no C parameter. */
     R4 = A_byte_8124A84, R6 = OVERLAY_ANIM_FLAGS, R7 = A_dword_8124A94;
-    R2 = queue_fixed_anim_entry(entry_r5).r2;
+    queue_fixed_anim_entry(entry_r5);
     R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7, LR = entry_lr;
     RETURN_TO_CALLER();
 }
@@ -468,61 +419,36 @@ Next battle_transitionAnimQueueOam(void) {
 }
 
 /* ── battle_queueFixedAnimOamEntry3C_8126554 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 anim_state;      /* battle_queueAnimatedOamEntry r1 */
-    u32 oam_entry_index; /* battle_queueAnimatedOamEntry r2 */
-    u32 anim_table;      /* battle_queueAnimatedOamEntry r3 */
-    bool carry;
-    bool overflow;
-} call_battle_queueAnimatedOamEntry_result_sub_8126554;
-/* register form: generated wrapper: battle_queueAnimatedOamEntry has no typed C interface yet */
-static inline call_battle_queueAnimatedOamEntry_result_sub_8126554 call_battle_queueAnimatedOamEntry_sub_8126554(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_queueAnimatedOamEntry);
-    return (call_battle_queueAnimatedOamEntry_result_sub_8126554){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset, u32 slot_off, u16 *extra_a, u32 table, u32 extra_b);
 
 /* Fixed arguments of the animated OAM entry queued by battle_queueFixedAnimOamEntry3C_8126554. */
 enum {
-    FIXED_ANIM_ATTR01 = 0x5A,          /* first OAM attribute argument */
-    FIXED_ANIM_ATTR2 = 0x20,           /* second OAM attribute argument */
-    FIXED_ANIM_LAYER = 0x3C,           /* layer / size argument */
-    FIXED_ANIM_POSITION = 0xC,         /* list position argument */
+    FIXED_ANIM_ATTR01 = 0x5A,          /* base OAM attributes of the entry */
+    FIXED_ANIM_ATTR1_BASE_battle_queueFixedAnimOamEntry3C_8126554 = 0x20,      /* base of the second OAM attribute */
+    FIXED_ANIM_ROW_OFFSET_battle_queueFixedAnimOamEntry3C_8126554 = 0x3C,      /* row offset of the entry */
+    FIXED_ANIM_SLOT_OFFSET_battle_queueFixedAnimOamEntry3C_8126554 = 0xC,      /* offset of the element's animation-state slot */
     FIXED_ANIM_FLAG_WORD = 0x40000000, /* flag word for the queued entry */
 };
 
 /* battle_queueFixedAnimOamEntry3C_8126554: queue the battle animated OAM entry with fixed arguments.
- * Returns the OAM entry index reported by the callee; the animation element
- * is passed through unchanged. */
-u32 queue_battle_animated_oam(SubMenu *anim_element) {
-    call_battle_queueAnimatedOamEntry_result_sub_8126554 res =
-        call_battle_queueAnimatedOamEntry_sub_8126554(FIXED_ANIM_ATTR01, FIXED_ANIM_ATTR2,
-                                          FIXED_ANIM_LAYER, FIXED_ANIM_POSITION,
-                                          A_byte_8124A84, anim_element,
-                                          FIXED_ANIM_FLAG_WORD, A_dword_8124A94);
-    return res.oam_entry_index;
+ * The animation element is passed through unchanged. */
+void queue_battle_animated_oam(SubMenu *anim_element) {
+    queue_animated_oam_entry(FIXED_ANIM_ATTR01, FIXED_ANIM_ATTR1_BASE_battle_queueFixedAnimOamEntry3C_8126554,
+                                                 FIXED_ANIM_ROW_OFFSET_battle_queueFixedAnimOamEntry3C_8126554, FIXED_ANIM_SLOT_OFFSET_battle_queueFixedAnimOamEntry3C_8126554,
+                                                 byte_8124A84, (uintptr_t)anim_element,
+                                                 FIXED_ANIM_FLAG_WORD);
 }
 
-/* battle_queueFixedAnimOamEntry3C_8126554(r5, r10, lr) -> r2 r5 r7 */
+/* battle_queueFixedAnimOamEntry3C_8126554(r5, r10, lr) -> r5 r7 */
 Next battle_queueFixedAnimOamEntry3C_8126554(void) {
-    /* register form: the wrapper's call sets r4, r6 and r7 to its fixed arguments,
-     * but the original's pop restores their entry values, so they are saved before
-     * the call and written back after it. */
-    u32 entry_r4 = R4;
-    u32 entry_r6 = R6;
-    u32 entry_r7 = R7;
-    R2 = queue_battle_animated_oam(G(SubMenu, R5));
-    R4 = entry_r4;
-    R6 = entry_r6;
-    R7 = entry_r7;
+    /* register form: the callee still runs register code that reads the fixed
+     * data addresses and flag word from r4, r6 and r7 (the animation table is not
+     * among its typed parameters), so they are set for the call and the entry
+     * values are restored after it, as the original's pop does. */
+    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
+    R4 = A_byte_8124A84, R6 = FIXED_ANIM_FLAG_WORD, R7 = A_dword_8124A94;
+    queue_battle_animated_oam(G(SubMenu, R5));
+    R4 = entry_r4, R6 = entry_r6, R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -567,7 +493,7 @@ static void cmp_operands_for_c_v(bool carry, bool overflow, u32 *a, u32 *b) {
 }
 
 AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offset,
-                                              u32 slot_off, u32 extra_a, u32 table,
+                                              u32 slot_off, u16 *extra_a, u32 table,
                                               u32 extra_b) {
     /* Byte at table[slot_off]: high nibble = frame counter, low nibble = animation index. */
     u32 slot_byte = LD8(table + slot_off);
@@ -581,7 +507,7 @@ AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offse
     /* Queue the OAM entry. The callee returns the table (r5) and r7 it leaves behind. */
     call_battleObject_queueOamFromTableRow_811FAF4_result_battle_queueAnimatedOamEntry q =
         call_battleObject_queueOamFromTableRow_811FAF4_battle_queueAnimatedOamEntry(attr01_word, 2, slot_byte & 0xF,
-                                                       extra_a, extra_b);
+                                                       (u32)(uintptr_t)extra_a, extra_b);
     table = q.r5;
 
     /* Count the frame counter down. When it reaches zero, advance the animation table. */
@@ -603,10 +529,6 @@ AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offse
 
     AnimOamResult res;
     res.r0 = result;
-    res.r1 = counter_after << 4;
-    res.r2 = slot_off;
-    res.r3 = 0xF;
-    res.r5 = table;
     cmp_operands_for_c_v(carry, overflow, &res.cmp_a, &res.cmp_b);
     return res;
 }
@@ -617,8 +539,8 @@ Next battle_queueAnimatedOamEntry(void) {
     /* register form: the generated call overwrites r4 with its extra_b argument;
      * the original pops the caller's r4 back, so the entry value is restored below. */
     u32 entry_r4 = R4;
-    AnimOamResult res = queue_animated_oam_entry(R0, R1, R2, R3, entry_r4, R5, R6);
-    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3, R5 = res.r5, R4 = entry_r4;
+    AnimOamResult res = queue_animated_oam_entry(R0, R1, R2, R3, G(u16, entry_r4), R5, R6);
+    R0 = res.r0, R4 = entry_r4;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);   /* sets C and V */
     SET_FLAGS_NZ(res.r0);                  /* N and Z from the final r0; C and V are kept */
     RETURN_TO_CALLER();
@@ -2423,8 +2345,8 @@ static NaviDisplayStepResult advance_navi_display_after_fade(SubMenu *menu, u32 
 Next pet_naviDisplayStepAfterFade_8126F40(void) {
     R3 = 0; /* as the screen fade check leaves it */
     NaviDisplayStepResult result = advance_navi_display_after_fade(G(SubMenu, R5), R5, R2, R3);
-    R2 = (result.fade.r2 & result.fade.done_mask) | (R2 & ~result.fade.done_mask);
-    R3 = (result.fade.r3 & result.fade.done_mask) | (R3 & ~result.fade.done_mask);
+    R2 = (result.fade.fade_params & result.fade.done_mask) | (R2 & ~result.fade.done_mask);
+    R3 = (result.fade.slot_offset & result.fade.done_mask) | (R3 & ~result.fade.done_mask);
     cpu.c = result.carry | (result.ran_script & CARRY_FLAG());
     cpu.v = result.overflow | (result.ran_script & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
@@ -2923,7 +2845,7 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battl
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 
 enum {
     LINE_HEIGHT_PIXELS = 16,        /* vertical step per unit of the cursor position */
@@ -2957,7 +2879,7 @@ static void store_anim_byte(u8 *dest, u8 value) {
  * The animation byte holds the frame index (low nibble) and the ticks left (high nibble).
  * The menu is addressed as bytes because the caller chooses which members to use. */
 static SpawnChildResult spawn_child_dispatch(u32 x, u32 y_base, u32 cursor_offset,
-                                             u32 anim_offset, u32 oam_table, SubMenu *menu,
+                                             u32 anim_offset, u16 *oam_table, SubMenu *menu,
                                              u32 extra_attr, u8 *duration_table) {
     SpawnChildResult out;
     u8 *menu_bytes = (u8 *)menu;
@@ -3004,7 +2926,7 @@ static SpawnChildResult spawn_child_dispatch(u32 x, u32 y_base, u32 cursor_offse
 
 /* battleObject_dispatchCmdSpawnChild_812730C (0812730C) */
 Next battleObject_dispatchCmdSpawnChild_812730C(void) {
-    SpawnChildResult res = spawn_child_dispatch(R0, R1, R2, R3, R4, G(SubMenu, R5), R6, G(u8, R7));
+    SpawnChildResult res = spawn_child_dispatch(R0, R1, R2, R3, G(u16, R4), G(SubMenu, R5), R6, G(u8, R7));
     R0 = res.anim_byte, R1 = res.shifted_ticks, R2 = res.anim_offset, R3 = res.frame_mask;
     SET_FLAGS_NZ(res.anim_byte);
     cpu.c = res.carry;
@@ -4831,7 +4753,7 @@ Next emailMenu_sortMenuInputTick_8127BE4(void) {
 
 /* ── scene_updateClosing_8127C64 ── */
 Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
-void tick_field_tile_anim(u32 entity);
+void tick_field_tile_anim(SubMenu *entity);
 void queue_object_oam_entry_sub_8127FE4(SubMenu *object);
 u32 tick_unflagged_sub_flag_slots(u32 object);
 void run_all_update_handlers(void);
@@ -4858,7 +4780,7 @@ enum {
  * work_address: the same object, for the steps that take its address. */
 static void run_closing_scene(SubMenu *work, SubMenu *work_address) {
     show_icon_sprites((Rec_show_icon_sprites_state *)work);
-    tick_field_tile_anim((u32)(uintptr_t)work_address);
+    tick_field_tile_anim(work_address);
     queue_object_oam_entry_sub_8127FE4(work_address);
     tick_unflagged_sub_flag_slots((u32)(uintptr_t)work_address);
     run_all_update_handlers();
@@ -5108,68 +5030,50 @@ Next story_countMatchedFlagGates_8127EF4(void) {
 }
 
 /* ── fieldEntityTileAnimTick_8127F54 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_fieldEntityTileAnimTick_8127F54;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_fieldEntityTileAnimTick_8127F54 call_battleObject_queueOamFromTableRow_811FAF4_fieldEntityTileAnimTick_8127F54(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_fieldEntityTileAnimTick_8127F54){ R0, R5, R6, R7 };
-}
-
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
-typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_fieldEntityTileAnimTick_8127F54;
-/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_fieldEntityTileAnimTick_8127F54 call_battleObject_advanceAnimTableBy0xFF_8120CC8_fieldEntityTileAnimTick_8127F54(u32 index, u32 table) {
-    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_fieldEntityTileAnimTick_8127F54){ result.index, result.byte };
-}
 
 enum {
-    TILE_ANIM_ACTIVE = 0x1E,   /* u8: nonzero while the entity is in use */
-    TILE_ANIM_STATE = 0x02,    /* u8: state id */
-    TILE_ANIM_FRAME = 0x0C,    /* u8: current animation frame (table row) */
-    TILE_ANIM_TIMER = 0x0E,    /* u8: ticks left on the current frame */
-    TILE_ANIM_COLUMN = 0x20,   /* u16: column, in units of 16 */
     TILE_ANIM_STATE_HIDDEN = 0x0C,
+    TILE_ANIM_Y_COORD = 0xE0000,           /* screen Y, in the upper half of the OAM coordinates */
+    TILE_ANIM_COLUMN_WIDTH = 0x10,         /* pixels per column */
+    TILE_ANIM_FIRST_COLUMN_X = 0x18,       /* screen X of column 0 */
+    TILE_ANIM_OAM_PACKED = 0x20003,        /* packed OAM argument of the tile sprite */
+    TILE_ANIM_OAM_EXTRA_ATTR = 0x40000000, /* extra OAM attribute bits */
 };
 
 /* Per-frame update of an animated field tile entity: queue its current frame
  * for drawing, then count down the frame timer and advance the animation when
- * it expires. Inactive entities and those in state 0x0C are skipped. */
-void tick_field_tile_anim(u32 entity) {
-    if (LD8(entity + TILE_ANIM_ACTIVE) == 0)
+ * it expires. Inactive entities and those in the hidden state are skipped.
+ * The entity lives in submenu memory; as used here:
+ *   NextIndex = in-use flag, JumpOffset02 = state, CursorA = column,
+ *   SubStateOffset = animation frame, PaletteStep = ticks left on the frame. */
+void tick_field_tile_anim(SubMenu *entity) {
+
+    SubMenu *tile = entity;
+    if (tile->NextIndex == 0)
         return;
-    if (LD8(entity + TILE_ANIM_STATE) == TILE_ANIM_STATE_HIDDEN)
+    if (tile->JumpOffset02 == TILE_ANIM_STATE_HIDDEN)
         return;
 
-    u32 position = 0xE0000 | (LD16(entity + TILE_ANIM_COLUMN) * 0x10 + 0x18);
-    u32 frame = LD8(entity + TILE_ANIM_FRAME);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_fieldEntityTileAnimTick_8127F54 queued =
-        call_battleObject_queueOamFromTableRow_811FAF4_fieldEntityTileAnimTick_8127F54(position, 0x20003, frame,
-                                                       A_byte_8127978, 0x40000000);
-    entity = queued.r5;
+    u32 coords = TILE_ANIM_Y_COORD | (tile->CursorA * TILE_ANIM_COLUMN_WIDTH + TILE_ANIM_FIRST_COLUMN_X);
+    u32 unused_leftover;
+    u32 next_frame = queue_oam_from_table_row(coords, TILE_ANIM_OAM_PACKED, tile->SubStateOffset,
+                                              byte_8127978, TILE_ANIM_OAM_EXTRA_ATTR, &unused_leftover);
 
-    u32 timer = LD8(entity + TILE_ANIM_TIMER) - 1;
-    ST8(entity + TILE_ANIM_TIMER, timer);
-    if (timer != 0)
+    if (--tile->PaletteStep != 0)
         return;
 
     /* Frame expired: fetch the next (frame, duration) pair. */
-    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_fieldEntityTileAnimTick_8127F54 next =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_fieldEntityTileAnimTick_8127F54(queued.r0, A_dword_8127980);
-    ST8(entity + TILE_ANIM_FRAME, next.index);
-    ST8(entity + TILE_ANIM_TIMER, next.byte);
+    anim_table_read_result next = read_anim_table_byte(next_frame, dword_8127980);
+    tile->SubStateOffset = next.index;
+    tile->PaletteStep = next.byte;
 }
 
-/* fieldEntityTileAnimTick_8127F54(r5 = entity) -> r5 (as left by the callee) */
+/* fieldEntityTileAnimTick_8127F54(r5 = entity) -> r5 (unchanged) */
 Next fieldEntityTileAnimTick_8127F54(void) {
     u32 saved_r4 = R4;   /* the original pushes and pops r4 */
-    tick_field_tile_anim(R5);
+    tick_field_tile_anim(G(SubMenu, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -5183,7 +5087,7 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObje
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateAndQueueOam){ result.index, result.byte };
 }
 
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 
 enum {
     SPRITE_X_BITS = 0x420000,       /* screen X position, in the upper half of the OAM coordinates */
@@ -5201,7 +5105,7 @@ void battleObject_animateAndQueueOam_impl(SubMenu *menu) {
     u32 unused_leftover;
 
     u32 next_row = queue_oam_from_table_row(
-        coords, SPRITE_QUEUE_PACKED_ARG, menu->FrameCounter, A_byte_8127978,
+        coords, SPRITE_QUEUE_PACKED_ARG, menu->FrameCounter, (u16 *)byte_8127978,
         SPRITE_EXTRA_ATTR, &unused_leftover);
 
     /* byte timer: a stored 0 wraps to 0xFF and does not count as expired */
@@ -5649,11 +5553,11 @@ Next battle_checkSubFlags_8128280(void) {
 
 /* ── battleObject_tickOamSubFlagAnimSlot_81282C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
 static inline u32 call_battleObject_queueOamFromTableRow_811FAF4_battleObject_tickOamSubFlagAnimSlot_81282C0(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
     u32 left_r1 = packed;
-    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    u32 result = queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
     return result;
 }
 
@@ -5690,7 +5594,7 @@ void tick_oam_anim_slot(u32 slot) {
 
     /* The advance routine takes the queue call's result and returns the new frame and duration. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, &byte_812798A);
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, (u8 *)&byte_812798A);
     state->unk_00 = next.index;
     state->unk_01 = next.byte;
 }
@@ -6736,7 +6640,7 @@ typedef struct { u32 value; bool z; } call_CheckKeyItem_result_submenu_buildKeyI
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline call_CheckKeyItem_result_submenu_buildKeyItemList call_CheckKeyItem_submenu_buildKeyItemList(u32 keyIndex) {
     CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex);
-    return (call_CheckKeyItem_result_submenu_buildKeyItemList){ result.r0, result.r0 == 0 };
+    return (call_CheckKeyItem_result_submenu_buildKeyItemList){ result.item_count, result.item_count == 0 };
 }
 
 enum {
@@ -7052,11 +6956,11 @@ Next sprite_copyStagingTilesToBg_8128B34(void) {
 
 /* ── battleObjectAffineEnqueue_8128B4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
 static inline u32 call_battleObject_queueOamFromTableRow_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
     u32 left_r1 = packed;
-    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    u32 result = queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
     return result;
 }
 
@@ -7105,7 +7009,7 @@ Next battleObjectAffineEnqueue_8128B4C(void) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex).r0;
+    return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
 void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx);
@@ -7329,10 +7233,10 @@ static inline call_battle_resetEStructRecords_8046664_result_init_eventSceneStat
     return (call_battle_resetEStructRecords_8046664_result_init_eventSceneState){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_init_eventSceneState(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 u32 get_event_flag_list(u8 *list);
@@ -7929,10 +7833,10 @@ Next e_renderBgTilemapLayers(void) {
 
 /* ── chatbox_drawWindow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void step_row_animation(SubMenu *obj, u32 pos_hi, u32 base, u32 frame_off, u32 counter_off, u32 layer, u32 extra3, u32 extra4);
+void step_row_animation(SubMenu *obj, u32 pos_hi, u32 base, u32 frame_off, u32 counter_off, u32 layer, u16 *extra3, u32 extra4);
 /* generated wrapper: chatbox_queueAnimatedSprite_8129018 calls its typed function step_row_animation directly (C values, no guest registers) */
 static inline void call_sub_8129018(u32 pos_hi, u32 base, u32 frame_off, u32 counter_off, u32 extra3, u32 obj, u32 extra4, u32 layer) {
-    step_row_animation(G(SubMenu, obj), pos_hi, base, frame_off, counter_off, layer, extra3, extra4);
+    step_row_animation(G(SubMenu, obj), pos_hi, base, frame_off, counter_off, layer, G(u16, extra3), extra4);
 }
 
 /* Fixed arguments of the chatbox window draw. The width and height follow the
@@ -7972,7 +7876,7 @@ Next chatbox_drawWindow(void) {
 }
 
 /* ── chatbox_queueAnimatedSprite_8129018 ── */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 
 enum {
@@ -8000,7 +7904,7 @@ static void store_bus_byte(u8 *dest, u8 value) {
  * the animation table is advanced, and its results replace the row and the
  * counter. */
 void step_row_animation(SubMenu *obj, u32 pos_hi, u32 base, u32 frame_off,
-                               u32 counter_off, u32 layer, u32 extra3, u32 extra4) {
+                               u32 counter_off, u32 layer, u16 *extra3, u32 extra4) {
     /* The object's offsets are chosen by the caller, so it is read as bytes. */
     u8 *obj_bytes = (u8 *)obj;
 
@@ -8037,7 +7941,7 @@ void step_row_animation(SubMenu *obj, u32 pos_hi, u32 base, u32 frame_off,
  * The original pops r4 back to its entry value, so the adapter restores it. */
 Next chatbox_queueAnimatedSprite_8129018(void) {
     u32 entry_r4 = R4;
-    step_row_animation(G(SubMenu, R5), R0, R1, R2, R3, R7, entry_r4, R6);
+    step_row_animation(G(SubMenu, R5), R0, R1, R2, R3, R7, G(u16, entry_r4), R6);
     R4 = entry_r4;
     RETURN_TO_CALLER();
 }
@@ -8594,10 +8498,10 @@ static inline void call_clearStruct200BC30_803EBAC(void) {
     clear_eStruct200BC30();
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 BgLoadSavedValues bg_LoadFullScreenTilesAndSetup(u32 kept_first, SubMenu *kept_second, u32 kept_third, u32 kept_fourth);
@@ -9484,7 +9388,7 @@ u32 lookup_table_byte_sub_81325E4(u32 index);
 
 /* Advances the chip animation; the result is nonzero while it is still playing. */
 static inline u32 call_battleObject_advanceChipAnimFrames_812B318(u32 slot_count, BattleObject *battle_object, u32 passthrough) {
-    return process_dealloc_slots(slot_count, battle_object, passthrough).r0;
+    return process_dealloc_slots(slot_count, battle_object, passthrough).success;
 }
 
 /* Start the battle object's state-3 sequence once its chip animation has finished.
@@ -9515,7 +9419,7 @@ typedef struct { u32 Out1; u32 Out2; } call_battleObject_advanceChipAnimFrames_8
 /* generated wrapper: battleObject_advanceChipAnimFrames_812B318 calls its typed function process_dealloc_slots directly (C values, no guest registers) */
 static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758 call_battleObject_advanceChipAnimFrames_812B318_sub_8129758(u32 slot_count, u32 entity_base) {
     Result_812B318 result = process_dealloc_slots(slot_count, G(BattleObject, entity_base), 0);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758){ result.r1, result.r2 };
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129758){ result.null_slots, result.locked_slots };
 }
 
 SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initialized);
@@ -9727,7 +9631,7 @@ typedef struct { u32 needs_cleanup; u32 anim_state; u32 object; } call_battleObj
 /* generated wrapper: battleObject_advanceChipAnimFrames_812B318 calls its typed function process_dealloc_slots directly (C values, no guest registers) */
 static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808 call_battleObject_advanceChipAnimFrames_812B318_sub_8129808(u32 slot_count, u32 entity_base) {
     Result_812B318 result = process_dealloc_slots(slot_count, G(BattleObject, entity_base), 0);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808){ result.r1, result.r2, entity_base };
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808){ result.null_slots, result.locked_slots, entity_base };
 }
 
 SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initialized);
@@ -9923,60 +9827,46 @@ Next menu_verticalListTickInput_8129870(void) {
 }
 
 /* ── battleObj_setCanceledPose_81298D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4;
-/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
-static inline call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4 call_battleObject_advanceChipAnimFrames_812B318_battleObj_setCanceledPose_81298D4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
 TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index);
 /* generated wrapper: sub_81325F4 calls its typed function lookup_table_byte_sub_81325F4 directly (C values, no guest registers) */
 static inline u32 call_sub_81325F4(u32 index) {
     return lookup_table_byte_sub_81325F4(index).value;
 }
 
+Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
+
 /* battleObj_setCanceledPose_81298D4: 081298D4-081298F8 THUMB, bn6f asm33.s:13462
  *
- * Advances the chip animation by 3 frames. Once it has finished (returns 0),
- * puts the object into the canceled pose: sets the state fields and copies
- * the pose value looked up from the object's byte at +0x12 into +2. Clears +3.
- * r4 is restored on every path (the original pops it). r5 and r6 are the
- * values the advance call left behind.
+ * Advances the chip animation with up to 3 entry slots. Once it has finished
+ * (returns 0), puts the object into the canceled pose: sets the state fields,
+ * looks up the next state from the object's row index, and clears the substate.
  */
 
-typedef struct {
-    u32 r4, r5, r6;
-} CanceledPoseRegs;
+enum {
+    CHIP_ANIM_SLOT_COUNT = 3,
+    CANCELED_POSE_ANIM_ARG = 3,
+    CANCELED_POSE_ROW_LIMIT = 2
+};
 
-static CanceledPoseRegs set_canceled_pose(u32 r4, u32 r5) {
-    call_battleObject_advanceChipAnimFrames_812B318_result_battleObj_setCanceledPose_81298D4 adv =
-        call_battleObject_advanceChipAnimFrames_812B318_battleObj_setCanceledPose_81298D4(3, r5);
-    u32 obj = adv.r5;
+static void set_canceled_pose(SubMenu *menu, u32 slot_scratch) {
+    Result_812B318 advance = process_dealloc_slots(CHIP_ANIM_SLOT_COUNT, (BattleObject *)menu, slot_scratch);
 
     /* Animation finished: switch the object to the canceled pose. */
-    if (adv.r0 == 0) {
-        ST8(obj + 0x1D, 3);
-        ST8(obj + 0x20, 2);
+    if (advance.success == 0) {
+        menu->AnimArg = CANCELED_POSE_ANIM_ARG;
+        menu->RowLimit = CANCELED_POSE_ROW_LIMIT;
 
-        /* Pose lookup from the object's byte at +0x12. */
-        u32 pose = call_sub_81325F4(LD8(obj + 0x12));
-        ST8(obj + 2, pose);
-        ST8(obj + 3, 0);
+        /* Next state is looked up from the row index. */
+        menu->JumpOffset02 = call_sub_81325F4(menu->RowIndex);
+        menu->JumpOffset03 = 0;
     }
-
-    return (CanceledPoseRegs){ r4, adv.r5, adv.r6 };
 }
 
 /* battleObj_setCanceledPose_81298D4: inputs r5 (lr unused), outputs r4 r5 r6 */
 Next battleObj_setCanceledPose_81298D4(void) {
-    CanceledPoseRegs out = set_canceled_pose(R4, R5);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
+    u32 saved_r4 = R4;
+    set_canceled_pose(G(SubMenu, R5), R3);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -10077,7 +9967,7 @@ typedef struct { u32 value; u32 value2; u32 entity_base; } call_battleObject_adv
 /* generated wrapper: battleObject_advanceChipAnimFrames_812B318 calls its typed function process_dealloc_slots directly (C values, no guest registers) */
 static inline call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948 call_battleObject_advanceChipAnimFrames_812B318_sub_8129948(u32 slot_count, u32 entity_base) {
     Result_812B318 result = process_dealloc_slots(slot_count, G(BattleObject, entity_base), 0);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948){ result.r1, result.r2, entity_base };
+    return (call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129948){ result.null_slots, result.locked_slots, entity_base };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129948;
@@ -10910,53 +10800,46 @@ Next chipSelectInit_8129B90(void) {
 }
 
 /* ── battle_setStep14AndStartFade_8129BB0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sub_812B218_result_sub_8129BB0;
-/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
-static inline call_sub_812B218_result_sub_8129BB0 call_sub_812B218_sub_8129BB0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_fillNextTableSlot_812B218);
-    return (call_sub_812B218_result_sub_8129BB0){ R1, R2, R3, R4, R5, R6, R7 };
+SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initialized);
+SetEntityAnimResult set_entity_animation(u32 animation, u32 entity_index);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+enum {
+    SLOT_FILL_PASSES = 2,        /* emotion table slots filled on entrance */
+    ENTRANCE_STEP = 0x14,
+    ENTRANCE_MENU_FLAG = 0x10,
+    ENTRANCE_ANIMATION = 2,
+    ENTRANCE_ENTITY_INDEX = 0,
+    ENTRANCE_FADE_TYPE = 8,
+    ENTRANCE_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_battle_setStep14AndStartFade_8129BB0 = 0
+};
+
+/* Entrance sequence for a battle entity: fill the next two empty emotion table slots, set the
+ * entity's step and menu flag, play the entrance animation and start a screen fade. */
+static ScreenFadeResult begin_entity_entrance(SubMenu *entity, u32 entry_flags, u32 initialized) {
+    SlotInitResult slot = { entry_flags, initialized };
+    for (u32 pass = 0; pass < SLOT_FILL_PASSES; pass++)
+        slot = init_next_emotion_slot(entity, slot.entry_flags, slot.initialized);
+
+    entity->JumpOffset03 = ENTRANCE_STEP;
+    entity->MenuFlags |= ENTRANCE_MENU_FLAG;
+
+    set_entity_animation(ENTRANCE_ANIMATION, ENTRANCE_ENTITY_INDEX);
+    return set_screen_fade(ENTRANCE_FADE_TYPE, ENTRANCE_FADE_STEP, 0 /* no caller reads the parameters when no fade starts */,
+                           (uintptr_t)entity, FIRST_FADE_SLOT_OFFSET_battle_setStep14AndStartFade_8129BB0);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_setEntityAnimation_result_sub_8129BB0;
-/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
-static inline call_sprite_setEntityAnimation_result_sub_8129BB0 call_sprite_setEntityAnimation_sub_8129BB0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_setEntityAnimation);
-    return (call_sprite_setEntityAnimation_result_sub_8129BB0){ R2, R4, R5 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_8129BB0;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8129BB0 call_SetScreenFade_sub_8129BB0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8129BB0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Entrance sequence for a battle entity: run battle_fillNextTableSlot_812B218 twice, then set the
- * entity state, set status bit 0x10, play animation 2 and start a screen fade. */
-void begin_entity_entrance(SubMenu *entity) {
-    /* The original's loop counter starts at 2 and runs the body twice. */
-    for (u32 pass = 0; pass < 2; pass++)
-        call_sub_812B218_sub_8129BB0((uintptr_t)entity);
-
-    entity->JumpOffset03 = 0x14;                              /* entity state = 0x14 */
-    entity->MenuFlags = entity->MenuFlags | 0x10;      /* set status bit 0x10 */
-
-    call_sprite_setEntityAnimation_sub_8129BB0(2, 0);               /* play animation 2 */
-    call_SetScreenFade_sub_8129BB0(8, 0x10);                        /* fade effect 8, param 0x10 */
-}
-
-/* battle_setStep14AndStartFade_8129BB0(r5 = entity) -> flags and r0..r3, r5 from SetScreenFade.
- * r4 is saved on entry and restored on exit, as the original's push/pop does. */
+/* battle_setStep14AndStartFade_8129BB0(r5 = entity) -> flags, r2 and r3 from the screen fade.
+ * r4 and r5 are kept across the calls, as the original preserves them. */
 Next battle_setStep14AndStartFade_8129BB0(void) {
-    u32 saved_r4 = R4;
-    begin_entity_entrance(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    ScreenFadeResult fade = begin_entity_entrance(G(SubMenu, R5), R2, R3);
     R4 = saved_r4;
+    R5 = saved_r5;
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
+    SET_FLAGS_CMP(fade.cmpLhs, fade.cmpRhs);
     RETURN_TO_CALLER();
 }
 
@@ -11388,7 +11271,7 @@ Next menu_handleListInput_8129D00(void) {
 Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
 /* generated wrapper: battleObject_advanceChipAnimFrames_812B318 calls its typed function process_dealloc_slots directly (C values, no guest registers) */
 static inline u32 call_battleObject_advanceChipAnimFrames_812B318_sub_8129D58(u32 slot_count, u32 entity_base) {
-    return process_dealloc_slots(slot_count, G(BattleObject, entity_base), 0).r0;
+    return process_dealloc_slots(slot_count, G(BattleObject, entity_base), 0).success;
 }
 
 /* Values written when the finished chip animation puts the object back into its initial chip-use state. */
@@ -14270,7 +14153,7 @@ static u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_GATE) != 0 && chatbox_mask_eFlags(CHATBOX_FLAG_ALLOW) == 0)
         return menu_addr;
 
-    return update_menu_sub_state(menu_addr, menu).objectAddr;
+    return (u32)(uintptr_t)update_menu_sub_state(menu_addr, menu).objectAddr;
 }
 
 /* chatbox_checkMaskPollInputs_812AEFC(r5 = menu record) -> r5 */
@@ -14575,11 +14458,11 @@ void load_entry_pair_table(const u8 *list) {
     u32 slot = 0;
 
     call_ZeroFillByWord(A_unk_20251A0, ZERO_FILL_PAIR_TABLE);
-    init_emotion_entry(list, 0);
+    init_emotion_entry((u8 *)list, 0);
     list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
 
     do {
-        u32 result = init_emotion_entry(list, slot);
+        u32 result = init_emotion_entry((u8 *)list, slot);
         unk_20251A0[slot] = result;
         slot++;
         list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
@@ -14980,17 +14863,16 @@ Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, 
         i++;
     } while ((s32)i < (s32)(slot_count + 1u));
 
-    Result_812B318 out = { success, null_count, high_count, r3 };
+    Result_812B318 out = { success, null_count, high_count};
     return out;
 }
 
 /* battleObject_advanceChipAnimFrames_812B318(r0=slot_count, r5=entity_base) → r0,r1,r2,r3 */
 Next battleObject_advanceChipAnimFrames_812B318(void) {
     Result_812B318 res = process_dealloc_slots(R0, G(BattleObject, R5), R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.success;
+    R1 = res.null_slots;
+    R2 = res.locked_slots;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -15239,7 +15121,7 @@ Next battle_submenuOpenTextWindows_812B4AC(void) {
 }
 
 /* ── sprite_drawIfFlagSet_812B504 ── */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 
 /* sprite_drawIfFlagSet: if the menu's "draw sprite" flag is set, queue its OAM
  * table row with fixed arguments. Otherwise nothing is drawn. */
@@ -15268,7 +15150,7 @@ SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overf
 
         *row = 0;
         *table = A_dword_8129184;
-        queue_oam_from_table_row(OAM_DRAW_ATTR01, OAM_DRAW_ATTR2, 0, A_dword_8129184, OAM_DRAW_EXTRA, &leftover);
+        queue_oam_from_table_row(OAM_DRAW_ATTR01, OAM_DRAW_ATTR2, 0, (u16 *)dword_8129184, OAM_DRAW_EXTRA, &leftover);
         flags.carry = false;
         flags.overflow = false;
     }
@@ -15366,7 +15248,6 @@ Next object_setAnimationFromState(void) {
     SetEntityAnimResult res = set_animation_from_state(G(SubMenu, R5));
     R4 = saved_r4;
     R5 = saved_r5;
-    R2 = res.r2;
     SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
@@ -17579,7 +17460,7 @@ static LinkAbPressResult handle_link_ab_press(SubMenu *menu, u32 menu_addr, Batt
             return (LinkAbPressResult){
                 .value = step.value,
                 .keep_detail = true,
-                .menu_addr = step.objectAddr,
+                .menu_addr = (u32)(uintptr_t)step.objectAddr,
                 .nz_value_link_handleAbPress_812BD60 = step.value,
                 .carry = step.cmpLhs >= step.cmpRhs,
                 .overflow = (((step.cmpLhs ^ step.cmpRhs) & (step.cmpLhs ^ difference)) >> 31) != 0,
@@ -17610,7 +17491,7 @@ Next link_handleAbPress_812BD60(void) {
     LinkAbPressResult result = handle_link_ab_press(G(SubMenu, R5), R5, G(BattleObject, R5), R2, R9, R11);
     R0 = result.value;
     R1 = (R1 & -(u32)result.keep_detail) | result.detail;
-    R2 = (R2 & (result.has_fade - 1u)) | result.fade.r2, R3 = (R3 & (result.has_fade - 1u)) | result.fade.r3;
+    R2 = (R2 & (result.has_fade - 1u)) | result.fade.fade_params, R3 = (R3 & (result.has_fade - 1u)) | result.fade.slot_offset;
     R5 = result.menu_addr;
     SET_FLAGS_NZ(result.nz_value_link_handleAbPress_812BD60 | (-(u32)result.keep_nz & (((u32)NEGATIVE_FLAG() << 31) | !ZERO_FLAG())));
     cpu.c = result.carry | (result.keep_carry_overflow & CARRY_FLAG()),
@@ -17949,11 +17830,11 @@ enum {
 };
 
 void chatbox_cleanup_step(void);
-u32 init_scene_when_menu_done(u32 r2, u32 scene);
+u32 init_scene_when_menu_done(u32 r2, Rec_init_battle_scene_sub_8129248_state_r5 *scene);
 
 /* Dispatches the current sub-step. `scene` is the address of `state`, and `scene_arg` is
  * handed on unchanged to the scene setup step. */
-static void run_event_handler(const SubMenu *state, u32 scene_arg, u32 scene) {
+static void run_event_handler(const SubMenu *state, u32 scene_arg, Rec_init_battle_scene_sub_8129248_state_r5 *scene) {
     switch (state->JumpOffset03) {
     case STEP_CHATBOX_CLEANUP:
         chatbox_cleanup_step();
@@ -17970,7 +17851,7 @@ static void run_event_handler(const SubMenu *state, u32 scene_arg, u32 scene) {
 /* link_dispatchSubStep_812BF6C: inputs r2 (passed on to the scene setup step), r5 (state pointer) */
 Next link_dispatchSubStep_812BF6C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_event_handler(G(SubMenu, R5), R2, R5);
+    run_event_handler(G(SubMenu, R5), R2, G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -18047,7 +17928,7 @@ static inline call_loadEntityJumpOffset00Gfx_812B530_result_ow_eventInitSceneOnM
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 /* generated wrapper: sub_8132614 calls its typed function update_menu_sub_state directly (C values, no guest registers) */
 static inline u32 call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(BattleObject *r5) {
-    return update_menu_sub_state((u32)(uintptr_t)r5, r5).objectAddr;
+    return (u32)(uintptr_t)update_menu_sub_state((u32)(uintptr_t)r5, r5).objectAddr;
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -18062,11 +17943,11 @@ static inline void call_screens3_loadBackgroundTiles_ow_eventInitSceneOnMenuDone
     screens3_load_background_tiles();
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 typedef struct { bool z; bool n; } call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC;
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC call_battle_spawnEStructRecordsFromTable_80465A0_ow_eventInitSceneOnMenuDone_812BFAC(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result_ow_eventInitSceneOnMenuDone_812BFAC){ true, false };
 }
 
@@ -18081,12 +17962,12 @@ static u32 nz_value(bool n, bool z) {
 
 /* Run the library menu; once it reports it is done, rebuild the overworld scene (scene init, entity
  * graphics, background tiles and map effect records). scene is the caller's r5 state block. */
-u32 init_scene_when_menu_done(u32 r2, u32 scene) {
+u32 init_scene_when_menu_done(u32 r2, Rec_init_battle_scene_sub_8129248_state_r5 *scene) {
     if (call_HandleLibraryMenu8124B3C(r2, A_unk_2037780).r0 == 0)
         return 0;                               /* menu still open */
 
     /* Each scene setup routine hands the state pointer on to the next in r5. */
-    u32 state = call_battle_initScene_8129248(scene);
+    u32 state = call_battle_initScene_8129248((u32)(uintptr_t)scene);
     state = call_loadEntityJumpOffset00Gfx_812B530_ow_eventInitSceneOnMenuDone_812BFAC(state).r5;
     state = call_sub_8132614_ow_eventInitSceneOnMenuDone_812BFAC(G(BattleObject, state));
 
@@ -18103,7 +17984,7 @@ u32 init_scene_when_menu_done(u32 r2, u32 scene) {
 /* ow_eventInitSceneOnMenuDone_812BFAC(r2, r5 = scene state); r4-r7 are preserved */
 Next ow_eventInitSceneOnMenuDone_812BFAC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 flags = init_scene_when_menu_done(R2, R5);
+    u32 flags = init_scene_when_menu_done(R2, G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -18233,7 +18114,7 @@ static inline call_loadEntityJumpOffset00Gfx_812B530_result_battle_customScreen_
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 /* generated wrapper: sub_8132614 calls its typed function update_menu_sub_state directly (C values, no guest registers) */
 static inline u32 call_sub_8132614_battle_customScreen_initScene_812C034(BattleObject *r5) {
-    return update_menu_sub_state((u32)(uintptr_t)r5, r5).objectAddr;
+    return (u32)(uintptr_t)update_menu_sub_state((u32)(uintptr_t)r5, r5).objectAddr;
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -18248,10 +18129,10 @@ static inline void call_screens3_loadBackgroundTiles_battle_customScreen_initSce
     screens3_load_background_tiles();
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battle_customScreen_initScene_812C034(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 void init_custom_screen_scene(u32 arg2, u32 arg3, u32 arg4,
@@ -18357,10 +18238,10 @@ static inline void call_screens3_loadBackgroundTiles_screens3_initSceneState(voi
     screens3_load_background_tiles();
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_screens3_initSceneState(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 void init_screens3_scene(SubMenu *scene) {
@@ -18431,10 +18312,10 @@ static inline u32 call_camera_copyLinkStateToEnd_sub_812C0EC(void) {
     return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
-void init_block_from_template(u32 block);
+void init_block_from_template(TemplateBlock *block);
 /* generated wrapper: copyUnk20018C0WithByteSum_812C21C calls its typed function init_block_from_template directly (C values, no guest registers) */
 static inline void call_sub_812C21C(u32 block) {
-    init_block_from_template(block);
+    init_block_from_template(G(TemplateBlock, block));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_event_mergeFlagRegions_result;
@@ -18671,39 +18552,34 @@ Next event_mergeFlagRegions(void) {
 }
 
 /* ── copyUnk20018C0WithByteSum_812C21C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyWords_result_sub_812C21C;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_812C21C call_CopyWords_sub_812C21C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_812C21C){ R2, R3 };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Offsets of the two result words written into the block. */
-#define BLOCK_CHECKSUM_OFF 0x2C
-#define BLOCK_READY_OFF    0x30
-#define TEMPLATE_BYTES     0x28
+enum {
+    TEMPLATE_BYTES = 0x28, /* size of the template at unk_20018C0 */
+};
 
-/* Copy the 0x28-byte template into the block, then store the byte sum of the
+
+/* Copy the template into the block, then store the byte sum of the
  * copied data and set the ready flag. */
-void init_block_from_template(u32 block) {
-    call_CopyWords_sub_812C21C(A_unk_20018C0, block, TEMPLATE_BYTES);
+void init_block_from_template(TemplateBlock *block) {
+    copy_words_CopyWords(A_unk_20018C0, (uintptr_t)block, TEMPLATE_BYTES);
 
+    TemplateBlock *dest = block;
     u32 sum = 0;
     for (u32 i = 0; i < TEMPLATE_BYTES; i++)
-        sum += LD8(block + i);
+        sum += dest->Data[i];
 
-    ST32(block + BLOCK_CHECKSUM_OFF, sum);
-    ST32(block + BLOCK_READY_OFF, 1);
+    dest->ByteSum = sum;
+    dest->Ready = 1;
 }
 
-/* copyUnk20018C0WithByteSum_812C21C(r0 = block) -> flags only (the original's last flag-setting
- * instruction is ADDS r1, #4 with r1 = 0x2C, which leaves C and V clear). */
+/* copyUnk20018C0WithByteSum_812C21C(r0 = block); r2 is left holding the copy size
+ * and r3 keeps its value from entry. */
 Next copyUnk20018C0WithByteSum_812C21C(void) {
-    init_block_from_template(R0);
+    u32 saved_r3 = R3;
+    init_block_from_template(G(TemplateBlock, R0));
+    R2 = TEMPLATE_BYTES;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

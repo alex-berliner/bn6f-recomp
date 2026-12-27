@@ -568,7 +568,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
 
     if (panel == 0) {
         /* No panel here: flags are the lookup's own. */
-        res.r0 = 0;
+        res.released = 0;
         res.r1 = lookup.r1;
         res.r2 = lookup.r2;
         cmp_operands_for_cv(lookup.c, lookup.v, &res.cmp_a, &res.cmp_b);
@@ -578,7 +578,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
     BattleObject *reserverPtr = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
     if (reserverPtr != reserver) {
         /* Another object holds the panel: compare flags as the original does. */
-        res.r0 = 0;
+        res.released = 0;
         res.r1 = (uintptr_t)reserverPtr;
         res.r2 = lookup.r2;
         res.cmp_a = (uintptr_t)reserverPtr;
@@ -591,7 +591,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
     u32 flags = panel->Flags & ~0x80u;
     panel->Flags = flags;
 
-    res.r0 = 1;
+    res.released = 1;
     res.r1 = flags;
     res.r2 = 0x80;
     res.cmp_a = (uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
@@ -602,7 +602,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
 /* object_removePanelReserve(r0 = grid x, r1 = grid y, r5 = reserving object) -> r0 */
 Next object_removePanelReserve(void) {
     RemovePanelReserveResult res = remove_panel_reserve(R0, R1, R5);
-    R0 = res.r0;
+    R0 = res.released;
     R1 = res.r1;
     R2 = res.r2;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
@@ -1074,7 +1074,7 @@ SpriteUpdateResult update_battle_object_sprite_UpdateBattleObjectSprite(BattleOb
 Next UpdateBattleObjectSprite(void) {
     SpriteUpdateResult result = update_battle_object_sprite_UpdateBattleObjectSprite(G(BattleObject, R5), R2, R3);
     R1 = result.r1;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -1152,7 +1152,7 @@ Next object_updateSpritePaused(void) {
     PausedSpriteResult result = step_paused_sprite(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.sprite.r0;
     R1 = result.sprite.r1;
-    R2 = result.sprite.r2;
+    R2 = result.sprite.palette_record;
     R3 = result.sprite.r3;
     SET_FLAGS_ADD(result.sprite.carry_overflow, result.sprite.carry_overflow);
     SET_FLAGS_NZ(result.sprite.r1 & result.nz_mask);
@@ -9232,24 +9232,8 @@ static inline void call_dispatch_801DACC(u32 flags) {
     run_update_handlers_dispatch_801DACC(flags, false);
 }
 
-/* register form: calls renderTextGfx_8045F8C outside this file, which has no typed C interface yet */
-static void call_renderTextGfx_8045F8C(u32 text, u32 a1, u32 dest, u32 attr) {
-    R0 = text;
-    R1 = a1;
-    R2 = dest;
-    R3 = attr;
-    R4 = 0x11;
-    R5 = 1;
-    R6 = A_dword_86B7AE0;
-    R7 = 0;
-    GUEST_CALL(renderTextGfx_8045F8C);
-}
-
-/* register form: calls eStruct2035280_SetRequestBits_801BECC outside this file, which has no typed C interface yet */
-static void call_eStruct2035280_SetRequestBits_801BECC(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
 void run_selected_routines(u32 mask);
 /* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
@@ -9257,26 +9241,48 @@ static inline void call_dispatch_801DA48(u32 bits) {
     run_selected_routines(bits);
 }
 
-/* preserved are passed in and returned so the adapter can restore guest R4-R7 on exit. */
-u32 sub_801E228_logic(u32 mode, u32 r4_in, u32 r5_in, u32 r6_in, u32 r7_in) {
-    if (mode == 2)
-        mode = 0x13;
+enum {
+    MESSAGE_ENTRY_REPLACED = 2,        /* message the caller may ask for ... */
+    MESSAGE_ENTRY_SUBSTITUTE = 0x13,   /* ... drawn as this entry instead */
+    MESSAGE_WINDOW_REQUEST = 1 << 8,   /* update/setup bit of the message window */
+    MESSAGE_DISPLAY_FRAMES = 60,
+    MESSAGE_TEXT_VRAM = 0x6009560,     /* tile memory that receives the text */
+    MESSAGE_TEXT_WIDTH = 17,
+    MESSAGE_TEXT_LINES = 1,
+    MESSAGE_PALETTE_OFFSET = 0
+};
 
-    u32 const bit8 = 1u << 8;
+/* layout of eStruct2035280 as this function uses it */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 MessageTimer;
+    u8 unk_0C;
+    u8 pad_0D[0x33];
+    u32 RequestBits;
+} MessageWindowState;
 
-    if (LD32(A_eStruct2035280 + 0x40) & bit8)
-        call_dispatch_801DACC(bit8);
+/* Draw one entry of the battle message script into the message window.
+ * The preserved values are only kept by the adapter; they are not used here. */
+u32 sub_801E228_logic(u32 mode, u32 preserved_a, u32 preserved_b, u32 preserved_c, u32 preserved_d) {
+    MessageWindowState *window = (MessageWindowState *)&eStruct2035280;
 
-    ST8(A_eStruct2035280 + 0xB, 0x3C);
-    ST8(A_eStruct2035280 + 0xC, 0);
+    if (mode == MESSAGE_ENTRY_REPLACED)
+        mode = MESSAGE_ENTRY_SUBSTITUTE;
 
-    call_renderTextGfx_8045F8C(A_TextScript86F0374, mode, A_byte_203C4E0, 0x6009560);
+    /* a message window is already requested: run its update handler first */
+    if (window->RequestBits & MESSAGE_WINDOW_REQUEST)
+        call_dispatch_801DACC(MESSAGE_WINDOW_REQUEST);
 
-    call_eStruct2035280_SetRequestBits_801BECC(bit8);
-    call_dispatch_801DA48(bit8);
+    window->MessageTimer = MESSAGE_DISPLAY_FRAMES;
+    window->unk_0C = 0;
 
-    /* Mark which preserved reg to restore: pack into a single u32 via a struct out-param? */
-    (void)r4_in; (void)r5_in; (void)r6_in; (void)r7_in;
+    /* the text script is a ROM label with no typed declaration, so its address is converted here */
+    render_text_entry(TextScript86F0374, mode, A_byte_203C4E0, MESSAGE_TEXT_VRAM,
+                      MESSAGE_TEXT_WIDTH, MESSAGE_TEXT_LINES, A_dword_86B7AE0, MESSAGE_PALETTE_OFFSET);
+
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(MESSAGE_WINDOW_REQUEST);
+    call_dispatch_801DA48(MESSAGE_WINDOW_REQUEST);
+
     return 0;
 }
 

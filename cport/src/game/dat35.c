@@ -3403,21 +3403,6 @@ Next subMenu_fillFolderSlot26_812FC50(void) {
 
 /* ── eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812FD10;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_812FD10 call_chatbox_mask_eFlags2009F38_sub_812FD10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_812FD10){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_812FD10;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812FD10 call_eStruct200BC30_getJumpOffset00_sub_812FD10(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812FD10){ R0 };
-}
-
 u8 rfu_should_restart_wireless_link(void);
 /* generated wrapper: rfu_shouldRestartWirelessLink calls its typed function rfu_should_restart_wireless_link directly (C values, no guest registers) */
 static inline u32 call_rfu_shouldRestartWirelessLink_sub_812FD10(void) {
@@ -3442,68 +3427,71 @@ static inline void call_eStruct200BC30_setByte01_sub_812FD10(u32 value) {
     set_struct_byte_01((u8)value);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_SetScreenFade_result_sub_812FD10;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812FD10 call_SetScreenFade_sub_812FD10(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812FD10){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+JumpOffsetResult read_jump_offset00(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10: if chatbox flag 8 is set, reset the wireless-link jump state and
- * start the fade, then mark the object's state byte as 0xC.
- * Returns the two result registers (r0, r1) of whichever path ran.
- *
- * KNOWN GAP: the outputs nz/c/v are not set here. The early-exit path leaves the
- * flags of chatbox_mask_eFlags2009F38 (Z = flag clear), and the fade path leaves the
- * flags of SetScreenFade. The available macros only set NZ from a value, and they
- * cannot express the c/v that SetScreenFade's wrapper returns, so this needs a
- * flag-carrying result before the port matches the original. */
-
-#define CHATBOX_MASK_FLAG   8
-#define FADE_ARG_A          0xC
-#define FADE_ARG_B          0x10
-#define CHATBOX_STATE_BYTE  0xC   /* byte offset in the calling object */
-#define FADE_STATE_VALUE    0xC
+enum {
+    CHATBOX_MASK_FLAG = 8,
+    SUB_STATE_AFTER_LINK_RESET = 0xC,
+    LINK_RESET_FADE_TYPE = 0xC,
+    LINK_RESET_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10 = 0
+};
 
 typedef struct {
-    u32 r0;
-    u32 r1;
-} fade_result;
+    u32 value;          /* chatbox flag bits, or what starting the fade returned */
+    u32 fade_step;
+    u32 fade_params;
+    u32 fade_slot;
+    u32 flags_value;    /* value the N and Z flags describe */
+    bool carry;
+    bool overflow;
+} LinkResetFadeResult;
 
-static fade_result restart_link_and_fade(Rec_restart_link_and_fade_object *object) {
-    fade_result out;
-    call_chatbox_mask_eFlags2009F38_result_sub_812FD10 mask =
-        call_chatbox_mask_eFlags2009F38_sub_812FD10(CHATBOX_MASK_FLAG);
+/* If chatbox flag 8 is set, reset the wireless-link work struct (keeping its jump offset and
+ * restart flag), advance the submenu's sub-state and start the screen fade.
+ * The fade step, parameters, slot, carry and overflow pass through unchanged when the flag is clear. */
+static LinkResetFadeResult restart_link_and_fade(SubMenu *menu, u32 menu_address, u32 fade_step,
+                                                 u32 fade_params, u32 fade_slot,
+                                                 bool carry, bool overflow) {
+    u32 flag_bits = chatbox_mask_eFlags(CHATBOX_MASK_FLAG);
 
-    /* Flag bit clear: nothing to do, return the mask call's registers. */
-    if (mask.z) {
-        out.r0 = mask.r0;
-        out.r1 = mask.r1;
-        return out;
-    }
+    if (flag_bits == 0)
+        return (LinkResetFadeResult){ flag_bits, fade_step, fade_params, fade_slot,
+                                      flag_bits, carry, overflow };
 
-    /* Save the link state, reset the jump offset, and restore the saved values. */
-    u32 saved_jump_offset = call_eStruct200BC30_getJumpOffset00_sub_812FD10().r0;
+    /* Save the link state, clear the work struct, and restore the saved values. */
+    u32 saved_jump_offset = read_jump_offset00().offset_byte;
     u32 restart_flag = call_rfu_shouldRestartWirelessLink_sub_812FD10();
     call_clearStruct200BC30_803EBAC_sub_812FD10();
     call_eStruct200BC30_setJumpOffset00_sub_812FD10(saved_jump_offset);
     call_eStruct200BC30_setByte01_sub_812FD10(restart_flag);
 
-    /* Mark the object's state and start the screen fade. */
-    object->unk_0C = FADE_STATE_VALUE;
-    call_SetScreenFade_result_sub_812FD10 fade = call_SetScreenFade_sub_812FD10(FADE_ARG_A, FADE_ARG_B);
-    out.r0 = fade.r0;
-    out.r1 = fade.r1;
-    return out;
+    menu->SubStateOffset = SUB_STATE_AFTER_LINK_RESET;
+    ScreenFadeResult fade = set_screen_fade(LINK_RESET_FADE_TYPE, LINK_RESET_FADE_STEP,
+                                            fade_params, menu_address, FIRST_FADE_SLOT_OFFSET_eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10);
+
+    /* The flags are those of the fade's last compare. */
+    u32 difference = fade.cmpLhs - fade.cmpRhs;
+    return (LinkResetFadeResult){
+        fade.fade_index, fade.timer, fade.fade_params, fade.slot_offset,
+        difference,
+        fade.cmpLhs >= fade.cmpRhs,
+        (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ difference)) >> 31) != 0
+    };
 }
 
-/* eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(r5 = object) -> r0, r1 */
+/* eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(r5 = submenu) -> r0, r1, r2, r3, nz, c, v */
 Next eStruct200BC30_resetKeepBytesAndFadeIfFlag8_812FD10(void) {
-    fade_result result = restart_link_and_fade(G(Rec_restart_link_and_fade_object, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    LinkResetFadeResult result = restart_link_and_fade(G(SubMenu, R5), R5, R1, R2, R3,
+                                                       CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
+    R1 = result.fade_step;
+    R2 = result.fade_params, R3 = result.fade_slot;
+    SET_FLAGS_NZ(result.flags_value);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -3544,131 +3532,113 @@ Next t4_dispatchAndUpdateChoiceOam(void) {
 }
 
 /* ── eStruct200BC30_stopRfuOrResetAndFade_812FD6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812FD6C;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_812FD6C call_chatbox_mask_eFlags2009F38_sub_812FD6C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_812FD6C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* register form: generated wrapper: eStruct200BC30_getRef has no typed C interface yet */
-static inline u32 call_eStruct200BC30_getRef_sub_812FD6C(void) {
-    GUEST_CALL(eStruct200BC30_getRef);
-    return R0;
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result_sub_812FD6C;
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result_sub_812FD6C call_rfu_REQ_stopMode_sub_812FD6C(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result_sub_812FD6C){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result_sub_812FD6C;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result_sub_812FD6C call_rfu_waitREQComplete_sub_812FD6C(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_sub_812FD6C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_sub_812FD6C;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812FD6C call_eStruct200BC30_getJumpOffset00_sub_812FD6C(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812FD6C){ R0 };
-}
-
-/* register form: generated wrapper: rfu_shouldRestartWirelessLink has no typed C interface yet */
-static inline u32 call_rfu_shouldRestartWirelessLink_sub_812FD6C(void) {
-    GUEST_CALL(rfu_shouldRestartWirelessLink);
-    return R0;
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
+Rec_eStruct200BC30 *eStruct200BC30_address(void);
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+JumpOffsetResult read_jump_offset00(void);
+u8 rfu_should_restart_wireless_link(void);
 void clear_eStruct200BC30(void);
-/* generated wrapper: clearStruct200BC30_803EBAC calls its typed function clear_eStruct200BC30 directly (C values, no guest registers) */
-static inline void call_clearStruct200BC30_803EBAC_sub_812FD6C(void) {
-    clear_eStruct200BC30();
-}
+void eStruct200BC30_store_jump_offset00(u8 offset);
+u32 set_struct_byte_01(u8 value);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* register form: generated wrapper: eStruct200BC30_setJumpOffset00 has no typed C interface yet */
-static inline void call_eStruct200BC30_setJumpOffset00_sub_812FD6C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setJumpOffset00);
-}
+enum {
+    CHATBOX_FLAG_LINK_ACTIVE = 0x80,     /* clear: restart the link */
+    CHATBOX_FLAG_STOP_REQUESTED = 0x8,   /* clear: nothing to do yet */
+    RFU_MODE_CAN_STOP = 2,               /* the adapter can simply be put into stop mode */
+    SUB_STATE_RESTART_FADE = 8,
+    SUB_STATE_STOPPED = 0xC,
+    RESTART_FADE_TYPE = 0xC,
+    RESTART_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0,
+    WAIT_REQUEST_RETURN_ADDRESS = 0x0812FD95  /* Thumb address following the wait call */
+};
 
-/* register form: generated wrapper: eStruct200BC30_setByte01 has no typed C interface yet */
-static inline void call_eStruct200BC30_setByte01_sub_812FD6C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setByte01);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_812FD6C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812FD6C call_SetScreenFade_sub_812FD6C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812FD6C){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Restart path: fetch the saved jump offset and restart-flag, clear the link
- * state, restore the offset and flag, then fade the screen out. */
+/* The wireless link work struct, layout as this function uses it. */
 typedef struct {
-    u32 r4;   /* jump offset (restart path) or r4 returned by rfu_REQ_stopMode */
-    u32 r6;   /* restart flag (restart path) or r6 returned by rfu_REQ_stopMode */
-} LinkStateResult;
+    u8 pad_00[14];
+    u8 Mode;     /* 0x0E */
+} Struct200BC30Record;
 
-static LinkStateResult restart_wireless_link(Rec_recover_link_state_state *state) {
-    LinkStateResult out;
-    out.r4 = call_eStruct200BC30_getJumpOffset00_sub_812FD6C().r0;
-    out.r6 = call_rfu_shouldRestartWirelessLink_sub_812FD6C();
-    call_clearStruct200BC30_803EBAC_sub_812FD6C();
-    call_eStruct200BC30_setJumpOffset00_sub_812FD6C(out.r4);
-    call_eStruct200BC30_setByte01_sub_812FD6C(out.r6);
-    state->unk_0C = 8;                 /* state byte at +0xC: 8 */
-    call_SetScreenFade_sub_812FD6C(0xC, 0x10);
-    return out;
+/* The screen fade started by a restart (all zero when none was started) and the
+ * values that give the condition flags at the end of the step. */
+typedef struct {
+    ScreenFadeResult fade;
+    u32 flags_value;
+    bool carry;
+    bool overflow;
+} LinkStepResult;
+
+/* Restart path: keep the jump offset and the restart flag across clearing the
+ * link work struct, then fade the screen out. */
+static LinkStepResult restart_wireless_link(SubMenu *menu, u32 menu_address, u32 fade_params,
+                                            u32 *jump_offset, u32 *restart_flag) {
+    *jump_offset = read_jump_offset00().offset_byte;
+    *restart_flag = rfu_should_restart_wireless_link();
+    clear_eStruct200BC30();
+    eStruct200BC30_store_jump_offset00(*jump_offset);
+    set_struct_byte_01(*restart_flag);
+    menu->SubStateOffset = SUB_STATE_RESTART_FADE;
+
+    LinkStepResult result = {0};
+    result.fade = set_screen_fade(RESTART_FADE_TYPE, RESTART_FADE_STEP, fade_params,
+                                  menu_address, FIRST_FADE_SLOT_OFFSET);
+
+    u32 difference = result.fade.cmpLhs - result.fade.cmpRhs;
+    result.flags_value = difference;
+    result.carry = result.fade.cmpLhs >= result.fade.cmpRhs;
+    result.overflow = (((result.fade.cmpLhs ^ result.fade.cmpRhs) &
+                        (result.fade.cmpLhs ^ difference)) >> 31) != 0;
+    return result;
 }
 
 /* Sequencer step: stop the RFU link if it is in the expected mode, otherwise restart it.
- * Paths that leave r4/r6 alone return them unchanged. */
-static LinkStateResult recover_link_state(Rec_recover_link_state_state *state, u32 r4, u32 r6,
-                                          u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    LinkStateResult unchanged = { r4, r6 };
+ * The pointed-to values change only on the paths that produce them. */
+static LinkStepResult recover_link_state(SubMenu *menu, u32 menu_address,
+                                         u32 *status, u32 *caller_address, u32 fade_params,
+                                         u32 *jump_offset, u32 *restart_flag,
+                                         u32 stop_context, u32 stop_extra,
+                                         bool carry, bool overflow) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_LINK_ACTIVE) == 0)
+        return restart_wireless_link(menu, menu_address, fade_params, jump_offset, restart_flag);
 
-    if (call_chatbox_mask_eFlags2009F38_sub_812FD6C(0x80).z)     /* flag 0x80 clear: restart */
-        return restart_wireless_link(state);
+    LinkStepResult result = {0};
+    result.carry = carry;
+    result.overflow = overflow;
 
-    if (call_chatbox_mask_eFlags2009F38_sub_812FD6C(8).z)        /* flag 8 clear: nothing to do */
-        return unchanged;
+    u32 stop_requested = chatbox_mask_eFlags(CHATBOX_FLAG_STOP_REQUESTED);
+    result.flags_value = stop_requested;
+    if (stop_requested == 0) {
+        *status = stop_requested;
+        return result;
+    }
 
-    if (LD8(call_eStruct200BC30_getRef_sub_812FD6C() + 0xE) != 2)  /* link not in mode 2: restart */
-        return restart_wireless_link(state);
 
-    /* Mode 2: stop the link and wait for the request to complete. */
-    state->unk_0C = 0xC;                           /* state byte at +0xC: 0xC */
-    call_rfu_REQ_stopMode_result_sub_812FD6C stop =
-        call_rfu_REQ_stopMode_sub_812FD6C(r6, r7, r8, r9, r11, r12);
-    call_rfu_waitREQComplete_sub_812FD6C();
+    Struct200BC30Record *link = (Struct200BC30Record *)eStruct200BC30_address();
+    if (link->Mode != RFU_MODE_CAN_STOP)
+        return restart_wireless_link(menu, menu_address, fade_params, jump_offset, restart_flag);
 
-    LinkStateResult out = { stop.r4, stop.r6 };
-    return out;
+    /* Stop the link and wait for the request to complete. */
+    menu->SubStateOffset = SUB_STATE_STOPPED;
+    request_stop_mode(stop_context, stop_extra);
+    RfuWaitResult waited = rfu_wait_req_complete(WAIT_REQUEST_RETURN_ADDRESS);
+    *status = waited.status;
+    *caller_address = waited.return_addr;
+    return result;
 }
 
-/* eStruct200BC30_stopRfuOrResetAndFade_812FD6C: state machine step for the RFU wireless link.
- * r5 is the state struct (preserved); r4/r6 are returned as the typed function computes them. */
+/* eStruct200BC30_stopRfuOrResetAndFade_812FD6C: state machine step for the RFU wireless link. */
 Next eStruct200BC30_stopRfuOrResetAndFade_812FD6C(void) {
-    LinkStateResult res = recover_link_state(G(Rec_recover_link_state_state, R5), R4, R6, R7, R8, R9, R11, R12);
-    R4 = res.r4;
-    R6 = res.r6;
+    LinkStepResult res = recover_link_state(G(SubMenu, R5), R5, &R0, &R1, R2, &R4, &R6,
+                                            R9, R11, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = (res.fade.fade_index & res.fade.done_mask) | (R0 & ~res.fade.done_mask),
+    R1 = (res.fade.timer & res.fade.done_mask) | (R1 & ~res.fade.done_mask),
+    R2 = (res.fade.fade_params & res.fade.done_mask) | (R2 & ~res.fade.done_mask),
+    R3 = (res.fade.slot_offset & res.fade.done_mask) | (R3 & ~res.fade.done_mask);
+    SET_FLAGS_NZ(res.flags_value);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 

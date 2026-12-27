@@ -31,13 +31,13 @@ EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
     u8 version = info->unk_00;
 
 
-    u32 *aiTable = off_80AED74[actorType];
+    EnemyVersionRecords *aiTable = off_80AED74[actorType];
     u32 aiOffset = aiIndex * sizeof(u32);
-    u32 versionRecords = aiTable[aiIndex];
+    u16 *versionRecords = aiTable[aiIndex].versions;
     u32 versionOffset = version * AI_VERSION_RECORD_SIZE;
 
     return (EnemyAiRecordResult){
-        .record = versionRecords + versionOffset,
+        .record = (u16 *)((u8 *)versionRecords + versionOffset),
         .aiOffset = aiOffset,
         .versionOffset = versionOffset,
     };
@@ -45,7 +45,7 @@ EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
 
 Next resolveEnemyAiRecord_80AED50(void) {
     EnemyAiRecordResult result = resolve_enemy_ai_record(R0);
-    R0 = result.record;
+    R0 = (u32)(uintptr_t)result.record;
     R2 = result.aiOffset;
     R3 = result.versionOffset;
     RETURN_TO_CALLER();

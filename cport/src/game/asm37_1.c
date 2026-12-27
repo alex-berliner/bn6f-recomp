@@ -873,8 +873,8 @@ static void beast_spawnObjectsAndSetup(void) {
     call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(coord, 0xF);
     call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C enemy =
         call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C();
-    u32 object_list = off_8141B24[enemy.r0];
-    call_SpawnObjectsFromList(object_list, enemy.r5);
+    Rec_spawner_entry *object_list = off_8141B24[enemy.r0];
+    call_SpawnObjectsFromList((u32)(uintptr_t)object_list, enemy.r5);
 
     /* One-off cutscene, gated by EVENT_702. */
     if (!call_TestEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1).z) {
@@ -3894,73 +3894,65 @@ Next reqBBS_processCompletedRewards(void) {
 }
 
 /* ── ow_crowLessonClearAreaFlags_814312C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3, R4, R5 };
-}
-
 u32 crow_lesson_area_index(void);
 /* generated wrapper: ow_crowLessonGetAreaIndex_8143088 calls its typed function crow_lesson_area_index directly (C values, no guest registers) */
 static inline u32 call_ow_crowLessonGetAreaIndex_8143088_sub_814312C(void) {
     return crow_lesson_area_index();
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlag_result_sub_814312C;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_sub_814312C call_ClearEventFlag_sub_814312C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_sub_814312C){ R1, R3 };
-}
+BbsClearResult bbs_clear_request_flag(void);
+EventFlagByte story_flag_clear(u32 flag);
 
 /* ow_crowLessonClearAreaFlags_814312C: clear the crow-lesson event flags for the current overworld area.
  * The area's record list is a run of 8-byte entries ending with a zero byte. Each entry's
- * first byte is a slot index: its slot in unk_2011EA0 is zeroed and its event flag is cleared.
- * Registers the original restores with pop (r4, r5) are passed in and returned unchanged.
- * r6 and r7 are never touched by the callees, so they need no handling here. */
+ * first byte is a slot index: its slot in unk_2011EA0 is zeroed and its event flag is cleared. */
 
-#define CROW_FLAG_BASE 0x16F1
+enum {
+    CROW_FLAG_BASE = 0x16F1,   /* event flag of slot 1 */
+    CROW_SLOT_BYTES = 4        /* size of one slot in unk_2011EA0 */
+};
+
+/* layout as this function uses it: one entry of an area's list */
+typedef struct {
+    u8 slot;        /* 0 ends the list */
+    u8 pad_01[7];
+} CrowLessonAreaRecord;
 
 typedef struct {
-    u32 r2;
-    u32 r4;
-    u32 r5;
+    BbsClearResult trace;
+    u32 slot_bytes;     /* slot size once a slot was zeroed, else the value passed in */
 } CrowFlagClearResult;
 
-static CrowFlagClearResult clear_crow_lesson_flags(u32 entry_r2, u32 entry_r4, u32 entry_r5) {
+static CrowFlagClearResult clear_crow_lesson_flags(u32 slot_bytes_before) {
     CrowFlagClearResult out;
-    u32 loop_r2 = entry_r2;   /* r2 becomes 4 only if the loop body runs */
-    u32 record;
+    const CrowLessonAreaRecord *record;
     u32 area;
 
-    call_reqBBS_clearFlag_8140A0C();
+    out.trace = bbs_clear_request_flag();
+    out.slot_bytes = slot_bytes_before;
+
     area = call_ow_crowLessonGetAreaIndex_8143088_sub_814312C();
 
-    /* Walk the 8-byte records of this area until the zero terminator. */
-    record = (u32)(uintptr_t)off_8143168[area];
-    while (LD8(record) != 0) {
-        u32 slot = LD8(record);
-        unk_2011EA0[slot] = 0;
-        call_ClearEventFlag_sub_814312C(CROW_FLAG_BASE + slot - 1);
-        loop_r2 = 4;
-        record += 8;
+    /* Walk the records of this area until the zero terminator. */
+    for (record = (const CrowLessonAreaRecord *)off_8143168[area]; record->slot != 0; record++) {
+        EventFlagByte flag;
+
+        unk_2011EA0[record->slot] = 0;
+        flag = story_flag_clear(CROW_FLAG_BASE + record->slot - 1);
+        out.trace.cleared_mask = flag.mask;
+        out.trace.slot_position = flag.address;
+        out.slot_bytes = CROW_SLOT_BYTES;
     }
 
-    out.r2 = loop_r2;
-    out.r4 = entry_r4;
-    out.r5 = entry_r5;
     return out;
 }
 
-/* ow_crowLessonClearAreaFlags_814312C(r2, r4, r5 as on entry) -> r2 r4 r5, flags set as the original's final mov r0, #0 */
+/* ow_crowLessonClearAreaFlags_814312C(r2 as on entry) -> r1 r2 r3, flags set as the original's final mov r0, #0 */
 Next ow_crowLessonClearAreaFlags_814312C(void) {
-    CrowFlagClearResult res = clear_crow_lesson_flags(R2, R4, R5);
-    R2 = res.r2;
-    R4 = res.r4;
-    R5 = res.r5;
+    CrowFlagClearResult res = clear_crow_lesson_flags(R2);
+    R1 = res.trace.cleared_mask;
+    R2 = res.slot_bytes;
+    R3 = res.trace.slot_position;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4952,7 +4944,7 @@ static void groundman_minigame_tick(u32 npcContext, u32 entryFlag) {
 
     /* Spawn the remaining objects in this map's minigame layout. */
     u32 mapIndex = call_GetGroundmanMinigameMapIndex_ow_groundmanMinigameTick();
-    u32 entry = off_8143804[mapIndex];
+    u32 entry = (u32)(uintptr_t)off_8143804[mapIndex];
 
     for (u32 index = 0; LD8(entry) != 0xFF; ++index, entry += 4) {
         call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick flags =
@@ -5557,7 +5549,7 @@ enum {
  *
  * Returns the word size used for the slot offset if at least one record was saved;
  * an empty list returns the value passed in unchanged. */
-static u32 save_groundman_minigame_data(u32 word_size) {
+u32 save_groundman_minigame_data(u32 word_size) {
     call_reqBBS_setFlag_e17b0f7_8140A00_saveGroundmanMinigameData();
     call_SetEventFlagFromImmediate_saveGroundmanMinigameData(GROUNDMAN_SAVED_FLAG_HIGH,
                                                              GROUNDMAN_SAVED_FLAG_LOW);
@@ -6053,52 +6045,54 @@ static inline u32 call_groundmanMinigame_getEntryFlagPair_8143B5E_groundmanMinig
     return groundman_entry_flag_pair(add_value).first;
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_groundmanMinigameFindActiveEntry;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_groundmanMinigameFindActiveEntry call_TestEventFlag_groundmanMinigameFindActiveEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_groundmanMinigameFindActiveEntry){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
 /* groundmanMinigameFindActiveEntry (08143EDC): search the current map's entry list for
  * an entry whose target matches `target` and whose event flag is not yet set.
- * Returns r0 = 1 and r1 = list index on a match, else r0 = 0 and r1 = 0xFF. */
+ * Gives found = 1 and the list index on a match, else found = 0 and index 0xFF. */
 
-#define GROUNDMAN_ENTRY_LIST_END 0xFF
+enum {
+    GROUNDMAN_ENTRY_LIST_END = 0xFF,
+    GROUNDMAN_ENTRY_NOT_FOUND = 0xFF
+};
 
 
-FindActiveEntryResult find_active_entry(u32 target) {
-    /* The map index selects a pointer in the table at A_off_8143804. */
+/* Also reports the address of the last event flag byte tested, which stays as passed in if none was. */
+static FindActiveEntryResult search_entry_list(u32 target, u32 *flag_address) {
+    /* The map index selects the current map's list. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigameFindActiveEntry();
-    u32 entry = off_8143804[map_index];
 
-    u32 index = 0;
-    while (LD8(entry) != GROUNDMAN_ENTRY_LIST_END) {
+    const GroundmanMinigameEntry *entry = off_8143804[map_index];
+
+    for (u32 index = 0; entry->list_marker != GROUNDMAN_ENTRY_LIST_END; index++, entry++) {
         /* Each entry's event flag comes from the pair lookup for this index. */
         u32 flag = call_groundmanMinigame_getEntryFlagPair_8143B5E_groundmanMinigameFindActiveEntry(index);
+        EventFlagByte flag_byte = story_flag_test(flag);
+        *flag_address = flag_byte.address;
 
-        /* TestEventFlag: Z set means the flag is clear (not yet active). */
-        bool flag_clear = call_TestEventFlag_groundmanMinigameFindActiveEntry(flag).z;
-
-        if (flag_clear && LD16(entry + 2) == target) {
+        if ((flag_byte.value & flag_byte.mask) == 0 && entry->target == target) {
             FindActiveEntryResult found = { 1, index };
             return found;
         }
-
-        index++;
-        entry += 4;
     }
 
-    FindActiveEntryResult not_found = { 0, 0xFF };
+    FindActiveEntryResult not_found = { 0, GROUNDMAN_ENTRY_NOT_FOUND };
     return not_found;
 }
 
-/* groundmanMinigameFindActiveEntry: r0 = target -> r0 = found flag, r1 = index or 0xFF */
+FindActiveEntryResult find_active_entry(u32 target) {
+    u32 flag_address = 0;
+    return search_entry_list(target, &flag_address);
+}
+
+/* groundmanMinigameFindActiveEntry: r0 = target -> r0 = found flag, r1 = index or 0xFF,
+ * r3 = last tested event flag byte's address */
 Next groundmanMinigameFindActiveEntry(void) {
-    FindActiveEntryResult result = find_active_entry(R0);
-    R0 = result.r0;
-    R1 = result.r1;
+    u32 flag_address = R3;
+    FindActiveEntryResult result = search_entry_list(R0, &flag_address);
+    R0 = result.found;
+    R1 = result.entry_index;
+    R3 = flag_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

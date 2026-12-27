@@ -418,10 +418,10 @@ Next battle_spawnEStructGroupSlot3_812D54C(void) {
 
 /* ── battle_spawnEStructGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -581,7 +581,7 @@ Next battle_placeChipPackSpriteTriple_812D5EC(void) {
 }
 
 /* ── battleObject_queueOamFrameAndAdvanceAnim ── */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
@@ -608,7 +608,7 @@ enum {
  * (0 = no such halfword); anim_offset is the offset of the anim byte.
  */
 void queue_oam_frame_and_advance_anim(u32 x, u32 y, u32 y_step_offset,
-                                             u32 anim_offset, u32 frame_table, Rec_unk_2037780 *obj,
+                                             u32 anim_offset, u16 *frame_table, Rec_unk_2037780 *obj,
                                              u32 extra_attr, u32 packed_attr) {
     /* Both offsets are chosen by the caller, so the object is addressed as bytes. */
     u8 *obj_bytes = (u8 *)obj;
@@ -652,7 +652,7 @@ void queue_oam_frame_and_advance_anim(u32 x, u32 y, u32 y_step_offset,
  * as the original's push/pop does. */
 Next battleObject_queueOamFrameAndAdvanceAnim(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    queue_oam_frame_and_advance_anim(R0, R1, R2, R3, R4, G(Rec_unk_2037780, R5), R6, R7);
+    queue_oam_frame_and_advance_anim(R0, R1, R2, R3, G(u16, R4), G(Rec_unk_2037780, R5), R6, R7);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -662,7 +662,7 @@ Next battleObject_queueOamFrameAndAdvanceAnim(void) {
 
 /* ── submenu_queueFixedOamFrame_812D668 ── */
 Rec_unk_2037780 *submenu_work_address(void);
-void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index, u32 anim_offset, u32 arg4, Rec_unk_2037780 *obj, u32 arg6, u32 arg7);
+void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index, u32 anim_offset, u16 *arg4, Rec_unk_2037780 *obj, u32 arg6, u32 arg7);
 
 enum {
     SUBMENU_WORK_ADDRESS = 0x02037780,
@@ -680,7 +680,7 @@ void draw_submenu_sprite(void) {
 
     queue_oam_frame_and_advance_anim(
         SUBMENU_SPRITE_X, SUBMENU_SPRITE_Y, SUBMENU_SPRITE_FRAME_INDEX, SUBMENU_SPRITE_ANIM_OFFSET,
-        A_byte_8129178, work, SUBMENU_SPRITE_ATTR_FLAGS, SUBMENU_SPRITE_LAYER);
+        (u16 *)byte_8129178, work, SUBMENU_SPRITE_ATTR_FLAGS, SUBMENU_SPRITE_LAYER);
 }
 
 Next submenu_queueFixedOamFrame_812D668(void) {
@@ -1388,83 +1388,83 @@ Next submenu_getRotatedEntryHalfword_812D854(void) {
 }
 
 /* ── t4_transitionToTextState1C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_screenFade_80062C8_result_t4_transitionToTextState1C;
-/* register form: generated wrapper: screenFade_80062C8 has no typed C interface yet */
-static inline call_screenFade_80062C8_result_t4_transitionToTextState1C call_screenFade_80062C8_t4_transitionToTextState1C(void) {
-    GUEST_CALL(screenFade_80062C8);
-    return (call_screenFade_80062C8_result_t4_transitionToTextState1C){ R0 };
-}
+ScreenFadeBytes read_screen_fade_bytes(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+pack_all_folder_result add_all_folder_chips_to_pack(void);
 
-typedef struct { u32 r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_t4_transitionToTextState1C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_t4_transitionToTextState1C call_SetScreenFade_t4_transitionToTextState1C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_t4_transitionToTextState1C){ R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+#define KEEP_ALL_BITS 0xFFFFFFFFu
+#define KEEP_NO_BITS 0u
 
-/* register form: generated wrapper: eStruct200BC30_getRef has no typed C interface yet */
-static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_t4_transitionToTextState1C(void) {
-    GUEST_CALL(eStruct200BC30_getRef);
-    return G(Rec_eStruct200BC30, R0);
-}
+enum {
+    FADE_MODE_TO_REPLACE = 0x0C,     /* a fade in this mode is restarted before the text opens */
+    REPLACEMENT_FADE_TYPE = 8,
+    REPLACEMENT_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0,
+    SUBMENU_STATE_TEXT = 0x1C,
+    MENU_FLAG_NO_TEXT = 1,
+    ALTERNATE_SCRIPT_MODE = 2,
+    ALTERNATE_TEXT_SCRIPT = 0x30,
+    DEFAULT_TEXT_SCRIPT = 0x40
+};
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_t4_transitionToTextState1C;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_t4_transitionToTextState1C call_chatbox_runScript_803FD9C_on_eTextScript201BA20_t4_transitionToTextState1C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_t4_transitionToTextState1C){ R1, R2, R3, R4, R5, R6, R7 };
-}
+/* layout of eStruct200BC30 as this function uses it */
+typedef struct {
+    u8 pad_00[14];
+    u8 ScriptMode;
+} TextScriptSelector;
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_pack_addAllFolderChipsToPack_result_t4_transitionToTextState1C;
-/* register form: generated wrapper: pack_addAllFolderChipsToPack has no typed C interface yet */
-static inline call_pack_addAllFolderChipsToPack_result_t4_transitionToTextState1C call_pack_addAllFolderChipsToPack_t4_transitionToTextState1C(void) {
-    GUEST_CALL(pack_addAllFolderChipsToPack);
-    return (call_pack_addAllFolderChipsToPack_result_t4_transitionToTextState1C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The two operands of the comparison the transition ends with. */
+typedef struct {
+    u32 compared, comparedWith;
+} TextStateLeftovers;
 
-/* register form: The pack call supplies all four flags and both results.
- * Only the path that skips it needs to replace them with the final comparison. */
-static void t4_finishTextTransitionWithoutPack(u32 textFlags) {
-    R0 = 0;
-    R1 = textFlags;
-    SET_FLAGS_CMP(0, 0);
-}
+/* Save the current submenu state, switch to the text state and open its script. */
+static TextStateLeftovers enter_text_state(u32 context, SubMenu *menu, u32 heldFadeParams) {
+    TextStateLeftovers left;
 
-void t4_enterTextState1C(u32 context, SubMenu *menu) {
-    if (call_screenFade_80062C8_t4_transitionToTextState1C().r0 == 0x0C)
-        menu = call_SetScreenFade_t4_transitionToTextState1C(8, 0x10).r5;
+    if (read_screen_fade_bytes().fade_mode == FADE_MODE_TO_REPLACE) {
+        ScreenFadeResult fade;
+        fade = set_screen_fade(REPLACEMENT_FADE_TYPE, REPLACEMENT_FADE_STEP, heldFadeParams,
+                                      (uintptr_t)menu, FIRST_FADE_SLOT_OFFSET);
+    }
 
     /* Save the previous state and initialize the text state. */
     menu->Unk_16 = menu->JumpOffset02;
-    menu->JumpOffset02 = 0x1C;
+    menu->JumpOffset02 = SUBMENU_STATE_TEXT;
     menu->SubStateOffset = 0;
     menu->JumpOffset03 = 0;
 
-    u32 textFlags = menu->MenuFlags;
-    if (!(textFlags & 1)) {
-        u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef_t4_transitionToTextState1C();
-        u32 script = LD8(ref + 0x0E) == 2 ? 0x30 : 0x40;
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_t4_transitionToTextState1C chat =
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_t4_transitionToTextState1C(script, context, (u32)(uintptr_t)menu);
-        menu = G(SubMenu, chat.r5);
-        textFlags = chat.r1;
+    u32 menuFlags = menu->MenuFlags;
+    if (!(menuFlags & MENU_FLAG_NO_TEXT)) {
+        const TextScriptSelector *selector = (const TextScriptSelector *)&eStruct200BC30;
+        u32 script = DEFAULT_TEXT_SCRIPT;
+        if (selector->ScriptMode == ALTERNATE_SCRIPT_MODE)
+            script = ALTERNATE_TEXT_SCRIPT;
+        run_chatbox_text_script(script, context, (uintptr_t)menu);
+
     }
 
     /* Return folder chips to the pack when leaving a nonzero state. */
-    if (menu->Unk_16 != 0)
-        call_pack_addAllFolderChipsToPack_t4_transitionToTextState1C();
-    else
-        t4_finishTextTransitionWithoutPack(textFlags);
+    if (menu->Unk_16 != 0) {
+        pack_all_folder_result pack;
+        pack = add_all_folder_chips_to_pack();
+        left.compared = pack.last_count;
+        left.comparedWith = 1;
+    } else {
+        left.compared = 0;
+        left.comparedWith = 0;
+    }
+    return left;
+}
+
+void t4_enterTextState1C(u32 context, SubMenu *menu) {
+    enter_text_state(context, menu, 0);
 }
 
 Next t4_transitionToTextState1C(void) {
-    t4_enterTextState1C(R4, G(SubMenu, R5));
+    TextStateLeftovers left = enter_text_state(R4, G(SubMenu, R5), R2);
+    SET_FLAGS_CMP(left.compared, left.comparedWith);
     RETURN_TO_CALLER();
 }
 
@@ -1929,9 +1929,6 @@ Next rfu_finishCommScreenStep(void) {
     u32 savedR0 = R0;
     pack_all_folder_result res = finish_step_and_return_chips(G(Rec_finish_comm_screen_step_commScreen, R5), G(S200BC50, R7));
     R0 = savedR0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
     SET_FLAGS_CMP(res.last_count, 1);
     RETURN_TO_CALLER();
 }

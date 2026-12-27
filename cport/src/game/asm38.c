@@ -1564,7 +1564,7 @@ Next _sprite_update(void) {
     SpriteUpdateResult regs = update_sprite_animation(G(ObjectSprite, R5), R3);
     R0 = regs.r0;
     R1 = regs.r1;
-    R2 = regs.r2;
+    R2 = regs.palette_record;
     R3 = regs.r3;
     SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow);  /* C and V */
     SET_FLAGS_NZ(regs.r1);
@@ -1956,7 +1956,7 @@ static TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, 
     out.value = value;
     out.rowCount = state->Unk_01;
     while (out.row < (s32)out.rowCount) {
-        out.lastPixelWord = chatbox_add_offset_to_row(srcRow, out.dstRow);
+        out.lastPixelWord = chatbox_add_offset_to_row((u32 *)srcRow, out.dstRow);
         out.dstRow += WORDS_PER_ROW;
         out.cursor++;
         out.row++;
@@ -2003,7 +2003,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
 
     /* Signed compare: keep skipping while the row index is below the count. */
     while (rowIndex < rowCount) {
-        lastRowValue = chatbox_add_offset_to_row(srcRow, dstRow);
+        lastRowValue = chatbox_add_offset_to_row((u32 *)srcRow, dstRow);
         dstRow += CHATBOX_ROW_WORDS_chatbox_skipRows;
         dstAdvance += CHATBOX_ROW_BYTES;
         rowIndex++;
@@ -2675,70 +2675,78 @@ Next sprite_lookupTileStepOffset_3006F74(void) {
 /* ── chatbox_blitGlyph ── */
 enum {
     GLYPH_ROWS = 12,
-    GLYPH_BYTES = 0x60,            /* 12 rows of two 4bpp words (16 pixels) */
-    GLYPH_ROW_BYTES = 8,
-    TEXT_ROW_STRIDE = 0x60,        /* bytes between pixel rows in the text buffer */
-    CHATBOX_TEXT_COLOR = 0x1D0     /* u16 index into the colour offset table */
+    GLYPH_BITS_PER_PIXEL = 4,
+    GLYPH_ROW_BITS_chatbox_blitGlyph = 64,
+    WORD_BITS_chatbox_blitGlyph = 32,
+    WORD_BIT_MASK = WORD_BITS_chatbox_blitGlyph - 1,
+    TEXT_ROW_STRIDE = 0x60,
+    TEXT_ROW_WORDS = TEXT_ROW_STRIDE / sizeof(u32),
+    TEXT_SPILL_WORD = 2
 };
 
-/* Register-specified LSL/LSR: only the low byte of the amount counts, and 32 or more gives 0. */
+/* Chatbox colour selection, as used by the glyph renderer. */
+typedef struct {
+    u8 pad_00[0x1D0];
+    u16 TextColor;
+} ChatboxGlyphColor;
+
+/* Variable shifts use the low byte of the count and discard all bits at word width. */
 static u32 shift_left(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= WORD_BITS_chatbox_blitGlyph)
         return 0;
     return value << amount;
 }
 
 static u32 shift_right(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= WORD_BITS_chatbox_blitGlyph)
         return 0;
     return value >> amount;
 }
 
-/* Draw glyph `character` into the chatbox text buffer at pixel position `position`
- * (column within a 32-bit word in the low 5 bits), and advance the text cursor. */
-static void blit_glyph(u32 character, Chatbox *chatbox, u32 position) {
-    u32 *dest = &unk_200BEA0[(position >> 5)];
-    u32 shift = position & 31;
-    u32 glyph = A_chatboxFontGlyphTiles_86ACD60 + GLYPH_BYTES * character;
+/* Draw a dialog glyph at the current bit position and advance the text cursor. */
+static void blit_glyph(u32 character, Chatbox *chatbox, u32 position,
+                       const u32 *color_offsets) {
+    u32 *dest = &unk_200BEA0[position >> 5];
+    u32 shift = position & WORD_BIT_MASK;
+    const Rec_byte_86ACD60 *glyph =
+        &chatboxFontGlyphTiles_86ACD60[character * GLYPH_ROWS];
     u32 width = byte_8043CA4[character];
-    u32 right_trim, color, row;
+    u32 width_bits = width * GLYPH_BITS_PER_PIXEL;
 
-    chatbox->TileBufferOffset = chatbox->TileBufferOffset + width;
-    chatbox->TextDrawBitPos = position + width * 4;
+    chatbox->TileBufferOffset += width;
+    chatbox->TextDrawBitPos = position + width_bits;
 
-    /* bits of the second glyph word that lie beyond the glyph's width */
-    right_trim = 0x40 - width * 4;
-    color = LD32(IWRAM_ROM(A_dword_3006B84) + LD16((uintptr_t)chatbox + CHATBOX_TEXT_COLOR) * 4);
+    /* Trim pixels beyond the glyph's width from the second word. */
+    u32 right_trim = GLYPH_ROW_BITS_chatbox_blitGlyph - width_bits;
+    u32 color = color_offsets[((ChatboxGlyphColor *)chatbox)->TextColor];
+    u32 spill_shift = WORD_BITS_chatbox_blitGlyph - shift;
 
-    for (row = 0; row < GLYPH_ROWS; row++) {
-        u32 left = LD32(glyph) + color;
-        u32 right = LD32(glyph + 4) + color;
+    for (u32 row = 0; row < GLYPH_ROWS; row++) {
+        u32 left = glyph[row].unk_00 + color;
+        u32 right = glyph[row].unk_04 + color;
 
         right = shift_right(shift_left(right, right_trim), right_trim);
 
-        /* spread the shifted row over three words, merging with the previous glyph in the first */
-        u32 first = shift_left(left, shift) | *dest;
-        u32 second = shift_right(left, 32 - shift) | shift_left(right, shift);
-        u32 third = shift_right(right, 32 - shift);
+        /* Preserve the preceding glyph's pixels in the first destination word. */
+        u32 first = shift_left(left, shift) | dest[0];
+        u32 second = shift_right(left, spill_shift) | shift_left(right, shift);
+        u32 third = shift_right(right, spill_shift);
 
-        *dest = first;
+        dest[0] = first;
         dest[1] = second;
-        dest[2] = third;
-
-        glyph += GLYPH_ROW_BYTES;
-        dest += 24;
+        dest[TEXT_SPILL_WORD] = third;
+        dest += TEXT_ROW_WORDS;
     }
 }
 
-/* chatbox_blitGlyph(r1 = character, r5 = chatbox, r6 = pixel position) */
 Next chatbox_blitGlyph(void) {
-    blit_glyph(R1, G(Chatbox, R5), R6);
-    R0 = TEXT_ROW_STRIDE;          /* left over from the last row advance */
-    R2 = R9;                       /* the original leaves its saved copies of r9 and r10 here */
+    blit_glyph(R1, G(Chatbox, R5), R6, G(u32, IWRAM_ROM(A_dword_3006B84)));
+    R0 = TEXT_ROW_STRIDE;
+    R2 = R9;
     R3 = A_eToolkit;
-    SET_FLAGS_CMP(0, 1);           /* row counter running out: subs 0, #1 */
+    SET_FLAGS_CMP(0, 1);
     RETURN_TO_CALLER();
 }
 

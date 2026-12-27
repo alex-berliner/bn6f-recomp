@@ -130,7 +130,7 @@ Next ACDCTown_LoadGFXAnims(void) {
 }
 
 /* ── ACDCTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
 #define ACDC_TOWN_SPAWN_LISTS  off_804CF9C
@@ -145,7 +145,7 @@ void spawn_acdc_town_map_objects(u32 object)
 {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
+    Rec_spawner_entry *spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -295,7 +295,7 @@ Next CentralTown_LoadGFXAnims(void) {
 }
 
 /* ── CentralTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     CENTRAL_TOWN_SPAWN_LIST_END = 0xFF, /* type byte that ends a spawn list */
@@ -307,7 +307,7 @@ enum {
 void spawn_central_town_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_804E738[map_number];
+    Rec_spawner_entry *spawn_list = off_804E738[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -448,7 +448,7 @@ Next CyberAcademy_LoadGFXAnims(void) {
 }
 
 /* ── CyberAcademy_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_END = 0xFF   /* type byte that ends a map object spawn list */
@@ -460,7 +460,7 @@ enum {
 static u32 spawn_current_map_object_list(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_8052808[map_number];
+    Rec_spawner_entry *spawn_list = off_8052808[map_number];
 
     return spawn_objects_from_list(spawn_list, object);
 }
@@ -604,7 +604,7 @@ Next SeasideTown_LoadGFXAnims(void) {
 }
 
 /* ── SeasideTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_END_TYPE = 0xFF /* type byte that ends a spawn data list */
@@ -615,7 +615,7 @@ enum {
 void spawn_seaside_town_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_80596E0[map_number];
+    Rec_spawner_entry *spawn_list = off_80596E0[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -722,7 +722,7 @@ Next GreenTown_LoadGFXAnims(void) {
 }
 
 /* ── GreenTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
@@ -736,7 +736,7 @@ enum {
 void green_town_spawn_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = GREEN_TOWN_SPAWN_LIST_TABLE[map_number];
+    Rec_spawner_entry *spawn_list = GREEN_TOWN_SPAWN_LIST_TABLE[map_number];
     spawn_objects_from_list(spawn_list, object);
 }
 
@@ -866,7 +866,7 @@ Next SkyTown_LoadGFXAnims(void) {
 }
 
 /* ── SkyTown_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
@@ -874,7 +874,7 @@ u32 spawn_objects_from_list(u32 entry, u32 object);
 void spawn_sky_town_map_objects(u32 object_ctx) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_8060464[map_number];
+    Rec_spawner_entry *spawn_list = pt_8060464[map_number];
 
     spawn_objects_from_list(spawn_list, object_ctx);
 }
@@ -1011,7 +1011,7 @@ Next ExpoSite_LoadGFXAnims(void) {
 }
 
 /* ── ExpoSite_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap = 0xFF   /* type byte that ends an object spawn list */
@@ -1026,7 +1026,7 @@ enum {
 void expo_site_spawn_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = EXPO_SITE_SPAWN_LIST_TABLE[map_number];
+    Rec_spawner_entry *spawn_list = EXPO_SITE_SPAWN_LIST_TABLE[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -1301,13 +1301,13 @@ enum {
     OBJECT_LIST_END = 0xFF,  /* type byte that ends an object spawn list */
 };
 
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Spawn the map objects listed for the current map number. */
 void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
+    Rec_spawner_entry *spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -1576,7 +1576,7 @@ Next nullsub_66(void) {
 }
 
 /* ── AquariumComp_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_TERMINATOR_AquariumComp_SpawnMapObjectsForMap = 0xFF /* type byte that ends an object spawn list */
@@ -1587,7 +1587,7 @@ enum {
 void spawn_aquarium_comp_objects(u32 caller_object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_8067D60[map_number];
+    Rec_spawner_entry *spawn_list = pt_8067D60[map_number];
 
     spawn_objects_from_list(spawn_list, caller_object);
 }
@@ -1858,7 +1858,7 @@ Next nullsub_33(void) {
 }
 
 /* ── JudgeTreeComp_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_TERMINATOR_JudgeTreeComp_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
@@ -1870,7 +1870,7 @@ enum {
 void spawn_judge_tree_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_8069218[map_number];
+    Rec_spawner_entry *spawn_list = off_8069218[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -2161,7 +2161,7 @@ Next nullsub_69(void) {
 }
 
 /* ── MrWeatherComp_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* The type byte that ends a spawn list; spawning a list leaves it behind for the caller. */
 enum { SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap = 0xFF };
@@ -2171,7 +2171,7 @@ enum { SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap = 0xFF };
 void spawn_weather_comp_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_806A1F8[map_number];
+    Rec_spawner_entry *spawn_list = off_806A1F8[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -2498,7 +2498,7 @@ Next pavilionComp_mapHookNoop_806ACFC(void) {
 }
 
 /* ── PavilionComp_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     PAVILION_SPAWN_LIST_END = 0xFF   /* type byte that ends an object spawn list */
@@ -2509,7 +2509,7 @@ enum {
 void spawn_pavilion_comp_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = off_806AD18[map_number];
+    Rec_spawner_entry *spawn_list = off_806AD18[map_number];
 
     /* the object is only handed through to the spawner */
     spawn_objects_from_list(spawn_list, object);
@@ -2967,7 +2967,7 @@ Next storyProgress_advance8Eto8F_806C578(void) {
 }
 
 /* ── HomePages_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Spawn the map objects of the current home-page map: look up the map's
  * spawn list in pt_806C5B4 (indexed by map number) and hand it to
@@ -2975,7 +2975,7 @@ u32 spawn_objects_from_list(u32 entry, u32 object);
 void spawn_home_page_map_objects(u32 object_context) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_806C5B4[map_number];
+    Rec_spawner_entry *spawn_list = pt_806C5B4[map_number];
 
     spawn_objects_from_list(spawn_list, object_context);
 }
@@ -3343,7 +3343,7 @@ Next event_switchFlag8EToFlag8F_806DCB6(void) {
 }
 
 /* ── Comps1_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Comps1 area: table of MapObjectSpawnData lists, one per map number. */
 #define COMPS1_SPAWN_LIST_TABLE pt_806DCEC
@@ -3358,7 +3358,7 @@ enum {
 void comps1_spawn_map_objects_for_map(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8  mapNumber = gameState->MapNumber;
-    u32 spawnList = COMPS1_SPAWN_LIST_TABLE[mapNumber];
+    Rec_spawner_entry *spawnList = COMPS1_SPAWN_LIST_TABLE[mapNumber];
 
     spawn_objects_from_list(spawnList, object);
 }
@@ -3732,7 +3732,7 @@ Next story_swapFlag8EFor8F_806FFBC(void) {
 }
 
 /* ── Comps2_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap = 0xFF,    /* type byte that ends a map object spawn list */
@@ -3743,7 +3743,7 @@ enum {
 void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_806FFF4[map_number];
+    Rec_spawner_entry *spawn_list = pt_806FFF4[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -4038,7 +4038,7 @@ Next nullsub_73(void) {
 }
 
 /* ── CentralArea_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Type byte that ends a spawn list; the list walk leaves it behind. */
 enum {
@@ -4050,7 +4050,7 @@ enum {
 void spawn_central_area_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = off_8071D08[map_number];
+    Rec_spawner_entry *spawn_list = off_8071D08[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -4321,7 +4321,7 @@ Next nullsub_76(void) {
 }
 
 /* ── SeasideArea_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Per-map spawn lists for the Seaside area, indexed by map number. */
 #define SEASIDE_AREA_MAP_SPAWN_LISTS  off_8075608
@@ -4335,7 +4335,7 @@ enum {
 void seaside_area_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
-    u32 spawnList = SEASIDE_AREA_MAP_SPAWN_LISTS[mapNumber];
+    Rec_spawner_entry *spawnList = SEASIDE_AREA_MAP_SPAWN_LISTS[mapNumber];
     spawn_objects_from_list(spawnList, object);
 }
 
@@ -4619,7 +4619,7 @@ Next nullsub_78(void) {
 }
 
 /* ── GreenArea_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     /* type byte that ends a map object spawn list */
@@ -4631,7 +4631,7 @@ enum {
 void spawn_green_area_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_8077E9C[map_number];
+    Rec_spawner_entry *spawn_list = pt_8077E9C[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }
@@ -4875,7 +4875,7 @@ Next nullsub_80(void) {
 }
 
 /* ── Underground_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     SPAWN_LIST_TERMINATOR_Underground_SpawnMapObjectsForMap = 0xFF, /* type byte that ends a spawn list */
@@ -4887,7 +4887,7 @@ enum {
 void spawn_underground_map_objects(u32 spawn_context) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_80794A4[map_number];
+    Rec_spawner_entry *spawn_list = pt_80794A4[map_number];
 
     spawn_objects_from_list(spawn_list, spawn_context);
 }
@@ -5201,7 +5201,7 @@ Next nullsub_83(void) {
 }
 
 /* ── SkyACDCArea_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* Type byte that ends a spawn list; the spawner leaves it behind for the caller. */
 enum { SKY_ACDC_SPAWN_LIST_END = 0xFF };
@@ -5215,7 +5215,7 @@ enum { SKY_ACDC_SPAWN_LIST_END = 0xFF };
 void sky_acdc_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
-    u32 spawnList = SKY_ACDC_SPAWN_LISTS[mapNumber];
+    Rec_spawner_entry *spawnList = SKY_ACDC_SPAWN_LISTS[mapNumber];
     spawn_objects_from_list(spawnList, object);
 }
 
@@ -5515,7 +5515,7 @@ Next nullsub_87(void) {
 }
 
 /* ── Undernet_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 enum {
     /* type byte that ends a spawn list; the list walk leaves it behind for the caller */
@@ -5530,7 +5530,7 @@ enum {
 void undernet_spawn_map_objects(u32 object) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
-    u32 spawnList = UNDERNET_SPAWN_LIST_TABLE[mapNumber];
+    Rec_spawner_entry *spawnList = UNDERNET_SPAWN_LIST_TABLE[mapNumber];
 
     spawn_objects_from_list(spawnList, object);
 }
@@ -5803,7 +5803,7 @@ Next nullsub_90(void) {
 }
 
 /* ── GraveyardImmortalArea_SpawnMapObjectsForMap ── */
-u32 spawn_objects_from_list(u32 entry, u32 object);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
 
 /* The type byte that ends a spawn list; the spawner leaves it behind when it returns. */
 enum { SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap = 0xFF };
@@ -5813,7 +5813,7 @@ enum { SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap = 0xFF };
 void spawn_graveyard_map_objects(u32 object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = pt_807EEAC[map_number];
+    Rec_spawner_entry *spawn_list = pt_807EEAC[map_number];
 
     spawn_objects_from_list(spawn_list, object);
 }

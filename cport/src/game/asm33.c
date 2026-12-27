@@ -2113,10 +2113,10 @@ static inline void call_battleObject_setFlags6Bit_81171F4(u32 setBit, u32 object
     setBattleObjectFlags6Bit(setBit, objectKey);
 }
 
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battleObject_applyAIDataToAttackTable_8123C20(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX, u32 targetY, u32 index, u32 maxRange, SubMenu *obj, u32 attackParam);
@@ -2418,10 +2418,10 @@ Next chipFolder_initEntryList(void) {
 
 /* ── battle_spawnEStructVariantRecords_8123D54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 /* Spawn E-struct records from one of two tables. A nonzero selector picks
@@ -2465,7 +2465,7 @@ static u32 lookup_spawn_offset(const u32 *spawnOffsets, u32 statusIndex) {
 
 BattleObject *refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *spawnOffsets) {
     u32 statusIndex = call_sub_8123E08_sub_8123D70(objectAddr);
-    u32 spawnOffset = lookup_spawn_offset(spawnOffsets, statusIndex);
+    u32 spawnOffset = lookup_spawn_offset((u32 *)spawnOffsets, statusIndex);
 
     call_sub_8123D98(0, spawnOffset, SPAWN_TABLE_INDEX, SPAWN_SLOT_OFFSET,
                      A_byte_81233CC, objectAddr, SPAWN_REFRESH_FLAG);
@@ -2487,11 +2487,11 @@ Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
 
 /* ── battle_refreshSpawnSlot_8123D98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
 static inline u32 call_sub_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
     u32 left_r1 = packed;
-    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    u32 result = queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
     return result;
 }
 
@@ -2680,11 +2680,11 @@ static inline u32 call_GetCurPETNaviStatsByte_pet_menu_drawStatusIcons_8123E58(u
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
 static inline void call_battleObject_queueOamFromTableRow_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
     u32 left_r1 = packed;
-    queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
 }
 
 enum {
@@ -2833,7 +2833,7 @@ void draw_text_rows(void);
 CallerValues_bg_CopyTileBlock2At2_6_8x12_81245BC copy_tile_block_8x12(CallerValues_bg_CopyTileBlock2At2_6_8x12_81245BC caller);
 u32 refresh_text_box(SubMenu *submenu);
 void update_score_tilemap(Rec_update_score_tilemap_scoreboard *scoreboard);
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 
 enum {
     SUBCHIP_OVERLAY_PALETTE_ENTRY = 0x10,
@@ -2925,7 +2925,7 @@ static void submenu_subchip_init(SubMenu *state) {
                                                                  BOTTOM_STRIP_FIRST_TILE);
     update_score_tilemap((Rec_update_score_tilemap_scoreboard *)state);
 
-    spawn_emotion_records(A_byte_8123F40);
+    spawn_emotion_records((EmotionRecord *)byte_8123F40);
 
     {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_submenu_subchip_init_8123F7C anim =
@@ -3756,7 +3756,7 @@ static inline void call_zero_fill_by_byte(u8 *addr, u32 num_bytes) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_check_key_item(u32 item_id) {
-    return check_key_item_CheckKeyItem(item_id).r0;
+    return check_key_item_CheckKeyItem(item_id).item_count;
 }
 
 enum {
@@ -3847,7 +3847,7 @@ Next subchip_initGfx_81243B0(void) {
 }
 
 /* ── submenu_subchip_tickOamAndAdvanceAnimTable_81244EC ── */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
@@ -3882,7 +3882,7 @@ u32 tick_subchip_oam_and_anim(SubMenu *obj) {
         CURSOR_OAM_X_BITS | (obj->SelectedIndex * CURSOR_OAM_ROW_HEIGHT + CURSOR_OAM_TOP_Y),
         CURSOR_OAM_PACKED,
         obj->YesNoCursor,
-        A_byte_8123F34,
+        (u16 *)byte_8123F34,
         CURSOR_OAM_EXTRA_ATTR,
         &unused_leftover);
 
@@ -5904,10 +5904,10 @@ static inline void call_e_setField13FromChipAtIndex(SubMenu *object) {
     set_field13_from_chip_at_index(object);
 }
 
-u32 battle_runTransition(u32 entity);
+u32 battle_runTransition(SubMenu *entity);
 /* generated wrapper: battle_runTransition_8125444 calls its typed function battle_runTransition directly (C values, no guest registers) */
 static inline void call_battle_runTransition_8125444_sub_8124F8C(SubMenu *entity) {
-    battle_runTransition((u32)(uintptr_t)entity);
+    battle_runTransition(entity);
 }
 
 void redraw_chip_select_scroll_column(SubMenu *scroll);
@@ -6515,7 +6515,7 @@ Next battle_drawIntroScene(void) {
 /* ── battle_transitionAnimUpdate ── */
 OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
 BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in);
-u32 battle_runTransition(u32 entity);
+u32 battle_runTransition(SubMenu *entity);
 void redraw_chip_select_scroll_column(SubMenu *scroll);
 u32 queue_transition_anim_oam(SubMenu *caller_r5);
 u32 screen_fade_active_flag(void);
@@ -6529,11 +6529,11 @@ u32 screen_fade_active_flag(void);
 
 static u32 battle_transitionAnimUpdate_impl(SubMenu *transitionObj, u32 keptFirst, u32 keptSecond,
                                             u32 keptThird, u32 oamDetail) {
-    u32 objectAddress = (uintptr_t)transitionObj;
+    SubMenu *objectAddress = transitionObj;
 
     /* Queue the sprites and draw each layer of the transition. */
-    queue_status_oam_entries(keptFirst, objectAddress, keptSecond, keptThird);
-    queue_battle_oam_entry(objectAddress, oamDetail);
+    queue_status_oam_entries(keptFirst, (u32)(uintptr_t)objectAddress, keptSecond, keptThird);
+    queue_battle_oam_entry((u32)(uintptr_t)objectAddress, oamDetail);
     battle_runTransition(objectAddress);
     redraw_chip_select_scroll_column(transitionObj);
     u32 animOamResult = queue_transition_anim_oam(transitionObj);
@@ -6997,23 +6997,23 @@ static inline call_sub_812546C_result call_sub_812546C_battle_runTransition_8125
 /* battle_runTransition_8125444: run the per-frame battle sprite and entity updates.
  * If the entity's pending-transition flag (+0x70) is set, clear it and run the
  * two transition steps. Returns the entity pointer as left by the last call. */
-u32 battle_runTransition(u32 entity) {
-    entity = call_drawBattleRowSprites_81265DC(entity).r5;
-    entity = call_battle_updateChipSprite_8126630(entity).r5;
-    entity = call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444().r5;
-    entity = call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444().r5;
+u32 battle_runTransition(SubMenu *entity) {
+    entity = G(SubMenu, call_drawBattleRowSprites_81265DC((u32)(uintptr_t)entity).r5);
+    entity = G(SubMenu, call_battle_updateChipSprite_8126630((u32)(uintptr_t)entity).r5);
+    entity = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444().r5);
+    entity = G(SubMenu, call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444().r5);
 
-    if (LD32(entity + 0x70) != 0) {
-        ST32(entity + 0x70, 0);
-        entity = call_sub_81252C0_battle_runTransition_8125444(G(Rec_load_scene_backgrounds_scene_ptr, entity)).r5;
-        entity = call_sub_812546C_battle_runTransition_8125444(entity).r5;
+    if (LD32((u32)(uintptr_t)entity + 0x70) != 0) {
+        ST32((u32)(uintptr_t)entity + 0x70, 0);
+        entity = G(SubMenu, call_sub_81252C0_battle_runTransition_8125444(G(Rec_load_scene_backgrounds_scene_ptr, entity)).r5);
+        entity = G(SubMenu, call_sub_812546C_battle_runTransition_8125444((u32)(uintptr_t)entity).r5);
     }
-    return entity;
+    return (u32)(uintptr_t)entity;
 }
 
 /* battle_runTransition_8125444: r5 = entity -> r5 (other output registers are left by the callees) */
 Next battle_runTransition_8125444(void) {
-    R5 = battle_runTransition(R5);
+    R5 = battle_runTransition(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8487,9 +8487,9 @@ Next battle_drawCustFolderSlots_8125D10(void) {
 /* ── submenu_redrawFolderScreen ── */
 SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
 void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
-void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, u32 r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
 enum {
@@ -8549,13 +8549,13 @@ u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unch
     }
 
     /* Draw the chip names. */
-    draw_chip_name_tiles(menu->CursorAPrev, (uintptr_t)chipList, (uintptr_t)tileBuffer,
+    draw_chip_name_tiles(menu->CursorAPrev, (ChipNameListEntry *)chipList, tileBuffer,
                          NAME_COLOR_NORMAL, NAME_COLOR_ALT, nameLayout);
     draw_tile_strip_block(menu->FrameTimer - FRAME_TIMER_ORIGIN + NAME_STRIP_COLUMN + columnOffset,
                           LIST_TOP_ROW, tileBuffer, NAME_STRIP_HEIGHT_submenu_redrawFolderScreen, menu);
 
     /* Load and draw the chip icons. */
-    run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, (uintptr_t)tileBuffer, byte_81249DC,
+    run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, (Rec_run_chip_row_r2 *)tileBuffer, byte_81249DC,
                  icon_vram, nameLayout, kept_value, (uintptr_t)menu);
     call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(
         menu->FrameTimer - FRAME_TIMER_ORIGIN + ICON_COLUMN + columnOffset, LIST_TOP_ROW, (uintptr_t)tileBuffer);
@@ -8603,9 +8603,9 @@ enum {
 
 SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
 void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
-void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
-void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, u32 r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
@@ -8614,7 +8614,6 @@ u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
  * carried_value is handed through to the chip icon loader. */
 static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32 carried_value) {
     const u32 tiles = A_byte_2017A00;
-    const u32 chipList = A_dword_201EC20;
     u32 mode = arena->HistoryCursor;
 
     if (mode == LAYOUT_HIDDEN)
@@ -8625,30 +8624,30 @@ static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32
     u32 nameLayout = showNumbers ? NAME_LAYOUT_WITH_NUMBERS : NAME_LAYOUT_PLAIN_bg_drawArenaTiles_8125E78;
 
     if (showNumbers) {
-        draw_bcd_rows(arena->PieceY, tiles, arena);
+        draw_bcd_rows(arena->PieceY, (u32)(uintptr_t)tiles, arena);
         draw_tile_strip_3_wide(
             arena->FrameTimer - SCROLL_ORIGIN + NUMBER_STRIP_COLUMN_bg_drawArenaTiles_8125E78, LIST_TOP_ROW_bg_drawArenaTiles_8125E78,
-            tiles, NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78);
+            (u32)(uintptr_t)tiles, NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78);
     }
 
     /* Draw the chip names. */
     draw_chip_name_tiles(
-        arena->PieceY, chipList, tiles, NAME_NORMAL_PALETTE, NAME_ALT_PALETTE, nameLayout);
+        arena->PieceY, (ChipNameListEntry *)dword_201EC20, (u16 *)byte_2017A00, NAME_NORMAL_PALETTE, NAME_ALT_PALETTE, nameLayout);
     draw_tile_strip_block(
         arena->FrameTimer - SCROLL_ORIGIN + NAME_STRIP_COLUMN_bg_drawArenaTiles_8125E78 + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78,
         (u16 *)byte_2017A00, NAME_STRIP_HEIGHT_bg_drawArenaTiles_8125E78, arena);
 
     /* Load the chip icons and draw their two-column region. */
     run_chip_row(
-        arena->PieceY, (Rec_run_chip_row_r5 *)dword_201EC20, tiles, byte_8124A14, iconVram,
+        arena->PieceY, (Rec_run_chip_row_r5 *)dword_201EC20, (Rec_run_chip_row_r2 *)byte_2017A00, byte_8124A14, iconVram,
         nameLayout, carried_value, (uintptr_t)arena);
     draw_tile_region_2x14(
-        arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
+        arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, (u32)(uintptr_t)tiles);
 
     /* Draw the selection slots beside the chip names. */
     fill_chip_slots(arena->PieceY, (ChipListEntry *)dword_201EC20, (SelectionSlot *)byte_2017A00);
     return copy_tile_patch_block2(
-        arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
+        arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, (u32)(uintptr_t)tiles);
 }
 
 Next bg_drawArenaTiles_8125E78(void) {
@@ -9050,7 +9049,7 @@ Next battle_drawChipSelectScreen(void) {
 /* ── battle_drawChipSlotStripsTick_8126114 ── */
 SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
 void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
-void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
 
 enum {
@@ -9081,7 +9080,7 @@ u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result) {
         draw_tile_strip_3_wide(number_x, STRIP_ROW_battle_drawChipSlotStripsTick_8126114, A_byte_2017A00, NUMBER_STRIP_COUNT);
     }
 
-    draw_chip_name_tiles(slot->Unk_40, A_dword_201FC20, A_byte_2017A00,
+    draw_chip_name_tiles(slot->Unk_40, (ChipNameListEntry *)dword_201FC20, (u16 *)byte_2017A00,
                          CHIP_NAME_NORMAL_COLOR, CHIP_NAME_ALT_COLOR, CHIP_NAME_LAYOUT);
 
     u32 name_x = slot->FrameTimer - (show_number ? NUMBERED_NAME_COLUMN_BIAS : NAME_COLUMN_BIAS);
@@ -9101,7 +9100,7 @@ Next battle_drawChipSlotStripsTick_8126114(void) {
 /* ── battle_drawChipSlotStripsAltTick_8126184 ── */
 SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
 void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
-void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
 
 enum {
@@ -9132,7 +9131,7 @@ static u32 draw_chip_slot_strips_alt_tick(SubMenu *slot, u32 strip_value) {
                                A_byte_2017A00, NUMBER_STRIP_TILE_COUNT);
     }
 
-    draw_chip_name_tiles(slot->Unk_40, A_dword_201FC20, A_byte_2017A00,
+    draw_chip_name_tiles(slot->Unk_40, (ChipNameListEntry *)dword_201FC20, (u16 *)byte_2017A00,
                          NAME_NORMAL_COLOR, NAME_ALT_COLOR, NAME_TILE_LAYOUT);
 
     /* Leave room for the number when it is visible. */
@@ -9299,16 +9298,16 @@ static void reset_submenu_on_bad_chip(void) {
 
 /* Draw the names of a run of chips in a submenu list as 8-pixel text tiles.
  * layout: low 4 bits = leave empty entries blank, the rest = number of rows. */
-void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles,
                                  u32 normal_color, u32 alt_color, u32 layout) {
     s32 row_count = layout >> 4;
     u32 blank_empty_rows = layout & 0xF;
     u32 normal_style = (normal_color << 12) | CHIP_NAME_STYLE_BASE;
     u32 alt_style = (alt_color << 12) | CHIP_NAME_STYLE_BASE;
 
-    u32 entry = chip_list + first_index * CHIP_ENTRY_SIZE;
-    u32 upper_tiles = tiles;
-    u32 lower_tiles = tiles + 0x10;
+    u32 entry = (u32)(uintptr_t)chip_list + first_index * CHIP_ENTRY_SIZE;
+    u32 upper_tiles = (u32)(uintptr_t)tiles;
+    u32 lower_tiles = (u32)(uintptr_t)tiles + 0x10;
     s32 row = 0;
 
     do {
@@ -9364,7 +9363,7 @@ Next submenu_drawChipNameTiles(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    draw_chip_name_tiles(R0, R1, R2, R3, R4, R5);
+    draw_chip_name_tiles(R0, G(ChipNameListEntry, R1), G(u16, R2), R3, R4, R5);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

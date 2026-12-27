@@ -255,45 +255,11 @@ Next sub_8083C3C(void) {
 }
 
 /* ── scenario_setFlagFromReqBbsResult_8083C6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083C6C;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8083C6C call_TestEventFlagFromImmediate_sub_8083C6C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8083C6C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result;
-/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
-static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
-    GUEST_CALL(reqBBS_81409E4);
-    return (call_reqBBS_81409E4_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline void call_SetEventFlag_sub_8083C6C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_8083C6C;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_8083C6C call_SetEventFlagFromImmediate_sub_8083C6C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_8083C6C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 check_player_script_trigger_reqBBS_81409E4(void);
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_set(u32 flag);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* EVENT_4E9, split into the two immediates the flag routines take */
 #define EVENT_4E9_HI_sub_8083C6C 0x04
@@ -305,15 +271,19 @@ static inline call_SetEventFlagFromImmediate_result_sub_8083C6C call_SetEventFla
 
 /* Ask reqBBS_81409E4 for a request id. If it is in range and its event flag is
  * still clear, record its index in the scenario state block and set both that
- * flag and EVENT_4E9. Does nothing while EVENT_4E9 is already set. */
-static void register_new_request(void) {
-    Rec_register_new_request_scenarioState *scenarioState = G(Rec_register_new_request_scenarioState, scenarioStateBlockPtr_8083C38);
+ * flag and EVENT_4E9. Does nothing while EVENT_4E9 is already set.
+ * flagMask and flagAddress receive the bit mask and byte address of each flag as it is tested or set. */
+static void register_new_request(u32 *flagMask, u32 *flagAddress) {
 
-    /* Z is clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_sub_8083C6C(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C).z)
+    Rec_register_new_request_scenarioState *scenarioState = (Rec_register_new_request_scenarioState *)scenarioStateBlockPtr_8083C38;
+
+    EventFlagByte eventFlag = story_flag_test_from_immediate(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C);
+    *flagMask = eventFlag.mask;
+    *flagAddress = eventFlag.address;
+    if (eventFlag.value & eventFlag.mask)
         return;
 
-    /* Pick the table of event flags from byte 5 of the game state */
+    /* Pick the table of event flags by map number */
     GameState *gameState = eToolkit.GameStatePtr;
     u32 selector = gameState->MapNumber;
     u16 *flagTable;
@@ -324,7 +294,7 @@ static void register_new_request(void) {
     else
         flagTable = byte_8083CF2;
 
-    s32 requestId = call_reqBBS_81409E4().r0;
+    s32 requestId = check_player_script_trigger_reqBBS_81409E4();
     if (requestId == 0 || requestId < FIRST_REQUEST_ID || requestId > LAST_REQUEST_ID)
         return;
 
@@ -332,16 +302,21 @@ static void register_new_request(void) {
     scenarioState->unk_04 = requestIndex;
 
     u32 requestFlag = flagTable[requestIndex];
-    if (!call_TestEventFlag(requestFlag).z)
+    EventFlagByte requestState = story_flag_test(requestFlag);
+    *flagMask = requestState.mask;
+    *flagAddress = requestState.address;
+    if (requestState.value & requestState.mask)
         return;
 
-    call_SetEventFlag_sub_8083C6C(requestFlag);
-    call_SetEventFlagFromImmediate_sub_8083C6C(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C);
+    story_flag_set(requestFlag);
+    EventFlagByte doneFlag = story_flag_set_from_immediate(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C);
+    *flagMask = doneFlag.mask;
+    *flagAddress = doneFlag.address;
 }
 
 /* scenario_setFlagFromReqBbsResult_8083C6C(r10 = toolkit); the output registers are left as the callees set them */
 Next scenario_setFlagFromReqBbsResult_8083C6C(void) {
-    register_new_request();
+    register_new_request(&R1, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -356,71 +331,56 @@ static u32 set_cutscene_scenario_progress(GameState *state) {
 }
 
 Next cutsceneNavi_setScenarioState5A_8083D34(void) {
-    u32 result = set_cutscene_scenario_progress(G(GameState, scenarioStateBlockPtr_8083C38));
+    u32 result = set_cutscene_scenario_progress((GameState *)scenarioStateBlockPtr_8083C38);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
 /* ── scenario_tickCountdown_8083D44 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8083D44;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8083D44 call_PlaySoundEffect_sub_8083D44(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8083D44){ R1, R2, R3, R4, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* scenario_tickCountdown_8083D44: tick the scenario countdowns and play the tick sound on every
- * 16th count. Returns r1 and the value the N/Z flags are set from. */
+ * 16th count. */
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    TICK_BEAT_MASK = 0xF,    /* the tick sounds when these bits of the countdown are all set */
+    SFX_TICK_BEAT = 0x12C
+};
+
 typedef struct {
-    u32 r1;
-    u32 flagResult;   /* 0 when the tick countdown expired, else 1 */
+    u32 beatMask;       /* the beat mask once it was applied, else the value passed in */
+    u32 stillRunning;   /* 0 when the tick countdown expired, else 1; sets the N/Z flags */
 } SoundCountdownResult;
 
-#define oScenarioState_TickCountdown  0x6   /* byte: main countdown; expires when it reaches 0 */
-#define oScenarioState_ExtraCountdown 0xF   /* byte: secondary countdown, drained by 1 per tick */
-#define SFX_TICK_BEAT                 0x12C
+/* previous_mask is handed back unchanged when the main countdown expires. */
+static SoundCountdownResult tick_scenario_countdown(u32 previous_mask, u32 sound_param) {
 
-/* entry_r1 is r1 as the caller left it; the original only changes r1 on the
- * paths that do not expire. */
-static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
-    Rec_tick_scenario_countdown_state *state = G(Rec_tick_scenario_countdown_state, scenarioStateBlockPtr_8083C38);
-    SoundCountdownResult result = { entry_r1, 0 };
+    Rec_tick_scenario_countdown_state *state = (Rec_tick_scenario_countdown_state *)scenarioStateBlockPtr_8083C38;
+    SoundCountdownResult result = { previous_mask, 0 };
 
     /* Decrement the main countdown. The expiry test is on the full 32-bit
      * result, so a stored 0 (which becomes 0xFF) does not count as expired. */
-    u32 before = state->unk_06;
-    u32 after = before - 1;
-    state->unk_06 = after;
-    if (after == 0)
-        return result;   /* expired: r1 unchanged, flags from 0 */
+    u32 remaining = state->unk_06 - 1;
+    state->unk_06 = remaining;
+    if (remaining == 0)
+        return result;
 
     /* Drain the secondary countdown if it is running. */
     u8 extra = state->unk_0F;
     if (extra != 0)
         state->unk_0F = extra - 1;
 
-    /* Play the tick sound when the low nibble of the main countdown is 0xF.
-     * The original sets r1 = 0xF before the call; the adapter provides that
-     * value, so the callee sees it on entry. */
-    result.flagResult = 1;
-    if ((after & 0xF) != 0xF) {
-        result.r1 = 0xF;
-        return result;
-    }
-    call_PlaySoundEffect_result_sub_8083D44 sfx = call_PlaySoundEffect_sub_8083D44(SFX_TICK_BEAT, r2);
-    result.r1 = sfx.r1;
+    /* Play the tick sound when the low bits of the main countdown are all set. */
+    result.beatMask = TICK_BEAT_MASK;
+    result.stillRunning = 1;
+    if ((remaining & TICK_BEAT_MASK) == TICK_BEAT_MASK)
+        play_sound_effect(SFX_TICK_BEAT, sound_param);
     return result;
 }
 
 Next scenario_tickCountdown_8083D44(void) {
-    u32 entry_r1 = R1;
-    R1 = 0xF;   /* the original's `mov r1, #0xf` before the sound call */
-    SoundCountdownResult r = tick_scenario_countdown(entry_r1, R2);
-    R1 = r.r1;
-    SET_FLAGS_NZ(r.flagResult);
+    SoundCountdownResult r = tick_scenario_countdown(R1, R2);
+    R1 = r.beatMask;
+    SET_FLAGS_NZ(r.stillRunning);
     RETURN_TO_CALLER();
 }
 
@@ -438,7 +398,7 @@ enum {
 /* Reset this scenario's state block and clear its seven progress flags
  * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Returns the flag byte of the last clear. */
 static EventFlagByte clear_scenario_state(void) {
-    u32 state_block = scenarioStateBlockPtr_8083C38;
+    u32 state_block = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
     zero_fill_by_word(state_block, STATE_BLOCK_SIZE);
 
     EventFlagByte last_flag;
@@ -492,7 +452,7 @@ static inline void call_chatbox_startDispatchEntry(void) {
 static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_out) {
     story_flag_set_from_immediate(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
 
-    u32 scenario_state_block = scenarioStateBlockPtr_8083C38;
+    u32 scenario_state_block = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
     call_struct_copy_8084120(scenario_state_block);
     call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4();
 
@@ -800,7 +760,7 @@ static void end_intro(Rec_end_intro_scene *scene) {
 
 /* Per-frame update of the intro cutscene. Returns 1 while it is still going, 0 when done. */
 static u32 run_intro_state_machine(u32 r7) {
-    u32 scene = scenarioStateBlockPtr_8083C38;
+    u32 scene = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
 
     /* hold the intro until the game is free to run it */
     if (is_intro_blocked()) {
@@ -884,7 +844,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 /* Reset the state struct after running its callback and reloading graphics,
  * then clear the PET-disabled and related event flags and the BBS request flag. */
 static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
-    Rec_reset_state_8083F34_state *state = G(Rec_reset_state_8083F34_state, scenarioStateBlockPtr_8083C38);
+    Rec_reset_state_8083F34_state *state = scenarioStateBlockPtr_8083C38;
 
     call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
     call_load_gfx_anim_8084068_sub_8083F34();
@@ -1920,8 +1880,8 @@ static u32 clear_bbs_request_flag(BbsClearResult *cleared) {
 Next battleEffect_clearBbsRequestFlag_8086CE4(void) {
     BbsClearResult cleared;
     R0 = clear_bbs_request_flag(&cleared);
-    R1 = cleared.r1;
-    R3 = cleared.r3;
+    R1 = cleared.cleared_mask;
+    R3 = cleared.slot_position;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2307,7 +2267,7 @@ static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
     return ai_get_cur_action_panel_y(A_eToolkit);
 }
 
-void refresh_coord_history(u32 object);
+void refresh_coord_history(PlayerTrailWork *object);
 void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 CutsceneSourceRecord *battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
@@ -2324,7 +2284,7 @@ static CutsceneCopyResult battle_beast_sp_update_step(CutsceneSourceRecord *work
     CutsceneSourceRecord *record = work;
 
     if (call_battle_aiGetCurActionPanelY_8087140() != 0)
-        refresh_coord_history((uintptr_t)work);
+        refresh_coord_history((PlayerTrailWork *)work);
 
     beast_cutscene_transition(transition, cutscene_request);
 

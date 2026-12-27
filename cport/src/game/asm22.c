@@ -388,47 +388,44 @@ Next init_playerTrailCoords(void) {
 }
 
 /* ── battle_beastSpRefreshAIDataFromBattleObject_8087184 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2 };
-}
+enum { TRAIL_SLOTS = 10 };
 
-/* Coordinate history kept in the object: 10 slots of (x, y, z) words. */
-#define COORD_HISTORY_OFFSET   0x10
-#define COORD_SLOT_SIZE        12
-#define COORD_HISTORY_SLOTS    10
 
-/* Push the overworld player's current coordinates into the object's
- * coordinate history. Each older entry moves one slot up and the oldest
- * is dropped. Copying runs from the highest slot downward, so no source
- * slot is overwritten before it is read. */
-void refresh_coord_history(u32 object) {
-    for (int slot = COORD_HISTORY_SLOTS - 2; slot >= 0; slot--) {
-        Rec_refresh_coord_history_src *src = G(Rec_refresh_coord_history_src, object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE);
-        Rec_refresh_coord_history_dst *dst = G(Rec_refresh_coord_history_dst, (uintptr_t)src + COORD_SLOT_SIZE);
-        u32 x = src->unk_00;
-        u32 y = src->unk_04;
-        u32 z = src->unk_08;
-        dst->unk_00 = x;
-        dst->unk_04 = y;
-        dst->unk_08 = z;
+
+OWPlayerCoords read_ow_player_coords(void);
+
+/* Push the overworld player's current position into the trail. Each older
+ * entry moves one slot toward the end and the oldest is dropped. Copying runs
+ * from the last slot downward, so no source slot is overwritten before it is
+ * read. Returns the Z position just recorded. */
+static u32 push_player_position(PlayerTrailWork *work) {
+    for (int slot = TRAIL_SLOTS - 1; slot != 0; slot--) {
+        u32 x = work->trail[slot - 1].x;
+        u32 y = work->trail[slot - 1].y;
+        u32 z = work->trail[slot - 1].z;
+        work->trail[slot].x = x;
+        work->trail[slot].y = y;
+        work->trail[slot].z = z;
     }
 
-    /* Newest entry: where the player stands right now. The callee's r2
-     * (z) stays in R2 as the original leaves it. */
-    call_ReadOWPlayerObjectCoords_result pos = call_ReadOWPlayerObjectCoords();
-    ST32(object + COORD_HISTORY_OFFSET, pos.r0);
-    ST32(object + COORD_HISTORY_OFFSET + 4, pos.r1);
-    ST32(object + COORD_HISTORY_OFFSET + 8, pos.r2);
+    /* Newest entry: where the player stands right now. */
+    OWPlayerCoords coords = read_ow_player_coords();
+    work->trail[0].x = coords.x;
+    work->trail[0].y = coords.y;
+    work->trail[0].z = coords.z;
+    return coords.z;
 }
 
-/* battle_beastSpRefreshAIDataFromBattleObject_8087184(r5 = object)
- * r2 is left from ReadOWPlayerObjectCoords; r5 is unchanged. */
+void refresh_coord_history(PlayerTrailWork *object) {
+    /* The shared interface passes the work area as a number, so it is converted here:
+     * the parameter needs the pointer type, together with its caller. */
+    push_player_position(object);
+}
+
+/* battle_beastSpRefreshAIDataFromBattleObject_8087184(r5 = trail work area)
+ * r2 is left holding the player's Z position; r5 is unchanged. */
 Next battle_beastSpRefreshAIDataFromBattleObject_8087184(void) {
-    refresh_coord_history(R5);
+    R2 = push_player_position(G(PlayerTrailWork, R5));
     RETURN_TO_CALLER();
 }
 

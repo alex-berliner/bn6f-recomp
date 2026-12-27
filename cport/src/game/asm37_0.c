@@ -729,7 +729,7 @@ Next battle_checkPanelPlacement_813BB00(void) {
     const u8 *grid = G(u8, R1);
     u32 column = R2, row = R3;
     dispatch_ai_from_global_byte(R0);
-    R0 = check_part_placement(G(u8, R0), grid, column, row);
+    R0 = check_part_placement(G(u8, R0), (u8 *)grid, column, row);
     R5 = entry_r5;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -787,8 +787,8 @@ Next navicust_checkPieceOverlap(void) {
     dispatch_ai_from_global_byte(R0);
     R5 = saved_r5;
     overlap_result res = check_piece_overlap(G(const u8, R0), column, row);
-    R0 = res.r0;
-    R1 = res.r1, R2 = res.r2;
+    R0 = res.found;
+    R1 = res.r1, R2 = res.board_y;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1075,7 +1075,7 @@ static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg, u32 excludedIndex, u32 out);
+u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg, u32 excludedIndex, u8 *out);
 
 void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry);
 /* generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 calls its typed function increment_counters_for_matching_objects directly (C values, no guest registers) */
@@ -1122,7 +1122,7 @@ void update_target_panels_all_rows(void) {
             u32 row = program->Row + offsets[i][1];
 
             targets = collect_targets_in_region(
-                program->ProgramId, column, row, program->RegionArg, index, (uintptr_t)targets);
+                program->ProgramId, column, row, program->RegionArg, index, targets);
         }
 
         call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(
@@ -1174,7 +1174,7 @@ static bool is_in_seen_list(u32 id) {
  * is not in the seen list, and the affinity check on its panel returns zero in r1.
  * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
 u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
-                                     u32 excludedIndex, u32 out) {
+                                     u32 excludedIndex, u8 *out) {
     u32 excludedId = excludedIndex + 1;
     u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
 
@@ -1196,8 +1196,8 @@ u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionAr
                     continue;
 
                 if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0) {
-                    ST8(out, id);
-                    out++;
+                    ST8((u32)(uintptr_t)out, id);
+                    (u32)(uintptr_t)out++;
                 }
             }
         }
@@ -1205,13 +1205,13 @@ u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionAr
         pattern += GRID_SIZE;
         y++;
     }
-    return G(u8, out);
+    return out;
 }
 
 /* battleObject_collectTargetsInRegion_813BD90(r0 = object, r1 = panel x, r2 = panel y,
  * r3 = region argument, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
 Next battleObject_collectTargetsInRegion_813BD90(void) {
-    R8 = (u32)(uintptr_t)collect_targets_in_region(R0, R1, R2, R3, R6, R8);
+    R8 = (u32)(uintptr_t)collect_targets_in_region(R0, R1, R2, R3, R6, G(u8, R8));
     RETURN_TO_CALLER();
 }
 
@@ -2117,7 +2117,7 @@ Next checkCurPETNaviStats1FIsOne_813C490(void) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex).r0;
+    return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
 /* CheckKeyItem id tested before choosing the Beast Out AP/power table entry. */
@@ -2144,7 +2144,7 @@ Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex).r0;
+    return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
 /* Key item 0x71 (the beast-out gate key) selects one of three animation script tables.
@@ -2173,7 +2173,7 @@ static inline void call_zero_fill_sub_813C584(u8 *addr, u32 size) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_check_key_item(u32 item_id) {
-    return check_key_item_CheckKeyItem(item_id).r0;
+    return check_key_item_CheckKeyItem(item_id).item_count;
 }
 
 u8 *get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index);

@@ -435,44 +435,44 @@ static inline call_npc_rebuildInteractionArea_809F5B0_result call_npc_rebuildInt
  * directions move). Sets the step's target, its length in frames at
  * MovementSpeed and the per-frame deltas, then hands over to the walking
  * update (movement state 4). */
-void start_npc_walk_step(u32 npc) {
+void start_npc_walk_step(OverworldNPCObject *npc) {
     /* Target position: {s16 x, s16 y} in pixels, added as 16.16 fixed point */
     u32 step = A_NPCMovementIterationDeltas
-             + LD8(npc + oOverworldNPCObject_MovementDirection) * 4;
-    ST32(npc + oOverworldNPCObject_NextYBackup,
-         LD32(npc + oOverworldNPCObject_X) + (LDS16(step) << 16));
-    ST32(npc + oOverworldNPCObject_Unk_74,
-         LD32(npc + oOverworldNPCObject_Y) + (LDS16(step + 2) << 16));
+             + LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDirection) * 4;
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextYBackup,
+         LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X) + (LDS16(step) << 16));
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Unk_74,
+         LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y) + (LDS16(step + 2) << 16));
 
     /* frames = ceil((0x80000 / speed) / 0x1000) */
-    u32 quotient = call_SWI_Div(0x80000, LD8(npc + oOverworldNPCObject_MovementSpeed));
-    ST16(npc + oOverworldNPCObject_Timer, (quotient + 0xFFF) >> 12);
+    u32 quotient = call_SWI_Div(0x80000, LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementSpeed));
+    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer, (quotient + 0xFFF) >> 12);
 
     /* Per-frame delta: {s8 x, s8 y} unit vector scaled by speed */
     u32 unit = A_NPCMovementSubiterationDeltas
-             + LD8(npc + oOverworldNPCObject_MovementDirection) * 2;
-    u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
-    ST32(npc + oOverworldNPCObject_DeltaX, (LDS8(unit) * speed) << 12);
-    ST32(npc + oOverworldNPCObject_DeltaY, (LDS8(unit + 1) * speed) << 12);
-    ST32(npc + oOverworldNPCObject_DeltaZ, 0);
+             + LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDirection) * 2;
+    u32 speed = LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementSpeed);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaX, (LDS8(unit) * speed) << 12);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaY, (LDS8(unit + 1) * speed) << 12);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaZ, 0);
 
-    ST8(npc + oOverworldNPCObject_ActionStep, 4);
+    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_ActionStep, 4);
 
     /* Position after the first frame */
-    u32 delta_x = LD32(npc + oOverworldNPCObject_DeltaX);
-    ST32(npc + oOverworldNPCObject_NextX, LD32(npc + oOverworldNPCObject_X) + delta_x);
-    u32 delta_y = LD32(npc + oOverworldNPCObject_DeltaY);
-    ST32(npc + oOverworldNPCObject_NextY, LD32(npc + oOverworldNPCObject_Y) + delta_y);
-    u32 delta_z = LD32(npc + oOverworldNPCObject_DeltaZ);
-    ST32(npc + oOverworldNPCObject_NextZ, LD32(npc + oOverworldNPCObject_Z) + delta_z);
+    u32 delta_x = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaX);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextX, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X) + delta_x);
+    u32 delta_y = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaY);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextY, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y) + delta_y);
+    u32 delta_z = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_DeltaZ);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_NextZ, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z) + delta_z);
 
-    call_npc_rebuildInteractionArea_809F5B0(npc);
+    call_npc_rebuildInteractionArea_809F5B0((u32)(uintptr_t)npc);
 }
 
 /* npc_nonCutsceneMovementInit_809E704(r5 = NPC object) -> r2, r5 as left by
  * npc_rebuildInteractionArea_809F5B0 */
 Next npc_nonCutsceneMovementInit_809E704(void) {
-    start_npc_walk_step(R5);
+    start_npc_walk_step(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -484,10 +484,10 @@ static inline void call_npc_enableScript0x19_809f516_npc_nonCutsceneMovementUpda
     enable_npc_script_0x19(G(OverworldNPCObject, npc));
 }
 
-void start_npc_walk_step(u32 npc);
+void start_npc_walk_step(OverworldNPCObject *npc);
 /* generated wrapper: npc_nonCutsceneMovementInit_809E704 calls its typed function start_npc_walk_step directly (C values, no guest registers) */
 static inline void call_npc_nonCutsceneMovementInit_809E704(u32 npc) {
-    start_npc_walk_step(npc);
+    start_npc_walk_step(G(OverworldNPCObject, npc));
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_checkZCoordModifiers_8031612_result_npc_nonCutsceneMovementUpdate_809E7D8;
@@ -2700,113 +2700,90 @@ Next NPCCommand_play_sound(void) {
 }
 
 /* ── NPCCommand_init_mystery_data ── */
-/* Result of the mystery-data lookup mysteryData_registerNpcVisit, which answers in r0/r1/r2. */
-typedef struct {
-    u32 variant;    /* r0: 0 = nothing to spawn (data already collected), 1..7 = data variant */
-    u32 flag_scale; /* r1: multiplier for one bit of UnkFlags_60 (its source field is always 0) */
-    u32 position;   /* r2: guest pointer to the spawn coordinates, three s16s (x, y, z) */
-} MysteryDataLookup;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr);
+NpcVisitResult register_npc_visit(u32 npcId);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
+void npc_terminate_script_19(OverworldNPCObject *npc);
 
-/* register form: calls ReadNPCScriptHalfword outside this file, which has no typed C interface yet */
-static u16 read_npc_script_halfword_NPCCommand_init_mystery_data(u32 script_arg) {
-    R0 = script_arg;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return (u16)R0;
-}
+enum {
+    COMMAND_ARGUMENT_OFFSET = 1,            /* the halfword argument follows the opcode byte */
+    COMMAND_LENGTH = 3,                     /* opcode byte and halfword argument */
+    COLLECTED_SPRITE_FLAGS = 0x80,          /* sprite loaded while retiring a collected orb */
+    COLLECTED_SPRITE_CATEGORY = 0x1C,
+    COLLECTED_SPRITE_INDEX = 0xA0,
+    MYSTERY_DATA_TEXT_SCRIPT_INDEX = 0xFF,
+    ORB_COLLISION_RADIUS = 4,
+    ORB_CENTER_OFFSET_X = 2,
+    ORB_CENTER_OFFSET_Y = -2
+};
 
-/* register form: calls mysteryData_registerNpcVisit outside this file, which has no typed C interface yet */
-static MysteryDataLookup lookup_mystery_data(u32 mystery_data_id) {
-    R0 = mystery_data_id; /* the original enters with r0 = the halfword just stored in Chatbox_90 */
-    GUEST_CALL(mysteryData_registerNpcVisit);
-    MysteryDataLookup md;
-    md.variant    = R0;
-    md.flag_scale = R1;
-    md.position   = R2;
-    return md;
-}
-
-/* register form: calls sprite_load outside this file, which has no typed C interface yet */
-static void load_sprite(u32 a1, u32 a2, u32 a3) {
-    R0 = a1;
-    R1 = a2;
-    R2 = a3;
-    GUEST_CALL(sprite_load);
-}
-
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void load_sprite_animation_data(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
-
-/* register form: calls FreeOverworldNPCObject outside this file, which has no typed C interface yet */
-static void free_overworld_npc_object(void) {
-    GUEST_CALL(FreeOverworldNPCObject);
-}
-
-/* register form: calls npc_disableScript0x19_809f51e outside this file, which has no typed C interface yet */
-static void disable_npc_script_0x19(void) {
-    GUEST_CALL(npc_disableScript0x19_809f51e);
-}
 
 /* NPC script command "init mystery data": turn the NPC being built into a
  * mystery data orb, or despawn it outright when that mystery data is gone.
- * npc    - the OverworldNPCObject (r5)
- * script - pointer into the NPC script at this command's opcode byte (r6);
- *          the command is the opcode plus one halfword argument.
- * Returns the new script pointer (r6): past the argument on success,
- * unchanged when the data was already collected. r2 (the position pointer
- * the lookup leaves behind, or whatever the despawn calls leave) and r5 are
- * never written here, so they end exactly as in the original. */
-static u32 setup_mystery_data_npc(OverworldNPCObject *npc, u32 script) {
+ * script points at this command's opcode byte. Returns where the script
+ * continues: past the argument on success, unchanged when the data was
+ * already collected. data_address receives the address of the spawn
+ * coordinates, or on the despawn path the animation loader's palette pointer,
+ * which the calls that follow it may replace. */
+static u8 *setup_mystery_data_npc(OverworldNPCObject *npc, u8 *script, u16 *text_script,
+                                  u32 *data_address) {
     /* Give the NPC a chatbox and make it face the player when talked to. */
-    npc->UnkFlags_60 = npc->UnkFlags_60
-             | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400
-             | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800
-             | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400
+                      | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800
+                      | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
 
-    /* Halfword argument after the opcode = this mystery data's id, kept in Chatbox_90. */
-    u16 mystery_data_id = read_npc_script_halfword_NPCCommand_init_mystery_data(script + 1);
+    /* The argument is this mystery data's id, kept in Chatbox_90. */
+    u16 mystery_data_id = read_npc_script_halfword_ReadNPCScriptHalfword(
+        (Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *)(script + COMMAND_ARGUMENT_OFFSET));
     npc->Chatbox_90 = mystery_data_id;
 
-    MysteryDataLookup md = lookup_mystery_data(mystery_data_id);
+    NpcVisitResult visit = register_npc_visit(mystery_data_id);
 
-    if (md.variant == 0) {
+    if (visit.result == 0) {
         /* Already collected: retire this NPC instead of spawning an orb. */
         npc->Flags = OBJECT_FLAG_ACTIVE;
-        load_sprite(0x80, 0x1C, 0xA0);
-        load_sprite_animation_data();
-        free_overworld_npc_object();
-        disable_npc_script_0x19();
+        load_object_sprite_sprite_load(COLLECTED_SPRITE_FLAGS, COLLECTED_SPRITE_CATEGORY,
+                                       COLLECTED_SPRITE_INDEX, (ObjectHeader *)npc);
+        AnimLoadResult animation = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)npc);
+        *data_address = animation.sum;
+        free_overworld_npc_object_FreeOverworldNPCObject(npc);
+        npc_terminate_script_19(npc);
         return script;
     }
 
-    /* Pick the orb's palette from the variant (table byte_809F0E4 =
-     * { 0xFF, 0, 0, 2, 2, 1, 3, 0xFF }) and fold in the flag bit the lookup
-     * scales; reload the flags word since the calls above may have touched it. */
-    npc->PaletteIndex = byte_809F0E4[md.variant];
-    npc->UnkFlags_60 = npc->UnkFlags_60 | OW_NPC_UNK_FLAGS_60_0x40 * md.flag_scale;
+    /* The data variant picks the orb's palette; the second lookup value scales a flag bit. */
+    npc->PaletteIndex = byte_809F0E4[visit.result];
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_0x40 * visit.entryByte1;
 
     /* All mystery data share one text script; the id picks the message. */
-    npc->TextScriptIndex = 0xFF;
-    npc->TextScriptPtr = G(u16, A_text_873D108);
+    npc->TextScriptIndex = MYSTERY_DATA_TEXT_SCRIPT_INDEX;
+    npc->TextScriptPtr = text_script;
 
-    /* 16.16 fixed-point spawn coordinates from the three s16s at md.position. */
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LDS16(md.position + 0) << 16);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LDS16(md.position + 2) << 16);
-    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, LDS16(md.position + 4) << 16);
+    /* 16.16 fixed-point coordinates, each written as a whole word. */
+    const MysteryDataSpawnPosition *position =
+        visit.dataPtr;
+    *(s32 *)&npc->X = position->x << 16;
+    *(s32 *)&npc->Y = position->y << 16;
+    *(s32 *)&npc->Z = position->z << 16;
 
-    /* A small orb: tight collision circle with its center at (+2, -2). */
-    npc->CollisionRadius = 4;
-    npc->CenterOffsetX = 2;
-    npc->CenterOffsetY = -2;
+    /* A small orb: tight collision circle with an off-center middle. */
+    npc->CollisionRadius = ORB_COLLISION_RADIUS;
+    npc->CenterOffsetX = ORB_CENTER_OFFSET_X;
+    npc->CenterOffsetY = ORB_CENTER_OFFSET_Y;
 
-    return script + 3; /* skip the opcode byte and the halfword argument */
+    *data_address = (uintptr_t)visit.dataPtr;
+    return script + COMMAND_LENGTH;
 }
 
-/* NPCCommand_init_mystery_data(r5 = npc object, r6 = npc script position) -> r6;
- * r2 and r5 end exactly as the original leaves them (untouched here). */
+/* NPCCommand_init_mystery_data(r5 = npc object, r6 = npc script position) -> r2, r5, r6 */
 Next NPCCommand_init_mystery_data(void) {
-    R6 = setup_mystery_data_npc(G(OverworldNPCObject, R5), R6);
+    u32 object = R5;
+    u8 *next_script = setup_mystery_data_npc(G(OverworldNPCObject, R5), G(u8, R6),
+                                             G(u16, A_text_873D108), &R2);
+    R5 = object;
+    R6 = (u32)(uintptr_t)next_script;
     RETURN_TO_CALLER();
 }
 
@@ -2916,10 +2893,10 @@ static MosaicCommandResult set_npc_mosaic(ObjectHeader *npc, u32 npc_address, Re
 /* NPCCommand_set_mosaic(r5 = NPC, r6 = script pointer) -> r0 r1 r2 r3 r6, flags from advancing the script pointer */
 Next NPCCommand_set_mosaic(void) {
     MosaicCommandResult result = set_npc_mosaic(G(ObjectHeader, R5), R5, G(Rec_set_npc_mosaic_script, R6));
-    R0 = result.mosaic.r0;
-    R1 = result.mosaic.r1;
-    R2 = result.mosaic.r2;
-    R3 = result.mosaic.r3;
+    R0 = result.mosaic.obj_size;
+    R1 = result.mosaic.mosaic;
+    R2 = result.mosaic.size_mask;
+    R3 = result.mosaic.render_info_address;
     SET_FLAGS_ADD(R6, SET_MOSAIC_COMMAND_SIZE);
     R6 = result.next_script;
     RETURN_TO_CALLER();
@@ -3725,62 +3702,58 @@ Next NPCCommand_wait_mystery_data_taken(void) {
 }
 
 /* ── NPCCommand_set_obj_window_mode ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; } call_sprite_disableObjWindowMode_result;
-/* register form: generated wrapper: sprite_disableObjWindowMode has no typed C interface yet */
-static inline call_sprite_disableObjWindowMode_result call_sprite_disableObjWindowMode(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_disableObjWindowMode);
-    return (call_sprite_disableObjWindowMode_result){ R1, R3 };
-}
+SpriteFlagsResult disable_obj_window_mode(ObjectHeader *object);
+ObjWindowModeResult set_obj_window_mode(ObjectHeader *object);
 
-typedef struct { u32 r0, r1, r3; } call_sprite_setObjWindowMode_result;
-/* register form: generated wrapper: sprite_setObjWindowMode has no typed C interface yet */
-static inline call_sprite_setObjWindowMode_result call_sprite_setObjWindowMode(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setObjWindowMode);
-    return (call_sprite_setObjWindowMode_result){ R0, R1, R3 };
-}
+enum {
+    NPC_WINDOW_MODE_COMMAND_SIZE = 2
+};
 
-/* NPCCommand_set_obj_window_mode (0809F354): always disables OBJ window mode, then enables it
- * unless the command's flag byte (at r6 + 1) is nonzero. Advances the script pointer by 2.
- * Returns the values the original leaves in r0, r4, r6 and r7. */
 typedef struct {
-    u32 r0;
-    u32 r4;
-    u32 r6;
-    u32 r7;
+    u32 return_value;
+    u32 sprite_flags;
+    u32 sprite_addr;
+    u32 toolkit_ptr;
+    u32 next_command;
+    u32 text_script;
 } NpcWindowModeResult;
 
-static NpcWindowModeResult npc_set_obj_window_mode(u32 r5, Rec_npc_set_obj_window_mode_r6_in *r6_in) {
-    NpcWindowModeResult res;
+/* Always disable the NPC's OBJ window mode, then enable it for a zero operand. */
+static NpcWindowModeResult npc_set_obj_window_mode(
+    ObjectHeader *object, Rec_npc_set_obj_window_mode_r6_in *command) {
+    NpcWindowModeResult result;
 
-    /* The original reads this toolkit field and loads the groundman text pointer
-     * without using either; both are kept so r4 and r7 end with the same values. */
-    res.r4 = (u32)(uintptr_t)eToolkit.Unk200f3a0_Ptr;
-    res.r7 = A_TextScriptGroundmanMinigame;
+    /* Preserve the unused toolkit and GroundMan text pointers. */
+    result.toolkit_ptr = (uintptr_t)eToolkit.Unk200f3a0_Ptr;
+    result.text_script = A_TextScriptGroundmanMinigame;
 
-    call_sprite_disableObjWindowMode(r5);
+    SpriteFlagsResult disabled = disable_obj_window_mode(object);
+    u8 disable_flag = command->unk_01;
 
-    u8 enable_flag = r6_in->unk_01;
-    if (enable_flag == 0)
-        res.r0 = call_sprite_setObjWindowMode(r5).r0;
-    else
-        res.r0 = enable_flag;
+    if (disable_flag == 0) {
+        ObjWindowModeResult enabled = set_obj_window_mode(object);
+        result.return_value = enabled.return_value;
+        result.sprite_flags = enabled.sprite_flags;
+        result.sprite_addr = enabled.sprite_addr;
+    } else {
+        result.return_value = disable_flag;
+        result.sprite_flags = disabled.flags;
+        result.sprite_addr = disabled.sprite;
+    }
 
-    res.r6 = (u32)(uintptr_t)r6_in + 2;
-    return res;
+    result.next_command = (uintptr_t)command + NPC_WINDOW_MODE_COMMAND_SIZE;
+    return result;
 }
 
-/* NPCCommand_set_obj_window_mode(r5, r6) -> r0, r4, r6, r7; flags from the final ADDS r6, #2 */
 Next NPCCommand_set_obj_window_mode(void) {
-    u32 r6_in = R6;
-    NpcWindowModeResult res = npc_set_obj_window_mode(R5, G(Rec_npc_set_obj_window_mode_r6_in, r6_in));
-    R0 = res.r0;
-    R4 = res.r4;
-    R6 = res.r6;
-    R7 = res.r7;
-    SET_FLAGS_ADD(r6_in, 2);
+    NpcWindowModeResult result = npc_set_obj_window_mode(
+        G(ObjectHeader, R5), G(Rec_npc_set_obj_window_mode_r6_in, R6));
+    R0 = result.return_value;
+    R1 = result.sprite_flags;
+    R3 = result.sprite_addr;
+    R4 = result.toolkit_ptr;
+    SET_FLAGS_ADD(R6, NPC_WINDOW_MODE_COMMAND_SIZE);
+    R6 = result.next_command, R7 = result.text_script;
     RETURN_TO_CALLER();
 }
 

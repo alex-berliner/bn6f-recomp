@@ -247,7 +247,7 @@ Next SpawnBattleObjectCommon(void) {
 }
 
 
-AttachOutcome attach_or_update(u32 object_base);
+AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base);
 
 /* Operands of an addition whose result has the N and Z of NZ_VALUE and whose carry is that of the compare CMP_A, CMP_B.
  * V is clear: both compares are of two addresses in the same memory region. */
@@ -265,7 +265,7 @@ SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 
     if (spawned.r5 == 0) {
         set_spawn_flags(&out, 0, spawned.cmp_a, spawned.cmp_b);
     } else {
-        AttachOutcome attached = attach_or_update(spawned.r5);
+        AttachOutcome attached = attach_or_update(G(BattleObjectsLinkedListSentinel, spawned.r5));
         out.r0 = attached.r0;
         out.r1 = attached.r1;
         out.r2 = attached.r2;
@@ -634,8 +634,8 @@ Next spawnBattleObject4(void) {
 BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record);
 /* wrapper: SpawnBattleObjectCommon calls its typed function spawn_battle_object_from_record directly and returns
  * the new object, or 0 if the pool is full (C values, no guest registers) */
-static inline u32 call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
-    return spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record).r5;
+static inline BattleObject *call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
+    return G(BattleObject, spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record).r5);
 }
 
 void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject);
@@ -648,24 +648,24 @@ static inline void call_battle_objectListPushFront(u32 battleObject) {
 
 /* Link a freshly spawned object at the front of the active object list, if a
  * slot was free. Returns the object unchanged. */
-static u32 link_spawned_battle_object(u32 battleObject) {
+static BattleObject *link_spawned_battle_object(BattleObject *battleObject) {
     if (battleObject != 0)
-        call_battle_objectListPushFront(battleObject);
+        call_battle_objectListPushFront((u32)(uintptr_t)battleObject);
     return battleObject;
 }
 
 /* Spawn a type-4 battle object from the five-word spawn record and link it at
  * the front of the active object list. Returns the object (0 if none was free). */
-u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
     Rec_spawn_battle_object_ctx_stack record = { index, x, y, z, params };
-    u32 battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, &record);
+    BattleObject *battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, &record);
 
     return link_spawned_battle_object(battleObject);
 }
 
 /* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
 Next spawnBattleObjectTypeFour(void) {
-    R5 = spawn_battle_object_type_four(R0, R1, R2, R3, R4);
+    R5 = (u32)(uintptr_t)spawn_battle_object_type_four(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -720,14 +720,14 @@ static CompareOperands compare_operands_for_cv(bool c, bool v) {
     return ops;
 }
 
-AttachOutcome attach_or_update(u32 object_base) {
+AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base) {
     AttachOutcome out;
-    BattleObject *node = G(BattleObject, object_base - oBattleObject_LinkedList_Size);
+    BattleObject *node = G(BattleObject, (u32)(uintptr_t)object_base - oBattleObject_LinkedList_Size);
     BattleObjectsLinkedListSentinel *head = eUnkBattleObjectLinkedList.Prev;
 
     /* Node is already the head, or the list is empty: refresh via the update routine. */
     if (node == head || head == 0) {
-        call_UpdateBattleObjectLinkedList_result upd = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(object_base);
+        call_UpdateBattleObjectLinkedList_result upd = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400((u32)(uintptr_t)object_base);
         CompareOperands cv = compare_operands_for_cv(upd.c, upd.v);
 
         out.r0 = upd.object;
@@ -759,7 +759,7 @@ AttachOutcome attach_or_update(u32 object_base) {
 
 /* object_attachToEUnkBattleObjectLinkedList_8003400(r5 = object base) -> r0, r1, r2, flags */
 Next object_attachToEUnkBattleObjectLinkedList_8003400(void) {
-    AttachOutcome out = attach_or_update(R5);
+    AttachOutcome out = attach_or_update(G(BattleObjectsLinkedListSentinel, R5));
     R0 = out.r0;
     R1 = out.r1;
     R2 = out.r2;
@@ -1136,20 +1136,20 @@ static u32 call_spawner(u32 spawner, Rec_spawner_entry *entry, u32 object) {
 /* Spawn every map object in the list and return how many were created.
  * `object` is the caller's current object pointer; each spawner receives the one
  * left by the previous spawner. */
-u32 spawn_objects_from_list(u32 entry, u32 object) {
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object) {
     u32 spawned_count = 0;
 
     for (;;) {
-        u32 type = LD8(entry + SPAWN_ENTRY_TYPE);
+        u32 type = LD8((u32)(uintptr_t)entry + SPAWN_ENTRY_TYPE);
         if (type == SPAWN_LIST_END)
             break;
 
         u32 spawner = SpawnObjectJumptable[type];
-        object = call_spawner(spawner, G(Rec_spawner_entry, entry), object);
+        object = call_spawner(spawner, entry, object);
         if (object != 0)
             spawned_count++;
 
-        entry += SPAWN_ENTRY_SIZE;
+        entry = (Rec_spawner_entry *)((u8 *)entry + SPAWN_ENTRY_SIZE);
     }
     return spawned_count;
 }
@@ -1157,7 +1157,7 @@ u32 spawn_objects_from_list(u32 entry, u32 object) {
 /* SpawnObjectsFromList(r0 = spawn list, r5 = current object) -> r0 = objects spawned
  * r1 is left holding the list terminator. */
 Next SpawnObjectsFromList(void) {
-    R0 = spawn_objects_from_list(R0, R5);
+    R0 = spawn_objects_from_list(G(Rec_spawner_entry, R0), R5);
     R1 = SPAWN_LIST_END;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
@@ -2427,22 +2427,22 @@ static void make_sprite_unscalable_with_regs(u32 object, u32 slot_bit, u32 activ
 /* Release an overworld player object: free its slot in the active-object
  * bitmask, clear its header flags and make its sprite unscalable.
  * `object` is the address of the object's header. */
-void free_ow_player_object(u32 object) {
+void free_ow_player_object(ObjectHeader *object) {
     /* Slot N owns bit (31 - N). The original's register shift yields 0 for
      * counts of 32 or more, so no slot bit is cleared then. */
-    u8 list_index = LD8(object + oObjectHeader_ListIndex);
+    u8 list_index = LD8((u32)(uintptr_t)object + oObjectHeader_ListIndex);
     u32 slot_bit = list_index < 32 ? 0x80000000u >> list_index : 0;
     u32 active_objects = LD32(A_eActiveOWPlayerObjectBitfield) & ~slot_bit;
 
     ST32(A_eActiveOWPlayerObjectBitfield, active_objects);
-    ST8(object + oObjectHeader_Flags, 0);
+    ST8((u32)(uintptr_t)object + oObjectHeader_Flags, 0);
 
-    make_sprite_unscalable_with_regs(object, slot_bit, active_objects);
+    make_sprite_unscalable_with_regs((u32)(uintptr_t)object, slot_bit, active_objects);
 }
 
 /* FreeOWPlayerObject(r5 = player object header) */
 Next FreeOWPlayerObject(void) {
-    free_ow_player_object(R5);
+    free_ow_player_object(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

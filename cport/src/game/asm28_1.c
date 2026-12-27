@@ -545,7 +545,7 @@ NpcVisitResult register_npc_visit(u32 npcId) {
         if (LD8(entry) == 0) {
             res.result = 0;
             res.entryByte1 = 0xFF;
-            res.dataPtr = 0xFF;
+            res.dataPtr = G(MysteryDataSpawnPosition, 0xFF);
             return res;
         }
         if (LD16(entry + 2) == npcId)
@@ -564,7 +564,7 @@ NpcVisitResult register_npc_visit(u32 npcId) {
 
     res.result = call_sub_809FE36(entryKind, npcId);
     res.entryByte1 = entryByte1;
-    res.dataPtr = dataPtr;
+    res.dataPtr = G(MysteryDataSpawnPosition, dataPtr);
     return res;
 }
 
@@ -575,7 +575,7 @@ Next mysteryData_registerNpcVisit(void) {
     R4 = savedR4;
     R0 = res.result;
     R1 = res.entryByte1;
-    R2 = res.dataPtr;
+    R2 = (u32)(uintptr_t)res.dataPtr;
     RETURN_TO_CALLER();
 }
 
@@ -643,8 +643,8 @@ static MysteryDataResult_mysteryData_lookupForNavi_809FC96 extract_gold_output(R
     res.r1 = entry_addr->unk_03;
     u32 gold_type = entry_addr->unk_00;
     res.cmp_val = (gold_type - 1) * 10 + mystery_type;
-    res.r2 = res.cmp_val - 1;
-    res.r3 = gold_type;
+    res.type_offset = res.cmp_val - 1;
+    res.reward_type = gold_type;
     return res;
 }
 
@@ -733,8 +733,8 @@ Next mysteryData_lookupForNavi_809FC96(void) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0);
     R0 = res.r0;
     R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R2 = res.type_offset;
+    R3 = res.reward_type;
     SET_FLAGS_CMP(res.cmp_val, 1);
     RETURN_TO_CALLER();
 }

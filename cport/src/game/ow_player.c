@@ -1485,11 +1485,11 @@ Next loc_809D7E2(void) {
 }
 
 /* ── ow_despawnPlayerObject ── */
-void free_ow_player_object(u32 object);
+void free_ow_player_object(ObjectHeader *object);
 
 /* Despawn the overworld player object: release its active-player slot and reset its sprite. */
 static void despawn_player_object(OWPlayerObject *player_object) {
-    free_ow_player_object((uintptr_t)player_object);
+    free_ow_player_object((ObjectHeader *)player_object);
 }
 
 /* ow_despawnPlayerObject(r5 = player object) -> frees it and returns to the caller.
@@ -1708,7 +1708,7 @@ u32 check_player_jumptable_index(OWPlayerObject *player);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
 void ow_player_set_facing_and_state(OWPlayerObject *player);
-u32 forced_walk_step(u32 player, u32 caller_r2);
+u32 forced_walk_step(OWPlayerObject *player, u32 caller_r2);
 void ow_player_advance_forward(OWPlayerObject *player);
 
 enum {
@@ -1731,7 +1731,7 @@ static void dispatch_advance_substate(OWPlayerObject *player, AdvanceClearRecord
         ow_player_set_facing_and_state(player);
         break;
     case SUB_STATE_FORCED_WALK:
-        forced_walk_step((uintptr_t)player, walk_step_argument);
+        forced_walk_step(player, walk_step_argument);
         break;
     case SUB_STATE_ADVANCE_FORWARD:
         ow_player_advance_forward(player);
@@ -1813,45 +1813,49 @@ Next ow_playerSetFacingAndState(void) {
 }
 
 /* ── ow_playerForcedWalkStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; OWPlayerObject *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_ow_playerForcedWalkStep;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ow_playerForcedWalkStep call_PlaySoundEffect_ow_playerForcedWalkStep(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ow_playerForcedWalkStep){ R4, G(OWPlayerObject, R5), R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
+enum {
+    FOOTSTEP_INTERVAL_FRAMES = 6,
+    SOUND_FOOTSTEP = 0x98,
+    ACTION_SUBSTATE_WALK_ARRIVED = 8
+};
+
+/* Forced-walk fields of the overworld player, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x5C];
+    u8 FootstepTimer;
+    u8 pad_5D[7];
+    u16 unk_64;     /* the walk ends when this equals unk_66 */
+    u16 unk_66;
+} ForcedWalkFields;
 
 /* ow_playerForcedWalkStep: advance the overworld player one frame of forced walking.
- * Counts down the walk timer at +0x5C; when it hits zero, resets it to 6 and plays
- * the step sound. If the 16-bit values at +0x64 and +0x66 match, sets the action
- * sub-state to 8. Then adds the per-frame velocity (+0x38, +0x3C) to the position.
- * Returns the player pointer. The sound call can leave a different r5 behind, so
- * the returned pointer is taken from that call, as the original does. */
-u32 forced_walk_step(u32 player, u32 caller_r2) {
-    u8 timer = LD8(player + 0x5C) - 1;
-    ST8(player + 0x5C, timer);
+ * Counts down the footstep timer and plays the step sound each time it runs out,
+ * sets the "arrived" action sub-state when the two walk halfwords match, then adds
+ * the velocity to the position. Returns the player's address. */
+u32 forced_walk_step(OWPlayerObject *player_address, u32 sound_param) {
+    /* the exported interface takes the player's address as a number */
+    OWPlayerObject *player = player_address;
+    ForcedWalkFields *walk = (ForcedWalkFields *)player;
 
-    if (timer == 0) {
-        call_PlaySoundEffect_result_ow_playerForcedWalkStep sound;
-        ST8(player + 0x5C, 6);
-        sound = call_PlaySoundEffect_ow_playerForcedWalkStep(0x98, caller_r2);
-        player = (uintptr_t)sound.r5;
+    if (--walk->FootstepTimer == 0) {
+        walk->FootstepTimer = FOOTSTEP_INTERVAL_FRAMES;
+        play_sound_effect(SOUND_FOOTSTEP, sound_param);
     }
 
-    if (LD16(player + 0x64) == LD16(player + 0x66))
-        G(OWPlayerObject, player)->ActionSubState = 8;
+    if (walk->unk_64 == walk->unk_66)
+        player->ActionSubState = ACTION_SUBSTATE_WALK_ARRIVED;
 
-    G(OWPlayerObject, player)->X = G(OWPlayerObject, player)->X + G(OWPlayerObject, player)->Unk_38;
-    G(OWPlayerObject, player)->Y = G(OWPlayerObject, player)->Y + G(OWPlayerObject, player)->VelocityY;
+    player->X += player->Unk_38;
+    player->Y += player->VelocityY;
 
-    return player;
+    return (uintptr_t)player_address;
 }
 
-/* ow_playerForcedWalkStep(r2 = caller value, r5 = player object) -> r5 */
+/* ow_playerForcedWalkStep(r2 = sound parameter, r5 = player object) -> r5 */
 Next ow_playerForcedWalkStep(void) {
-    R5 = forced_walk_step(R5, R2);
+    R5 = forced_walk_step(G(OWPlayerObject, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -2825,10 +2829,10 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
 
 /* ── ow_player_freePlayerObject_809E08A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void free_ow_player_object(u32 object);
+void free_ow_player_object(ObjectHeader *object);
 /* generated wrapper: FreeOWPlayerObject calls its typed function free_ow_player_object directly (C values, no guest registers) */
 static inline void call_FreeOWPlayerObject_sub_809E08A(OWPlayerObject *r5) {
-    free_ow_player_object((u32)(uintptr_t)r5);
+    free_ow_player_object((ObjectHeader *)r5);
 }
 
 /* Free the overworld player object, found through the toolkit's game state.
@@ -4340,7 +4344,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.r0, result.r1, result.r2, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.r0, result.r1, result.palette_record, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,

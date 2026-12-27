@@ -2814,9 +2814,12 @@ static u32 chip_trader_step(u32 npc) {
     }
 
     /* Chatbox is busy with another script: mark the trader busy and wait. */
-    if (call_chatbox_GetState_8045F4C_npc_chipTraderStep().r0 != 0) {
+    u32 chatbox_state = call_chatbox_GetState_8045F4C_npc_chipTraderStep().r0;
+    if (chatbox_state != 0) {
+        SET_FLAGS_CMP(chatbox_state, 0);    /* the carry of this compare outlives the call below */
         call_chatbox_8040818_npc_chipTraderStep();
         ST8(npc + OFS_BUSY, 1);
+        R1 = 1;    /* register form: the original leaves the busy value in r1; the callers go through a table */
         return 0;
     }
 
@@ -2827,6 +2830,7 @@ static u32 chip_trader_step(u32 npc) {
     call_chatbox_runScript_npc_chipTraderStep(A_TextScriptChipTrader86C580C, 0x33);
     call_ClearEventFlagFromImmediate_npc_chipTraderStep(0x17, 0x25);  /* movflag EVENT_1725 */
     ST32(npc + OFS_INTRO_TIMER, 8);
+    R1 = OFS_INTRO_TIMER;    /* register form: as above, the field offset stays in r1 */
     return 0;
 }
 
@@ -2992,7 +2996,7 @@ Next scenario_initScreenFromPendingRequest_809A8E4(void) {
 }
 
 /* ── battle_setupSceneOnEventF5_809A950 ── */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
 IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
@@ -3019,7 +3023,7 @@ static u32 setup_scene_on_event_f5(Rec_setup_scene_on_event_f5_object *object, u
     }
 
     object->unk_04 = 0;
-    spawn_emotion_records(A_byte_809A898);
+    spawn_emotion_records((EmotionRecord *)byte_809A898);
     set_fields_in_three_entries(object->unk_7C, object->unk_80,
                                 SCENE_FIRST_ENTRY, SCENE_ENTRY_THIRD_VALUE);
     setPositionForIdRange3(SCENE_SPRITES_X, SCENE_SPRITES_Y, SCENE_FIRST_SPRITE_ID, objectAddress);
@@ -3607,10 +3611,10 @@ Next npc_lotteryTalkStep(void) {
 
 /* ── battle_resetObjectAndPlaceSprite_809ACA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result;
@@ -4980,7 +4984,7 @@ static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const R
     for (u32 phase = 0; phase < PHASE_COUNT; phase++) {
         if ((s32)counter < table->PhaseEndFrame[phase]) {
             StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
-                add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
+                add_phase_table_step((Rec_add_phase_table_step_entry *)steps, phase, (Rec_add_phase_table_step_obj *)mover);
             return (PhaseStepResult){ 1, step.x, step.dy, step.y };
         }
     }

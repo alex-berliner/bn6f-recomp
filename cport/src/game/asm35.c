@@ -59,7 +59,7 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex).r0;
+    return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
@@ -156,10 +156,10 @@ Next battle_collectUnassignedKeyPresses(void) {
 
 /* ── submenu_spawnEStructRecordsFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0_submenu_spawnEStructRecordsFromTable(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 /* submenu_spawnEStructRecordsFromTable (0812EB78): spawns the submenu's
@@ -298,10 +298,10 @@ Next battle_spawnTableEntryIfSlotFree_812EBB8(void) {
 
 /* ── e_spawnFromTableAndPlaceByAltY ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_emotion_records(u32 record);
+u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(record);
+    spawn_emotion_records(G(EmotionRecord, record));
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -363,17 +363,13 @@ typedef struct {
     u16 ScrollOffset;
 } SubmenuListState_submenu_loadSelectedEntry;
 
-typedef struct {
-    u32 windowResult;
-    u32 slot;
-} LoadedEntry;
 
 Rec_unk_2037780 *submenu_state_address(void);
 u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord);
 
 /* Look up the selected submenu entry and load its window state.
  * The entry index is cursor + scroll offset; the entry's first halfword is the window id. */
-static LoadedEntry load_entry_window(void) {
+LoadedEntry load_entry_window(void) {
     SubmenuListState_submenu_loadSelectedEntry *state = (SubmenuListState_submenu_loadSelectedEntry *)submenu_state_address();
     LoadedEntry entry;
 
@@ -625,10 +621,10 @@ static inline call_SetScreenFade_result_sub_812ED58 call_SetScreenFade_sub_812ED
     return (call_SetScreenFade_result_sub_812ED58){ R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 eStruct200BC30_address(void);
+Rec_eStruct200BC30 *eStruct200BC30_address(void);
 /* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
 static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef_sub_812ED58(void) {
-    return G(Rec_eStruct200BC30, eStruct200BC30_address());
+    return eStruct200BC30_address();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
@@ -1078,26 +1074,14 @@ Next submenu_getScrollStep(void) {
 /* ── submenu_renderSelectedWindow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_state_address(void);
-/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
-static inline u32 call_submenu_getStatePtr_submenu_renderSelectedWindow(void) {
-    return (u32)(uintptr_t)submenu_state_address();
-}
 
-SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7);
+SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 caller_value_a, u32 caller_value_b, u32 caller_value_c, u32 caller_value_d);
 /* generated wrapper: renderTextWindowToBg calls its typed function render_text_window directly (C values, no guest registers) */
 static inline void call_renderTextWindowToBg(u32 window) {
     render_text_window(window, 0, 0, 0, 0);
 }
 
-typedef struct { u32 r0, r4, r5; } call_battleSetSelectedWindow_result_submenu_renderSelectedWindow;
-/* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
-static inline call_battleSetSelectedWindow_result_submenu_renderSelectedWindow call_battleSetSelectedWindow_submenu_renderSelectedWindow(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleSetSelectedWindow);
-    return (call_battleSetSelectedWindow_result_submenu_renderSelectedWindow){ R0, R4, R5 };
-}
+u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte);
 
 u32 render_text_by_window(u32 windowId, u32 textId);
 /* generated wrapper: t3_renderTextByWindowId calls its typed function render_text_by_window directly (C values, no guest registers) */
@@ -1105,39 +1089,50 @@ static inline u32 call_t3_renderTextByWindowId_submenu_renderSelectedWindow(u32 
     return render_text_by_window(windowId, textId);
 }
 
-typedef struct { u32 r2, r3; } call_copy_drawEntry8x2_result;
-/* register form: generated wrapper: copy_drawEntry8x2 has no typed C interface yet */
-static inline call_copy_drawEntry8x2_result call_copy_drawEntry8x2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(copy_drawEntry8x2);
-    return (call_copy_drawEntry8x2_result){ R2, R3 };
-}
+void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state);
+
+enum {
+    WINDOW_ENTRY_BASE = 0x90,     /* table entry of the first text window */
+    SELECTED_WINDOW_MODE = 9      /* overlay window mode used for the selected entry */
+};
+
+/* Submenu state, layout as this function uses it: the two halfwords add up to the selected entry. */
+typedef struct {
+    u8 pad_00[0x20];
+    u16 unk_20;
+    u8 pad_22[2];
+    u16 unk_24;
+} SubmenuSelectionState;
 
 /* Look up the selected window's table entry from the cursor state, draw it, and
- * store the text-window result in the caller's block at +0x30. */
-void render_selected_window(u32 result_block) {
-    u32 state = call_submenu_getStatePtr_submenu_renderSelectedWindow();
+ * store the text-window result in the menu. */
+void render_selected_window(SubMenu *result_block) {
+    SubmenuSelectionState *state = (SubmenuSelectionState *)submenu_state_address();
 
-    /* Table index: (state[0x20] + state[0x24]) * 4 into the 4-byte-stride table. */
-    u32 table_index = (LD16(state + 0x20) + LD16(state + 0x24)) << 2;
-    u32 window_entry = LD16(A_word_2023FA0 + table_index);
+    SubMenu *menu = result_block;
 
-    /* Draw the window (its id is the entry shifted down from the 0x90 base). */
-    u32 window_id = (window_entry - 0x90) >> 2;
+    u32 entry_index = state->unk_20 + state->unk_24;
+    u32 window_entry = word_2023FA0[entry_index].unk_00;
+
+    /* Draw the window (its id counts in steps of four from the base entry). */
+    u32 window_id = (window_entry - WINDOW_ENTRY_BASE) >> 2;
     call_renderTextWindowToBg(window_id);
 
-    /* Select the window in slot 9 and render its text. */
-    u32 selected = call_battleSetSelectedWindow_submenu_renderSelectedWindow(window_entry, 9, 0).r0;
-    u32 text_result = call_t3_renderTextByWindowId_submenu_renderSelectedWindow(selected, 0);
-    ST16(result_block + 0x30, text_result);
+    /* Select the window and render its text. */
+    u32 selected = set_selected_window(window_entry, SELECTED_WINDOW_MODE, 0);
+    menu->PageScroll = call_t3_renderTextByWindowId_submenu_renderSelectedWindow(selected, 0);
 
-    call_copy_drawEntry8x2(result_block);
+    draw_first_entry_8x2((Rec_draw_first_entry_8x2_state *)menu);
 }
 
 /* submenu_renderSelectedWindow: 0812EF20-0812EF60 THUMB, bn6f asm35.s:697
- * inputs: r5 (result block), outputs: none computed (callee-left registers stand). */
+ * inputs: r5 (result block), outputs: none computed; r4 and r5 are kept as on entry. */
 Next submenu_renderSelectedWindow(void) {
-    render_selected_window(R5);
+    u32 saved_tile_base = R4;
+    u32 result_block = R5;
+    render_selected_window(G(SubMenu, result_block));
+    R4 = saved_tile_base;
+    R5 = result_block;
     RETURN_TO_CALLER();
 }
 

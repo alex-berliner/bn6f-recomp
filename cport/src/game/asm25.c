@@ -333,10 +333,10 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex(void) {
     R3 = zero_ow_player_navi_palette_index();
 }
 
-SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
 /* generated wrapper: ow_spawnMapObject1b calls its typed function spawn_map_object_1b directly (C values, no guest registers) */
 static inline void call_ow_spawnMapObject1b(u32 entry) {
-    spawn_map_object_1b(entry, 0, 0);
+    spawn_map_object_1b(G(Rec_read_map_entry_objPtr, entry), 0, 0);
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_ow_seatPlayerForBusRide_result;
@@ -504,7 +504,7 @@ typedef struct { u32 palette_row, palette_record, last_value, carry_overflow; } 
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *object) {
     SpriteUpdateResult result = sprite_update_frame(object);
-    return (call_sprite_update_result){ result.r1, result.r2, result.r3, result.carry_overflow };
+    return (call_sprite_update_result){ result.r1, result.palette_record, result.r3, result.carry_overflow };
 }
 
 enum {
@@ -1021,9 +1021,9 @@ static TryFallResult try_fall_down_4_tiles(void) {
 Next owPlayer_tryFallDown4Tiles(void) {
     TryFallResult r = try_fall_down_4_tiles();
     R0 = r.still_falling;
-    R1 = r.leftovers.r1;
+    R1 = r.leftovers.cleared_mask;
     R2 = r.height;
-    R3 = r.leftovers.r3;
+    R3 = r.leftovers.slot_position;
     SET_FLAGS_ADD(r.flags.lhs, r.flags.rhs);  /* sets C and V as the original does */
     SET_FLAGS_NZ(R0);                         /* then N and Z from the result */
     RETURN_TO_CALLER();
@@ -1481,7 +1481,7 @@ ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 void spawn_overworld_map_objects_1a(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr);
-SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
 u32 spawn_seven_overworld_map_objects(void);
 u32 init_scenario_effect(u32 effect_id);
 
@@ -1565,7 +1565,7 @@ static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
 
     call_clearWorkArea_808FE64();
     spawn_overworld_map_objects_1a((Rec_spawn_encounter_table_byte_spawn_ptr *)work);
-    spawn_map_object_1b((uintptr_t)work, carried_value, carried_extra);
+    spawn_map_object_1b((Rec_read_map_entry_objPtr *)work, carried_value, carried_extra);
     call_battle_initAIChipQueueSlot();
     u32 last_spawn_result = spawn_seven_overworld_map_objects();
     init_scenario_effect(WEATHER_SCENARIO_EFFECT);
@@ -1590,7 +1590,7 @@ Next weatherComp_init_808FDC0(void) {
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void zero_fill_by_word(u32 dest, u32 size);
-SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
 void bbs_request_scene(void);
 void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12);
 
@@ -1598,7 +1598,7 @@ void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u
  * The state block is cleared first unless event flag BFB is set.
  * The two caller values are only handed on to the map object spawn. */
 static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
-    u32 bus_state = (uintptr_t)off_808FDB8[0];
+    Rec_read_map_entry_objPtr *bus_state = (Rec_read_map_entry_objPtr *)off_808FDB8[0];
     EventFlagByte flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
 
     if ((flag.value & flag.mask) == 0)
@@ -1654,11 +1654,11 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
     return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base);
+u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base);
 typedef struct { Rec_spawn_object_near_player_weather *weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
 /* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
 static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(Rec_spawn_object_near_player_weather *weather_comp_ptr) {
-    u32 result = check_ring_capture((u32)(uintptr_t)weather_comp_ptr, A_eToolkit);
+    u32 result = check_ring_capture(G(RingCaptureRecord, (u32)(uintptr_t)weather_comp_ptr), A_eToolkit);
     return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
 }
 
@@ -2047,8 +2047,8 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
  * The original restores r4, r5 and r6 from the stack and sets r0 = 0; the spawn
  * call's C and V flags are left as they are. */
 
-SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6) {
-    call_getAreaTableEntry_808FFC0_result area = call_getAreaTableEntry_808FFC0(entry);
+SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6) {
+    call_getAreaTableEntry_808FFC0_result area = call_getAreaTableEntry_808FFC0((u32)(uintptr_t)entry);
 
     /* Spawn object 0x1B at the entry's position; r3 = 0x40 << 16 as in the original. */
     call_SpawnOverworldMapObject_result spawned =
@@ -2061,14 +2061,14 @@ SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6) 
     SpawnMapObject1bResult result;
     result.r0 = 0;
     result.r4 = savedR4;
-    result.r5 = entry;
+    result.r5 = (u32)(uintptr_t)entry;
     result.r6 = savedR6;
     return result;
 }
 
 /* 0808FF9C: r5 -> r0 = 0, r4/r5/r6 unchanged; N/Z from r0 = 0, C/V from the spawn call. */
 Next ow_spawnMapObject1b(void) {
-    SpawnMapObject1bResult res = spawn_map_object_1b(R5, R4, R6);
+    SpawnMapObject1bResult res = spawn_map_object_1b(G(Rec_read_map_entry_objPtr, R5), R4, R6);
     R0 = res.r0;
     R4 = res.r4;
     R5 = res.r5;
@@ -2559,78 +2559,55 @@ Next weatherComp_pickScript_8090104(void) {
 }
 
 /* ── weatherComp_checkRingCapture_809019C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
-
 bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot);
-/* generated wrapper: weatherComp_isTornadoInRing_809022C calls its typed function is_position_in_tornado_ring directly (C values, no guest registers) */
-static inline bool call_weatherComp_isTornadoInRing_809022C(u32 slot, Rec_spawn_object_near_player_weather *object) {
-    bool result = is_position_in_tornado_ring(G(TornadoWeatherRecord, (u32)(uintptr_t)object), slot);
-    return ((u32)result) == 0;
-}
-
 EventFlagByte story_flag_test(u32 flag);
-/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
-static inline bool call_TestEventFlag_weatherComp_checkRingCapture_809019C(u32 flag) {
-    EventFlagByte result = story_flag_test(flag);
-    return (result.value & result.mask) == 0;
-}
-
 EventFlagByte story_flag_set(u32 flag);
-/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
-static inline void call_SetEventFlag(u32 flag) {
-    story_flag_set(flag);
-}
 
-/* Check if any tornado in a ring has not yet been captured.
- * For each ring with a tornado whose "processed" flag is clear, set its
- * "captured" flag and decrement the remaining-capture counter.
+enum {
+    /* Story flag that enables ring captures, passed as its two bytes. */
+    RING_CAPTURE_ENABLED_FLAG_HIGH = 0xB,
+    RING_CAPTURE_ENABLED_FLAG_LOW = 0xE8
+};
+
+
+/* Capture every tornado that is inside the ring and not captured yet.
+ * Each capture sets the tornado's "captured" event flag and counts down the
+ * remaining captures, stopping when none are left.
  * Returns 1 if a capture occurred, 0 otherwise. */
-u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
-    /* Gate: only act when event flag 0xBE8 is set. */
-    bool gate = call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_809019C(0xB, 0xE8);
-    if (gate)
+u32 check_ring_capture(RingCaptureRecord *weather_comp_ptr, u32 event_flag_base) {
+    EventFlagByte enabled = story_flag_test_from_immediate(RING_CAPTURE_ENABLED_FLAG_HIGH,
+                                                           RING_CAPTURE_ENABLED_FLAG_LOW);
+    if ((enabled.value & enabled.mask) == 0)
         return 0;
 
+    /* The exported interface passes the component's address as a number. */
+    RingCaptureRecord *weather = weather_comp_ptr;
     u32 found = 0;
-    u32 ring = 0;
-    /* The ring count is only checked after each pass, so ring 0 is always examined. */
+    s32 tornado = 0;
+    /* The tornado count is only checked after each pass, so tornado 0 is always examined. */
     do {
-        /* Skip rings with no tornado. */
-        bool t = call_weatherComp_isTornadoInRing_809022C(ring, G(Rec_spawn_object_near_player_weather, weather_comp_ptr));
-        if (t)
+        if (!is_position_in_tornado_ring((TornadoWeatherRecord *)weather, tornado))
             continue;
 
-        /* Skip rings whose "processed" event flag is already set. */
-        u32 processed_flag = byte_8090226[ring];
-        bool pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
-        if (!pf)
+        /* Skip tornadoes whose "processed" event flag is already set. */
+        EventFlagByte processed = story_flag_test(byte_8090226[tornado]);
+        if ((processed.value & processed.mask) != 0)
             continue;
 
-        /* Capture this ring: set its "captured" event flag. */
-        u32 captured_flag = byte_8090220[ring];
-        call_SetEventFlag(captured_flag);
+        story_flag_set(byte_8090220[tornado]);
         found = 1;
 
-        /* Decrement remaining captures; stop when exhausted. */
-        u32 remaining = LD8(weather_comp_ptr + 0xB) - 1;
-        ST8(weather_comp_ptr + 0xB, remaining);
-        if (remaining == 0)
+        if (--weather->RemainingCaptures == 0)
             break;
-    } while ((s32)++ring < (s32)LD8(weather_comp_ptr + 0xA));
+    } while (++tornado < weather->TornadoCount);
 
     return found;
 }
 
-/* weatherComp_checkRingCapture_809019C(r5 = weather comp ptr, r10) -> r5, nz */
+/* weatherComp_checkRingCapture_809019C(r5 = weather comp ptr) -> r5, nz */
 Next weatherComp_checkRingCapture_809019C(void) {
-    u32 found = check_ring_capture(R5, R10);
-    R5 = R5;
+    u32 found = check_ring_capture(G(RingCaptureRecord, R5), A_eToolkit);
     SET_FLAGS_NZ(found);
     RETURN_TO_CALLER();
 }

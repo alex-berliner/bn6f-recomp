@@ -384,12 +384,12 @@ Next sub_802F6B2(void) {
 
 /* ── startScreen_UpdateAndRenderFrame_802F704 ── */
 void handle_menu_selection(StartScreen *menu, u32 soundArg);
-u32 update_start_screen_frame(u32 screen);
+u32 update_start_screen_frame(StartScreenFrameState *screen);
 
 /* Advance the start screen by one frame: handle the menu input, then redraw the screen. */
 static void update_and_render_start_screen(u32 sound_arg, StartScreen *screen) {
     handle_menu_selection(screen, sound_arg);
-    update_start_screen_frame((u32)(uintptr_t)screen);
+    update_start_screen_frame((StartScreenFrameState *)screen);
 }
 
 Next startScreen_UpdateAndRenderFrame_802F704(void) {
@@ -686,46 +686,46 @@ static inline void call_startScreen_playSfxIfFlagSet_802FC4C(u32 self) {
     start_screen_play_sfx_if_flag_set(G(StartScreen, self));
 }
 
-u32 update_start_screen_frame(u32 screen) {
+u32 update_start_screen_frame(StartScreenFrameState *screen) {
     /* Advance the sprite animation and the 64-frame timer. */
-    u32 frame = LD8(screen + 6) + 1;
+    u32 frame = LD8((u32)(uintptr_t)screen + 6) + 1;
     if (frame >= 18)
         frame = 0;
-    ST8(screen + 6, frame);
+    ST8((u32)(uintptr_t)screen + 6, frame);
 
-    u32 timer = LD8(screen + 7) + 1;
+    u32 timer = LD8((u32)(uintptr_t)screen + 7) + 1;
     if (timer >= 64)
         timer = 0;
-    ST8(screen + 7, timer);
+    ST8((u32)(uintptr_t)screen + 7, timer);
 
     /* Queue the animated sprite and submit the current OAM set. */
-    u16 attr2 = LD16(A_byte_802F970 + 2 * LD8(screen + 6));
-    u32 attr01 = LD32(A_byte_802F960 + 4 * LD8(screen + 8));
+    u16 attr2 = LD16(A_byte_802F970 + 2 * LD8((u32)(uintptr_t)screen + 6));
+    u32 attr01 = LD32(A_byte_802F960 + 4 * LD8((u32)(uintptr_t)screen + 8));
     call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 0);
-    call_sprite_submitOamSet_802F994(LD8(screen + 8));
+    call_sprite_submitOamSet_802F994(LD8((u32)(uintptr_t)screen + 8));
 
-    if (LD8(screen + 2) != 0)
-        call_playOamSeq_802F9EC(LD8(screen + 8));
+    if (LD8((u32)(uintptr_t)screen + 2) != 0)
+        call_playOamSeq_802F9EC(LD8((u32)(uintptr_t)screen + 8));
 
     if (call_notZero_eByte200AD04())
         call_startScreen_TstZero_startScreen_updateFrame_802F8D8();
 
     /* Process start screen triggers and flagged effects in order. */
-    call_startScreen_runTriggerHandler_802FC9C(screen);
-    call_startScreen_playFlaggedSfx_802FC70(screen);
-    call_startScreen_playSoundIfFlagSet_802FB64(screen);
-    call_startScreen_fadeOutUpdateIfFlag40_802FB90(screen);
-    call_startScreen_dispatchIfFlag20_802FBB4(screen);
-    call_startScreen_playSoundIfFlagSet_802FBD8(screen);
-    call_startScreen_printTextIfFlag3_802FBFC(screen);
-    call_startScreen_onStatusBit2_802FC28(screen);
-    call_startScreen_playSfxIfFlagSet_802FC4C(screen);
+    call_startScreen_runTriggerHandler_802FC9C((u32)(uintptr_t)screen);
+    call_startScreen_playFlaggedSfx_802FC70((u32)(uintptr_t)screen);
+    call_startScreen_playSoundIfFlagSet_802FB64((u32)(uintptr_t)screen);
+    call_startScreen_fadeOutUpdateIfFlag40_802FB90((u32)(uintptr_t)screen);
+    call_startScreen_dispatchIfFlag20_802FBB4((u32)(uintptr_t)screen);
+    call_startScreen_playSoundIfFlagSet_802FBD8((u32)(uintptr_t)screen);
+    call_startScreen_printTextIfFlag3_802FBFC((u32)(uintptr_t)screen);
+    call_startScreen_onStatusBit2_802FC28((u32)(uintptr_t)screen);
+    call_startScreen_playSfxIfFlagSet_802FC4C((u32)(uintptr_t)screen);
 
-    return screen;
+    return (u32)(uintptr_t)screen;
 }
 
 Next startScreen_updateFrame_802F8D8(void) {
-    R5 = update_start_screen_frame(R5);
+    R5 = update_start_screen_frame(G(StartScreenFrameState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2975,8 +2975,8 @@ static CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s
     cell.row_offset = y * cell.row_bytes;
 
     tilemap = cell.tilemap;
-    cell.second = layer_tile_id(tilemap, tilemap->SecondLayerOffset, x, cell.row_offset);
-    cell.first = layer_tile_id(tilemap, tilemap->FirstLayerOffset, x, cell.row_offset);
+    cell.second = layer_tile_id((TilemapHeader *)tilemap, tilemap->SecondLayerOffset, x, cell.row_offset);
+    cell.first = layer_tile_id((TilemapHeader *)tilemap, tilemap->FirstLayerOffset, x, cell.row_offset);
     return cell;
 }
 
@@ -6691,12 +6691,12 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
     value = (coords->nextY >> 15) - target_y2;
     block[REL_NEXT_Y] = value;
 
-    return (RelPosResult){ block, (uintptr_t)source, value };
+    return (RelPosResult){ block};
 }
 
 Next battle_calcRelPosToTarget_803172E(void) {
     RelPosResult res = calc_rel_pos_to_target(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = (u32)(uintptr_t)res.r0;
+    R0 = (u32)(uintptr_t)res.relative_position;
     RETURN_TO_CALLER();
 }
 
@@ -6709,8 +6709,9 @@ EntryHeaderRegs get_current_entry_header(u32 selector) {
     EntryHeaderRegs regs;
 
     regs.table_base = A_dword_2011A20;
-    /* Header pointer lives at dword_2011A34, i.e. table_base + 0x14. */
-    regs.header_ptr = G(Rec_EntryHeaderRegs_header_ptr, dword_2011A34);
+    /* The header pointer is stored at table_base + 0x14. The typed headers
+     * declare it as a number, so it cannot be followed without a conversion. */
+    regs.header_ptr = dword_2011A34;
     regs.signed_byte0 = regs.header_ptr->unk_00;
 
     if (selector == 1)
@@ -6786,7 +6787,7 @@ struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 /* ow_zModifierHalfPlane_803178A: 0803178A-080317A6 THUMB, bn6f asm03_0.s:26316
@@ -6814,7 +6815,7 @@ typedef struct {
 
 static EntryOffsetResult compute_entry_offset(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(source, target);
-    u32 inside = half_plane_test(rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
+    u32 inside = half_plane_test((u32 *)rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
     EntryHeaderRegs header = get_current_entry_header(inside);
 
     EntryOffsetResult out;
@@ -6846,7 +6847,7 @@ EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
@@ -6910,7 +6911,7 @@ EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline Rec_cursor_blink_setup_cursor *call_battle_calcRelPosToTarget_803172E_sub_80317C2(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
-    return (Rec_cursor_blink_setup_cursor *)calc_rel_pos_to_target(source, target).r0;
+    return (Rec_cursor_blink_setup_cursor *)calc_rel_pos_to_target(source, target).relative_position;
 }
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
@@ -6970,7 +6971,7 @@ struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const void *call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 /* The fixed edge that the relative position is tested against. */
@@ -7044,7 +7045,7 @@ Next table_GetCurrentEntryColumnCount_80317FA(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7132,7 +7133,7 @@ Next ow_computeZModifierShiftedHalf_8031808(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7242,7 +7243,7 @@ Next battle_calcPanelDistance_803182A(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7321,7 +7322,7 @@ Next battle_calcDistPanelBetween_8031852(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031874(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7601,7 +7602,7 @@ enum {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7642,7 +7643,7 @@ Next battle_aiActorCountForTargetSide(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7687,7 +7688,7 @@ Next layerRegion_handlerArgs8_8_0_16_80319B6(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7731,7 +7732,7 @@ Next layerRegion_handlerArgs0_16_8_8_80319CE(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7785,7 +7786,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
@@ -7820,7 +7821,7 @@ Next battle_aiTargetInRangeActorCount(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A16(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7861,7 +7862,7 @@ Next map_layerRegionEdgeTest_8031A16(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7905,7 +7906,7 @@ enum { FIELD_DIAGONAL_EXTENT = 0x10 };
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -8186,7 +8187,7 @@ Next returnZero_8031B94(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const u32 *call_battle_calcRelPosToTarget_803172E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -8204,7 +8205,7 @@ enum {
  * then pass the side flag on as the mode of the cursor blink state query. */
 static ChatboxBlinkResult battleObject_checkCollisionWithTarget(u32 object, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
-    struct HalfPlaneTest sideTest = half_plane_test(relativePoint,
+    struct HalfPlaneTest sideTest = half_plane_test((u32 *)relativePoint,
                                                     HIT_EDGE_LINE_P,
                                                     HIT_EDGE_LINE_Q,
                                                     HIT_EDGE_LINE_R,
@@ -8227,7 +8228,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -8291,7 +8292,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -8355,7 +8356,7 @@ enum {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).relative_position;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -8407,7 +8408,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHead(Rec_battleObject_panelHitHead_obj *obj, u32 ya, u32 yb, u32 xa, u32 xb);
@@ -8459,51 +8460,31 @@ Next battle_aiUpdate_8031BFA(void) {
 }
 
 /* ── map_coordTriggerEdgeTest_8031C12 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 rel_pos; } call_battle_calcRelPosToTarget_803172E_result_sub_8031C12;
-/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
-static inline call_battle_calcRelPosToTarget_803172E_result_sub_8031C12 call_battle_calcRelPosToTarget_803172E_sub_8031C12(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_calcRelPosToTarget_803172E);
-    return (call_battle_calcRelPosToTarget_803172E_result_sub_8031C12){ R0 };
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
+
+enum {
+    /* The trigger edge runs from (0, 0) to (16, 16), relative to the target. */
+    TRIGGER_EDGE_START = 0,
+    TRIGGER_EDGE_END = 0x10
+};
+
+/* Coordinate-trigger edge test: takes the position relative to the target,
+ * checks which side of the trigger edge it falls on, and hands that answer
+ * (1 = negative side) to the chatbox cursor blink query, whose result it returns. */
+static ChatboxBlinkResult test_trigger_edge(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+    RelPosResult relative = calc_rel_pos_to_target(source, target);
+    struct HalfPlaneTest side = half_plane_test(relative.relative_position, TRIGGER_EDGE_START, TRIGGER_EDGE_END,
+                                                TRIGGER_EDGE_START, TRIGGER_EDGE_END);
+    return chatbox_getCursorBlinkState(side.inside);
 }
 
-typedef struct { u32 side, temp_a, temp_b, temp_c, temp_d, temp_e; } call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031C12;
-/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
-static inline call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031C12 call_math_pointCrossHalfPlaneTest_8031594_sub_8031C12(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    return (call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031C12){ R0, R2, R3, R4, R6, R7 };
-}
-
-typedef struct { u32 blink_state, caller_state; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C12;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C12 call_chatbox_getCursorBlinkState_8031B7C_sub_8031C12(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C12){ R0, R5 };
-}
-
-/* Half-width of the box at the origin that the side test checks against. */
-static const u32 SIDE_TEST_BOX_SIZE = 0x10;
-
-/* Chain three calls: the target's position relative to the caller, a half-plane
- * test of that position against a box at the origin, then the chatbox
- * cursor blink state of the test result. Returns the blink state. */
-static u32 target_side_then_cursor_blink(u32 target, u32 caller_state) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031C12(target, caller_state).rel_pos;
-    u32 side = call_math_pointCrossHalfPlaneTest_8031594_sub_8031C12(rel_pos, 0, SIDE_TEST_BOX_SIZE, 0, SIDE_TEST_BOX_SIZE).side;
-    return call_chatbox_getCursorBlinkState_8031B7C_sub_8031C12(side).blink_state;
-}
-
-/* map_coordTriggerEdgeTest_8031C12(r0 = target, r5 = caller state) -> r0 */
+/* map_coordTriggerEdgeTest_8031C12(r0 = source coords, r5 = target record) -> r0, r5 */
 Next map_coordTriggerEdgeTest_8031C12(void) {
-    R0 = target_side_then_cursor_blink(R0, R5);
+    ChatboxBlinkResult result = test_trigger_edge(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 
@@ -8563,7 +8544,7 @@ Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(u32 source, u32 target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target)).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target)).relative_position;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -8636,7 +8617,7 @@ static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Re
      * the header names it after a register, so it is read through the result's address. */
     const u32 *rel_pos_block = *(u32 **)&rel_pos;
     struct HalfPlaneTest test = half_plane_test(
-        rel_pos_block,
+        (u32 *)rel_pos_block,
         HALF_PLANE_EDGE_START_X,
         HALF_PLANE_EDGE_START_Y,
         HALF_PLANE_EDGE_END_X,
@@ -8658,7 +8639,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 /* blinkMode: 1 if the blink advances this step, else 0. The scratch fields are
@@ -8700,7 +8681,7 @@ RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_ta
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(u32 source, u32 target) {
     RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
-    return (u32)(uintptr_t)result.r0;
+    return (u32)(uintptr_t)result.relative_position;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);

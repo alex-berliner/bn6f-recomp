@@ -482,7 +482,7 @@ Next ow_restorePlayerToNormal_808A0A6(void) {
     u32 entry_r5 = R5;
     RestoreOverworldPlayerResult result = restore_overworld_player(G(Rec_restore_overworld_player_record, R7));
     R0 = 0;
-    R1 = result.request.r1;
+    R1 = result.request.cleared_mask;
     R3 = result.facing_result;
     R5 = entry_r5;
     RETURN_TO_CALLER();

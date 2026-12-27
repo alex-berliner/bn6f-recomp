@@ -60,7 +60,7 @@ Next sprite_update(void) {
     SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
     R0 = update.r0;
     R1 = update.r1;
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);  /* C and V */
     SET_FLAGS_NZ(update.r1);
@@ -826,7 +826,7 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     u32 top, entry, bank, value, record, delta;
 
     res.r2 = r2;
-    res.r8 = r8;
+    res.record_address = r8;
     res.r3 = count;
 
     if (count == 0)                       /* empty queue: nothing to pop */
@@ -853,7 +853,7 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
 
     res.r2 = delta;
     res.r3 = top;
-    res.r8 = record;
+    res.record_address = record;
     return res;
 }
 
@@ -861,7 +861,7 @@ Next sprite_popLastEntryIfBit31_8002ADE(void) {
     SpriteQueuePopResult res = pop_sprite_queue_entry(R2, R8);
     R2 = res.r2;
     R3 = res.r3;
-    R8 = res.r8;
+    R8 = res.record_address;
     RETURN_TO_CALLER();
 }
 
@@ -2096,10 +2096,10 @@ static MosaicRegs clear_mosaic(u32 size, u32 sizeY, u32 spriteFlag) {
     R1 = sizeY;
     R2 = spriteFlag;
     GUEST_CALL(sprite_clearMosaic);
-    out.r0 = R0;
-    out.r1 = R1;
-    out.r2 = R2;
-    out.r3 = R3;
+    out.obj_size = R0;
+    out.mosaic = R1;
+    out.size_mask = R2;
+    out.render_info_address = R3;
     return out;
 }
 
@@ -2138,19 +2138,19 @@ MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object) {
 /* sprite_setMosaicSize(r0 = x size, r1 = y size, r5 = object) -> r0-r3 */
 Next sprite_setMosaicSize(void) {
     MosaicRegs out = set_mosaic_size(R0, R1, G(ObjectHeader, R5));
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R0 = out.obj_size;
+    R1 = out.mosaic;
+    R2 = out.size_mask;
+    R3 = out.render_info_address;
     RETURN_TO_CALLER();
 }
 
 /* loc_8002F02(r0 = packed size, r1, r2 = sprite flag, r5 = object) -> r0-r3 */
 Next loc_8002F02(void) {
     MosaicRegs out = apply_mosaic(R0, R1, R2, G(ObjectHeader, R5));
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R0 = out.obj_size;
+    R1 = out.mosaic;
+    R2 = out.size_mask;
+    R3 = out.render_info_address;
     RETURN_TO_CALLER();
 }

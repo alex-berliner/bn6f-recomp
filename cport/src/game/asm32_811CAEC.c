@@ -2112,23 +2112,23 @@ static SpriteUpdateResult object_countWaitTimer(S2008450 *object) {
 
 Next object_waitTimerGotoState23(void) {
     SpriteUpdateResult sprite = object_countWaitTimer(G(S2008450, R5));
-    R2 = sprite.r2;
+    R2 = sprite.palette_record;
     R3 = sprite.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_clearScaleAndMakeUnscalable_811D2E0 ── */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 
 /* Zero the sprite's scale counter and rebuild the sprite as unscalable. */
-static void clear_scale_counter_and_unscalable(u32 sprite_addr) {
+static void clear_scale_counter_and_unscalable(ObjectHeader *sprite_addr) {
     clear_scale_counter_and_make_unscalable(sprite_addr);
 }
 
 /* sprite_clearScaleAndMakeUnscalable_811D2E0(r5 = sprite, lr = return address) */
 Next sprite_clearScaleAndMakeUnscalable_811D2E0(void) {
     u32 return_addr = LR;                     /* keep the caller's return address across the call */
-    clear_scale_counter_and_unscalable(R5);
+    clear_scale_counter_and_unscalable(G(ObjectHeader, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -2848,13 +2848,12 @@ ScaleStoreResult scale_and_store_value(s32 value, u32 index, u32 prior_magnitude
     call_getStructFrom2008450_result_sub_811D66C entry = call_getStructFrom2008450_sub_811D66C(index);
 
     if (entry.z)
-        return (ScaleStoreResult){ entry.flagByte, (uintptr_t)entry.address, prior_magnitude };
+        return (ScaleStoreResult){ entry.flagByte, (uintptr_t)entry.address};
 
     /* Division by the same factor gives back the value, unless the 32-bit product wrapped. */
     s32 scaled = (u32)value * SCALE_FACTOR;
     s32 quotient = scaled / SCALE_FACTOR;
     s32 remainder = scaled % SCALE_FACTOR;
-    u32 magnitude = (quotient < 0) ? (0u - quotient) : quotient;
 
     /* A nonzero index flips the sign of the stored value. */
     bool negate = (index != 0);
@@ -2862,7 +2861,7 @@ ScaleStoreResult scale_and_store_value(s32 value, u32 index, u32 prior_magnitude
 
     entry.address->unk_14 = stored;
 
-    return (ScaleStoreResult){ stored, negate ? -1 : remainder, magnitude };
+    return (ScaleStoreResult){ stored, negate ? -1 : remainder};
 }
 
 /* object_setSignedHalfword14ByIndex_811D66C(r0 = value, r1 = key) -> r0, r1, r3 */
@@ -2870,7 +2869,6 @@ Next object_setSignedHalfword14ByIndex_811D66C(void) {
     ScaleStoreResult res = scale_and_store_value((s32)R0, R1, R3);
     R0 = res.r0;
     R1 = res.r1;
-    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4091,7 +4089,7 @@ SpriteUpdateResult init_sprite_object_at_fixed_position(BattleObject *object, u3
 Next sprite_initStateAndCoordinates_811DC54(void) {
     SpriteUpdateResult result = init_sprite_object_at_fixed_position(G(BattleObject, R5), R2);
     R0 = result.r0;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -4119,17 +4117,17 @@ SpriteUpdateResult update_sprite_if_flagged(ObjectHeader *object, u32 palette_re
 Next sprite_updateIfFlagSet(void) {
     SpriteUpdateResult result = update_sprite_if_flagged(G(ObjectHeader, R5), R2, R3);
     R0 = result.r0;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_clearScaleState_811DC80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+void clear_scale_counter_and_make_unscalable(ObjectHeader *scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
 static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(S2008450 *scale_counter_addr) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)scale_counter_addr);
+    clear_scale_counter_and_make_unscalable((ObjectHeader *)scale_counter_addr);
 }
 
 /* Tail-style forwarder: clears the sprite's scale counter and makes it unscalable.
@@ -4495,7 +4493,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(BattleObject *sprite) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
-    return (call_sprite_update_result){ result.r0, result.r1, result.r2, result.r3, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result){ result.r0, result.r1, result.palette_record, result.r3, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* EVENT_BF2 flag constants (disassembled from "movflag EVENT_BF2"). */
@@ -5029,7 +5027,7 @@ Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
 }
 
 /* ── battle_aiState_dispatchStateMachine_811E168 ── */
-void init_beast_sp_object(u32 r1, u32 r5, Struct2001010 *r6);
+void init_beast_sp_object(u32 r1, BattleObject *r5, Struct2001010 *r6);
 u32 update_battle_object_sprite_unit(ObjectHeader *object, AIData *ai);
 void clear_scale_step(ObjectHeader *spriteSlot);
 
@@ -5043,7 +5041,7 @@ enum {
 /* Runs the handler selected by the object's AI state byte.
  * object_addr is the object's address as a number; the returned value is that
  * address, or whatever the sprite update hands back in its place. */
-static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, u32 object_addr) {
+static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, BattleObject *object_addr) {
     u32 state = obj->unk_08;
 
     switch (state) {
@@ -5058,14 +5056,14 @@ static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, u32 object_addr) {
     default:
         break; /* past the end of the handler table: out of domain */
     }
-    return object_addr;
+    return (u32)(uintptr_t)object_addr;
 }
 
 /* battle_aiState_dispatchStateMachine_811E168(r5 = battle object) -> r5 */
 Next battle_aiState_dispatchStateMachine_811E168(void) {
     u32 return_addr = LR;       /* the original saves LR with push {lr} */
     R6 = A_eStruct2001010;      /* the handlers expect r6 to point at eStruct2001010 */
-    R5 = dispatch_ai_state(G(Rec_dispatch_ai_state_obj, R5), R5);
+    R5 = dispatch_ai_state(G(Rec_dispatch_ai_state_obj, R5), G(BattleObject, R5));
     LR = return_addr;           /* restore the caller's return address (pop {pc}) */
     RETURN_TO_CALLER();
 }
@@ -5148,33 +5146,33 @@ static inline void call_battleObject_setCoordsAndUpdateSprite_811E1D4(ObjectHead
 /* battleObject_beastSpInit_811E18C: set up a beast-SP battle object.
  * Sprite setup calls return their own updated r5/r6, so the typed
  * function tracks them. The final call leaves r2/r3/r5 in place. */
-void init_beast_sp_object(u32 r1, u32 r5, Struct2001010 *r6) {
-    ST8(r5, 0x23);
+void init_beast_sp_object(u32 r1, BattleObject *r5, Struct2001010 *r6) {
+    ST8((u32)(uintptr_t)r5, 0x23);
 
-    call_initGuiSprite_8002770_result gui = call_initGuiSprite_8002770(0x32, r1, r5);
-    r5 = gui.r5;
+    call_initGuiSprite_8002770_result gui = call_initGuiSprite_8002770(0x32, r1, (u32)(uintptr_t)r5);
+    r5 = G(BattleObject, gui.r5);
     r6 = G(Struct2001010, gui.r6);
 
-    call_sprite_setAnimation_battleObject_beastSpInit_811E18C(0, G(ObjectHeader, r5));
+    call_sprite_setAnimation_battleObject_beastSpInit_811E18C(0, ((ObjectHeader *)r5));
 
-    call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C anim = call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C(r5);
-    r5 = anim.r5;
+    call_sprite_loadAnimationData_result_battleObject_beastSpInit_811E18C anim = call_sprite_loadAnimationData_battleObject_beastSpInit_811E18C((u32)(uintptr_t)r5);
+    r5 = G(BattleObject, anim.r5);
 
-    call_sprite_noShadow_battleObject_beastSpInit_811E18C(r5);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(0xA, r5);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(0x258, r5);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(0, r5);
-    call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(1, r5);
-    call_sprite_setPalette(0, r5);
+    call_sprite_noShadow_battleObject_beastSpInit_811E18C((u32)(uintptr_t)r5);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSpInit_811E18C(0xA, (u32)(uintptr_t)r5);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(0x258, (u32)(uintptr_t)r5);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSpInit_811E18C(0, (u32)(uintptr_t)r5);
+    call_sprite_setPriority_8002E14_battleObject_beastSpInit_811E18C(1, (u32)(uintptr_t)r5);
+    call_sprite_setPalette(0, (u32)(uintptr_t)r5);
 
-    ST8(r5 + 8, 4);
+    ST8((u32)(uintptr_t)r5 + 8, 4);
 
-    call_battleObject_setCoordsAndUpdateSprite_811E1D4(G(ObjectHeader, r5), G(AIData, r6));
+    call_battleObject_setCoordsAndUpdateSprite_811E1D4(((ObjectHeader *)r5), G(AIData, r6));
 }
 
 /* Entry point: r2, r3 and r5 are left by the last callee, so nothing is written here. */
 Next battleObject_beastSpInit_811E18C(void) {
-    init_beast_sp_object(R1, R5, G(Struct2001010, R6));
+    init_beast_sp_object(R1, G(BattleObject, R5), G(Struct2001010, R6));
     RETURN_TO_CALLER();
 }
 
@@ -6188,7 +6186,7 @@ SpriteUpdateResult step_color_fade_in_and_update(ObjectHeader *object) {
 Next object_stepColorFadeInAndUpdate(void) {
     SpriteUpdateResult result = step_color_fade_in_and_update(G(ObjectHeader, R5));
     R0 = result.r0;
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -6381,7 +6379,7 @@ SpriteUpdateResult init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) 
 Next initGuiTopRightSprite(void) {
     u32 object = R5;
     SpriteUpdateResult result = init_gui_top_right_sprite(R1, G(BattleObject, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     R5 = object;
     RETURN_TO_CALLER();
@@ -6412,7 +6410,7 @@ SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState) {
 /* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
 Next gui_tickTopRightSprite_811E5EC(void) {
     SpriteUpdateResult result = tick_top_right_sprite(G(ObjectHeader, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -6633,7 +6631,7 @@ SpriteUpdateResult init_sprite_type23(u32 gui_arg, BattleObject *object) {
 /* object_initSpriteType23(r1 = gui arg, r5 = object) */
 Next object_initSpriteType23(void) {
     SpriteUpdateResult result = init_sprite_type23(R1, G(BattleObject, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -6669,7 +6667,7 @@ SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr) {
 Next object_initSpriteType23Tail(void) {
     u32 return_addr = LR;
     SpriteUpdateResult result = init_sprite_type23_tail(G(ObjectHeader, R5));
-    R2 = result.r2;
+    R2 = result.palette_record;
     R3 = result.r3;
     LR = return_addr;
     RETURN_TO_CALLER();
@@ -6881,7 +6879,7 @@ SpriteUpdateResult reset_sprite_to_center(BattleObject *sprite) {
 /* sprite_resetToCenter(r5 = sprite object); r2 and r3 are left as the sprite update leaves them */
 Next sprite_resetToCenter(void) {
     SpriteUpdateResult update = reset_sprite_to_center(G(BattleObject, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -7151,7 +7149,7 @@ static SpriteUpdateResult update_sprite_at_center(BattleObject *object) {
 /* sprite_updateAtCenter(r5 = object) -> r2, r3 from the sprite update */
 Next sprite_updateAtCenter(void) {
     SpriteUpdateResult update = update_sprite_at_center(G(BattleObject, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -7345,7 +7343,7 @@ SpriteUpdateResult step_sprite_at_fixed_position(ObjectHeader *object) {
 /* sprite_stepSetPos22462(r5 = object) -> r2, r3 (as the sprite update leaves them), r5 unchanged */
 Next sprite_stepSetPos22462(void) {
     SpriteUpdateResult update = step_sprite_at_fixed_position(G(ObjectHeader, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -7588,7 +7586,7 @@ Next groundmanMinigame_placeCountdownMarker_811E980(void) {
     u32 saved_r4 = R4;
     u32 object = R5;
     SpriteUpdateResult update = place_countdown_marker(G(BattleObject, object));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     R4 = saved_r4;
     R5 = object;
@@ -7778,7 +7776,7 @@ static SpriteUpdateResult update_digit_mask_at_fixed_pos(u32 initial_flag_value,
 /* sprite_updateDigitMaskAtFixedPos_811EA0C(r5 = object) -> r2, r3 (as left by sprite_update), r5 unchanged */
 Next sprite_updateDigitMaskAtFixedPos_811EA0C(void) {
     SpriteUpdateResult update = update_digit_mask_at_fixed_pos(R3, G(ObjectHeader, R5));
-    R2 = update.r2;
+    R2 = update.palette_record;
     R3 = update.r3;
     RETURN_TO_CALLER();
 }
@@ -8555,7 +8553,7 @@ static void process_battle_state_tick(Rec_process_battle_state_tick_state *state
         }
     }
 
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, cursor_table->table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, (Rec_sub_811F0C8_impl_table *)cursor_table->table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)state);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)state);
     navi_select_scroll_background((Rec_navi_select_scroll_background_work *)state);
@@ -8670,9 +8668,9 @@ static void naviSelect_setupBackgrounds(Rec_navi_select_scroll_background_work *
                                         const CornerArrowOam *top_arrows,
                                         const CornerArrowOam *bottom_arrows,
                                         const Rec_sub_811F0C8_impl_table *pulse_table) {
-    queue_four_corner_arrows(top_arrows, bottom_arrows);
+    queue_four_corner_arrows((CornerArrowOam *)top_arrows, (CornerArrowOam *)bottom_arrows);
     queue_fixed_oam_entries();
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, pulse_table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, (Rec_sub_811F0C8_impl_table *)pulse_table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)work);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)work);
     navi_select_scroll_background(work);
@@ -9236,8 +9234,8 @@ static void queue_arrow_block(const CornerArrowOam *block) {
 /* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
                                      const CornerArrowOam *bottom_arrows) {
-    queue_arrow_block(top_arrows);
-    queue_arrow_block(bottom_arrows);
+    queue_arrow_block((CornerArrowOam *)top_arrows);
+    queue_arrow_block((CornerArrowOam *)bottom_arrows);
 }
 
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
@@ -9343,11 +9341,11 @@ Next getCurrentMapBgm_811F290(void) {
 
 /* ── battleObject_drawAndAdvanceAnimRow_811F508 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
 static inline u32 call_battleObject_queueOamFromTableRow_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
     u32 left_r1 = packed;
-    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
+    u32 result = queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
     return result;
 }
 
@@ -9705,14 +9703,10 @@ enum {
     SUBMENU_STATE_BATTLE_SCENE_START = 0x18
 };
 
-typedef struct {
-    u32 status;
-    u32 init_value;
-} SceneStartResult;
 
 /* Tear down the current mode, set the submenu state and initialise the battle
  * scene. Returns both values the scene init produces. */
-static SceneStartResult start_battle_scene(u32 saved_a, u32 scene_arg, u32 saved_c, u32 saved_d,
+SceneStartResult start_battle_scene(u32 saved_a, u32 scene_arg, u32 saved_c, u32 saved_d,
                                            Rec_init_battle_scene_sub_8129248_state_r5 *scene_state) {
     SceneStartResult result;
 
@@ -10315,83 +10309,84 @@ Next object_computeAndQueueOamEntry_811FA98(void) {
 }
 
 /* ── battleObject_queueOamFromTableRow_811FAF4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueOamFromTableRow_811FAF4){ R7 };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 #define ROW_BLINK_FLAG  0x80000000u  /* row bit 31: flicker, hidden one frame in every four */
 #define ROW_REPEAT_LAST 0xFFFF       /* table entry: hold the previous row */
 
-/* register form: r7 holds the next row across the OAM thunk, and the value in r7 after the
- * call is this function's result, so r7 must be loaded before the call and restored after. */
-static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position, u32 next_row) {
-    u32 saved_r7 = R7;
-    u32 result;
+enum {
+    BLINK_PHASE_MASK = 3             /* frame counter bits: a blinking row hides when both are clear */
+};
 
-    R7 = next_row;
-    result = call_sprite_queueOamEntryThunk_802FE28_battleObject_queueOamFromTableRow_811FAF4(attr01, attr2, layer, position).r7;
-    R7 = saved_r7;
-    return result;
-}
+/* The following row number, plus the values the original leaves behind for its callers:
+ * the queued OAM arguments when the row was drawn, else what it had worked out or was given. */
+typedef struct {
+    u32 next_row;
+    u32 attr2_left;    /* attribute 2 if drawn, else the layer or the blink mask */
+    u32 layer_left;    /* layer if drawn, else the row as given */
+    u32 order_left;    /* list position if drawn, else the table address */
+} RowDrawResult;
 
 /* Queue the sprite for one row of a u16 tile table and return the following row number.
  *
  * coords:  OAM attributes 0/1, merged with extra_attr; negative means draw nothing
  * packed:  bits 0-7 list position, bits 8-15 layer, bits 16-31 palette bits for attribute 2
  * row:     table row, plus ROW_BLINK_FLAG
+ * tiles:   the tile table; table_address is its address as the caller gave it
  *
- * If nothing is drawn, the current row is returned and *leftover_r1 receives the value the
- * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
- * as the queueing routine left it. */
-u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
-                                    u32 extra_attr, u32 *leftover_r1) {
+ * If nothing is drawn, the current row is returned. */
+static RowDrawResult draw_table_row(u32 coords, u32 packed, u32 row, const u16 *tiles,
+                                    u32 table_address, u32 extra_attr) {
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;
     u32 position = packed & 0xFF;
     u32 current_row = row & ~ROW_BLINK_FLAG;
-    u32 offset, tile, next_row;
+    s32 index;
+    u32 tile, attr2;
 
-    if ((s32)coords < 0) {
-        *leftover_r1 = layer;
-        return current_row;
-    }
+    if ((s32)coords < 0)
+        return (RowDrawResult){ current_row, layer, row, table_address };
 
     if (row & ROW_BLINK_FLAG) {
-        u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
-        if ((frame & 3) == 0) {
-            *leftover_r1 = 3;
-            return current_row;
-        }
+        if ((*eToolkit.CurFramePtr & BLINK_PHASE_MASK) == 0)
+            return (RowDrawResult){ current_row, BLINK_PHASE_MASK, row, table_address };
     }
 
-    offset = row << 1;  /* the blink flag shifts out */
-    tile = LD16(table + offset);
+    index = current_row;
+    tile = tiles[index];
     if (tile == ROW_REPEAT_LAST) {
-        offset -= 2;
-        tile = LD16(table + offset);
+        index--;
+        tile = tiles[index];
     } else if (tile == 0) {
         /* end of the animation: wrap to the first row */
-        tile = LD32(table);
-        offset = 0;
+        tile = *(const u32 *)tiles;
+        index = 0;
     }
-    next_row = (offset >> 1) + 1;
 
-    return queue_oam_keeping_row(coords | extra_attr, tile | (palette << 10), layer, position,
-                                 next_row);
+    attr2 = tile | (palette << 10);
+    queue_sprite_oam_entry(coords | extra_attr, attr2, layer, position);
+    return (RowDrawResult){ (index & ~ROW_BLINK_FLAG) + 1, attr2, layer, position };
+}
+
+/* Draw one table row for another routine; *leftover_r1 receives the attribute 2 value if the
+ * sprite was queued, else the layer or the blink mask. */
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1) {
+    /* the callers pass the table address as a number */
+    RowDrawResult drawn = draw_table_row(coords, packed, row, table, (uintptr_t)table,
+                                         extra_attr);
+
+    *leftover_r1 = drawn.attr2_left;
+    return drawn.next_row;
 }
 
 /* battleObject_queueOamFromTableRow_811FAF4(r0 = coords, r1 = packed attributes, r2 = row,
  * r3 = tile table, r4 = extra attributes) -> r0 = next row */
 Next battleObject_queueOamFromTableRow_811FAF4(void) {
-    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, &R1);
+    RowDrawResult drawn = draw_table_row(R0, R1, R2, G(const u16, R3), R3, R4);
+    R0 = drawn.next_row;
+    R1 = drawn.attr2_left;
+    R2 = drawn.layer_left;
+    R3 = drawn.order_left;
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -11711,10 +11706,10 @@ Next chatbox_initFolderNameDisplayBuffer_81202FC(void) {
 
 /* ── chatbox_fillBlankRowsAndExpandText_8120348 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 lookup_table_entry(u32 index);
+u8 *lookup_table_entry(u32 index);
 /* generated wrapper: chatbox_getTextScriptPointerByIndex_804A24C calls its typed function lookup_table_entry directly (C values, no guest registers) */
 static inline u32 call_chatbox_getTextScriptPointerByIndex_804A24C(u32 index) {
-    return lookup_table_entry(index);
+    return (u32)(uintptr_t)lookup_table_entry(index);
 }
 
 struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
@@ -12083,69 +12078,55 @@ Next battle_packChipIntoBattlePackEntry_8120504(void) {
 }
 
 /* ── battleObject_drawIndicatorOrStatusIcon_812053C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 status, unk1, unk2, unk3, unk4, unk6; bool c, v; } call_sprite_queueTwoOamEntries_81205C0_result;
-/* register form: generated wrapper: sprite_queueTwoOamEntries_81205C0 has no typed C interface yet */
-static inline call_sprite_queueTwoOamEntries_81205C0_result call_sprite_queueTwoOamEntries_81205C0(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueTwoOamEntries_81205C0);
-    return (call_sprite_queueTwoOamEntries_81205C0_result){ R0, R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-typedef struct { u32 result; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Attr01 bits cleared and set when the indicator is drawn (values as the original uses them). */
+/* Attr01 bits cleared and set for the label sprite (values as the original uses them). */
 #define INDICATOR_ATTR_CLEAR_MASK 0xC0008000u
 #define INDICATOR_ATTR_SET_BITS   0x00004000u
-/* Step from the object's list position to the list position of its indicator entry.
- * This is a list index step, not a struct field offset, so no bn6f member applies. */
-#define INDICATOR_ENTRY_POS_STEP  0xCu
-/* Bit pattern whose sign bit alone is set: a negative carrier value for nz_flag_carrier. */
-#define NEGATIVE_FLAG_CARRIER     0x80000000u
 
-static u32 nz_flag_carrier(bool negative, bool zero) {
-    if (zero)
-        return 0;
-    if (negative)
-        return NEGATIVE_FLAG_CARRIER;
-    return 1;
+enum {
+    DIGIT_TILE_SHIFT = 0,        /* digit tile offsets are used unscaled */
+    LABEL_TILE_OFFSET = 0xC,     /* from the digits' base tile to the label's tile */
+    LABEL_LAYER = 0,
+    LABEL_ORDER = 1
+};
+
+typedef struct {
+    u32 attr01;             /* position word of the last step */
+    u32 keptBits;           /* which bits of the digit routine's leftover layer/order survive */
+    u32 layer, order;       /* layer and list position used for the label */
+    bool labelQueued;       /* the label step ran, so its condition flags stand */
+} IndicatorDraw;
+
+/* Draws the two-digit number and then, unless the digit routine returned a negative value,
+ * the label sprite that goes with it. */
+static IndicatorDraw draw_indicator(u32 number, u32 baseAttr2, u32 attr01) {
+    u32 digitsAttr01 = queue_two_digit_sprites(number, baseAttr2, attr01, DIGIT_TILE_SHIFT);
+
+    if ((s32)digitsAttr01 < 0)
+        return (IndicatorDraw){ digitsAttr01, ~0u, 0, 0, false };
+
+    u32 labelAttr01 = (digitsAttr01 & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
+    queue_sprite_oam_entry(labelAttr01, baseAttr2 + LABEL_TILE_OFFSET, LABEL_LAYER, LABEL_ORDER);
+    return (IndicatorDraw){ labelAttr01, 0, LABEL_LAYER, LABEL_ORDER, true };
 }
 
 /* Queues the status icon for a battle object. */
-u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2) {
-    call_sprite_queueTwoOamEntries_81205C0_result firstCall =
-        call_sprite_queueTwoOamEntries_81205C0(attr01, objectPos, attr2, 0);
-
-    /* Skip the early exit only when the status is negative and the callee's overflow flag is clear. */
-    bool negative = (s32)firstCall.status < 0;
-    if (negative != firstCall.v)
-        return firstCall.status;
-
-    /* Retarget the attribute and queue the indicator entry. */
-    u32 indicatorAttr01 = (firstCall.status & ~INDICATOR_ATTR_CLEAR_MASK) | INDICATOR_ATTR_SET_BITS;
-    u32 indicatorPos = objectPos + INDICATOR_ENTRY_POS_STEP;
-
-    call_sprite_queueOamEntryThunk_802FE28_result secondCall =
-        call_sprite_queueOamEntryThunk_802FE28(indicatorAttr01, indicatorPos, 0, 1);
-    return nz_flag_carrier(secondCall.n, secondCall.z);
+u32 battleObject_drawIndicatorOrStatusIcon(u32 number, u32 baseAttr2, u32 attr01) {
+    return draw_indicator(number, baseAttr2, attr01).attr01;
 }
 
-/* battleObject_drawIndicatorOrStatusIcon_812053C(r0 = attr01, r1 = object position, r2 = attr2)
- * -> nz c v r0 r1 r2 r3 lr. Flags and result registers come from the last callee. */
+/* battleObject_drawIndicatorOrStatusIcon_812053C(r0 = number, r1 = base attr2, r2 = attr01)
+ * -> c v r2 r3. C and V are clear after the digits alone, else as the label step leaves them. */
 Next battleObject_drawIndicatorOrStatusIcon_812053C(void) {
-    u32 flagSource = battleObject_drawIndicatorOrStatusIcon(R0, R1, R2);
+    cpu.c = false;
+    cpu.v = false;
+    IndicatorDraw drawn = draw_indicator(R0, R1, R2);
+    R2 = (R2 & drawn.keptBits) | drawn.layer;
+    R3 = (R3 & drawn.keptBits) | drawn.order;
+    cpu.c = CARRY_FLAG() && drawn.labelQueued;
+    cpu.v = OVERFLOW_FLAG() && drawn.labelQueued;
     RETURN_TO_CALLER();
 }
 
@@ -12418,7 +12399,7 @@ void decode_panels(u32 first, ChipFolderEntry *table_base, u32 *dst, u32 src_bas
     const ChipFolderEntry *panel = table_base + first;
     u32 i = 0;
     do {
-        convert_panel(panel, src_base, dst);
+        convert_panel((ChipFolderEntry *)panel, src_base, dst);
         panel++;
         dst += PANEL_OUTPUT_WORDS;
         i++;
@@ -13204,17 +13185,13 @@ pack_all_folder_result add_all_folder_chips_to_pack(void) {
         last_folder = folder;
     } while (--folder > 0);
 
-    return (pack_all_folder_result){ added.result, added.outcome, added.count, added.status, last_folder };
+    return (pack_all_folder_result){ last_folder };
 }
 
 /* pack_addAllFolderChipsToPack: returns what the last pack call left; flags from the final
  * count down of the folder number (compare of the counter with 1). */
 Next pack_addAllFolderChipsToPack(void) {
     pack_all_folder_result res = add_all_folder_chips_to_pack();
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
     SET_FLAGS_CMP(res.last_count, 1);
     RETURN_TO_CALLER();
 }
