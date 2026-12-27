@@ -1100,57 +1100,59 @@ static inline Rec_object_offset_point_object *call_sub_80841F0(Rec_object_offset
 }
 
 enum {
-    OBJ_PHASE       = 0x02,  /* 0 = needs setup, 1 = counting down, 2 = finished */
-    OBJ_CYCLE_COUNT = 0x09,  /* countdowns completed */
-    OBJ_SIDE_TIMER  = 0x0F,  /* independent timer, ticks down to 0 */
-    OBJ_PHASE_TIMER = 0x10,  /* frames left in the current countdown */
-
-    PHASE_FINISHED  = 2,
-    PHASE_FRAMES    = 0x3C,
-    CYCLES_NEEDED   = 1
+    PHASE_IDLE     = 0,     /* needs setup */
+    PHASE_COUNTING = 1,     /* counting down */
+    PHASE_FINISHED = 2,
+    PHASE_FRAMES   = 0x3C,  /* length of one countdown */
+    CYCLES_NEEDED  = 1      /* countdowns before the object is finished */
 };
 
-/* Run one frame of the object's countdown: set it up if idle, tick it, and
- * mark it finished once enough countdowns have elapsed. */
-void update_countdown(u32 obj) {
-    s32 phase = LD8(obj + OBJ_PHASE);
+/* The object's byte-wide timers, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[15];
+    u8 SideTimer;    /* independent timer, ticks down to 0 */
+    u8 PhaseTimer;   /* frames left in the current countdown */
+} CountdownTimers;
 
-    if (phase == 0) {
+/* Run one frame of the object's countdown: set it up if idle, tick it, and
+ * mark it finished once enough countdowns have elapsed.
+ * SpriteOffset holds the countdown phase, CurAction the countdowns completed. */
+void update_countdown(OverworldMapObject *obj) {
+    s32 phase = obj->SpriteOffset;
+
+    if (phase == PHASE_IDLE) {
         /* Setup keeps the caller's phase value; only the object pointer is taken back. */
-        Rec_object_offset_point_object *setup = call_sub_80841F0(G(Rec_object_offset_point_object, obj));
-        obj = (u32)(uintptr_t)setup;
-        ST8(obj + OBJ_PHASE_TIMER, PHASE_FRAMES);
+        obj = (OverworldMapObject *)call_sub_80841F0((Rec_object_offset_point_object *)obj);
+        ((CountdownTimers *)obj)->PhaseTimer = PHASE_FRAMES;
         phase += 1;
-        ST8(obj + OBJ_PHASE, phase);
+        obj->SpriteOffset = phase;
     }
 
-    if (phase <= 1) {
-        u32 framesLeft = LD8(obj + OBJ_PHASE_TIMER) - 1;
-        ST8(obj + OBJ_PHASE_TIMER, framesLeft);
+    CountdownTimers *timers = (CountdownTimers *)obj;
 
-        if (framesLeft == 0) {
-            u32 cycles = LD8(obj + OBJ_CYCLE_COUNT) + 1;
-            ST8(obj + OBJ_CYCLE_COUNT, cycles);
+    if (phase <= PHASE_COUNTING) {
+        if (--timers->PhaseTimer == 0) {
+            u32 cycles = obj->CurAction + 1;
+            obj->CurAction = cycles;
 
             if (cycles >= CYCLES_NEEDED) {
-                ST8(obj + OBJ_PHASE, PHASE_FINISHED);
-                ST8(obj + OBJ_CYCLE_COUNT, 0);
+                obj->SpriteOffset = PHASE_FINISHED;
+                obj->CurAction = 0;
             } else {
-                ST8(obj + OBJ_PHASE, 0);
+                obj->SpriteOffset = PHASE_IDLE;
             }
         }
     }
 
-    u32 sideTimer = LD8(obj + OBJ_SIDE_TIMER);
-    if (sideTimer != 0)
-        ST8(obj + OBJ_SIDE_TIMER, sideTimer - 1);
+    if (timers->SideTimer != 0)
+        timers->SideTimer--;
 }
 
 /* sub_8084080(r5 = object); r2/r3 are left as the setup call leaves them, if it runs */
 Next sub_8084080(void) {
     u32 savedR4 = R4;
-    Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj = G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5);
-    update_countdown((u32)(uintptr_t)obj);
+    OverworldMapObject *obj = G(OverworldMapObject, R5);
+    update_countdown(obj);
     R4 = savedR4;   /* the setup call may change r4/r5; the original restores both */
     R5 = (u32)(uintptr_t)obj;
     RETURN_TO_CALLER();

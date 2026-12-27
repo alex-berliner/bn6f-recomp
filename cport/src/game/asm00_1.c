@@ -2369,41 +2369,45 @@ Next e_isIdMatch(void) {
 }
 
 /* ── SpawnOWPlayerObject ── */
-#define OW_PLAYER_OBJECT_SIZE  0xC8
-#define OW_PLAYER_OBJECT_INUSE 9    /* header flags of a freshly spawned object */
+#define OW_PLAYER_OBJECT_INUSE 9           /* header flags of a freshly spawned object */
+#define OW_PLAYER_FIRST_SLOT_BIT 0x80000000u /* bit of slot 0 in the active-object bitfield */
+
+/* Words of an overworld player object after its header bytes; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u32 Param;
+    u32 State;
+} OWPlayerSpawnRecord;
 
 /* Claim the first free overworld player object slot and initialize it with its
  * type, parameter word and position. Slot n is marked by bit (31 - n) of the
- * active-object bitfield. */
+ * active-object bitfield. Returns NULL if the pool is full. */
 OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
                                             bool overflow_in) {
     u32 active = eActiveOWPlayerObjectBitfield;
-    u32 slot_bit = 0x80000000u;
-    u32 object = A_eOWPlayerObject;
+    u32 slot_bit = OW_PLAYER_FIRST_SLOT_BIT;
+    OWPlayerObject *object = &eOWPlayerObject;
 
     while (active & slot_bit) {
         slot_bit >>= 1;
-        object += OW_PLAYER_OBJECT_SIZE;
-        if (object >= A_eOWPlayerObjectEnd) {
-            /* No free slot: C set, V clear */
-            OWPlayerObject *full = 0;
-            return full;
-        }
+        object++;
+        if (object >= &eOWPlayerObjectEnd)
+            return NULL;
     }
 
     eActiveOWPlayerObjectBitfield = active | slot_bit;
-    ST8(object, OW_PLAYER_OBJECT_INUSE);
-    ST8(object + 1, type);
-    ST32(object + 0x1C, x);
-    ST32(object + 0x20, y);
-    ST32(object + 0x24, z);
-    ST32(object + 4, param);
-    ST32(object + 8, 0);            /* reset the object's state */
 
-    /* C is clear. V is left as it was if the first slot was free (no bounds
-     * compare ran), and is clear otherwise. */
-    OWPlayerObject *spawned = G(OWPlayerObject, object);
-    return spawned;
+    object->Flags = OW_PLAYER_OBJECT_INUSE;
+    object->Index = type;
+    object->X = x;
+    object->Y = y;
+    object->Z = z;
+
+    OWPlayerSpawnRecord *record = (OWPlayerSpawnRecord *)object;
+    record->Param = param;
+    record->State = 0;              /* reset the object's state */
+
+    return object;
 }
 
 Next SpawnOWPlayerObject(void) {

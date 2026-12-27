@@ -10740,22 +10740,21 @@ Next battle_breakFrontPanelsWaitPhase(void) {
 }
 
 /* ── battle_repeatSpawnPanelAhead_80BAD34 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80BAEDC_result;
-/* register form: generated wrapper: battle_spawnPanelAheadIfSolid_80BAEDC has no typed C interface yet */
-static inline call_sub_80BAEDC_result call_sub_80BAEDC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_spawnPanelAheadIfSolid_80BAEDC);
-    return (call_sub_80BAEDC_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 spawn_element_panel_ahead(u32 distance, BattleObject *object_addr, BattleObject *object);
 
 enum {
     FLASH_PHASE_STARTED = 4,   /* value stored in PhaseInitialized */
-    FLASH_STEP_COUNT    = 5,   /* most steps battle_spawnPanelAheadIfSolid_80BAEDC is run for */
+    FLASH_STEP_COUNT    = 5,   /* most steps the panel-ahead spawner is run for */
     FLASH_STEP_DELAY    = 0xF, /* frames between steps */
     FLASH_NEXT_ACTION   = 0x14
 };
+
+/* Operands of a comparison that sets both C and V, or V alone. */
+#define CMP_SIGNED_MIN 0x80000000u
+#define CMP_SIGNED_MAX 0x7FFFFFFFu
+
+/* r0 result, plus a pair of values whose comparison gives the C and V flags on exit
+ * (N and Z always follow the value). */
 
 /* Express an existing C/V flag pair as the operands of a comparison that produces it. */
 static StepPhaseResult step_result_keeping_cv(u32 value, bool carry, bool overflow) {
@@ -10763,14 +10762,14 @@ static StepPhaseResult step_result_keeping_cv(u32 value, bool carry, bool overfl
 
     result.value = value;
     if (carry && overflow) {
-        result.cmp_left = 0x80000000u;
+        result.cmp_left = CMP_SIGNED_MIN;
         result.cmp_right = 1;
     } else if (carry) {
         result.cmp_left = 0;
         result.cmp_right = 0;
     } else if (overflow) {
-        result.cmp_left = 0x7FFFFFFFu;
-        result.cmp_right = 0xFFFFFFFFu;
+        result.cmp_left = CMP_SIGNED_MAX;
+        result.cmp_right = -1;
     } else {
         result.cmp_left = 0;
         result.cmp_right = 1;
@@ -10778,7 +10777,7 @@ static StepPhaseResult step_result_keeping_cv(u32 value, bool carry, bool overfl
     return result;
 }
 
-/* Battle object phase: every 15 frames run the next step (battle_spawnPanelAheadIfSolid_80BAEDC, indexed by Param3).
+/* Battle object phase: every 15 frames run the next step (spawn an element panel object, Param3 panels ahead).
  * After the fifth step, or when a step returns 0, move the object on to its next action. */
 StepPhaseResult update_step_phase(BattleObject *object, bool carry, bool overflow) {
     StepPhaseResult result;
@@ -10801,9 +10800,8 @@ StepPhaseResult update_step_phase(BattleObject *object, bool carry, bool overflo
         return result;
     }
 
-    call_sub_80BAEDC_result step = call_sub_80BAEDC(object->Param3, (u32)(uintptr_t)object);
-    if (step.r0 != 0) {
-        u32 next_step = (u32)object->Param3 + 1;
+    if (spawn_element_panel_ahead(object->Param3, object, object) != 0) {
+        u32 next_step = object->Param3 + 1;
         object->Param3 = next_step;
 
         result.cmp_left = next_step;
@@ -10815,7 +10813,7 @@ StepPhaseResult update_step_phase(BattleObject *object, bool carry, bool overflo
         }
         result.value = 0;
     } else {
-        result = step_result_keeping_cv(0, step.c, step.v);
+        result = step_result_keeping_cv(0, carry, overflow);
     }
 
     /* sequence finished */
@@ -10824,8 +10822,15 @@ StepPhaseResult update_step_phase(BattleObject *object, bool carry, bool overflo
     return result;
 }
 
+/* battle_repeatSpawnPanelAhead_80BAD34(r5 = battle object) -> r0, flags */
 Next battle_repeatSpawnPanelAhead_80BAD34(void) {
+    u32 saved_r4 = R4, saved_r6 = R6;
     StepPhaseResult result = update_step_phase(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
+    SET_FLAGS_CMP(result.cmp_left, result.cmp_right);
+    SET_FLAGS_NZ(result.value);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -37947,82 +37952,62 @@ Next battleObject_attachToParentPosition_80C10FE(void) {
 }
 
 /* ── battle_updateRelatedObjectSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_battle_updateRelatedObjectSprite(void) {
-    return get_battle_mode();
-}
-
 BattlePauseQuery query_battle_paused(void);
-typedef struct { u32 value; bool z; } call_battle_isPaused_result_battle_updateRelatedObjectSprite;
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
-static inline call_battle_isPaused_result_battle_updateRelatedObjectSprite call_battle_isPaused_battle_updateRelatedObjectSprite(void) {
-    BattlePauseQuery result = query_battle_paused();
-    return (call_battle_isPaused_result_battle_updateRelatedObjectSprite){ (u32)(uintptr_t)result.game_state, result.paused == 0 };
-}
-
 u32 battle_time_stop_flag(void);
-typedef struct { u32 value; bool z; } call_battle_isTimeStop_result_battle_updateRelatedObjectSprite;
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline call_battle_isTimeStop_result_battle_updateRelatedObjectSprite call_battle_isTimeStop_battle_updateRelatedObjectSprite(void) {
-    u32 result = battle_time_stop_flag();
-    return (call_battle_isTimeStop_result_battle_updateRelatedObjectSprite){ 4, result == 0 };
-}
-
-typedef struct { u32 r1, r2, r3, r5; } call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite;
-/* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
-static inline call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(UpdateBattleObjectSprite);
-    return (call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite){ R1, R2, R3, R5 };
-}
+SpriteUpdateResult update_battle_object_sprite_UpdateBattleObjectSprite(BattleObject *obj, u32 kept_palette_record, u32 kept_last_value);
 
 #define RELATED_SPRITE_BLOCKING_FLAGS 0x80110C00
 
+enum {
+    BATTLE_MODE_IGNORES_PAUSE_battle_updateRelatedObjectSprite = 6,
+    TIME_STOP_BATTLE_FLAG = 4 /* battle flags bit tested by the time-stop query */
+};
+
+/* The result of a skipped sprite update, in the form the update itself returns:
+ * no sub-frame offset, the last value checked, the palette record, the last
+ * value kept, and no carry/overflow source. */
+static SpriteUpdateResult skipped_sprite_update(u32 lastChecked, u32 paletteRecord, u32 lastValue) {
+    return (SpriteUpdateResult){ 0, lastChecked, paletteRecord, lastValue, 0 };
+}
 
 /* Update the sprite of this object's related object.
  * Outside battle mode 6, nothing happens while the battle is paused. The update
  * is also skipped if the related object has no HP, has one of the blocking
  * collision flags, or time is stopped.
- * r1 and r3 come in with their entry values and are replaced only on the paths
- * where the original overwrites them. */
-RelatedSpriteUpdate update_related_object_sprite(BattleObject *object, u32 r1, u32 r3) {
-    RelatedSpriteUpdate result = { r1, r3 };
-
-    if (call_GetBattleMode_battle_updateRelatedObjectSprite() != 6) {
-        call_battle_isPaused_result_battle_updateRelatedObjectSprite paused = call_battle_isPaused_battle_updateRelatedObjectSprite();
-        result.r1 = paused.value;
-        if (!paused.z)
-            return result;
+ * The values passed in are returned unchanged on the paths that do not replace them. */
+static SpriteUpdateResult advance_linked_object_sprite(BattleObject *object, u32 lastChecked, u32 paletteRecord, u32 lastValue) {
+    if (get_battle_mode() != BATTLE_MODE_IGNORES_PAUSE_battle_updateRelatedObjectSprite) {
+        BattlePauseQuery query = query_battle_paused();
+        lastChecked = (uintptr_t)query.game_state;
+        if (query.paused != 0)
+            return skipped_sprite_update(lastChecked, paletteRecord, lastValue);
     }
 
     BattleObject *related = object->RelatedObject1Ptr;
-    result.r3 = (uintptr_t)related;
+    lastValue = (uintptr_t)related;
     if (related->HP == 0)
-        return result;
+        return skipped_sprite_update(lastChecked, paletteRecord, lastValue);
 
     CollisionData *collision = related->CollisionDataPtr;
     u32 objectFlags = collision->ObjectFlags1;
-    result.r1 = RELATED_SPRITE_BLOCKING_FLAGS;
+    lastChecked = RELATED_SPRITE_BLOCKING_FLAGS;
     if (objectFlags & RELATED_SPRITE_BLOCKING_FLAGS)
-        return result;
+        return skipped_sprite_update(lastChecked, paletteRecord, lastValue);
 
-    call_battle_isTimeStop_result_battle_updateRelatedObjectSprite timeStop = call_battle_isTimeStop_battle_updateRelatedObjectSprite();
-    result.r1 = timeStop.value;
-    if (!timeStop.z)
-        return result;
+    u32 timeStopped = battle_time_stop_flag();
+    lastChecked = TIME_STOP_BATTLE_FLAG;
+    if (timeStopped != 0)
+        return skipped_sprite_update(lastChecked, paletteRecord, lastValue);
 
-    call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite sprite = call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite((u32)(uintptr_t)object);
-    result.r1 = sprite.r1;
-    result.r3 = sprite.r3;
-    return result;
+    return update_battle_object_sprite_UpdateBattleObjectSprite(object, paletteRecord, lastValue);
 }
 
 /* battle_updateRelatedObjectSprite(r5 = battle object) */
 Next battle_updateRelatedObjectSprite(void) {
-    RelatedSpriteUpdate result = update_related_object_sprite(G(BattleObject, R5), R1, R3);
+    SpriteUpdateResult result = advance_linked_object_sprite(G(BattleObject, R5), R1, R2, R3);
     R1 = result.r1;
+    R2 = result.palette_record;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }

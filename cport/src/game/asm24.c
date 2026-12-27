@@ -1657,104 +1657,90 @@ Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
 }
 
 /* ── jackIn_attemptJackInCheck_808CFB8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8 call_ReadOWPlayerObjectCoords_jackIn_attemptJackInCheck_808CFB8(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8){ R0, R1, R2, R3 };
-}
+/* Jack-in check state block (address held in dword_808CA44): layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 Result;          /* JACKIN_NOTHING / JACKIN_NEW_SPOT / JACKIN_USED_SPOT */
+    u8 pad_05;
+    u16 RejectCount;    /* saturating count of visits to used spots */
+    u8 SpotGroup;       /* selects the word of UsedSpots */
+    u8 SpotId;          /* selects the bit within that word */
+    u8 pad_0A[8];
+    u16 Panel;          /* current panel index */
+    u16 LastPanel;      /* panel index last checked */
+    u8 pad_16[10];
+    u32 UsedSpots[1];   /* one bit per spot already used, one word per group */
+} JackInState;
 
-typedef struct { u32 r0, r1, r2, r4, r5; } call_battleObject_computePanelOffsetFromCoords_808D034_result;
-/* register form: generated wrapper: battleObject_computePanelOffsetFromCoords_808D034 has no typed C interface yet */
-static inline call_battleObject_computePanelOffsetFromCoords_808D034_result call_battleObject_computePanelOffsetFromCoords_808D034(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battleObject_computePanelOffsetFromCoords_808D034);
-    return (call_battleObject_computePanelOffsetFromCoords_808D034_result){ R0, R1, R2, R4, R5 };
-}
+enum {
+    JACKIN_NOTHING = 0,
+    JACKIN_NEW_SPOT = 1,
+    JACKIN_USED_SPOT = 2,
 
-typedef struct { u32 r2, r4, r5; bool z, n; } call_ai_isPosInModeArea_result;
-/* register form: generated wrapper: ai_isPosInModeArea has no typed C interface yet */
-static inline call_ai_isPosInModeArea_result call_ai_isPosInModeArea(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ai_isPosInModeArea);
-    return (call_ai_isPosInModeArea_result){ R2, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+    FIRST_SPOT_GROUP = 0x72,
+    FIRST_SPOT_ID = 0x71,
+    LAST_SPOT_ID = 0x90,
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+    USED_SPOTS_OFFSET = 0x20,       /* byte offset of UsedSpots in the state block */
+    REJECT_COUNT_MAX = 0xFFFF,
+    SOUND_JACKIN_REJECT = 0x11B
+};
 
-/* Fields of the jack-in state block (pointer stored at dword_808CA44). */
-#define JACKIN_RESULT        (A_byte_2000B44 - 0x2000B40)  /* u8: 0 none, 1 new spot, 2 already used */
-#define JACKIN_REJECT_COUNT  (A_word_2000B46 - 0x2000B40)  /* u16: saturating counter */
-#define JACKIN_SPOT_GROUP    (A_byte_2000B48 - 0x2000B40)  /* u8: bitfield word index + 0x72 */
-#define JACKIN_SPOT_ID       (A_byte_2000B49 - 0x2000B40)  /* u8: 0x71..0x90 -> bit 0..31 */
-#define JACKIN_PANEL         (A_word_2000B52 - 0x2000B40)  /* u16: current panel */
-#define JACKIN_LAST_PANEL    (A_word_2000B54 - 0x2000B40)  /* u16: panel last checked */
-#define JACKIN_USED_BITS     0x20                          /* u32 bitfields of used spots */
+OWPlayerCoords read_ow_player_coords(void);
+PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 battleObject_computePanelOffsetFromCoords_impl(u32 coordX, u32 coordY, BattleObject *obj);
+ModeAreaCheck is_pos_in_mode_area(s32 x, s32 y, u32 table_index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-#define SOUND_JACKIN_REJECT  0x11B
-
-
+/* Check whether the overworld player reached a new panel inside a jack-in area, and
+ * mark its spot as used (or buzz if it already was). Returns the result code, plus the
+ * last lookup value the check left behind (panel index, area table index or bitfield offset). */
 JackInCheck attempt_jack_in_check(void) {
-    BattleObject *state = (BattleObject *)dword_808CA44;
-    JackInCheck out;
-    out.result = 0;
+    JackInState *state = (JackInState *)dword_808CA44;
+    u32 result = JACKIN_NOTHING;
 
-    call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8 coords = call_ReadOWPlayerObjectCoords_jackIn_attemptJackInCheck_808CFB8();
-    call_battleObject_computePanelOffsetFromCoords_808D034_result panel =
-        call_battleObject_computePanelOffsetFromCoords_808D034(coords.r0, coords.r1, (u32)(uintptr_t)state);
-    out.r2 = panel.r2;
+    OWPlayerCoords coords = read_ow_player_coords();
+    PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 panel =
+        battleObject_computePanelOffsetFromCoords_impl(coords.x, coords.y, (BattleObject *)state);
+    u32 lookup_value = panel.panelIndex;
 
-    ST16((u32)(uintptr_t)state + JACKIN_PANEL, panel.r2);
-    if (panel.r2 != LD16((u32)(uintptr_t)state + JACKIN_LAST_PANEL)) {
+    state->Panel = panel.panelIndex;
+    if (panel.panelIndex != state->LastPanel) {
         /* Player moved to a different panel: check for a jack-in area there. */
-        ST16((u32)(uintptr_t)state + JACKIN_LAST_PANEL, panel.r2);
-        call_ai_isPosInModeArea_result area = call_ai_isPosInModeArea(panel.r0, panel.r1);
-        out.r2 = area.r2;
+        state->LastPanel = panel.panelIndex;
+        ModeAreaCheck area = is_pos_in_mode_area(panel.panelX, panel.panelY, panel.panelIndex);
+        lookup_value = area.table_index;
 
-        if (!area.z) {
-            out.result = 1;
-            u32 group = LD8((u32)(uintptr_t)state + JACKIN_SPOT_GROUP);
-            s32 spot = LD8((u32)(uintptr_t)state + JACKIN_SPOT_ID);
+        if (area.inside != 0) {
+            result = JACKIN_NEW_SPOT;
+            u8 group = state->SpotGroup;
+            u8 spot_id = state->SpotId;
 
-            if (spot >= 0x71 && spot <= 0x90) {
-                u32 bits_offset = JACKIN_USED_BITS + ((group - 0x72) << 2);
-                u32 used_bits = LD32((u32)(uintptr_t)state + bits_offset);
-                u32 spot_bit = 1u << (spot - 0x71);
-                out.r2 = bits_offset;
+            if (spot_id >= FIRST_SPOT_ID && spot_id <= LAST_SPOT_ID) {
+                s32 group_index = group - FIRST_SPOT_GROUP;
+                u32 used_bits = state->UsedSpots[group_index];
+                u32 spot_bit = 1u << (spot_id - FIRST_SPOT_ID);
+                lookup_value = USED_SPOTS_OFFSET + (group_index << 2);
 
                 if (used_bits & spot_bit) {
                     /* Spot already used: bump the reject counter and buzz. */
-                    s32 count = (s32)LD16((u32)(uintptr_t)state + JACKIN_REJECT_COUNT) + 1;
-                    if (count >= 0xFFFF)
-                        count = 0xFFFF;
-                    ST16((u32)(uintptr_t)state + JACKIN_REJECT_COUNT, count);
+                    s32 count = state->RejectCount + 1;
+                    if (count >= REJECT_COUNT_MAX)
+                        count = REJECT_COUNT_MAX;
+                    state->RejectCount = count;
 
-                    call_PlaySoundEffect_result snd =
-                        call_PlaySoundEffect(SOUND_JACKIN_REJECT, bits_offset);
-                    snd = call_PlaySoundEffect(SOUND_CANT_JACK_IN, snd.r2);
-                    out.r2 = snd.r2;
-                    out.result = 2;
+                    play_sound_effect(SOUND_JACKIN_REJECT, lookup_value);
+                    play_sound_effect(SOUND_CANT_JACK_IN, lookup_value);
+                    result = JACKIN_USED_SPOT;
                 } else {
                     /* First visit: mark the spot as used. */
-                    ST32((u32)(uintptr_t)state + bits_offset, used_bits | spot_bit);
+                    state->UsedSpots[group_index] = used_bits | spot_bit;
                 }
             }
         }
     }
 
-    ST8((u32)(uintptr_t)state + JACKIN_RESULT, out.result);
-    return out;
+    state->Result = result;
+    return (JackInCheck){ result, lookup_value };
 }
 
 /* jackIn_attemptJackInCheck_808CFB8() -> r0 = result (0/1/2), r2.

@@ -280,22 +280,22 @@ Next getWeatherCompStatus_8081308(void) {
 
 /* ── battle_getBackgroundDataByte ── */
 /* Background data lookup. The table at pt_808139C holds pointers to per-background
- * data blocks; entries for table_index >= 0x80 are selected by (table_index - 0x80) / 4.
+ * data blocks, one for each background id from 0x80 up.
  * Returns the byte at byte_index within the selected block, or 7 when table_index is
  * below 0x80 or the selected entry is null. */
 #define BG_DATA_TABLE_BASE  0x80
 #define BG_DATA_FALLBACK    7
 
 u32 get_background_data_byte(u32 byte_index, u32 table_index) {
-    if ((s32)table_index < (s32)BG_DATA_TABLE_BASE)
+    if ((s32)table_index < BG_DATA_TABLE_BASE)
         return BG_DATA_FALLBACK;
 
-    u32 entry_offset = (table_index - BG_DATA_TABLE_BASE) << 2;
-    u32 data_ptr = (u32)(uintptr_t)pt_808139C[entry_offset / sizeof(*pt_808139C)];
+    u8 *data_ptr = pt_808139C[table_index - BG_DATA_TABLE_BASE];
     if (data_ptr == 0)
         return BG_DATA_FALLBACK;
 
-    return LD8(data_ptr + byte_index);
+
+    return data_ptr[byte_index];
 }
 
 /* battle_getBackgroundDataByte(r0 = byte index, r1 = table index) -> r0 */

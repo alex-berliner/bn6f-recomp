@@ -528,31 +528,44 @@ static inline void call_SetScreenFade_sub_802F81C(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
+enum {
+    MENU_CONFIRM_KEYS = 0x09,      /* A or Start */
+    MENU_UP_KEY = 0x40,
+    MENU_DOWN_KEY = 0x80,
+    MENU_CONFIRM_SOUND = 0x9D,
+    MENU_STATE_CONFIRMED = 0x10,
+    MENU_CONFIRM_FADE_TYPE = 0x0C,
+    MENU_CONFIRM_FADE_STEP = 0x10
+};
+
+
 /* Confirm the selection with A or Start, or move the cursor with Up/Down. */
 void handle_menu_selection(StartScreen *menu, u32 soundArg) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    /* The callers share this signature and pass the menu's address as a number. */
+    StartScreen *screen = menu;
+    Joypad *joypad = eToolkit.JoypadPtr;
 
-    if (LD16(joypad + oJoypad_Pressed) & 0x09) {
+    if (joypad->Pressed & MENU_CONFIRM_KEYS) {
         call_IsScreenFadeActive_result_sub_802F81C fade = call_IsScreenFadeActive_sub_802F81C();
         if (fade.z)
             return;
 
         call_musicGameState_8000784_sub_802F81C(fade.result, soundArg);
-        call_PlaySoundEffect(0x9D, soundArg);
-        ST8((u32)(uintptr_t)menu + 1, 0x10);
-        call_SetScreenFade_sub_802F81C(0x0C, 0x10);
+        call_PlaySoundEffect(MENU_CONFIRM_SOUND, soundArg);
+        screen->JumpTableOff_01 = MENU_STATE_CONFIRMED;
+        call_SetScreenFade_sub_802F81C(MENU_CONFIRM_FADE_TYPE, MENU_CONFIRM_FADE_STEP);
         return;
     }
 
     u32 previous, selection;
-    if (LD16(joypad + 4) & 0x40) {
+    if (joypad->LowSensitivityHeld & MENU_UP_KEY) {
         /* Wrap upward from the first entry to the last. */
-        previous = LD8((u32)(uintptr_t)menu + 8);
-        selection = previous ? previous - 1 : LD8((u32)(uintptr_t)menu + 9) - 1u;
-    } else if (LD16(joypad + 4) & 0x80) {
+        previous = screen->CurrCursorPos;
+        selection = previous ? previous - 1 : screen->NumChoices - 1;
+    } else if (joypad->LowSensitivityHeld & MENU_DOWN_KEY) {
         /* Wrap downward from the last entry to the first. */
-        previous = LD8((u32)(uintptr_t)menu + 8);
-        u32 count = LD8((u32)(uintptr_t)menu + 9);
+        previous = screen->CurrCursorPos;
+        u32 count = screen->NumChoices;
         selection = previous + 1;
         if (selection >= count)
             selection = 0;
@@ -561,7 +574,7 @@ void handle_menu_selection(StartScreen *menu, u32 soundArg) {
         return;
     }
 
-    ST8((u32)(uintptr_t)menu + 8, selection);
+    screen->CurrCursorPos = selection;
     if (selection != previous)
         call_PlaySoundEffect(SOUND_UNK_66, soundArg);
 }
@@ -1163,13 +1176,22 @@ static inline bool call_startScreen_TstZero_sub_802FD54(void) {
     return result == 0;
 }
 
+enum {
+    MENU_CHOICES_BASE = 2,
+    MENU_CHOICES_WITH_EXTRA = 3
+};
+
+
+/* Set how many choices the start screen menu offers, unless the precondition test reports zero. */
 u32 update_start_screen_state(StartScreen *start_screen) {
     if (!call_startScreen_TstZero_sub_802FD54()) {
-        u8 next_state = LD8((u32)(uintptr_t)start_screen + 2) ? 3 : 2;
-        ST8((u32)(uintptr_t)start_screen + 9, next_state);
+
+        StartScreen *screen = start_screen;
+
+        screen->NumChoices = screen->Unk_02 ? MENU_CHOICES_WITH_EXTRA : MENU_CHOICES_BASE;
     }
 
-    return (u32)(uintptr_t)start_screen;
+    return (uintptr_t)start_screen;
 }
 
 Next sub_802FD54(void) {

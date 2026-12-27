@@ -9,15 +9,7 @@
 #include "runtime.h"
 
 /* ── ai_decidePowerAttack_8012BA2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2 call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_decidePowerAttack_8012BA2){ R0, R1, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -26,29 +18,42 @@ static inline Rec_decide_power_attack_chip *call_getChip8021DA8_ai_decidePowerAt
 }
 
 
+enum {
+    POWER_ATTACK_NAVI_STAT_OFFSET = 0x29,  /* NaviStats byte that gates the power attack */
+    POWER_ATTACK_NAVI_STAT_ENABLED = 0xB,  /* value of that byte which allows it */
+    CHIP_FLAG_BLOCKS_POWER_ATTACK = 0x01,
+    CHIP_FLAG_ALLOWS_POWER_ATTACK = 0x02,
+    CHIP_ELEMENT_BREAK = 5,
+    PWR_ATK_STATE_PRESSED = 2,
+    PWR_ATK_BUTTON_ONE = 1
+};
+
+/* Decide whether the AI Navi performs a power attack with the selected chip.
+ * Also reports the last chip flag bit tested; it is left as passed in if the chip is never looked at. */
 PowerAttackDecision decide_power_attack(u32 chipId, bool skipButtonCheck,
                                                 BattleObject *battleObject, u32 chipFlagMask) {
     PowerAttackDecision decision = { false, chipFlagMask };
 
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_decidePowerAttack_8012BA2(0x29, battleObject).r0 != 0xB)
+    u8 powerAttackStat = get_alliance_navi_stats_byte(battleObject, POWER_ATTACK_NAVI_STAT_OFFSET);
+    if (powerAttackStat != POWER_ATTACK_NAVI_STAT_ENABLED)
         return decision;
 
     /* Check whether this chip supports the power attack. */
     Rec_decide_power_attack_chip *chip = call_getChip8021DA8_ai_decidePowerAttack_8012BA2(chipId);
     u8 flags = chip->unk_09;
 
-    decision.chipFlagMask = 2;
-    if (!(flags & 2))
+    decision.chipFlagMask = CHIP_FLAG_ALLOWS_POWER_ATTACK;
+    if (!(flags & CHIP_FLAG_ALLOWS_POWER_ATTACK))
         return decision;
 
-    decision.chipFlagMask = 1;
-    if ((flags & 1) || chip->unk_06 != 5)
+    decision.chipFlagMask = CHIP_FLAG_BLOCKS_POWER_ATTACK;
+    if ((flags & CHIP_FLAG_BLOCKS_POWER_ATTACK) || chip->unk_06 != CHIP_ELEMENT_BREAK)
         return decision;
 
     if (!skipButtonCheck) {
         AIData *ai = battleObject->AIDataPtr;
-        if (ai->PwrAtkState != 2 ||
-            ai->PwrAtkButton != 1)
+        if (ai->PwrAtkState != PWR_ATK_STATE_PRESSED ||
+            ai->PwrAtkButton != PWR_ATK_BUTTON_ONE)
             return decision;
     }
 
@@ -2542,15 +2547,10 @@ Next GetBattleNaviStatsByte_AllianceFromBattleObject_8013782(void) {
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 
 /* A stat read from a navi's stats block, with the lookup values behind its address. */
-typedef struct {
-    u32 value;        /* the 16-bit stat */
-    u32 table_base;   /* navi stats table base address */
-    u32 entry_offset; /* navi index * entry size */
-} AllianceStatHword;
 
 /* Look up the stats block of the battle object's alliance and read the 16-bit
  * stat at byte offset `stat_offset` within it. */
-static AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset) {
+AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset) {
     NaviStatsAddr stats = navi_stats_addr(battle_object->Alliance);
     u16 *stat = (u16 *)&stats.entry_address[stat_offset];
     return (AllianceStatHword){ *stat, stats.table_base, stats.entry_offset };
@@ -3715,49 +3715,41 @@ Next battleObject_applyStatusEffectOnTurnEnd_80139F6(void) {
 }
 
 /* ── applyChipAllianceEffect_8013AE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_applyChipAllianceEffect_8013AE4(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_applyChipAllianceEffect_8013AE4){ R0, R6 };
-}
-
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 value);
-/* generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject calls its typed function set_navi_stats_byte_for_object directly (C values, no guest registers) */
-static inline void call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 offset, u32 value, BattleObject *battle_object) {
-    set_navi_stats_byte_for_object(battle_object, offset, (u8)value);
-}
 
-/* Collision-data bytes read by the chip-alliance effect. */
-#define COLLISION_EFFECT_KIND    0xA4  /* u8: 0 = no effect, 0x18/0x19 = alliance chip */
-#define COLLISION_EFFECT_AMOUNT  0xA5  /* u8: amount to add to the alliance */
-#define ALLIANCE_MAX             7
+/* Collision data bytes read by the chip alliance effect (layout as this function uses it). */
+typedef struct {
+    u8 pad_00[0xA4];
+    u8 EffectKind;    /* 0 = no effect, otherwise the navi stat the chip raises */
+    u8 EffectAmount;  /* amount to add to that stat */
+} ChipAllianceCollision;
 
-/* Adds the collision amount to the battle object's alliance, capped at ALLIANCE_MAX.
- * Only alliance-chip effects (kind 0x18 or 0x19) apply. */
+enum {
+    FIRST_ALLIANCE_CHIP_STAT = 0x18,
+    SECOND_ALLIANCE_CHIP_STAT = 0x19,
+    ALLIANCE_STAT_MAX = 7
+};
+
+/* Adds the collision amount to the alliance stat of the battle object's side, capped at ALLIANCE_STAT_MAX.
+ * Only the two alliance chip effects apply. */
 void apply_chip_alliance_effect(BattleObject *battle_object) {
-    CollisionData *collision = battle_object->CollisionDataPtr;
-    u32 effect_kind = LD8((u32)(uintptr_t)collision + COLLISION_EFFECT_KIND);
+    ChipAllianceCollision *collision = (ChipAllianceCollision *)battle_object->CollisionDataPtr;
+    u8 effect_kind = collision->EffectKind;
 
     if (effect_kind == 0)
         return;
-    if (effect_kind != 0x18 && effect_kind != 0x19)
+    if (effect_kind != FIRST_ALLIANCE_CHIP_STAT && effect_kind != SECOND_ALLIANCE_CHIP_STAT)
         return;
 
     /* Read the amount before the call, as the original does. */
-    u32 amount = LD8((u32)(uintptr_t)collision + COLLISION_EFFECT_AMOUNT);
-    u32 current_alliance =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_applyChipAllianceEffect_8013AE4(effect_kind, battle_object).r0;
+    u8 amount = collision->EffectAmount;
+    s32 new_value = amount + get_alliance_navi_stats_byte(battle_object, effect_kind);
+    if (new_value > ALLIANCE_STAT_MAX)
+        new_value = ALLIANCE_STAT_MAX;
 
-    s32 new_alliance = amount + current_alliance;
-    if (new_alliance > ALLIANCE_MAX)
-        new_alliance = ALLIANCE_MAX;
-
-    /* effect_kind is 0x18 or 0x19, always below the original's 0x64 check, so the store is unconditional here. */
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(effect_kind, new_alliance, battle_object);
+    /* Both accepted kinds pass the original's upper bound check, so the store is unconditional here. */
+    set_navi_stats_byte_for_object(battle_object, effect_kind, new_value);
 }
 
 /* applyChipAllianceEffect_8013AE4(r5 = battle object) */
@@ -5649,39 +5641,47 @@ static inline u32 call_GetBattleMode_battle_EnableAIUnk0x48FlagForNonstandardBoa
     return get_battle_mode();
 }
 
-typedef struct { u32 r1, r3; } call_SetAIDataUnk0x48Flag_result_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4;
-/* register form: generated wrapper: SetAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_SetAIDataUnk0x48Flag_result_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4 call_SetAIDataUnk0x48Flag_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SetAIDataUnk0x48Flag);
-    return (call_SetAIDataUnk0x48Flag_result_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4){ R1, R3 };
-}
+AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_object);
 
 /* Panel patterns that leave the AI flag alone (the default, disadvantaged and advantaged boards). */
 #define PANEL_PATTERN_DEFAULT      0x38
 #define PANEL_PATTERN_DISADVANTAGED 0x30
 #define PANEL_PATTERN_ADVANTAGED   0x3C
 
-/* AI data flag 0x48 (value 0x400), set on boards that need the nonstandard AI behaviour. */
+/* Bit set in the AI data word at offset 0x48 on boards that need the nonstandard AI behaviour. */
 #define AI_DATA_FLAG_UNK_0X48      0x400
 
-/* Enable the AI's 0x48 flag unless the panel pattern is standard or the battle is a Dustman mini-game.
- * ai_data is the AI data pointer the original passes in r5. */
-void enable_ai_flag_for_nonstandard_board(u32 ai_data) {
+/* What the function hands back: the flag word and AI data address from setting the flag,
+ * or the values the caller already had when the flag is left alone. */
+typedef struct {
+    u32 flags;
+    u32 ai_data_address;
+} NonstandardBoardFlagResult;
+
+/* Enable the AI's 0x48 flag unless the panel pattern is standard or the battle is a Dustman mini-game. */
+NonstandardBoardFlagResult enable_ai_flag_for_nonstandard_board(BattleObject *battle_object,
+                                                                u32 previous_flags,
+                                                                u32 previous_ai_data_address) {
+    NonstandardBoardFlagResult result = { previous_flags, previous_ai_data_address };
     u32 pattern = call_GetBattlePanelColumnPattern();
     if (pattern == PANEL_PATTERN_DEFAULT ||
         pattern == PANEL_PATTERN_DISADVANTAGED ||
         pattern == PANEL_PATTERN_ADVANTAGED)
-        return;
+        return result;
     if (call_GetBattleMode_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4() == BATTLE_MODE_DUSTMAN_MINI_GAME)
-        return;
-    call_SetAIDataUnk0x48Flag_battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(AI_DATA_FLAG_UNK_0X48, ai_data);
+        return result;
+
+    AIDataFlagsResult updated = set_ai_data_flag_bits(AI_DATA_FLAG_UNK_0X48, battle_object);
+    result.flags = updated.flags;
+    result.ai_data_address = (uintptr_t)updated.ai_data;
+    return result;
 }
 
-/* battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(r5 = ai_data) -> r1, r3 (left by the callee) */
+/* battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(r5 = battle object) -> r1, r3 */
 Next battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(void) {
-    enable_ai_flag_for_nonstandard_board(R5);
+    NonstandardBoardFlagResult result = enable_ai_flag_for_nonstandard_board(G(BattleObject, R5), R1, R3);
+    R1 = result.flags;
+    R3 = result.ai_data_address;
     RETURN_TO_CALLER();
 }
 
@@ -5712,7 +5712,7 @@ enum {
     TURN_HANDLER_OPEN_TURN = 0             /* every other handler in the table is empty */
 };
 
-static void begin_turn_for_side(BattleObject *battleObj, u32 scratch, u32 skipAiInit) {
+void begin_turn_for_side(BattleObject *battleObj, u32 scratch, u32 skipAiInit) {
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(TURN_START_AI_FLAG, battleObj);
 
     BattleHand *hand = get_battle_hand_addr_getBattleHandAddr_8010018(battleObj->Alliance).entry_address;
@@ -8266,79 +8266,64 @@ Next battle_runControllerStep_801483C(void) {
 }
 
 /* ── battle_stepSlotsAndCheckBeastGate_801486C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r5; } call_sub_802DCDE_result;
-/* register form: generated wrapper: battle_setBeastGateFlagIfSet_802DCDE has no typed C interface yet */
-static inline call_sub_802DCDE_result call_sub_802DCDE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_setBeastGateFlagIfSet_802DCDE);
-    return (call_sub_802DCDE_result){ R1, R3, R5 };
-}
+/* One battle slot; layout as this function uses it. */
+typedef struct {
+    u8 Type;
+    u8 pad_01[3];
+    u8 Action;
+    u8 pad_05[3];
+    BattleObject *Object;
+} BattleSlotRecord;
 
-typedef struct { u32 r3, r5, r6; bool z, n; } call_canBattleObjectBeastOut_80159C6_result;
-/* register form: generated wrapper: canBattleObjectBeastOut_80159C6 has no typed C interface yet */
-static inline call_canBattleObjectBeastOut_80159C6_result call_canBattleObjectBeastOut_80159C6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(canBattleObjectBeastOut_80159C6);
-    return (call_canBattleObjectBeastOut_80159C6_result){ R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    SLOT_TYPE_NONE = 0xFF,
+    SLOT_ACTION_NONE = 0xFF,
+    SLOTS_HAVE_PENDING = 4,
+    SLOTS_NONE_PENDING = 8
+};
 
-typedef struct { u32 r3, r5; } call_sub_8015994_result;
-/* register form: generated wrapper: battle_raiseAiFlag40IfPresent_8015994 has no typed C interface yet */
-static inline call_sub_8015994_result call_sub_8015994(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_raiseAiFlag40IfPresent_8015994);
-    return (call_sub_8015994_result){ R3, R5 };
-}
+BeastGateResult set_beast_gate_flag_if_set(BattleObject *battle_object, AIFlagsResult *ai_flags);
+u32 can_battle_object_beast_out(BattleObject *battle_object);
+u32 set_ai_flag_40_if_present(BattleObject *object, u32 ai_data);
 
-/* Check two BattleObject slots (pointed to by r6 and r7) for a pending
- * transition and step any running action.  Writes 4 to [r5] when either
- * slot carries a type (offset 0 != 0xFF) without a running action
- * (offset 4 == 0xFF); otherwise writes 8.  For slots that are running
- * or fully empty, queries the beast-out gate and, if the gate allows
- * (Z clear from canBattleObjectBeastOut), calls battle_raiseAiFlag40IfPresent_8015994. */
-
-void inspect_battle_slots(Rec_inspect_battle_slots_slot_a *slot_a, Rec_inspect_battle_slots_slot_b *slot_b, u32 *result_ptr) {
-    u32 has_pending = 0;
-    call_canBattleObjectBeastOut_80159C6_result beast;
-
-    /* --- first slot --- */
-    if (slot_a->unk_04 != 0xFF) {
-        /* action running: step it, then query beast-out */
-        call_sub_802DCDE(slot_a->unk_08);
-        beast = call_canBattleObjectBeastOut_80159C6(slot_a->unk_08);
-        if (!beast.z)
-            call_sub_8015994(slot_a->unk_08);
-    } else if (slot_a->unk_00 != 0xFF) {
-        /* type present but no action started: mark pending */
-        has_pending = 1;
-    } else {
-        /* fully empty: only query beast-out */
-        beast = call_canBattleObjectBeastOut_80159C6(slot_a->unk_08);
-        if (!beast.z)
-            call_sub_8015994(slot_a->unk_08);
+/* Handle one slot and return true if it is pending (has a type but no action).
+ * A slot with a running action first gets the beast gate flag set. Unless pending,
+ * the slot's object is flagged if it may Beast Out. */
+static bool step_battle_slot(BattleSlotRecord *slot, u32 *ai_data) {
+    if (slot->Action != SLOT_ACTION_NONE) {
+        AIFlagsResult ai_flags = { 0, *ai_data };
+        set_beast_gate_flag_if_set(slot->Object, &ai_flags);
+        *ai_data = ai_flags.ai_data;
+    } else if (slot->Type != SLOT_TYPE_NONE) {
+        return true;
     }
 
-    /* --- second slot --- */
-    if (slot_b->unk_04 != 0xFF) {
-        call_sub_802DCDE(slot_b->unk_08);
-        beast = call_canBattleObjectBeastOut_80159C6(slot_b->unk_08);
-        if (!beast.z)
-            call_sub_8015994(slot_b->unk_08);
-    } else if (slot_b->unk_00 != 0xFF) {
-        has_pending = 1;
-    } else {
-        beast = call_canBattleObjectBeastOut_80159C6(slot_b->unk_08);
-        if (!beast.z)
-            call_sub_8015994(slot_b->unk_08);
-    }
-
-    *result_ptr = has_pending ? 4u : 8u;
+    if (can_battle_object_beast_out(slot->Object) != 0)
+        *ai_data = set_ai_flag_40_if_present(slot->Object, *ai_data);
+    return false;
 }
 
-/* battle_stepSlotsAndCheckBeastGate_801486C(r5 = result ptr, r6 = slot A, r7 = slot B; r10, lr in) -> writes [r5] */
+/* Handle both slots, then store whether either of them is pending.
+ * Returns the AI data address last looked up, or the one passed in if there was none. */
+u32 inspect_battle_slots(BattleSlotRecord *slot_a, BattleSlotRecord *slot_b, u32 *result_ptr, u32 ai_data) {
+    bool has_pending = false;
+
+    if (step_battle_slot(slot_a, &ai_data))
+        has_pending = true;
+    if (step_battle_slot(slot_b, &ai_data))
+        has_pending = true;
+
+    *result_ptr = has_pending ? SLOTS_HAVE_PENDING : SLOTS_NONE_PENDING;
+    return ai_data;
+}
+
+/* battle_stepSlotsAndCheckBeastGate_801486C(r5 = result ptr, r6 = slot A, r7 = slot B; r10, lr in) -> writes [r5], r3 */
 Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
-    inspect_battle_slots(G(Rec_inspect_battle_slots_slot_a, R6), G(Rec_inspect_battle_slots_slot_b, R7), G(u32, R5));
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    R3 = inspect_battle_slots(G(BattleSlotRecord, R6), G(BattleSlotRecord, R7), G(u32, R5), R3);
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

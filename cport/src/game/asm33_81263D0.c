@@ -3004,31 +3004,39 @@ static inline void call_chatbox_renderGlyphViaTable_chatbox_event163Progress_812
 }
 
 enum {
+    EVENT_163_FLAG_HIGH = 1,       /* event flag 0x163, as its two immediate bytes */
+    EVENT_163_FLAG_LOW = 0x63,
     PROGRESS_COMPLETE = 0xF,       /* this step count is not saved back to the record */
     TEXT_PROGRESS_STEP = 0x12,
     TEXT_PROGRESS_COMPLETE = 0x13,
     PROGRESS_TEXT_TILES = 0x600AC00 /* VRAM destination of the rendered text */
 };
 
+/* layout as this function uses it: the toolkit record holding the saved progress count */
+typedef struct {
+    u8 pad_00[0xC];
+    u32 Progress;
+} Event163Record;
+
 /* While event flag 0x163 is set, count the current Navi stat delta up by one,
  * record it (unless it reaches 15) and draw the matching chatbox text.
- * chatbox and r7_context are only passed through to the glyph renderer. */
-void show_event163_progress(u32 chatbox, u32 r7_context) {
-    if (call_TestEventFlagFromImmediate_chatbox_event163Progress_81273B4(1, 0x63))   /* movflag EVENT_163 */
+ * menu and render_context are only passed through to the glyph renderer. */
+void show_event163_progress(u32 menu, u32 render_context) {
+    if (call_TestEventFlagFromImmediate_chatbox_event163Progress_81273B4(EVENT_163_FLAG_HIGH, EVENT_163_FLAG_LOW))
         return;
 
-    u32 record = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
+    Event163Record *record = (Event163Record *)eToolkit.Unk200a220_Ptr;
     u32 progress = call_battle_getCurNaviStatDelta_8121198() + 1;
 
     u32 text_id = TEXT_PROGRESS_COMPLETE;
     if (progress != PROGRESS_COMPLETE) {
-        ST32(record + 0xC, progress);
+        record->Progress = progress;
         text_id = TEXT_PROGRESS_STEP;
     }
 
     call_chatbox_renderGlyphViaTable_chatbox_event163Progress_81273B4(text_id, 0, PROGRESS_TEXT_TILES,
                                      A_eTextScript201BF20, A_unk_201A600,
-                                     chatbox, record, r7_context);
+                                     menu, (uintptr_t)record, render_context);
 }
 
 /* chatbox_event163Progress_81273B4(r5, r7) */
@@ -3450,9 +3458,8 @@ Next bg_copyTileBlockFromStructOffset_8127618(void) {
 }
 
 /* ── battle_buildPetNaviList_8127638 ── */
-/* Compact the PET navi table for the current battle toolkit.
- * Scans toolkit entries for navi-compatible PET navis, builds a compact ID list
- * and a secondary data table, then removes zero gaps from the ID list. */
+/* Build the PET navi list: collect navi IDs from the toolkit entries (and, with a
+ * story flag set, from the current navi's table), then close the gaps in the ID list. */
 
 void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
@@ -3461,10 +3468,6 @@ static inline void call_zero_fill(u8 *dest, u32 size) {
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_entry_ptr(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
 
 CurPETNaviInfo read_cur_pet_navi(void);
 /* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
@@ -3480,85 +3483,94 @@ static inline bool call_event_flag_set_sub_8127638(u32 flag_page, u32 flag) {
 }
 
 u8 *get_current_navi_table_entry(void);
-/* generated wrapper: battle_getCurNaviTableEntry calls its typed function get_current_navi_table_entry directly (C values, no guest registers) */
-static inline u32 call_get_secondary_navi_table(u32 start_index) {
-    return (u32)(uintptr_t)get_current_navi_table_entry();
-}
 
-#define NAVI_LIST_SIZE       0x28
-#define TOOLKIT_SCAN_COUNT   0x19
-#define COMPACTION_RANGE     0x22
-#define NAVI_COUNT_OFFSET    0x1E
+enum {
+    NAVI_LIST_SIZE          = 0x28,  /* bytes cleared in each list buffer */
+    TOOLKIT_SCAN_COUNT      = 0x19,  /* toolkit entries scanned */
+    COMPACTION_RANGE        = 0x22,  /* ID slots that are compacted */
+    TABLE_NAVI_FLAG_PAGE    = 1,     /* story flag 0x163: add the navi table entries */
+    TABLE_NAVI_FLAG         = 0x63,
+    TABLE_NAVI_ID_BASE      = 0x40,  /* first list ID of the navi table entries */
+    NAVI_TABLE_END          = -1     /* terminator of the navi table */
+};
 
-void process_pet_navi_table(SubMenu *toolkit) {
-    /* Clear the navi ID list and secondary data table */
+/* layout as this function uses it: one record of the current navi's table */
+typedef struct {
+    u32 code;
+    u32 value;
+} PetNaviTableRecord;
+
+/* layout as this function uses it: one detail record in unk_2024394 */
+typedef struct {
+    u8 id;
+    u8 pad_01[1];
+    u16 value;
+} PetNaviDetailRecord;
+
+void process_pet_navi_table(SubMenu *submenu) {
+    /* Clear the navi ID list and the detail table */
     call_zero_fill(byte_201D74C, NAVI_LIST_SIZE);
-    call_zero_fill(G(u8, A_unk_2024394), NAVI_LIST_SIZE);
+    call_zero_fill((u8 *)unk_2024394, NAVI_LIST_SIZE);
 
-    /* First pass: scan toolkit entries; record navi IDs if no PET is active */
-    u32 i = 0;
-    for (; i < TOOLKIT_SCAN_COUNT; i++) {
-        u32 entry = call_toolkit_entry_ptr(i);
-        u16 val = LD16(entry);
-        if (val == 0)
+    /* First pass: scan toolkit entries; record navi IDs if the current PET navi is 0 */
+    u32 slot = 0;
+    for (; slot < TOOLKIT_SCAN_COUNT; slot++) {
+        const u16 *entry = (const u16 *)toolkit_unk2004190_entry_ptr(slot).entry_ptr;
+        u16 code = *entry;
+        if (code == 0)
             continue;
         if (call_get_cur_pet_navi_sub_8127638() != 0)
             continue;
-        byte_201D74C[i] = val >> 2;
-        toolkit->EntryCount = (u32)toolkit->EntryCount + 1;
+        byte_201D74C[slot] = code >> 2;
+        submenu->EntryCount++;
     }
 
-    /* Second pass (event flag 163): read from a secondary table of 8-byte entries */
-    if (call_event_flag_set_sub_8127638(1, 0x63)) {
-        u32 tbl = call_get_secondary_navi_table(i);
-        u32 j = 0; /* byte offset into unk_2024394 */
+    /* Second pass (story flag set): append the entries of the current navi's table */
+    if (call_event_flag_set_sub_8127638(TABLE_NAVI_FLAG_PAGE, TABLE_NAVI_FLAG)) {
+        const PetNaviTableRecord *record = (const PetNaviTableRecord *)get_current_navi_table_entry();
+        PetNaviDetailRecord *detail = (PetNaviDetailRecord *)unk_2024394;
 
         for (;;) {
-            u32 field0 = LD32(tbl);
-            if (field0 == -1)
+            u32 code = record->code;
+            if (code == NAVI_TABLE_END)
                 break;
 
-            u8 id = (field0 >> 2) + 0x40;
-            byte_201D74C[i] = id;
-            ST8(A_unk_2024394 + j, id);
-            j += 2;
+            u8 id = (code >> 2) + TABLE_NAVI_ID_BASE;
+            byte_201D74C[slot] = id;
+            detail->id = id;
+            detail->value = record->value;
 
-            u32 field1 = LD32(tbl + 4);
-            ST16(A_unk_2024394 + j, field1);
-            j += 2;
-
-            toolkit->EntryCount = (u32)toolkit->EntryCount + 1;
-            i += 1;
-            tbl += 8;
+            submenu->EntryCount++;
+            slot++;
+            record++;
+            detail++;
         }
     }
 
     /* Compact: shift non-zero bytes in the ID list toward the front */
-    u32 end = A_byte_201D74C + COMPACTION_RANGE;
+    u8 *end = &byte_201D74C[COMPACTION_RANGE];
     u8 *pos = byte_201D74C;
     for (u32 k = 0; k < COMPACTION_RANGE; k++, pos++) {
         if (*pos != 0)
             continue;
 
         u8 *write = pos;
-        for (u32 scan = (u32)(uintptr_t)pos + 1; scan < end; scan++) {
-            u8 val = LD8(scan);
-            if (val == 0)
-                continue;
-            *write = val;
-            ST8(scan, 0);
-            write++;
-        }
+        u8 *scan = pos + 1;
+        do {                          /* the last slot looks at one byte behind the range too */
+            u8 id = *scan;
+            if (id != 0) {
+                *write = id;
+                *scan = 0;
+                write++;
+            }
+            scan++;
+        } while (scan < end);
     }
 }
 
-/* battle_buildPetNaviList_8127638(toolkit = r5): builds the PET navi list; r4-r7 end as
- * they started (the original pushes and pops them; battle_getCurNaviTableEntry is
- * entered with the start index in r4, so r4 is restored here). */
+/* battle_buildPetNaviList_8127638(r5 = submenu): builds the PET navi list */
 Next battle_buildPetNaviList_8127638(void) {
-    u32 saved_r4 = R4;   /* register form: original's push {r4-r7,lr} */
     process_pet_navi_table(G(SubMenu, R5));
-    R4 = saved_r4;       /* register form: original's pop {r4-r7,pc} */
     RETURN_TO_CALLER();
 }
 
@@ -18243,7 +18255,9 @@ void init_screens3_scene(SubMenu *scene) {
 }
 
 Next screens3_initSceneState(void) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;   /* the typed functions called below use them for their guest calls */
     init_screens3_scene(G(SubMenu, R5));
+    R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 

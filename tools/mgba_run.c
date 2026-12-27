@@ -1362,7 +1362,17 @@ int main(int argc, char **argv) {
                     core->setKeys(core, ~ki & 0x3FF);
                 if (kf) fclose(kf);
             }
+#ifdef CALL_KEEP_IME                             /* tools/Makefile mgba_call: some code asks whether IME is set; IE is 0, so nothing interrupts */
+            {
+                FILE *kf = fopen(path, "rb");
+                uint16_t ime = 0;
+                if (!kf || fseek(kf, 76 + 0x40000 + 0x8000 + 0x208, SEEK_SET) != 0 || fread(&ime, 2, 1, kf) != 1) ime = 0;
+                if (kf) fclose(kf);
+                core->busWrite16(core, 0x04000208, ime & 1);
+            }
+#else
             core->busWrite16(core, 0x04000208, 0);   /* IME off: no interrupts during the call */
+#endif
             core->busWrite16(core, 0x04000200, 0);
             for (int r = 0; r < 15; r++) {
                 char rn[8];

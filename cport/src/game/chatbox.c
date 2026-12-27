@@ -6599,12 +6599,7 @@ static inline void call_chatbox_setflags_3e_chatbox_8041EB0(u32 bits, Chatbox *c
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result;
-/* register form: generated wrapper: owPlayer_lockPlayerForNonNPCDialogue_809E0B0 has no typed C interface yet */
-static inline call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    GUEST_CALL(owPlayer_lockPlayerForNonNPCDialogue_809E0B0);
-    return (call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void lock_player_for_non_npc_dialogue(void);
 
 u32 return_zero_returnZero_809E228(void);
 /* generated wrapper: returnZero_809E228 calls its typed function return_zero_returnZero_809E228 directly (C values, no guest registers) */
@@ -6624,72 +6619,55 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 an
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-/* Operands for "CMP a, b" whose C and V flags are the given carry and overflow.
- * N and Z are then overwritten by SET_FLAGS_NZ, so only C and V matter here. */
-static void flag_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
-    if (v) {
-        if (c) { *lhs = 0x80000000u; *rhs = 1u; }          /* C=1, V=1 */
-        else   { *lhs = 0x7FFFFFFFu; *rhs = 0xFFFFFFFFu; } /* C=0, V=1 */
-    } else {
-        if (c) { *lhs = 0u; *rhs = 0u; }                   /* C=1, V=0 */
-        else   { *lhs = 0u; *rhs = 1u; }                   /* C=0, V=0 */
-    }
-}
+enum {
+    STEP_LOCK_PLAYER = 0,      /* command state: the player is not locked yet */
+    STEP_WAIT_AND_FINISH = 1,  /* command state: the player has been locked */
+    SCRIPT_COMMAND_SIZE_chatbox_8041EB0 = 2    /* bytes this script command occupies */
+};
 
+typedef struct {
+    u32 finished;           /* 1 once the script has moved past this command */
+    u32 cursor;             /* script position after this step */
+    bool keeps_lock_flags;  /* carry and overflow stay as the player lock left them */
+    bool carry;             /* carry to report otherwise */
+    bool overflow;          /* overflow to report otherwise */
+} ChatboxLockStepResult;
 
-static ChatboxResult_chatbox_8041EB0 chatbox_result_chatbox_8041EB0(u32 r0, u32 cursor, bool c, bool v) {
-    ChatboxResult_chatbox_8041EB0 res;
-    res.r0 = r0;
-    res.r4 = cursor;
-    flag_operands_for_cv(c, v, &res.cmp_lhs, &res.cmp_rhs);
-    return res;
-}
-
-/* One step of the chatbox text script. Returns 1 when the script finished and
- * the cursor advanced by 2, otherwise 0. */
-ChatboxResult_chatbox_8041EB0 chatbox_update_text_script(Chatbox *chatbox, u32 cursor) {
-    u32 state;
-
+/* One step of the chatbox text script command that locks the overworld player.
+ * The first call locks the player. A later call sets the player's fixed
+ * animation from the facing direction and moves the script past the command. */
+static ChatboxLockStepResult chatbox_lock_player_step(Chatbox *chatbox, u32 cursor) {
     call_chatbox_setflags_3e_chatbox_8041EB0(FLAGS_3E_UNK_0001, chatbox);
 
-    state = chatbox->CommandState;
-    if (state == 0) {
-        /* First step: lock the overworld player and mark the script as running.
-         * C and V are the ones left by the lock call. */
-        call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result lock =
-            call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
-        chatbox->CommandState = 1;
-        return chatbox_result_chatbox_8041EB0(0, cursor, lock.c, lock.v);
+    if (chatbox->CommandState == STEP_LOCK_PLAYER) {
+        lock_player_for_non_npc_dialogue();
+        chatbox->CommandState = STEP_WAIT_AND_FINISH;
+        return (ChatboxLockStepResult){ 0, cursor, true, false, false };
     }
 
     if (call_returnZero_809E228() != 0) {
-        /* Script still running. The compare against 0 leaves C=1, V=0. */
-        return chatbox_result_chatbox_8041EB0(0, cursor, true, false);
+        /* Still waiting. The comparison with zero leaves carry set, overflow clear. */
+        return (ChatboxLockStepResult){ 0, cursor, false, true, false };
     }
 
-    /* Script finished: restore the player's facing and advance the cursor. */
-    {
-        u32 facing = call_GetOWPlayerFacingDirection();
-        call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
-    }
-    chatbox->CommandState = 0;
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(call_GetOWPlayerFacingDirection());
+    chatbox->CommandState = STEP_LOCK_PLAYER;
 
-    /* The original "add r4, #2" sets C and V from the addition. */
-    {
-        u32 advanced = cursor + 2;
-        bool carry = advanced < cursor;
-        bool overflow = (s32)cursor > 0x7FFFFFFD;
-        return chatbox_result_chatbox_8041EB0(1, advanced, carry, overflow);
-    }
+    /* Carry and overflow come from advancing the script position. */
+    u32 advanced = cursor + SCRIPT_COMMAND_SIZE_chatbox_8041EB0;
+    bool carry = advanced < cursor;
+    bool overflow = (s32)advanced < (s32)cursor;
+    return (ChatboxLockStepResult){ 1, advanced, false, carry, overflow };
 }
 
 /* chatbox_8041EB0: r4 = cursor, r5 = chatbox -> r0 */
 Next chatbox_8041EB0(void) {
-    ChatboxResult_chatbox_8041EB0 res = chatbox_update_text_script(G(Chatbox, R5), R4);
-    R0 = res.r0;
-    R4 = res.r4;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
+    ChatboxLockStepResult res = chatbox_lock_player_step(G(Chatbox, R5), R4);
+    R0 = res.finished;
+    R4 = res.cursor;
     SET_FLAGS_NZ(R0);
+    cpu.c = res.carry | (res.keeps_lock_flags & CARRY_FLAG());
+    cpu.v = res.overflow | (res.keeps_lock_flags & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -6701,51 +6679,54 @@ static inline void call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_owPlayer_RequestFixedAnimation_809E14C_result;
-/* register form: generated wrapper: owPlayer_RequestFixedAnimation_809E14C has no typed C interface yet */
-static inline call_owPlayer_RequestFixedAnimation_809E14C_result call_owPlayer_RequestFixedAnimation_809E14C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_RequestFixedAnimation_809E14C);
-    return (call_owPlayer_RequestFixedAnimation_809E14C_result){ R3, R4, R5, R6, R7 };
-}
+u32 request_fixed_animation(u32 animationId, u32 passthroughValue);
 
-#define CHATBOX_SAVED_PLAYER_STATE 0x3C  /* chatbox byte that keeps the player's old value */
-#define OW_PLAYER_STATE_14         0x14  /* overworld player byte saved before the animation */
+enum {
+    PLAYER_FIXED_ANIM_CMD_SIZE = 3  /* script bytes taken by this command */
+};
 
-
-/* register form: the original holds the player object in r7 across this call, and the
- * wrapper does not set r7, so r7 must be loaded here for it to end as the original leaves it. */
-static void request_fixed_animation(u32 animation, u32 player) {
-    R7 = player;
-    call_owPlayer_RequestFixedAnimation_809E14C(animation);
-}
+typedef struct {
+    PlayerFixedAnimResult command;
+    u32 passthrough;          /* value handed through the animation request */
+    OWPlayerObject *player;   /* overworld player the command acted on */
+} PlayerFixedAnimRun;
 
 /* Text script command: put the overworld player into a fixed animation.
- * The animation number is the command's third byte. */
-PlayerFixedAnimResult cmd_player_fixed_anim(Rec_cmd_player_fixed_anim_script *script, Chatbox *chatbox) {
-    PlayerFixedAnimResult result;
+ * The animation number is the command's third byte. The player's current
+ * animation selection is saved in the chatbox first. */
+static PlayerFixedAnimRun run_player_fixed_anim(Rec_cmd_player_fixed_anim_script *script, Chatbox *chatbox,
+                                                u32 passthrough) {
+    PlayerFixedAnimRun run;
 
     call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(FLAGS_3E_UNK_0001, chatbox);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    run.player = game_state->OverworldPlayerObjectPtr;
 
-    result.saved_state = player->AnimationSelect;
-    chatbox->Und_3C = result.saved_state;
+    run.command.saved_state = run.player->AnimationSelect;
+    chatbox->Und_3C = run.command.saved_state;
 
-    request_fixed_animation(script->unk_02, (uintptr_t)player);
+    run.passthrough = request_fixed_animation(script->unk_02, passthrough);
 
-    result.status = 0;
-    result.next_script = (u32)(uintptr_t)script + 3;
-    return result;
+    run.command.status = 0;
+    run.command.next_script = (uintptr_t)script + PLAYER_FIXED_ANIM_CMD_SIZE;
+    return run;
 }
 
-/* chatbox_cmd_playerFixedAnim_8041EE8(r4 = script, r5 = chatbox, r10 = toolkit) -> r0, r2, r4 */
+/* The same command for callers that only need the script results. */
+PlayerFixedAnimResult cmd_player_fixed_anim(Rec_cmd_player_fixed_anim_script *script, Chatbox *chatbox) {
+    return run_player_fixed_anim(script, chatbox, 0).command;
+}
+
+/* chatbox_cmd_playerFixedAnim_8041EE8(r3 = passthrough, r4 = script, r5 = chatbox, r10 = toolkit)
+ * -> r0, r2, r3, r4, r7 */
 Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
-    PlayerFixedAnimResult result = cmd_player_fixed_anim(G(Rec_cmd_player_fixed_anim_script, R4), G(Chatbox, R5));
-    R0 = result.status;
-    R2 = result.saved_state;
-    R4 = result.next_script;
+    PlayerFixedAnimRun run = run_player_fixed_anim(G(Rec_cmd_player_fixed_anim_script, R4), G(Chatbox, R5), R3);
+    R0 = run.command.status;
+    R2 = run.command.saved_state;
+    R3 = run.passthrough;
+    R4 = run.command.next_script;
+    R7 = (u32)(uintptr_t)run.player;
     RETURN_TO_CALLER();
 }
 
@@ -8068,51 +8049,34 @@ Next chatbox_textScriptAction_openShop_80424BC(void) {
 }
 
 /* ── chatbox_80424E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* layout as this function uses it: the chip trader text script command */
+typedef struct {
+    u8 pad_00[2];
+    u8 TraderType;       /* 0x02 */
+    u8 FallbackScript;   /* 0x03 */
+} ChipTraderCommand;
+
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);
+ChipTraderLaunchResult launch_chip_trader(u32 requiredChips);
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
+
 /* generated wrapper: chatbox_setflags_3e calls its typed function chatbox_set_flags directly (C values, no guest registers) */
 static inline void call_chatbox_setflags_3e_chatbox_80424E0(u32 bits, Chatbox *chatbox) {
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct { u32 r2, r3, r4; Chatbox *r5; u32 r6, r7; bool z, n; } call_subsystem_launchChipTrader_result;
-/* register form: generated wrapper: subsystem_launchChipTrader has no typed C interface yet */
-static inline call_subsystem_launchChipTrader_result call_subsystem_launchChipTrader(u32 r0, Chatbox *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(subsystem_launchChipTrader);
-    return (call_subsystem_launchChipTrader_result){ R2, R3, R4, G(Chatbox, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r2, r3, r4; Chatbox *r5; u32 r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result_chatbox_80424E0;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result_chatbox_80424E0 call_gameState_getProtectedBugfrags_803D0F4_chatbox_80424E0(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result_chatbox_80424E0){ R0, R2, R3, R4, G(Chatbox, R5), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80424E0;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_80424E0 call_chatbox_config_80408D0_chatbox_80424E0(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_80424E0){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 #define TRADER_TYPE_BUGFRAG   1      /* command byte 2: the BugFrag trader */
 #define BUGFRAG_TRADE_COST    10     /* BugFrags needed to use the BugFrag trader */
 #define NO_FALLBACK_SCRIPT    0xFF   /* command byte 3: just go on with the next command */
-#define TRADER_COMMAND_SIZE   4
 
 /* Text script command that opens a chip trader.
- * cursor:  in/out, the script position at this command (callees' r4 is carried through).
- * chatbox: the chatbox state; r6/r7 are handed on to the chip trader launcher.
+ * cursor:  in/out, the script position at this command.
+ * chatbox: the chatbox state.
+ * fade:    in/out, the screen fade values left by the chip trader launcher.
  * Returns 0 while the script has to wait, 1 when it should go on (either at the
  * fallback script or at the following command). */
-u32 run_chip_trader_command(u32 *cursor, Chatbox *chatbox, u32 r6, u32 r7) {
+static u32 run_chip_trader_command(ChipTraderCommand **cursor, Chatbox *chatbox, ScreenFadeResult *fade) {
     u32 fallback_script;
 
     /* the trader has already been launched */
@@ -8121,46 +8085,47 @@ u32 run_chip_trader_command(u32 *cursor, Chatbox *chatbox, u32 r6, u32 r7) {
         return 0;
     }
 
-    u32 trader_type = LD8(*cursor + 2);
+    u32 trader_type = (*cursor)->TraderType;
     if (trader_type != TRADER_TYPE_BUGFRAG) {
-        call_subsystem_launchChipTrader_result launch =
-            call_subsystem_launchChipTrader(trader_type, chatbox, r6, r7);
-        *cursor = launch.r4;
+        ChipTraderLaunchResult launch = launch_chip_trader(trader_type);
+        *fade = launch.fade;
 
-        if (launch.z) {
-            launch.r5->CommandState = 1;
-            call_chatbox_setflags_3e_chatbox_80424E0(FLAGS_3E_UNK_0001, launch.r5);
+        if (launch.status == 0) {
+            chatbox->CommandState = 1;
+            call_chatbox_setflags_3e_chatbox_80424E0(FLAGS_3E_UNK_0001, chatbox);
             return 0;
         }
         /* the trader could not be launched */
-        chatbox = launch.r5;
-        fallback_script = LD8(*cursor + 3);
+        fallback_script = (*cursor)->FallbackScript;
     } else {
-        call_gameState_getProtectedBugfrags_803D0F4_result_chatbox_80424E0 bugfrags =
-            call_gameState_getProtectedBugfrags_803D0F4_chatbox_80424E0();
-        *cursor = bugfrags.r4;
-        chatbox = bugfrags.r5;
+        /* the getter's second argument only comes back as the state pointer, unused here */
+        BugfragsCheck check = get_protected_bugfrags(trader_type, 0);
 
-        if ((s32)bugfrags.r0 >= BUGFRAG_TRADE_COST)
+        if ((s32)check.bugfrags >= BUGFRAG_TRADE_COST)
             fallback_script = NO_FALLBACK_SCRIPT;
         else
-            fallback_script = LD8(*cursor + 3);
+            fallback_script = (*cursor)->FallbackScript;
     }
 
     if (fallback_script != NO_FALLBACK_SCRIPT) {
         /* jump to the fallback script */
-        *cursor = call_chatbox_config_80408D0_chatbox_80424E0(fallback_script, (uintptr_t)chatbox).r4;
+        u32 unused_out;
+        *cursor = (ChipTraderCommand *)chatbox_config(chatbox, fallback_script, &unused_out);
     } else {
-        *cursor += TRADER_COMMAND_SIZE;
+        (*cursor)++;
     }
     return 1;
 }
 
-/* chatbox_80424E0(r4 = script cursor, r5 = chatbox, r6, r7) -> r0 = go on, r4 = cursor */
+/* chatbox_80424E0(r4 = script cursor, r5 = chatbox) -> r0 = go on, r4 = cursor */
 Next chatbox_80424E0(void) {
-    u32 cursor = R4;
-    R0 = run_chip_trader_command(&cursor, G(Chatbox, R5), R6, R7);
-    R4 = cursor;
+    ChipTraderCommand *cursor = G(ChipTraderCommand, R4);
+    ScreenFadeResult fade = { .fade_params = R2, .slot_offset = R3 };
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = run_chip_trader_command(&cursor, G(Chatbox, R5), &fade);
+    R4 = (u32)(uintptr_t)cursor;
+    R2 = fade.fade_params, R3 = fade.slot_offset;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9859,175 +9824,153 @@ Next chatbox_8042A9C(void) {
 }
 
 /* ── chatbox_8042B38 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; } call_GiveZenny_result;
-/* register form: generated wrapper: GiveZenny has no typed C interface yet */
-static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveZenny);
-    return (call_GiveZenny_result){ R0, R1, R2, R3, R6, R7 };
-}
+/* Script command: one-byte opcode, a little-endian zenny amount, then one text script id per outcome.
+ * Layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Opcode;                   /* 0x02 onwards is the amount */
+    Rec_read_u32_at_addr Amount; /* little-endian, unaligned */
+    u8 NextScript[3];            /* indexed by the command's outcome; 0xFF: no script */
+} ZennyScriptCommand;
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_8042B38;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8042B38 call_PlaySoundEffect_chatbox_8042B38(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8042B38){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+enum {
+    OPCODE_GIVE_ZENNY = 0x0E,
+    OPCODE_TAKE_ZENNY = 0x0F,
+    OPCODE_PROTECT_ZENNY = 0x10,
 
-typedef struct { u32 r0, r2, r3, r6, r7; } call_TakeZenny_result;
-/* register form: generated wrapper: TakeZenny has no typed C interface yet */
-static inline call_TakeZenny_result call_TakeZenny(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeZenny);
-    return (call_TakeZenny_result){ R0, R2, R3, R6, R7 };
-}
+    NO_NEXT_SCRIPT = 0xFF,
 
-typedef struct { u32 r0, r2, r3, r6, r7; } call_protectZenny_803D02C_result;
-/* register form: generated wrapper: protectZenny_803D02C has no typed C interface yet */
-static inline call_protectZenny_803D02C_result call_protectZenny_803D02C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(protectZenny_803D02C);
-    return (call_protectZenny_803D02C_result){ R0, R2, R3, R6, R7 };
-}
+    /* outcome of comparing the protected zenny with the command's amount */
+    ZENNY_EQUAL = 0,
+    ZENNY_MORE = 1,
+    ZENNY_LESS = 2
+};
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_protectedZennyOrZero_803D06C_result;
-/* register form: generated wrapper: protectedZennyOrZero_803D06C has no typed C interface yet */
-static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
-    GUEST_CALL(protectedZennyOrZero_803D06C);
-    return (call_protectedZennyOrZero_803D06C_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8042B38;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8042B38 call_chatbox_config_80408D0_chatbox_8042B38(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;        /* some config commands hand r2 and r3 back as they were */
-    R3 = r3;
-    R4 = r4;        /* the script pointer; a callee before this can have changed the register */
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8042B38){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* chatbox_8042B38: 08042B38-08042C18 THUMB, bn6f chatbox.s:6839
- * Runs one chatbox script command. r4 points at the script entry and r5 at
- * the chatbox state. Opcode 0x0E gives zenny, 0x0F takes zenny, 0x10 protects
- * zenny. Any other opcode picks a result from comparing the zenny amount with
- * the protected amount. Each path then reads the next script byte: 0xFF skips
- * the 9-byte entry, anything else runs the chatbox config with that byte. */
+/* Amount in a give command that means "give the amount in TextParam3 again". */
+#define AMOUNT_FROM_TEXT_PARAM 0xFFFFFFFF
 
 typedef struct {
-    u32 r0, r2, r3, r4, r5;
-} ChatboxRegs_chatbox_8042B38;
+    u32 handled;
+    u32 leftover_a;          /* left by the amount decoding or the last callee; the caller sees it */
+    u32 leftover_b;          /* likewise */
+    const void *next_script; /* where the script stands after the command */
+} ZennyCommandResult;
 
-/* Little-endian 32-bit value stored in four script bytes.
- * register form: the original leaves the shifted bytes in r2 and r3, which some callees hand back as they were. */
-static u32 read_u32_at(Rec_read_u32_at_addr *addr) {
-    R2 = LD8((u32)(uintptr_t)addr + 2) << 16;
-    R3 = LD8((u32)(uintptr_t)addr + 3) << 24;
-    return LD8((u32)(uintptr_t)addr) | (LD8((u32)(uintptr_t)addr + 1) << 8)
-         | (LD8((u32)(uintptr_t)addr + 2) << 16) | (LD8((u32)(uintptr_t)addr + 3) << 24);
+GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+TakeZennyResult take_zenny(u32 amount, u32 entry_zenny, u32 entry_state_address, u32 entry_status_copy);
+void protect_zenny(u32 zenny);
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
+
+/* Little-endian 32-bit value stored in four script bytes. */
+static u32 read_amount(const Rec_read_u32_at_addr *bytes) {
+    return bytes->unk_00 | (bytes->unk_01 << 8) | (bytes->unk_02 << 16) | (bytes->unk_03 << 24);
 }
 
-/* Shared tail of every path. A next byte of 0xFF ends the entry (skip 9 bytes).
- * Otherwise the chatbox config runs with that byte, and its r2/r3/r4 are the
- * outputs. On the 0xFF path, r2/r3/r4 are the values the last call left. */
-static ChatboxRegs_chatbox_8042B38 finish_entry(u32 next_byte, u32 r2, u32 r3, u32 r4, u32 r5) {
-    ChatboxRegs_chatbox_8042B38 out;
-    out.r0 = 1;
-    out.r5 = r5;
-    if (next_byte == 0xFF) {
-        out.r2 = r2;
-        out.r3 = r3;
-        out.r4 = r4 + 9;
+/* Shared tail of the give, take and compare commands. Without a next script, skip
+ * the whole command. Otherwise start that script in the chatbox. */
+static ZennyCommandResult finish_command(const ZennyScriptCommand *command, Chatbox *chatbox,
+                                         u32 next_script_id, u32 leftover_a, u32 leftover_b) {
+    ZennyCommandResult out;
+    out.handled = 1;
+    out.leftover_a = leftover_a;
+    out.leftover_b = leftover_b;
+    if (next_script_id == NO_NEXT_SCRIPT) {
+        out.next_script = command + 1;
     } else {
-        call_chatbox_config_80408D0_result_chatbox_8042B38 cfg = call_chatbox_config_80408D0_chatbox_8042B38(next_byte, r2, r3, r4, r5);
-        out.r2 = cfg.r2;
-        out.r3 = cfg.r3;
-        out.r4 = cfg.r4;
+        u32 unused_config_value;
+        out.next_script = chatbox_config(chatbox, next_script_id, &unused_config_value);
     }
     return out;
 }
 
-/* Opcode 0x0E: give zenny. A stored amount of 0xFFFFFFFF means "reuse the last one". */
-static ChatboxRegs_chatbox_8042B38 give_zenny_command(u32 script, Chatbox *chatbox) {
-    u32 value = read_u32_at(G(Rec_read_u32_at_addr, script + 2));
-    if (value == 0xFFFFFFFF)
-        value = chatbox->TextParam3;
-    chatbox->TextParam3 = value;
+/* Give zenny, then pick the next script by the status of the deposit. */
+static ZennyCommandResult give_zenny_command(const ZennyScriptCommand *command, Chatbox *chatbox) {
+    u32 amount = read_amount(&command->Amount);
+    u32 byte2_bits = command->Amount.unk_02 << 16;
+    u32 byte3_bits = command->Amount.unk_03 << 24;
+    if (amount == AMOUNT_FROM_TEXT_PARAM)
+        amount = chatbox->TextParam3;
+    chatbox->TextParam3 = amount;
 
-    call_GiveZenny_result give = call_GiveZenny(value);
-    call_PlaySoundEffect_result_chatbox_8042B38 sfx = call_PlaySoundEffect_chatbox_8042B38(SOUND_UNK_73, give.r2);
-    u32 next_byte = LD8(script + give.r0 + 6);
-    return finish_entry(next_byte, sfx.r2, sfx.r3, script, (uintptr_t)chatbox);
+    GiveZennyResult give;
+    give = give_zenny(amount, AMOUNT_FROM_TEXT_PARAM, byte2_bits, byte3_bits);
+    play_sound_effect(SOUND_UNK_73, give.game_state_address);
+    u32 next_script_id = command->NextScript[give.status];
+    return finish_command(command, chatbox, next_script_id,
+                          give.game_state_address, give.deposit_status);
 }
 
-/* Opcode 0x0F: take zenny. */
-static ChatboxRegs_chatbox_8042B38 take_zenny_command(u32 script, u32 chatbox) {
-    u32 value = read_u32_at(G(Rec_read_u32_at_addr, script + 2));
-    call_TakeZenny_result take = call_TakeZenny(value);
-    u32 next_byte = LD8(script + take.r0 + 6);
-    return finish_entry(next_byte, take.r2, take.r3, script, chatbox);
+/* Take zenny, then pick the next script by whether it could be paid. */
+static ZennyCommandResult take_zenny_command(const ZennyScriptCommand *command, Chatbox *chatbox) {
+    u32 amount = read_amount(&command->Amount);
+    u32 byte1_bits = command->Amount.unk_01 << 8;
+    u32 byte2_bits = command->Amount.unk_02 << 16;
+    u32 byte3_bits = command->Amount.unk_03 << 24;
+    TakeZennyResult take = take_zenny(amount, byte1_bits, byte2_bits, byte3_bits);
+    u32 next_script_id = command->NextScript[take.status];
+    return finish_command(command, chatbox, next_script_id, take.game_state_address, take.status_copy);
 }
 
-/* Opcode 0x10: protect zenny, play the sound, then advance r4 by 6 and return.
- * Unlike the other paths, this one does not read a next byte. */
-static ChatboxRegs_chatbox_8042B38 protect_zenny_command(u32 script, u32 chatbox) {
-    u32 value = read_u32_at(G(Rec_read_u32_at_addr, script + 2));
-    call_protectZenny_803D02C_result prot = call_protectZenny_803D02C(value);
-    call_PlaySoundEffect_result_chatbox_8042B38 sfx = call_PlaySoundEffect_chatbox_8042B38(SOUND_UNK_73, prot.r2);
+/* Protect zenny and play the sound. No next script is read: the script stops
+ * at the command's script id list. */
+static ZennyCommandResult protect_zenny_command(const ZennyScriptCommand *command) {
+    u32 amount = read_amount(&command->Amount);
+    u32 byte2_bits = command->Amount.unk_02 << 16;
+    u32 byte3_bits = command->Amount.unk_03 << 24;
+    protect_zenny(amount);
+    play_sound_effect(SOUND_UNK_73, byte2_bits);
 
-    ChatboxRegs_chatbox_8042B38 out;
-    out.r0 = 1;
-    out.r2 = sfx.r2;
-    out.r3 = sfx.r3;
-    out.r4 = script + 6;
-    out.r5 = chatbox;
+    ZennyCommandResult out;
+    out.handled = 1;
+    out.leftover_a = byte2_bits;
+    out.leftover_b = byte3_bits;
+    out.next_script = command->NextScript;
     return out;
 }
 
-/* Any other opcode: compare the current zenny amount with the protected amount.
- * Equal gives offset 0, greater (signed) gives 1, less gives 2. The next byte is
- * read from the entry at that offset. r4 stays as the protect call left it. */
-static ChatboxRegs_chatbox_8042B38 compare_zenny_command(u32 script, u32 chatbox) {
-    u32 value = read_u32_at(G(Rec_read_u32_at_addr, script + 2));
-    u32 saved_r3 = LD8(script + 5) << 24;
-    call_protectedZennyOrZero_803D06C_result zen = call_protectedZennyOrZero_803D06C();
+/* Any other opcode: compare the protected zenny amount (signed) with the command's
+ * amount and pick the next script for equal, more or less. */
+static ZennyCommandResult compare_zenny_command(const ZennyScriptCommand *command, Chatbox *chatbox) {
+    u32 amount = read_amount(&command->Amount);
+    u32 byte1_bits = command->Amount.unk_01 << 8;
+    u32 byte3_bits = command->Amount.unk_03 << 24;
+    u32 balance = protected_zenny_or_zero(amount, byte1_bits);
 
-    u32 offset;
-    if (zen.r0 == value)
-        offset = 0;
-    else if ((s32)zen.r0 > (s32)value)
-        offset = 1;
+    u32 outcome;
+    if (balance == amount)
+        outcome = ZENNY_EQUAL;
+    else if ((s32)balance > (s32)amount)
+        outcome = ZENNY_MORE;
     else
-        offset = 2;
+        outcome = ZENNY_LESS;
 
-    u32 next_byte = LD8(zen.r4 + offset + 6);
-    return finish_entry(next_byte, offset + 6, saved_r3, zen.r4, zen.r5);
+    u32 next_script_id = command->NextScript[outcome];
+    return finish_command(command, chatbox, next_script_id,
+                          offsetof(ZennyScriptCommand, NextScript) + outcome, byte3_bits);
 }
 
-static ChatboxRegs_chatbox_8042B38 run_chatbox_command(u32 script, Chatbox *chatbox) {
-    u32 opcode = LD8(script + 1);
-    if (opcode == 0x0E)
-        return give_zenny_command(script, chatbox);
-    if (opcode == 0x0F)
-        return take_zenny_command(script, (u32)(uintptr_t)chatbox);
-    if (opcode == 0x10)
-        return protect_zenny_command(script, (u32)(uintptr_t)chatbox);
-    return compare_zenny_command(script, (u32)(uintptr_t)chatbox);
+static ZennyCommandResult run_chatbox_command(const ZennyScriptCommand *command, Chatbox *chatbox) {
+    u32 opcode = command->Opcode;
+    if (opcode == OPCODE_GIVE_ZENNY)
+        return give_zenny_command(command, chatbox);
+    if (opcode == OPCODE_TAKE_ZENNY)
+        return take_zenny_command(command, chatbox);
+    if (opcode == OPCODE_PROTECT_ZENNY)
+        return protect_zenny_command(command);
+    return compare_zenny_command(command, chatbox);
 }
 
-/* Thin adapter: r4 = script entry, r5 = chatbox state, r0 = 1 on return. */
+/* Thin adapter: r4 = script command, r5 = chatbox state, r0 = 1 on return. */
 Next chatbox_8042B38(void) {
-    ChatboxRegs_chatbox_8042B38 regs = run_chatbox_command(R4, G(Chatbox, R5));
-    R0 = regs.r0;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R4 = regs.r4;
-    R5 = regs.r5;
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ZennyCommandResult result = run_chatbox_command(G(ZennyScriptCommand, R4), G(Chatbox, R5));
+    R0 = result.handled;
+    R2 = result.leftover_a;
+    R3 = result.leftover_b;
+    R4 = (u32)(uintptr_t)result.next_script;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

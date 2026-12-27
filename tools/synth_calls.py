@@ -51,11 +51,15 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import call_paths  # noqa: E402
+import dead_branches  # noqa: E402
 import gamepaths  # noqa: E402
 
 KEEP = 12
@@ -63,6 +67,14 @@ FILL_KEEP = 10             # `fill`: states kept beside the captured calls,
 FILL_ROUNDS = 24
 FILL_PATHS = 4             # of them for a path that is new only as a whole (another round of a loop, two branches together)
 FILL_PATIENCE = 40         # rounds without a gain before a branch outcome that no call takes is given up
+STEER_ROUNDS = 60          # steer(): rounds of followed calls,
+STEER_PATHS = 5            # calls followed per round,
+STEER_BACK = 40            # branches before a goal that are turned when the goal itself depends on nothing,
+STEER_SECONDS = 60         # for one function,
+STEER_TURNS = 6            # calls from which the same branch is turned,
+STEER_END = 6              # and before the end of the call,
+STEER_LONG = 4             # solved states tried again with SLOW_STEPS,
+STEER_BATCH = 90           # and states run per round
 SWEEP = 1200               # states sweep() makes for one branch and one call
 SWEEP_BATCH = 120
 SLOW_STEPS = 6000000       # for a function that unpacks graphics
@@ -254,19 +266,31 @@ def synthetic(path: str) -> list[str]:
 NULL_FIELD = 0x200         # a field of a null pointer is below this
 
 
-def null_only(d: str, k: int, bad: str) -> bool:
+def bus_notes(d: str, k: int) -> frozenset[str]:
+    """The misaligned and open-bus loads of state K's call, as mgba_run words them."""
+    bus = os.path.join(d, f"snap_{k}.bus")
+    return frozenset(l for l in open(bus).read().split("\n") if l and not l.endswith("in all")) if os.path.exists(bus) else frozenset()
+
+
+def null_only(d: str, k: int, bad: str, known: frozenset[str] = frozenset()) -> bool:
     """Did state K's call read and write outside RAM only through a null object pointer? The AI code does so in captured
     calls too (object fields of a child that is not there): the GBA answers the load with the BIOS word and drops the
-    store, and the function test does the same (cpu.h g_flat_low_stores)."""
-    bus = os.path.join(d, f"snap_{k}.bus")
-    notes = [l for l in open(bus).read().split("\n") if l and not l.endswith("in all")] if os.path.exists(bus) else []
+    store, and the function test does the same (cpu.h g_flat_low_stores). KNOWN: loads that the game's own calls make too."""
+    notes = bus_notes(d, k) - known
     count, at = bad.split()[1:3]
     return (count == "0" or int(at, 16) < NULL_FIELD) and all(
         (m := re.search(r"Bad BIOS Load\d+: 0x([0-9A-Fa-f]+)", l)) and int(m[1], 16) < NULL_FIELD for l in notes)
 
 
+@functools.cache
+def emulator() -> str:
+    """mgba_call (make -C tools mgba_call) when it is there: it leaves the interrupt master switch as the state has it, mgba_run clears it."""
+    call = Path(gamepaths.MGBA_RUN).with_name("mgba_call")
+    return str(call) if call.exists() else str(gamepaths.MGBA_RUN)
+
+
 def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: int = 3, steps: int = MAX_STEPS,
-          null: bool = False) -> dict[int, dict]:
+          null: bool = False, known: frozenset[str] = frozenset()) -> dict[int, dict]:
     """Run the original from every state: K -> {pcs, loads, steps} of the calls the game could make. NULL: keep also the
     calls that only go wrong through a null object pointer."""
     d = os.path.join(work, "in")
@@ -276,7 +300,7 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: in
         save(os.path.join(d, f"snap_{k}.bin"), hdr, mem)
     def original(folder: str, limit: float) -> bool:
         try:
-            subprocess.run([gamepaths.MGBA_RUN, gamepaths.ORIG_ROM, "--quiet", "--frames", "1", "--bios",
+            subprocess.run([emulator(), gamepaths.ORIG_ROM, "--quiet", "--frames", "1", "--bios",
                             gamepaths.GBA_BIOS, "--call-trace", "--call-capture", funcs, nested, str(most),
                             "--call-snaps", folder, str(steps)], capture_output=True, timeout=limit)
             return True
@@ -299,7 +323,7 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: in
         if any(FREE_STACK <= hdr[2 + r] < hdr[15] for r in range(13)):
             continue
         lines = open(cov).read().split("\n")
-        if len(lines) < 4 or (not null_only(d, k, lines[2]) if null else lines[2].split()[1] != "0"):
+        if len(lines) < 4 or (not null_only(d, k, lines[2], known) if null else lines[2].split()[1] != "0"):
             continue
         loads = [tuple(int(x, 16) if i != 1 else int(x) for i, x in enumerate(l.split(":"))) for l in lines[1].split()[1:]]
         out[k] = {"pcs": {int(x, 16) for x in lines[0].split()[1:]}, "loads": loads, "steps": int(lines[3].split()[1])}
@@ -435,10 +459,16 @@ def to_next(a: int) -> bool:
     return 0x08000000 <= a < 0x08800000 and struct.unpack_from("<H", rom_bytes(), a - 0x08000000)[0] & 0xF0FF == 0xD0FF
 
 
-def goals(t: dict) -> frozenset:
+def all_goals(t: dict) -> frozenset:
     """What the calls of a function should show: every block, and both outcomes of every conditional branch. A branch to the very next
     instruction has one outcome (0x80cdb08: `bge` over nothing)."""
     return frozenset(t["blocks"]) | {(k, a) for a in t["conds"] for k in ("next", "jump") if k == "next" or not to_next(a)}
+
+
+def goals(t: dict) -> frozenset:
+    """all_goals() without what no input can reach (tools/dead_branches.py proves it from the code)."""
+    want = all_goals(t)
+    return want - dead_branches.dead(t, want)
 
 
 def reached(r: dict, want: frozenset) -> frozenset:
@@ -562,6 +592,70 @@ def sweep(state: tuple[list[int], bytearray], run: dict, branch: int, inputs: li
     return out[:SWEEP]
 
 
+def steer(runs: list[tuple], missing: set, blocks: set[int], run_states: Callable[[list, int], dict[int, dict]], rng: random.Random) -> Iterator[tuple]:
+    """Runs that reach something in MISSING, found by following the calls (tools/call_paths.py) and solving for the branch. A branch that depends on
+    nothing in its call (a callee returned a constant) is reached by turning the branches before it, in the callees too, the nearest first; a call
+    that goes a way no followed call went is followed in its turn. RUN_STATES runs states on the original, at most so many steps; the caller takes what a yielded
+    run reaches out of MISSING."""
+    until = time.monotonic() + STEER_SECONDS
+    rom = rom_bytes()
+    seen: set[tuple[int, bool, int]] = set()                          # a branch, its outcome, the how manieth visit of it in the call
+    queue = [(0, k, r[0], r[1], False) for k, r in enumerate(runs)]    # turns made, order, state, run, only a loop's next round
+    turned: Counter = Counter()
+    order, slow = len(queue), 3
+    for _ in range(STEER_ROUNDS):
+        if not missing or not queue or time.monotonic() > until:
+            return
+        at = {g[1] for g in missing if isinstance(g, tuple)}
+        queue.sort(key=lambda q: (-len(at & q[3]["pcs"]), q[4], q[0] == 0 and q[1] >= STEER_PATHS, -q[0], q[3]["steps"]))
+        now, queue = queue[:STEER_PATHS], queue[STEER_PATHS:]
+        first: list[tuple] = []                                        # (state, the branch turned, turns made)
+        later: list[tuple] = []
+        this: Counter = Counter()
+        for turns, _k, (hdr, mem), *_ in now:
+            path = call_paths.Path((hdr, mem), rom, offset, RETURN_TO, rng, until)
+            visits: Counter = Counter()
+            nth = []
+            for e in path.events:
+                visits[e.pc] += 1
+                nth.append(min(visits[e.pc], 32))
+            seen |= {(e.pc, e.taken, n) for e, n in zip(path.events, nth)}
+            goals_here = call_paths.goal_events(path, missing, blocks)
+            for k, to in goals_here[:60]:
+                if path.events[k].symbolic():
+                    first += [(path.state(g), None, turns) for g in path.solve(k, to)]
+            # from the end too: a loop that has to go round again leaves behind the goal, not before it
+            for k, _to in [*goals_here[:3], (len(path.events), None)]:
+                back = 0
+                for j in range(k - 1, -1, -1):
+                    e = path.events[j]
+                    key = (e.pc, e.taken, nth[j], path.events[k].pc if k < len(path.events) else 0)
+                    if e.cond is None or turned[key] >= STEER_TURNS or this[key[:2] + key[3:]] >= 2 or not e.symbolic():
+                        continue
+                    turned[key] += 1
+                    this[key[:2] + key[3:]] += 1
+                    later += [(path.state(g), (e.pc, not e.taken, nth[j]), turns, k == len(path.events) and bool(goals_here)) for g in path.solve(j, most=1)]
+                    back += 1
+                    if back >= (STEER_END if goals_here and k == len(path.events) else STEER_BACK) or time.monotonic() > until:
+                        break
+        ways = {s[:2] for s in seen}                                   # a way no call went comes before another round of a loop
+        cands = (rng.sample(first, min(len(first), STEER_BATCH // 2)) + sorted(rng.sample(later, len(later)), key=lambda c: (c[1][:2] in ways, c[3])))[:STEER_BATCH]
+        got = run_states([c[0] for c in cands], MAX_STEPS)
+        # solved, but the call takes longer than most (it unpacks graphics behind the branch) or never ends
+        long = [k for k, c in enumerate(cands) if k not in got and c[1] is None][:STEER_LONG] if slow > 0 else []
+        for k, r in (run_states([cands[k][0] for k in long], SLOW_STEPS) if long else {}).items():
+            got[long[k]] = r
+        slow -= bool(long)
+        for k, r in got.items():
+            state, turn, turns = cands[k][:3]
+            if (r["pcs"] | {(way, a) for way in ("next", "jump") for a in r.get(way, ())}) & missing:
+                yield state, r
+            if turn is None or turn not in seen:
+                order += 1
+                queue.append((turns + 1, order, state, r, turn is not None and turn[:2] in ways))
+        seen |= {c[1] for k, c in enumerate(cands) if k in got and c[1]}
+
+
 def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) -> dict:
     """States beside NAME's own calls (captured or synthetic): blocks they miss, and other values of what it loads."""
     rng = random.Random(name)
@@ -579,11 +673,16 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
             again = trace(plain, t["addr"], work, funcs, work, most=0, null=True)
             if len(again) > len(got):
                 got, states, inputs = again, plain, {f"r{r}" for r in range(13)} | {"nz", "c", "v"}
-        steps = MAX_STEPS
+        steps, known = MAX_STEPS, frozenset()
         if not got:                                      # it unpacks graphics: more steps, fewer calls
             steps = SLOW_STEPS
             states = states[:4]
             got = trace(states, t["addr"], work, funcs, work, most=0, steps=steps, null=True)
+            # every one makes a misaligned load, but the captured ones are the game's own: that load, from that address, is no fault
+            real = range(min(len(calls(here)), len(states)))
+            if not got and real:
+                known = frozenset().union(*(bus_notes(os.path.join(work, "in"), k) for k in real))
+                got = trace(states, t["addr"], work, funcs, work, most=0, steps=steps, null=True, known=known)
         for k, r in got.items():
             runs.append((states[k], r, reached(r, leaders)))
         rec = {"name": name, "blocks": len(leaders), "own": len(mine), "own_ok": len(runs)}
@@ -609,6 +708,16 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
         kept: list[tuple] = [max(runs, key=lambda r: len(r[2]))] if "nz" not in inputs or "r0" not in inputs else []
         swept: set[tuple[int, int]] = set()
         queue: list[tuple[list[int], bytearray]] = []
+        if steps == MAX_STEPS and covered < leaders:
+            missing = set(leaders - covered)
+            for state, r in steer(runs, missing, set(t["blocks"]), lambda s, n: trace(s, t["addr"], work, funcs, work, most=0, steps=n, null=True), rng):
+                if (blocks := reached(r, leaders)) - covered:
+                    kept.append((state, r, blocks))
+                    runs.append(kept[-1])
+                    covered |= blocks
+                    missing -= blocks
+                    note(r)
+        rec["steered"] = len(covered) - rec["own_covered"]
         dry, paths, extra = 0, {(r[2], r[1]["steps"]) for r in runs}, 0
         for n in range(rounds):
             left = {k for k, v in values.items() if len(v) == 1}
@@ -658,7 +767,7 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
                 cands.append((hdr, mem))
             if n == 0 and covered < leaders:              # the branch behind a failed spawn
                 cands += [(list(h), no_free_slot(m)) for (h, m), *_r in runs[:4]]
-            got = trace(cands, t["addr"], work, funcs, work, most=0, steps=steps, null=True)
+            got = trace(cands, t["addr"], work, funcs, work, most=0, steps=steps, null=True, known=known)
             gained = False
             for k, r in sorted(got.items(), key=lambda kr: -len(reached(kr[1], leaders) - covered)):
                 blocks = reached(r, leaders)

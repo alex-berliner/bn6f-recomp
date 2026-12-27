@@ -2700,63 +2700,49 @@ Next e_scenarioIsActive(void) {
 }
 
 /* ── ow_countEntriesAdjacentToPlayer_8142ADA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_player_coords_and_process(void);
-/* generated wrapper: ow_getPlayerTileMapIndex_8142990 calls its typed function get_player_coords_and_process directly (C values, no guest registers) */
-static inline u32 call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA(void) {
-    return get_player_coords_and_process();
-}
+AdjacencyResult check_adjacent_pos(u32 posA, u32 posB);
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_get_isAdjacentPos_result;
-/* register form: generated wrapper: get_isAdjacentPos has no typed C interface yet */
-static inline call_get_isAdjacentPos_result call_get_isAdjacentPos(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(get_isAdjacentPos);
-    return (call_get_isAdjacentPos_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    OW_ENTRY_COUNT = 20   /* slots in the overworld entry table at byte_2006670 */
+};
 
-/* ow_countEntriesAdjacentToPlayer_8142ADA: counts the active overworld entries (table at byte_2006670, 20 slots of
- * 8 bytes, tile id at +4) that are adjacent to the player's current tile.
- * Returns the count. r1 holds the tile id of the last active entry, and r5/r7 are
- * restored to their entry values by the original's pop, so they are passed through. */
-#define OW_ENTRY_TABLE  byte_2006670
-#define OW_ENTRY_COUNT  0x14
-#define OW_ENTRY_SIZE   8
-#define OW_ENTRY_TILE   4
+typedef struct {
+    u32 count;      /* active entries on or next to the player's tile */
+    u32 lastTile;   /* tile of the last active entry */
+    u32 distance;   /* Manhattan distance to the last active entry */
+    u32 rowDelta;   /* |dy| to the last active entry */
+} OwAdjacentScan;
 
+/* Count the active overworld entries whose tile is the player's tile or a 4-neighbour of it.
+ * lastTile, distance and rowDelta keep the values passed in when no slot is active. */
+static OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta) {
+    OwAdjacentScan scan = { 0, lastTile, distance, rowDelta };
+    Rec_byte_2006670 *entry = byte_2006670;
 
-AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
-    AdjacentScan out;
-    u32 count = 0;
-    u32 last_tile = r1_in;
-    Rec_byte_2006670 *entry = OW_ENTRY_TABLE;
-
-    for (u32 slot = 0; slot < OW_ENTRY_COUNT; slot++, entry += 1) {
+    for (u32 slot = 0; slot < OW_ENTRY_COUNT; slot++, entry++) {
         /* Skip empty slots. */
         if (entry->unk_04 == 0)
             continue;
 
         /* Get the player's tile, then test this entry's tile against it. */
-        struct_player_placeholder_unused:;
-        call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA();
-        last_tile = entry->unk_04;
-        if (!call_get_isAdjacentPos(call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA(), last_tile).z)
-            count++;
+        u32 playerTile = get_player_coords_and_process();
+        scan.lastTile = entry->unk_04;
+        AdjacencyResult adjacency = check_adjacent_pos(playerTile, scan.lastTile);
+        scan.distance = adjacency.distance;
+        scan.rowDelta = adjacency.absDy;
+        if (adjacency.adjacent != 0)
+            scan.count++;
     }
 
-    out.count = count;
-    out.r1 = last_tile;
-    out.r5 = r5_in;
-    out.r7 = r7_in;
-    return out;
+    return scan;
 }
 
 Next ow_countEntriesAdjacentToPlayer_8142ADA(void) {
-    AdjacentScan scan = count_adjacent_entries(R1, R5, R7);
-    R1 = scan.r1;
-    R5 = scan.r5;
-    R7 = scan.r7;
+    OwAdjacentScan scan = scan_adjacent_entries(R1, R2, R3);
+    R1 = scan.lastTile;
+    R2 = scan.distance;
+    R3 = scan.rowDelta;
     SET_FLAGS_NZ(scan.count);
     RETURN_TO_CALLER();
 }
@@ -4797,138 +4783,49 @@ Next ow_crowLessonTestAvailable_81434BA(void) {
 }
 
 /* ── ow_groundmanMinigameTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRangeFromImmediate_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: SetEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagRangeFromImmediate_result_ow_groundmanMinigameTick call_SetEventFlagRangeFromImmediate_ow_groundmanMinigameTick(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetEventFlagRangeFromImmediate);
-    return (call_SetEventFlagRangeFromImmediate_result_ow_groundmanMinigameTick){ R1, R2, R3, R4, R5 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; } call_get_groundmanMinigameMapId_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: get_groundmanMinigameMapId has no typed C interface yet */
-static inline call_get_groundmanMinigameMapId_result_ow_groundmanMinigameTick call_get_groundmanMinigameMapId_ow_groundmanMinigameTick(void) {
-    GUEST_CALL(get_groundmanMinigameMapId);
-    return (call_get_groundmanMinigameMapId_result_ow_groundmanMinigameTick){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_ow_groundmanMinigameTick call_TestEventFlag_ow_groundmanMinigameTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_ow_groundmanMinigameTick){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_groundmanMinigameTick call_TestEventFlagFromImmediate_ow_groundmanMinigameTick(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_groundmanMinigameTick){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+SetFlagRangeResult set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count);
+GroundmanMapLookup lookup_groundman_minigame_map(void);
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void reset_groundman_minigame_progress(void);
-/* generated wrapper: ow_resetGroundmanMinigameProgress calls its typed function reset_groundman_minigame_progress directly (C values, no guest registers) */
-static inline void call_ow_resetGroundmanMinigameProgress(void) {
-    reset_groundman_minigame_progress();
-}
-
 u32 find_groundman_minigame_map_index(void);
-/* generated wrapper: GetGroundmanMinigameMapIndex calls its typed function find_groundman_minigame_map_index directly (C values, no guest registers) */
-static inline u32 call_GetGroundmanMinigameMapIndex_ow_groundmanMinigameTick(void) {
-    return find_groundman_minigame_map_index();
-}
-
-typedef struct { u32 r0, r1, r4, r5, r7; } call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: groundmanMinigame_getEntryFlagPair_8143B5E has no typed C interface yet */
-static inline call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick call_groundmanMinigame_getEntryFlagPair_8143B5E_ow_groundmanMinigameTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(groundmanMinigame_getEntryFlagPair_8143B5E);
-    return (call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick){ R0, R1, R4, R5, R7 };
-}
-
-typedef struct { u32 r3; } call_ClearEventFlag_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_ow_groundmanMinigameTick call_ClearEventFlag_ow_groundmanMinigameTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_ow_groundmanMinigameTick){ R3 };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_ow_groundmanMinigameTick call_ConvertGroundmanMinigameGridCoordsToMapCoords_ow_groundmanMinigameTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_ow_groundmanMinigameTick){ R0, R1, R2, R4, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3; } call_SpawnOverworldMapObject_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_ow_groundmanMinigameTick call_SpawnOverworldMapObject_ow_groundmanMinigameTick(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_ow_groundmanMinigameTick){ R1, R2, R3 };
-}
-
+EntryFlagPair groundman_entry_flag_pair(u32 add_value);
+EventFlagByte story_flag_clear(u32 flag);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void store_groundman_state_word(u32 state_word);
-/* generated wrapper: ow_groundmanStoreStateWord_8143F58 calls its typed function store_groundman_state_word directly (C values, no guest registers) */
-static inline void call_ow_groundmanStoreStateWord_8143F58(u32 state_word) {
-    store_groundman_state_word(state_word);
-}
-
-typedef struct { u32 r2, r5, r6, r7; } call_saveGroundmanMinigameData_result;
-/* register form: generated wrapper: saveGroundmanMinigameData has no typed C interface yet */
-static inline call_saveGroundmanMinigameData_result call_saveGroundmanMinigameData(void) {
-    GUEST_CALL(saveGroundmanMinigameData);
-    return (call_saveGroundmanMinigameData_result){ R2, R5, R6, R7 };
-}
-
+u32 save_groundman_minigame_data(u32 r2_on_entry);
 void switch_groundman_npc_list(void);
-/* generated wrapper: ow_switchGroundmanNpcList calls its typed function switch_groundman_npc_list directly (C values, no guest registers) */
-static inline void call_ow_switchGroundmanNpcList(u32 unused_r5, u32 unused_r6, u32 unused_r7) {
-    switch_groundman_npc_list();
-}
-
-typedef struct { u32 r1, r2, r3, r5; } call_StartCutscene_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_ow_groundmanMinigameTick call_StartCutscene_ow_groundmanMinigameTick(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_ow_groundmanMinigameTick){ R1, R2, R3, R5 };
-}
-
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 u32 set_cutscene_active_head(void);
-/* generated wrapper: e_setCutsceneActive calls its typed function set_cutscene_active_head directly (C values, no guest registers) */
-static inline void call_e_setCutsceneActive(void) {
-    set_cutscene_active_head();
-}
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_ow_groundmanMinigameTick;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_groundmanMinigameTick call_ClearEventFlagFromImmediate_ow_groundmanMinigameTick(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_groundmanMinigameTick){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    LAYOUT_FLAG_COUNT = 0x30,       /* event flags from EVENT_1670 set on every tick */
+    LAYOUT_END = 0xFF,              /* first byte of the layout's terminator entry */
+    GROUNDMAN_MAP_OBJECT_ID = 0x2B  /* overworld map object spawned for each layout entry */
+};
 
-static void groundman_minigame_tick(u32 npcContext, u32 entryFlag) {
-    call_SetEventFlagRangeFromImmediate_ow_groundmanMinigameTick(EVENT_1670 >> 8, EVENT_1670 & 0xFF, 0x30);
+/* One entry of a map's minigame layout; layout as this function uses it. */
+typedef struct {
+    u8 endMarker;       /* LAYOUT_END on the terminator */
+    u8 minigameState;   /* read from the terminator */
+    u16 packedCell;     /* packed grid position */
+} GroundmanLayoutEntry;
 
-    u32 mapFlag = call_get_groundmanMinigameMapId_ow_groundmanMinigameTick().r0;
-    if (!call_TestEventFlag_ow_groundmanMinigameTick(mapFlag).z)
-        return;
+typedef struct {
+    u32 flagMask;       /* bit mask of the last event flag accessed */
+    u32 rangeRemaining; /* flag range loop counter, for a tick that stops early */
+    u32 flagAddress;    /* byte address of the last event flag accessed */
+    bool ranFullTick;   /* false when the map's flag stopped the tick */
+} GroundmanTickResult;
+
+static GroundmanTickResult groundman_minigame_tick(void) {
+    SetFlagRangeResult range = set_event_flag_range_from_immediate(EVENT_1670 >> 8, EVENT_1670 & 0xFF, LAYOUT_FLAG_COUNT);
+
+    EventFlagByte mapFlag = story_flag_test(lookup_groundman_minigame_map().map_id);
+    if ((mapFlag.value & mapFlag.mask) != 0)
+        return (GroundmanTickResult){ mapFlag.mask, range.remaining, mapFlag.address, false };
 
     /* Reset progress when entering a different map or restarting the minigame. */
     GameState *mapState = eToolkit.GameStatePtr;
@@ -4937,54 +4834,57 @@ static void groundman_minigame_tick(u32 npcContext, u32 entryFlag) {
     u8 map = mapState->MapNumber;
     u8 previousMap = mapState->LastMapNumber;
 
-    if (!call_TestEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D30 >> 8, EVENT_D30 & 0xFF).z ||
-        area != previousArea || map != previousMap) {
-        call_ow_resetGroundmanMinigameProgress();
+    EventFlagByte restartFlag = story_flag_test_from_immediate(EVENT_D30 >> 8, EVENT_D30 & 0xFF);
+    if ((restartFlag.value & restartFlag.mask) != 0 || area != previousArea || map != previousMap) {
+        reset_groundman_minigame_progress();
     }
 
     /* Spawn the remaining objects in this map's minigame layout. */
-    u32 mapIndex = call_GetGroundmanMinigameMapIndex_ow_groundmanMinigameTick();
-    u32 entry = (u32)(uintptr_t)off_8143804[mapIndex];
+    u32 mapIndex = find_groundman_minigame_map_index();
 
-    for (u32 index = 0; LD8(entry) != 0xFF; ++index, entry += 4) {
-        call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick flags =
-            call_groundmanMinigame_getEntryFlagPair_8143B5E_ow_groundmanMinigameTick(index);
-        entryFlag = flags.r1;
+    const GroundmanLayoutEntry *entry = ((const GroundmanLayoutEntry *)off_8143804[mapIndex]);
+    u32 progressWord = area;
 
-        if (!call_TestEventFlag_ow_groundmanMinigameTick(flags.r0).z)
+    for (u32 index = 0; entry->endMarker != LAYOUT_END; ++index, ++entry) {
+        EntryFlagPair flags = groundman_entry_flag_pair(index);
+
+        EventFlagByte doneFlag = story_flag_test(flags.first);
+        if ((doneFlag.value & doneFlag.mask) != 0)
             continue;
 
-        call_ClearEventFlag_ow_groundmanMinigameTick(entryFlag);
+        story_flag_clear(flags.second);
 
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_ow_groundmanMinigameTick position =
-            call_ConvertGroundmanMinigameGridCoordsToMapCoords_ow_groundmanMinigameTick(LD16(entry + 2));
-        call_SpawnOverworldMapObject_ow_groundmanMinigameTick(0x2B, position.r0, position.r1, position.r2, index);
+        MapCoords position = convert_groundman_grid_to_map(entry->packedCell);
+        spawn_overworld_map_object(GROUNDMAN_MAP_OBJECT_ID, position.x, position.y, 0, index, 0);
+        progressWord = position.y;
     }
 
     /* The layout terminator also holds the map's minigame state. */
-    call_ow_groundmanStoreStateWord_8143F58(LD8(entry + 1));
-    call_saveGroundmanMinigameData();
-    call_ow_switchGroundmanNpcList(npcContext, entryFlag, entry);
+    store_groundman_state_word(entry->minigameState);
+    save_groundman_minigame_data(progressWord);
+    switch_groundman_npc_list();
 
     /* Play the pending cutscene once. */
-    if (!call_TestEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D36 >> 8, EVENT_D36 & 0xFF).z) {
-        call_StartCutscene_ow_groundmanMinigameTick(A_byte_8093358, 0);
-        call_e_setCutsceneActive();
-        call_ClearEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D36 >> 8, EVENT_D36 & 0xFF);
+    EventFlagByte cutsceneFlag = story_flag_test_from_immediate(EVENT_D36 >> 8, EVENT_D36 & 0xFF);
+    if ((cutsceneFlag.value & cutsceneFlag.mask) != 0) {
+        start_cutscene_StartCutscene(A_byte_8093358, 0);
+        set_cutscene_active_head();
+        story_flag_clear_from_immediate(EVENT_D36 >> 8, EVENT_D36 & 0xFF);
     }
 
-    call_ClearEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D30 >> 8, EVENT_D30 & 0xFF);
-    call_ClearEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D34 >> 8, EVENT_D34 & 0xFF);
-    call_ClearEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D35 >> 8, EVENT_D35 & 0xFF);
+    story_flag_clear_from_immediate(EVENT_D30 >> 8, EVENT_D30 & 0xFF);
+    story_flag_clear_from_immediate(EVENT_D34 >> 8, EVENT_D34 & 0xFF);
+    EventFlagByte lastCleared = story_flag_clear_from_immediate(EVENT_D35 >> 8, EVENT_D35 & 0xFF);
+
+    return (GroundmanTickResult){ lastCleared.mask, 0, lastCleared.address, true };
 }
 
 Next ow_groundmanMinigameTick(void) {
     u32 saved[] = { R4, R5, R6, R7 };
-    groundman_minigame_tick(R5, R6);
-    R4 = saved[0];
-    R5 = saved[1];
-    R6 = saved[2];
-    R7 = saved[3];
+    GroundmanTickResult result = groundman_minigame_tick();
+    u32 counter[] = { result.rangeRemaining, R2 }; /* a full tick keeps what its calls left */
+    R1 = result.flagMask, R2 = counter[result.ranFullTick], R3 = result.flagAddress;
+    R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

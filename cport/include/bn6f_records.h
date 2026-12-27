@@ -20350,13 +20350,13 @@ _Static_assert(sizeof(PanelPatternEntry_sub_80BFD02) == 2, "PanelPatternEntry_su
 /* 0x00000000 LayerRegion: One record of the per-map layer region table; layout as this function uses it. layout as applyLayerEffectToOWObject_8035694 uses it */
 typedef struct LayerRegion {
     s32 MapId;          /* negative terminates the table */
-    s32 XLowerBound;
-    s32 XUpperBound;
-    u32 LayerEffect;
-    s32 YLowerBound;
-    s32 YUpperBound;
     s32 ZLowerBound;
     s32 ZUpperBound;
+    u32 LayerEffect;
+    s32 XLowerBound;
+    s32 XUpperBound;
+    s32 YLowerBound;
+    s32 YUpperBound;
 } LayerRegion;
 _Static_assert(sizeof(LayerRegion) == 32, "LayerRegion");
 

@@ -4627,146 +4627,123 @@ Next battle_stepLoseSequence(void) {
 }
 
 /* ── battle_stepEndFadeWait ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_stepEndFadeWait;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_battle_stepEndFadeWait call_dispatch_801DACC_battle_stepEndFadeWait(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_battle_stepEndFadeWait){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_battle_stepEndFadeWait;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result_battle_stepEndFadeWait call_flags_clearBits_eStruct2035280_801BED6_battle_stepEndFadeWait(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result_battle_stepEndFadeWait){ R1, R2 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result_battle_stepEndFadeWait;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_stepEndFadeWait call_battle_dispatchKindEffect_801E792_battle_stepEndFadeWait(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_stepEndFadeWait){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndFadeWait;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndFadeWait call_comm_checkCrossNetBattleReady_801E754_battle_stepEndFadeWait(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndFadeWait){ R0, R1, R2 };
-}
-
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_stepEndFadeWait(void) {
-    return get_battle_effects_GetBattleEffects();
-}
+CustChargeCompare compare_phase_to_cust_charge(void);
 
-typedef struct { u32 r0, r1, r2, r4, r5; } call_battle_comparePhaseToCustCharge_result_battle_stepEndFadeWait;
-/* register form: generated wrapper: battle_comparePhaseToCustCharge has no typed C interface yet */
-static inline call_battle_comparePhaseToCustCharge_result_battle_stepEndFadeWait call_battle_comparePhaseToCustCharge_battle_stepEndFadeWait(void) {
-    GUEST_CALL(battle_comparePhaseToCustCharge);
-    return (call_battle_comparePhaseToCustCharge_result_battle_stepEndFadeWait){ R0, R1, R2, R4, R5 };
-}
+enum {
+    BATTLE_END_FADE_UPDATES = 0x4C43,   /* screen updates run, then cleared, when the fade begins */
+    BATTLE_END_FADE_EFFECT = 0x1C,      /* kind effect started when the fade begins */
+    BATTLE_END_FADE_FRAMES = 0x66,      /* fade timer value when the fade begins */
+    FADE_STARTED = 4,                   /* marks the fade as already begun */
+    BATTLE_EFFECT_CUST_PHASES = 0x400,  /* battle effect that enables the custom-charge test */
+    PHASE_COMPARE_EVEN = 0,
+    PHASE_COMPARE_AHEAD = 1,
+    PHASE_COMPARE_SPECIAL = 2,
+    NEXT_STATE_PHASE_AHEAD = 8,
+    NEXT_STATE_PHASE_OTHER = 0xC,
+    BATTLE_END_SUBSTATE_DONE = 3        /* battle-end sub-state written on exit */
+};
 
-/* Battle end, fade wait step. The state record is at r5; its byte at +3 is the
- * sub-phase, +4 is the battle-end sub-state, +8 is the fade timer (halfword). */
-#define BATTLE_END_FADE_FLAGS    0x4C43u   /* flags32 passed to the fade dispatch */
-#define BATTLE_END_FADE_EFFECT   0x1Cu     /* kind effect started when the fade begins */
-#define BATTLE_END_TIMER_START   0x66u     /* fade timer value when the fade begins */
-#define BATTLE_EFFECT_BIT_400_battle_stepEndFadeWait    0x400u    /* GetBattleEffects bit checked before the custom-charge test */
-#define BATTLE_END_SUBSTATE_DONE 3u        /* battle-end sub-state written on exit */
-
-/* Values left in r0 and r1 when the step returns. */
+/* Battle-end step record, layout as this function uses it. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-} FadeWaitExit;
+    union {
+        u32 NextState;          /* 0x00, written as a whole word */
+        struct {
+            u8 pad_00[3];
+            u8 FadeStarted;     /* 0x03 */
+        };
+    };
+    u8 SubState;                /* 0x04 */
+    u8 pad_05[3];
+    u16 FadeTimer;              /* 0x08 */
+} BattleEndStepRecord;
 
-static FadeWaitExit battle_end_fade_wait(u32 state) {
-    FadeWaitExit exit;
+/* Battle end, fade wait step: start the fade once, count its timer down, wait for
+ * the link partner, then advance the battle-end sequence. Returns the step's status.
+ * The other outputs are values the step leaves behind for its caller; each is only
+ * written on the paths that produce it. handler_value is read after the screen
+ * update handlers have run: what they leave there is passed on to the fade effect. */
+static u32 battle_end_fade_wait(BattleEndStepRecord *record, u32 *work_value, u32 *work_count,
+                                const u32 *handler_value, u32 *kept_effect_arg,
+                                KindEffectResult *effect, bool entry_overflow) {
+    /* First entry only: start the fade. */
+    if (record->FadeStarted == 0) {
+        DispatchResult_dispatch_801DACC fade =
+            run_update_handlers_dispatch_801DACC(BATTLE_END_FADE_UPDATES, entry_overflow);
+        FlagsClearResult cleared = flags_clear_bits_eStruct2035280(BATTLE_END_FADE_UPDATES);
+        u32 seed = fade.overflow_seed;
+        u32 addend = seed & 1;
+        bool fade_overflow = ((~(seed ^ addend) & (seed ^ (seed + addend))) >> 31) != 0;
+        u32 effect_arg;
 
-    /* First entry only (phase byte at +3 is still 0): start the fade. */
-    if (LD8(state + 3) == 0) {
-        call_dispatch_801DACC_result_battle_stepEndFadeWait fade =
-            call_dispatch_801DACC_battle_stepEndFadeWait(BATTLE_END_FADE_FLAGS);
-        call_flags_clearBits_eStruct2035280_801BED6_result_battle_stepEndFadeWait cleared =
-            call_flags_clearBits_eStruct2035280_801BED6_battle_stepEndFadeWait(BATTLE_END_FADE_FLAGS);
+        record->FadeTimer = BATTLE_END_FADE_FRAMES;
+        record->FadeStarted = FADE_STARTED;
 
-        ST16(state + 8, BATTLE_END_TIMER_START);
-        ST8(state + 3, 4);
-        call_battle_dispatchKindEffect_801E792_battle_stepEndFadeWait(BATTLE_END_FADE_EFFECT,
-            cleared.r1, cleared.r2, fade.r3, fade.r4, G(Rec_winner_countdown_obj, state), fade.r6, fade.r7);
+        /* The cleared flags are left behind unless the effect replaces them. */
+        *work_value = cleared.struct_addr;
+        *work_count = cleared.new_flags;
+        effect_arg = *handler_value;
+        *effect = dispatch_kind_effect(BATTLE_END_FADE_EFFECT, cleared.struct_addr, cleared.new_flags,
+                                       effect_arg, fade_overflow);
+        *kept_effect_arg = effect_arg;
     }
 
     /* Count the fade timer down by one each step. */
-    ST16(state + 8, (u16)(LD16(state + 8) - 1));
+    record->FadeTimer--;
 
-    /* Wait while the cross-network battle is not ready. r1 is the callee's r1. */
-    call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndFadeWait net =
-        call_comm_checkCrossNetBattleReady_801E754_battle_stepEndFadeWait();
-    if (net.r0 != 0) {
-        exit.r0 = net.r0;
-        exit.r1 = net.r1;
-        return exit;
-    }
+    /* Wait while the cross-network battle is not ready. The timer decrement
+     * above never overflows, so the check starts with overflow clear. */
+    CrossNetCheck net = check_cross_net_battle_ready(false);
+    if (net.status != 0)
+        return net.status;
 
-    /* The original also tests the timer's sign here and returns when it is
-     * negative. That never happens: the halfword is zero-extended, so bit 31 is
-     * always clear and the signed test cannot succeed. The check is omitted. */
+    /* The original also returns here if the timer is negative, which a
+     * zero-extended halfword never is. */
 
-    /* Once the timer has run, leave when the custom-charge effect bit is not set.
-     * Otherwise pick the next state from the comparison result. */
-    u32 effects = call_GetBattleEffects_battle_stepEndFadeWait();
-    if ((effects & BATTLE_EFFECT_BIT_400_battle_stepEndFadeWait) != 0) {
-        call_battle_comparePhaseToCustCharge_result_battle_stepEndFadeWait phase =
-            call_battle_comparePhaseToCustCharge_battle_stepEndFadeWait();
+    /* With the custom-charge effect active, the comparison may pick another state. */
+    u32 effects = get_battle_effects_GetBattleEffects();
+    if ((effects & BATTLE_EFFECT_CUST_PHASES) != 0) {
+        CustChargeCompare phase = compare_phase_to_cust_charge();
 
-        if (phase.r0 != 0 && phase.r0 != 2) {
-            /* r1 is the callee's r1 on these exits. */
-            if (phase.r0 == 1) {
-                ST32(state, 8);
-                exit.r0 = 8;
-            } else {
-                ST32(state, 0xC);
-                exit.r0 = 0xC;
+        *work_value = phase.cust_charge;
+        *work_count = phase.event_count;
+        if (phase.result != PHASE_COMPARE_EVEN && phase.result != PHASE_COMPARE_SPECIAL) {
+            if (phase.result == PHASE_COMPARE_AHEAD) {
+                record->NextState = NEXT_STATE_PHASE_AHEAD;
+                return NEXT_STATE_PHASE_AHEAD;
             }
-            exit.r1 = phase.r1;
-            return exit;
+            record->NextState = NEXT_STATE_PHASE_OTHER;
+            return NEXT_STATE_PHASE_OTHER;
         }
     }
 
-    /* Finish: set the battle-end sub-state in both records.
-     * r1 is left holding the game state pointer. */
-    ST8(state + 4, BATTLE_END_SUBSTATE_DONE);
+    /* Finish: set the battle-end sub-state in both records. */
+    record->SubState = BATTLE_END_SUBSTATE_DONE;
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->BattleEndSubState = BATTLE_END_SUBSTATE_DONE;
-    exit.r0 = BATTLE_END_SUBSTATE_DONE;
-    exit.r1 = (u32)(uintptr_t)game_state;
-    return exit;
+    *work_value = (uintptr_t)game_state;
+    return BATTLE_END_SUBSTATE_DONE;
 }
 
-/* battle_stepEndFadeWait(r5 = state record) -> r0, r1; flags from r0.
+/* battle_stepEndFadeWait(r5 = step record) -> r0-r4; flags from r0.
  * N and Z come from r0 on every exit. C and V are exact on the comm-not-ready
  * exit and the phase exits (C=1, V=0). On the finish exit reached when the
  * custom-charge bit is clear, the original keeps C and V from the last flag
- * setter inside GetBattleEffects. The wrapper does not expose those flags, so
+ * setter inside GetBattleEffects, which its typed function does not expose, so
  * they are approximated as C=1, V=0 here. */
 Next battle_stepEndFadeWait(void) {
-    FadeWaitExit exit = battle_end_fade_wait(R5);
-    R0 = exit.r0;
-    R1 = exit.r1;
-    SET_FLAGS_CMP(exit.r0, 0);
+    u32 record = R5, saved6 = R6, saved7 = R7;
+    KindEffectResult effect = { .r3 = R3 };
+    u32 status = battle_end_fade_wait(G(BattleEndStepRecord, record), &R1, &R2, &R3, &R4,
+                                      &effect, OVERFLOW_FLAG());
+    R0 = status;
+    R3 = effect.r3;
+    R5 = record, R6 = saved6, R7 = saved7;
+    SET_FLAGS_CMP(status, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6093,101 +6070,82 @@ Next battle_updateChipSelectInit_80094B6(void) {
 }
 
 /* ── battle_initFadeToBattleResult_80094DA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result;
-/* register form: generated wrapper: battle_countOpponentActorsWithNameIdInRange_800A7A6 has no typed C interface yet */
-static inline call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result call_battle_countOpponentActorsWithNameIdInRange_800A7A6(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_countOpponentActorsWithNameIdInRange_800A7A6);
-    return (call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result){ R0, R3, R4, R5, R6, R7 };
-}
+u32 count_opponent_actors_in_range(s32 min_id, s32 max_id);
+BattleResultNibbles get_battle_result_nibbles(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
+u32 free_object_types(u32 type_mask);
 
-typedef struct { u32 r0, r2; } call_battle_getStateByteNibbles_800A832_result;
-/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
-static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStateByteNibbles_800A832(void) {
-    GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result){ R0, R2 };
-}
+enum {
+    FADE_CHECK_FIRST_NAME_ID = 0x173,   /* opponent NameID range that can change the fade */
+    FADE_CHECK_LAST_NAME_ID = 0x17E,
+    FADE_CHECK_RESULT_NIBBLE = 1,       /* low battle result nibble that picks the special fade */
+    FADE_TYPE_SPECIAL = 4,
+    FADE_TYPE_DEFAULT = 0xC,
+    FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_battle_initFadeToBattleResult_80094DA = 0,
+    FADE_STILL_RUNNING = 1,
+    TEARDOWN_OBJECT_TYPES_MASK = 0x1A,
+    BATTLE_STATE_AFTER_FADE = 8
+};
 
-typedef struct { u32 r1, r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA call_SetScreenFade_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA){ R1, R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA call_IsScreenFadeActive_battle_initFadeToBattleResult_80094DA(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r10; bool c, v; } call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA call_musicGameState_8000784_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA){ R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA call_FreeAllObjectsOfSpecifiedTypes_battle_initFadeToBattleResult_80094DA(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Values the sub-phase hands back to its caller: what the last callee on the path left behind. */
+typedef struct {
+    u32 data_address;   /* fade parameters or object memory entry; else the incoming value */
+    u32 slot;           /* fade slot offset or active object bitfield entry */
+} FadeToResultLeftovers;
 
 /* Battle init sub-phase: while SubPhaseInitFlag is 0, pick a fade style from
  * the opponent-actor check, start the fade, and set the flag to 4. Once the
  * flag is set, wait for the fade to finish, run the music and object
- * teardown, then advance the battle state to 8.
- *
- * Several callees also return r5, and the original reads r5 after each call,
- * so the stores below use the r5 each callee left behind. */
-void battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 r2_in) {
-    if (battle_state->SubPhaseInitFlag == 0) {
-        call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result matches;
-        call_battle_getStateByteNibbles_800A832_result nibbles;
-        call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA fade;
-        u32 fade_style = 0xC;
+ * teardown, then advance the battle state to 8. */
+static FadeToResultLeftovers battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 incoming_data) {
+    FadeToResultLeftovers leftovers;
 
-        matches = call_battle_countOpponentActorsWithNameIdInRange_800A7A6(0x173, 0x17E);
-        if (matches.r0 != 0) {
-            nibbles = call_battle_getStateByteNibbles_800A832();
-            if (nibbles.r0 == 1)
-                fade_style = 4;
+    if (battle_state->SubPhaseInitFlag == 0) {
+        u32 fade_style = FADE_TYPE_DEFAULT;
+        u32 carried_data = FADE_CHECK_LAST_NAME_ID;
+        ScreenFadeResult fade;
+
+        if (count_opponent_actors_in_range(FADE_CHECK_FIRST_NAME_ID, FADE_CHECK_LAST_NAME_ID) != 0) {
+            BattleResultNibbles nibbles = get_battle_result_nibbles();
+            carried_data = nibbles.mask;
+            if (nibbles.low == FADE_CHECK_RESULT_NIBBLE)
+                fade_style = FADE_TYPE_SPECIAL;
         }
 
-        fade = call_SetScreenFade_battle_initFadeToBattleResult_80094DA(fade_style, 0x10);
-        ST8((uintptr_t)fade.r5 + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        fade = set_screen_fade(fade_style, FADE_STEP, carried_data, (uintptr_t)battle_state,
+                               FIRST_FADE_SLOT_OFFSET_battle_initFadeToBattleResult_80094DA);
+        battle_state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        leftovers.data_address = fade.fade_params;
+        leftovers.slot = fade.slot_offset;
     } else {
-        call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA screen;
-        call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA music;
-        call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattleResult_80094DA freed;
+        u32 fade_flag = screen_fade_active_flag();
+        u32 freed_slot;
 
-        screen = call_IsScreenFadeActive_battle_initFadeToBattleResult_80094DA();
-        if (screen.z)
-            return;   /* fade not finished yet */
+        leftovers.data_address = incoming_data;
+        leftovers.slot = 0;
+        if (fade_flag == FADE_STILL_RUNNING)
+            return leftovers;   /* fade not finished yet */
 
-        music = call_musicGameState_8000784_battle_initFadeToBattleResult_80094DA(screen.r0, r2_in);
-        freed = call_FreeAllObjectsOfSpecifiedTypes_battle_initFadeToBattleResult_80094DA(0x1A, music.r4, music.r5, music.r6, music.r7);
-        ST32(freed.r5 + oBattleState_StateIndex, 8);
+        music_game_state_tick(fade_flag, incoming_data);
+        freed_slot = free_object_types(TEARDOWN_OBJECT_TYPES_MASK);
+        /* word-wide store: sets StateIndex and clears the three bytes after it, SubPhaseInitFlag included */
+        *(u32 *)battle_state = BATTLE_STATE_AFTER_FADE;
+        leftovers.data_address = A_ObjectMemoryPointers + freed_slot;
+        leftovers.slot = A_ActiveObjectBitfieldPointers + freed_slot;
     }
+    return leftovers;
 }
 
 /* r5 = battle state pointer, r2 is passed through to musicGameState. */
 Next battle_initFadeToBattleResult_80094DA(void) {
-    battle_initFadeToBattleResult_logic(G(BattleState, R5), R2);
+    u32 caller_lr = LR;
+    FadeToResultLeftovers leftovers = battle_initFadeToBattleResult_logic(G(BattleState, R5), R2);
+    R2 = leftovers.data_address;
+    R3 = leftovers.slot;
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 

@@ -14393,4 +14393,76 @@ typedef struct {
     SpawnedBattleObject spawn; /* what the spawn left; holds the unchanged position if nothing was spawned */
 } RelatedDefeatSpawn;
 
+/* GetBattleNaviStatsHword_AllianceFromBattleObject */
+typedef struct {
+    u32 value;        /* the 16-bit stat */
+    u32 table_base;   /* navi stats table base address */
+    u32 entry_offset; /* navi index * entry size */
+} AllianceStatHword;
+
+/* battleObject_spawnLinkedChildObject_80E7896 */
+typedef struct {
+    SpawnedBattleObject spawned;
+    BattleObject *parent;
+} LinkedChildSpawn_80E7896;
+
+/* battle_endAttackWhenFrameFlagSet */
+typedef struct {
+    u32 status;            /* the frame attributes, or 0 once the attack was exited */
+    u32 anim_index;
+    u32 sprite_address;
+    ExitAttackResult exit; /* what leaving the attack state reports */
+} EndAttackOutcome;
+
+/* battle_spawnType4Object6E_80E8396 */
+typedef struct {
+    u32 slot_address;        /* field list slot, or what the failed spawn left */
+    u32 element_or_displaced; /* object pushed out of the slot; the element if nothing spawned */
+    u32 spare_value;         /* extra value of the registration, or what the failed spawn left */
+    BattleObject *owner;
+    u32 flag_lhs, flag_rhs;  /* operands of the addition that gives the carry/overflow flags */
+} OwnedObjectSpawn;
+
+/* boss_updateStateByStoryFlags_80A931C */
+typedef struct {
+    SavedRegs_sub_80A931C saved; /* caller's values, kept across the update */
+    SpriteUpdateResult sprite;   /* what the closing sprite update produced */
+} BossUpdateResult;
+
+/* object_spawnRelatedChildEffect_80E08C4 */
+typedef struct {
+    SpawnedBattleObject child;
+    BattleObject *parent;
+} ChildEffectLinkRecord_80E08C4;
+
+/* setRelatedObject1FromR5 */
+typedef struct {
+    SpawnedBattleObject spawned;
+    BattleObject *parent;
+} LinkedSpawn;
+
+/* STWI_send_MS_ChangeREQ */
+typedef struct {
+    u32 handoff;         /* the refusal status, or the address STWI_start_Command returned to */
+    StwiInitResult left; /* the words the last callee leaves for the caller */
+    u32 status;          /* nonzero if the request was refused */
+    bool carry;
+} ChangeRequestResult;
+
+/* petNaviTryGiveElementFolder_8120D10 */
+typedef struct {
+    u32 code;                 /* one of the ELEMENT_FOLDER_ result codes */
+    u32 slot_or_chip_stride;  /* element folder slot, or the chip record size if no folder was needed */
+    u32 stats_entry;          /* address of the current navi's NaviStats entry */
+} ElementFolderOutcome;
+
+/* rfu_STC_NI_receive_Sender */
+typedef struct {
+    u8 pad_00[2];
+    u8 state;
+    u8 pad_03[1];
+    u8 phase;
+    u8 n;
+} LlsfHeader;
+
 #endif

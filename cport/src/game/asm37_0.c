@@ -460,36 +460,48 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
 }
 
 /* ── req_queueAddEntry ── */
-/* Request queue: 49 entries of 8 bytes; an entry is free when its first halfword is zero. */
-#define REQ_QUEUE_SLOTS      0x31
-#define REQ_QUEUE_ENTRY_SIZE 8
+/* Request queue: REQ_QUEUE_SLOTS entries; an entry is free when its tag is zero. */
+enum {
+    REQ_QUEUE_SLOTS = 0x31
+};
 
-/* Writes one request into the first free slot of the queue at toolkit->Unk2004190_Ptr.
- * Returns the slot index if queued. If the queue is full, returns the last halfword
- * read, which the original leaves in r0. */
-u32 req_queueAddEntry_body(u32 attr01, u32 attr2,
-                                  u32 layer, u32 position, u32 extra) {
-    u32 entry = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
+/* One queued request (8 bytes), layout as this function uses it. */
+typedef struct {
+    u16 Tag;
+    u8 pad_02[1];
+    u8 unk_03;
+    u8 unk_04;
+    u8 unk_05;
+    u8 unk_06;
+    u8 pad_07[1];
+} RequestEntry;
+
+/* Writes one request into the first free slot of the toolkit's request queue.
+ * Returns the slot index if queued. If the queue is full, returns the tag of the
+ * last entry read. */
+u32 req_queueAddEntry_body(u32 tag, u32 param_03,
+                           u32 param_04, u32 param_05, u32 param_06) {
+    RequestEntry *entry = ((RequestEntry *)eToolkit.Unk2004190_Ptr);
     u32 slot;
-    u32 head = 0;
+    u32 entry_tag = 0;
 
     for (slot = 0; slot < REQ_QUEUE_SLOTS; slot++) {
-        head = LD16(entry);
-        if (head == 0) {
-            ST16(entry, attr01);
-            ST8(entry + 3, attr2);
-            ST8(entry + 4, layer);
-            ST8(entry + 5, position);
-            ST8(entry + 6, extra);
+        entry_tag = entry->Tag;
+        if (entry_tag == 0) {
+            entry->Tag = tag;
+            entry->unk_03 = param_03;
+            entry->unk_04 = param_04;
+            entry->unk_05 = param_05;
+            entry->unk_06 = param_06;
             return slot;
         }
-        entry += REQ_QUEUE_ENTRY_SIZE;
+        entry++;
     }
-    return head;
+    return entry_tag;
 }
 
-/* req_queueAddEntry: r0 = attr01, r1 = attr2, r2 = layer, r3 = position,
- * r4 = extra, r10 = toolkit pointer. Returns r0. r5 and r7 are restored by the
+/* req_queueAddEntry: r0 = tag, r1..r4 = the bytes stored at +3..+6 of the entry,
+ * r10 = toolkit pointer. Returns r0. r5 and r7 are restored by the
  * original's pop, so they are left unchanged. */
 Next req_queueAddEntry(void) {
     R0 = req_queueAddEntry_body(R0, R1, R2, R3, R4);
@@ -864,8 +876,28 @@ Next battle_initState_813BBD4(void) {
 }
 
 /* ── battle_categorizeRandomIds_813BC1C ── */
-#define ID_SLOTS     7
-#define ID_SENTINEL  0xFF
+enum {
+    BOARD_COLUMNS         = 7,    /* width of the NaviCust board */
+    COMMAND_LINE_ROW_battle_categorizeRandomIds_813BC1C      = 3,    /* board row of the command line */
+    NO_PART_SEEN          = 0xFF, /* empty entry of the seen list */
+    PART_TYPE_PLUS        = 1,    /* plus part that counts a bug on the command line */
+    PART_TYPE_PLUS_NO_BUG = 2     /* listed with the plus parts, counts no bug */
+};
+
+/* Entry of the installed-part array, layout as this function uses it. */
+typedef struct {
+    u16 PartIndex;
+    u8 pad_02[6];
+} CustEntryRecord;
+
+/* 0x10-byte part data slot, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Type;
+    u8 pad_02[2];
+    u8 BugCategory;
+    u8 pad_05[11];
+} CustPartRecord;
 
 u8 read_item_flag_byte(u32 flag_index, u32 slot);
 /* generated wrapper: battle_checkItemFlagFor_813B9B4 calls its typed function read_item_flag_byte directly (C values, no guest registers) */
@@ -874,71 +906,59 @@ static inline u32 call_get_random_id(u32 index, u32 count) {
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_get_toolkit_entry_ptr(u32 entry_num) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(entry_num).entry_ptr;
-}
 
 u8 *battle_object_slot_address(u32 index);
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_lookup_object_by_flag(u32 flag) {
-    return (u32)(uintptr_t)battle_object_slot_address(flag);
-}
 
-/* Categorize seven random IDs into two target arrays, skipping duplicates and
- * zero entries.  byte_array_ptr indexes a per-ID occurrence counter that is
- * incremented for type-1 objects. */
-void process_categorized_ids(u8 *byte_array_ptr) {
-    u32 seen_ids[ID_SLOTS];
-    for (int i = 0; i < ID_SLOTS; i++)
-        seen_ids[i] = ID_SENTINEL;
+/* Walk the NaviCust command line from right to left and sort each distinct part
+ * on it into the plus-part list or the program list, by board column.  Plus
+ * parts also add a bug of their category to bug_counts. */
+void process_categorized_ids(u8 *bug_counts) {
+    u32 seen_ids[BOARD_COLUMNS];
+    for (int i = 0; i < BOARD_COLUMNS; i++)
+        seen_ids[i] = NO_PART_SEEN;
 
-    int slot = 0;
-    for (int idx = ID_SLOTS - 1; idx >= 0; idx--) {
-        u32 id = call_get_random_id(idx, 3);
+    for (int column = BOARD_COLUMNS - 1, slot = 0; column >= 0; column--, slot++) {
+        u32 id = call_get_random_id(column, COMMAND_LINE_ROW_battle_categorizeRandomIds_813BC1C);
 
-        /* Reject duplicates or zero IDs */
+        /* Skip parts already handled and empty squares */
         bool duplicate = false;
-        for (int i = 0; i < ID_SLOTS; i++) {
+        for (int i = 0; i < BOARD_COLUMNS; i++) {
             if (id == seen_ids[i]) {
                 duplicate = true;
                 break;
             }
         }
-        if (duplicate || id == 0) {
-            slot++;
+        if (duplicate || id == 0)
             continue;
-        }
 
         seen_ids[slot] = id;
-        slot++;
 
-        /* Look up the toolkit entry; skip if its flag word is zero */
-        u32 entry_ptr = call_get_toolkit_entry_ptr(id - 1);
-        u16 flag = LD16(entry_ptr);
-        if (flag == 0)
+        /* Look up the installed part; skip if it has no part index */
+        const CustEntryRecord *entry =
+            (const CustEntryRecord *)toolkit_unk2004190_entry_ptr(id - 1).entry_ptr;
+        u16 part_index = entry->PartIndex;
+        if (part_index == 0)
             continue;
 
-        /* Classify the object by its type byte */
-        u32 obj_ptr = call_lookup_object_by_flag(flag);
-        u8 obj_type = LD8(obj_ptr + 1);
-        u8 *target_addr;
+        /* Classify the part by its type */
+        const CustPartRecord *part = (const CustPartRecord *)battle_object_slot_address(part_index);
+        u8 part_type = part->Type;
+        u8 *column_list;
 
-        if (obj_type == 1) {
-            u8 offset = LD8(obj_ptr + 4);
-            byte_array_ptr[offset] = (u32)byte_array_ptr[offset] + 1;
-            target_addr = unk_2006CC0;
-        } else if (obj_type == 2) {
-            target_addr = unk_2006CC0;
+        if (part_type == PART_TYPE_PLUS) {
+            bug_counts[part->BugCategory]++;
+            column_list = unk_2006CC0;
+        } else if (part_type == PART_TYPE_PLUS_NO_BUG) {
+            column_list = unk_2006CC0;
         } else {
-            target_addr = unk_2006CF8;
+            column_list = unk_2006CF8;
         }
 
-        target_addr[idx] = id;
+        column_list[column] = id;
     }
 }
 
-/* battle_categorizeRandomIds_813BC1C(r0 = byte_array_ptr) */
+/* battle_categorizeRandomIds_813BC1C(r0 = bug counter array) */
 Next battle_categorizeRandomIds_813BC1C(void) {
     process_categorized_ids(G(u8, R0));
     RETURN_TO_CALLER();
@@ -1695,16 +1715,8 @@ Next battle_beastOutApplyCrossChanges_813C06C(void) {
 /* ── navicust_drawBoardTilemap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
-/* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_drawBoardTilemap(u32 index) {
-    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
-}
 
 u8 *battle_object_slot_address(u32 index);
-/* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap(u32 index) {
-    return (u32)(uintptr_t)battle_object_slot_address(index);
-}
 
 u8 *beast_out_ap_power_table_entry(void);
 /* generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 calls its typed function beast_out_ap_power_table_entry directly (C values, no guest registers) */
@@ -1719,60 +1731,67 @@ static inline u8 *call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
 }
 
 /* Board tilemap constants. */
-#define BOARD_ROW_STRIDE        0xE     /* bytes per row in each tile table */
-#define BOARD_CELL_COUNT        0x31    /* 49 cells */
-#define TILE_SPECIAL_A          0x4142
-#define TILE_SPECIAL_B          0x51E4
-#define TILE_SPECIAL_ON         0x6F15  /* special cell, arg != 0 */
-#define TILE_SPECIAL_OFF        0x5A91  /* special cell, arg == 0 */
-#define TILE_NORMAL_ON          0x41AA  /* other active cell, arg != 0 */
-#define TILE_NORMAL_OFF         0x3968  /* other active cell, arg == 0 */
+enum {
+    TILES_PER_ROW    = 7,       /* entries per row in each tile table */
+    BOARD_CELL_COUNT = 0x31,    /* 49 cells */
+    TILE_SPECIAL_A   = 0x4142,
+    TILE_SPECIAL_B   = 0x51E4,
+    TILE_SPECIAL_ON  = 0x6F15,  /* special cell, tile row not 0 */
+    TILE_SPECIAL_OFF = 0x5A91,  /* special cell, tile row 0 */
+    TILE_NORMAL_ON   = 0x41AA,  /* other active cell, tile row not 0 */
+    TILE_NORMAL_OFF  = 0x3968   /* other active cell, tile row 0 */
+};
+
+/* Record behind a board cell, layout as this function uses it: the lookup entry starts
+ * with a battle object index; the object's slot holds the colour of the placed part. */
+typedef union {
+    u16 ObjectIndex;
+    struct {
+        u8 pad_00[1];
+        u8 unk_01;
+        u8 pad_02[1];
+        u8 Color;
+    } Part;
+} BoardCellRecord;
 
 /* Walks the 49 board cells and writes each cell's tile pair into the tilemap
- * buffer at unk_30019E0 (4 bytes per gate entry, two 16-bit halves).
- * arg:     board row selector; scales the tile tables by 14 bytes per row
- * toolkit: the r10 base pointer
- * Returns the buffer address used by the last cell (the original leaves it in r2).
- * The original pops r4-r7 on exit, so the caller sees them unchanged. */
-u32 draw_board_tilemap(u32 arg) {
-    u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
-    u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
+ * buffer at unk_30019E0 (two 16-bit halves per gate entry).
+ * tile_row: selects the row of both tile tables
+ * Returns the buffer address used by the last cell. */
+u32 draw_board_tilemap(u32 tile_row) {
+    u32 row_start = tile_row * TILES_PER_ROW;
     u8 *owner_table = eToolkit.Unk200414c_Ptr;
     u16 *dest = unk_30019E0;
 
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
-        /* Resolve the cell's owner. 'cell' is the entry or battle object the
-         * original keeps in r7; 'slot' is the byte the original reads from it. */
+        /* Resolve the part placed in this cell and its colour. */
         u32 owner_id = owner_table[index];
-        u32 cell = A_byte_813C2A0;      /* no owner: static zero block */
-        u32 slot = 0;
+        BoardCellRecord *cell = NULL;   /* no owner */
+        u32 color = 0;
         if (owner_id != 0) {
-            cell = call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_drawBoardTilemap(owner_id - 1);
-            u32 object_id = LD16(cell);
+            cell = (BoardCellRecord *)toolkit_unk2004190_entry_ptr(owner_id - 1).entry_ptr;
+            u32 object_id = cell->ObjectIndex;
             if (object_id != 0) {
-                cell = call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap(object_id);
-                slot = LD8(cell + 3);
+                cell = (BoardCellRecord *)battle_object_slot_address(object_id);
+                color = cell->Part.Color;
             }
         }
-        u32 offset = slot << 1;
 
-        /* Only the flag table (r1) is used from this call. */
         u8 *flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8();
         bool active = flag_table[index] != 0;
-        u32 tile = LD16(tile_table + offset);
+        u32 tile = byte_813C2EC[row_start + color];
 
-        /* Active cells get a value chosen by whether the tile is special and by arg. */
+        /* Active cells get a value chosen by whether the tile is special and by the row. */
         u32 value = tile;
         if (active) {
             bool special = (tile == TILE_SPECIAL_A || tile == TILE_SPECIAL_B);
-            bool arg_set = (arg != 0);
+            bool row_set = (tile_row != 0);
             if (special)
-                value = arg_set ? TILE_SPECIAL_ON : TILE_SPECIAL_OFF;
+                value = row_set ? TILE_SPECIAL_ON : TILE_SPECIAL_OFF;
             else
-                value = arg_set ? TILE_NORMAL_ON : TILE_NORMAL_OFF;
+                value = row_set ? TILE_NORMAL_ON : TILE_NORMAL_OFF;
         }
 
-        /* Only the gate table (r1) is used from this call. */
         u8 *gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
         u32 gate = gate_table[index];
         dest = &unk_30019E0[gate];
@@ -1782,15 +1801,15 @@ u32 draw_board_tilemap(u32 arg) {
             if (!active) {
                 /* Inactive cells also fill the second half-word, possibly from the alt table. */
                 dest[1] = value;
-                if (LD8(cell + 1) != 0)
-                    dest[1] = LD16(alt_table + offset);
+                if (cell != NULL && cell->Part.unk_01 != 0)
+                    dest[1] = byte_813C308[row_start + color];
             }
         }
     }
     return (uintptr_t)dest;
 }
 
-/* navicust_drawBoardTilemap(r0 = row selector, r10 = toolkit base) -> r2 = last buffer address.
+/* navicust_drawBoardTilemap(r0 = tile row selector, r10 = toolkit base) -> r2 = last buffer address.
  * r5-r7 are restored by the original on exit, so the adapter leaves them untouched. */
 Next navicust_drawBoardTilemap(void) {
     R2 = draw_board_tilemap(R0);

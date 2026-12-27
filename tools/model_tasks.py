@@ -1058,7 +1058,7 @@ def refill(name: str) -> dict[str, Any] | None:
                 r = synth_calls.fill_one(name, t, str(work / "snaps"), str(work / "out"), str(funcs), 4 * synth_calls.FILL_ROUNDS)
             finally:
                 synth_calls.random.Random = real                                # type: ignore[misc]
-            if r["covered"] > best["covered"]:
+            if not r.get("why") and r["blocks"] - r["covered"] < best["blocks"] - best["covered"]:      # more reached, or proved unreachable
                 best = {**r, "tries": n + 1}
                 old.mkdir(parents=True, exist_ok=True)
                 have = {f.read_bytes() for f in old.iterdir()}

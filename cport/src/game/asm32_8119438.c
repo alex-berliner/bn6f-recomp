@@ -790,7 +790,7 @@ StructEntryLookup lookup_struct_entry(u32 index);
 /* e_setField13: look up the entry for id in the array at 2008450. If it is in
  * use (first byte nonzero), store the low byte of value in its byte 0x13.
  * Returns the entry's byte offset from the array base. */
-static u32 set_field13_with_result(u32 value, u32 id) {
+u32 set_field13_with_result(u32 value, u32 id) {
     StructEntryLookup found = lookup_struct_entry(id);
     if (found.flagByte != 0) {
         StructArr2008450Entry_e_setField13 *entry = (StructArr2008450Entry_e_setField13 *)found.address;
@@ -2346,101 +2346,85 @@ static inline Rec_draw_chip_description_chipData *call_getChip8021DA8(u32 which_
     return G(Rec_draw_chip_description_chipData, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* register form: generated wrapper: object_clearVramTileBlocks_8119F88 has no typed C interface yet */
-static inline void call_sub_8119F88(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearVramTileBlocks_8119F88);
-}
-
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_menu_drawChipDescription;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_menu_drawChipDescription call_renderTextGfx_8045F8C_menu_drawChipDescription(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_menu_drawChipDescription){ R2, R8, R9, R10, R11, R12 };
-}
+void clear_object_tiles(S2008450 *object);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 
-/* Draw the chip description in the chip-info menu.
- * Falls back to object_clearVramTileBlocks_8119F88 (the "no chip" case) when there is no chip,
- * the table entry rejects it, or the chip has no description pointer.
- * r10/r11 come from the last text render and stay unchanged otherwise.
- * r4-r7 are passed through unchanged: the original saves and restores them,
- * but the call wrappers load them as arguments, so the adapter writes them back. */
-ChipDescRegs draw_chip_description(u32 r4, S2008450 *menu, u32 r6, u32 r7, u32 r10, u32 r11) {
-    ChipDescRegs out;
-    u32 chipId, slot; Rec_draw_chip_description_chipData *chipData; u32 tileBase, textScript;
-    bool showEmpty = false;
+enum {
+    CLEAR_ENTRY_FIRST_CHIP = 0x140,   /* chip index that the clear entries are counted from */
+    CLEAR_ENTRIES_PER_CHIP = 5,
+    LAST_CHIP_OF_FIRST_SCRIPT = 0xFF, /* higher chips are described by the second script */
+    DESC_WIDTH = 9,
+    CLEAR_LINES = 5,
+    DESC_LINES = 4,
+};
 
-    out.r4 = r4;
-    out.r5 = menu;
-    out.r6 = r6;
-    out.r7 = r7;
-    out.r10 = r10;
-    out.r11 = r11;
+/* Object tile numbers of the description area; layout as this function uses it. */
+typedef struct {
+    u32 clear_tile;
+    u32 unk_04;
+    u32 text_tile;
+} ChipDescTiles;
 
-    chipId = menu->ChipIndex;
-    if (chipId == 0) {
-        showEmpty = true;
+/* Draw the selected chip's description in the chip-info menu.
+ * Blanks the object's tiles instead when there is no chip, the menu table entry
+ * rejects it, or the chip has no description pointer. */
+void draw_chip_description(S2008450 *menu, u16 *clear_script, u16 *first_desc_script, u16 *second_desc_script) {
+    u32 chip = menu->ChipIndex;
+    bool show_empty = false;
+
+    if (chip == 0) {
+        show_empty = true;
     } else {
         call_menu_getTableEntryForStateIndex_811A268_result_menu_drawChipDescription entry =
             call_menu_getTableEntryForStateIndex_811A268_menu_drawChipDescription();
         if (entry.third_byte == 0 && entry.second_byte != 0) {
-            showEmpty = true;
+            show_empty = true;
         } else {
-            chipData = call_getChip8021DA8(chipId);
-            if (chipData->unk_24 == 0)
-                showEmpty = true;
+            Rec_draw_chip_description_chipData *chip_data = call_getChip8021DA8(chip);
+            if (chip_data->unk_24 == 0)
+                show_empty = true;
         }
     }
 
-    if (showEmpty) {
-        call_sub_8119F88((u32)(uintptr_t)menu);
-        return out;
+    if (show_empty) {
+        clear_object_tiles(menu);
+        return;
     }
-
-    slot = (u32)menu->Param2 << 2;
 
     /* Clear the chip description tile area */
     {
-        u32 offset = (chipId - 0x140) * 5 + (u32)menu->Animation;
-        u32 dest = off_8119FF0[slot / sizeof(*off_8119FF0)];
-        tileBase = (LD32((u32)(uintptr_t)off_8119FD0[slot / sizeof(*off_8119FD0)]) << 5) + A_vObjectTiles;
-        call_renderTextGfx_8045F8C_menu_drawChipDescription(A_chipDescClearTileBuffer, offset, dest, tileBase,
-                                   9, 5, A_dword_86B7AE0, 0);
+        u32 entry_index = (menu->ChipIndex - CLEAR_ENTRY_FIRST_CHIP) * CLEAR_ENTRIES_PER_CHIP + menu->Animation;
+        u32 work_buffer = off_8119FF0[menu->Param2];
+        const ChipDescTiles *tiles = (const ChipDescTiles *)off_8119FD0[menu->Param2];
+        u32 vram_dest = (tiles->clear_tile << 5) + A_vObjectTiles;
+
+        render_text_entry(clear_script, entry_index, work_buffer, vram_dest,
+                          DESC_WIDTH, CLEAR_LINES, A_dword_86B7AE0, 0);
     }
 
     /* Render the description text */
-    textScript = (chipId > 0xFF) ? A_TextScriptChipDesc1
-                                      : A_TextScriptChipDescriptions0;
     {
-        u32 dest = off_8119FE8[slot / sizeof(*off_8119FE8)];
-        tileBase = (LD32((u32)(uintptr_t)off_8119FD0[slot / sizeof(*off_8119FD0)] + 8) << 5) + A_vObjectTiles;
-        call_renderTextGfx_8045F8C_result_menu_drawChipDescription res =
-            call_renderTextGfx_8045F8C_menu_drawChipDescription(textScript, chipId & 0xFF, dest, tileBase,
-                                       9, 4, A_textFontGlyphTiles_86A5D60, 0);
-        out.r10 = res.r10;
-        out.r11 = res.r11;
+        u32 text_chip = menu->ChipIndex;
+        u16 *script = (text_chip > LAST_CHIP_OF_FIRST_SCRIPT) ? second_desc_script : first_desc_script;
+        u32 work_buffer = off_8119FE8[menu->Param2];
+        const ChipDescTiles *tiles = (const ChipDescTiles *)off_8119FD0[menu->Param2];
+        u32 vram_dest = (tiles->text_tile << 5) + A_vObjectTiles;
+
+        render_text_entry(script, text_chip & 0xFF, work_buffer, vram_dest,
+                          DESC_WIDTH, DESC_LINES, A_textFontGlyphTiles_86A5D60, 0);
     }
-    return out;
 }
 
 /* menu_drawChipDescription(r5 = menu struct, r10) -> r5, r10, r11; r4-r7 preserved */
 Next menu_drawChipDescription(void) {
-    ChipDescRegs res = draw_chip_description(R4, G(S2008450, R5), R6, R7, R10, R11);
-    R4 = res.r4;
-    R5 = (u32)(uintptr_t)res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
-    R10 = res.r10;
-    R11 = res.r11;
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_chip_description(G(S2008450, R5), G(u16, A_chipDescClearTileBuffer),
+                          G(u16, A_TextScriptChipDescriptions0), G(u16, A_TextScriptChipDesc1));
+    R4 = saved_r4;
+    R5 = object;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

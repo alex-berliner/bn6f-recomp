@@ -15986,31 +15986,24 @@ Next folder_swapCursorIndex(void) {
 }
 
 /* ── folder_checkChipAllowedByLimits_8135080 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r0; u32 r1, r2; } call_getChip8021DA8_result_sub_8135080;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_sub_8135080 call_getChip8021DA8_sub_8135080(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_sub_8135080){ G(BattleObject, R0), R1, R2 };
-}
 
-typedef struct { u32 r0, r2, r5; } call_getFolderMegaChipCount_result;
-/* register form: generated wrapper: getFolderMegaChipCount has no typed C interface yet */
-static inline call_getFolderMegaChipCount_result call_getFolderMegaChipCount(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(getFolderMegaChipCount);
-    return (call_getFolderMegaChipCount_result){ R0, R2, R5 };
-}
+enum {
+    CHIP_FLAG_MEGA = 0x20,         /* mega-chip bit in ChipRecord.Flags */
+    PET_STAT_LIMIT_1 = 0x0B,       /* navi stat that limits type-1 chips */
+    PET_STAT_LIMIT_2 = 0x0C,       /* navi stat that limits other chip types */
+    LIMIT_GROUP_TYPE_1 = 1,        /* folder count group of type-1 chips */
+    LIMIT_GROUP_OTHER_TYPES = 2,   /* folder count group of the other typed chips */
+    MEGA_LIMIT = 3,                /* mega chips allowed in the folder */
+    MEGA_LIMIT_REASON = 5,         /* reason reported when the mega limit is hit */
+    CHECK_REJECTED = 0,
+    CHECK_PASSED = 1,
+    CHECK_LIMIT_REACHED = 2
+};
 
-typedef struct { u32 r0, r2, r5; } call_sub_8135184_result;
-/* register form: generated wrapper: countChipsInFolderById_8135184 has no typed C interface yet */
-static inline call_sub_8135184_result call_sub_8135184(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(countChipsInFolderById_8135184);
-    return (call_sub_8135184_result){ R0, R2, R5 };
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+FolderMegaChipCount count_mega_chips_in_folder(SubMenu *folder);
+ChipClassCount count_matching_chips(u32 wanted_class, SubMenu *menu);
+TierResult check_tier_limit(BattleObject *current_object, u32 alliance_id, u32 caller_bucket);
 
 CurPETNaviInfo read_cur_pet_navi(void);
 /* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
@@ -16024,78 +16017,55 @@ static inline u32 call_GetCurPETNaviStatsByte_sub_8135080(u32 pet_navi, u32 byte
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-typedef struct { u32 r0, r1, r2; } call_battle_CheckSpawnLimit_8135500_result;
-/* register form: generated wrapper: battle_CheckSpawnLimit_8135500 has no typed C interface yet */
-static inline call_battle_CheckSpawnLimit_8135500_result call_battle_CheckSpawnLimit_8135500(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_CheckSpawnLimit_8135500);
-    return (call_battle_CheckSpawnLimit_8135500_result){ R0, R1, R2 };
-}
-
 /* folder_checkChipAllowedByLimits_8135080: may chip_id be placed right now? Applies the per-type navi limits, the
- * mega-chip limit and the spawn-limit check. Returns the original's r0..r3; the adapter
- * sets N/Z from r0.
+ * mega-chip limit and the spawn-limit check. The result holds the check code and the details of
+ * the check that decided it; the adapter sets N/Z from the code.
  *
  * The original also scans a table counting entries whose chip id matches. That count
- * never reaches a call or a result, so it is dropped. */
+ * never reaches a call or a result, so it is dropped.
+ *
+ * The chip lookup returns the record's address as a number (ChipDataPtr.addr). */
 
-#define CHIP_OFF_TYPE       7      /* byte: chip type */
-#define CHIP_OFF_FLAGS      9      /* byte: chip flags */
-#define CHIP_FLAG_MEGA      0x20   /* mega-chip bit in CHIP_OFF_FLAGS */
-#define PET_STAT_LIMIT_1    0x0B   /* navi stat that limits type-1 chips */
-#define PET_STAT_LIMIT_2    0x0C   /* navi stat that limits other chip types */
-#define MEGA_LIMIT          3      /* mega chips allowed in the folder */
-#define MEGA_LIMIT_CODE     5      /* value reported in r2 when the mega limit is hit */
-
-/* the answer */
-#define CHIP_REJECTED       0
-#define CHIP_ALLOWED        1
-#define CHIP_LIMIT_REACHED  2
-
-
-/* Spawn-limit check, used when no per-type limit applies. It decides alone. */
+/* Spawn-limit check, used when no per-type limit applies. The check passes when the
+ * callee reports a nonzero result. */
 static ChipCheckResult check_spawn_limit(u32 chip_id) {
-    call_getChip8021DA8_result_sub_8135080 chip = call_getChip8021DA8_sub_8135080(chip_id);
-    call_battle_CheckSpawnLimit_8135500_result spawn =
-        call_battle_CheckSpawnLimit_8135500((u32)(uintptr_t)chip.r0, chip_id);
-    u32 code = (spawn.r0 != 0) ? CHIP_ALLOWED : CHIP_REJECTED;
-    return (ChipCheckResult){code, spawn.r1, spawn.r0, spawn.r2};
+    ChipDataPtr chip = chip_data_ptr_getChip8021DA8(chip_id);
+
+    TierResult spawn = check_tier_limit(((BattleObject *)chip.addr), chip_id, chip.stride);
+    u32 code = (spawn.exceeded != 0) ? CHECK_PASSED : CHECK_REJECTED;
+    return (ChipCheckResult){code, spawn.count, spawn.exceeded, spawn.bucket};
 }
 
 /* Mega chip: count mega chips in the folder, minus the other slot's mega chip if
  * it has one, and compare with the limit. */
-static ChipCheckResult check_mega_limit(u32 chip_id, u32 other_id, u32 battle) {
-    call_getFolderMegaChipCount_result folder = call_getFolderMegaChipCount(battle);
-    s32 mega_count = folder.r0;
-    u32 r2_last = folder.r2;
+static ChipCheckResult check_mega_limit(u32 chip_id, u32 other_id, u32 entry_size, SubMenu *folder) {
+    s32 mega_count = count_mega_chips_in_folder(folder).mega_count;
 
     if (other_id != 0) {
-        call_getChip8021DA8_result_sub_8135080 other = call_getChip8021DA8_sub_8135080(other_id);
-        r2_last = other.r2;
-        if (other.r0->CurAction & CHIP_FLAG_MEGA)
+        ChipDataPtr other = chip_data_ptr_getChip8021DA8(other_id);
+        entry_size = other.stride;
+
+        if (other.addr->Flags & CHIP_FLAG_MEGA)
             mega_count--;
     }
 
     if (mega_count >= MEGA_LIMIT)
-        return (ChipCheckResult){CHIP_LIMIT_REACHED, MEGA_LIMIT, MEGA_LIMIT_CODE, r2_last};
+        return (ChipCheckResult){CHECK_LIMIT_REACHED, MEGA_LIMIT, MEGA_LIMIT_REASON, entry_size};
     return check_spawn_limit(chip_id);
 }
 
-/* Non-mega chip with a type: count chips of the same kind in use (via the battle
- * object) and compare with the navi's stat for that kind. */
-static ChipCheckResult check_type_limit(u32 type, u32 chip_id, u32 other_id, u32 battle) {
-    u32 kind = (type == 1) ? 1 : 2;
-    u32 stat_index = (kind == 1) ? PET_STAT_LIMIT_1 : PET_STAT_LIMIT_2;
-
-    call_sub_8135184_result used = call_sub_8135184(kind, battle);
-    s32 count = used.r0;
-    u32 r2_last = used.r2;
+/* Non-mega chip with a type: count the folder's chips of the same group and compare
+ * with the navi's stat for that group. */
+static ChipCheckResult check_type_limit(u32 type, u32 chip_id, u32 other_id, u32 entry_size, SubMenu *folder) {
+    u32 group = (type == LIMIT_GROUP_TYPE_1) ? LIMIT_GROUP_TYPE_1 : LIMIT_GROUP_OTHER_TYPES;
+    u32 stat_index = (group == LIMIT_GROUP_TYPE_1) ? PET_STAT_LIMIT_1 : PET_STAT_LIMIT_2;
+    s32 count = count_matching_chips(group, folder).matches;
 
     if (other_id != 0) {
-        call_getChip8021DA8_result_sub_8135080 other = call_getChip8021DA8_sub_8135080(other_id);
-        r2_last = other.r2;
-        if (other.r0->Param4 == kind)
+        ChipDataPtr other = chip_data_ptr_getChip8021DA8(other_id);
+        entry_size = other.stride;
+
+        if (other.addr->element == group)
             count--;
     }
 
@@ -16103,33 +16073,36 @@ static ChipCheckResult check_type_limit(u32 type, u32 chip_id, u32 other_id, u32
     u32 limit = call_GetCurPETNaviStatsByte_sub_8135080(navi, stat_index);
 
     if (count >= (s32)limit)
-        return (ChipCheckResult){CHIP_LIMIT_REACHED, limit, type, r2_last};
+        return (ChipCheckResult){CHECK_LIMIT_REACHED, limit, type, entry_size};
     return check_spawn_limit(chip_id);
 }
 
-ChipCheckResult check_chip_limits(u32 r0_in, u32 chip_id, u32 other_id, u32 battle) {
-    call_getChip8021DA8_result_sub_8135080 chip;
+ChipCheckResult check_chip_limits(u32 caller_value, u32 chip_id, u32 other_id, SubMenu *folder) {
+    ChipDataPtr chip;
+    ChipRecord *record;
     u32 type;
 
-    /* Same chip in both slots, or no chip: reject. r0_in is passed back in r2. */
+    /* Same chip in both slots, or no chip: reject. */
     if (chip_id == other_id)
-        return (ChipCheckResult){0, chip_id, r0_in, other_id};
+        return (ChipCheckResult){CHECK_REJECTED, chip_id, caller_value, other_id};
     if (chip_id == 0)
-        return (ChipCheckResult){0, chip_id, chip_id, other_id};
+        return (ChipCheckResult){CHECK_REJECTED, chip_id, chip_id, other_id};
 
-    chip = call_getChip8021DA8_sub_8135080(chip_id);
-    if (chip.r0->CurAction & CHIP_FLAG_MEGA)
-        return check_mega_limit(chip_id, other_id, battle);
+    chip = chip_data_ptr_getChip8021DA8(chip_id);
 
-    type = chip.r0->Param4;
+    record = chip.addr;
+    if (record->Flags & CHIP_FLAG_MEGA)
+        return check_mega_limit(chip_id, other_id, chip.stride, folder);
+
+    type = record->element;
     if (type == 0)
         return check_spawn_limit(chip_id);
-    return check_type_limit(type, chip_id, other_id, battle);
+    return check_type_limit(type, chip_id, other_id, chip.stride, folder);
 }
 
-/* folder_checkChipAllowedByLimits_8135080(r0 = r0_in, r1 = chip_id, r2 = other_id, r5 = battle object) -> r0..r3 */
+/* folder_checkChipAllowedByLimits_8135080(r0 = caller value, r1 = chip_id, r2 = other_id, r5 = folder) -> r0..r3 */
 Next folder_checkChipAllowedByLimits_8135080(void) {
-    ChipCheckResult res = check_chip_limits(R0, R1, R2, R5);
+    ChipCheckResult res = check_chip_limits(R0, R1, R2, G(SubMenu, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -17638,15 +17611,6 @@ Next navicust_initScreenState(void) {
 
 /* ── e_confirmSelection ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_submenu_navigateThreeChoiceCursor_result;
-/* register form: generated wrapper: submenu_navigateThreeChoiceCursor has no typed C interface yet */
-static inline call_submenu_navigateThreeChoiceCursor_result call_submenu_navigateThreeChoiceCursor(u32 r2, SubMenu *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_navigateThreeChoiceCursor);
-    return (call_submenu_navigateThreeChoiceCursor_result){ R4, R5, R6, R7, R10 };
-}
-
 StructEntryLookup lookup_struct_entry(u32 index);
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline bool call_getStructFrom2008450_e_confirmSelection(u32 index) {
@@ -17654,142 +17618,77 @@ static inline bool call_getStructFrom2008450_e_confirmSelection(u32 index) {
     return result.flagByte == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_sub_81365F0_result;
-/* register form: generated wrapper: submenu_lookupEntryAndReturnZero_81365F0 has no typed C interface yet */
-static inline call_sub_81365F0_result call_sub_81365F0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_lookupEntryAndReturnZero_81365F0);
-    return (call_sub_81365F0_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+void navigate_three_choice_cursor(u32 sfx_arg, SubMenu *menu);
+u32 lookup_item_entry_and_report_none(SubMenu *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+UnscalableResult clear_sprite_slot_scale(u32 index, u32 pass_through);
+void run_eTextScript201D280(u32 scriptIdx, u32 runnerArgA, u32 runnerArgB);
+void remove_object_tag(Rec_remove_object_tag_object *object);
+SubMenu *load_selected_part_info(SubMenu *screen);
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_e_confirmSelection;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_e_confirmSelection call_PlaySoundEffect_e_confirmSelection(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_e_confirmSelection){ R2, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sub_8046696_result_e_confirmSelection;
-/* register form: generated wrapper: sprite_clearSlotByte0AndMakeUnscalable_8046696 has no typed C interface yet */
-static inline call_sub_8046696_result_e_confirmSelection call_sub_8046696_e_confirmSelection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_clearSlotByte0AndMakeUnscalable_8046696);
-    return (call_sub_8046696_result_e_confirmSelection){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r5; } call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_e_confirmSelection;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201D280 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_e_confirmSelection call_chatbox_runScript_803FD9C_on_eTextScript201D280_e_confirmSelection(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201D280);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_e_confirmSelection){ R2, R5 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battle_removeObjectTagFromList_result;
-/* register form: generated wrapper: battle_removeObjectTagFromList has no typed C interface yet */
-static inline call_battle_removeObjectTagFromList_result call_battle_removeObjectTagFromList(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_removeObjectTagFromList);
-    return (call_battle_removeObjectTagFromList_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { SubMenu *r5; } call_navicust_loadSelectedPartInfo_result;
-/* register form: generated wrapper: navicust_loadSelectedPartInfo has no typed C interface yet */
-static inline call_navicust_loadSelectedPartInfo_result call_navicust_loadSelectedPartInfo(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_loadSelectedPartInfo);
-    return (call_navicust_loadSelectedPartInfo_result){ G(SubMenu, R5) };
-}
+enum {
+    CHOICE_SPRITE_SLOT = 0xA,       /* entry of the 2008450 struct array used by the choice cursor */
+    CHOICE_PICK_UP = 0,             /* first option of the cursor */
+    CHOICE_CANCEL = 0xFF,           /* B was pressed, or the submenu is closing */
+    NEXT_STATE_CANCELLED = 8,
+    NEXT_STATE_EXIT_SCRIPT = 0x38,
+    EXIT_FLAGS_PICK_UP = 0x24,
+    EXIT_FLAGS_REMOVE_TAG = 0x28,
+    SUB_STATE_REMOVE_TAG = 0x10,
+    EXIT_SUBMENU_TEXT_SCRIPT_e_confirmSelection = 5
+};
 
 /* e_confirmSelection: 081359A0-08135A10 THUMB, bn6f asm36.s:12137.
- * cursorArg is r2 on entry (argument to the cursor logic). r4, r6 and r7 are carried
- * through the calls as the original does. obj is the menu object (r5). The function
- * returns the menu object's final r5. r10 is always the toolkit and is not passed in. */
-static u32 confirm_selection(u32 cursorArg, u32 r4, SubMenu *obj, u32 r6, u32 r7) {
+ * Acts on the choice made with the menu cursor. cursorArg is handed to the cursor logic,
+ * scriptArg to the text script runner. Returns the menu object. */
+static SubMenu *confirm_selection(u32 cursorArg, u32 scriptArg, SubMenu *obj) {
     /* Latch the chosen cell so the cursor logic can compare against it. */
     obj->PageScrollPrev = obj->PageScroll;
 
-    call_submenu_navigateThreeChoiceCursor_result nav =
-        call_submenu_navigateThreeChoiceCursor(cursorArg, obj);
-    r4 = nav.r4;
-    obj = G(SubMenu, nav.r5);
-    r6 = nav.r6;
-    r7 = nav.r7;
+    navigate_three_choice_cursor(cursorArg, obj);
 
     /* Only proceed when the menu-state query reports Z set. */
-    if (call_getStructFrom2008450_e_confirmSelection(0xA)) {
+    if (call_getStructFrom2008450_e_confirmSelection(CHOICE_SPRITE_SLOT)) {
         u32 choice = obj->PageScroll;
 
-        if (choice == 0) {
-            /* Nothing chosen: reload the part info and switch to the idle state. */
-            obj = call_navicust_loadSelectedPartInfo(obj).r5;
-            obj->ExitFlags = 0x24;
-        } else if (choice == 0xFF) {
-            /* Cancel was chosen. */
-            obj->JumpOffset02 = 8;
+        if (choice == CHOICE_PICK_UP) {
+            /* Reload the part info and switch to the idle state. */
+            obj = load_selected_part_info(obj);
+            obj->ExitFlags = EXIT_FLAGS_PICK_UP;
+        } else if (choice == CHOICE_CANCEL) {
+            obj->JumpOffset02 = NEXT_STATE_CANCELLED;
+        } else if (lookup_item_entry_and_report_none(obj) != 0 &&
+                   eToolkit.GameStatePtr->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
+            /* Play the exit sound, close the submenu, and run the exit script. */
+            u32 gameStateAddr = (uintptr_t)eToolkit.GameStatePtr;
+
+            play_sound_effect(SOUND_EXIT_SUBMENU, gameStateAddr);
+            clear_sprite_slot_scale(CHOICE_SPRITE_SLOT, gameStateAddr);
+            obj->PageScroll = CHOICE_CANCEL;
+            run_eTextScript201D280(EXIT_SUBMENU_TEXT_SCRIPT_e_confirmSelection, scriptArg, (uintptr_t)obj);
+            obj->JumpOffset02 = NEXT_STATE_EXIT_SCRIPT;
         } else {
-            call_sub_81365F0_result check = call_sub_81365F0((u32)(uintptr_t)obj);
-            r4 = check.r4;
-            obj = G(SubMenu, check.r5);
-            r6 = check.r6;
-            r7 = check.r7;
-
-            /* Leave the submenu only if the check passed and the map group is 0x80 or higher. */
-            GameState *gameState = G(GameState, 0);
-            bool leaveSubmenu = false;
-            if (!check.z) {
-                gameState = eToolkit.GameStatePtr;
-                leaveSubmenu = gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START;
-            }
-
-            if (leaveSubmenu) {
-                /* Play the exit sound, close the submenu, and run the exit script. */
-                call_PlaySoundEffect_result_e_confirmSelection sfx =
-                    call_PlaySoundEffect_e_confirmSelection(SOUND_EXIT_SUBMENU, (uintptr_t)gameState);
-                r4 = sfx.r4;
-                obj = G(SubMenu, sfx.r5);
-                r6 = sfx.r6;
-                r7 = sfx.r7;
-
-                call_sub_8046696_result_e_confirmSelection closed = call_sub_8046696_e_confirmSelection(0xA);
-                r4 = closed.r4;
-                obj = G(SubMenu, closed.r5);
-                r6 = closed.r6;
-                r7 = closed.r7;
-
-                obj->PageScroll = 0xFF;
-                obj = G(SubMenu, call_chatbox_runScript_803FD9C_on_eTextScript201D280_e_confirmSelection(5, r4, (u32)(uintptr_t)obj).r5);
-                obj->JumpOffset02 = 0x38;
-            } else {
-                /* Otherwise remove the object tag and show the selected part's info. */
-                call_battle_removeObjectTagFromList_result removed =
-                    call_battle_removeObjectTagFromList(r4, (u32)(uintptr_t)obj, r6, r7);
-                r4 = removed.r4;
-                obj = G(SubMenu, removed.r5);
-                r6 = removed.r6;
-                r7 = removed.r7;
-
-                obj = call_navicust_loadSelectedPartInfo(obj).r5;
-                obj->ExitFlags = 0x28;
-                obj->SubStateOffset = 0x10;
-            }
+            /* Otherwise remove the object tag and show the selected part's info. */
+            remove_object_tag((Rec_remove_object_tag_object *)obj);
+            obj = load_selected_part_info(obj);
+            obj->ExitFlags = EXIT_FLAGS_REMOVE_TAG;
+            obj->SubStateOffset = SUB_STATE_REMOVE_TAG;
         }
     }
 
-    /* Every path ends by clearing the byte at obj+0x13. */
+    /* Every path ends by clearing the previous row index. */
     obj->RowIndexPrev = 0;
-    return (u32)(uintptr_t)obj;
+    return obj;
 }
 
 Next e_confirmSelection(void) {
-    R5 = confirm_selection(R2, R4, G(SubMenu, R5), R6, R7);
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    R5 = (u32)(uintptr_t)confirm_selection(R2, R4, G(SubMenu, R5));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -24352,14 +24251,8 @@ Next clearChipGiftRecordAndTakeChipsSlot0_8137808(void) {
 }
 
 /* ── takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
-/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
-static inline call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C call_isFolderSlotInUse_81377EC_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(isFolderSlotInUse_81377EC);
-    return (call_isFolderSlotInUse_81377EC_result_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C){ R0, R2 };
-}
+FolderSlotScan scan_folder_slots(u32 key);
+struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
 
 Bitfield9Split split9BitsFromBitfield(u32 bitfield);
 typedef struct { u32 low; u32 high; } call_split9BitsFromBitfield_8021AE0_result;
@@ -24369,43 +24262,57 @@ static inline call_split9BitsFromBitfield_8021AE0_result call_split9BitsFromBitf
     return (call_split9BitsFromBitfield_8021AE0_result){ result.low, result.high };
 }
 
-typedef struct { u32 r2, r3, r4, r7; } call_TakeChips_result;
-/* register form: generated wrapper: TakeChips has no typed C interface yet */
-static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeChips);
-    return (call_TakeChips_result){ R2, R3, R4, R7 };
-}
+enum {
+    SLOT_NOT_IN_USE = 3,          /* the slot scan found no in-use entry for the folder */
+    CHIP_TAKING_FOLDER_GROUP = 2, /* high nibble of folder ids that take their chips from the pack */
+    FOLDER_CHIP_COUNT_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C = 30,
+};
 
-void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId) {
-    enum { FOLDER_BYTES = 0x3C };
-    u32 slot = call_isFolderSlotInUse_81377EC_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folderId).r0;
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[5];
+    u8 SelectedFolderSlot;
+} SelectedFolderRecord;
 
-    if (slot == 3) {
+/* layout as this function uses it: one folder of packed chip id and code entries */
+typedef struct {
+    u16 Chips[FOLDER_CHIP_COUNT_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C];
+} FolderChipList_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
+
+/* Put a folder into its in-use slot, or into the selected slot if the scan finds none.
+ * For the chip-taking group, one copy of each chip in that slot's folder leaves the chip pack first.
+ * Returns the value left over from the last callee: the scan's last nibble, or the amount taken. */
+static u32 give_folder_to_slot(u32 folderId) {
+    FolderSlotScan scan = scan_folder_slots(folderId);
+    u32 slot = scan.slotIndex;
+    u32 leftover = scan.lastNibble;
+
+    if (slot == SLOT_NOT_IN_USE) {
         /* Use the selected folder slot. */
-        S2001c04 *folderState = eToolkit.S2001c04_Ptr;
-        slot = LD8((uintptr_t)folderState + 5);
-    } else if ((folderId >> 4) == 2) {
+        slot = ((SelectedFolderRecord *)eToolkit.S2001c04_Ptr)->SelectedFolderSlot;
+    } else if ((folderId >> 4) == CHIP_TAKING_FOLDER_GROUP) {
         /* Take one copy of each chip in the existing folder. */
-        u32 folders = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
-        u32 folder = folders + slot * FOLDER_BYTES;
+        FolderChipList_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C *folder = (FolderChipList_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C *)eToolkit.S_Chip_2002178_Ptr + slot;
 
-        for (u32 offset = 0; offset < FOLDER_BYTES; offset += 2) {
+        for (u32 i = 0; i < FOLDER_CHIP_COUNT_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C; i++) {
             call_split9BitsFromBitfield_8021AE0_result chip =
-                call_split9BitsFromBitfield_8021AE0(LD16(folder + offset));
-            call_TakeChips(chip.low, chip.high, 1);
+                call_split9BitsFromBitfield_8021AE0(folder->Chips[i]);
+            leftover = take_chips(chip.low, chip.high, 1).amount;
         }
     }
 
     unk_20018EC[slot] = folderId;
+    return leftover;
+}
+
+void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 folderId) {
+    give_folder_to_slot(folderId);
 }
 
 Next takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(R0);
+    R2 = give_folder_to_slot(R0);
     R4 = savedR4;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -27557,27 +27464,13 @@ Next scene_waitPressThenStartFade_8138700(void) {
 
 /* ── game_fadeDoneInitSaveAndJump_8138730 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline bool call_IsScreenFadeActive_sub_8138730(void) {
     u32 result = screen_fade_active_flag();
     return (u32)result == (u32)1;
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_init_saveFresh_result;
-/* register form: generated wrapper: init_saveFresh has no typed C interface yet */
-static inline call_init_saveFresh_result call_init_saveFresh(u32 r0, u32 r2, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(init_saveFresh);
-    return (call_init_saveFresh_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 RenderInfo *reset_render_info_control(void);
@@ -27592,31 +27485,30 @@ static inline void call_start_postFadeSceneJump(void) {
     jump_to_post_fade_scene();
 }
 
-/* Fields of the object in r5 used by this step */
-#define STEP_TIMER_OFFSET     0x04  /* u16: frames left before the step may finish */
-#define STEP_SAVE_ARG_OFFSET  0x20  /* u32: argument handed to init_saveFresh */
-
 /* Count down the step timer. Once it expires and IsScreenFadeActive reports a nonzero
  * result (Z clear), set up a fresh save and start the post-fade scene jump.
- * r2, r6-r9, r11 and r12 are not used here; they are passed through to init_saveFresh. */
-static void finish_fade_into_fresh_save(Rec_finish_fade_into_fresh_save_state *state, u32 r2, u32 r6, u32 r7, u32 r8,
-                                        u32 r9, u32 r11, u32 r12) {
-    u32 timer = state->unk_04 - 1;
-    state->unk_04 = timer;
-    if (timer != 0)
+ * The forwarded values are not used here; they are passed through to init_fresh_save. */
+static void finish_fade_into_fresh_save(Rec_finish_fade_into_fresh_save_state *state, u32 forwarded_a, u32 forwarded_b,
+                                        u32 forwarded_c, u32 forwarded_d, u32 forwarded_e) {
+    if (--state->unk_04 != 0)
         return;
 
     if (call_IsScreenFadeActive_sub_8138730())
         return;
 
-    call_init_saveFresh(state->unk_20, r2, (uintptr_t)state, r6, r7, r8, r9, r11, r12);
+    init_fresh_save(state->unk_20, forwarded_a, forwarded_b, forwarded_c, forwarded_d, forwarded_e);
     call_sub_8138758();
     call_start_postFadeSceneJump();
 }
 
-/* game_fadeDoneInitSaveAndJump_8138730(r5 = step state; r2, r6-r9, r11, r12 forwarded to init_saveFresh) */
+/* game_fadeDoneInitSaveAndJump_8138730(r5 = step state; r7-r9, r11, r12 forwarded to init_saveFresh) */
 Next game_fadeDoneInitSaveAndJump_8138730(void) {
-    finish_fade_into_fresh_save(G(Rec_finish_fade_into_fresh_save_state, R5), R2, R6, R7, R8, R9, R11, R12);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    finish_fade_into_fresh_save(G(Rec_finish_fade_into_fresh_save_state, R5), R7, R8, R9, R11, R12);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

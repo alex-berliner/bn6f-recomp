@@ -5015,14 +5015,7 @@ Next start_postFadeSceneJump(void) {
 }
 
 /* ── ow_checkCoordInteractionAllowed_80357AE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_sub_809CA40_result;
-/* register form: generated wrapper: ow_testMapRecordEventFlag_809CA40 has no typed C interface yet */
-static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_testMapRecordEventFlag_809CA40);
-    return (call_sub_809CA40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in);
 
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
@@ -5030,36 +5023,60 @@ static inline u32 call_CheckKeyItem(u32 keyIndex) {
     return check_key_item_CheckKeyItem(keyIndex).item_count;
 }
 
-/* Interaction values that are never acted on: a zero-terminated list in ROM. */
+enum {
+    FIRST_FLAG_GATED_VALUE = 0x30, /* interaction values that need a map event flag and a key item */
+    LAST_FLAG_GATED_VALUE = 0x33,
+    GATING_KEY_ITEM = 0x2C         /* key item that must be held for those values */
+};
+
+typedef struct {
+    u32 allowed;
+    u32 stride; /* map record stride left by the event flag test, else the value passed in */
+} CoordInteractionCheck;
+
+/* Interaction values that are never acted on: a zero-terminated list in ROM, which the headers do not declare. */
 static bool value_in_blocked_list(u8 value) {
-    for (u32 entry = A_byte_80357F0; LD8(entry) != 0; entry++) {
-        if (LD8(entry) == value)
+    for (const u8 *entry = byte_80357F0; *entry != 0; entry++) {
+        if (*entry == value)
             return true;
     }
     return false;
 }
 
-/* Returns 1 if the current coordinate interaction may proceed, else 0.
- * Values 0x30..0x33 also need ow_testMapRecordEventFlag_809CA40 to match and key item 0x2C to be held. */
-u32 coord_interaction_allowed(void) {
+/* Decides whether the current coordinate interaction may proceed (allowed is 1 or 0).
+ * The flag-gated values also need the map record's event flag test to return 0 and the key item to be held. */
+static CoordInteractionCheck check_coord_interaction(u32 stride) {
+    CoordInteractionCheck result = { 0, stride };
     u8 value = eToolkit.GameStatePtr->CoordInteractionValue;
 
     if (value == 0)
-        return 0;
+        return result;
     if (value_in_blocked_list(value))
-        return 0;
-    if (value < 0x30 || value > 0x33)
-        return 1;
-    if (!call_sub_809CA40(value).z)
-        return 0;
-    if (call_CheckKeyItem(0x2C) == 0)
-        return 0;
-    return 1;
+        return result;
+    if (value >= FIRST_FLAG_GATED_VALUE && value <= LAST_FLAG_GATED_VALUE) {
+        MapEntryCheck flag_check = check_map_entry_flag(value, stride);
+
+        result.stride = flag_check.stride;
+        if (flag_check.found != 0)
+            return result;
+        if (call_CheckKeyItem(GATING_KEY_ITEM) == 0)
+            return result;
+    }
+    result.allowed = 1;
+    return result;
+}
+
+/* Returns 1 if the current coordinate interaction may proceed, else 0.
+ * For C callers, which have no use for the record stride. */
+u32 coord_interaction_allowed(void) {
+    return check_coord_interaction(0).allowed;
 }
 
 /* ow_checkCoordInteractionAllowed_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
 Next ow_checkCoordInteractionAllowed_80357AE(void) {
-    R0 = coord_interaction_allowed();
+    CoordInteractionCheck check = check_coord_interaction(R2);
+    R0 = check.allowed;
+    R2 = check.stride;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

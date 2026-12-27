@@ -355,52 +355,24 @@ Next battle_checkFacingOffsets(void) {
 }
 
 /* ── battle_validateFacingPanelAlliance_80265FE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 check_result;   /* the callee's validation result */
-    u32 scratch_a;      /* left by the callee; not used here */
-    u32 scratch_b;
-    u32 scratch_c;
-    u32 scratch_d;
-    u32 scratch_e;
-    u32 scratch_f;
-} call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE;
-/* register form: generated wrapper: object_checkEnemyOrAllyPanel_800E680 has no typed C interface yet */
-static inline call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_checkEnemyOrAllyPanel_800E680);
-    return (call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE){ R0, R2, R3, R4, R5, R6, R7 };
-}
+/* battle_validateFacingPanelAlliance_80265FE: checks whether the panel in the facing column on the
+ * middle row is valid for the battle object. If it is, the target row becomes the middle row;
+ * otherwise the column and row are returned unchanged. */
 
-/* battle_validateFacingPanelAlliance_80265FE: asks object_checkEnemyOrAllyPanel_800E680 whether the
- * facing panel is valid for the battle object, using a fixed check mode argument. If the check result
- * is nonzero, the second value becomes SECOND_VALUE_IF_VALID. If it is zero, the facing panel and
- * second value are returned unchanged. */
+enum {
+    MIDDLE_PANEL_ROW = 2,   /* the row that is checked, and picked when the check passes */
+};
 
-#define PANEL_CHECK_MODE          2             /* argument passed to the panel check */
-#define SECOND_VALUE_IF_VALID     2             /* second value when the panel check passes */
-#define U32_ALL_ONES              0xFFFFFFFFu
-#define SIGN_BIT_U32              0x80000000u
-#define MAX_POSITIVE_S32_U32      0x7FFFFFFFu
-#define FLAG_OPERAND_NEG          0xC0000000u   /* two of these sum past 2^32 with bit 31 set */
-#define FLAG_OPERAND_OVERFLOW     0x80000002u   /* with 0x7FFFFFFF gives a sum of 0x100000001 */
-
-typedef struct {
-    u32 a;
-    u32 b;
-} FlagOperands;
-
+u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj);
 
 PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object) {
-    call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE check =
-        call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(facing_panel, PANEL_CHECK_MODE, (u32)(uintptr_t)battle_object);
+    /* the shared interface of this function passes the battle object as a u32 address */
+    BattleObject *obj = battle_object;
     PanelCheckResult_battle_validateFacingPanelAlliance_80265FE out;
 
     out.facing_panel = facing_panel;
-    if (check.check_result != 0) {
-        out.second_value = SECOND_VALUE_IF_VALID;
+    if (check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(facing_panel, MIDDLE_PANEL_ROW, obj) != 0) {
+        out.second_value = MIDDLE_PANEL_ROW;
     } else {
         out.second_value = second_value;
     }
@@ -6734,40 +6706,34 @@ Next battle_findFirstRegularChipSlot(void) {
 }
 
 /* ── table_findFirstOccupiedEntry_8028050 ── */
-/* Table layout: 12 entries of 12 bytes each. An entry whose first byte is
- * 0x0A or 0x0B is skipped. The owner's slot byte (at +7) receives the index
- * of the first other entry, or 0x0A if every entry was skipped. */
-#define TABLE_ENTRY_SIZE      0xC
-#define TABLE_ENTRY_COUNT     0xC
-#define ENTRY_SKIP_MARK_A     0xA
-#define ENTRY_SKIP_MARK_B     0xB
-#define SLOT_NONE_FOUND       0xA
-#define OWNER_SLOT_OFFSET     7
+/* The table has 12 entries of 12 bytes each. An entry whose first byte is
+ * one of the two empty marks is skipped. The owner's cursor position receives
+ * the index of the first other entry, or CURSOR_NONE_FOUND if all are empty. */
+enum {
+    TABLE_ENTRY_COUNT  = 12,
+    ENTRY_EMPTY_MARK_A = 0x0A,
+    ENTRY_EMPTY_MARK_B = 0x0B,
+    CURSOR_NONE_FOUND  = 0x0A
+};
 
-static bool entry_is_skipped(u8 mark) {
-    return mark == ENTRY_SKIP_MARK_A || mark == ENTRY_SKIP_MARK_B;
+
+static bool entry_is_empty(u8 mark) {
+    return mark == ENTRY_EMPTY_MARK_A || mark == ENTRY_EMPTY_MARK_B;
 }
 
-/* Finds the first entry of the table that is not skipped and stores its index
- * in the owner's slot byte. Returns the table pointer unchanged (the original
- * restores r4 from the stack on return). */
+/* Finds the first occupied entry of the table and stores its index as the
+ * owner's cursor position. Returns the table address unchanged. */
 u32 find_first_free_entry(TableEntry *table, S20364C0 *owner) {
-    u32 entry = (u32)(uintptr_t)table;
+
+    const TableEntry *entries = table;
     u32 index = 0;
 
-    while (index < TABLE_ENTRY_COUNT) {
-        if (!entry_is_skipped(LD8(entry)))
-            break;
-        entry += TABLE_ENTRY_SIZE;
+    while (index < TABLE_ENTRY_COUNT && entry_is_empty(entries[index].Mark))
         index++;
-    }
 
-    {
-        u32 slot = (index == TABLE_ENTRY_COUNT) ? SLOT_NONE_FOUND : index;
-        owner->ChipSelectCursorPos = slot;
-    }
+    owner->ChipSelectCursorPos = (index == TABLE_ENTRY_COUNT) ? CURSOR_NONE_FOUND : index;
 
-    return (u32)(uintptr_t)table;
+    return (uintptr_t)table;
 }
 
 /* table_findFirstOccupiedEntry_8028050(r4 = table, r5 = owner) -> r4 */
@@ -8097,98 +8063,75 @@ Next battleObject_loadChipPanelGfx_80284E2(void) {
 }
 
 /* ── battle_drawCustomChipPreview ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NameTextTableSelection select_name_text_table(u32 chip_id);
-typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview;
-/* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
-static inline call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview call_chip_SelectNameTextTable_8027D10_battle_drawCustomChipPreview(u32 chip_id) {
-    NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview){ (u32)(uintptr_t)result.text_table, result.index };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_drawCustomChipPreview;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_battle_drawCustomChipPreview call_renderTextGfx_8045F8C_battle_drawCustomChipPreview(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_battle_drawCustomChipPreview){ R8, R9, R10, R11, R12 };
-}
+enum {
+    CHIP_ID_MASK_battle_drawCustomChipPreview = 0x1FF,            /* bits of the chip index that select the chip */
+    NAME_TEXT_VRAM = 0x6009360,      /* where the chip name is rendered */
+    NAME_TEXT_WIDTH = 8,
+    NAME_TEXT_LINES = 1,
+    NAME_TEXT_PALETTE_OFFSET = 8,
+    CHIP_IMAGE_VRAM = 0x6009560,     /* where the chip picture goes */
+    CHIP_IMAGE_SIZE = 0x540,
+    CHIP_PALETTE_SIZE = 0x20
+};
 
-typedef struct { u32 r0, r2; } call_getChip8021DA8_result_battle_drawCustomChipPreview;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_battle_drawCustomChipPreview call_getChip8021DA8_battle_drawCustomChipPreview(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_battle_drawCustomChipPreview){ R0, R2 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawCustomChipPreview;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawCustomChipPreview call_QueueEightWordAlignedGFXTransfer_battle_drawCustomChipPreview(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawCustomChipPreview){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r5, r6, r7; } call_beastout_LoadSelectionScreenSpriteSheets_802869E_result;
-/* register form: generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E has no typed C interface yet */
-static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result call_beastout_LoadSelectionScreenSpriteSheets_802869E_battle_drawCustomChipPreview(void) {
-    GUEST_CALL(beastout_LoadSelectionScreenSpriteSheets_802869E);
-    return (call_beastout_LoadSelectionScreenSpriteSheets_802869E_result){ R2, R3, R5, R6, R7 };
-}
+/* Chip data record, layout as this function uses it: the preview graphics sources. */
+typedef struct {
+    u8 pad_00[0x24];
+    u32 ImageSrc;
+    u32 PaletteSrc;
+} ChipPreviewRecord;
 
 /* battle_drawCustomChipPreview: 080285FE-0802868C THUMB, bn6f asm03_0.s:5067
  * Draws the custom chip preview: renders the chip's name text, queues the chip's
  * graphics if it has any, then loads the selection screen sprite sheets.
- * Only the low 9 bits of the chip index select the chip.
- * The original saves r4-r7 around its calls and restores them, so they are
- * passed in and returned unchanged. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} preserved_r4_r7;
+ * Only the low 9 bits of the chip index select the chip data.
+ * Returns the last transfer size if graphics were queued, else the size of a
+ * chip data entry (the value the original leaves behind). */
+static u32 draw_custom_chip_preview(u32 chip_index) {
+    /* Look up the name text for this chip, then render it. */
+    NameTextTableSelection name_text = select_name_text_table(chip_index);
+    render_text_entry(name_text.text_table, name_text.index,
+                      A_byte_203C4E0, NAME_TEXT_VRAM,
+                      NAME_TEXT_WIDTH, NAME_TEXT_LINES,
+                      A_dword_86B7AE0, NAME_TEXT_PALETTE_OFFSET);
 
-static preserved_r4_r7 draw_custom_chip_preview(u32 chip_index, preserved_r4_r7 saved) {
-    /* Look up the name text for this chip, then render it with the
-     * layout parameters the original passes. */
-    call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview name_text =
-        call_chip_SelectNameTextTable_8027D10_battle_drawCustomChipPreview(chip_index);
-    call_renderTextGfx_8045F8C_battle_drawCustomChipPreview(name_text.text_table, name_text.index,
-                               A_byte_203C4E0, 0x6009360,
-                               8, 1, A_dword_86B7AE0, 8);
-
-    /* Queue the chip's graphics when the chip data has them.
-     * Chip data: +0x24 = main graphics source, +0x28 = secondary graphics source. */
-    u32 chip = call_getChip8021DA8_battle_drawCustomChipPreview(chip_index & 0x1FF).r0;
-    u32 graphics_src = LD32(chip + 0x24);
-    if (graphics_src != 0) {
-        call_QueueEightWordAlignedGFXTransfer_battle_drawCustomChipPreview(graphics_src, 0x6009560, 0x540);
-        call_QueueEightWordAlignedGFXTransfer_battle_drawCustomChipPreview(LD32(chip + 0x28), A_unk_3001AA0, 0x20);
+    /* Queue the chip's picture and palette when the chip data has them. */
+    ChipDataPtr found = chip_data_ptr_getChip8021DA8(chip_index & CHIP_ID_MASK_battle_drawCustomChipPreview);
+    const ChipPreviewRecord *chip = (const ChipPreviewRecord *)found.addr;
+    u32 left_over = found.stride;
+    u32 image_src = chip->ImageSrc;
+    if (image_src != 0) {
+        queue_eight_word_transfer(image_src, CHIP_IMAGE_VRAM, CHIP_IMAGE_SIZE);
+        queue_eight_word_transfer(chip->PaletteSrc, A_unk_3001AA0, CHIP_PALETTE_SIZE);
+        left_over = CHIP_PALETTE_SIZE;
     }
 
     /* Load the selection screen sprite sheets (always). */
-    call_beastout_LoadSelectionScreenSpriteSheets_802869E_battle_drawCustomChipPreview();
+    load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
 
-    return saved;
+    return left_over;
 }
 
+/* Values the original's push/pop keeps for the caller. */
+typedef struct {
+    u32 first, second, third, fourth;
+} CallerValues;
+
 /* Thin adapter: r0 = chip index. r4-r7 are read before any callee runs and
- * written back afterwards, as the original's push/pop does. */
+ * written back afterwards. */
 Next battle_drawCustomChipPreview(void) {
-    preserved_r4_r7 saved = { R4, R5, R6, R7 };
-    saved = draw_custom_chip_preview(R0, saved);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    CallerValues saved = { R4, R5, R6, R7 };
+    R2 = draw_custom_chip_preview(R0);
+    R4 = saved.first;
+    R5 = saved.second;
+    R6 = saved.third;
+    R7 = saved.fourth;
     RETURN_TO_CALLER();
 }
 

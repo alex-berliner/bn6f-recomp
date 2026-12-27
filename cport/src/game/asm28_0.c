@@ -1356,103 +1356,58 @@ Next ow_bugfragTrader_slideInFrame_809A1B4(void) {
 }
 
 /* ── ow_bugfragTraderSlideOutStep_809A1FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC call_sprite_setPositionForIdRange3_8119854_sub_809A1FC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC(void) {
-    run_all_update_handlers();
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A1FC;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_809A1FC call_battle_updateEStructSprites_80465F8_sub_809A1FC(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_809A1FC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
+EStructLastValues update_estruct_sprites(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_809A1FC(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC){ R0, R1, R2, R3, R4, R5, R6 };
-}
-
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
 u32 chatbox_get_state(void);
-/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
-static inline u32 call_chatbox_GetState_8045F4C_sub_809A1FC(void) {
-    return chatbox_get_state();
-}
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A1FC;
-/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
-static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1FC call_ow_bugfragTraderDrawScreen_sub_809A1FC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ow_bugfragTraderDrawScreen);
-    return (call_ow_bugfragTraderDrawScreen_result_sub_809A1FC){ R1, R2, R3, R8, R9, R10, R11, R12 };
-}
-
-/* Fields of the trader screen's state object (r5) */
-#define TRADER_SLIDE_OFFSET  0x04  /* u8: remaining slide-in distance of the sprites */
-#define TRADER_CANNOT_TRADE  0x09  /* u8: 1 = enough bugfrags and the chatbox is idle clears nothing; passed on to the screen drawer */
-#define TRADER_SCREEN_ARG_sub_809A1FC    0x74  /* u32: argument for ow_bugfragTraderDrawScreen */
-
-#define TRADER_SLIDE_STEP     0x10
-#define TRADER_SPRITE_BASE_X  (-0x30)
-#define TRADER_SPRITE_Y       0x58
-#define TRADER_MIN_BUGFRAGS   10
+enum {
+    TRADER_SLIDE_STEP = 0x10,           /* slide distance removed each frame */
+    TRADER_SPRITE_BASE_X = -0x30,       /* sprite x once the slide offset is 0 */
+    TRADER_SPRITE_Y = 0x58,
+    TRADER_MIN_BUGFRAGS = 10,           /* bugfrags needed to be able to trade */
+    TRADER_PROMPT_CHATBOX_FLAG = 8      /* chatbox flag that enables the trade availability check */
+};
 
 /* Per-frame update of the bugfrag trader screen.
- * Returns 0 if chatbox flag 8 is set, 1 otherwise. */
+ * Returns 1 if the chatbox flag is clear, 0 if it is set. */
 static u32 update_bugfrag_trader_screen_sub_809A1FC(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
-    /* Slide the sprites toward their resting position, stopping at 0. */
+    /* Lower the slide offset (unk_04), stopping at 0, and move the sprites with it. */
     s32 slide = trader->unk_04 - TRADER_SLIDE_STEP;
     if (slide < 0)
         slide = 0;
     trader->unk_04 = slide;
-    call_sprite_setPositionForIdRange3_8119854_sub_809A1FC(slide + TRADER_SPRITE_BASE_X, TRADER_SPRITE_Y, 0);
+    /* The last argument is only handed back in the result, which is unused here. */
+    setPositionForIdRange3(slide + TRADER_SPRITE_BASE_X, TRADER_SPRITE_Y, 0, 0);
 
-    call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC();
-    call_battle_updateEStructSprites_80465F8_sub_809A1FC();
+    run_all_update_handlers();
+    update_estruct_sprites();
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8)) {
-        /* Flag clear: just redraw, leaving the state byte as it is. */
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
+    u32 prompt_flag = chatbox_mask_eFlags(TRADER_PROMPT_CHATBOX_FLAG);
+    if (prompt_flag == 0) {
+        /* Flag clear: just redraw, leaving the availability byte as it is. */
+        draw_bugfrag_trader_screen(trader->unk_74, trader);
         return 1;
     }
 
-    /* The state byte is set only with at least 10 bugfrags and chatbox state 0. */
-    s32 bugfrags = call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
-    if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC() == 0) {
-        trader->unk_09 = 1;
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
-    } else {
-        trader->unk_09 = 0;
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
-    }
+    /* Trading is available (unk_09) only with enough bugfrags and an idle chatbox. */
+    s32 bugfrags = get_protected_bugfrags(prompt_flag, 0).bugfrags;
+    bool can_trade = bugfrags >= TRADER_MIN_BUGFRAGS && chatbox_get_state() == 0;
+    trader->unk_09 = can_trade;
+    draw_bugfrag_trader_screen(trader->unk_74, trader);
     return 0;
 }
 
 /* ow_bugfragTraderSlideOutStep_809A1FC(r5 = trader screen state) -> nz (Z set when chatbox flag 8 is set) */
 Next ow_bugfragTraderSlideOutStep_809A1FC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     R0 = update_bugfrag_trader_screen_sub_809A1FC(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9;
+    /* The sprite update changes r8 and r12: the original ends with the entry r8 in r1 and r12 intact. */
+    R1 = saved_r8, R12 = saved_r12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1960,56 +1915,46 @@ Next chipTrader_waitChatboxFlagOrBCancel_809A44C(void) {
 }
 
 /* ── chipTrader_raiseDrawValueTo20_809A4B8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A4B8;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A4B8 call_chatbox_mask_eFlags2009F38_sub_809A4B8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A4B8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
-/* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A4B8(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
 
-/* Trader menu step counter lives at +0x74 of the menu object (r5). */
-#define TRADER_MENU_TIMER      0x74
-#define TRADER_MENU_TIMER_STEP 2
-#define TRADER_MENU_TIMER_END  0x20
+enum {
+    HOLD_OVERRIDE_CHATBOX_FLAG = 0x08,  /* while set, the menu keeps advancing */
+    HOLD_REQUEST_CHATBOX_FLAG  = 0x80,  /* while set (and no override), the menu holds still */
+    TRADER_MENU_TIMER_STEP     = 2,
+    TRADER_MENU_TIMER_END      = 0x20
+};
 
-/* Advances the trader menu by one step and draws it. The counter moves forward unless
- * flag 0x80 is set while flag 0x08 is clear, in which case the current frame is only
- * redrawn. Once the counter reaches its end value it is clamped there and the menu is
- * finished.
+/* Advances the trader menu by one step and draws it. The counter (unk_74 of the menu
+ * object) moves forward unless the hold-request chatbox flag is set while the override
+ * flag is clear, in which case the current frame is only redrawn. Once the counter
+ * reaches its end value it is clamped there and the menu is finished.
  * Returns 0 when finished, 1 while still running. */
-static u32 update_trader_menu(u32 menu) {
+static u32 update_trader_menu(Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive) {
     bool hold_frame = false;
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A4B8(0x08).z) {        /* flag 0x08 clear */
-        hold_frame = !call_chatbox_mask_eFlags2009F38_sub_809A4B8(0x80).z;  /* flag 0x80 set */
+    if (chatbox_mask_eFlags(HOLD_OVERRIDE_CHATBOX_FLAG) == 0) {
+        hold_frame = chatbox_mask_eFlags(HOLD_REQUEST_CHATBOX_FLAG) != 0;
     }
 
     if (!hold_frame) {
-        u32 timer = LD32(menu + TRADER_MENU_TIMER) + TRADER_MENU_TIMER_STEP;
-        ST32(menu + TRADER_MENU_TIMER, timer);
+        u32 timer = trader->unk_74 + TRADER_MENU_TIMER_STEP;
+        trader->unk_74 = timer;
 
         if ((s32)timer >= TRADER_MENU_TIMER_END) {
-            ST32(menu + TRADER_MENU_TIMER, TRADER_MENU_TIMER_END);
-            call_menu_drawTraderTilesAndText_809A80C_sub_809A4B8(TRADER_MENU_TIMER_END, menu);
+            trader->unk_74 = TRADER_MENU_TIMER_END;
+            draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
             return 0;
         }
     }
 
-    call_menu_drawTraderTilesAndText_809A80C_sub_809A4B8(LD32(menu + TRADER_MENU_TIMER), menu);
+    draw_trader_tiles_and_text(trader->unk_74, trader, trader_text_archive);
     return 1;
 }
 
 /* chipTrader_raiseDrawValueTo20_809A4B8(r5 = menu object) -> r0 = 1 while running, 0 when finished */
 Next chipTrader_raiseDrawValueTo20_809A4B8(void) {
-    R0 = update_trader_menu(R5);
+    R0 = update_trader_menu(G(Rec_chip_trader_menu_step_traderObj, R5), G(u16, A_eTextScript2033404));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

@@ -1623,19 +1623,9 @@ static inline bool call_battle_isTimeStop(void) {
     return result == 0;
 }
 
-typedef struct { u32 r6; } call_battle_updatePanels_800C746_result;
-/* register form: generated wrapper: battle_updatePanels_800C746 has no typed C interface yet */
-static inline call_battle_updatePanels_800C746_result call_battle_updatePanels_800C746(void) {
-    GUEST_CALL(battle_updatePanels_800C746);
-    return (call_battle_updatePanels_800C746_result){ R6 };
-}
+void process_battle_panels(void);
 
 void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj);
-/* generated wrapper: panelObject_update_800C380 calls its typed function panel_object_update directly (C values, no guest registers) */
-static inline u32 call_panelObject_update_800C380(u32 panelX, u32 panelY, u32 r6, u32 obj) {
-    panel_object_update(panelX, panelY, r6, G(Rec_finish_countdown_obj, obj));
-    return r6;
-}
 
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 /* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
@@ -1649,49 +1639,50 @@ static inline u32 call_object_getPanelParameters_panel_800BFC4(u32 object, u32 e
 #define FIELD_LAST_ROW             3
 #define FIELD_FIRST_COL            1
 #define FIELD_LAST_COL             6
+#define HIDDEN_BORDER_COLUMNS      2     /* off-field panel entries between two rows */
 
 /* Per-frame update of the battle field panels.
  * Skipped while the battle is paused or time is stopped. Otherwise runs the
  * global panel update, ticks the shared panel timer (reloading it at zero),
  * then updates every visible panel (rows 1..3, columns 1..6) and refreshes its
  * stored panel parameters (only type-3 panels have any; others get 0).
- * r6 is threaded through the callees, which use and update it; returns its final value. */
-u32 update_battle_panels(u32 r6) {
+ * panel_update_value is handed unchanged to each panel's update. */
+void update_battle_panels(u32 panel_update_value) {
     if (call_battle_isPaused() != 0)
-        return r6;
-    if (!call_battle_isTimeStop())      /* Z clear: time stop active */
-        return r6;
+        return;
+    if (!call_battle_isTimeStop())      /* time stop active */
+        return;
 
-    r6 = call_battle_updatePanels_800C746().r6;
+    process_battle_panels();
 
     if (--byte_203CB04 == 0)
         byte_203CB04 = PANEL_ANIM_TIMER_PERIOD;
 
-    u32 panel = A_ePanelData1_1;
+    PanelData *panel = &ePanelData1_1;
     for (u32 row = FIELD_FIRST_ROW; row <= FIELD_LAST_ROW; row++) {
         for (u32 col = FIELD_FIRST_COL; col <= FIELD_LAST_COL; col++) {
-            r6 = call_panelObject_update_800C380(col, row, r6, panel);
+            panel_object_update(col, row, panel_update_value, (Rec_finish_countdown_obj *)panel);
 
             u32 params = 0;
-            if (G(PanelData, panel)->Type == PANEL_TYPE_PARAMETERIZED)
+            if (panel->Type == PANEL_TYPE_PARAMETERIZED)
                 params = call_object_getPanelParameters_panel_800BFC4(col, row);
-            G(PanelData, panel)->CrackedPanelFlags = params;
+            panel->CrackedPanelFlags = params;
 
-            panel += sizeof(PanelData);
+            panel++;
         }
-        /* skip the two hidden border columns between rows */
-        panel += sizeof(PanelData) * 2;
+        /* skip the hidden border columns between rows */
+        panel += HIDDEN_BORDER_COLUMNS;
     }
-    return r6;
 }
 
-/* panel_800BFC4(r6, r10 = battle context) -> r6 as left by the panel callees;
- * r4, r5, r7 are restored as the original's push/pop does. */
+/* panel_800BFC4(r6, r10 = battle context);
+ * r4, r5, r6, r7 end as they were on entry. */
 Next panel_800BFC4(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    R6 = update_battle_panels(R6);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    update_battle_panels(R6);
     R4 = saved_r4;
     R5 = saved_r5;
+    R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -5075,37 +5066,20 @@ Next object_findMatchingPanelsAhead(void) {
 }
 
 /* ── battle_findMatchingPanelsPerRow ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 u32 flip_direction(u32 a, u32 b);
-/* generated wrapper: object_getFlipDirection calls its typed function flip_direction directly (C values, no guest registers) */
-static inline u32 call_object_getFlipDirection_battle_findMatchingPanelsPerRow(u32 a, u32 b) {
-    return flip_direction(a, b);
-}
-
-typedef struct { u32 r0; } call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow){ R0 };
-}
-
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-/* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
-static inline u32 call_object_getPanelParameters_battle_findMatchingPanelsPerRow(u32 object, u32 extra) {
-    return find_panel_parameters(object, extra).flags;
-}
-
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
-/* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
-static inline u32 call_object_checkPanelParameters_battle_findMatchingPanelsPerRow(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
-    return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
+
+typedef struct { PanelData *panel_data; } call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow;
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
+static inline call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(u32 r0, u32 r1) {
+    PanelDataLookup lookup = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result_battle_findMatchingPanelsPerRow){ lookup.panelData };
 }
 
 /* Owner (alliance) byte within a panel record, and the two block-flag masks
  * tested by panel_is_blocked(): side 0 uses the first, every other side the second. */
-#define PANEL_OWNER_OFFSET   3
 #define BLOCK_FLAGS_SIDE0    0x1800000u
 #define BLOCK_FLAGS_OTHER    0x2800000u
 #define FIRST_ROW            1
@@ -5113,7 +5087,7 @@ static inline u32 call_object_checkPanelParameters_battle_findMatchingPanelsPerR
 
 /* True if the panel at (col, row) carries a blocking flag for this alliance. */
 static bool panel_is_blocked(u32 col, u32 row, u32 alliance) {
-    u32 flags = call_object_getPanelParameters_battle_findMatchingPanelsPerRow(col, row);
+    u32 flags = find_panel_parameters(col, row).flags;
     u32 mask = (alliance == 0) ? BLOCK_FLAGS_SIDE0 : BLOCK_FLAGS_OTHER;
     return (flags & mask) != 0;
 }
@@ -5122,20 +5096,20 @@ static bool panel_is_blocked(u32 col, u32 row, u32 alliance) {
  * panels owned by this alliance, then back toward them until one is found, and
  * record (column | row << 4) for each row where the placement check passes.
  * Writes the records to outBuf and returns how many were written. */
-static u32 find_matching_panels_per_row(u32 alliance, u32 flipArg, u32 arg2, u32 arg3,
+static u32 find_matching_panels_per_row(u32 alliance, u32 flipArg, u32 wantedSet, u32 wantedClear,
                                         Rec_find_matching_panels_per_row_object *object, u8 *outBuf) {
     u32 count = 0;
     u32 startCol = object->unk_12;      /* object's starting column */
-    u32 flip = call_object_getFlipDirection_battle_findMatchingPanelsPerRow(alliance, flipArg);
+    u32 flip = flip_direction(alliance, flipArg);
 
     for (u32 row = FIRST_ROW; row <= LAST_ROW; row++) {
         u32 col = startCol;
 
         /* Skip forward over panels already owned by this alliance. */
-        u32 panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).r0;
-        while (panel != 0 && LD8(panel + PANEL_OWNER_OFFSET) == alliance) {
+        PanelData *panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).panel_data;
+        while (panel != 0 && panel->Alliance == alliance) {
             col += flip;
-            panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).r0;
+            panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).panel_data;
         }
 
         /* Give up on this row if the panel is missing or blocked. */
@@ -5143,16 +5117,16 @@ static u32 find_matching_panels_per_row(u32 alliance, u32 flipArg, u32 arg2, u32
             continue;
 
         /* Step back toward the nearest panel owned by this alliance. */
-        panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).r0;
-        while (panel != 0 && LD8(panel + PANEL_OWNER_OFFSET) != alliance) {
+        panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).panel_data;
+        while (panel != 0 && panel->Alliance != alliance) {
             col -= flip;
-            panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).r0;
+            panel = call_object_getPanelDataOffset_battle_findMatchingPanelsPerRow(col, row).panel_data;
         }
         if (panel == 0)
             continue;
 
         /* Record the position if the placement check passes. */
-        if (call_object_checkPanelParameters_battle_findMatchingPanelsPerRow(col, row, arg2, arg3) != 0) {
+        if (check_panel_flags(col, row, wantedSet, wantedClear).result != 0) {
             outBuf[count] = col | (row << 4);
             count++;
         }
@@ -8585,18 +8559,25 @@ static inline void call_zero_fill_by_word_object_createAIData(u32 addr, u32 num_
     zero_fill_by_word(addr, num_bytes);
 }
 
-#define AI_DATA_SLOT_COUNT  8
-#define AI_DATA_SLOT_STRIDE 0x100 /* one slot: AIData + AIState + AIAttackVars */
 #define AI_DATA_FIRST_SLOT_BIT 0x80000000u /* slot 0 is the top bit of the used bitfield */
 
-/* Where each part of a slot starts, and how many bytes of it are cleared. */
+/* Size of each part of a slot, and how many bytes of it are cleared. */
 enum {
+    AI_DATA_SLOT_COUNT         = 8,
+    AI_DATA_BYTES              = 0x80,
     AI_DATA_CLEAR_BYTES        = 0x7C,
-    AI_STATE_START             = 0x80,
+    AI_STATE_BYTES             = 0x20,
     AI_STATE_CLEAR_BYTES       = 0x20,
-    AI_ATTACK_VARS_START       = 0xA0,
+    AI_ATTACK_VARS_BYTES       = 0x60,
     AI_ATTACK_VARS_CLEAR_BYTES = 0x50
 };
+
+/* One eAIData slot: AIData, AIState and AIAttackVars, layout as this function uses it. */
+typedef struct {
+    u8 aiData[AI_DATA_BYTES];
+    u8 aiState[AI_STATE_BYTES];
+    u8 attackVars[AI_ATTACK_VARS_BYTES];
+} AIDataSlot;
 
 /* What the original leaves behind for its callers. */
 typedef struct {
@@ -8612,26 +8593,26 @@ static AIDataAlloc create_ai_data(u32 passThrough) {
     u32 *usedBitsAddr = &eUsedAIDataBitfield;
     u32 usedBits = *usedBitsAddr;
     u32 slotBit = AI_DATA_FIRST_SLOT_BIT;
-    u32 block = A_eAIData;
 
     for (u32 slot = 0; slot < AI_DATA_SLOT_COUNT; slot++) {
         if ((usedBits & slotBit) == 0) {
             usedBits |= slotBit;    /* mark the slot as used */
             *usedBitsAddr = usedBits;
 
-            call_zero_fill_by_word_object_createAIData(block, AI_DATA_CLEAR_BYTES);
-            call_zero_fill_by_word_object_createAIData(block + AI_STATE_START, AI_STATE_CLEAR_BYTES);
-            call_zero_fill_by_word_object_createAIData(block + AI_ATTACK_VARS_START, AI_ATTACK_VARS_CLEAR_BYTES);
+            Rec_eAIData *block = &eAIData[slot];
+            AIDataSlot *parts = (AIDataSlot *)block;
+            call_zero_fill_by_word_object_createAIData((uintptr_t)parts->aiData, AI_DATA_CLEAR_BYTES);
+            call_zero_fill_by_word_object_createAIData((uintptr_t)parts->aiState, AI_STATE_CLEAR_BYTES);
+            call_zero_fill_by_word_object_createAIData((uintptr_t)parts->attackVars, AI_ATTACK_VARS_CLEAR_BYTES);
 
-            AIDataAlloc ok = { G(Rec_eAIData, block), passThrough };
+            AIDataAlloc ok = { block, passThrough };
             return ok;
         }
-        block += AI_DATA_SLOT_STRIDE;
         slotBit >>= 1;
     }
 
     /* No free slot: return NULL, bitfield left untouched. */
-    AIDataAlloc full = { 0, passThrough };
+    AIDataAlloc full = { NULL, passThrough };
     return full;
 }
 

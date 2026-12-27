@@ -161,48 +161,46 @@ Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
 }
 
 /* ── cutscene_stepPlayerSpinUntilTarget_8089F40 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battle_getShiftedEnemyTableByte_81420B0_result;
-/* register form: generated wrapper: battle_getShiftedEnemyTableByte_81420B0 has no typed C interface yet */
-static inline call_battle_getShiftedEnemyTableByte_81420B0_result call_battle_getShiftedEnemyTableByte_81420B0(void) {
-    GUEST_CALL(battle_getShiftedEnemyTableByte_81420B0);
-    return (call_battle_getShiftedEnemyTableByte_81420B0_result){ R0, R5, R6, R7 };
-}
+u32 get_shifted_enemy_table_byte(void);
+SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center);
 
-typedef struct { u32 r0, r2, r3, r4; Rec_step_until_enemy_table_value_state *r5; } call_sub_8089F70_result;
-/* register form: generated wrapper: cutscene_spinPlayerAroundCenterStep_8089F70 has no typed C interface yet */
-static inline call_sub_8089F70_result call_sub_8089F70(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(cutscene_spinPlayerAroundCenterStep_8089F70);
-    return (call_sub_8089F70_result){ R0, R2, R3, R4, G(Rec_step_until_enemy_table_value_state, R5) };
-}
+enum {
+    SPIN_STATE_TARGET_REACHED = 2   /* sequence state once the spin has reached its target */
+};
 
-/* Run one step of the sequence: call cutscene_spinPlayerAroundCenterStep_8089F70, count the step, and once its
- * result reaches the value from the shifted enemy table, move the state on to 2.
- * Returns the new step count. */
-u32 step_until_enemy_table_value(void) {
-    /* The table lookup also hands back the r5/r7 context that cutscene_spinPlayerAroundCenterStep_8089F70 works on. */
-    call_battle_getShiftedEnemyTableByte_81420B0_result lookup =
-        call_battle_getShiftedEnemyTableByte_81420B0();
-    u32 target = lookup.r0;
+typedef struct {
+    u32 step_count;                 /* frames of the spin counted so far */
+    u32 z;                          /* the player's new Z coordinate */
+    u32 facing_value;               /* what setting the facing direction left behind */
+} PlayerSpinProgress;
 
-    call_sub_8089F70_result step = call_sub_8089F70(lookup.r5, lookup.r7);
-    Rec_step_until_enemy_table_value_state *state = step.r5;                      /* address of the sequence's state block */
+/* Advance the player's spin around the center object by one frame, count the step, and once the
+ * new Z coordinate reaches the value from the enemy table, move the sequence's state on. */
+static PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value_state *state,
+                                                       OverworldMapObject *center) {
+    u32 target_z = get_shifted_enemy_table_byte();
+
+    /* The spin works on the same state block as the step counter. */
+    SpinStepResult spin = spin_player_around_center((Rec_spin_player_around_center_spin *)state, center);
 
     u32 step_count = state->unk_18 + 1;
     state->unk_18 = step_count;
 
-    if (step.r0 == target)
-        state->unk_00 = 2;                        /* target reached: advance the state */
+    if (spin.z == target_z)
+        state->unk_00 = SPIN_STATE_TARGET_REACHED;
 
-    return step_count;
+    return (PlayerSpinProgress){ step_count, spin.z, spin.facing_value };
 }
 
-/* cutscene_stepPlayerSpinUntilTarget_8089F40() -> r0 = 1, r1 = step count; r2 and r3 are as cutscene_spinPlayerAroundCenterStep_8089F70 leaves them */
+/* cutscene_stepPlayerSpinUntilTarget_8089F40(r5 = sequence state, r7 = center object)
+ * -> r0 = 1, r1 = step count, r2 = player Z, r3 = value left by setting the facing direction */
 Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
-    R1 = step_until_enemy_table_value();
+    PlayerSpinProgress progress = step_until_enemy_table_value(G(Rec_step_until_enemy_table_value_state, R5),
+                                                               G(OverworldMapObject, R7));
     R0 = 1;
+    R1 = progress.step_count;
+    R2 = progress.z;
+    R3 = progress.facing_value;
     RETURN_TO_CALLER();
 }
 

@@ -1993,18 +1993,19 @@ static inline call_sprite_loadAnimationData_result_object_countdownFinishVariant
     return (call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim){ R2, R4, G(ObjectHeader, R5) };
 }
 
-typedef struct { u32 r1, r3; } call_sprite_noShadow_result_object_countdownFinishVariantAnim;
+typedef struct { u32 r1, r2, r3; } call_sprite_noShadow_result_object_countdownFinishVariantAnim;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
 static inline call_sprite_noShadow_result_object_countdownFinishVariantAnim call_sprite_noShadow_object_countdownFinishVariantAnim(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_countdownFinishVariantAnim){ R1, R3 };
+    return (call_sprite_noShadow_result_object_countdownFinishVariantAnim){ R1, R2, R3 };
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_object_countdownFinishVariantAnim;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_countdownFinishVariantAnim call_PlaySoundEffect_object_countdownFinishVariantAnim(u32 r0, u32 r2) {
+static inline call_PlaySoundEffect_result_object_countdownFinishVariantAnim call_PlaySoundEffect_object_countdownFinishVariantAnim(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
+    R1 = r1;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_object_countdownFinishVariantAnim){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
@@ -2030,7 +2031,7 @@ CountdownExit countdown_finish_variant_anim(S2008450 *obj) {
 
     call_sprite_loadAnimationData_result_object_countdownFinishVariantAnim anim = call_sprite_loadAnimationData_object_countdownFinishVariantAnim((u32)(uintptr_t)obj);
     obj = (S2008450 *)anim.r5;
-    call_sprite_noShadow_object_countdownFinishVariantAnim((u32)(uintptr_t)obj);
+    call_sprite_noShadow_result_object_countdownFinishVariantAnim hidden = call_sprite_noShadow_object_countdownFinishVariantAnim((u32)(uintptr_t)obj);
     obj->CurAction = 0x0C;
 
     /* Only object kind 9 plays sounds, and only for variants other than 5. */
@@ -2044,20 +2045,23 @@ CountdownExit countdown_finish_variant_anim(S2008450 *obj) {
     /* Table entries are 16-bit, indexed by variant * 2. */
     u32 offset = variant << 1;
     u32 first_sound = byte_811D2A4[offset / sizeof(*byte_811D2A4)];
-    call_PlaySoundEffect_result_object_countdownFinishVariantAnim first = call_PlaySoundEffect_object_countdownFinishVariantAnim(first_sound, anim.r2);
+    call_PlaySoundEffect_object_countdownFinishVariantAnim(first_sound, (u32)(uintptr_t)byte_811D2A4, hidden.r2);
 
     /* Second sound plays unless its table entry is 0xFFFF. */
     u32 second_sound = byte_811D2AE[offset / sizeof(*byte_811D2AE)];
     if (second_sound == 0xFFFF)
         return (CountdownExit){ second_sound, second_sound, 0xFFFF };
-    call_PlaySoundEffect_object_countdownFinishVariantAnim(second_sound, first.r2);
+    call_PlaySoundEffect_object_countdownFinishVariantAnim(second_sound, 0xFFFF, 0xFF00);   /* r1 and r2: how the original builds the no-sound value */
 
     return (CountdownExit){ second_sound, second_sound, 0xFFFF };
 }
 
-/* Other registers are set by the wrapper calls. */
+/* register form: Other registers are set by the wrapper calls; without a second sound r2 keeps what the original
+ * built the no-sound value from, and only the exit taken says so. */
 Next object_countdownFinishVariantAnim(void) {
     CountdownExit result = countdown_finish_variant_anim(G(S2008450, R5));
+    if (result.cmp_lhs == 0xFFFF && result.cmp_rhs == 0xFFFF)
+        R2 = 0xFF00;   /* no second sound: left from building the 0xFFFF it is compared with */
     RETURN_TO_CALLER();
 }
 
@@ -5466,46 +5470,17 @@ Next battleObject_beastSp_init_811E26C(void) {
 
 /* ── battleObject_beastSp_update_811E2B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
-static inline call_battle_getScenarioEffectStateField_81421D0_result call_battle_getScenarioEffectStateField_81421D0(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
-    return (call_battle_getScenarioEffectStateField_81421D0_result){ R0, R4, R5, R6 };
-}
+u32 read_scenario_effect_state_byte(void);
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_beastSp_update_811E2B4(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
 
-typedef struct { u32 r3, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4 call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_beastSp_update_811E2B4){ R3, R4, R5 };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result call_cutscene_checkOriginalCutsceneScriptPos_8036F70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut);
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4 call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_battleObject_beastSp_update_811E2B4){ R3 };
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
-typedef struct { u32 r5; } call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result;
+typedef struct { u32 object; } call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result;
 void update_sprite_unk_0x2c_from_scenario_flags(BattleObject *obj, u8 *effect_slots);
 /* generated wrapper: battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314 calls its typed function update_sprite_unk_0x2c_from_scenario_flags directly (C values, no guest registers) */
 static inline call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(BattleObject *r5) {
@@ -5513,60 +5488,59 @@ static inline call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_res
     return (call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314_result){ ((u32)(uintptr_t)r5) };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_beastSp_update_811E2B4;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_beastSp_update_811E2B4 call_sprite_update_battleObject_beastSp_update_811E2B4(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_beastSp_update_811E2B4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* battleObject_beastSp_update_811E2B4 (0x0811E2B4): refresh the beast sprite of a battle object.
- * obj:   the battle object record (r5)
- * owner: the record it belongs to (r6); owner[0xD] selects bit 1 of obj[0]
- * Sets that bit while owner[0xD] is zero and clears it otherwise. If obj[4] is nonzero,
- * the animation index comes from the scenario effect state + 1. When that differs from
- * obj[5], it is stored and the animation is reloaded. Then the sprite is placed (shifted
- * left and down while the cutscene script is not at its original position) and updated. */
-static void beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner) {
-    /* Bit 1 of the flags byte follows owner[0xD]. */
+enum {
+    BEAST_SPRITE_X = 0xDC,
+    BEAST_SPRITE_Y = 0x24,
+    OFF_SCRIPT_SHIFT_LEFT = 0x14,
+    OFF_SCRIPT_SHIFT_DOWN = 8
+};
+
+/* Refresh the beast sprite of a battle object.
+ * The sprite is visible while the owner's byte at 0x0D is zero. If the object's
+ * first parameter is nonzero, the animation index is the scenario effect state
+ * byte + 1; when that differs from the second parameter, it is stored and the
+ * animation is reloaded. Then the sprite is placed (shifted left and down while
+ * the cutscene script is at its original position) and updated. */
+static SpriteUpdateResult beast_sp_update(BattleObject *obj, Rec_beast_sp_update_owner *owner) {
+    /* Visibility follows the owner. */
     u8 flags = obj->Flags;
     if (owner->unk_0D == 0)
-        flags |= 2;
+        flags |= OBJECT_FLAG_VISIBLE;
     else
-        flags &= ~2u;
+        flags &= ~OBJECT_FLAG_VISIBLE;
     obj->Flags = flags;
 
-    /* Advance the animation when the scenario effect state says it changed. */
+    /* Change the animation when the scenario effect state says so. */
     if (obj->Param1 != 0) {
-        call_battle_getScenarioEffectStateField_81421D0_result scenario =
-            call_battle_getScenarioEffectStateField_81421D0();
-        u32 anim = scenario.r0 + 1;
-        obj = G(BattleObject, scenario.r5);
+        u32 anim = read_scenario_effect_state_byte() + 1;
         if (anim != obj->Param2) {
             obj->Param2 = anim;
-            call_sprite_setAnimation_battleObject_beastSp_update_811E2B4(anim, ((ObjectHeader *)obj));
-            obj = G(BattleObject, call_sprite_loadAnimationData_battleObject_beastSp_update_811E2B4((uintptr_t)obj).r5);
+            set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, anim);
+            load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
         }
     }
 
-    /* Default position; shifted if the cutscene script is not at its original position. */
-    call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result onScript =
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F70(A_dword_8089128);
-    u32 x = 0xDC;
-    u32 y = 0x24;
-    if (!onScript.z) {
-        x -= 0x14;
-        y += 8;
+    /* Default position; shifted if the script matches the saved original position. */
+    u32 savedPos, matchFlag;
+    u32 atOriginalPos = check_original_cutscene_script_pos(A_dword_8089128, &savedPos, &matchFlag);
+    u32 x = BEAST_SPRITE_X;
+    u32 y = BEAST_SPRITE_Y;
+    if (atOriginalPos != 0) {
+        x -= OFF_SCRIPT_SHIFT_LEFT;
+        y += OFF_SCRIPT_SHIFT_DOWN;
     }
 
-    call_sprite_setCoordinates_battleObject_beastSp_update_811E2B4(x, y, (uintptr_t)obj);
-    obj = G(BattleObject, call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(obj).r5);
-    call_sprite_update_battleObject_beastSp_update_811E2B4(obj);
+    set_sprite_coordinates(x, y, obj);
+    call_battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(obj);
+    return sprite_update_frame((ObjectHeader *)obj);
 }
 
 Next battleObject_beastSp_update_811E2B4(void) {
-    beast_sp_update(G(BattleObject, R5), G(Rec_beast_sp_update_owner, R6));
+    SpriteUpdateResult update = beast_sp_update(G(BattleObject, R5), G(Rec_beast_sp_update_owner, R6));
+    R2 = update.palette_record;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5795,79 +5769,54 @@ Next battleObject_initCutsceneSprite_811E384(void) {
 }
 
 /* ── battleObject_setCoordsFromCutsceneScript_811E3CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
-static inline call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_battle_getScenarioEffectStateField_81421D0_battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
-    return (call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R0, R4, R5, R6 };
-}
+u32 read_scenario_effect_state_byte(void);
+u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_cutscene_checkOriginalCutsceneScriptPos_8036F70_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    /* Object flags bit 1: set when the owner's byte at 0x0D is zero. */
+    CUTSCENE_SPRITE_SHOWN_FLAG = 0x02,
 
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
+    /* Sprite placement: fixed X, and one row of height per scenario effect step. */
+    SPRITE_BASE_X = 0xDC,
+    SPRITE_BASE_Y = 0xC,
+    SPRITE_ROW_HEIGHT = 0x10,
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_setCoordsFromCutsceneScript_811E3CC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    /* Nudge applied when the script position is the cutscene's original one. */
+    ORIGINAL_SCRIPT_X_SHIFT = 0x14,
+    ORIGINAL_SCRIPT_Y_SHIFT = 8
+};
 
-/* Battle object flags byte: bit 1 is set when the owner's byte at +0xD is zero. */
-#define OBJ_FLAG_FLIPPED 0x02
-
-/* Sprite placement. Y = row * 0x10 + 0xC; when the cutscene position check fails, shift X and Y. */
-#define SPRITE_BASE_X 0xDC
-#define SPRITE_ROW_HEIGHT 0x10
-#define SPRITE_BASE_Y 0xC
-#define SPRITE_ALT_X_SHIFT 0x14
-#define SPRITE_ALT_Y_SHIFT 8
-
-/* Place a battle object's sprite from its cutscene script position. */
-void set_object_coords_from_cutscene(u8 *object, Rec_set_object_coords_from_cutscene_owner *owner) {
-    /* Set bit 1 of the object's flags when the owner's flag byte is zero, clear it otherwise. */
-    u8 flags = *object;
+/* Place a battle object's sprite for the cutscene script and update the sprite. */
+SpriteUpdateResult set_object_coords_from_cutscene(ObjectHeader *object, Rec_set_object_coords_from_cutscene_owner *owner) {
+    u8 flags = object->Flags;
     if (owner->unk_0D == 0)
-        flags |= OBJ_FLAG_FLIPPED;
+        flags |= CUTSCENE_SPRITE_SHOWN_FLAG;
     else
-        flags &= ~OBJ_FLAG_FLIPPED;
-    *object = flags;
+        flags &= ~CUTSCENE_SPRITE_SHOWN_FLAG;
+    object->Flags = flags;
 
-    /* The row comes from the scenario effect state. The sprite calls use the r5 that call returns. */
-    call_battle_getScenarioEffectStateField_81421D0_result_battleObject_setCoordsFromCutsceneScript_811E3CC effect =
-        call_battle_getScenarioEffectStateField_81421D0_battleObject_setCoordsFromCutsceneScript_811E3CC();
-    BattleObject *spriteObj = G(BattleObject, effect.r5);
+    /* The row comes from the scenario effect state. */
+    u32 row = read_scenario_effect_state_byte();
     u32 x = SPRITE_BASE_X;
-    u32 y = effect.r0 * SPRITE_ROW_HEIGHT + SPRITE_BASE_Y;
+    u32 y = row * SPRITE_ROW_HEIGHT + SPRITE_BASE_Y;
 
-    /* Nudge the sprite when the cutscene script position check fails. */
-    call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result_battleObject_setCoordsFromCutsceneScript_811E3CC scriptPos =
-        call_cutscene_checkOriginalCutsceneScriptPos_8036F70_battleObject_setCoordsFromCutsceneScript_811E3CC(A_dword_8089128);
-    if (!scriptPos.z) {
-        x -= SPRITE_ALT_X_SHIFT;
-        y += SPRITE_ALT_Y_SHIFT;
+    /* Nudge the sprite when the script position check matches. */
+    u32 originalPos, matchFlag;
+    if (check_original_cutscene_script_pos(A_dword_8089128, &originalPos, &matchFlag) != 0) {
+        x -= ORIGINAL_SCRIPT_X_SHIFT;
+        y += ORIGINAL_SCRIPT_Y_SHIFT;
     }
 
-    call_sprite_setCoordinates_battleObject_setCoordsFromCutsceneScript_811E3CC(x, y, (uintptr_t)spriteObj);
-    call_sprite_update_battleObject_setCoordsFromCutsceneScript_811E3CC((uintptr_t)spriteObj);
+    set_sprite_coordinates(x, y, (BattleObject *)object);
+    return sprite_update_frame(object);
 }
 
 Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
-    set_object_coords_from_cutscene(G(u8, R5), G(Rec_set_object_coords_from_cutscene_owner, R6));
+    SpriteUpdateResult update = set_object_coords_from_cutscene(G(ObjectHeader, R5), G(Rec_set_object_coords_from_cutscene_owner, R6));
+    R2 = update.palette_record;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 
@@ -11243,29 +11192,34 @@ static inline void call_WordFill(u32 dest, u32 size, u32 value) {
     word_fill_WordFill(dest, size, value);
 }
 
-#define NAME_ENTRY_SIZE        0x20   /* bytes per entry in the list being drawn */
-#define NAME_ENTRY_CHIP_FIELD  0x1C   /* halfword: chip id in bits 7..15 */
-#define NAME_TILE_ATTR_BASE    0x200
-#define NAME_LENGTH            8      /* passed in r5 to the text drawer */
-#define NAME_ROW_STRIDE        0x10   /* distance between the two destination cursors */
-
-/* Chip ids whose names come from RAM instead of the ROM text scripts. */
 enum {
-    CHIP_ID_RAM_NAME_A = 0x137,
-    CHIP_ID_RAM_NAME_B = 0x139
+    NAME_TILE_ATTR_BASE = 0x200,
+    NAME_LENGTH         = 8,     /* character slots given to the text drawer */
+    NAME_ROW_STRIDE     = 0x10,  /* bytes between the two destination cursors */
+    NAME_BLOCK_BYTES    = 0x20,  /* both rows of one name, cleared for an empty entry */
+    /* Chip ids whose names come from RAM instead of the ROM text scripts. */
+    CHIP_ID_RAM_NAME_A  = 0x137,
+    CHIP_ID_RAM_NAME_B  = 0x139
 };
 
+/* One entry of the list being drawn, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 ChipWord;       /* chip id in bits 7..15 */
+    u8 pad_1E[2];
+} ChipNameListRow_81200EC;
+
 /* Address of the name string for a chip. */
-static u32 chip_name_string(u32 chip_id) {
+static const u8 *chip_name_string(u32 chip_id) {
     if (chip_id == CHIP_ID_RAM_NAME_A)
-        return A_unk_2001186;
+        return unk_2001186;
     if (chip_id == CHIP_ID_RAM_NAME_B)
-        return A_unk_200119E;
+        return unk_200119E;
 
     /* Two text script banks of 256 names, each starting with a table of
      * 16-bit offsets to its strings. */
-    u16 *script = off_8120178[(chip_id >> 8)];
-    return (uintptr_t)script + script[(chip_id & 0xFF)];
+    u16 *script = off_8120178[chip_id >> 8];
+    return (const u8 *)script + script[chip_id & 0xFF];
 }
 
 /* Draw the names for `count` consecutive entries (at least one is processed),
@@ -11273,27 +11227,27 @@ static u32 chip_name_string(u32 chip_id) {
  * its space cleared instead. */
 void draw_chip_select_names(u32 first_index, ChipFolderEntry *list, u16 *dest, u32 palette, s32 count) {
     u32 tile_attr = (palette << 12) | NAME_TILE_ATTR_BASE;
-    u32 entry = (u32)(uintptr_t)list + first_index * NAME_ENTRY_SIZE;
-    u32 upper_dest = (u32)(uintptr_t)dest;
-    u32 lower_dest = (u32)(uintptr_t)dest + NAME_ROW_STRIDE;
+    const ChipNameListRow_81200EC *entry = (const ChipNameListRow_81200EC *)list + first_index;
+    u32 upper_dest = (uintptr_t)dest;
+    u32 lower_dest = upper_dest + NAME_ROW_STRIDE;
     s32 i = 0;
 
     do {
-        u32 chip_id = LD16(entry + NAME_ENTRY_CHIP_FIELD) >> 7;
+        u32 chip_id = entry->ChipWord >> 7;
 
         if (chip_id != 0) {
             /* The text drawer hands back advanced destination cursors. */
             call_sub_81202B4_result next = call_sub_81202B4_battle_drawChipSelectFighterNames_81200EC(
-                chip_name_string(chip_id), upper_dest, lower_dest, tile_attr, NAME_LENGTH);
+                (uintptr_t)chip_name_string(chip_id), upper_dest, lower_dest, tile_attr, NAME_LENGTH);
             upper_dest = next.value;
             lower_dest = next.value2;
         } else {
-            call_WordFill(upper_dest, 0x20, 0);
+            call_WordFill(upper_dest, NAME_BLOCK_BYTES, 0);
             upper_dest += NAME_ROW_STRIDE;
             lower_dest += NAME_ROW_STRIDE;
         }
 
-        entry += NAME_ENTRY_SIZE;
+        entry++;
         upper_dest += NAME_ROW_STRIDE;
         lower_dest += NAME_ROW_STRIDE;
         i++;
@@ -12470,7 +12424,7 @@ static inline call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFold
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u8 *call_getChip8021DA8_pack_reAddChipsFromFolders(u32 which_chip) {
-    return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
+    return ((u8 *)chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
 PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 count);
@@ -12479,28 +12433,35 @@ static inline void call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_reAddChipsFr
     pack_add_chip_set_library_flag(chip_idx, search_item, count);
 }
 
-/* Stop at the first empty slot or invalid chip code. */
-void re_add_folder_chips(u32 selectedFolder) {
-    enum { FOLDER_SIZE = 0x3C, CHIP_CODE_COUNT_pack_reAddChipsFromFolders = 4 };
+/* Layout of the toolkit's S2001c04 record as this function uses it: only the folder count. */
+typedef struct { u8 pad_00[5]; u8 FolderCount; } ReAddFoldersRecord;
 
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 folderCount = LD8((uintptr_t)state + 5);
+/* Give every chip stored in the folders (except the selected one) back to the pack.
+ * Stop at the first empty slot or invalid chip code. */
+void re_add_folder_chips(u32 selectedFolder) {
+    enum {
+        FOLDER_CHIPS_pack_reAddChipsFromFolders = 30,
+        CHIP_CODE_COUNT_pack_reAddChipsFromFolders = 4
+    };
+
+    ReAddFoldersRecord *state = (ReAddFoldersRecord *)eToolkit.S2001c04_Ptr;
+    u32 folderCount = state->FolderCount;
 
     if (folderCount <= 1)
         return;
 
     for (u32 folder = 0; folder < folderCount; folder++) {
-        u32 folders = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+        u16 *folders = ((u16 *)eToolkit.S_Chip_2002178_Ptr);
 
         if (folder == selectedFolder)
             continue;
 
-        u32 entry = folders + folder * FOLDER_SIZE;
-        u32 end = entry + FOLDER_SIZE;
+        u16 *entry = folders + folder * FOLDER_CHIPS_pack_reAddChipsFromFolders;
+        u16 *end = entry + FOLDER_CHIPS_pack_reAddChipsFromFolders;
 
         do {
             call_split9BitsFromBitfield_8021AE0_result_pack_reAddChipsFromFolders chip =
-                call_split9BitsFromBitfield_8021AE0_pack_reAddChipsFromFolders(LD16(entry));
+                call_split9BitsFromBitfield_8021AE0_pack_reAddChipsFromFolders(*entry);
             u32 chipId = chip.low;
             u32 chipCode = chip.high;
 
@@ -12518,8 +12479,8 @@ void re_add_folder_chips(u32 selectedFolder) {
                 return;
 
             call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_reAddChipsFromFolders(chipId, chipCode, 1);
-            entry += 2;
-        } while ((s32)entry < (s32)end);
+            entry++;
+        } while (entry < end);
     }
 }
 
@@ -13465,47 +13426,6 @@ Next battleObject_advanceAnimTableBy0xFF_8120CC8(void) {
 }
 
 /* ── petNaviTryGiveElementFolder_8120D10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10 call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_petNaviTryGiveElementFolder_8120D10){ R0, R3 };
-}
-
-typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10 call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10){ R0 };
-}
-
-typedef struct { u32 r0, r2, r3, r4, r6; } call_countNaviFolderChipsWithElement_8120AE8_result;
-/* register form: generated wrapper: countNaviFolderChipsWithElement_8120AE8 has no typed C interface yet */
-static inline call_countNaviFolderChipsWithElement_8120AE8_result call_countNaviFolderChipsWithElement_8120AE8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(countNaviFolderChipsWithElement_8120AE8);
-    return (call_countNaviFolderChipsWithElement_8120AE8_result){ R0, R2, R3, R4, R6 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; } call_GiveFolder_result;
-/* register form: generated wrapper: GiveFolder has no typed C interface yet */
-static inline call_GiveFolder_result call_GiveFolder(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveFolder);
-    return (call_GiveFolder_result){ R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0; } call_isFolderSlotInUse_81377EC_result;
-/* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
-static inline call_isFolderSlotInUse_81377EC_result call_isFolderSlotInUse_81377EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(isFolderSlotInUse_81377EC);
-    return (call_isFolderSlotInUse_81377EC_result){ R0 };
-}
-
 u32 s_chip_entry_address(u32 index);
 /* generated wrapper: get_sChipEntryAt calls its typed function s_chip_entry_address directly (C values, no guest registers) */
 static inline u32 call_get_sChipEntryAt(u32 index) {
@@ -13519,17 +13439,14 @@ static inline bool call_petNaviCheckElementChipLimits(u32 element) {
     return result.over_limit == 0;
 }
 
-typedef struct { u32 r2, r3; } call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10 call_SetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_petNaviTryGiveElementFolder_8120D10){ R2, R3 };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviFolderElementCount count_navi_folder_chips_with_element(u32 element);
+void give_folder(u32 folder_id);
+FolderSlotScan scan_folder_slots(u32 key);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
-/* Result codes returned in r1 (0 means nothing needed doing). */
+/* Result codes of the element folder check (0 means nothing needed doing). */
 enum {
     ELEMENT_FOLDER_NOT_NEEDED = 0,
     ELEMENT_FOLDER_KEPT       = 0x0F,  /* the folder is already held and was left as is */
@@ -13537,27 +13454,37 @@ enum {
     ELEMENT_FOLDER_REGIVEN    = 0x11   /* the held folder failed the chip check, so it was given again */
 };
 
-#define ELEMENT_FOLDER_ID          0x22
-#define FOLDER_SLOT_COUNT          3
-#define NAVI_STAT_ELEMENT1_LIMIT   0x0B
-#define NAVI_STAT_ELEMENT2_LIMIT   0x0C
-#define NAVI_STAT_ELEMENT_FOLDER   0x2D  /* folder slot holding the element folder */
-#define S2001C04_FOLDER_COUNT      5
+enum {
+    ELEMENT_FOLDER_ID        = 0x22,
+    FOLDER_SLOT_COUNT        = 3,
+    FIRST_LIMITED_ELEMENT    = 1,
+    SECOND_LIMITED_ELEMENT   = 2,
+    NAVI_STAT_ELEMENT1_LIMIT = 0x0B,
+    NAVI_STAT_ELEMENT2_LIMIT = 0x0C,
+    NAVI_STAT_ELEMENT_FOLDER = 0x2D  /* folder slot holding the element folder */
+};
+
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[5];
+    u8 FolderCount;
+} FolderInventoryRecord;
+
 
 /* True if the navi's folder has more chips of this element than its stat allows. */
-static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
-    s32 limit = call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, limit_stat).r0;
-    s32 count = call_countNaviFolderChipsWithElement_8120AE8(element).r0;
-    return count > limit;
+static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element, NaviFolderElementCount *chips) {
+    s32 limit = find_curpet_navi_stats_byte(navi, limit_stat).value;
+    *chips = count_navi_folder_chips_with_element(element);
+    return (s32)chips->count > limit;
 }
 
 static u32 folder_count(void) {
-    return LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + S2001C04_FOLDER_COUNT);
+    return ((FolderInventoryRecord *)eToolkit.S2001c04_Ptr)->FolderCount;
 }
 
 /* Hand out the element folder and return the slot it went into (the newest one). */
 static u32 give_element_folder(void) {
-    call_GiveFolder(ELEMENT_FOLDER_ID);
+    give_folder(ELEMENT_FOLDER_ID);
     return folder_count() - 1;
 }
 
@@ -13571,39 +13498,52 @@ static bool held_folder_fails_check(u32 slot) {
 /* If the current PET navi's folder is over either element chip limit, make sure
  * it has the element folder and record which slot that folder is in.
  * A nonzero skip_check keeps an already held folder without checking its chips. */
-u32 try_give_element_folder(u32 skip_check) {
-    u32 navi = call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10().r0;
-    u32 result;
+ElementFolderOutcome try_give_element_folder(u32 skip_check) {
+    u32 navi = read_cur_pet_navi().navi;
+    NaviFolderElementCount chips;
+    ElementFolderOutcome outcome;
+    NaviStatsSlot stats;
     u32 slot;
 
-    if (!exceeds_element_limit(navi, NAVI_STAT_ELEMENT1_LIMIT, 1) &&
-        !exceeds_element_limit(navi, NAVI_STAT_ELEMENT2_LIMIT, 2))
-        return ELEMENT_FOLDER_NOT_NEEDED;
+    if (!exceeds_element_limit(navi, NAVI_STAT_ELEMENT1_LIMIT, FIRST_LIMITED_ELEMENT, &chips) &&
+        !exceeds_element_limit(navi, NAVI_STAT_ELEMENT2_LIMIT, SECOND_LIMITED_ELEMENT, &chips)) {
+        outcome.code = ELEMENT_FOLDER_NOT_NEEDED;
+        outcome.slot_or_chip_stride = chips.chip_stride;
+        outcome.stats_entry = chips.stats_entry;
+        return outcome;
+    }
 
-    result = ELEMENT_FOLDER_KEPT;
+    outcome.code = ELEMENT_FOLDER_KEPT;
     if (folder_count() == 1) {
-        result = ELEMENT_FOLDER_GIVEN;
+        outcome.code = ELEMENT_FOLDER_GIVEN;
         slot = give_element_folder();
     } else {
         /* slot of the element folder if it is already held */
-        slot = call_isFolderSlotInUse_81377EC(ELEMENT_FOLDER_ID).r0;
+        slot = scan_folder_slots(ELEMENT_FOLDER_ID).slotIndex;
         if ((s32)slot >= FOLDER_SLOT_COUNT) {
-            result = ELEMENT_FOLDER_GIVEN;
+            outcome.code = ELEMENT_FOLDER_GIVEN;
             slot = give_element_folder();
         } else if (skip_check == 0 && held_folder_fails_check(slot)) {
-            result = ELEMENT_FOLDER_REGIVEN;
+            outcome.code = ELEMENT_FOLDER_REGIVEN;
             slot = give_element_folder();
         }
     }
 
-    call_SetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, NAVI_STAT_ELEMENT_FOLDER, slot);
-    return result;
+    stats = store_cur_pet_navi_stats_byte(navi, NAVI_STAT_ELEMENT_FOLDER, slot);
+    outcome.slot_or_chip_stride = slot;
+    outcome.stats_entry = (uintptr_t)stats.entry;
+    return outcome;
 }
 
 /* petNaviTryGiveElementFolder_8120D10(r0 = skip chip check) -> r1 = result code, flags */
 Next petNaviTryGiveElementFolder_8120D10(void) {
-    R1 = try_give_element_folder(R0);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    ElementFolderOutcome outcome = try_give_element_folder(R0);
+    R1 = outcome.code;
+    R2 = outcome.slot_or_chip_stride;
+    R3 = outcome.stats_entry;
     SET_FLAGS_ADD(R1, 0);  /* N/Z from the result, C and V clear */
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;  /* some callees can leave these changed */
     RETURN_TO_CALLER();
 }
 

@@ -2760,18 +2760,27 @@ Next sub_800F7D4(void) {
 }
 
 /* ── battle_getObjectListSlotCode_800F806 ── */
-/* Looks up `object` in the 6-entry BattleObjectList of the battle state.
- * Returns the byte at byte_800F828[slot], where slot is the matching index,
- * or 6 if the object is not in the list. Entry 6 is 0xFF, the "not found" value. */
-u32 battle_object_slot_code(u32 object) {
-    u32 entry = (u32)(uintptr_t)eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
-    u32 slot = 0;
+enum {
+    OBJECT_LIST_SLOTS = 6 /* entries of the battle object list that are searched */
+};
 
-    while (slot < 6) {
-        if (LD32(entry) == object)
+/* Battle state layout as this function uses it: only the object list. */
+typedef struct {
+    u8 pad_00[oBattleState_BattleObjectList];
+    u32 Objects[OBJECT_LIST_SLOTS];
+} BattleStateObjectList_battle_getObjectListSlotCode_800F806;
+
+/* Looks up `object` in the first entries of the battle state's object list.
+ * Returns the byte at byte_800F828[slot], where slot is the matching index,
+ * or the slot count if the object is not in the list. That last entry is 0xFF,
+ * the "not found" value. */
+u32 battle_object_slot_code(u32 object) {
+    BattleStateObjectList_battle_getObjectListSlotCode_800F806 *list = (BattleStateObjectList_battle_getObjectListSlotCode_800F806 *)eToolkit.BattleStatePtr;
+    u32 slot;
+
+    for (slot = 0; slot < OBJECT_LIST_SLOTS; slot++) {
+        if (list->Objects[slot] == object)
             break;
-        entry += 4;
-        slot++;
     }
     return byte_800F828[slot];
 }
@@ -4698,61 +4707,48 @@ Next battleObject_initAIData_800FEEC(void) {
 }
 
 /* ── ai_refreshNaviAiDataFromStats_800FF5E ── */
-/* register form: calls GetBattleNaviStatsByte_AllianceFromBattleObject outside this file, which has no typed C interface yet */
-static u32 navi_stat_byte(u32 stat_offset) {
-    R1 = stat_offset;   /* the battle object rides in the live r5, as in the original */
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return R0;
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+u32 get_battle_mode(void);
+void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, AIData *ai);
 
-/* register form: calls GetBattleMode outside this file, which has no typed C interface yet */
-static u32 get_battle_mode_sub_800FF5E(void) {
-    GUEST_CALL(GetBattleMode);
-    return R0;
-}
+enum {
+    /* offsets of the stats read from the alliance's navi stats */
+    STAT_B_BUTTON = 0x04,
+    STAT_POWER_ATTACK = 0x05,
+    STAT_B_LEFT_ABILITY = 0x07,
+    STAT_SELF_MANAGED_AI = 0x2C,
+    STAT_A_POWER_ATTACK = 0x39,
+    STAT_NAVI_BONUS_INDEX = 0x44,
 
-/* register form: calls ai_setBeastOutPwrAtk_800FFAA outside this file, which has no typed C interface yet */
-static void set_beast_out_pwr_atk(AIData *ai_data, u32 value) {
-    u32 caller_r4 = R4;
-    R0 = value;
-    R4 = (u32)(uintptr_t)ai_data;    /* the callee takes the AI data block in r4 (battle object stays in the live r5) */
-    GUEST_CALL(ai_setBeastOutPwrAtk_800FFAA);
-    R4 = caller_r4;  /* the original keeps r4 pushed across the whole function; leave the caller's value */
-}
+    BATTLE_MODE_WITH_NAVI_BONUS = 9,
+    NO_NAVI_BONUS = 0xFF,
+    NO_BEAST_OUT_A_POWER_ATTACK = 0xFF
+};
 
 /* (Re)fill the AI data block of the navi that owns battle_object from its alliance's navi
- * stats table: unknown stat 0x04, the B-button ability, the attack powers and the BeastOut
- * attack.  A set stat 0x2C means the navi manages its own AI data and is left untouched. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void refresh_ai_data_inner(BattleObject *battle_object) {
+ * stats table: navi bonus index, the B-button ability, the attack powers and the BeastOut
+ * attack.  A set self-managed stat means the navi manages its own AI data and is left untouched. */
+static void refresh_ai_data(BattleObject *battle_object) {
     AIData *ai = battle_object->AIDataPtr;
 
-    if (navi_stat_byte(0x2C) != 0)
+    if (get_alliance_navi_stats_byte(battle_object, STAT_SELF_MANAGED_AI) != 0)
         return;              /* this navi manages its AI data itself, leave it alone */
 
-    u32 unk_04;
-    if (get_battle_mode_sub_800FF5E() == 9)
-        unk_04 = navi_stat_byte(0x44);   /* battle mode 9 has its own stat for this */
+    u8 bonus_index;
+    if (get_battle_mode() == BATTLE_MODE_WITH_NAVI_BONUS)
+        bonus_index = get_alliance_navi_stats_byte(battle_object, STAT_NAVI_BONUS_INDEX);
     else
-        unk_04 = 0xFF;                   /* any other mode: "none" */
-    ai->NaviBonusIndex = unk_04;
+        bonus_index = NO_NAVI_BONUS;
+    ai->NaviBonusIndex = bonus_index;
 
-    ai->BButton = navi_stat_byte(4);
+    ai->BButton = get_alliance_navi_stats_byte(battle_object, STAT_B_BUTTON);
 
-    set_beast_out_pwr_atk(ai, navi_stat_byte(5));
+    set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(
+        get_alliance_navi_stats_byte(battle_object, STAT_POWER_ATTACK), ai);
 
-    ai->APwrAtk = navi_stat_byte(0x39);
-    ai->BLeftAbility = navi_stat_byte(7);
-    ai->BeastOutAPwrAtk = 0xFF;   /* BeastOut attack power starts as "none" */
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void refresh_ai_data(BattleObject *battle_object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)battle_object;
-    refresh_ai_data_inner(battle_object);
-    R5 = kept_r5;
+    ai->APwrAtk = get_alliance_navi_stats_byte(battle_object, STAT_A_POWER_ATTACK);
+    ai->BLeftAbility = get_alliance_navi_stats_byte(battle_object, STAT_B_LEFT_ABILITY);
+    ai->BeastOutAPwrAtk = NO_BEAST_OUT_A_POWER_ATTACK;
 }
 
 /* ai_refreshNaviAiDataFromStats_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
@@ -6016,36 +6012,23 @@ enum {
     NAVI_STAT_COLUMN_KEY = 0x2B,   /* NaviStats selector for the column key */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode(void) {
-    return get_battle_mode();
-}
-
-typedef struct { u32 navi_byte, alliance; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_getCrossNaviTableByte_8010332){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 /* Battle mode special returns CROSS_NAVI_BYTE_SPECIAL_MODE.
  * Otherwise the byte comes from the cross-Navi table, indexed by two alliance
  * lookups on the battle object. A row key of 0 means no navi, which
  * returns CROSS_NAVI_BYTE_NO_NAVI. */
 u32 cross_navi_table_byte(BattleObject *object) {
-    if (call_GetBattleMode() == BATTLE_MODE_SPECIAL)
+    if (get_battle_mode() == BATTLE_MODE_SPECIAL)
         return CROSS_NAVI_BYTE_SPECIAL_MODE;
 
-    u32 row = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(NAVI_STAT_ROW_KEY, object).navi_byte;
+    u32 row = get_alliance_navi_stats_byte(object, NAVI_STAT_ROW_KEY);
     if (row == 0)
         return CROSS_NAVI_BYTE_NO_NAVI;
 
     /* Table row is 11 bytes per row key, column is the column key lookup. */
-    u32 column = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getCrossNaviTableByte_8010332(NAVI_STAT_COLUMN_KEY, object).navi_byte;
+    u32 column = get_alliance_navi_stats_byte(object, NAVI_STAT_COLUMN_KEY);
     return crossNaviByteTable_8020FE0[CROSS_NAVI_ROW_BYTES * row + column];
 }
 
@@ -7042,28 +7025,8 @@ static inline void call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C
     store_navi_stats_byte(alliance, offset, value);
 }
 
-typedef struct { BattleObject *r0; u32 r5; } call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 call_battle_findPlayer_battle_applyInvisibleClear_80106C0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0){ G(BattleObject, R0), R5 };
-}
-
-typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0;
-/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
-static inline call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 call_sub_80E90FE_battle_applyInvisibleClear_80106C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
-    return (call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0){ R0, R4, G(BattleObject, R5) };
-}
+FindPlayerResult find_player_actor(u32 alliance);
+PanelSpawnResult_sub_80E90FE spawn_panel_object_sub_80E90FE(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *owner, u32 damageCounterDisabler, u32 chipId);
 
 QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
 /* generated wrapper: battle_queueEffectRequest calls its typed function queue_effect_with_head directly (C values, no guest registers) */
@@ -7071,7 +7034,9 @@ static inline u32 call_battle_queueEffectRequest_battle_applyInvisibleClear_8010
     return queue_effect_with_head(effect_id, kind, payload, aux).r3;
 }
 
-/* Effect-flag bit checked by GetBattleEffects (tst r0, #8). */
+enum { INVISIBLE_CLEAR_CHIP_ID = 0x17A };   /* chip ID the clear effect carries */
+
+/* Effect-flag bit checked by GetBattleEffects. */
 #define EFFECT_INVISIBLE_CLEAR_BIT 0x8
 /* Navi stat byte index holding the invisibility flag. */
 #define NAVI_STAT_INVISIBLE_INDEX 0xD
@@ -7082,35 +7047,32 @@ static inline u32 call_battle_queueEffectRequest_battle_applyInvisibleClear_8010
 /* Chip types (ChipData byte 7) that are allowed to clear invisibility. */
 #define CHIP_TYPE_A 1
 #define CHIP_TYPE_B 2
-/* Effect request played at the player's panel when invisibility is cleared. */
-#define INVISIBLE_CLEAR_EFFECT_ID 0x17A
-
-/* Register values left behind by the original function. */
 
 /* Clears the invisible bit on the opposing navi when the chip allows it, then
- * queues the clear effect at the player's panel.
- * r4, r6 and r7 are restored from the original's stack, so they come back as
- * passed in. r3 is returned as passed in on the early-out paths. */
-InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r4_in,
-                                                BattleObject *battle, u32 r6_in, u32 r7_in) {
-    InvisibleClearRegs out = { 0, r3_in, r4_in, battle, r6_in, r7_in };
+ * spawns the clear effect at that navi's panel and queues its request.
+ * The result is 1 when the bit was cleared, else 0. The queue value is returned
+ * as passed in on the early-out paths, and the caller's held values always
+ * come back as passed in. */
+InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 queue_value, u32 held_first,
+                                                BattleObject *battle, u32 held_second, u32 held_third) {
+    InvisibleClearRegs not_cleared = { 0, queue_value, held_first, battle, held_second, held_third };
 
     u32 effects = call_GetBattleEffects_battle_applyInvisibleClear_80106C0();
     if ((effects & EFFECT_INVISIBLE_CLEAR_BIT) == 0)
-        return out;
+        return not_cleared;
 
     /* Check the opposing navi's invisibility flag. */
     u32 opposing = battle->Alliance ^ 1u;
     u32 first =
         call_GetBattleNaviStatsByte(opposing, NAVI_STAT_INVISIBLE_INDEX);
     if (first == NAVI_STAT_NONE_battle_applyInvisibleClear_80106C0 || (first & NAVI_STAT_INVISIBLE_BIT) == 0)
-        return out;
+        return not_cleared;
 
     /* The chip must be one that can clear invisibility. */
     Rec_apply_invisible_clear_chip *chip = call_getChip8021DA8_battle_applyInvisibleClear_80106C0(chip_index);
     u32 chip_type = chip->unk_07;
     if (chip_type != CHIP_TYPE_A && chip_type != CHIP_TYPE_B)
-        return out;
+        return not_cleared;
 
     /* Clear the invisible bit and write the stat back. */
     u32 stat =
@@ -7118,19 +7080,16 @@ InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r4_in,
     u32 new_stat = stat & ~NAVI_STAT_INVISIBLE_BIT;
     call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(opposing, NAVI_STAT_INVISIBLE_INDEX, new_stat);
 
-    /* Find the player's object and queue the clear effect at its panel. */
-    call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 player = call_battle_findPlayer_battle_applyInvisibleClear_80106C0(opposing);
-    u32 panel_x = player.r0->PanelX;
-    u32 panel_y = player.r0->PanelY;
-    call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 layout = call_sub_80E90FE_battle_applyInvisibleClear_80106C0(panel_x, panel_y, 0, 0, 1,
-                                                      (u32)(uintptr_t)player.r0, 0, INVISIBLE_CLEAR_EFFECT_ID);
+    /* Find the opposing player's object and spawn the clear effect at its panel. */
+    BattleObject *player = find_player_actor(opposing).actor;
+    u32 panel_x = player->PanelX;
+    u32 panel_y = player->PanelY;
+    PanelSpawnResult_sub_80E90FE spawned =
+        spawn_panel_object_sub_80E90FE(panel_x, panel_y, 0, 0, 1, player, 0, INVISIBLE_CLEAR_CHIP_ID);
     u32 queued = call_battle_queueEffectRequest_battle_applyInvisibleClear_80106C0(
-        layout.r5->Alliance, 1, layout.r0, layout.r4, (u32)(uintptr_t)layout.r5);
+        spawned.owner->Alliance, 1, (uintptr_t)spawned.object, 1, (uintptr_t)spawned.owner);
 
-    out.r0 = 1;
-    out.r3 = queued;
-    out.r5 = G(BattleObject, player.r5);
-    return out;
+    return (InvisibleClearRegs){ 1, queued, held_first, battle, held_second, held_third };
 }
 
 /* battle_applyInvisibleClear_80106C0(r0 = chip index, r5 = battle object) -> r0 */
@@ -19597,14 +19556,7 @@ static inline u32 call_GetBattleMode_battle_isChipSpecialDarkInvisQualifying_801
     return get_battle_mode();
 }
 
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_isChipSpecialDarkInvisQualifying_8012ABC;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_isChipSpecialDarkInvisQualifying_8012ABC call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_isChipSpecialDarkInvisQualifying_8012ABC(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_isChipSpecialDarkInvisQualifying_8012ABC){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -19612,47 +19564,40 @@ static inline Rec_chip_special_dark_invis_qualifies_chip_data *call_getChip8021D
     return G(Rec_chip_special_dark_invis_qualifies_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Battle-only check for the Dark Invis chip special. Returns 1 when the chip at
- * chip_index may be used as this special: not in battle mode 1, the battle object's
- * alliance byte (from offset 0x2C) is 0x17 or 0x18, and the chip's flags at +9 have
- * bit 1 set and bit 0 clear, with the byte at +6 equal to 0x0A.
+enum {
+    EXCLUDED_BATTLE_MODE = 1,
+    NAVI_STAT_FORM_OFFSET = 0x2C,       /* NaviStats byte checked for the object's side */
+    QUALIFYING_FORM_FIRST = 0x17,
+    QUALIFYING_FORM_LAST = 0x18,
+    CHIP_FLAG_EXCLUDING = 1,            /* must be clear in the chip's flags */
+    CHIP_FLAG_REQUIRED_battle_isChipSpecialDarkInvisQualifying_8012ABC = 2,             /* must be set in the chip's flags */
+    QUALIFYING_CHIP_BYTE_06 = 0x0A
+};
+
+#define TESTED_FLAG_VALID 0xFFFFFFFFu
+
+/* Battle-only check for the Dark Invis chip special. The chip at chip_index qualifies when the
+ * battle mode is not 1, the side's NaviStats form byte is 0x17 or 0x18, and the chip's flags have
+ * the required bit set and the excluding bit clear, with the chip data byte at +6 equal to 0x0A.
  *
- * r2 is only written on paths that reach the chip-flag tests. On the early returns
- * the original leaves r2 as the last callee left it, so r2_mask is 0 there and the
- * adapter keeps the current guest R2. */
-
+ * The result holds, in order: whether it qualifies, the last chip flag bit tested, and a mask that
+ * is all ones only when a flag bit was tested (zero on the early returns). */
 ChipQualifyResult chip_special_dark_invis_qualifies(u32 chip_index, BattleObject *battle_object) {
-    ChipQualifyResult result = { 0, 0, 0 };
+    if (call_GetBattleMode_battle_isChipSpecialDarkInvisQualifying_8012ABC() == EXCLUDED_BATTLE_MODE)
+        return (ChipQualifyResult){ 0, 0, 0 };
 
-    /* Not usable in battle mode 1. */
-    if (call_GetBattleMode_battle_isChipSpecialDarkInvisQualifying_8012ABC() == 1)
-        return result;
-
-    /* Alliance byte must be 0x17 or 0x18 (signed comparison, as in the original). */
-    s32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_isChipSpecialDarkInvisQualifying_8012ABC(0x2C, battle_object).r0;
-    if (alliance < 0x17 || alliance > 0x18)
-        return result;
+    s32 form = get_alliance_navi_stats_byte(battle_object, NAVI_STAT_FORM_OFFSET);
+    if (form < QUALIFYING_FORM_FIRST || form > QUALIFYING_FORM_LAST)
+        return (ChipQualifyResult){ 0, 0, 0 };
 
     Rec_chip_special_dark_invis_qualifies_chip_data *chip_data = call_getChip8021DA8_battle_isChipSpecialDarkInvisQualifying_8012ABC(chip_index);
     u32 chip_flags = chip_data->unk_09;
 
-    /* Bit 1 must be set. */
-    result.r2 = 2;
-    result.r2_mask = 0xFFFFFFFFu;
-    if ((chip_flags & 2) == 0)
-        return result;
+    if ((chip_flags & CHIP_FLAG_REQUIRED_battle_isChipSpecialDarkInvisQualifying_8012ABC) == 0)
+        return (ChipQualifyResult){ 0, CHIP_FLAG_REQUIRED_battle_isChipSpecialDarkInvisQualifying_8012ABC, TESTED_FLAG_VALID };
 
-    /* Bit 0 must be clear. */
-    result.r2 = 1;
-    if ((chip_flags & 1) != 0)
-        return result;
-
-    /* Byte at +6 must be 0x0A. */
-    if (chip_data->unk_06 != 0x0A)
-        return result;
-
-    result.qualifies = 1;
-    return result;
+    bool qualifies = (chip_flags & CHIP_FLAG_EXCLUDING) == 0 && chip_data->unk_06 == QUALIFYING_CHIP_BYTE_06;
+    return (ChipQualifyResult){ qualifies, CHIP_FLAG_EXCLUDING, TESTED_FLAG_VALID };
 }
 
 /* battle_isChipSpecialDarkInvisQualifying_8012ABC(r0 = chip index, r5 = battle object) -> r0, r2, r6
@@ -19752,90 +19697,65 @@ Next battle_isPowerAttackChipArmed_8012AFA(void) {
 }
 
 /* ── battle_chipMatchesHpFullRestoreAiBranch_8012B4E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R6 };
-}
-
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline Rec_chip_matches_hp_full_restore_ai_branch_chip *call_getChip8021DA8_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(u32 which_chip) {
     return G(Rec_chip_matches_hp_full_restore_ai_branch_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Result of the "HP full restore" AI branch test: the values the original
- * leaves in r0 (0 = no match, 1 = match), r2 and r6. */
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
-/* Decide whether the chip in slot chip_id qualifies for the HP-full-restore
- * AI branch.  battle_object is the acting battle object; skip_ai_state_check
- * (incoming r1) counts as a match without testing the AI's power-attack
- * state.  r6 is only passed through (the original saves/restores it around
- * the stat lookups), and r2 is left untouched on the early-out paths but
- * holds the tst scratch value (2, then 1) on the paths that inspect the
- * chip data. */
+enum {
+    FIRST_GATE_STAT_OFFSET = 0x29,   /* NaviStats byte checked first */
+    SECOND_GATE_STAT_OFFSET = 0x2C,  /* NaviStats byte checked if the first does not pass */
+    GATE_STAT_PASS = 6,              /* passes in either byte */
+    SECOND_GATE_STAT_ALT_PASS = 0x12, /* also passes in the second byte */
+
+    CHIP_FLAG_REQUIRED = 2,          /* chip data flag that must be set */
+    CHIP_FLAG_EXCLUDED = 1,          /* chip data flag that must be clear */
+    CHIP_KIND_HP_FULL_RESTORE = 2,
+
+    AI_POWER_ATTACK_STATE_CHARGED = 2,
+    AI_POWER_ATTACK_BUTTON_REQUIRED = 1
+};
+
+/* Decide whether the chip chip_id qualifies for the HP-full-restore AI branch.
+ * battle_object is the acting battle object; a non-zero skip_ai_state_check
+ * counts as a match without testing the AI's power-attack state.
+ * The result holds whether it matched, the last chip flag mask tested (the
+ * entry value if the navi stats ruled the chip out first) and the
+ * passed-through value. */
 ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
-    u32 chip_id, u32 skip_ai_state_check, BattleObject *battle_object, u32 in_r2, u32 in_r6)
+    u32 chip_id, u32 skip_ai_state_check, BattleObject *battle_object, u32 entry_flag_mask, u32 passthrough)
 {
-    ChipFullRestoreAiResult out;
-    out.r6 = in_r6;
 
-    /* The branch only applies for certain values of the navi stats byte,
-     * read first at 0x29 and then at 0x2C. */
-    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battle_object).r0;
-    if (stats != 6) {
-        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battle_object).r0;
-        if (stats != 6 && stats != 0x12) {
-            out.r0 = 0;
-            out.r2 = in_r2;         /* early out: r2 never modified */
-            return out;
-        }
+    /* The branch only applies for certain values of two navi stats bytes. */
+    u8 stat = get_alliance_navi_stats_byte(battle_object, FIRST_GATE_STAT_OFFSET);
+    if (stat != GATE_STAT_PASS) {
+        stat = get_alliance_navi_stats_byte(battle_object, SECOND_GATE_STAT_OFFSET);
+        if (stat != GATE_STAT_PASS && stat != SECOND_GATE_STAT_ALT_PASS)
+            return (ChipFullRestoreAiResult){ false, entry_flag_mask, passthrough };
     }
 
-    /* The chip itself must have the "regular attack" flag pair and kind 2. */
+    /* The chip itself must have the right flag pair and kind. */
     Rec_chip_matches_hp_full_restore_ai_branch_chip *chip = call_getChip8021DA8_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chip_id);
-    u32 chip_flags = chip->unk_09;
-    if ((chip_flags & 2) == 0) {    /* tst with #2 failed -> r2 still 2 */
-        out.r0 = 0;
-        out.r2 = 2;
-        return out;
-    }
-    if ((chip_flags & 1) != 0) {    /* tst with #1 succeeded -> r2 now 1 */
-        out.r0 = 0;
-        out.r2 = 1;
-        return out;
-    }
-    if (chip->unk_04 != 2) {
-        out.r0 = 0;
-        out.r2 = 1;
-        return out;
-    }
+    u8 chip_flags = chip->unk_09;
+    if ((chip_flags & CHIP_FLAG_REQUIRED) == 0)
+        return (ChipFullRestoreAiResult){ false, CHIP_FLAG_REQUIRED, passthrough };
+    if ((chip_flags & CHIP_FLAG_EXCLUDED) != 0)
+        return (ChipFullRestoreAiResult){ false, CHIP_FLAG_EXCLUDED, passthrough };
+    if (chip->unk_04 != CHIP_KIND_HP_FULL_RESTORE)
+        return (ChipFullRestoreAiResult){ false, CHIP_FLAG_EXCLUDED, passthrough };
 
-    /* A non-zero incoming r1 is a match without the AI state check. */
-    if (skip_ai_state_check != 0) {
-        out.r0 = 1;
-        out.r2 = 1;
-        return out;
-    }
+    if (skip_ai_state_check != 0)
+        return (ChipFullRestoreAiResult){ true, CHIP_FLAG_EXCLUDED, passthrough };
 
     /* Otherwise match only while the AI is holding a charged power attack
-     * on the right button. */
+     * on the required button. */
     AIData *ai = battle_object->AIDataPtr;
-    out.r2 = 1;
-    if (ai->PwrAtkState != 2) {
-        out.r0 = 0;
-        return out;
-    }
-    if (ai->PwrAtkButton != 1) {
-        out.r0 = 0;
-        return out;
-    }
-    out.r0 = 1;
-    return out;
+    bool matches = ai->PwrAtkState == AI_POWER_ATTACK_STATE_CHARGED
+                   && ai->PwrAtkButton == AI_POWER_ATTACK_BUTTON_REQUIRED;
+    return (ChipFullRestoreAiResult){ matches, CHIP_FLAG_EXCLUDED, passthrough };
 }
 
 Next battle_chipMatchesHpFullRestoreAiBranch_8012B4E(void) {

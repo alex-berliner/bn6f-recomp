@@ -387,56 +387,52 @@ static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
     copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
-/* Decompress the LZ77 stream referenced by the selected entry of bank_table into out_buf,
- * then copy (header_word >> 8) - 4 halfwords of payload data from out_buf+4 into dest_buf
- * using the widest legal copy unit. The bank index is 0x30 by default, or (pet_navi*4)
- * when isPetNaviPresent_8123360 returns non-zero. */
+enum {
+    DEFAULT_GRAPHIC_ENTRY = 12,     /* table entry used when no PET navi is present */
+    LZ77_HEADER_SIZE = 4,           /* bytes at the start of the decompressed data, before the payload */
+    HALFWORD_ALIGN_MASK = 1,        /* size bits that rule out halfword copies */
+    WORD_ALIGN_MASK = 3,            /* size bits that rule out word copies */
+    EIGHT_WORD_ALIGN_MASK = 0x1F    /* size bits that rule out eight-word bursts */
+};
+
+/* Decompress the current navi's LZ77 graphic (picked from bank_table) into out_buf,
+ * then copy the payload after the 4-byte header into dest_buf using the widest
+ * copy routine that the payload size allows. */
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf) {
-    u32 bank_index;
-    u32 lz_src;
-    u32 header_word;
-    u32 halfword_count;
+    u32 entry = DEFAULT_GRAPHIC_ENTRY;
+    u32 size;
+    u32 *payload;
 
     if (call_sub_8123360() != 0)
-        bank_index = call_GetCurPETNavi() << 2;
-    else
-        bank_index = 0x30;
+        entry = call_GetCurPETNavi();
 
-    /* Decompress bank_table[bank_index] -> out_buf. */
-    lz_src = LD32((u32)(uintptr_t)bank_table + bank_index);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(lz_src, (u32)(uintptr_t)out_buf);
+    /* The table address arrives as a number from the callers. */
+    call_SWI_LZ77UnCompReadNormalWrite8bit(bank_table[entry], (uintptr_t)out_buf);
 
-    /* LZ77 header: top 24 bits are the payload length in bytes. Subtract the 4-byte
-     * header itself to get the post-header payload size in bytes. */
-    header_word = *out_buf;
-    halfword_count = (header_word >> 8) - 4;
+    /* The upper 24 bits of the first word are a length in bytes, header included. */
+    size = (*out_buf >> 8) - LZ77_HEADER_SIZE;
+    payload = out_buf + 1;
 
-    /* Dispatch on the low bits so the widest legal copy can be used. The original
-     * tests 1, then 3, then 0x1F: bit 0 set => CopyBytes, bit 1 set => CopyHalfwords,
-     * bits 0-4 set => CopyWords, else CopyByEightWords. */
-    if (halfword_count & 1u) {
-        call_CopyBytes(G(u8, (u32)(uintptr_t)out_buf + 4), dest_buf, halfword_count);
-    } else if (halfword_count & 2u) {
-        call_CopyHalfwords((u32)(uintptr_t)out_buf + 4, (u32)(uintptr_t)dest_buf, halfword_count);
-    } else if (halfword_count & 0x1Fu) {
-        call_CopyWords((u32)(uintptr_t)out_buf + 4, (u32)(uintptr_t)dest_buf, halfword_count);
+    if (size & HALFWORD_ALIGN_MASK) {
+        call_CopyBytes((u8 *)payload, dest_buf, size);
+    } else if (size & WORD_ALIGN_MASK) {
+        call_CopyHalfwords((uintptr_t)payload, (uintptr_t)dest_buf, size);
+    } else if (size & EIGHT_WORD_ALIGN_MASK) {
+        call_CopyWords((uintptr_t)payload, (uintptr_t)dest_buf, size);
     } else {
-        call_CopyByEightWords((u32)(uintptr_t)out_buf + 4, (u32)(uintptr_t)dest_buf, halfword_count);
+        call_CopyByEightWords((uintptr_t)payload, (uintptr_t)dest_buf, size);
     }
 }
 
 /* battle_loadTileGridByNavi_8123300(r0 = bank_table, r1 = dest_buf, r2 = out_buf)
- * Loads/decompresses the current Navi's tile graphic into dest_buf. r1 and r2 are
- * preserved across every callee, so they pass through unchanged. r4 and r7 are also
- * preserved (r4 never appears in the body; r7 is a scratch the inner code restores
- * from the stack). */
+ * Loads the current navi's tile graphic into dest_buf, using out_buf for decompression.
+ * The destination and staging buffer registers are written back with their entry values. */
 Next battle_loadTileGridByNavi_8123300(void) {
     u32 dest_buf = R1;
     u32 out_buf  = R2;
 
     decompress_navi_graphic(G(u32, R0), G(u8, dest_buf), G(u32, out_buf));
 
-    /* Forward the preserved values back to the caller. */
     R1 = dest_buf;
     R2 = out_buf;
     RETURN_TO_CALLER();

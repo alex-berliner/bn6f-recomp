@@ -1578,20 +1578,11 @@ Next owMapObject_bbsObjectInit_80A5514(void) {
 }
 
 /* ── owMapObject_bbsObjectUpdate_80A5588 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588 call_cutscene_checkOriginalCutsceneScriptPos_8036F40_owMapObject_bbsObjectUpdate_80A5588(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_owMapObject_bbsObjectUpdate_80A5588){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588 call_cutscene_checkOriginalCutsceneScriptPos_8036F58_owMapObject_bbsObjectUpdate_80A5588(void) {
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_owMapObject_bbsObjectUpdate_80A5588){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 cutscene_isAtOriginalScriptPos(u32 unused);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
+void update_bobbing_camera_and_play_chime(OverworldMapObject *cam, GameState *bbs);
+void check_bbs_req_flag(OverworldNPCObject *saved_obj, OverworldNPCObject *compare_obj);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -1607,14 +1598,6 @@ static inline bool call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
     return result.busy == 0;
 }
 
-void update_bobbing_camera_and_play_chime(OverworldMapObject *cam, GameState *bbs);
-typedef struct { OverworldMapObject *cam; u32 bbs; } call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result;
-/* generated wrapper: reqBBS_updateBobbingCameraAndPlayChime_80A55D4 calls its typed function update_bobbing_camera_and_play_chime directly (C values, no guest registers) */
-static inline call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(OverworldMapObject *cam, GameState *bbs) {
-    update_bobbing_camera_and_play_chime(cam, bbs);
-    return (call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result){ cam, (u32)(uintptr_t)bbs };
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
 static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
@@ -1622,75 +1605,62 @@ static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r10, r11; } call_checkBbsReqFlag_80A5744_result;
-/* register form: generated wrapper: checkBbsReqFlag_80A5744 has no typed C interface yet */
-static inline call_checkBbsReqFlag_80A5744_result call_checkBbsReqFlag_80A5744(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(checkBbsReqFlag_80A5744);
-    return (call_checkBbsReqFlag_80A5744_result){ R4, R5, R6, R10, R11 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588 call_sprite_update_owMapObject_bbsObjectUpdate_80A5588(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_owMapObject_bbsObjectUpdate_80A5588){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CHATBOX_BUSY_MASK = 0x80,               /* chat box flag that pauses the BBS object */
+    BBS_EVENT_FLAG_GROUP = 4,
+    BBS_REQUEST_CHANGED_EVENT_FLAG = 0xEA,  /* EVENT_4EA */
+    BBS_REQUEST_BLOCK_EVENT_FLAG = 0xEB,    /* EVENT_4EB */
+    BBS_STATE_NO_REQUEST_CHECK = 2
+};
 
 /* owMapObject_bbsObjectUpdate_80A5588: per-frame BBS object update.
  * Returns early if a cutscene, the chat box, or the player is busy. Otherwise
  * it runs the bobbing camera and chime, checks the BBS request if it is still
- * pending, and always ends with sprite_update. The registers the callees
- * leave behind (r4, r10, r11, r2) are kept by the guest state, so the adapter
- * writes no outputs. */
+ * pending, and always ends with the sprite update. */
 
 /* Returns true when the BBS request should be checked this frame: neither
- * BBS event flag is set and the object's state byte at +8 is not 2. */
+ * BBS event flag is set and the BBS state is not the one that skips it. */
 static bool bbs_request_pending(Rec_bbs_request_pending_object *object) {
-    /* EVENT_4EA (bank 4, flag 0xEA): set means no request */
-    if (!call_TestEventFlagFromImmediate(4, 0xEA))
+    /* EVENT_4EA set means no request */
+    if (!call_TestEventFlagFromImmediate(BBS_EVENT_FLAG_GROUP, BBS_REQUEST_CHANGED_EVENT_FLAG))
         return false;
-    /* EVENT_4EB (bank 4, flag 0xEB): set means no request */
-    if (!call_TestEventFlagFromImmediate(4, 0xEB))
+    /* EVENT_4EB set means no request */
+    if (!call_TestEventFlagFromImmediate(BBS_EVENT_FLAG_GROUP, BBS_REQUEST_BLOCK_EVENT_FLAG))
         return false;
-    /* Object state byte at +8 must not be 2 */
-    return object->unk_08 != 2;
+    return object->unk_08 != BBS_STATE_NO_REQUEST_CHECK;
 }
 
-void bbs_object_update(OverworldMapObject *r5, u32 object) {
+/* Returns the sprite update's result. When a gate stops the update early, only
+ * the third value is meaningful: it holds what the last cutscene check returned. */
+SpriteUpdateResult bbs_object_update(OverworldMapObject *object, Rec_bbs_request_pending_object *bbs) {
     /* Bail out if any cutscene, chat box, or player-busy check is active */
-    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F40_owMapObject_bbsObjectUpdate_80A5588().z)
-        return;
-    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F58_owMapObject_bbsObjectUpdate_80A5588().z)
-        return;
-    if (!call_chatbox_mask_eFlags2009F38(0x80))   /* 0x80: chat box flag */
-        return;
+    u32 message_script_check = cutscene_isAtOriginalScriptPos(A_eToolkit);
+    if (message_script_check != 0)
+        return (SpriteUpdateResult){ 0, 0, message_script_check };
+    u32 jack_out_script_check = cutscene_checkOriginalCutsceneScriptPos();
+    if (jack_out_script_check != 0)
+        return (SpriteUpdateResult){ 0, 0, jack_out_script_check };
+    if (!call_chatbox_mask_eFlags2009F38(CHATBOX_BUSY_MASK))
+        return (SpriteUpdateResult){ 0, 0, jack_out_script_check };
     if (!call_owPlayer_isBusyOrCutsceneActive_809E462())
-        return;
+        return (SpriteUpdateResult){ 0, 0, jack_out_script_check };
 
-    /* Bobbing camera and chime; it returns the updated r5 and r6 */
-    call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4_result chime =
-        call_reqBBS_updateBobbingCameraAndPlayChime_80A55D4(r5, G(GameState, object));
-    r5 = chime.cam;
-    object = chime.bbs;
+    update_bobbing_camera_and_play_chime(object, (GameState *)bbs);
 
     /* Check the pending BBS request if it is still wanted */
-    if (bbs_request_pending(G(Rec_bbs_request_pending_object, object))) {
-        call_checkBbsReqFlag_80A5744_result request =
-            call_checkBbsReqFlag_80A5744((uintptr_t)r5, object);
-        r5 = G(OverworldMapObject, request.r5);
-        object = request.r6;
-    }
+    if (bbs_request_pending(bbs))
+        check_bbs_req_flag((OverworldNPCObject *)object, (OverworldNPCObject *)bbs);
 
-    call_sprite_update_owMapObject_bbsObjectUpdate_80A5588(r5);
+    return sprite_update_frame((ObjectHeader *)object);
 }
 
-/* Thin adapter: r5 and r6 are the inputs. The typed function returns nothing,
- * and the callees leave their outputs in the guest registers. */
+/* Thin adapter: the object and its BBS state are the inputs and are kept across the call. */
 Next owMapObject_bbsObjectUpdate_80A5588(void) {
-    bbs_object_update(G(OverworldMapObject, R5), R6);
+    u32 object = R5;
+    u32 bbs = R6;
+    R2 = bbs_object_update(G(OverworldMapObject, object), G(Rec_bbs_request_pending_object, bbs)).palette_record;
+    R5 = object;
+    R6 = bbs;
     RETURN_TO_CALLER();
 }
 
@@ -8597,70 +8567,44 @@ Next battle_enemySprite_setupFromRecord_80A7AFA(void) {
 }
 
 /* ── battle_checkEnemyInAttackRangeAndTrigger_80A7B32 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_step_camera_pan_ent *r5; u8 *r6; Rec_beastsp_delay_countdown_params *r7; bool z, n; } call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32;
-/* register form: generated wrapper: battle_isInputAllowedOrBattleBusy_80A7C58 has no typed C interface yet */
-static inline call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
-    GUEST_CALL(battle_isInputAllowedOrBattleBusy_80A7C58);
-    return (call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32){ G(Rec_step_camera_pan_ent, R5), G(u8, R6), G(Rec_beastsp_delay_countdown_params, R7), ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 battle_input_blocked(void);
 u32 add_to_byte(u8 *counter, u32 addend);
-/* generated wrapper: addToByteAtR6_80A7BA2 calls its typed function add_to_byte directly (C values, no guest registers) */
-static inline void call_addToByteAtR6_80A7BA2_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(u32 addend, u8 *counter) {
-    add_to_byte(counter, addend);
-}
 
-/* Result of the range check: 'found' is the value for r0, and r5/r6 are the caller's
- * values, which the original restores from the stack on every path. */
-typedef struct {
-    u32 found;
-    u32 r5;
-    u32 r6;
-} EnemyRangeCheck;
+enum {
+    RANGE_SQUARED_SCALE = 2,  /* the reach is distance^2 < 2 * range^2 */
+    TRIGGER_COUNTER_STEP = 2, /* added to the trigger counter when in range */
+};
 
-/* True when an enemy is within range of the player, using
- * distance^2 < 2 * range^2, where range is the attack's byte at +1.
- * Triggers the attack-counter update and returns found = 1 in that case.
- * 'toolkit' is r10 on entry. */
-static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6) {
-    EnemyRangeCheck out = { 0, entry_r5, entry_r6 };
-    call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 gate =
-        call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32();
+/* If the enemy is within the attack's range of the overworld player, advance the
+ * trigger counter and return 1. Returns 0 when out of range, or when input is not
+ * allowed or the battle is busy. The squared distance must be below
+ * 2 * range^2, where range is the attack's byte at +1. */
+static u32 battle_checkEnemyInRange(const Rec_step_camera_pan_ent *enemy, u8 *trigger_counter,
+                                    const Rec_beastsp_delay_countdown_params *attack) {
+    if (battle_input_blocked() != 0)
+        return 0;
 
-    /* Input not allowed or battle busy: nothing to check. The original's second
-     * bne after the loads can never be taken, since the flags are unchanged. */
-    if (!gate.z)
-        return out;
-
-    Rec_step_camera_pan_ent *enemy = gate.r5;
-    Rec_beastsp_delay_countdown_params *attack = gate.r7;
-    u8 *trigger = gate.r6;
-    GameState *game_state = eToolkit.GameStatePtr;
-    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 
     /* Per-axis offsets in 16.16 fixed point, taken as whole pixels. */
     u32 dx = (s32)(enemy->unk_0C - player->X) >> 16;
     u32 dy = (s32)(enemy->unk_10 - player->Y) >> 16;
     u32 dist_sq = dx * dx + dy * dy;
 
-    u32 range = attack->unk_01;
-    u32 threshold = 2 * range * range;
+    s32 range = attack->unk_01;
+    s32 threshold = RANGE_SQUARED_SCALE * range * range;
 
-    if ((s32)dist_sq >= (s32)threshold)
-        return out;
+    if ((s32)dist_sq >= threshold)
+        return 0;
 
-    call_addToByteAtR6_80A7BA2_battle_checkEnemyInAttackRangeAndTrigger_80A7B32(2, trigger);
-    out.found = 1;
-    return out;
+    add_to_byte(trigger_counter, TRIGGER_COUNTER_STEP);
+    return 1;
 }
 
-/* battle_checkEnemyInAttackRangeAndTrigger_80A7B32(r5 r6 r10) -> r0, r5, r6 (r5/r6 unchanged), nz */
+/* battle_checkEnemyInAttackRangeAndTrigger_80A7B32(r5 r6 r7 r10) -> r0, r5, r6 (r5/r6 unchanged), nz */
 Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
-    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6);
-    R0 = result.found;
-    R5 = result.r5;
-    R6 = result.r6;
+    R0 = battle_checkEnemyInRange(G(Rec_step_camera_pan_ent, R5), G(u8, R6),
+                                  G(Rec_beastsp_delay_countdown_params, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -10867,14 +10811,8 @@ Next npc_updateGuarded(void) {
 }
 
 /* ── ow_cleanupNpcAfterCutscene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result;
-/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F70 has no typed C interface yet */
-static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result call_cutscene_checkOriginalCutsceneScriptPos_8036F70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F70);
-    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F70_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
 u32 set_jack_out_lock_state(u8 lock_state);
 /* generated wrapper: gameState_setUnk09_8001172 calls its typed function set_jack_out_lock_state directly (C values, no guest registers) */
@@ -10894,48 +10832,49 @@ static inline void call_reqBBS_clearFlag_8140A0C(void) {
     bbs_clear_request_flag();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_cleanupNpcAfterCutscene;
-/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
-static inline call_FreeOverworldMapObject_result_ow_cleanupNpcAfterCutscene call_FreeOverworldMapObject_ow_cleanupNpcAfterCutscene(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOverworldMapObject);
-    return (call_FreeOverworldMapObject_result_ow_cleanupNpcAfterCutscene){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The event flags this NPC's scene raised, as the high and low bytes of each flag number. */
+enum {
+    NPC_SCENE_FLAG_HIGH = 9,
+    NPC_SCENE_FIRST_FLAG_LOW = 0xD8,
+    NPC_SCENE_SECOND_FLAG_LOW = 0xFF,
+    NPC_SCENE_THIRD_FLAG_LOW = 0xD9
+};
 
-/* Clean up the overworld NPC once its cutscene has run to the end: count down
- * a short delay, then clear the event flags the scene set and free the map
- * object. Every register output (r2-r5) is whatever the callees leave behind,
- * so the adapter itself writes nothing. */
+/* Clean up the overworld NPC after its cutscene: count down a short delay, then
+ * clear the event flags the scene set and free the map object.
+ * Returns the script check's flag output while still waiting, else the third
+ * output of freeing the object. */
+static u32 run_npc_cutscene_cleanup(OverworldMapObject *npc) {
+    u32 savedScriptPos;
+    u32 scriptCheckFlag;
 
-/* npc: the overworld map object being cleaned up (r5 on entry) */
-void cleanup_npc_after_cutscene(OverworldMapObject *npc) {
-    /* Only proceed when the cutscene script is back at its original position.
-     * checkOriginalCutsceneScriptPos sets Z when it is. */
-    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F70(A_byte_808C74C).z)
-        return;
+    /* Wait while the cutscene's saved original script position is this script. */
+    if (check_original_cutscene_script_pos(A_byte_808C74C, &savedScriptPos, &scriptCheckFlag) != 0)
+        return scriptCheckFlag;
 
     /* The object sticks around a few more frames before the cleanup runs. */
-    u32 framesLeft = npc->Param4;
-    npc->Param4 = framesLeft - 1;
-    if (framesLeft - 1 != 0)
-        return;
+    if (--npc->Param4 != 0)
+        return scriptCheckFlag;
 
     call_gameState_setUnk09_8001172(0);
 
     /* Clear the flags the cutscene raised. */
-    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(9, 0xD8);  /* EVENT_9D8 */
-    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(9, 0xFF);  /* EVENT_9FF */
-    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(9, 0xD9);  /* EVENT_9D9 */
+    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(NPC_SCENE_FLAG_HIGH, NPC_SCENE_FIRST_FLAG_LOW);
+    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(NPC_SCENE_FLAG_HIGH, NPC_SCENE_SECOND_FLAG_LOW);
+    call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(NPC_SCENE_FLAG_HIGH, NPC_SCENE_THIRD_FLAG_LOW);
 
     call_reqBBS_clearFlag_8140A0C();
-    call_FreeOverworldMapObject_ow_cleanupNpcAfterCutscene(npc);
+    return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)npc).pass_or_after;
 }
 
-/* ow_cleanupNpcAfterCutscene(r5 = map object, r10 = context) -> r2 r3 r4 r5
- * The typed function leaves r2/r3/r4/r5 exactly as the callees (or the entry
- * state, on the early-return paths) leave them, so no output writes here. */
+/* npc: the overworld map object being cleaned up */
+void cleanup_npc_after_cutscene(OverworldMapObject *npc) {
+    run_npc_cutscene_cleanup(npc);
+}
+
+/* ow_cleanupNpcAfterCutscene(r5 = map object, r10 = context) -> r2 r4 r5 */
 Next ow_cleanupNpcAfterCutscene(void) {
-    cleanup_npc_after_cutscene(G(OverworldMapObject, R5));
+    R2 = run_npc_cutscene_cleanup(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11691,7 +11630,7 @@ enum {
 /* Spawn an overworld object for a scenario effect: set its flags, load its sprite
  * and animation, place it, apply its layer and priority, play its sound if it has
  * one, then update the sprite. Returns the result of that sprite update. */
-static SpriteUpdateResult spawn_scenario_effect_object(OverworldMapObject *obj) {
+SpriteUpdateResult spawn_scenario_effect_object(OverworldMapObject *obj) {
     u32 state;
     const Rec_byte_80A87B0 *entry;
     u32 sound_id;
@@ -14750,10 +14689,6 @@ enum {
     BOSS_HIT_SPRITE_PRIORITY = 3
 };
 
-typedef struct {
-    SavedRegs_sub_80A931C saved; /* caller's values, kept across the update */
-    SpriteUpdateResult sprite;   /* what the closing sprite update produced */
-} BossUpdateResult;
 
 /* Per-frame update for the boss actor.
  *
@@ -14765,7 +14700,7 @@ typedef struct {
  * The sprite is updated afterwards on every path.
  *
  * The caller's saved values are handed back unchanged, along with the object. */
-static BossUpdateResult update_boss_by_story_flags(OverworldMapObject *obj, u32 saved_first,
+BossUpdateResult update_boss_by_story_flags(OverworldMapObject *obj, u32 saved_first,
                                                    u32 saved_third, u32 saved_fourth) {
     BossUpdateResult result;
 
@@ -19963,44 +19898,59 @@ static inline u32 call_enemy_getStruct2(u32 enemy_idx) {
     return (u32)(uintptr_t)lookup_enemy_struct2(enemy_idx).r0;
 }
 
-/* Result of the enemy-icon walk: final accumulator (→r0) and last ORR term (→r2). */
+enum {
+    SEEDED_OBJ_TYPE = 2,           /* object byte value that pre-sets an icon flag */
+    SEEDED_ICON_FLAGS = 0x40,
+    ENTRY_KIND_MASK_battle_getEnemyIconFlags_80AA824 = 0xF0,
+    ENTRY_KIND_ENEMY_battle_getEnemyIconFlags_80AA824 = 0x10,
+    ENTRY_KIND_END_battle_getEnemyIconFlags_80AA824 = 0xF0,
+    ENEMY_INDEX_HIGH_MASK_battle_getEnemyIconFlags_80AA824 = 0x0F,
+    ICON_NUMBER_SHIFT = 12,
+    SPECIAL_ENEMY_MIN_CLASS = 4,
+    SPECIAL_ENEMY_ICON_FLAGS = 0x20
+};
 
-/* Walk the per-enemy state entry list, accumulating icon bits.
- *   Seed: if byte at obj+7 == 2, start flags at 0x40.
- *   Each entry's first byte & 0xF0 selects:
- *     0xF0 → terminator; return accumulated flags.
- *     0x10 → enemy_getStruct2 lookup; OR (1 << nibble) into flags.
- *            If struct byte[2] >= 4, short-circuit return 0x20.
- *     else → advance entry by 4, keep scanning.
- * r2 tracks the most recent `1 << shift` value (unchanged from input if
- * the 0x10 case is never reached). */
-struct enemy_icon_walk_result sub_80AA824_impl(Rec_sub_80AA824_impl_obj *obj, u32 r2_in) {
-    u32 flags = (obj->unk_07 == 2) ? 0x40u : 0u;
-    u32 entry = (u32)(uintptr_t)obj->unk_0C;
-    u32 r2 = r2_in;
+/* One 4-byte entry of the object's enemy list; layout as this function uses it. */
+typedef struct {
+    u8 Kind;
+    u8 pad_01;
+    u8 EnemyIndexLow;
+    u8 EnemyIndexHigh;
+} EnemyIconListEntry;
 
-    for (;;) {
-        u32 kind = LD8(entry) & 0xF0u;
-        if (kind == 0xF0u)
-            return (struct enemy_icon_walk_result){ flags, r2 };
+/* The 6-byte enemy data record; layout as this function uses it. */
+typedef struct {
+    u16 IconInfo;       /* top nibble: icon bit number */
+    u8 IconClass;
+    u8 pad_03[3];
+} EnemyIconRecord;
 
-        if (kind != 0x10u) {
-            entry += 4;
+/* Walk the object's enemy list and collect the HUD icon bit of each enemy.
+ * An enemy of a special class ends the walk with the special icon flags alone.
+ * Also returns the last icon bit that was added (the incoming value if none was). */
+struct enemy_icon_walk_result sub_80AA824_impl(Rec_sub_80AA824_impl_obj *obj, u32 lastIconBit) {
+    u32 flags = (obj->unk_07 == SEEDED_OBJ_TYPE) ? SEEDED_ICON_FLAGS : 0;
+    const EnemyIconListEntry *entry = (const EnemyIconListEntry *)obj->unk_0C;
+
+    for (;; entry++) {
+        u32 kind = entry->Kind & ENTRY_KIND_MASK_battle_getEnemyIconFlags_80AA824;
+        if (kind == ENTRY_KIND_END_battle_getEnemyIconFlags_80AA824)
+            return (struct enemy_icon_walk_result){ flags, lastIconBit };
+
+        if (kind != ENTRY_KIND_ENEMY_battle_getEnemyIconFlags_80AA824)
             continue;
-        }
 
-        /* Build struct index: byte[+2] + (nibble from byte[+3]) << 8 */
-        u32 idx = LD8(entry + 2) + ((LD8(entry + 3) << 28) >> 20);
-        u32 e   = call_enemy_getStruct2(idx);
+        u32 enemyIndex = entry->EnemyIndexLow + ((entry->EnemyIndexHigh & ENEMY_INDEX_HIGH_MASK_battle_getEnemyIconFlags_80AA824) << 8);
+        Struct2Lookup lookup = lookup_enemy_struct2(enemyIndex);
+        const EnemyIconRecord *record;
+        /* the lookup result begins with the address of the enemy's data record */
+        __builtin_memcpy(&record, &lookup, sizeof record);
 
-        u32 shift = (LD16(e) >> 12) & 0xFu;
-        r2 = 1u << shift;
-        flags |= r2;
+        lastIconBit = 1u << (record->IconInfo >> ICON_NUMBER_SHIFT);
+        flags |= lastIconBit;
 
-        if (LD8(e + 2) >= 4)
-            return (struct enemy_icon_walk_result){ 0x20u, r2 };
-
-        entry += 4;
+        if (record->IconClass >= SPECIAL_ENEMY_MIN_CLASS)
+            return (struct enemy_icon_walk_result){ SPECIAL_ENEMY_ICON_FLAGS, lastIconBit };
     }
 }
 

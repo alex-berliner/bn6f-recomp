@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import call_paths  # noqa: E402
+import dead_branches  # noqa: E402
 import synth_calls as sc  # noqa: E402
 
 
@@ -92,6 +94,63 @@ class TestSynthCalls(unittest.TestCase):
             for f in ("snap_battle_0.bin", "snap_fill_0.bin"):
                 open(os.path.join(d, f), "w").close()
             self.assertEqual([os.path.basename(p) for p in sc.calls(d)], ["snap_battle_0.bin"])
+
+    def test_a_misaligned_load_of_the_game_s_own_calls_counts_as_known(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "snap_0.bus"), "w") as f:
+                f.write("misaligned word load at 08033845\n1 in all\n")
+            self.assertFalse(sc.null_only(d, 0, "bad 0 0"))
+            self.assertTrue(sc.null_only(d, 0, "bad 0 0", sc.bus_notes(d, 0)))
+            self.assertFalse(sc.null_only(d, 0, "bad 0 0", frozenset({"misaligned word load at 08033849"})))
+
+    def follow(self, code, regs, memory=()):
+        """The followed call of THUMB halfwords CODE, placed in IWRAM, with r0.. = REGS."""
+        mem = bytearray(0x40000 + 0x8000 + 0x400 * 3 + 0x18000 + 0x8000)
+        for k, w in enumerate(code):
+            mem[0x40000 + 2 * k:0x40002 + 2 * k] = w.to_bytes(2, "little")
+        for a, v in memory:
+            mem[sc.offset(a)] = v
+        hdr = [sc.MAGIC, 1, *regs, *[0] * (13 - len(regs)), 0x03007E00, sc.RETURN_TO | 1, 0x03000000, 0xBF]
+        return call_paths.Path((hdr, mem), sc.rom_bytes(), sc.offset, sc.RETURN_TO, random.Random(1))
+
+    def test_a_followed_call_solves_for_a_flag_bit_behind_a_pointer(self):
+        # ldr r1, [r0]; ldrb r2, [r1, #3]; mov r3, #4; tst r2, r3; beq +0; bx lr
+        p = self.follow([0x6801, 0x78CA, 0x2304, 0x421A, 0xD0FF, 0x4770], [0x02000100], [(0x02000101, 2), (0x02000103, 2)])
+        self.assertTrue(p.returned and p.events[0].taken)
+        self.assertIn({0x02000203: 4}, p.solve(0))
+
+    def test_a_solution_keeps_the_branches_before_it(self):
+        # cmp r0, #9; bhi out; cmp r0, r1; beq out; out: bx lr
+        p = self.follow([0x2809, 0xD801, 0x4288, 0xD0FF, 0x4770], [3, 20])
+        self.assertIn({"r1": 3}, p.solve(1))
+        for g in p.solve(1)[:1]:
+            self.assertFalse(call_paths.Eval(p.m, g).cond(p.events[0].cond))
+
+    def test_a_word_copied_byte_by_byte_can_be_solved(self):
+        # four ldrb r2, [r0, #n]; strb r2, [r1, #n]; then ldr r2, [r1]; cmp r2, r3; beq +0; bx lr
+        code = [w for n in range(4) for w in (0x7802 | n << 6, 0x700A | n << 6)] + [0x680A, 0x429A, 0xD0FF, 0x4770]
+        p = self.follow(code, [0x02000100, 0x02000200, 0, 0x01020304])
+        self.assertIn({0x02000100: 4, 0x02000101: 3, 0x02000102: 2, 0x02000103: 1}, p.solve(0))
+
+    def test_what_no_input_can_reach_is_proved_from_the_code(self):
+        def dead(entry, blocks, conds):
+            t = {"addr": entry, "blocks": blocks, "conds": conds}
+            return dead_branches.dead(t, sc.all_goals(t))
+        self.assertEqual(dead(0x080265FE, [], [0x08026606]), {("jump", 0x08026606)})        # mov r1, #2; beq
+        self.assertEqual(dead(0x08115A5C, [0x08115A7C], [0x08115A62, 0x08115A7A]), {0x08115A7C, ("next", 0x08115A7A)})   # cmp r1, #0 a second time
+        self.assertEqual(dead(0x0814C384, [0x0814C398], [0x0814C39C]), set())               # a byte read again may have changed
+
+    def test_steer_turns_the_branches_that_need_it(self):
+        p = self.follow([0x2809, 0xD0FF, 0x4770], [3])
+        run = {"pcs": {0x03000000, 0x03000002}, "steps": 3, "next": {0x03000002}, "jump": set()}
+        want = {("jump", 0x03000002)}
+        ran = []
+
+        def run_states(states, _steps):
+            ran.extend(h[2] for h, _m in states)
+            return {k: {**run, "next": set(), "jump": {0x03000002}} for k, (h, _m) in enumerate(states) if h[2] == 9}
+        got = next(sc.steer([((p.hdr, p.mem), run)], want, {0x03000000}, run_states, random.Random(1)))
+        self.assertEqual((got[0][0][2], got[1]["jump"]), (9, {0x03000002}))
 
 
 if __name__ == "__main__":

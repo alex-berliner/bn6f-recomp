@@ -26,29 +26,37 @@ Next main_pollGeneralLCDStatus_STAT_LYC_(void) {
 }
 
 /* ── main_updateJoypad_80003E4 ── */
+enum {
+    LOW_SENSITIVITY_TIMER_MAX = 4,  /* the timer counts 0..this, then wraps */
+    BUTTON_COUNT = 10,              /* buttons reported by KEYINPUT */
+    REPEAT_DELAY_FRAMES = 16        /* hold count at which auto-repeat starts */
+};
+
+/* Per-button hold counters inside the joypad struct, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u8 HoldCounters[BUTTON_COUNT];
+} JoypadHoldCounters;
+
 /* Values the joypad update leaves behind for its callers. */
 typedef struct {
-    u32 last_counter;       /* r2: value left by the last hold-counter pass */
-    u32 just_pressed;       /* r4: buttons pressed this frame and not last frame */
-    u32 not_pressed_before; /* r5: inverse of last frame's pressed mask */
-    u32 held;               /* r6: buttons held this frame after repeat filtering */
-    u32 timer;              /* r7: low-sensitivity timer, 0..4 */
+    u32 last_counter;       /* value left by the last hold-counter pass */
+    u32 just_pressed;       /* buttons pressed this frame and not last frame */
+    u32 not_pressed_before; /* inverse of last frame's pressed mask */
+    u32 held;               /* buttons held this frame after repeat filtering */
+    u32 timer;              /* low-sensitivity timer, 0..4 */
 } JoypadStateOutputs;
 
-/* Updates the joypad struct at toolkit->JoypadPtr:
- *   +0      current pressed mask (inverted KEYINPUT)
- *   +2      just-pressed mask
- *   +4      held mask after repeat filtering
- *   +6      previous frame's pressed mask
- *   +8..+17 per-button hold counters (10 buttons)
- *   +0x13   low-sensitivity timer */
+/* Updates the toolkit's joypad struct from the key input: current, newly pressed,
+ * repeat-filtered and previous key masks, per-button hold counters and the
+ * low-sensitivity timer. */
 static JoypadStateOutputs update_joypad_state(void) {
     JoypadStateOutputs out;
     Joypad *joypad = eToolkit.JoypadPtr;
 
-    /* Low-sensitivity timer counts 0..4 and wraps back to 0. */
-    u32 timer = (u32)joypad->LowSensitivityTimer + 1;
-    if (timer > 4)
+    /* Low-sensitivity timer counts up and wraps back to 0. */
+    u32 timer = joypad->LowSensitivityTimer + 1;
+    if (timer > LOW_SENSITIVITY_TIMER_MAX)
         timer = 0;
     joypad->LowSensitivityTimer = timer;
 
@@ -62,25 +70,25 @@ static JoypadStateOutputs update_joypad_state(void) {
     u32 last_counter = 0;
 
     /* Per-button hold counters: a press passes on its first frame,
-     * and a long hold passes again only on frames where timer is 0. */
-    for (u32 button = 0; button < 10; button++) {
+     * and a long hold passes again only on frames where the timer is 0. */
+    JoypadHoldCounters *counters = (JoypadHoldCounters *)joypad;
+    for (u32 button = 0; button < BUTTON_COUNT; button++) {
         u32 bit = 1u << button;
-        u8 *counter_addr = G(u8, (uintptr_t)joypad + 8 + button);
 
         if ((held & bit) == 0) {
-            *counter_addr = 0;
+            counters->HoldCounters[button] = 0;
             last_counter = 0;
         } else {
-            u32 count = *counter_addr;
-            if (count >= 0x10) {
+            u32 count = counters->HoldCounters[button];
+            if (count >= REPEAT_DELAY_FRAMES) {
                 last_counter = count;
-                if (timer != 0) {
+                if (joypad->LowSensitivityTimer != 0) {
                     held &= ~bit;
                     last_counter = ~bit;
                 }
             } else {
-                count += 1;
-                *counter_addr = count;
+                count++;
+                counters->HoldCounters[button] = count;
                 last_counter = count;
                 if (count != 1) {
                     held &= ~bit;
@@ -101,7 +109,7 @@ static JoypadStateOutputs update_joypad_state(void) {
     return out;
 }
 
-/* main_updateJoypad_80003E4: r10 = toolkit; outputs r2 r4 r5 r6 r7 */
+/* main_updateJoypad_80003E4: outputs r2 r4 r5 r6 r7 */
 Next main_updateJoypad_80003E4(void) {
     JoypadStateOutputs out = update_joypad_state();
     R2 = out.last_counter;

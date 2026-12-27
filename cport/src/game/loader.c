@@ -321,102 +321,82 @@ Next CentralTown_SpawnMapObjectsForMap(void) {
 }
 
 /* ── CyberAcademy_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* typed functions of the game it calls */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f; } call_decompressCoordEventData_8030aa4_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_CyberAcademy_EnterMapGroup call_decompressCoordEventData_8030aa4_CyberAcademy_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_CyberAcademy_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d, leftover_e, leftover_f, leftover_g, leftover_h, leftover_i; } call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup call_camera_init_802FF4C_CyberAcademy_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_CyberAcademy_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 leftover_a; } call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_CyberAcademy_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_CyberAcademy_EnterMapGroup){ R5 };
-}
-
-void spawn_cyber_academy_map_objects(u32 r5);
-/* generated wrapper: CyberAcademy_SpawnMapObjectsForMap calls its typed function spawn_cyber_academy_map_objects directly (C values, no guest registers) */
-static inline void call_CyberAcademy_SpawnMapObjectsForMap(u32 r5) {
-    spawn_cyber_academy_map_objects(r5);
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
+void spawn_cyber_academy_map_objects(u32 game_state_address);
 
 /* Load everything for entering a Cyber Academy map: warp data, map tiles,
- * coordinate events, camera, sprites, map text and map objects. */
-static void cyber_academy_enter_map_group(GameState *game) {
+ * coordinate events, camera, sprites, map text and map objects.
+ * The caller_scratch values are not used here: they are handed on to the
+ * coordinate event and camera setup, and what the camera setup returns for
+ * them is returned to the caller. */
+static CameraSavedRegisters cyber_academy_enter_map_group(GameState *game,
+                                                          u32 caller_scratch_a,
+                                                          u32 caller_scratch_b,
+                                                          u32 caller_scratch_c,
+                                                          u32 caller_scratch_d) {
     u32 map_number = game->MapNumber;
+    u32 warp_table_offset = map_number << 2;
+    CameraSavedRegisters kept;
 
     /* Point the warp state at this map's warp table */
     eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm05[map_number];
 
-    call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
-    call_decompressCoordEventData_8030aa4_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
+    init_map_tiles_state(game->MapGroup, game->MapNumber);
+    decompress_coord_event(game->MapGroup,
+                           game->MapNumber,
+                           warp_table_offset,
+                           (uintptr_t)game,
+                           caller_scratch_a,
+                           A_eToolkit,
+                           caller_scratch_b,
+                           caller_scratch_c,
+                           caller_scratch_d);
 
     /* Place the camera at the player's position */
-    call_camera_init_802FF4C_CyberAcademy_EnterMapGroup(game->PlayerX,
-                                                        game->PlayerY,
-                                                        game->PlayerZ,
-                                                        game->MapGroup,
-                                                        game->MapNumber);
-    call_decompAndCopyMapTiles_8030472_CyberAcademy_EnterMapGroup();
+    kept = camera_init(game->PlayerX,
+                       game->PlayerY,
+                       game->PlayerZ,
+                       game->MapGroup,
+                       game->MapNumber,
+                       (CameraSavedRegisters){ game,
+                                               caller_scratch_a,
+                                               A_eToolkit,
+                                               caller_scratch_b,
+                                               caller_scratch_c,
+                                               caller_scratch_d });
+    decomp_and_copy_map_tiles();
 
     /* Load this map's sprite set */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game->MapNumber;
-    call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(off_80526F4[map_number]);
+    uncomp_sprite_list(off_80526F4[map_number]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_CyberAcademy_EnterMapGroup();
-    call_CyberAcademy_SpawnMapObjectsForMap((uintptr_t)game);
+    chatbox_uncomp_map_text_archives(game);
+    spawn_cyber_academy_map_objects((uintptr_t)game);
 
     /* Per-map data pointer */
     map_number = game->MapNumber;
     game->Unk_64 = off_8052EE8[map_number];
+
+    return kept;
 }
 
 /* CyberAcademy_EnterMapGroup(r5 = game state, r10 = toolkit).
  * The original pushes and pops r4-r7, so they are restored here. */
 Next CyberAcademy_EnterMapGroup(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    cyber_academy_enter_map_group(G(GameState, R5));
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    CameraSavedRegisters kept = cyber_academy_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;
+    R8 = kept.r8;
+    R9 = kept.r9;
+    R12 = kept.r12;
     RETURN_TO_CALLER();
 }
 
@@ -887,60 +867,14 @@ Next SkyTown_SpawnMapObjectsForMap(void) {
 }
 
 /* ── ExpoSite_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_ExpoSite_EnterMapGroup call_decompressCoordEventData_8030aa4_ExpoSite_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_ExpoSite_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup call_camera_init_802FF4C_ExpoSite_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_ExpoSite_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_ExpoSite_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_ExpoSite_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_ExpoSite_EnterMapGroup){ R5 };
-}
-
-void expo_site_spawn_map_objects(u32 r5);
-/* generated wrapper: ExpoSite_SpawnMapObjectsForMap calls its typed function expo_site_spawn_map_objects directly (C values, no guest registers) */
-static inline void call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
-    expo_site_spawn_map_objects(r5);
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
+void expo_site_spawn_map_objects(u32 game_state);
 
 /* Per-map tables of the Expo Site map group, indexed by map number. */
 #define EXPO_WARP_DATA_TABLE     asm09                               /* off_8062728 */
@@ -950,41 +884,47 @@ static inline void call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
 
 /* Load everything needed to enter a map of the Expo Site group:
  * warp data, map tiles, coordinate events, camera, sprites, text archives
- * and map objects, then set the map's GameState Unk_64 pointer. */
-static void expo_site_enter_map_group(GameState *state) {
-
+ * and map objects, then set the map's GameState Unk_64 pointer.
+ * The caller_word values are only carried through the event and camera loaders;
+ * the camera loader's set of kept values is returned. */
+static CameraSavedRegisters expo_site_enter_map_group(GameState *state, u32 caller_word_a, u32 caller_word_b,
+                                                      u32 caller_word_c, u32 caller_word_d) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    warp->WarpDataPtr = EXPO_WARP_DATA_TABLE[state->MapNumber];
+    u8 warp_map_number = state->MapNumber;
+    u32 map_table_offset = warp_map_number << 2;
+    warp->WarpDataPtr = EXPO_WARP_DATA_TABLE[warp_map_number];
 
-    call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(state->MapGroup, state->MapNumber);
-    call_decompressCoordEventData_8030aa4_ExpoSite_EnterMapGroup(state->MapGroup, state->MapNumber);
+    init_map_tiles_state(state->MapGroup, state->MapNumber);
+    decompress_coord_event(state->MapGroup, state->MapNumber, map_table_offset, (uintptr_t)state,
+                           caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d);
 
     /* Place the camera on the player */
-    call_camera_init_802FF4C_ExpoSite_EnterMapGroup(state->PlayerX, state->PlayerY, state->PlayerZ,
-                                                    state->MapGroup, state->MapNumber);
+    CameraSavedRegisters kept = camera_init(
+        state->PlayerX, state->PlayerY, state->PlayerZ, state->MapGroup, state->MapNumber,
+        (CameraSavedRegisters){ state, caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d });
 
-    call_decompAndCopyMapTiles_8030472_ExpoSite_EnterMapGroup();
+    decomp_and_copy_map_tiles();
 
     /* Load this map's sprites */
     init_uncomp_sprite_state(EXPO_UNCOMP_SPRITE_STATE);
-    call_uncompSprite_8002906_ExpoSite_EnterMapGroup(EXPO_SPRITE_LOAD_TABLE[state->MapNumber]);
+    uncomp_sprite_list(EXPO_SPRITE_LOAD_TABLE[state->MapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_ExpoSite_EnterMapGroup();
-    call_ExpoSite_SpawnMapObjectsForMap((uintptr_t)state);
+    state = chatbox_uncomp_map_text_archives(state);
+    expo_site_spawn_map_objects((uintptr_t)state);
 
     state->Unk_64 = EXPO_MAP_UNK64_TABLE[state->MapNumber];
+    return kept;
 }
 
 /* ExpoSite_EnterMapGroup(r5 = game state, r10 = toolkit);
  * r4-r7 are restored on return, as the original's push/pop does. */
 Next ExpoSite_EnterMapGroup(void) {
     u32 game_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    expo_site_enter_map_group(G(GameState, game_state));
-    R4 = saved_r4;
-    R5 = game_state;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    CameraSavedRegisters kept = expo_site_enter_map_group(G(GameState, game_state), R6, R8, R9, R12);
+    R4 = saved_r4, R5 = game_state;
+    R6 = saved_r6, R7 = saved_r7;
+    R8 = kept.r8, R9 = kept.r9, R12 = kept.r12;
     RETURN_TO_CALLER();
 }
 
@@ -1039,97 +979,44 @@ Next ExpoSite_SpawnMapObjectsForMap(void) {
 }
 
 /* ── RobotControlComp_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* result fields: the values the game leaves in its result registers; their meaning is not documented */
 void load_robot_control_comp_bg_anim(void);
-/* generated wrapper: RobotControlComp_LoadBGAnim calls its typed function load_robot_control_comp_bg_anim directly (C values, no guest registers) */
-static inline void call_RobotControlComp_LoadBGAnim(void) {
-    load_robot_control_comp_bg_anim();
-}
-
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_RobotControlComp_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 result0, result1, result2, result3, result4, result5; } call_decompressCoordEventData_8030aa4_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_RobotControlComp_EnterMapGroup call_decompressCoordEventData_8030aa4_RobotControlComp_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_RobotControlComp_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 result0, result1, result2, result3, result4, result5, result6, result7, result8; } call_camera_init_802FF4C_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_RobotControlComp_EnterMapGroup call_camera_init_802FF4C_RobotControlComp_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_RobotControlComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_RobotControlComp_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
-/* initUncompSpriteState_80028d4 is called directly below; its result was never read, so no wrapper is kept */
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 result0; } call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_RobotControlComp_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_RobotControlComp_EnterMapGroup){ R5 };
-}
-
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 r5);
-/* generated wrapper: RobotControlComp_SpawnMapObjectsForMap calls its typed function spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap directly (C values, no guest registers) */
-static inline void call_RobotControlComp_SpawnMapObjectsForMap(u32 r5) {
-    spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(r5);
-}
-
 void try_start_cutscene_on_map_enter_after_jack_in(void);
-/* generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 calls its typed function try_start_cutscene_on_map_enter_after_jack_in directly (C values, no guest registers) */
-static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_RobotControlComp_EnterMapGroup(void) {
-    try_start_cutscene_on_map_enter_after_jack_in();
-}
 
 /* Set up everything for the map group/number held in the game state: warp data,
  * background animation, tiles, coordinate events, camera, map sprites, text,
  * map objects, and any cutscene that starts on entering after a jack-in.
- * game_state_addr is the same game state as an address, for the object spawner. */
-static void enter_map_group(GameState *game_state, u32 game_state_addr) {
+ * game_state_addr is the same game state as an address, for the loaders and the object spawner.
+ * The carried words belong to the caller: they are handed through the coordinate event
+ * loader and the camera setup, and returned as the camera setup leaves them. */
+static CameraSavedRegisters enter_map_group(GameState *game_state, u32 game_state_addr,
+                                            u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
+    u32 table_offset = map_number << 2;
 
     /* Warp data table: a table of u32 entries at A_asm10, indexed by map number
      * (off_8066020 in the disassembly). */
     warp->WarpDataPtr = asm10[map_number];
 
-    call_RobotControlComp_LoadBGAnim();
+    load_robot_control_comp_bg_anim();
 
     /* The map ids are re-read before each loader, as the original does. */
     u32 map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_initMapTilesState_803037c_RobotControlComp_EnterMapGroup(map_group, map_number);
+    init_map_tiles_state(map_group, map_number);
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_decompressCoordEventData_8030aa4_RobotControlComp_EnterMapGroup(map_group, map_number);
+    decompress_coord_event(map_group, map_number, table_offset, game_state_addr, carried_a,
+                           A_eToolkit, carried_b, carried_c, carried_d);
 
     /* Place the camera on the player. */
     u32 player_x = game_state->PlayerX;
@@ -1137,27 +1024,33 @@ static void enter_map_group(GameState *game_state, u32 game_state_addr) {
     u32 player_z = game_state->PlayerZ;
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_camera_init_802FF4C_RobotControlComp_EnterMapGroup(player_x, player_y, player_z, map_group, map_number);
+    CameraSavedRegisters carried = camera_init(
+        player_x, player_y, player_z, map_group, map_number,
+        (CameraSavedRegisters){ game_state, carried_a, A_eToolkit, carried_b, carried_c, carried_d });
 
-    call_decompAndCopyMapTiles_8030472_RobotControlComp_EnterMapGroup();
+    decomp_and_copy_map_tiles();
 
     /* Load the sprites listed for this map number (unk_2037800 is the state buffer). */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
     /* Sprite list table: a table of u32 entries at A_off_8066434, indexed by map number. */
-    call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(off_8066434[map_number]);
+    uncomp_sprite_list(off_8066434[map_number]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_RobotControlComp_EnterMapGroup();
-    call_RobotControlComp_SpawnMapObjectsForMap(game_state_addr);
-    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_RobotControlComp_EnterMapGroup();
+    chatbox_uncomp_map_text_archives(game_state);
+    spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(game_state_addr);
+    try_start_cutscene_on_map_enter_after_jack_in();
+
+    return carried;
 }
 
 /* RobotControlComp_EnterMapGroup: the game state is in r5 */
 Next RobotControlComp_EnterMapGroup(void) {
-    u32 saved_r4 = R4, saved_r7 = R7;   /* callees may change these; the original restores them */
-    enter_map_group(G(GameState, R5), R5);
-    R4 = saved_r4;
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* callees may change these; the original restores them */
+    CameraSavedRegisters carried = enter_map_group(G(GameState, R5), R5, R6, R8, R9, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = carried.r8;
+    R9 = carried.r9;
+    R12 = carried.r12;
     RETURN_TO_CALLER();
 }
 
@@ -1897,26 +1790,9 @@ static inline void call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(u3
     init_map_tiles_state(map_group, map_number);
 }
 
-typedef struct { u32 game_state, leftover_a, leftover_b, leftover_c, leftover_d, leftover_e; } call_decompressCoordEventData_8030aa4_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_MrWeatherComp_EnterMapGroup call_decompressCoordEventData_8030aa4_MrWeatherComp_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_MrWeatherComp_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 leftover_a, game_state, leftover_b, leftover_c, leftover_d, leftover_e, toolkit, leftover_f, leftover_g; } call_camera_init_802FF4C_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_MrWeatherComp_EnterMapGroup call_camera_init_802FF4C_MrWeatherComp_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_MrWeatherComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -1932,12 +1808,7 @@ static inline void call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(u32 spr
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 game_state; } call_chatbox_uncompMapTextArchives_803FD08_result_MrWeatherComp_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_MrWeatherComp_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_MrWeatherComp_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_MrWeatherComp_EnterMapGroup){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_weather_comp_map_objects(u32 r5);
 /* generated wrapper: MrWeatherComp_SpawnMapObjectsForMap calls its typed function spawn_weather_comp_map_objects directly (C values, no guest registers) */
@@ -1959,49 +1830,61 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeather
 /* Enter a map of the Mr. Weather computer group: set the warp data, load the BG
  * animation, map tiles, coord events, camera, sprites, text archives and map
  * objects, then try to start the cutscene for entering after a jack-in.
- * Returns the game state address it was given. */
-static u32 mrweather_enter_map_group(GameState *game_state) {
+ * The caller's values are handed on to the coord event and camera setup;
+ * the first of the high ones is returned unchanged. */
+static u32 mrweather_enter_map_group(GameState *game_state,
+                                     u32 caller_value_low,
+                                     u32 caller_value_high_a,
+                                     u32 caller_value_high_b,
+                                     u32 caller_value_high_c) {
     u32 map_number = game_state->MapNumber;
-    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
+    u32 warp_table_offset = map_number << 2;
 
     /* Point the warp state at this map's warp data */
-    warp->WarpDataPtr = MRWEATHER_WARP_DATA_TABLE[map_number];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = MRWEATHER_WARP_DATA_TABLE[map_number];
 
     call_MrWeatherComp_LoadBGAnim();
 
     call_initMapTilesState_803037c_MrWeatherComp_EnterMapGroup(game_state->MapGroup,
                                                                game_state->MapNumber);
-    call_decompressCoordEventData_8030aa4_MrWeatherComp_EnterMapGroup(game_state->MapGroup,
-                                                                      game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
+                           warp_table_offset, (uintptr_t)game_state,
+                           caller_value_low, A_eToolkit,
+                           caller_value_high_a, caller_value_high_b, caller_value_high_c);
 
-    call_camera_init_802FF4C_MrWeatherComp_EnterMapGroup(game_state->PlayerX,
-                                                         game_state->PlayerY,
-                                                         game_state->PlayerZ,
-                                                         game_state->MapGroup,
-                                                         game_state->MapNumber);
+    camera_init(game_state->PlayerX,
+                game_state->PlayerY,
+                game_state->PlayerZ,
+                game_state->MapGroup,
+                game_state->MapNumber,
+                (CameraSavedRegisters){ game_state, caller_value_low, A_eToolkit,
+                                        caller_value_high_a, caller_value_high_b,
+                                        caller_value_high_c });
     call_decompAndCopyMapTiles_8030472_MrWeatherComp_EnterMapGroup();
 
     /* Load this map's sprites */
     init_uncomp_sprite_state(MRWEATHER_SPRITE_STATE_BUF);
-    map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(MRWEATHER_SPRITE_LOAD_TABLE[map_number]);
+    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(
+        MRWEATHER_SPRITE_LOAD_TABLE[game_state->MapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_MrWeatherComp_EnterMapGroup();
+    game_state = chatbox_uncomp_map_text_archives(game_state);
     call_MrWeatherComp_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeatherComp_EnterMapGroup();
 
-    return (uintptr_t)game_state;
+    return caller_value_high_a;
 }
 
-/* MrWeatherComp_EnterMapGroup(r5 = game state, r10 = toolkit) -> r5 unchanged;
- * r8-r12 are left by the callees. The original pushes/pops r4-r7, which the
- * callees clobber, so r4/r6/r7 are saved and restored here. */
+/* MrWeatherComp_EnterMapGroup(r5 = game state, r10 = toolkit). The original
+ * pushes/pops r4-r7 and leaves r8 and r9 as they were; the callees can change
+ * them, so they are saved and restored here. */
 Next MrWeatherComp_EnterMapGroup(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R5 = mrweather_enter_map_group(G(GameState, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r9 = R9;
+    R8 = mrweather_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
     R4 = saved_r4;
+    R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    R9 = saved_r9;
     RETURN_TO_CALLER();
 }
 
@@ -2197,26 +2080,9 @@ static inline void call_initMapTilesState_803037c_PavilionComp_EnterMapGroup(u32
     init_map_tiles_state(map_group, map_number);
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup call_decompressCoordEventData_8030aa4_PavilionComp_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_PavilionComp_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup call_camera_init_802FF4C_PavilionComp_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_PavilionComp_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -2232,12 +2098,7 @@ static inline void call_uncompSprite_8002906_PavilionComp_EnterMapGroup(u32 spri
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_PavilionComp_EnterMapGroup){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_pavilion_comp_map_objects(u32 r5);
 /* generated wrapper: PavilionComp_SpawnMapObjectsForMap calls its typed function spawn_pavilion_comp_map_objects directly (C values, no guest registers) */
@@ -2254,13 +2115,18 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionC
 /* Load everything for the current map in the Pavilion/computer map groups: warp data,
  * BG animation, tile and event data, camera, sprites, text archives and map objects,
  * then start any cutscene that triggers on entering the map after jacking in.
- * Returns the game state address, which the caller keeps using. */
-static u32 pavilion_comp_enter_map_group(GameState *game_state) {
+ * The caller words are only carried through the event and camera loaders.
+ * Returns the values the camera setup carried through. */
+static CameraSavedRegisters pavilion_comp_enter_map_group(GameState *game_state, u32 caller_word_a,
+                                                          u32 caller_word_b, u32 caller_word_c,
+                                                          u32 caller_word_d) {
+    CameraSavedRegisters carried;
+    GameState *current_state;
 
     /* Point the warp state at this map's warp table. */
-    Warp2011bb0 *warp_addr = eToolkit.Warp2011bb0_Ptr;
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map_number = game_state->MapNumber;
-    warp_addr->WarpDataPtr = off_806A7AC[warp_map_number];
+    warp->WarpDataPtr = off_806A7AC[warp_map_number];
 
     call_PavilionComp_LoadBGAnim();
 
@@ -2272,7 +2138,8 @@ static u32 pavilion_comp_enter_map_group(GameState *game_state) {
     {
         u32 group = game_state->MapGroup;
         u32 number = game_state->MapNumber;
-        call_decompressCoordEventData_8030aa4_PavilionComp_EnterMapGroup(group, number);
+        decompress_coord_event(group, number, warp_map_number << 2, (uintptr_t)game_state,
+                               caller_word_a, A_eToolkit, caller_word_b, caller_word_c, caller_word_d);
     }
 
     /* Centre the camera on the player, then draw the map. */
@@ -2282,7 +2149,9 @@ static u32 pavilion_comp_enter_map_group(GameState *game_state) {
         u32 z = game_state->PlayerZ;
         u32 group = game_state->MapGroup;
         u32 number = game_state->MapNumber;
-        call_camera_init_802FF4C_PavilionComp_EnterMapGroup(x, y, z, group, number);
+        carried = camera_init(x, y, z, group, number,
+                              (CameraSavedRegisters){ game_state, caller_word_a, A_eToolkit,
+                                                      caller_word_b, caller_word_c, caller_word_d });
     }
     call_decompAndCopyMapTiles_8030472_PavilionComp_EnterMapGroup();
 
@@ -2293,19 +2162,23 @@ static u32 pavilion_comp_enter_map_group(GameState *game_state) {
         call_uncompSprite_8002906_PavilionComp_EnterMapGroup(off_806AA64[number]);
     }
 
-    call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup();
-    call_PavilionComp_SpawnMapObjectsForMap((uintptr_t)game_state);
+    current_state = chatbox_uncomp_map_text_archives(game_state);
+    call_PavilionComp_SpawnMapObjectsForMap((uintptr_t)current_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionComp_EnterMapGroup();
 
-    return (uintptr_t)game_state;
+    return carried;
 }
 
-/* PavilionComp_EnterMapGroup(r5 = game state, r10 = toolkit) -> r5 = game state */
+/* PavilionComp_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next PavilionComp_EnterMapGroup(void) {
-    /* r4 is preserved for the caller, but is also an argument of camera_init. */
-    u32 caller_r4 = R4;
-    R5 = pavilion_comp_enter_map_group(G(GameState, R5));
+    /* The caller keeps these, but the loaders may change them on the way. */
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
+    CameraSavedRegisters carried = pavilion_comp_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
+    R8 = carried.r8, R9 = carried.r9, R12 = carried.r12;
     R4 = caller_r4;
+    R5 = caller_r5;
+    R6 = caller_r6;
+    R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2525,70 +2398,15 @@ Next PavilionComp_SpawnMapObjectsForMap(void) {
 /* ── HomePages_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void homepages_load_bg_anim(void);
-/* generated wrapper: HomePages_LoadBGAnim calls its typed function homepages_load_bg_anim directly (C values, no guest registers) */
-static inline void call_HomePages_LoadBGAnim(void) {
-    homepages_load_bg_anim();
-}
-
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_HomePages_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f; } call_decompressCoordEventData_8030aa4_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_HomePages_EnterMapGroup call_decompressCoordEventData_8030aa4_HomePages_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_HomePages_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, toolkit_base, scratch_g, scratch_h; } call_camera_init_802FF4C_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_HomePages_EnterMapGroup call_camera_init_802FF4C_HomePages_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_HomePages_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_HomePages_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_HomePages_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 scratch_a; } call_chatbox_uncompMapTextArchives_803FD08_result_HomePages_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_HomePages_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_HomePages_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_HomePages_EnterMapGroup){ R5 };
-}
-
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 void spawn_home_page_map_objects(u32 object_context);
-/* generated wrapper: HomePages_SpawnMapObjectsForMap calls its typed function spawn_home_page_map_objects directly (C values, no guest registers) */
-static inline void call_HomePages_SpawnMapObjectsForMap(u32 object_context) {
-    spawn_home_page_map_objects(object_context);
-}
-
 void try_start_cutscene_on_map_enter_after_jack_in(void);
-/* generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 calls its typed function try_start_cutscene_on_map_enter_after_jack_in directly (C values, no guest registers) */
-static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages_EnterMapGroup(void) {
-    try_start_cutscene_on_map_enter_after_jack_in();
-}
 
 /* Per-map tables of the HomePages map group, indexed by map number. */
 #define HOMEPAGES_WARP_DATA_TABLE    off_806BFF8   /* warp data pointer per map */
@@ -2598,21 +2416,24 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages
 /* Set up a HomePages map: warp data, BG animation, tiles, coord events, camera,
  * sprites, map text, map objects, and any jack-in cutscene for the map.
  * Map group and number are re-read from the game state before each use, as the
- * original does. */
-static void homepages_enter_map_group(GameState *game_state) {
-
+ * original does. The carried values are handed through the coord event and
+ * camera setup, whose result is returned. */
+static CameraSavedRegisters homepages_enter_map_group(GameState *game_state, u32 carried_b,
+                                                      u32 carried_d, u32 carried_e,
+                                                      u32 carried_f) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
+    u32 warp_table_offset = map_number << 2;
     warp->WarpDataPtr = HOMEPAGES_WARP_DATA_TABLE[map_number];
 
-    call_HomePages_LoadBGAnim();
+    homepages_load_bg_anim();
 
-    call_initMapTilesState_803037c_HomePages_EnterMapGroup(game_state->MapGroup,
-                                                           game_state->MapNumber);
+    init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
 
-    call_decompressCoordEventData_8030aa4_HomePages_EnterMapGroup(game_state->MapGroup,
-                                                                  game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber, warp_table_offset,
+                           (uintptr_t)game_state, carried_b, A_eToolkit, carried_d,
+                           carried_e, carried_f);
 
     /* Place the camera on the player */
     u32 player_x = game_state->PlayerX;
@@ -2620,31 +2441,33 @@ static void homepages_enter_map_group(GameState *game_state) {
     u32 player_z = game_state->PlayerZ;
     u32 map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_camera_init_802FF4C_HomePages_EnterMapGroup(player_x, player_y, player_z, map_group, map_number);
+    CameraSavedRegisters carried = camera_init(
+        player_x, player_y, player_z, map_group, map_number,
+        (CameraSavedRegisters){ game_state, carried_b, A_eToolkit, carried_d, carried_e, carried_f });
 
-    call_decompAndCopyMapTiles_8030472_HomePages_EnterMapGroup();
+    decomp_and_copy_map_tiles();
 
     /* Load this map's sprites */
     init_uncomp_sprite_state(HOMEPAGES_SPRITE_STATE_BUF);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_HomePages_EnterMapGroup(HOMEPAGES_SPRITE_LOAD_TABLE[map_number]);
+    uncomp_sprite_list(HOMEPAGES_SPRITE_LOAD_TABLE[map_number]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_HomePages_EnterMapGroup();
+    game_state = chatbox_uncomp_map_text_archives(game_state);
 
-    call_HomePages_SpawnMapObjectsForMap((uintptr_t)game_state);
+    spawn_home_page_map_objects((uintptr_t)game_state);
 
-    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages_EnterMapGroup();
+    try_start_cutscene_on_map_enter_after_jack_in();
+
+    return carried;
 }
 
 /* HomePages_EnterMapGroup(r5 = game state, r10 = toolkit).
  * The original pushes/pops r4-r7, so they are restored after the callees clobber them. */
 Next HomePages_EnterMapGroup(void) {
     u32 saved_r4 = R4, game_state = R5, saved_r6 = R6, saved_r7 = R7;
-    homepages_enter_map_group(G(GameState, game_state));
-    R4 = saved_r4;
-    R5 = game_state;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    CameraSavedRegisters carried = homepages_enter_map_group(G(GameState, game_state), R6, R8, R9, R12);
+    R4 = saved_r4, R5 = game_state, R6 = saved_r6, R7 = saved_r7;
+    R8 = carried.r8, R9 = carried.r9, R12 = carried.r12;
     RETURN_TO_CALLER();
 }
 
@@ -2990,116 +2813,72 @@ Next HomePages_SpawnMapObjectsForMap(void) {
 }
 
 /* ── Comps1_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_comps1_bg_anim(void);
-/* generated wrapper: Comps1_LoadBGAnim calls its typed function load_comps1_bg_anim directly (C values, no guest registers) */
-static inline void call_Comps1_LoadBGAnim(void) {
-    load_comps1_bg_anim();
-}
-
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_Comps1_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_Comps1_EnterMapGroup call_decompressCoordEventData_8030aa4_Comps1_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_Comps1_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_Comps1_EnterMapGroup call_camera_init_802FF4C_Comps1_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_Comps1_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_Comps1_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Comps1_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_Comps1_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_Comps1_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_Comps1_EnterMapGroup){ R5 };
-}
-
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 void comps1_spawn_map_objects_for_map(u32 object);
-
 void try_start_cutscene_on_map_enter_after_jack_in(void);
-/* generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 calls its typed function try_start_cutscene_on_map_enter_after_jack_in directly (C values, no guest registers) */
-static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps1_EnterMapGroup(void) {
-    try_start_cutscene_on_map_enter_after_jack_in();
-}
 
 /* Set up everything needed on entering a map: warp data, BG animation, map tiles,
  * coordinate events, camera, sprites, text archives, map objects and any on-enter
- * cutscene. Returns the game state address it was given. */
-static u32 enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
+ * cutscene. The kept values are handed through the coordinate-event and camera
+ * setup; returns the set that the camera setup gives back. */
+static CameraSavedRegisters enter_map_group_Comps1_EnterMapGroup(GameState *game_state, u32 kept_a, u32 kept_b,
+                                                                 u32 kept_c, u32 kept_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
+    u32 warp_table_offset = map_number * sizeof(u32);
 
     /* The warp data table is indexed by map number. */
     warp->WarpDataPtr = off_806D6B0[map_number];
 
-    call_Comps1_LoadBGAnim();
+    load_comps1_bg_anim();
 
     u32 map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_initMapTilesState_803037c_Comps1_EnterMapGroup(map_group, map_number);
+    init_map_tiles_state(map_group, map_number);
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_decompressCoordEventData_8030aa4_Comps1_EnterMapGroup(map_group, map_number);
+    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state, kept_a, A_eToolkit,
+                           kept_b, kept_c, kept_d);
 
     u32 player_x = game_state->PlayerX;
     u32 player_y = game_state->PlayerY;
     u32 player_z = game_state->PlayerZ;
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    call_camera_init_802FF4C_Comps1_EnterMapGroup(player_x, player_y, player_z, map_group, map_number);
+    CameraSavedRegisters kept = camera_init(
+        player_x, player_y, player_z, map_group, map_number,
+        (CameraSavedRegisters){ game_state, kept_a, A_eToolkit, kept_b, kept_c, kept_d });
 
-    call_decompAndCopyMapTiles_8030472_Comps1_EnterMapGroup();
+    decomp_and_copy_map_tiles();
 
     /* Load this map's uncompressed sprites. */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_Comps1_EnterMapGroup(off_806D95C[map_number]);
+    uncomp_sprite_list(off_806D95C[map_number]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_Comps1_EnterMapGroup();
+    game_state = chatbox_uncomp_map_text_archives(game_state);
     comps1_spawn_map_objects_for_map((uintptr_t)game_state);
-    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps1_EnterMapGroup();
+    try_start_cutscene_on_map_enter_after_jack_in();
 
-    return (uintptr_t)game_state;
+    return kept;
 }
 
 /* Comps1_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next Comps1_EnterMapGroup(void) {
-    u32 saved_r4 = R4;
-    u32 game_state_addr = enter_map_group_Comps1_EnterMapGroup(G(GameState, R5));
-    R4 = saved_r4; /* the callees change r4; the original pushes and pops it */
-    R5 = game_state_addr;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    CameraSavedRegisters kept = enter_map_group_Comps1_EnterMapGroup(G(GameState, R5), R6, R8, R9, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7; /* the original pushes and pops these */
+    R8 = kept.r8;
+    R9 = kept.r9;
+    R12 = kept.r12;
     RETURN_TO_CALLER();
 }
 
@@ -3756,77 +3535,21 @@ Next Comps2_SpawnMapObjectsForMap(void) {
 }
 
 /* ── CentralArea_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void central_area_load_bg_anim(void);
-/* generated wrapper: CentralArea_LoadBGAnim calls its typed function central_area_load_bg_anim directly (C values, no guest registers) */
-static inline void call_CentralArea_LoadBGAnim(void) {
-    central_area_load_bg_anim();
-}
-
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* generated wrapper: initMapTilesState_803037c calls its typed function init_map_tiles_state directly (C values, no guest registers) */
-static inline void call_initMapTilesState_803037c_CentralArea_EnterMapGroup(u32 map_group, u32 map_number) {
-    init_map_tiles_state(map_group, map_number);
-}
-
-typedef struct { u32 events_leftover_a, events_leftover_b, events_leftover_c, events_leftover_d, events_leftover_e, events_leftover_f; } call_decompressCoordEventData_8030aa4_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_CentralArea_EnterMapGroup call_decompressCoordEventData_8030aa4_CentralArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_CentralArea_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 camera_leftover_a, camera_leftover_b, camera_leftover_c, camera_leftover_d, camera_leftover_e, camera_leftover_f, camera_leftover_g, camera_leftover_h, camera_leftover_i; } call_camera_init_802FF4C_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_CentralArea_EnterMapGroup call_camera_init_802FF4C_CentralArea_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_CentralArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_CentralArea_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 text_leftover; } call_chatbox_uncompMapTextArchives_803FD08_result_CentralArea_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_CentralArea_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_CentralArea_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_CentralArea_EnterMapGroup){ R5 };
-}
-
-void spawn_central_area_map_objects(u32 r5);
-/* generated wrapper: CentralArea_SpawnMapObjectsForMap calls its typed function spawn_central_area_map_objects directly (C values, no guest registers) */
-static inline void call_CentralArea_SpawnMapObjectsForMap(u32 r5) {
-    spawn_central_area_map_objects(r5);
-}
-
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
+void spawn_central_area_map_objects(u32 game_state);
 void try_start_cutscene_on_map_enter_after_jack_in(void);
-/* generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 calls its typed function try_start_cutscene_on_map_enter_after_jack_in directly (C values, no guest registers) */
-static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralArea_EnterMapGroup(void) {
-    try_start_cutscene_on_map_enter_after_jack_in();
-}
 
 /* Enter one of the Central Area maps: point the warp data at this map's entry,
  * load the BG animation, map tiles, coordinate events, camera, map sprites,
  * text archives and map objects, then start a jack-in cutscene if one is due.
- * Some output registers are left as the last callees set them. */
+ * The values carried through the camera setup are returned to the caller. */
 
 /* Per-map pointers to this group's warp data (indexed by map number). */
 #define CENTRAL_AREA_WARP_DATA_TABLE    off_8071584
@@ -3835,49 +3558,58 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralAr
 /* Uncompressed-sprite state buffer (unk_2037800). */
 #define UNCOMP_SPRITE_STATE_BUFFER      A_eT4BattleObject20_LinkedList_Prev
 
-static void central_area_enter_map_group(GameState *game_state) {
+static CameraSavedRegisters central_area_enter_map_group(GameState *game_state,
+                                                         u32 carried_a, u32 carried_b,
+                                                         u32 carried_c, u32 carried_d) {
     WarpDataEntry *const *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
     const u32 *sprite_load_table = CENTRAL_AREA_SPRITE_LOAD_TABLE;
     u32 map_number = game_state->MapNumber;
+    u32 warp_table_offset = map_number << 2;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
+    CameraSavedRegisters carried;
 
     /* Select the warp data for the current map. */
     warp->WarpDataPtr = warp_data_table[map_number];
 
-    call_CentralArea_LoadBGAnim();
+    central_area_load_bg_anim();
 
-    call_initMapTilesState_803037c_CentralArea_EnterMapGroup(game_state->MapGroup,
-                                                             game_state->MapNumber);
-    call_decompressCoordEventData_8030aa4_CentralArea_EnterMapGroup(game_state->MapGroup,
-                                                                    game_state->MapNumber);
+    init_map_tiles_state(game_state->MapGroup, game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
+                           warp_table_offset, (uintptr_t)game_state, carried_a,
+                           A_eToolkit, carried_b, carried_c, carried_d);
 
     /* Centre the camera on the player. */
-    call_camera_init_802FF4C_CentralArea_EnterMapGroup(game_state->PlayerX,
-                                                       game_state->PlayerY,
-                                                       game_state->PlayerZ,
-                                                       game_state->MapGroup,
-                                                       game_state->MapNumber);
-    call_decompAndCopyMapTiles_8030472_CentralArea_EnterMapGroup();
+    carried = camera_init(game_state->PlayerX,
+                          game_state->PlayerY,
+                          game_state->PlayerZ,
+                          game_state->MapGroup,
+                          game_state->MapNumber,
+                          (CameraSavedRegisters){ game_state, carried_a, A_eToolkit,
+                                                  carried_b, carried_c, carried_d });
+    decomp_and_copy_map_tiles();
 
     /* Load this map's sprites (NetCafe sign and similar). */
     init_uncomp_sprite_state(UNCOMP_SPRITE_STATE_BUFFER);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_CentralArea_EnterMapGroup(sprite_load_table[map_number]);
+    uncomp_sprite_list(sprite_load_table[map_number]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_CentralArea_EnterMapGroup();
-    call_CentralArea_SpawnMapObjectsForMap((uintptr_t)game_state);
-    call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralArea_EnterMapGroup();
+    chatbox_uncomp_map_text_archives(game_state);
+    spawn_central_area_map_objects((uintptr_t)game_state);
+    try_start_cutscene_on_map_enter_after_jack_in();
+
+    return carried;
 }
 
 /* CentralArea_EnterMapGroup(r5 = game state, r10 = toolkit)
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next CentralArea_EnterMapGroup(void) {
     u32 saved_r4 = R4, game_state = R5, saved_r6 = R6, saved_r7 = R7;
-    central_area_enter_map_group(G(GameState, game_state));
-    R4 = saved_r4;
+    CameraSavedRegisters carried = central_area_enter_map_group(G(GameState, game_state), R6, R8, R9, R12);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     R5 = game_state;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R8 = carried.r8;
+    R9 = carried.r9;
+    R12 = carried.r12;
     RETURN_TO_CALLER();
 }
 
@@ -4347,77 +4079,14 @@ Next SeasideArea_SpawnMapObjectsForMap(void) {
 }
 
 /* ── GreenArea_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; GameState *r5; u32 r6, r7; } call_GreenArea_LoadBGAnim_result;
 void green_area_load_bg_anim(void);
-/* register form: generated wrapper: GreenArea_LoadBGAnim runs its typed function green_area_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
-static inline call_GreenArea_LoadBGAnim_result call_GreenArea_LoadBGAnim(void) {
-    green_area_load_bg_anim();
-    return (call_GreenArea_LoadBGAnim_result){ R4, G(GameState, R5), R6, R7 };
-}
-
-typedef struct { GameState *r5; u32 r8, r9, r12; } call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
-/* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup call_initMapTilesState_803037c_GreenArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup){ G(GameState, R5), R8, R9, R12 };
-}
-
-typedef struct { GameState *r5; u32 r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup call_decompressCoordEventData_8030aa4_GreenArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup){ G(GameState, R5), R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 r4; GameState *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_GreenArea_EnterMapGroup call_camera_init_802FF4C_GreenArea_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_GreenArea_EnterMapGroup){ R4, G(GameState, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { GameState *r5; u32 r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup;
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
-static inline call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GreenArea_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup){ G(GameState, R5), R8, R9, R10, R11, R12 };
-}
-
-typedef struct { GameState *r5; } call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup;
 void init_uncomp_sprite_state(u32 slot_value);
-/* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    init_uncomp_sprite_state(R0);
-    return (call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup){ G(GameState, R5) };
-}
-
-typedef struct { u32 r4; GameState *r5; u32 r6, r7, r8, r9; } call_uncompSprite_8002906_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
-static inline call_uncompSprite_8002906_result_GreenArea_EnterMapGroup call_uncompSprite_8002906_GreenArea_EnterMapGroup(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_GreenArea_EnterMapGroup){ R4, G(GameState, R5), R6, R7, R8, R9 };
-}
-
-typedef struct { GameState *r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup){ G(GameState, R5) };
-}
+u32 uncomp_sprite_list(u32 sprite_load);
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_green_area_map_objects(u32 r5);
 /* generated wrapper: GreenArea_SpawnMapObjectsForMap calls its typed function spawn_green_area_map_objects directly (C values, no guest registers) */
@@ -4434,53 +4103,58 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
 /* Set up a Green Area map on entry: remember its warp data, load its graphics,
  * collision/event data, camera, sprites, text and map objects, then start any
  * cutscene that should play after jacking in.
- * game_state is re-read from each callee that hands r5 back, as the original does. */
-static void green_area_enter_map_group(GameState *game_state) {
+ * The carried values are whatever the caller held; the event data and camera
+ * loaders take them along unchanged. */
+static void green_area_enter_map_group(GameState *game_state, u32 carried_a, u32 carried_b,
+                                       u32 carried_c, u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
+    u32 warp_table_offset = map_number << 2;
+    u32 toolkit_address = A_eToolkit;
 
     /* per-map warp data table */
     warp->WarpDataPtr = off_8077618[map_number];
 
-    game_state = call_GreenArea_LoadBGAnim().r5;
+    green_area_load_bg_anim();
 
     u32 map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    game_state = call_initMapTilesState_803037c_GreenArea_EnterMapGroup(map_group, map_number).r5;
+    init_map_tiles_state(map_group, map_number);
 
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    game_state = call_decompressCoordEventData_8030aa4_GreenArea_EnterMapGroup(map_group, map_number).r5;
+    decompress_coord_event(map_group, map_number, warp_table_offset, (uintptr_t)game_state,
+                           carried_a, toolkit_address, carried_b, carried_c, carried_d);
 
     u32 player_x = game_state->PlayerX;
     u32 player_y = game_state->PlayerY;
     u32 player_z = game_state->PlayerZ;
     map_group = game_state->MapGroup;
     map_number = game_state->MapNumber;
-    game_state = call_camera_init_802FF4C_GreenArea_EnterMapGroup(player_x, player_y, player_z,
-                                          map_group, map_number).r5;
+    camera_init(player_x, player_y, player_z, map_group, map_number,
+                (CameraSavedRegisters){ game_state, carried_a, toolkit_address,
+                                        carried_b, carried_c, carried_d });
 
-    game_state = call_decompAndCopyMapTiles_8030472_GreenArea_EnterMapGroup().r5;
+    decomp_and_copy_map_tiles();
 
     /* map sprites: state buffer, then this map's sprite load list */
-    game_state = call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev).r5;
+    init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
-    game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(off_8077D64[map_number]).r5;
+    uncomp_sprite_list(off_8077D64[map_number]);
 
-    game_state = call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup().r5;
+    game_state = chatbox_uncomp_map_text_archives(game_state);
     call_GreenArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea_EnterMapGroup();
 }
 
 /* GreenArea_EnterMapGroup(r5 = game state, r10 = toolkit)
- * r8-r12 are left as the callees set them; r4-r7 are restored. */
+ * r4-r9 and r12 are put back after the setup; r10 and r11 are left as the callees set them. */
 Next GreenArea_EnterMapGroup(void) {
-    u32 game_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    green_area_enter_map_group(G(GameState, game_state));
-    R4 = saved_r4;
-    R5 = game_state;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    u32 game_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    green_area_enter_map_group(G(GameState, game_state), saved_r6, saved_r8, saved_r9, saved_r12);
+    R4 = saved_r4, R5 = game_state;
+    R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -4657,26 +4331,9 @@ static inline void call_initMapTilesState_803037c_Underground_EnterMapGroup(u32 
     init_map_tiles_state(map_group, map_number);
 }
 
-typedef struct { u32 eventValueA, eventValueB, eventValueC, eventValueD, eventValueE, eventValueF; } call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup call_decompressCoordEventData_8030aa4_Underground_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_Underground_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 cameraValueA, cameraValueB, cameraValueC, cameraValueD, cameraValueE, cameraValueF, cameraValueG, cameraValueH, cameraValueI; } call_camera_init_802FF4C_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_Underground_EnterMapGroup call_camera_init_802FF4C_Underground_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_Underground_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -4692,12 +4349,7 @@ static inline void call_uncompSprite_8002906_Underground_EnterMapGroup(u32 sprit
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 textValue; } call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_Underground_EnterMapGroup){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_underground_map_objects(u32 r5_context);
 /* generated wrapper: Underground_SpawnMapObjectsForMap calls its typed function spawn_underground_map_objects directly (C values, no guest registers) */
@@ -4712,10 +4364,16 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undergrou
 }
 
 /* Load everything for the map named in the game state: warp data, background
- * animation, tiles, coordinate events, camera, sprites, text and map objects. */
-static void enter_underground_map_group(GameState *gameState) {
+ * animation, tiles, coordinate events, camera, sprites, text and map objects.
+ * The kept values are only handed on to the event and camera setup; returns
+ * the values the camera setup hands back. */
+static CameraSavedRegisters enter_underground_map_group(GameState *gameState, u32 keptValueA,
+                                                        u32 keptValueB, u32 keptValueC,
+                                                        u32 keptValueD) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 mapNumber = gameState->MapNumber;
+    u32 warpTableOffset = mapNumber << 2;
+    CameraSavedRegisters cameraKept;
 
     /* Warp data table, indexed by map number */
     warp->WarpDataPtr = off_80790A4[mapNumber];
@@ -4724,15 +4382,15 @@ static void enter_underground_map_group(GameState *gameState) {
 
     call_initMapTilesState_803037c_Underground_EnterMapGroup(gameState->MapGroup,
                                                              gameState->MapNumber);
-    call_decompressCoordEventData_8030aa4_Underground_EnterMapGroup(gameState->MapGroup,
-                                                                    gameState->MapNumber);
+    decompress_coord_event(gameState->MapGroup, gameState->MapNumber, warpTableOffset,
+                           (uintptr_t)gameState, keptValueA, A_eToolkit, keptValueB,
+                           keptValueC, keptValueD);
 
     /* Place the camera on the player */
-    call_camera_init_802FF4C_Underground_EnterMapGroup(gameState->PlayerX,
-                                                       gameState->PlayerY,
-                                                       gameState->PlayerZ,
-                                                       gameState->MapGroup,
-                                                       gameState->MapNumber);
+    cameraKept = camera_init(gameState->PlayerX, gameState->PlayerY, gameState->PlayerZ,
+                             gameState->MapGroup, gameState->MapNumber,
+                             (CameraSavedRegisters){ gameState, keptValueA, A_eToolkit,
+                                                     keptValueB, keptValueC, keptValueD });
     call_decompAndCopyMapTiles_8030472_Underground_EnterMapGroup();
 
     /* Reset the uncompressed sprite buffer (0x02037800), then load this map's sprites */
@@ -4740,20 +4398,20 @@ static void enter_underground_map_group(GameState *gameState) {
     mapNumber = gameState->MapNumber;
     call_uncompSprite_8002906_Underground_EnterMapGroup(off_8079380[mapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup();
+    gameState = chatbox_uncomp_map_text_archives(gameState);
     call_Underground_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Underground_EnterMapGroup();
+    return cameraKept;
 }
 
 /* Underground_EnterMapGroup(r5 = game state, r10 = toolkit)
- * r4-r7 come back as they were on entry; r8-r12 are left as the callees set them. */
+ * r4-r7 come back as they were on entry; r8, r9 and r12 are what the camera setup
+ * hands back; r10 and r11 are left as the callees set them. */
 Next Underground_EnterMapGroup(void) {
     u32 gameState = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    enter_underground_map_group(G(GameState, gameState));
-    R5 = gameState;
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+    CameraSavedRegisters kept = enter_underground_map_group(G(GameState, gameState), R6, R8, R9, R12);
+    R5 = gameState, R4 = savedR4, R6 = savedR6, R7 = savedR7;
+    R8 = kept.r8, R9 = kept.r9, R12 = kept.r12;
     RETURN_TO_CALLER();
 }
 
@@ -5240,26 +4898,9 @@ static inline void call_initMapTilesState_803037c_Undernet_EnterMapGroup(u32 map
     init_map_tiles_state(map_group, map_number);
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup call_decompressCoordEventData_8030aa4_Undernet_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_Undernet_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_Undernet_EnterMapGroup call_camera_init_802FF4C_Undernet_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_Undernet_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -5275,12 +4916,7 @@ static inline void call_uncompSprite_8002906_Undernet_EnterMapGroup(u32 sprite_l
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_Undernet_EnterMapGroup){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void undernet_spawn_map_objects(u32 r5);
 /* generated wrapper: Undernet_SpawnMapObjectsForMap calls its typed function undernet_spawn_map_objects directly (C values, no guest registers) */
@@ -5296,14 +4932,16 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_
 
 /* Set up an Undernet map on entry: warp data, BG animation, map tiles and coord events,
  * camera, map sprites, text archives, map objects and any post-jack-in cutscene.
- * Returns the game state address, which the caller gets back. */
-static u32 undernet_enter_map_group(GameState *gameState) {
-
+ * The caller values are only carried through to the coord event and camera setup.
+ * Returns the values the camera setup hands back. */
+static CameraSavedRegisters undernet_enter_map_group(GameState *gameState, u32 callerValueA, u32 callerValueB,
+                                                     u32 callerValueC, u32 callerValueD) {
     /* point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     WarpDataEntry *const *warpDataByMap = off_807C82C;
-    WarpDataEntry *warpData = warpDataByMap[gameState->MapNumber];
-    warp->WarpDataPtr = warpData;
+    u32 mapIndex = gameState->MapNumber;
+    u32 warpTableOffset = mapIndex << 2;
+    warp->WarpDataPtr = warpDataByMap[mapIndex];
 
     call_Undernet_LoadBGAnim();
 
@@ -5313,7 +4951,8 @@ static u32 undernet_enter_map_group(GameState *gameState) {
 
     mapGroup = gameState->MapGroup;
     mapNumber = gameState->MapNumber;
-    call_decompressCoordEventData_8030aa4_Undernet_EnterMapGroup(mapGroup, mapNumber);
+    decompress_coord_event(mapGroup, mapNumber, warpTableOffset, (uintptr_t)gameState, callerValueA,
+                           A_eToolkit, callerValueB, callerValueC, callerValueD);
 
     /* centre the camera on the player */
     u32 playerX = gameState->PlayerX;
@@ -5321,7 +4960,10 @@ static u32 undernet_enter_map_group(GameState *gameState) {
     u32 playerZ = gameState->PlayerZ;
     mapGroup = gameState->MapGroup;
     mapNumber = gameState->MapNumber;
-    call_camera_init_802FF4C_Undernet_EnterMapGroup(playerX, playerY, playerZ, mapGroup, mapNumber);
+    CameraSavedRegisters cameraResult =
+        camera_init(playerX, playerY, playerZ, mapGroup, mapNumber,
+                    (CameraSavedRegisters){ gameState, callerValueA, A_eToolkit, callerValueB, callerValueC,
+                                            callerValueD });
 
     call_decompAndCopyMapTiles_8030472_Undernet_EnterMapGroup();
 
@@ -5331,18 +4973,22 @@ static u32 undernet_enter_map_group(GameState *gameState) {
     const u32 *spriteListByMap = off_807CE50;
     call_uncompSprite_8002906_Undernet_EnterMapGroup(spriteListByMap[mapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup();
+    gameState = chatbox_uncomp_map_text_archives(gameState);
     call_Undernet_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undernet_EnterMapGroup();
 
-    return (uintptr_t)gameState;
+    return cameraResult;
 }
 
 /* Undernet_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next Undernet_EnterMapGroup(void) {
-    u32 savedR4 = R4; /* the callees change r4; the caller expects it back */
-    R5 = undernet_enter_map_group(G(GameState, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7; /* the caller expects these back */
+    CameraSavedRegisters cameraResult = undernet_enter_map_group(G(GameState, R5), R6, R8, R9, R12);
     R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    R8 = cameraResult.r8;
     RETURN_TO_CALLER();
 }
 
@@ -5556,26 +5202,9 @@ static inline void call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMap
     init_map_tiles_state(map_group, map_number);
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup call_decompressCoordEventData_8030aa4_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_GraveyardImmortalArea_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup call_camera_init_802FF4C_GraveyardImmortalArea_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_GraveyardImmortalArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -5591,12 +5220,7 @@ static inline void call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_GraveyardImmortalArea_EnterMapGroup){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_graveyard_map_objects(u32 r5);
 /* generated wrapper: GraveyardImmortalArea_SpawnMapObjectsForMap calls its typed function spawn_graveyard_map_objects directly (C values, no guest registers) */
@@ -5612,44 +5236,54 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Graveyard
 
 /* Set up everything for entering a map of the Graveyard / Immortal Area map group:
  * warp data, background animation, tiles, coordinate events, camera, sprites,
- * text archives, map objects, and any cutscene that starts on entry. */
-static void enter_graveyard_immortal_area(GameState *game_state) {
+ * text archives, map objects, and any cutscene that starts on entry.
+ * The kept values are only handed on to the event and camera setup, which preserve them. */
+static void enter_graveyard_immortal_area(GameState *game_state, u32 kept_first, u32 kept_second,
+                                          u32 kept_third, u32 kept_fourth) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
+    u32 map_number = game_state->MapNumber;
+    u32 map_table_offset = map_number << 2;
 
     /* per-map warp data table */
-    warp->WarpDataPtr = off_807EA6C[game_state->MapNumber];
+    warp->WarpDataPtr = off_807EA6C[map_number];
 
     call_GraveyardImmortalArea_LoadBGAnim();
 
     call_initMapTilesState_803037c_GraveyardImmortalArea_EnterMapGroup(game_state->MapGroup,
                                    game_state->MapNumber);
-    call_decompressCoordEventData_8030aa4_GraveyardImmortalArea_EnterMapGroup(game_state->MapGroup,
-                                          game_state->MapNumber);
-    call_camera_init_802FF4C_GraveyardImmortalArea_EnterMapGroup(game_state->PlayerX,
-                             game_state->PlayerY,
-                             game_state->PlayerZ,
-                             game_state->MapGroup,
-                             game_state->MapNumber);
+    decompress_coord_event(game_state->MapGroup, game_state->MapNumber,
+                           map_table_offset, (uintptr_t)game_state, kept_first, A_eToolkit,
+                           kept_second, kept_third, kept_fourth);
+
+    CameraSavedRegisters kept = { game_state, kept_first, A_eToolkit,
+                                  kept_second, kept_third, kept_fourth };
+    camera_init(game_state->PlayerX,
+                game_state->PlayerY,
+                game_state->PlayerZ,
+                game_state->MapGroup,
+                game_state->MapNumber,
+                kept);
     call_decompAndCopyMapTiles_8030472_GraveyardImmortalArea_EnterMapGroup();
 
     /* load this map's sprites */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(off_807ED34[game_state->MapNumber]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup();
+    game_state = chatbox_uncomp_map_text_archives(game_state);
     call_GraveyardImmortalArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GraveyardImmortalArea_EnterMapGroup();
 }
 
 /* GraveyardImmortalArea_EnterMapGroup(r5 = game state, r10 = toolkit).
- * r4-r7 are preserved; r8, r9, r11 and r12 are left as the callees set them. */
+ * r4-r8 are preserved; r9, r11 and r12 are left as the callees set them. */
 Next GraveyardImmortalArea_EnterMapGroup(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    enter_graveyard_immortal_area(G(GameState, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8;
+    enter_graveyard_immortal_area(G(GameState, R5), R6, R8, R9, R12);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
+    R8 = savedR8;
     RETURN_TO_CALLER();
 }
 

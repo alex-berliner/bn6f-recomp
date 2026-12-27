@@ -3976,6 +3976,12 @@ static inline void call_object_testAndClearCollisionIndexBit_battle_clearObjectC
     test_and_clear_collision_index_bit(column, row, collisionData);
 }
 
+/* One entry of a panel offset list, layout as this function uses it: a covered panel relative to the object. */
+typedef struct {
+    s8 dx;
+    s8 dy;
+} CollisionPanelOffset;
+
 /* Entry-list terminator in each PanelOffsetLists table. */
 #define PANEL_LIST_END_battle_clearObjectCollisionArea 0x7F
 
@@ -3990,25 +3996,24 @@ static inline u32 call_get_alliance_direction(u32 field4, u32 field5) {
  * The offset list for the object's shape holds (dx, dy) pairs ending with 0x7F.
  * dx is mirrored by the object's alliance direction (+1 or -1). */
 static void clear_object_collision_area(CollisionData *object) {
-    u32 offsets = (u32)(uintptr_t)PanelOffsetListsPointerTable[object->Region];
+    const CollisionPanelOffset *entry = (const CollisionPanelOffset *)PanelOffsetListsPointerTable[object->Region];
     u32 direction = call_get_alliance_direction(object->Alliance, object->Flip);
-    u32 entry = offsets;
 
     for (;;) {
-        s32 dx = LDS8(entry);
+        s32 dx = entry->dx;
         if (dx == PANEL_LIST_END_battle_clearObjectCollisionArea)
             break;
-        s32 dy = LDS8(entry + 1);
+        s32 dy = entry->dy;
 
-        u32 column = (u32)dx * direction + (u32)object->PanelX;
-        u32 row = (u32)dy + (u32)object->PanelY;
+        u32 column = dx * direction + object->PanelX;
+        u32 row = dy + object->PanelY;
         call_object_testAndClearCollisionIndexBit_battle_clearObjectCollisionArea(column, row, object);
 
-        entry += 2;
+        entry++;
     }
 }
 
-/* battle_clearObjectCollisionArea: r0 = object -> nothing */
+/* battle_clearObjectCollisionArea: frees the collision bits of the panels the object occupies. */
 Next battle_clearObjectCollisionArea(void) {
     clear_object_collision_area(G(CollisionData, R0));
     RETURN_TO_CALLER();

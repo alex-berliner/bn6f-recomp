@@ -1924,71 +1924,59 @@ Next sound_playFadeSoundStep(void) {
 }
 
 /* ── chipSelect_selectedSlotChipHasAttr20_802A394 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ActiveChipLoc locate_active_chip(u32 slot);
-/* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
-static inline u32 call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(u32 slot) {
-    return (u32)(uintptr_t)locate_active_chip(slot).entry;
-}
-
 u32 get_chip_id(u32 chip_id);
-/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
-static inline u32 call_getChipID_802A54E(u32 chip_id) {
-    return get_chip_id(chip_id);
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-typedef struct { u32 r0, r2; } call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){ R0, R2 };
-}
+enum {
+    /* Custom menu states in which the selected slot's chip is checked. */
+    CUST_MENU_STATE_CHECK_A = 0x18,
+    CUST_MENU_STATE_CHECK_B = 0x04,
 
-/* Slot kinds whose chip can carry the attribute check. */
-#define SLOT_KIND_CHECK_A        0x18
-#define SLOT_KIND_CHECK_B        0x04
+    CHIP_ID_MASK = 0x1FF,   /* chip number is the low 9 bits */
+    CHIP_ATTR_20 = 0x20
+};
 
-/* Offsets used by the slot and chip-table lookups. */
-#define SLOT_KIND_OFFSET         1
-#define SLOT_CHIP_INDEX_OFFSET   7
-#define ENTRY_BUSY_OFFSET        0
-#define ENTRY_CHIP_REF_OFFSET    8
-#define CHIP_ATTR_FLAGS_OFFSET   9
+/* Active-chip entry, layout as this function uses it. */
+typedef struct { u8 busy; u8 pad_01[7]; u16 *chipRef; } SelectedChipEntry;
 
-#define CHIP_ID_MASK             0x1FF   /* chip number is the low 9 bits */
-#define CHIP_ATTR_20             0x20
+/* Chip data record, layout as this function uses it. */
+typedef struct { u8 pad_00[9]; u8 attrFlags; } SelectedChipData;
 
-/* Returns 1 in result if the chip in the selected slot has attribute 0x20, else 0. */
-static u32 selected_slot_chip_has_attr20(S20364C0 *slot) {
-    u32 out = 0;
+typedef struct {
+    u32 hasAttr20;
+    u32 chipTableStride;   /* left by the chip data lookup, else the value passed in */
+} SelectedChipAttrCheck;
 
-    u32 slot_kind = slot->CustMenuState;
-    if (slot_kind != SLOT_KIND_CHECK_A && slot_kind != SLOT_KIND_CHECK_B)
-        return out;
+/* Checks whether the chip in the selected chip-select slot has attribute 0x20. */
+static SelectedChipAttrCheck selected_slot_chip_has_attr20(S20364C0 *menu, u32 chip_table_stride) {
+    SelectedChipAttrCheck check = { 0, chip_table_stride };
+
+    u32 menu_state = menu->CustMenuState;
+    if (menu_state != CUST_MENU_STATE_CHECK_A && menu_state != CUST_MENU_STATE_CHECK_B)
+        return check;
 
     /* Find the active-chip entry for this slot; it must not be busy. */
-    u32 entry = call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(slot->ChipSelectCursorPos);
-    u32 busy = LD8(entry + ENTRY_BUSY_OFFSET);
-    if (busy != 0) {
-        return out;
-    }
+    SelectedChipEntry *entry = (SelectedChipEntry *)locate_active_chip(menu->ChipSelectCursorPos).entry;
+    if (entry->busy != 0)
+        return check;
 
     /* Read the chip reference and resolve it to a chip number. */
-    u16 *chip_ref = G(u16, LD32(entry + ENTRY_CHIP_REF_OFFSET));
-    u32 chip_id = call_getChipID_802A54E(*chip_ref);
-    u32 which_chip = chip_id & CHIP_ID_MASK;
+    u32 which_chip = get_chip_id(*entry->chipRef) & CHIP_ID_MASK;
 
     /* Test the attribute bit in the chip's data record. */
-    u32 chip_data = call_getChip8021DA8(which_chip).r0;
-    if (LD8(chip_data + CHIP_ATTR_FLAGS_OFFSET) & CHIP_ATTR_20)
-        out = 1;
-    return out;
+    ChipDataPtr found = chip_data_ptr_getChip8021DA8(which_chip);
+    check.chipTableStride = found.stride;
+    SelectedChipData *chip_data = (SelectedChipData *)found.addr;
+    if (chip_data->attrFlags & CHIP_ATTR_20)
+        check.hasAttr20 = 1;
+    return check;
 }
 
 Next chipSelect_selectedSlotChipHasAttr20_802A394(void) {
-    u32 out = selected_slot_chip_has_attr20(G(S20364C0, R5));
-    R0 = out;
+    SelectedChipAttrCheck check = selected_slot_chip_has_attr20(G(S20364C0, R5), R2);
+    R0 = check.hasAttr20;
+    R2 = check.chipTableStride;
     RETURN_TO_CALLER();
 }
 
@@ -2373,44 +2361,38 @@ Next battle_checkEmotionAllowsAction_802A57E(void) {
 }
 
 /* ── battle_isBeastOverEnabled_802A5A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0 call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0){ G(u8, R0) };
-}
-
+ActiveChipLoc locate_active_chip(u32 slot);
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_battle_isBeastOverEnabled_802A5A0(void) {
-    return get_battle_mode();
-}
-
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
-/* generated wrapper: GetBattleNaviStatsByte calls its typed function get_navi_stats_byte_GetBattleNaviStatsByte directly (C values, no guest registers) */
-static inline u32 call_GetBattleNaviStatsByte_battle_isBeastOverEnabled_802A5A0(u32 alliance, u32 offset) {
-    return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
-}
 
-/* Beast Over is enabled when the chip at the front of the active list is not
- * the empty slot (8), the battle mode is not one of the excluded modes
- * (1, 6, 7, 9), and the player's navi stats byte 0x61 equals 1.
+enum {
+    BEAST_OVER_CHECK_SLOT = 8,      /* active-chip entry examined by the check */
+    BEAST_OVER_BLOCKING_VALUE = 8,  /* first byte of that entry which rules Beast Over out */
+    NAVI_STAT_BEAST_OVER = 0x61,    /* NaviStats byte offset: 1 when Beast Over is on */
+
+    /* battle modes without Beast Over */
+    FIRST_EXCLUDED_BATTLE_MODE = 1,
+    SECOND_EXCLUDED_BATTLE_MODE = 6,
+    THIRD_EXCLUDED_BATTLE_MODE = 7,
+    FOURTH_EXCLUDED_BATTLE_MODE = 9
+};
+
+/* Beast Over is enabled when the examined active-chip entry does not hold the
+ * blocking value, the battle mode is not one of the excluded modes, and the
+ * player's Beast Over navi stat is 1.
  * Returns 1 if enabled, else 0. */
 u32 is_beast_over_enabled(void) {
-    u32 front_chip_id = *call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(8).r0;
-    if (front_chip_id == 8)
+    ActiveChipLoc chip = locate_active_chip(BEAST_OVER_CHECK_SLOT);
+    if (*((u8 *)chip.entry) == BEAST_OVER_BLOCKING_VALUE)
         return 0;
 
-    u32 battle_mode = call_GetBattleMode_battle_isBeastOverEnabled_802A5A0();
-    if (battle_mode == 1 || battle_mode == 6 || battle_mode == 7 || battle_mode == 9)
+    u32 battle_mode = get_battle_mode();
+    if (battle_mode == FIRST_EXCLUDED_BATTLE_MODE || battle_mode == SECOND_EXCLUDED_BATTLE_MODE ||
+        battle_mode == THIRD_EXCLUDED_BATTLE_MODE || battle_mode == FOURTH_EXCLUDED_BATTLE_MODE)
         return 0;
 
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 player_side = battle_state->PlayerSide;
-    u32 beast_over_stat = call_GetBattleNaviStatsByte_battle_isBeastOverEnabled_802A5A0(player_side, 0x61);
-    return beast_over_stat == 1 ? 1 : 0;
+    u32 player_side = eToolkit.BattleStatePtr->PlayerSide;
+    return get_navi_stats_byte_GetBattleNaviStatsByte(player_side, NAVI_STAT_BEAST_OVER) == 1;
 }
 
 /* battle_isBeastOverEnabled_802A5A0(r10 = battle toolkit) -> r0 */
@@ -6621,6 +6603,36 @@ Next dispatchBattleObjectBehavior_802BF4C(void) {
 #define GFX_PRIMARY_SIZE (CHIP_LIST_SIZE << 6)   /* 0xA80 */
 #define GFX_EXTRA_SIZE 0x20
 
+enum {
+    PACKED_ID_NONE_setupChipListVisual_802BF6C = 0xFFFF,
+
+    /* group of a packed preview ID */
+    PREVIEW_KIND_CHIP = 0,
+    PREVIEW_KIND_IMAGE_A = 1,
+    PREVIEW_KIND_IMAGE_B = 2,
+    PREVIEW_KIND_SHARED_IMAGE = 3,
+
+    /* shared-image previews: highest index that selects each palette */
+    SHARED_FIRST_PALETTE_LAST_INDEX = 1,
+    SHARED_SECOND_PALETTE_LAST_INDEX = 2,
+    SHARED_THIRD_PALETTE_LAST_INDEX = 3,
+
+    /* byte offsets of those palettes in the shared palette data */
+    SHARED_FIRST_PALETTE_OFFSET = 0,
+    SHARED_SECOND_PALETTE_OFFSET = 0x20,
+    SHARED_THIRD_PALETTE_OFFSET = 0x40,
+    SHARED_FOURTH_PALETTE_OFFSET = 0x60,
+
+    CUST_MENU_STEP_PREVIEW_QUEUED = 4
+};
+
+/* Chip data record, layout as this function uses it: the preview graphics sources. */
+typedef struct {
+    u8 pad_00[0x24];
+    u32 PreviewImageSrc;
+    u32 PreviewPaletteSrc;
+} ChipPreviewRecord;
+
 ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
 /* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
 static inline void call_shuffle_byte_list(u32 list_ptr, u32 count, u32 swaps) {
@@ -6636,10 +6648,6 @@ static inline void call_decode_packed_id(u32 packed, u32 *type, u32 *sub_id) {
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_get_chip_data_sub_802BF6C(u32 chip_id) {
-    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(chip_id).addr;
-}
 
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 /* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
@@ -6648,22 +6656,22 @@ static inline void call_queue_gfx_transfer_sub_802BF6C(u32 src, u32 dest, u32 si
 }
 
 /* Prepare the chip/soul visual: shuffle the chip pool, select image and palette
- * sources based on the packed ID at toolkit+0x10, queue two GFX transfers to VRAM,
- * and mark the operation as "complete, mode 4".
- * Returns the final R7 (chip data pointer for type 0, otherwise the pool base). */
-static u32 setup_chip_soul_visual(S20364C0 *toolkit) {
-    /* Fill the chip pool with sequential indices 0..41, then shuffle them */
+ * sources based on the menu's packed preview ID, queue two GFX transfers to VRAM,
+ * and advance the custom menu to the next step.
+ * Returns the chip data record's address for a chip preview, otherwise the pool's. */
+static u32 setup_chip_soul_visual(S20364C0 *menu) {
+    /* Fill the chip pool with sequential indices, then shuffle them */
     u8 *pool = unk_2035320;
     for (u32 i = 0; i < CHIP_LIST_SIZE; i++)
         pool[i] = i;
-    call_shuffle_byte_list((u32)(uintptr_t)pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
+    call_shuffle_byte_list((uintptr_t)pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
 
     /* Decode the packed chip/soul ID to choose image sources */
-    u32 packed_id = toolkit->ChipSelectScrollTimer;
+    u32 packed_id = menu->ChipSelectScrollTimer;
     u32 image_src, extra_src;
-    u32 r7_val = (u32)(uintptr_t)pool;
+    u32 last_data_addr = (uintptr_t)pool;
 
-    if (packed_id == 0xFFFF) {
+    if (packed_id == PACKED_ID_NONE_setupChipListVisual_802BF6C) {
         image_src = A_chipPreviewTilesBase_8733E74;
         extra_src = A_chipPreviewTilesFiveRows;
     } else {
@@ -6671,16 +6679,19 @@ static u32 setup_chip_soul_visual(S20364C0 *toolkit) {
         call_decode_packed_id(packed_id, &type, &sub_id);
 
         switch (type) {
-        case 0:
-            r7_val = call_get_chip_data_sub_802BF6C(sub_id);
-            image_src = LD32(r7_val + 0x24);
-            extra_src = LD32(r7_val + 0x28);
+        case PREVIEW_KIND_CHIP: {
+            const ChipPreviewRecord *chip =
+                (const ChipPreviewRecord *)chip_data_ptr_getChip8021DA8(sub_id).addr;
+            last_data_addr = (uintptr_t)chip;
+            image_src = chip->PreviewImageSrc;
+            extra_src = chip->PreviewPaletteSrc;
             break;
-        case 1:
+        }
+        case PREVIEW_KIND_IMAGE_A:
             image_src = A_chipPreviewImageTilesA_8732E54;
             extra_src = A_chipPreviewPaletteA_8733394;
             break;
-        case 2:
+        case PREVIEW_KIND_IMAGE_B:
             if (sub_id != 0) {
                 image_src = A_chipPreviewImageTilesB_87333B4;
                 extra_src = A_chipPreviewPaletteB_87338F4;
@@ -6689,14 +6700,18 @@ static u32 setup_chip_soul_visual(S20364C0 *toolkit) {
                 extra_src = A_ChipSoulPreviewTiles;
             }
             break;
-        case 3: {
-            u32 offset;
-            if ((s32)sub_id <= 1)      offset = 0;
-            else if (sub_id <= 2) offset = 0x20;
-            else if (sub_id <= 3) offset = 0x40;
-            else                       offset = 0x60;
+        case PREVIEW_KIND_SHARED_IMAGE: {
+            u32 palette_offset;
+            if ((s32)sub_id <= SHARED_FIRST_PALETTE_LAST_INDEX)
+                palette_offset = SHARED_FIRST_PALETTE_OFFSET;
+            else if (sub_id <= SHARED_SECOND_PALETTE_LAST_INDEX)
+                palette_offset = SHARED_SECOND_PALETTE_OFFSET;
+            else if (sub_id <= SHARED_THIRD_PALETTE_LAST_INDEX)
+                palette_offset = SHARED_THIRD_PALETTE_OFFSET;
+            else
+                palette_offset = SHARED_FOURTH_PALETTE_OFFSET;
             image_src = A_dword_87343F4;
-            extra_src = A_dword_8734934 + offset;
+            extra_src = A_dword_8734934 + palette_offset;
             break;
         }
         default:
@@ -6710,14 +6725,14 @@ static u32 setup_chip_soul_visual(S20364C0 *toolkit) {
     call_queue_gfx_transfer_sub_802BF6C(image_src, GFX_VRAM_PRIMARY, GFX_PRIMARY_SIZE);
     call_queue_gfx_transfer_sub_802BF6C(extra_src, A_unk_3001AE0, GFX_EXTRA_SIZE);
 
-    /* Mark operation: clear "in-progress" byte, set mode = 4 (complete) */
-    toolkit->CustMenuStepTimer = 0;
-    toolkit->CustMenuStep = 4;
+    /* Restart the step timer and advance the menu step */
+    menu->CustMenuStepTimer = 0;
+    menu->CustMenuStep = CUST_MENU_STEP_PREVIEW_QUEUED;
 
-    return r7_val;
+    return last_data_addr;
 }
 
-/* setupChipListVisual_802BF6C(r5 = toolkit ptr) -> r7, flags */
+/* setupChipListVisual_802BF6C(r5 = custom menu state) -> r7, flags */
 Next setupChipListVisual_802BF6C(void) {
     R7 = setup_chip_soul_visual(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -19098,106 +19113,102 @@ Next battle_dispatchDestroyEvents_802EF5C(void) {
 }
 
 /* ── battle_repickFrontObjectForEntry_802EF74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 is_battle_flag_0x40_set(void);
-/* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
-static inline u32 call_battle_testFlag0x40_800A8F8_sub_802EF74(void) {
-    return is_battle_flag_0x40_set();
-}
+BattleObjectEntryField read_battle_object_entry_field44(u32 battle_object);
+FrontPick pick_more_front_object(Rec_pick_more_front_object_objectA *objectA, Rec_pick_more_front_object_objectB *objectB, BattleObject *self);
+void store_value_into_entry(u32 key, u32 value);
 
-typedef struct { u32 r0, r1; bool c, v; } call_getBattleObjectEntryField44_result;
-/* register form: generated wrapper: getBattleObjectEntryField44 has no typed C interface yet */
-static inline call_getBattleObjectEntryField44_result call_getBattleObjectEntryField44(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getBattleObjectEntryField44);
-    return (call_getBattleObjectEntryField44_result){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_SIDES = 2,
+    OBJECT_SLOTS_PER_SIDE = 4,
+    FRONT_REPICK_BATTLE_FLAG = 0x40 /* battle flag that enables the repick */
+};
 
-typedef struct { u32 r0, r2, r4, r5; } call_battle_pickMoreFrontObject_result;
-/* register form: generated wrapper: battle_pickMoreFrontObject has no typed C interface yet */
-static inline call_battle_pickMoreFrontObject_result call_battle_pickMoreFrontObject(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_pickMoreFrontObject);
-    return (call_battle_pickMoreFrontObject_result){ R0, R2, R4, R5 };
-}
-
-typedef struct { u32 r1; } call_sub_802EFF8_result;
-/* register form: generated wrapper: battle_setEntryField44_802EFF8 has no typed C interface yet */
-static inline call_sub_802EFF8_result call_sub_802EFF8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_setEntryField44_802EFF8);
-    return (call_sub_802EFF8_result){ R1 };
-}
-
-/* Flag plan for the adapter, from the last flag-setting instruction on each path:
- *   SET_FLAGS_CMP(cmp_lhs, cmp_rhs) sets C and V, then SET_FLAGS_NZ(nz_value) sets N and Z. */
+/* The battle state's object lists, one per side (layout as this function uses it). */
 typedef struct {
-    u32 r0;        /* value returned in r0 */
-    u32 cmp_lhs;
-    u32 cmp_rhs;
-    u32 nz_value;
+    u8 pad_00[0x80];
+    BattleObject *SideObjects[BATTLE_SIDES][OBJECT_SLOTS_PER_SIDE];
+} BattleStateSideObjects;
+
+typedef struct {
+    u32 value;            /* the chosen object, the entry's mismatching value, or 0 */
+    u32 secondary;        /* tested flag mask, entry table address, or stored object */
+    FrontPick last_pick;  /* what the last front comparison left (the caller's value if none ran) */
+    u32 nz_value;         /* value the N and Z flags describe */
+    bool carry;
+    bool overflow;
 } FrontSearchResult;
 
-/* side: 0 or 1 (the battle side). wanted_field: the value the other side must report. */
-static FrontSearchResult pick_front_object_for_side(u32 side, u32 wanted_field) {
+/* If battle flag 0x40 is set and the other side's entry still points at `self`,
+ * pick the front-most object of this side and store it in that entry. */
+static FrontSearchResult pick_front_object_for_side(u32 side, u32 carried, BattleObject *self) {
+    FrontPick last_pick = { 0, carried };
     u32 other_side = side ^ 1;
-    u32 field;
-    u32 *slots;
-    u32 best = 0;
-    int i;
+    BattleStateSideObjects *state;
+    BattleObject *best = NULL;
+    int slot;
 
-    /* Only proceed if battle flag 0x40 is set; r0 = 0, flags from cmp 0, 0. */
-    if (call_battle_testFlag0x40_800A8F8_sub_802EF74() == 0)
-        return (FrontSearchResult){ .r0 = 0, .cmp_lhs = 0, .cmp_rhs = 0, .nz_value = 0 };
+    /* Flag clear: the flag test's mask is left as the secondary result. */
+    if (is_battle_flag_0x40_set() == 0)
+        return (FrontSearchResult){ .value = 0, .secondary = FRONT_REPICK_BATTLE_FLAG, .last_pick = last_pick,
+                                    .nz_value = 0, .carry = true, .overflow = false };
 
-    call_getBattleObjectEntryField44_result entry = call_getBattleObjectEntryField44(other_side);
-    field = entry.r0;
+    BattleObjectEntryField entry = read_battle_object_entry_field44(other_side);
 
-    /* Empty field: r0 = 0. The original's tst leaves C/V as the callee left them,
-     * so pick compare operands that produce that same C/V pair. */
-    if (field == 0) {
-        u32 lhs = entry.v ? (entry.c ? 0x80000000u : 0x7FFFFFFFu) : 0;
-        u32 rhs = entry.c ? (entry.v ? 1u : 0u) : (entry.v ? 0xFFFFFFFFu : 1u);
-        return (FrontSearchResult){ .r0 = 0, .cmp_lhs = lhs, .cmp_rhs = rhs, .nz_value = 0 };
+    /* Empty entry: carry and overflow stay as the entry lookup's address addition left them. */
+    if (entry.value == 0) {
+        u32 address = entry.product + entry.table_base;
+        bool carry = address < entry.product;
+        bool overflow = ((~(entry.product ^ entry.table_base) & (entry.product ^ address)) >> 31) != 0;
+
+        return (FrontSearchResult){ .value = 0, .secondary = entry.table_base, .last_pick = last_pick,
+                                    .nz_value = 0, .carry = carry, .overflow = overflow };
     }
 
-    /* Field does not match: r0 = field, flags from cmp field, wanted. */
-    if (field != wanted_field)
-        return (FrontSearchResult){ .r0 = field, .cmp_lhs = field,
-                                    .cmp_rhs = wanted_field,
-                                    .nz_value = field - wanted_field };
+    /* The entry points at another object: flags describe the comparison with `self`. */
+    u32 self_address = (uintptr_t)self;
+    if (entry.value != self_address) {
+        u32 difference = entry.value - self_address;
+        bool carry = entry.value >= self_address;
+        bool overflow = (((entry.value ^ self_address) & (entry.value ^ difference)) >> 31) != 0;
 
-    /* Scan this side's four slots and keep the front-most object. */
-    slots = G(u32, (u32)(uintptr_t)eToolkit.BattleStatePtr + (side << 4) + 0x80);
-    for (i = 0; i < 4; i++) {
-        u32 object = slots[i];
-        if (object == 0)
+        return (FrontSearchResult){ .value = entry.value, .secondary = entry.table_base, .last_pick = last_pick,
+                                    .nz_value = difference, .carry = carry, .overflow = overflow };
+    }
+
+    /* Scan this side's slots and keep the front-most object. */
+    state = (BattleStateSideObjects *)eToolkit.BattleStatePtr;
+    for (slot = 0; slot < OBJECT_SLOTS_PER_SIDE; slot++) {
+        BattleObject *object = state->SideObjects[side][slot];
+        if (object == NULL)
             continue;
-        if (best == 0)
+        if (best == NULL) {
             best = object;
-        else
-            best = call_battle_pickMoreFrontObject(object, best, wanted_field).r0;
+        } else {
+            /* The comparison answers with one of the two objects it was given. */
+            last_pick = pick_more_front_object((Rec_pick_more_front_object_objectA *)object,
+                                               (Rec_pick_more_front_object_objectB *)best, self);
+            if (last_pick.object == object)
+                best = object;
+        }
     }
 
-    call_sub_802EFF8(other_side, best);
+    u32 best_address = (uintptr_t)best;
+    store_value_into_entry(other_side, best_address);
 
-    /* mov r0, r7 sets N, Z from the result and clears C and V (cmp 0, 1). */
-    return (FrontSearchResult){ .r0 = best, .cmp_lhs = 0, .cmp_rhs = 1,
-                                .nz_value = best };
+    return (FrontSearchResult){ .value = best_address, .secondary = best_address, .last_pick = last_pick,
+                                .nz_value = best_address, .carry = false, .overflow = false };
 }
 
-/* battle_repickFrontObjectForEntry_802EF74(r0 = side, r5 = wanted field) -> r0 */
+/* battle_repickFrontObjectForEntry_802EF74(r0 = side, r5 = object the other side's entry must hold) -> r0 */
 Next battle_repickFrontObjectForEntry_802EF74(void) {
-    u32 entry_r4 = R4, entry_r6 = R6, entry_r7 = R7;
-    FrontSearchResult found = pick_front_object_for_side(R0, R5);
-    R0 = found.r0;
-    /* The original pops r4, r6 and r7 on exit, so they return to their entry values. */
-    R4 = entry_r4, R6 = entry_r6, R7 = entry_r7;
-    SET_FLAGS_CMP(found.cmp_lhs, found.cmp_rhs);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    FrontSearchResult found = pick_front_object_for_side(R0, R2, G(BattleObject, R5));
+    R0 = found.value, R1 = found.secondary, R2 = found.last_pick.r2;
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
     SET_FLAGS_NZ(found.nz_value);
+    cpu.c = found.carry;
+    cpu.v = found.overflow;
     RETURN_TO_CALLER();
 }
 
