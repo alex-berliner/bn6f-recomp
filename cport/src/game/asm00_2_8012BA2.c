@@ -2539,27 +2539,36 @@ Next GetBattleNaviStatsByte_AllianceFromBattleObject_8013782(void) {
 }
 
 /* ── GetBattleNaviStatsHword_AllianceFromBattleObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool c, v; } call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+
+/* A stat read from a navi's stats block, with the lookup values behind its address. */
+typedef struct {
+    u32 value;        /* the 16-bit stat */
+    u32 table_base;   /* navi stats table base address */
+    u32 entry_offset; /* navi index * entry size */
+} AllianceStatHword;
+
+/* Look up the stats block of the battle object's alliance and read the 16-bit
+ * stat at byte offset `stat_offset` within it. */
+static AllianceStatHword look_up_navi_stat_hword(BattleObject *battle_object, u32 stat_offset) {
+    NaviStatsAddr stats = navi_stats_addr(battle_object->Alliance);
+    u16 *stat = (u16 *)&stats.entry_address[stat_offset];
+    return (AllianceStatHword){ *stat, stats.table_base, stats.entry_offset };
 }
 
 /* Read the 16-bit NaviStats field at byte offset `stat_offset` within the
  * stats block of the battle object's alliance. */
 u32 navi_stats_hword_for_object(BattleObject *battle_object, u32 stat_offset) {
-    u8 alliance = battle_object->Alliance;
-    call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsHword_AllianceFromBattleObject stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword_AllianceFromBattleObject(alliance);
-    return LD16(stats.r0 + stat_offset);
+    return look_up_navi_stat_hword(battle_object, stat_offset).value;
 }
 
 /* r0 = halfword at (NaviStats for the object's alliance) + r1.
- * r1 and the flags c/v are left as the GetBattleNaviStatsAddr call left them. */
+ * r1 and the flags c/v are left as the stats address lookup leaves them. */
 Next GetBattleNaviStatsHword_AllianceFromBattleObject(void) {
-    R0 = navi_stats_hword_for_object(G(BattleObject, R5), R1);
+    AllianceStatHword lookup = look_up_navi_stat_hword(G(BattleObject, R5), R1);
+    R0 = lookup.value;
+    R1 = lookup.table_base;
+    SET_FLAGS_ADD(lookup.entry_offset, lookup.table_base);
     RETURN_TO_CALLER();
 }
 
@@ -5677,159 +5686,62 @@ Next battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4(void) {
 }
 
 /* ── battle_beginTurnForSide ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearAIDataUnk0x48Flag_result_battle_beginTurnForSide;
-/* register form: generated wrapper: ClearAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_ClearAIDataUnk0x48Flag_result_battle_beginTurnForSide call_ClearAIDataUnk0x48Flag_battle_beginTurnForSide(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ClearAIDataUnk0x48Flag);
-    return (call_ClearAIDataUnk0x48Flag_result_battle_beginTurnForSide){ R3 };
-}
-
-typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result;
-/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
-static inline call_getBattleHandAddr_8010018_result call_getBattleHandAddr_8010018(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getBattleHandAddr_8010018);
-    return (call_getBattleHandAddr_8010018_result){ R0 };
-}
-
-typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByHalfword_result;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
-static inline u32 call_GetBattleEffects_battle_beginTurnForSide(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
-}
-
-typedef struct { u32 r0, r2; } call_battle_networkInvert_result_battle_beginTurnForSide;
-/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
-static inline call_battle_networkInvert_result_battle_beginTurnForSide call_battle_networkInvert_battle_beginTurnForSide(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_networkInvert);
-    return (call_battle_networkInvert_result_battle_beginTurnForSide){ R0, R2 };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r6; } call_battle_findPlayer_result_battle_beginTurnForSide;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_beginTurnForSide call_battle_findPlayer_battle_beginTurnForSide(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_beginTurnForSide){ R0, R1, R2, R4, R6 };
-}
-
-typedef struct { u32 r2, r3, r4, r6, r7; } call_releaseSlotByValue_801DC36_result_battle_beginTurnForSide;
-/* register form: generated wrapper: releaseSlotByValue_801DC36 has no typed C interface yet */
-static inline call_releaseSlotByValue_801DC36_result_battle_beginTurnForSide call_releaseSlotByValue_801DC36_battle_beginTurnForSide(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(releaseSlotByValue_801DC36);
-    return (call_releaseSlotByValue_801DC36_result_battle_beginTurnForSide){ R2, R3, R4, R6, R7 };
-}
-
-typedef struct { u32 r0, r6; bool v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_beginTurnForSide;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_beginTurnForSide call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_beginTurnForSide(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_beginTurnForSide){ R0, R6, OVERFLOW_FLAG() };
-}
+ClearAIFlagResult clear_ai_data_flags_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *battle_object);
+struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
+void zero_fill_halfwords(u32 dest, u32 size);
+u32 get_battle_effects_GetBattleEffects(void);
+InvertResult battle_network_invert(u32 value);
+FindPlayerResult find_player_actor(u32 alliance);
+SlotReleaseResult release_slot_by_value(u32 value);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+void battle_beginTurnOpen(u32 scratch, BattleObject *battle_object, u32 skip_ai_init);
+void nullsub_47_body(void);
 
 /* battle_beginTurnForSide: 08014216-0801429C THUMB, bn6f asm00_2.s:13326.
- * Start-of-turn setup for one side's BattleObject (r5): clears its AI flag, zero-fills
- * its hand data, applies the network-invert release rule when GetBattleEffects bit 3 is
- * set, then runs this navi's begin-turn handler from a jump table.
- * Outputs C and V are the flags left by the handler. */
+ * Start-of-turn setup for one side's battle object: clears one of its AI flags, zero-fills
+ * part of the side's hand data, applies the network-invert release rule when that battle
+ * effect is active, then runs the begin-turn handler chosen by the side's navi stats. */
 
-#define BATTLE_EFFECT_NETWORK_INVERT 0x08
-#define NAVI_STAT_TURN_HANDLER_INDEX 0x29
+enum {
+    TURN_START_AI_FLAG = 0x20,             /* AI data flag cleared as the turn begins */
+    HAND_CLEARED_OFFSET = 0x26,            /* start of the cleared part of a battle hand */
+    HAND_CLEARED_SIZE = 0xC,               /* size given to the zero fill */
+    BATTLE_EFFECT_NETWORK_INVERT = 0x08,
+    OPPOSING_SIDE_TOGGLE = 1,              /* XOR with an alliance gives the other side */
+    NAVI_STAT_TURN_HANDLER_INDEX = 0x29,
+    TURN_HANDLER_OPEN_TURN = 0             /* every other handler in the table is empty */
+};
 
+static void begin_turn_for_side(BattleObject *battleObj, u32 scratch, u32 skipAiInit) {
+    clear_ai_data_flags_ClearAIDataUnk0x48Flag(TURN_START_AI_FLAG, battleObj);
 
-/* Register form: calls a handler through its table address (mov lr, pc; bx rN).
- * Returns the flags the handler leaves: bit 0 = C, bit 1 = V.
- * Known gap: the shift before the jump (lsl r0, #2) sets C from the index's bit 30 in the
- * original, and this helper does not reproduce that. Only matters if the handler leaves C alone. */
-static u32 run_turn_handler(u32 handler_addr) {
-    GUEST_CALL_ADDR(handler_addr);
-    return (CARRY_FLAG() ? 1u : 0u) | (OVERFLOW_FLAG() ? 2u : 0u);
-}
+    BattleHand *hand = get_battle_hand_addr_getBattleHandAddr_8010018(battleObj->Alliance).entry_address;
+    zero_fill_halfwords((uintptr_t)hand + HAND_CLEARED_OFFSET, HAND_CLEARED_SIZE);
 
-/* Operands a SUBS a - b that yields the given C (bit 0) and V (bit 1) flags. */
-static struct CmpOperands_battle_beginTurnForSide flags_as_compare(u32 cv) {
-    struct CmpOperands_battle_beginTurnForSide ops;
-    if (cv == 0) {          /* C=0 V=0 */
-        ops.a = 0;
-        ops.b = 1;
-    } else if (cv == 1) {   /* C=1 V=0 */
-        ops.a = 1;
-        ops.b = 0;
-    } else if (cv == 2) {   /* C=0 V=1 */
-        ops.a = 0x7FFFFFFF;
-        ops.b = 0x80000000;
-    } else {                /* C=1 V=1 */
-        ops.a = 0x80000000;
-        ops.b = 1;
-    }
-    return ops;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-struct CmpOperands_battle_beginTurnForSide begin_turn_for_side(BattleObject *battleObj, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
-    /* the guest calls below take these registers from here */
-    R2 = entry_r2;
-    R4 = entry_r4;
-    R5 = (u32)(uintptr_t)battleObj;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    R8 = entry_r8;
-    R9 = entry_r9;
-    R11 = entry_r11;
-    R12 = entry_r12;
-    u32 alliance;
-    u32 handHeader;
-    u32 handler;
-    u32 cv;
-
-    call_ClearAIDataUnk0x48Flag_battle_beginTurnForSide(0x20, (u32)(uintptr_t)battleObj);
-
-    /* Zero the 12 halfwords of this side's hand data. */
-    alliance = battleObj->Alliance;
-    handHeader = call_getBattleHandAddr_8010018(alliance).r0 + 0x26;
-    call_ZeroFillByHalfword(handHeader, 0xC);
-
-    /* With network invert active, release the opponent's slot unless the invert
-     * check passes. */
-    if ((call_GetBattleEffects_battle_beginTurnForSide() & BATTLE_EFFECT_NETWORK_INVERT) != 0) {
-        alliance = battleObj->Alliance;
-        if (call_battle_networkInvert_battle_beginTurnForSide(alliance).r0 == 0) {
-            u32 opponent = call_battle_findPlayer_battle_beginTurnForSide(alliance ^ 1).r0;
-            if (opponent != 0)
-                call_releaseSlotByValue_801DC36_battle_beginTurnForSide(opponent);
+    /* With network invert active, release the opposing player's slot unless the
+     * invert check passes. */
+    if ((get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_NETWORK_INVERT) != 0) {
+        if (battle_network_invert(battleObj->Alliance).result == 0) {
+            BattleObject *opponent = find_player_actor(battleObj->Alliance ^ OPPOSING_SIDE_TOGGLE).actor;
+            if (opponent != NULL)
+                release_slot_by_value((uintptr_t)opponent);
         }
     }
 
-    /* Dispatch to this navi's begin-turn handler (table of 4-byte entries). */
-    {
-        u32 statByte = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_beginTurnForSide(
-                           NAVI_STAT_TURN_HANDLER_INDEX, battleObj).r0;
-        handler = off_801426C[statByte];
+    u8 handlerIndex = get_alliance_navi_stats_byte(battleObj, NAVI_STAT_TURN_HANDLER_INDEX);
+    switch (handlerIndex) {
+    case TURN_HANDLER_OPEN_TURN:
+        battle_beginTurnOpen(scratch, battleObj, skipAiInit);
+        break;
+    default:
+        /* the rest of the table is empty routines; an index past it is out of domain */
+        nullsub_47_body();
+        break;
     }
-    cv = run_turn_handler(handler);
-
-    return flags_as_compare(cv);
 }
 
 Next battle_beginTurnForSide(void) {
-    struct CmpOperands_battle_beginTurnForSide ops = begin_turn_for_side(G(BattleObject, R5), R2, R4, R6, R7, R8, R9, R11, R12);
-    SET_FLAGS_CMP(ops.a, ops.b);
+    begin_turn_for_side(G(BattleObject, R5), R4, R7);
     RETURN_TO_CALLER();
 }
 

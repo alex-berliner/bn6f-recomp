@@ -6453,65 +6453,39 @@ Next battle_onHit(void) {
 }
 
 /* ── battle_stepObjectForward ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 x, y; } call_object_getCoordinatesForPanels_result;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result){ R0, R1 };
-}
-
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
-/* generated wrapper: object_getEnemyDirection calls its typed function get_alliance_direction_object_getEnemyDirection directly (C values, no guest registers) */
-static inline u32 call_object_getEnemyDirection(BattleObject *object) {
-    return get_alliance_direction_object_getEnemyDirection(object).direction;
-}
-
-typedef struct { u32 x, y, height, variant, object, scratch, effect; } call_sub_80E1D7A_result;
-/* register form: generated wrapper: battle_spawnType4Object14_80E1D7A has no typed C interface yet */
-static inline call_sub_80E1D7A_result call_sub_80E1D7A(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4Object14_80E1D7A);
-    return (call_sub_80E1D7A_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battle_stepObjectForward(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
 
 #define STEP_EFFECT_HEIGHT         (0x30 << 16)
 #define STEP_SOUND                 0x90       /* sound effect: forward step */
 
 /* Spawn the step effect slightly ahead of the object (toward the enemy side)
  * and play its sound. */
-void spawn_step_forward_effect(const BattleObject *obj, BattleObject *obj_addr) {
-    call_object_getCoordinatesForPanels_result panel_pos =
-        call_object_getCoordinatesForPanels(obj->PanelX,
-                                            obj->PanelY);
-    u32 enemy_direction = call_object_getEnemyDirection(obj_addr);
+SpawnedBattleObject spawn_step_forward_effect(BattleObject *obj) {
+    PanelPos_object_getCoordinatesForPanels panel_pos =
+        panel_to_screen_coords(obj->PanelX, obj->PanelY);
+    u32 enemy_direction = get_alliance_direction_object_getEnemyDirection(obj).direction;
     /* the shift turns the direction (+1/-1) into 4 pixels in 16.16 */
     u32 effect_x = panel_pos.x + (enemy_direction << 18);
 
-    call_sub_80E1D7A_result spawned =
-        call_sub_80E1D7A(effect_x, panel_pos.y, STEP_EFFECT_HEIGHT, 0);
+    SpawnedBattleObject spawned =
+        spawn_type4_object(effect_x, panel_pos.y, STEP_EFFECT_HEIGHT, 0);
 
-    /* the sound call receives the y coordinate as the spawn routine left it */
-    call_PlaySoundEffect_battle_stepObjectForward(STEP_SOUND, spawned.y);
+    /* the sound parameter is the second of the values the spawn routine leaves behind */
+    play_sound_effect(STEP_SOUND, spawned.neighbor_or_slot_mask);
+    return spawned;
 }
 
 /* battle_stepObjectForward(r5 = battle object) */
 Next battle_stepObjectForward(void) {
-    /* the calls overwrite r4 and r7, which the caller expects to keep */
+    /* the calls may overwrite r4 and r7, which the caller expects to keep */
     u32 saved_r4 = R4;
     u32 saved_r7 = R7;
-    spawn_step_forward_effect(G(BattleObject, R5), G(BattleObject, R5));
+    SpawnedBattleObject spawned = spawn_step_forward_effect(G(BattleObject, R5));
+    R1 = spawned.r1;
+    R3 = spawned.z_or_pool_end;
     R4 = saved_r4;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -8772,53 +8746,25 @@ Next battle_spawnRelatedObject56Variant(void) {
 }
 
 /* ── battleObject_spawnLinkedRelatedObject2_8010F7A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; BattleObject *r5; u32 r6, r7; } call_object_spawnType55Linked_result;
-/* register form: generated wrapper: object_spawnType55Linked has no typed C interface yet */
-static inline call_object_spawnType55Linked_result call_object_spawnType55Linked(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnType55Linked);
-    return (call_object_spawnType55Linked_result){ R0, R3, G(BattleObject, R5), R6, R7 };
-}
+SpawnedBattleObject spawn_linked_object_object_spawnType55Linked(BattleObject *parent, u32 x, u32 y, u32 z, u32 params);
 
-/* battleObject_spawnLinkedRelatedObject2_8010F7A: spawn a type-55 linked object with r4 = 0, then store the
- * new object's pointer into the RelatedObject2 slot of the object in r5.
- * The store goes through r5 as the callee left it, as the original does.
- * The original's push/pop restores r4, so the caller's r4 is returned unchanged. */
-typedef struct {
-    u32 r0, r3, r4, r5, r6, r7;
-} sub_8010F7A_result;
+/* Spawn a type-55 object linked to the owner (with params = 0) and keep it in the owner's
+ * RelatedObject2 slot. Returns the new object. */
+static u32 spawn_linked_and_store(BattleObject *owner, u32 x, u32 y, u32 z) {
+    BattleObject *spawned = spawn_linked_object_object_spawnType55Linked(owner, x, y, z, 0).object;
 
-static sub_8010F7A_result spawn_linked_and_store(u32 arg_r1, u32 arg_r2, u32 arg_r3,
-                                                 u32 saved_r4, BattleObject *owner) {
-    call_object_spawnType55Linked_result spawned =
-        call_object_spawnType55Linked(arg_r1, arg_r2, arg_r3, 0, owner);
-
-    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
-
-    sub_8010F7A_result result;
-    result.r0 = spawned.r0;
-    result.r3 = spawned.r3;
-    result.r4 = saved_r4;
-    result.r5 = (uintptr_t)spawned.r5;
-    result.r6 = spawned.r6;
-    result.r7 = spawned.r7;
-    return result;
+    /* the spawn call hands back the new object's address as a number */
+    owner->RelatedObject2Ptr = spawned;
+    return (uintptr_t)spawned;
 }
 
 /* battleObject_spawnLinkedRelatedObject2_8010F7A(r1 r2 r3 r4 r5) -> r0 r3 r4 r5 r6 r7 */
 Next battleObject_spawnLinkedRelatedObject2_8010F7A(void) {
-    sub_8010F7A_result res = spawn_linked_and_store(R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = res.r0;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    u32 saved_r4 = R4;
+    BattleObject *owner = G(BattleObject, R5);
+    R0 = spawn_linked_and_store(owner, R1, R2, R3);
+    R4 = saved_r4;
+    R5 = (u32)(uintptr_t)owner;
     RETURN_TO_CALLER();
 }
 

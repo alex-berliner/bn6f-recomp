@@ -11852,43 +11852,57 @@ Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
 }
 
 /* ── ai_tryPickRowObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result_ai_tryPickRowObject;
-/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
-static inline call_battle_pickRandomRowObjectFields_810971A_result_ai_tryPickRowObject call_battle_pickRandomRowObjectFields_810971A_ai_tryPickRowObject(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
-    return (call_battle_pickRandomRowObjectFields_810971A_result_ai_tryPickRowObject){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
+
+enum {
+    PICK_FAILED = 0,
+    PICK_KEEP_TRYING = 2,
+    PICK_STATE_AFTER_GIVE_UP = 8
+};
+
+typedef struct {
+    u32 status;
+    RowPickRegs pick;
+} RowPickAttempt;
 
 /* ai_tryPickRowObject: 0802D588-0802D5A8 THUMB, bn6f asm03_0.s:16471.
- * Picks a random row object for the battle object (r5) and counts down the
- * attempt counter at [r6+6]. Returns 2 while attempts remain. Otherwise it
- * resets the state word at [r6] to 8 and returns 0.
- * The original leaves the flags to its last MOV, so they are treated as clobbered. */
-u32 try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row_object_pick_state *pick_state) {
-    u32 panel_y = battle_object->PanelY;
-    u32 picked = call_battle_pickRandomRowObjectFields_810971A_ai_tryPickRowObject(panel_y, (u32)(uintptr_t)battle_object).r0;
+ * Picks a random object in the battle object's row and counts down the attempt
+ * counter of the pick state. The status says to keep trying while attempts remain.
+ * If nothing was picked or the attempts ran out, the pick state moves on and the
+ * status is failure. The rest of the picker's result is handed back to the caller. */
+RowPickAttempt try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row_object_pick_state *pick_state,
+                                   AIAttackVars *attack_vars) {
+    RowPickAttempt attempt;
+    attempt.pick = pick_random_row_object_field(battle_object->PanelY, (uintptr_t)battle_object, attack_vars);
 
-    if (picked == 0) {
-        pick_state->unk_00 = 8;
-        return 0;
+    if (attempt.pick.column_or_count == 0) {
+        pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;
+        attempt.status = PICK_FAILED;
+        return attempt;
     }
 
     /* Count down one attempt. The 16-bit store truncates; the zero test uses the 32-bit difference. */
-    u32 attempts_left = (u32)pick_state->unk_06 - 1;
+    u32 attempts_left = pick_state->unk_06 - 1;
     pick_state->unk_06 = attempts_left;
     if (attempts_left == 0) {
-        pick_state->unk_00 = 8;
-        return 0;
+        pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;
+        attempt.status = PICK_FAILED;
+        return attempt;
     }
-    return 2;
+
+    attempt.status = PICK_KEEP_TRYING;
+    return attempt;
 }
 
-/* ai_tryPickRowObject(r5 = battle object, r6 = pick state) -> r0 */
+/* ai_tryPickRowObject(r5 = battle object, r6 = pick state) -> r0; r1-r3 as the row picker leaves them */
 Next ai_tryPickRowObject(void) {
-    R0 = try_pick_row_object(G(BattleObject, R5), G(Rec_try_pick_row_object_pick_state, R6));
+    u32 attack_vars = R7;
+    RowPickAttempt attempt = try_pick_row_object(G(BattleObject, R5), G(Rec_try_pick_row_object_pick_state, R6), G(AIAttackVars, R7));
+    R0 = attempt.status;
+    R1 = attempt.pick.row;
+    R2 = attempt.pick.r2;
+    R3 = attempt.pick.r3;
+    R7 = attack_vars;
     RETURN_TO_CALLER();
 }
 

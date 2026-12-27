@@ -18946,62 +18946,42 @@ Next navicust_boardHandleInput_8135FDC(void) {
 }
 
 /* ── navicust_exitScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_slot_cap(SubMenu *obj);
-/* generated wrapper: navicust_setClampedTableValue_81362B8 calls its typed function update_slot_cap directly (C values, no guest registers) */
-static inline void call_sub_81362B8(BattleObject *obj) {
-    update_slot_cap(G(SubMenu, (u32)(uintptr_t)obj));
-}
-
-void set_pose_from_table(BattleObject *obj_addr);
-/* generated wrapper: navicust_setObjPoseFromTable_81362F8 calls its typed function set_pose_from_table directly (C values, no guest registers) */
-static inline void call_navicust_setObjPoseFromTable_81362F8_navicust_exitScreen(BattleObject *obj_addr) {
-    set_pose_from_table(obj_addr);
-}
-
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result_navicust_exitScreen;
-/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
-static inline call_navicust_getCellProgramId_result_navicust_exitScreen call_navicust_getCellProgramId_navicust_exitScreen(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_getCellProgramId);
-    return (call_navicust_getCellProgramId_result_navicust_exitScreen){ R4, R5, R8, R9, R10, R11, R12 };
-}
-
+void set_pose_from_table(BattleObject *obj);
+call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell);
 call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
-/* generated wrapper: battle_beastOut_uploadSprites_813660C calls its typed function upload_beast_sprites directly (C values, no guest registers) */
-static inline void call_battle_beastOut_uploadSprites_813660C_navicust_exitScreen(u32 select) {
-    upload_beast_sprites(select);
-}
-
 u32 draw_board_tilemap(u32 arg);
-/* generated wrapper: navicust_drawBoardTilemap calls its typed function draw_board_tilemap directly (C values, no guest registers) */
-static inline u32 call_navicust_drawBoardTilemap_navicust_exitScreen(u32 arg) {
-    return draw_board_tilemap(arg);
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_navicust_exitScreen(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+
+enum {
+    NAVICUST_STATE_EXITING = 0x0C   /* menu state set when the screen is left */
+};
 
 /* Leave the navicust screen: mark the menu state as exiting, reset the
  * object pose and cell program, redraw the sprites and board, then play
- * the exit sound. The callees leave r8-r12 as the wrappers return them. */
-void exit_navicust_screen(BattleObject *menu) {
-    menu->SpriteOffset = 0x0C;
-    call_sub_81362B8(menu);
-    call_navicust_setObjPoseFromTable_81362F8_navicust_exitScreen(menu);
-    call_navicust_getCellProgramId_navicust_exitScreen(menu);
+ * the exit sound. Returns what the cell program lookup hands back. */
+static call_sub_8135F34_result exit_navicust_screen_with_result(BattleObject *menu) {
+    menu->SpriteOffset = NAVICUST_STATE_EXITING;
+    update_slot_cap((SubMenu *)menu);
+    set_pose_from_table(menu);
+    call_sub_8135F34_result program = navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
 
-    call_battle_beastOut_uploadSprites_813660C_navicust_exitScreen(0);
-    u32 tilemap = call_navicust_drawBoardTilemap_navicust_exitScreen(0);
-    call_PlaySoundEffect_navicust_exitScreen(SOUND_EXIT_SUBMENU, tilemap);
+    upload_beast_sprites(0);
+    u32 tilemap = draw_board_tilemap(0);
+    play_sound_effect(SOUND_EXIT_SUBMENU, tilemap);
+    return program;
 }
 
-/* navicust_exitScreen(r5 = menu) -> r8-r12 left by navicust_getCellProgramId */
+/* The same for callers that need no result. */
+void exit_navicust_screen(BattleObject *menu) {
+    exit_navicust_screen_with_result(menu);
+}
+
+/* navicust_exitScreen(r5 = menu) -> r10-r12 left by the cell program lookup */
 Next navicust_exitScreen(void) {
-    exit_navicust_screen(G(BattleObject, R5));
+    call_sub_8135F34_result res = exit_navicust_screen_with_result(G(BattleObject, R5));
+    R11 = res.r11;
+    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 

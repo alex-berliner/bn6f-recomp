@@ -6776,43 +6776,37 @@ Next ai_clearCollisionAndRunAi_810FD70(void) {
 }
 
 /* ── battle_clearCollisionRegionOnFlagsThenCommit_810FD90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_sub_810FD90(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectStatePendingCommit_result;
-/* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
-static inline call_battle_objectStatePendingCommit_result call_battle_objectStatePendingCommit(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_objectStatePendingCommit);
-    return (call_battle_objectStatePendingCommit_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 ai_state, u32 collision_data, bool overflow);
 
 /* Collision result bits that make the object drop its collision region. */
 #define COLLISION_FLAGS_CLEAR_REGION_sub_810FD90 0xC000000
 
+/* Object flag that makes the pending state commit wait. */
+#define COMMIT_HOLD_OBJECT_FLAG_sub_810FD90 0x10000
+
 /* If this frame's collision flags include either of the region-clearing bits,
  * remove the object's collision region. Then run the pending battle-object
- * state commit, whose registers and flags are this function's results. */
-static void clear_region_on_hit_and_commit(u32 r4, BattleObject *object, u32 r7, u32 r8) {
+ * state commit and return its result. The first and the last two arguments are
+ * only handed on to that commit. */
+static PendingCommitResult clear_region_on_hit_and_commit(u32 aiData, BattleObject *object, u32 commitArg, u32 collisionArg, bool overflow) {
     CollisionData *collisionData = object->CollisionDataPtr;
     u32 hitFlags = collisionData->FlagsFromCollision;
 
     if (hitFlags & COLLISION_FLAGS_CLEAR_REGION_sub_810FD90)
-        call_object_clearCollisionRegion_sub_810FD90((uintptr_t)object);
+        clear_collision_region_object_clearCollisionRegion(object);
 
-    call_battle_objectStatePendingCommit(r4, (uintptr_t)object, r7, r8);
+    return commit_pending_state(aiData, object, commitArg, collisionArg, overflow);
 }
 
 /* battle_clearCollisionRegionOnFlagsThenCommit_810FD90(r4, r5 = battle object, r7, r8) -> as battle_objectStatePendingCommit */
 Next battle_clearCollisionRegionOnFlagsThenCommit_810FD90(void) {
-    clear_region_on_hit_and_commit(R4, G(BattleObject, R5), R7, R8);
+    PendingCommitResult result = clear_region_on_hit_and_commit(R4, G(BattleObject, R5), R7, R8, OVERFLOW_FLAG());
+    R0 = result.object_flags;
+    R1 = COMMIT_HOLD_OBJECT_FLAG_sub_810FD90;
+    u32 overflow_operand = (u32)result.overflow << 30;
+    SET_FLAGS_ADD(overflow_operand, overflow_operand);
+    SET_FLAGS_NZ(R0 & COMMIT_HOLD_OBJECT_FLAG_sub_810FD90);
     RETURN_TO_CALLER();
 }
 
@@ -8460,100 +8454,71 @@ Next ai_releaseChargedAttack(void) {
 /* ── battle_endAttackWhenFrameFlagSet ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
-typedef struct { u32 attr_flags; u32 anim_index; u32 value; bool c; bool v; } call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet;
+typedef struct { u32 attr_flags; u32 anim_index; u32 sprite_address; bool c; bool v; } call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet;
 /* generated wrapper: sprite_getFrameParameters calls its typed function read_sprite_frame_params directly (C values, no guest registers) */
 static inline call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet call_sprite_getFrameParameters_battle_endAttackWhenFrameFlagSet(ObjectHeader *object) {
     struct sprite_frame_params_sprite_getFrameParameters result = read_sprite_frame_params(object);
     return (call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet){ result.attr_flags, result.anim_index, (u32)(uintptr_t)result.sprite, true, false };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_endAttackWhenFrameFlagSet;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_battle_endAttackWhenFrameFlagSet call_object_exitAttackState_battle_endAttackWhenFrameFlagSet(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_battle_endAttackWhenFrameFlagSet){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-/* battle_endAttackWhenFrameFlagSet: when the sprite's frame parameters have bit 0x80 set,
- * clear the AI attack scratch variable and exit the attack state. */
-#define FRAME_FLAG_END_ATTACK 0x80
+/* battle_endAttackWhenFrameFlagSet: when the current animation frame carries the
+ * end-attack attribute bit, clear the word the AI attack scratch variable points to
+ * and exit the attack state. */
+enum {
+    FRAME_FLAG_END_ATTACK = 0x80
+};
 
+#define KEEP_ALL_BITS_battle_endAttackWhenFrameFlagSet 0xFFFFFFFFu /* keep mask that leaves the frame values as they are */
 
-/* Maps the N and Z flags to a value that SET_FLAGS_NZ reproduces. */
-static u32 nz_source_from_flags(bool z, bool n) {
-    if (z)
-        return 0;
-    if (n)
-        return 0x80000000u;
-    return 1;
-}
+typedef struct {
+    u32 status;            /* the frame attributes, or 0 once the attack was exited */
+    u32 anim_index;
+    u32 sprite_address;
+    ExitAttackResult exit; /* what leaving the attack state reports */
+} EndAttackOutcome;
 
-/* Picks addends that SET_FLAGS_ADD turns into the C and V flags in res. */
-static void set_cv_addends(EndAttackResult *res) {
-    if (res->c && res->v) {
-        res->cv_a = 0x80000000u;
-        res->cv_b = 0x80000000u;
-    } else if (res->c) {
-        res->cv_a = 0xFFFFFFFFu;
-        res->cv_b = 1;
-    } else if (res->v) {
-        res->cv_a = 0x7FFFFFFFu;
-        res->cv_b = 1;
-    } else {
-        res->cv_a = 0;
-        res->cv_b = 0;
-    }
-}
+static EndAttackOutcome end_attack_on_frame_flag(ObjectHeader *object_header, BattleObject *battle_object, AIAttackVars *attack) {
+    call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet frame = call_sprite_getFrameParameters_battle_endAttackWhenFrameFlagSet(object_header);
+    EndAttackOutcome outcome;
 
-EndAttackResult end_attack_when_frame_flag_set(ObjectHeader *r5, u32 r6, AIAttackVars *r7) {
-    call_sprite_getFrameParameters_result_battle_endAttackWhenFrameFlagSet frame = call_sprite_getFrameParameters_battle_endAttackWhenFrameFlagSet(r5);
-    EndAttackResult res;
-
-    /* Default path: the flag test (tst r0, #0x80) gives a zero result, so Z is set and N clear.
-     * C and V come from sprite_getFrameParameters. */
-    res.r0 = frame.attr_flags;
-    res.r1 = 0x80;
-    res.r2 = frame.anim_index;
-    res.r3 = frame.value;
-    res.r6 = r6;
-    res.r7 = (u32)(uintptr_t)r7;
-    res.c = frame.c;
-    res.v = frame.v;
+    outcome.anim_index = frame.anim_index;
+    outcome.sprite_address = frame.sprite_address;
 
     if ((frame.attr_flags & FRAME_FLAG_END_ATTACK) == 0) {
-        res.nz_source = 0;
-        set_cv_addends(&res);
-        return res;
+        outcome.status = frame.attr_flags;
+        /* Nothing is exited: the tested bit is passed on, the carry is the frame
+         * lookup's, and the frame values are kept. */
+        outcome.exit = (ExitAttackResult){
+            .ai_or_collision_data = FRAME_FLAG_END_ATTACK,
+            .carry = frame.c,
+            .keep_mask = KEEP_ALL_BITS_battle_endAttackWhenFrameFlagSet,
+            .object_flags = 0,
+            .ai_data = 0,
+            .goes_on = 0
+        };
+        return outcome;
     }
 
-    /* Clear the attack scratch variable, then exit the attack state. */
-    ST32(r7->ScratchVarWord, 0);
-    call_object_exitAttackState_result_battle_endAttackWhenFrameFlagSet exit = call_object_exitAttackState_battle_endAttackWhenFrameFlagSet((u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7);
+    *attack->ScratchWords = 0;
 
-    res.r0 = exit.r0;
-    res.r1 = exit.r1;
-    res.r2 = exit.r2;
-    res.r3 = exit.r3;
-    res.r6 = exit.r6;
-    res.r7 = exit.r7;
-    res.nz_source = nz_source_from_flags(exit.z, exit.n);
-    res.c = exit.c;
-    res.v = exit.v;
-    set_cv_addends(&res);
-    return res;
+    outcome.status = 0;
+    outcome.exit = exit_attack_state_object_exitAttackState(battle_object);
+    outcome.anim_index = (outcome.anim_index & outcome.exit.keep_mask) | outcome.exit.object_flags;
+    outcome.sprite_address = (outcome.sprite_address & outcome.exit.keep_mask) | outcome.exit.ai_data;
+    return outcome;
 }
 
 /* battle_endAttackWhenFrameFlagSet: r5 r6 r7 -> r0 r1 r2 r3 r6 r7 nz c v */
 Next battle_endAttackWhenFrameFlagSet(void) {
-    EndAttackResult res = end_attack_when_frame_flag_set(G(ObjectHeader, R5), R6, G(AIAttackVars, R7));
-    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
-    R6 = res.r6, R7 = res.r7;
-    /* The addition sets C and V; SET_FLAGS_NZ then sets N and Z and keeps C and V. */
-    SET_FLAGS_ADD(res.cv_a, res.cv_b);
-    SET_FLAGS_NZ(res.nz_source);
+    EndAttackOutcome outcome = end_attack_on_frame_flag(G(ObjectHeader, R5), G(BattleObject, R5), G(AIAttackVars, R7));
+    R0 = outcome.status;
+    R1 = outcome.exit.ai_or_collision_data;
+    R2 = outcome.anim_index;
+    R3 = outcome.sprite_address;
+    /* Z set, N and V clear, C from the carry. */
+    SET_FLAGS_ADD(0u - outcome.exit.carry, outcome.exit.carry);
     RETURN_TO_CALLER();
 }
 
@@ -15211,95 +15176,47 @@ Next ai_pickFilteredPanelOrRandom(void) {
 }
 
 /* ── ai_pickTargetObjectFromRow ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; BattleObject *r5; u32 r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result;
-/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
-static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
-    return (call_battle_pickRandomRowObjectFields_810971A_result){ R0, G(BattleObject, R5), R6, R7 };
-}
+/* Direct callees */
+RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
+PanelFlagResult_panelFlagCheck_8015D80 pick_random_panel_by_alliance(const u32 *alliance_params, const s8 *candidates, BattleObject *obj);
 
-typedef struct { u32 r0, r1; BattleObject *r5; } call_battle_pickRandomPanelByAlliance_result;
-/* register form: generated wrapper: battle_pickRandomPanelByAlliance has no typed C interface yet */
-static inline call_battle_pickRandomPanelByAlliance_result call_battle_pickRandomPanelByAlliance(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomPanelByAlliance);
-    return (call_battle_pickRandomPanelByAlliance_result){ R0, R1, G(BattleObject, R5) };
-}
+/* Target selection for AI actions: try to pick a panel for the battle object. If there is an object to
+ * pick in its row, its preferred candidate list is tried first, then its shared list, and last the
+ * default (first) shared list. Both kinds of list are selected by the object's ExtraVars word. */
+PanelFlagResult_panelFlagCheck_8015D80 pick_target_panel(BattleObject *object, AIAttackVars *attack_vars,
+                                                         const u32 *alliance_params,
+                                                         const s8 *const *preferred_lists,
+                                                         const s8 *const *shared_lists) {
+    RowPickRegs row;
+    PanelFlagResult_panelFlagCheck_8015D80 panel;
 
-/* Target selection for AI actions: try to pick a panel for the given battle
- * object (r5), preferring the object's own row, then its configured panel
- * lists, then the shared default list.
- *
- * Register contract (0811252C):
- *   in:  r5 = battle object
- *   out: r0 r1 r5 = whatever the last battle_pickRandomPanelByAlliance left,
- *        r4 r6 r7 preserved (the original push/pop of r4,r6,r7 restores them)
- *   all flag registers are clobbered, not outputs.
- */
+    row = pick_random_row_object_field(object->PanelY, (uintptr_t)object, attack_vars);
 
-PickTargetResult pick_target_object_from_row(BattleObject *object, AIData *r4, AIState *r6, AIAttackVars *r7) {
-    PickTargetResult result;
-
-    /* Let the battle helper pick a random object from the target's row.
-     * It also hands back r5, which flows on to the later calls. */
-    u32 row = object->PanelY;
-    call_battle_pickRandomRowObjectFields_810971A_result rowPick =
-        call_battle_pickRandomRowObjectFields_810971A(row, (uintptr_t)object);
-    object = rowPick.r5;
-
-    call_battle_pickRandomPanelByAlliance_result pick;
-
-    if (rowPick.r0 != 0) {
-        /* A row object was found: try the object's preferred panel list,
-         * selected by its ExtraVars slot. */
-        u32 slot = object->ExtraWord68 * 4;
-        u32 list = off_8112584[slot / sizeof(*off_8112584)];
-        pick = call_battle_pickRandomPanelByAlliance(list, (uintptr_t)object);
-        if (pick.r0 != 0) {
-            result.r0 = pick.r0;
-            result.r1 = pick.r1;
-            result.r4 = r4;
-            result.r5 = pick.r5;
-            result.r6 = r6;
-            result.r7 = r7;
-            return result;
-        }
-        object = pick.r5;
+    if (row.column_or_count != 0) {
+        panel = pick_random_panel_by_alliance(alliance_params, preferred_lists[object->ExtraWord68], object);
+        if (panel.resultBits != 0)
+            return panel;
     }
 
-    /* No row pick (or the preferred list failed): try the shared panel list
-     * for this object's ExtraVars slot. */
-    u32 slot = object->ExtraWord68 * 4;
-    u32 list = off_811259C[slot / sizeof(*off_811259C)];
-    pick = call_battle_pickRandomPanelByAlliance(list, (uintptr_t)object);
-    object = pick.r5;
+    /* No row object, or nothing in the preferred list: try the shared list */
+    panel = pick_random_panel_by_alliance(alliance_params, shared_lists[object->ExtraWord68], object);
 
-    if (pick.r0 == 0) {
-        /* Last resort: the shared list's default (first) entry. */
-        pick = call_battle_pickRandomPanelByAlliance(off_811259C[0], (uintptr_t)object);
-    }
+    /* Last resort: the default shared list */
+    if (panel.resultBits == 0)
+        panel = pick_random_panel_by_alliance(alliance_params, shared_lists[0], object);
 
-    result.r0 = pick.r0;
-    result.r1 = pick.r1;
-    result.r4 = r4;
-    result.r5 = pick.r5;
-    result.r6 = r6;
-    result.r7 = r7;
-    return result;
+    return panel;
 }
 
 Next ai_pickTargetObjectFromRow(void) {
-    PickTargetResult result = pick_target_object_from_row(G(BattleObject, R5), G(AIData, R4), G(AIState, R6), G(AIAttackVars, R7));
-    R0 = result.r0;
-    R1 = result.r1;
-    R4 = (u32)(uintptr_t)result.r4;
-    R5 = (u32)(uintptr_t)result.r5;
-    R6 = (u32)(uintptr_t)result.r6;
-    R7 = (u32)(uintptr_t)result.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    PanelFlagResult_panelFlagCheck_8015D80 panel =
+        pick_target_panel(G(BattleObject, R5), G(AIAttackVars, R7), G(u32, A_byte_81125E0),
+                          G(const s8 *const, A_off_8112584), G(const s8 *const, A_off_811259C));
+    R0 = panel.resultBits;
+    R1 = (panel.pickedY & panel.keepMask) | (R1 & ~panel.keepMask);
+    R3 = (panel.quotient & panel.keepMask) | (R3 & ~panel.keepMask);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -17870,35 +17787,27 @@ Next battleObject_clearRelatedAndDispatchState_81130F0(void) {
 }
 
 /* ── battleObject_clearRelatedAndCommitState_81130FC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 has no typed C interface yet */
-static inline void call_battleObject_clearRelatedObject1Ptr_8113114(u32 battle_object, u32 ai_data) {
-    R4 = battle_object;
-    R5 = ai_data;
-    GUEST_CALL(battleObject_clearRelatedObject1Ptr_8113114);
-}
+PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 ai_state, u32 collision_data, bool overflow);
+void clear_related_object1(BattleObject *battle_object);
 
-typedef struct { u32 result, out1, out2, out3, out4, out5, out6, out7, out8, out9, out10, out11, out12; bool zero, negative, carry, overflow; } call_battle_objectStatePendingCommit_result_sub_81130FC;
-/* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
-static inline call_battle_objectStatePendingCommit_result_sub_81130FC call_battle_objectStatePendingCommit_sub_81130FC(u32 battle_object, u32 ai_data, u32 commit_state, u32 commit_action) {
-    R4 = battle_object;
-    R5 = ai_data;
-    R7 = commit_state;
-    R8 = commit_action;
-    GUEST_CALL(battle_objectStatePendingCommit);
-    return (call_battle_objectStatePendingCommit_result_sub_81130FC){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Object flag that commit_pending_state waits on; the adapter reports it with the commit result. */
+enum { COMMIT_WAIT_OBJECT_FLAG = 0x10000 };
 
 /* Clear the object's related-object pointer, then commit its pending object state.
- * Output registers and flags are whatever the commit leaves behind. */
-static void update_and_commit_object_state(u32 battle_object, u32 ai_data, u32 commit_state, u32 commit_action) {
-    call_battleObject_clearRelatedObject1Ptr_8113114(battle_object, ai_data);
-    call_battle_objectStatePendingCommit_sub_81130FC(battle_object, ai_data, commit_state, commit_action);
+ * Returns the result of the commit. */
+static PendingCommitResult update_and_commit_object_state(u32 ai_data, BattleObject *object, u32 commit_state, u32 commit_action, bool overflow) {
+    clear_related_object1(object);
+    return commit_pending_state(ai_data, object, commit_state, commit_action, overflow);
 }
 
 /* battleObject_clearRelatedAndCommitState_81130FC(r4, r5, r7, r8) -> registers and flags of battle_objectStatePendingCommit */
 Next battleObject_clearRelatedAndCommitState_81130FC(void) {
-    update_and_commit_object_state(R4, R5, R7, R8);
+    PendingCommitResult result = update_and_commit_object_state(R4, G(BattleObject, R5), R7, R8, OVERFLOW_FLAG());
+    R0 = result.object_flags;
+    R1 = COMMIT_WAIT_OBJECT_FLAG;
+    u32 overflow_operand = (u32)result.overflow << 30;
+    SET_FLAGS_ADD(overflow_operand, overflow_operand);
+    SET_FLAGS_NZ(R0 & COMMIT_WAIT_OBJECT_FLAG);
     RETURN_TO_CALLER();
 }
 
@@ -31515,62 +31424,59 @@ Next sub_8117818(void) {
 }
 
 /* ── sprite_setUnk0x2cFromByteGrid_8117820 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; ObjectHeader *r5; } call_sprite_playAnimationFrameSfx_result_sub_8117820;
-/* register form: generated wrapper: sprite_playAnimationFrameSfx has no typed C interface yet */
-static inline call_sprite_playAnimationFrameSfx_result_sub_8117820 call_sprite_playAnimationFrameSfx_sub_8117820(u32 r6) {
-    R6 = r6;
-    GUEST_CALL(sprite_playAnimationFrameSfx);
-    return (call_sprite_playAnimationFrameSfx_result_sub_8117820){ R0, G(ObjectHeader, R5) };
-}
-
-typedef struct { u32 r0, r1; ObjectHeader *r5; u32 r8, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result;
-/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline call_battleObject_runAIDispatchTable_813B7A0_result call_battleObject_runAIDispatchTable_813B7A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
-    return (call_battleObject_runAIDispatchTable_813B7A0_result){ R0, R1, G(ObjectHeader, R5), R8, R9, R10, R11, R12 };
-}
-
+u32 play_animation_frame_sfx(Rec_play_animation_frame_sfx_sprite *sprite);
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c_sub_8117820(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
 
-void update_sprite_grid_mask(u32 sprite) {
-    call_sprite_playAnimationFrameSfx_result_sub_8117820 frame =
-        call_sprite_playAnimationFrameSfx_sub_8117820(sprite);
+enum {
+    FIRST_GRID_FRAME_SFX = 0x90,   /* frame result that selects object index 0 */
+    AI_ACTION_GET_DATA = 0,        /* dispatcher action used to obtain the object's data */
+    GRID_SIZE = 5,                 /* rows and columns of cells turned into mask bits */
+    GRID_ROW_STRIDE = 7,           /* bytes from one grid row to the next */
+    GRID_OFFSET = 8,               /* position of the cell bytes in the object's data */
+};
 
-    if (frame.r0 == 0) {
-        call_sprite_setUnk0x2c_sub_8117820(0xFFFFFFFFu, frame.r5);
+#define NO_GRID_SPRITE_MASK 0xFFFFFFFFu
+#define FULL_GRID_SPRITE_MASK 0x0FFFFFFFu
+
+/* Object AI data, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[GRID_OFFSET];
+    u8 cells[GRID_SIZE][GRID_ROW_STRIDE];
+} ObjectCellGridRecord;
+
+/* Plays the current animation frame's sound, then sets the sprite's 0x2C mask from the
+ * cell grid of the object that the frame selects (all bits set when it selects none). */
+static void update_sprite_grid_mask(ObjectHeader *object, Rec_play_animation_frame_sfx_sprite *sprite, u8 *gridBuffer) {
+    u32 frameResult = play_animation_frame_sfx(sprite);
+
+    if (frameResult == 0) {
+        store_script_param(object, NO_GRID_SPRITE_MASK);
         return;
     }
 
-    call_battleObject_runAIDispatchTable_813B7A0_result grid =
-        call_battleObject_runAIDispatchTable_813B7A0(frame.r0 - 0x90, 0);
+    /* The dispatcher's prototype returns the data address as a number. */
+    ObjectCellGridRecord *grid = (ObjectCellGridRecord *)run_object_ai_action(frameResult - FIRST_GRID_FRAME_SFX, AI_ACTION_GET_DATA, gridBuffer);
 
-    u32 cells = grid.r0 + 8;
-    u32 mask = 0x0FFFFFFFu;
+    u32 mask = FULL_GRID_SPRITE_MASK;
     u32 bit = 1u << 27;
 
-    /* Clear one bit per occupied cell in the inner 5x5 grid. */
-    for (u32 row = 0; row < 5; row++) {
-        for (u32 col = 0; col < 5; col++) {
-            if (LD8(cells + row * 7 + col) != 0)
+    /* Clear one bit, from the top down, for each occupied cell. */
+    for (u32 row = 0; row < GRID_SIZE; row++) {
+        for (u32 col = 0; col < GRID_SIZE; col++) {
+            if (grid->cells[row][col] != 0)
                 mask &= ~bit;
             bit >>= 1;
         }
     }
 
-    call_sprite_setUnk0x2c_sub_8117820(mask, grid.r5);
+    store_script_param(object, mask);
 }
 
 Next sprite_setUnk0x2cFromByteGrid_8117820(void) {
-    u32 savedSprite = R5;
-    update_sprite_grid_mask(R6);
-    R5 = savedSprite;
+    u32 savedObject = R5;
+    update_sprite_grid_mask(G(ObjectHeader, R5), G(Rec_play_animation_frame_sfx_sprite, R6), G(u8, A_unk_2009F00));
+    R5 = savedObject;
     RETURN_TO_CALLER();
 }
 

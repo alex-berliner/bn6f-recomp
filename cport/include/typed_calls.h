@@ -2404,10 +2404,15 @@ typedef struct {
 
 /* object_spawnType1, 3, 4 */
 typedef struct {
-    u32 r0, r1, r2, r3;  /* what the last callee left: the attach, or the spawn when no slot was free */
+    u32 r0;
+    union { u32 r1; u32 list_head_or_slot_map; };   /* head of the object list; with no free slot the address of the slot bit map */
+    union { u32 r2; u32 neighbor_or_slot_mask; };   /* the list node beside the new object; with no free slot the last slot's bit */
+    union { u32 r3; u32 z_or_pool_end; };           /* the Z coordinate; with no free slot the end of the object pool */
     BattleObject *object;   /* the new battle object, or NULL */
     u32 flag_a, flag_b;  /* operands of the addition that gives the flags */
 } SpawnedBattleObject;
+/* object_runAiAction */
+#define unk_2009F00 ((u8 *)(uintptr_t)A_unk_2009F00)   /* 7 x 7 grid work buffer that run_object_ai_action fills */
 /* object_attachToEUnkBattleObjectLinkedList_8003400 */
 typedef struct {
     u32 r0;
@@ -7469,7 +7474,7 @@ typedef struct {
 
 /* object_exitAttackState_801171C */
 typedef struct {
-    u32 r1;    /* AI data pointer, or what object_clearFlag left in r1 */
+    union { u32 r1; u32 ai_or_collision_data; };   /* address of the AI data, or of the collision data when the flags were cleared */
     u32 carry; /* C flag on return: 0 when the attack's flags were cleared */
     u32 keep_mask;    /* all ones when r2 and r3 keep what they held (the flags stay), else 0 */
     u32 object_flags; /* the object flags for r2, or 0 */
@@ -13560,7 +13565,9 @@ typedef struct {
 
 /* battle_pickRandomRowObjectFields_810971A */
 typedef struct {
-    u32 r0, r1, r2, r3;
+    union { u32 r0; u32 column_or_count; };   /* column of the picked panel, 0 when no panel of the row passes */
+    union { u32 r1; u32 row; };               /* its row, when a panel was picked */
+    u32 r2, r3;
 } RowPickRegs;
 
 /* battle_pickRandomTargetPanel */
@@ -14377,5 +14384,13 @@ typedef struct {
     u32 recordOrFlags;
     u32 slotOrSaved;
 } DisconnectPollResult;
+
+/* battleObject_spawnOnRelatedDefeat_80C1182 */
+typedef struct {
+    u32 related_hp;            /* HP of the related object, 0 once it is defeated */
+    u32 spawned;               /* 1 if the spawn was requested, else 0 */
+    BattleObject *object;      /* the battle object that was checked */
+    SpawnedBattleObject spawn; /* what the spawn left; holds the unchanged position if nothing was spawned */
+} RelatedDefeatSpawn;
 
 #endif

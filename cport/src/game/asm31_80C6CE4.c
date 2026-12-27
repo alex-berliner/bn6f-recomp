@@ -14151,25 +14151,23 @@ static inline u32 call_battle_scanRowForLastMatchingPanel_800D120(u32 startX, u3
     return find_last_matching_panel_x(startX, startY, requiredFlags, forbiddenFlags, xStep);
 }
 
-typedef struct { u32 r0, r5; } call_battle_pickRandomRowObjectFields_810971A_result;
-/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
-static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
-    return (call_battle_pickRandomRowObjectFields_810971A_result){ R0, R5 };
-}
+RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
 
-/* object_decideFacingFlip: returns the direction flip for the object at `object`.
- * Stores the flip into DirectionFlip and returns flip ^ Alliance. */
-u32 decide_direction_flip(BattleObject *object) {
+enum {
+    /* Distance from the first panel column to the last one. */
+    PANEL_COLUMN_SPAN = 5
+};
+
+/* object_decideFacingFlip: decides whether the object flips its facing.
+ * Stores the flip into DirectionFlip and returns flip ^ Alliance (the resulting facing side). */
+u32 decide_direction_flip(BattleObject *object, AIAttackVars *attack_vars) {
     u32 front_direction = call_object_getFrontDirection_object_decideFacingFlip(object);
     u32 panel_x = object->PanelX;
     u32 panel_y = object->PanelY;
 
     /* Alliance-dependent panel table for the object's side. */
     call_GetAllianceDependentPanelParamArgs_result_object_decideFacingFlip table =
-        call_GetAllianceDependentPanelParamArgs_object_decideFacingFlip(A_off_80C9F64, (u32)(uintptr_t)object);
+        call_GetAllianceDependentPanelParamArgs_object_decideFacingFlip(A_off_80C9F64, (uintptr_t)object);
 
     /* Nonzero when a matching panel exists in the object's row: no flip needed. */
     u32 match_in_row = call_battle_scanRowForLastMatchingPanel_800D120(
@@ -14179,14 +14177,14 @@ u32 decide_direction_flip(BattleObject *object) {
     if (match_in_row != 0) {
         flip = 0;
     } else {
-        u32 random_pick = call_battle_pickRandomRowObjectFields_810971A(
-            object->PanelY, (u32)(uintptr_t)object).r0;
-        if (random_pick != 0) {
+        RowPickRegs pick;
+        pick = pick_random_row_object_field(object->PanelY, (uintptr_t)object, attack_vars);
+        if (pick.column_or_count != 0) {
             flip = 1;
         } else {
             /* Flip when the object's column matches the column implied by its alliance. */
             u32 alliance = object->Alliance;
-            u32 target_x = ((alliance ^ 1) * 5) + 1;
+            u32 target_x = ((alliance ^ 1) * PANEL_COLUMN_SPAN) + 1;
             flip = 0;
             if (target_x == object->PanelX)
                 flip = 1;
@@ -14198,10 +14196,12 @@ u32 decide_direction_flip(BattleObject *object) {
 }
 
 Next object_decideFacingFlip(void) {
-    /* The original pushes and pops r4, so it returns with the entry value. */
+    /* The original pushes and pops r4 and r7, so it returns with their entry values. */
     u32 entry_r4 = R4;
-    R0 = decide_direction_flip(G(BattleObject, R5));
+    u32 entry_r7 = R7;
+    R0 = decide_direction_flip(G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = entry_r4;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -116139,46 +116139,47 @@ Next sprite_updateDestroyWhenAnimEnds_80E08A6(void) {
 }
 
 /* ── object_spawnRelatedChildEffect_80E08C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_object_spawnRelatedChildEffect_80E08C4;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_object_spawnRelatedChildEffect_80E08C4 call_object_spawnType4_object_spawnRelatedChildEffect_80E08C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_object_spawnRelatedChildEffect_80E08C4){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+
+enum {
+    CHILD_EFFECT_OBJECT_INDEX = 4   /* type-4 object spawned as the parent's child effect */
+};
+
+/* The spawn result, with the value that linking overwrites given its own name,
+ * plus the parent the child belongs to. */
+typedef struct {
+    SpawnedBattleObject child;
+    BattleObject *parent;
+} ChildEffectLinkRecord_80E08C4;
 
 /* Spawn a type-4 child effect. If it succeeded, link it to the parent object
- * and copy the parent's alliance. Returns the new object (r0), the r1 the
- * original leaves behind, and the restored parent pointer (r5). */
+ * and copy the parent's alliance. */
+static ChildEffectLinkRecord_80E08C4 spawn_linked_child_effect_80E08C4(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+    ChildEffectLinkRecord_80E08C4 result = {
+        .child = spawn_type4(CHILD_EFFECT_OBJECT_INDEX, x, y, z, params),
+        .parent = parent
+    };
+    BattleObject *object = result.child.object;
 
-SpawnRelatedResult_object_spawnRelatedChildEffect_80E08C4 spawn_related_child_effect(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *parent) {
-    call_object_spawnType4_result_object_spawnRelatedChildEffect_80E08C4 spawned = call_object_spawnType4_object_spawnRelatedChildEffect_80E08C4(4, r1, r2, r3, r4);
-    SpawnRelatedResult_object_spawnRelatedChildEffect_80E08C4 res;
-
-    res.r0 = (u32)(uintptr_t)spawned.r5;
-    res.r1 = spawned.r1;
-    res.r5 = parent;
-
-    if (spawned.r5 != 0) {
+    if (object != NULL) {
         /* Link the new effect back to its parent and inherit the alliance. */
-        ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject1Ptr, parent);
-        res.r1 = parent->Alliance;
-        spawned.r5->Alliance = res.r1;
+        object->RelatedObject1Ptr = parent;
+        u8 alliance = parent->Alliance;
+        object->Alliance = alliance;
+        result.child.list_head_or_slot_map = alliance;
     }
-    return res;
+    return result;
 }
 
 /* object_spawnRelatedChildEffect_80E08C4: r1-r4 args, r5 = parent object. */
 Next object_spawnRelatedChildEffect_80E08C4(void) {
-    SpawnRelatedResult_object_spawnRelatedChildEffect_80E08C4 res = spawn_related_child_effect(R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R5 = (u32)(uintptr_t)res.r5;
+    ChildEffectLinkRecord_80E08C4 res = spawn_linked_child_effect_80E08C4(R1, R2, R3, R4, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)res.child.object;
+    R1 = res.child.r1;
+    R2 = res.child.neighbor_or_slot_mask;
+    R3 = res.child.z_or_pool_end;
+    R5 = (u32)(uintptr_t)res.parent;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 

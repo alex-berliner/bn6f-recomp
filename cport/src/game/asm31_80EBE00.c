@@ -132467,59 +132467,34 @@ Next ai_attackCleanupAndRunAI(void) {
 }
 
 /* ── ai_attackCleanupPhase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r5; } call_ai_attackHitClearState8_result_ai_attackCleanupPhase;
-/* register form: generated wrapper: ai_attackHitClearState8 has no typed C interface yet */
-static inline call_ai_attackHitClearState8_result_ai_attackCleanupPhase call_ai_attackHitClearState8_ai_attackCleanupPhase(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_attackHitClearState8);
-    return (call_ai_attackHitClearState8_result_ai_attackCleanupPhase){ G(BattleObject, R5) };
-}
+AttackHitClearResult clear_attack_hit_state8(Rec_clear_attack_hit_state8_attack *attack, u32 hitValue);
+bool free_attack_aux_objects(BattleObject *battleObject);
+PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 ai_state, u32 collision_data, bool overflow);
 
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; bool c, v; } call_ai_attackFreeAuxObjects_result_ai_attackCleanupPhase;
-/* register form: generated wrapper: ai_attackFreeAuxObjects has no typed C interface yet */
-static inline call_ai_attackFreeAuxObjects_result_ai_attackCleanupPhase call_ai_attackFreeAuxObjects_ai_attackCleanupPhase(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ai_attackFreeAuxObjects);
-    return (call_ai_attackFreeAuxObjects_result_ai_attackCleanupPhase){ R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectStatePendingCommit_result;
-/* register form: generated wrapper: battle_objectStatePendingCommit has no typed C interface yet */
-static inline call_battle_objectStatePendingCommit_result call_battle_objectStatePendingCommit(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_objectStatePendingCommit);
-    return (call_battle_objectStatePendingCommit_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Battle object field holding the argument for ai_attackHitClearState8. */
-#define CLEANUP_HIT_STATE_OFFSET 0x64
+enum {
+    /* object flag the pending-state commit waits on; its result is tested against it */
+    CLEANUP_COMMIT_HOLD_FLAG = 0x10000
+};
 
 /* Cleanup phase of an attack AI: on the first frame of the phase, clear the
  * attack's hit state and free its auxiliary objects; then commit any pending
- * object state. All output registers are left as the commit call sets them. */
-static void attack_cleanup_phase(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
+ * object state every frame. Returns the commit's result. */
+static PendingCommitResult attack_cleanup_phase(u32 aiData, BattleObject *obj, u32 attackState, u32 collisionData) {
     if (obj->PhaseInitialized == 0) {
-        u32 hitState = obj->ExtraWord64;
-        BattleObject *hitObj = call_ai_attackHitClearState8_ai_attackCleanupPhase(hitState).r5;
-        call_ai_attackFreeAuxObjects_result_ai_attackCleanupPhase freed = call_ai_attackFreeAuxObjects_ai_attackCleanupPhase(hitObj);
-
-        /* the commit works on the registers the free routine hands back */
-        r4 = freed.r4;
-        obj = freed.r5;
-        r7 = freed.r7;
+        /* the hit value only comes back in the result, which is not used here */
+        clear_attack_hit_state8((Rec_clear_attack_hit_state8_attack *)obj->ExtraBytes64, 0);
+        free_attack_aux_objects(obj);
     }
-    call_battle_objectStatePendingCommit(r4, (uintptr_t)obj, r7, r8);
+    return commit_pending_state(aiData, obj, attackState, collisionData, false);
 }
 
 Next ai_attackCleanupPhase(void) {
-    /* Flags of the phase check (0 cmp 0): the commit can pass V through, and
-     * after an already-initialized check the original enters it with C set, V clear. */
-    SET_FLAGS_CMP(0, 0);
-    attack_cleanup_phase(R4, G(BattleObject, R5), R7, R8);
+    PendingCommitResult result = attack_cleanup_phase(R4, G(BattleObject, R5), R7, R8);
+    R0 = result.object_flags;
+    R1 = CLEANUP_COMMIT_HOLD_FLAG;
+    u32 overflow_operand = (u32)result.overflow << 30;
+    SET_FLAGS_ADD(overflow_operand, overflow_operand);
+    SET_FLAGS_NZ(R0 & CLEANUP_COMMIT_HOLD_FLAG);
     RETURN_TO_CALLER();
 }
 

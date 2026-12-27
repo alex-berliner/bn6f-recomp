@@ -4659,22 +4659,9 @@ Next objectWaitFramesThenSetStateC(void) {
 }
 
 /* ── customScreen_rotateSelectedChipsAndExit_8027672 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_e_loadHudBattleFormByte_result_sub_8027672;
-/* register form: generated wrapper: e_loadHudBattleFormByte has no typed C interface yet */
-static inline call_e_loadHudBattleFormByte_result_sub_8027672 call_e_loadHudBattleFormByte_sub_8027672(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(e_loadHudBattleFormByte);
-    return (call_e_loadHudBattleFormByte_result_sub_8027672){ R5, R7 };
-}
-
-typedef struct { Rec_load_selected_chip_icon_chipLoc *r0; } call_getLocOfActiveChips_8027E1C_result_sub_8027672;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_8027672 call_getLocOfActiveChips_8027E1C_sub_8027672(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_8027672){ G(Rec_load_selected_chip_icon_chipLoc, R0) };
-}
+u32 load_hud_battle_form_byte(u32 form, u32 caller_r5);
+ActiveChipLoc locate_active_chip(u32 slot);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot);
 /* generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 calls its typed function copy_obj_tiles_to_vram_slot directly (C values, no guest registers) */
@@ -4688,39 +4675,40 @@ static inline void call_customScreen_ExitSequence_8028E32_sub_8027672(S20364C0 *
     customScreen_exitSequence(selectedSlot);
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8027672;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8027672 call_SetScreenFade_sub_8027672(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8027672){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CHIP_ICON_ID_MASK = 0x1FF,      /* the icon id is the low 9 bits */
+    EXIT_FADE_TYPE = 0x60,          /* screen fade used when leaving the custom screen */
+    EXIT_FADE_STEP = 8,
+    FIRST_FADE_SLOT_OFFSET_customScreen_rotateSelectedChipsAndExit_8027672 = 0,
+    CUSTOM_SCREEN_STATE_EXIT_FADE = 0x10
+};
 
-/* Offsets in the custom screen struct (r5) */
-#define CUSTOM_SCREEN_STATE_sub_8027672          2
-#define CUSTOM_SCREEN_NUM_SELECTED   8
-#define CUSTOM_SCREEN_SELECTED_LIST  0x48
+/* layout as this function uses it: an active-chip entry holds a pointer to its icon id */
+typedef struct {
+    u8 pad_00[8];
+    u16 *IconId;
+} ActiveChipIconEntry;
 
 /* Copy the icon of one selected chip into the VRAM slot for its list position. */
 static void load_selected_chip_icon(u32 selection, u32 slot) {
-    Rec_load_selected_chip_icon_chipLoc *chipLoc = call_getLocOfActiveChips_8027E1C_sub_8027672(selection).r0;
-    u32 iconId = LD16(chipLoc->unk_08) & 0x1FF;
+    const ActiveChipIconEntry *chip = (const ActiveChipIconEntry *)locate_active_chip(selection).entry;
+    u32 iconId = *chip->IconId & CHIP_ICON_ID_MASK;
 
     call_sprite_CopyObjTilesToVramSlot_80281D4_sub_8027672(iconId, slot);
 }
 
 /* Move the last selected chip to the front of the selection list (the others shift back by one),
- * redraw their icons, then leave the custom screen with a screen fade. */
-void rotate_selected_chips_and_exit(S20364C0 *customScreen) {
-    call_e_loadHudBattleFormByte_sub_8027672(0);
+ * redraw their icons, then leave the custom screen with a screen fade.
+ * Returns what starting the fade produced. */
+static ScreenFadeResult rotate_selected_chips_and_exit_with_result(S20364C0 *customScreen) {
+    load_hud_battle_form_byte(0, (uintptr_t)customScreen);
 
     u8 *list = &customScreen->Unk_48;
     u32 index = customScreen->NumChipsSelected - 1;
     u32 lastSelection = list[index];
 
     while (index != 0) {
-        u32 selection = LD8((u32)(uintptr_t)list + index - 1);
+        u32 selection = list[index - 1];
         list[index] = selection;
         load_selected_chip_icon(selection, index);
         index--;
@@ -4730,14 +4718,23 @@ void rotate_selected_chips_and_exit(S20364C0 *customScreen) {
     load_selected_chip_icon(lastSelection, 0);
 
     call_customScreen_ExitSequence_8028E32_sub_8027672(customScreen);
-    call_SetScreenFade_sub_8027672(0x60, 8);
+    /* the third argument is replaced once the fade is started */
+    ScreenFadeResult fade = set_screen_fade(EXIT_FADE_TYPE, EXIT_FADE_STEP, 0,
+                                            (uintptr_t)customScreen, FIRST_FADE_SLOT_OFFSET_customScreen_rotateSelectedChipsAndExit_8027672);
 
-    u32 nextState = 0x10;
-    customScreen->StateHandledAndCustMenuStep = nextState;
+    customScreen->StateHandledAndCustMenuStep = CUSTOM_SCREEN_STATE_EXIT_FADE;
+    return fade;
+}
+
+/* The same for callers that need no result. */
+void rotate_selected_chips_and_exit(S20364C0 *customScreen) {
+    rotate_selected_chips_and_exit_with_result(customScreen);
 }
 
 Next customScreen_rotateSelectedChipsAndExit_8027672(void) {
-    rotate_selected_chips_and_exit(G(S20364C0, R5));
+    ScreenFadeResult fade = rotate_selected_chips_and_exit_with_result(G(S20364C0, R5));
+    R2 = fade.fade_params;
+    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 

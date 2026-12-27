@@ -8188,146 +8188,82 @@ Next ho_811ED1C(void) {
 }
 
 /* ── startScreen_naviSelectTick_811ED58 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
-/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
-static inline call_battle_spawnEStructRecordsFromTable_80465A0_result call_battle_spawnEStructRecordsFromTable_80465A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-    return (call_battle_spawnEStructRecordsFromTable_80465A0_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58;
-/* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
-static inline call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58 call_startScreen_queueFourCornerArrows_811F1B8_startScreen_naviSelectTick_811ED58(void) {
-    GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
-    return (call_startScreen_queueFourCornerArrows_811F1B8_result_startScreen_naviSelectTick_811ED58){ R5, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_replaySpriteFrames_811F24C_result;
-/* register form: generated wrapper: replaySpriteFrames_811F24C has no typed C interface yet */
-static inline call_replaySpriteFrames_811F24C_result call_replaySpriteFrames_811F24C(Rec_replaySpriteFrames_811F24C_5 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(replaySpriteFrames_811F24C);
-    return (call_replaySpriteFrames_811F24C_result){ R4, R5, R6, R7 };
-}
-
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+u32 spawn_emotion_records(u32 record);
+void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
+u32 replay_sprite_frames(SpriteReplayState *state, const SpriteReplayFrame *frame);
 void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
-/* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
-static inline u32 call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(u32 cursor) {
-    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), off_811F0F8);
-    return cursor;
-}
-
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
-/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
-static inline void call_petCommSaveInit_811F11C(Rec_pet_comm_save_init_state_addr *state_addr) {
-    pet_comm_save_init(state_addr);
-}
-
 void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_state);
-/* generated wrapper: CopyBackgroundTiles_PET_811EF70 calls its typed function copy_pet_background_tiles directly (C values, no guest registers) */
-static inline u32 call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTick_811ED58(u32 pet_state) {
-    copy_pet_background_tiles(G(Rec_copy_pet_background_tiles_pet_state, pet_state));
-    return pet_state;
-}
-
 u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work);
-/* generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C calls its typed function navi_select_scroll_background directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(u32 work) {
-    navi_select_scroll_background(G(Rec_navi_select_scroll_background_work, work));
-}
 
-/* Screen struct offsets used by the navi select screen (relative to r5). */
-#define NAVI_SEL_PHASE_OFS        0x00   /* u8: set to 4 when the intro starts */
-#define NAVI_SEL_FLAG_09_OFS      0x09   /* u8: cleared when the intro starts */
-#define NAVI_SEL_SUBPHASE_0D_OFS  0x0D   /* u8: set to 2 when the intro starts */
-#define NAVI_SEL_FLAG_0E_OFS      0x0E   /* u8: cleared when the intro starts */
-#define NAVI_SEL_TIMER_OFS        0x10   /* s16: timer, advanced by 4 each tick */
+/* Navi select screen state, layout as this function uses it. */
+typedef struct {
+    u8 Phase;        /* 0x00 */
+    u8 pad_01[8];
+    u8 unk_09;       /* 0x09 */
+    u8 pad_0A[3];
+    u8 SubPhase;     /* 0x0D */
+    u8 unk_0E;       /* 0x0E */
+    u8 pad_0F[1];
+    s16 Timer;       /* 0x10 */
+} NaviSelectScreen;
 
-/* One tick of the navi select screen. `state` is the screen struct (r5).
- * Calls that return r5 can change it, so the current pointer is tracked
- * from their results. */
-static void navi_select_tick(u32 state) {
+enum {
+    TIMER_STEP = 4,       /* added to the timer every tick */
+    PHASE_INTRO = 4,      /* phase set when the intro starts */
+    SUBPHASE_INTRO = 2    /* sub-phase set when the intro starts */
+};
+
+/* One tick of the navi select screen. */
+static void navi_select_tick(NaviSelectScreen *screen,
+                             Rec_load_gfx_anim_script *first_intro_anim,
+                             Rec_load_gfx_anim_script *second_intro_anim,
+                             const CornerArrowOam *top_arrows,
+                             const CornerArrowOam *bottom_arrows, const SpriteReplayFrame *name_frames) {
     /* Advance the timer. The sign test uses the unwrapped 32-bit sum,
-     * but the stored value is 16 bits, so the rest of the tick re-reads it. */
-    s32 timer = LDS16(state + NAVI_SEL_TIMER_OFS) + 4;
-    ST16(state + NAVI_SEL_TIMER_OFS, timer);
+     * but the stored value is 16 bits. */
+    s32 timer = screen->Timer + TIMER_STEP;
+    screen->Timer = timer;
 
     if (timer >= 0) {
         /* Timer has run out: load the intro animations and reset the screen state. */
-        state = call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(A_byte_811EA68).r5;
-        state = call_LoadGFXAnim_startScreen_naviSelectTick_811ED58(A_byte_811EAB8).r5;
-        ST16(state + NAVI_SEL_TIMER_OFS, 0);
-        ST8(state + NAVI_SEL_FLAG_09_OFS, 0);
-        ST8(state + NAVI_SEL_FLAG_0E_OFS, 0);
-        ST8(state + NAVI_SEL_SUBPHASE_0D_OFS, 2);
-        ST8(state + NAVI_SEL_PHASE_OFS, 4);
+        load_gfx_anim(first_intro_anim);
+        load_gfx_anim(second_intro_anim);
+        screen->Timer = 0;
+        screen->unk_09 = 0;
+        screen->unk_0E = 0;
+        screen->SubPhase = SUBPHASE_INTRO;
+        screen->Phase = PHASE_INTRO;
 
         /* Spawn the records, then the corner arrows, then the sprite replay. */
-        state = call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_811EB78).r5;
-        state = call_startScreen_queueFourCornerArrows_811F1B8_startScreen_naviSelectTick_811ED58().r5;
-        state = call_replaySpriteFrames_811F24C(G(Rec_replaySpriteFrames_811F24C_5, state)).r5;
+        spawn_emotion_records(A_byte_811EB78);
+        queue_four_corner_arrows(top_arrows, bottom_arrows);
+        replay_sprite_frames((SpriteReplayState *)screen, name_frames);
     }
 
     /* Per-frame work runs whether or not the intro just started. */
-    state = call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(state);
-    call_petCommSaveInit_811F11C(G(Rec_pet_comm_save_init_state_addr, state));
-    state = call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTick_811ED58(state);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)screen, off_811F0F8);
+    pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)screen);
+    copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)screen);
 
-    /* Re-read the timer from memory; draw the navi select layer once it is non-negative. */
-    if ((s32)LDS16(state + NAVI_SEL_TIMER_OFS) >= 0)
-        call_CopyBackgroundTiles_onNaviSelect_811F54C_startScreen_naviSelectTick_811ED58(state);
+    /* Re-read the timer; draw the navi select layer once it is non-negative. */
+    if (screen->Timer >= 0)
+        navi_select_scroll_background((Rec_navi_select_scroll_background_work *)screen);
 }
 
 /* startScreen_naviSelectTick_811ED58: r5 = screen state, returns through LR. */
 Next startScreen_naviSelectTick_811ED58(void) {
-    navi_select_tick(R5);
+    navi_select_tick(G(NaviSelectScreen, R5),
+                     G(Rec_load_gfx_anim_script, A_byte_811EA68),
+                     G(Rec_load_gfx_anim_script, A_byte_811EAB8),
+                     G(CornerArrowOam, A_dword_811F1F0),
+                     G(CornerArrowOam, A_dword_811F204),
+                     G(SpriteReplayFrame, A_dword_811F278));
     RETURN_TO_CALLER();
 }
 
 /* ── pet_updateNaviSelectScreen_811EDB4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: CopyBackgroundTiles_PET_811EF70 has no typed C interface yet */
-static inline call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4 call_CopyBackgroundTiles_PET_811EF70_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
-    return (call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: CopyBackgroundTiles_onNaviSelect_811F54C has no typed C interface yet */
-static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4 call_CopyBackgroundTiles_onNaviSelect_811F54C_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
-    return (call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: replaySpriteFrames_811F24C has no typed C interface yet */
-static inline call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4 call_replaySpriteFrames_811F24C_pet_updateNaviSelectScreen_811EDB4(Rec_replaySpriteFrames_811F24C_5 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(replaySpriteFrames_811F24C);
-    return (call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_IsGFXAnimActive_result;
-/* register form: generated wrapper: IsGFXAnimActive has no typed C interface yet */
-static inline call_IsGFXAnimActive_result call_IsGFXAnimActive(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsGFXAnimActive);
-    return (call_IsGFXAnimActive_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline bool call_IsScreenFadeActive(void) {
@@ -8342,58 +8278,11 @@ static inline bool call_IsButtonPressed(u32 r0) {
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4 call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
 static inline bool call_TestEventFlagFromImmediate_pet_updateNaviSelectScreen_811EDB4(u32 high, u32 low) {
     EventFlagByte result = story_flag_test_from_immediate(high, low);
     return (result.value & result.mask) == 0;
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; Toolkit *r10; } call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4){ R2, R3, R4, R5, R6, R7, G(Toolkit, R10) };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
-/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
-static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r5, r7; } call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: startScreen_queueFourCornerArrows_811F1B8 has no typed C interface yet */
-static inline call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4 call_startScreen_queueFourCornerArrows_811F1B8_pet_updateNaviSelectScreen_811EDB4(void) {
-    GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
-    return (call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4){ R5, R7 };
-}
-
-typedef struct { Rec_pet_comm_save_init_state_addr *r5; u32 r7; } call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4;
-/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
-static inline call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4 call_battle_updateCursorPulsate_811F0C8_pet_updateNaviSelectScreen_811EDB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
-    return (call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4){ G(Rec_pet_comm_save_init_state_addr, R5), R7 };
 }
 
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
@@ -8402,119 +8291,149 @@ static inline void call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811ED
     pet_comm_save_init(state_addr);
 }
 
-/* Navi-select screen: one frame of input and drawing. Inputs: r5 = screen state, r10 = toolkit.
- * Wrapper results carry registers that later wrapper calls take as inputs (r2, r4, r6, r7,
- * toolkit) and the state pointer, so those are threaded through local variables. */
+void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_state);
+u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work);
+u32 replay_sprite_frames(SpriteReplayState *state, const SpriteReplayFrame *frame);
+u32 read_gfx_anim_state(u32 anim_index);
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
+void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
 
-/* Shared tail of every path: queue the corner arrows, pulse the cursor, save-init. */
-static void navi_select_finish(void) {
-    call_startScreen_queueFourCornerArrows_811F1B8_result_pet_updateNaviSelectScreen_811EDB4 arrows = call_startScreen_queueFourCornerArrows_811F1B8_pet_updateNaviSelectScreen_811EDB4();
-    call_battle_updateCursorPulsate_811F0C8_result_pet_updateNaviSelectScreen_811EDB4 pulse = call_battle_updateCursorPulsate_811F0C8_pet_updateNaviSelectScreen_811EDB4(arrows.r5);
-    call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4(pulse.r5);
+/* Navi-select screen state, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 unk_01;
+    u8 pad_02[1];
+    u8 SavedCursor;   /* entry to return to from the bottom entry */
+    u8 Cursor;
+    u8 pad_05[1];
+    u8 unk_06;
+    u8 unk_07;
+    u8 pad_08[1];
+    u8 InputDelay;    /* frames left before input is read again */
+    u8 pad_0A[3];
+    u8 Leaving;
+} PetNaviSelectState;
+
+enum {
+    INTRO_GFX_ANIM_SLOT = 0x10,
+    STATE_LEAVE = 8,
+    STATE_NAVI_CHOSEN = 0x10,
+    NAVI_CHOSEN_FIRST_STEP = 4,
+    BOTTOM_ENTRY = 8,            /* cursor positions from here on are not navi slots */
+    NAVI_ENTRY_COUNT = 8,
+    COMM_LOCKED_SLOT_FIRST = 6,  /* slots refused unless the event flag test is clear */
+    COMM_LOCKED_SLOT_SECOND = 7,
+    BOTTOM_EXIT_DELAY_FRAMES = 3
+};
+
+/* Start leaving the navi-select screen and load both of its exit GFX animations. */
+static void navi_select_leave(PetNaviSelectState *menu,
+                              Rec_load_gfx_anim_script *first_anim,
+                              Rec_load_gfx_anim_script *second_anim) {
+    menu->State = STATE_LEAVE;
+    menu->Leaving = 1;
+    load_gfx_anim(first_anim);
+    load_gfx_anim(second_anim);
 }
 
-/* Start leaving the navi-select screen: set state 8, mark exit, load both GFX animations.
- * Returns the state pointer as the last animation left it. */
-static u32 navi_select_open(Rec_navi_select_open_menu *menu) {
-    menu->unk_00 = 8;
-    menu->unk_0D = 1;
-    call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(A_byte_811EB04);
-    call_LoadGFXAnim_result_pet_updateNaviSelectScreen_811EDB4 second = call_LoadGFXAnim_pet_updateNaviSelectScreen_811EDB4(A_byte_811EB5C);
-    return second.r5;
-}
-
-static void navi_select_update(u32 menu, Toolkit *toolkit) {
-    u32 r2 = 0, r4 = 0, r6 = 0, r7 = 0;
-
-    /* Redraw background tiles and sprite frames for this screen. */
-    call_CopyBackgroundTiles_PET_811EF70_result_pet_updateNaviSelectScreen_811EDB4 pet = call_CopyBackgroundTiles_PET_811EF70_pet_updateNaviSelectScreen_811EDB4(menu);
-    menu = pet.r5; r4 = pet.r4; r6 = pet.r6; r7 = pet.r7;
-    call_CopyBackgroundTiles_onNaviSelect_811F54C_result_pet_updateNaviSelectScreen_811EDB4 navi_bg = call_CopyBackgroundTiles_onNaviSelect_811F54C_pet_updateNaviSelectScreen_811EDB4(menu);
-    menu = navi_bg.r5; r4 = navi_bg.r4; r6 = navi_bg.r6; r7 = navi_bg.r7;
-    call_replaySpriteFrames_811F24C_result_pet_updateNaviSelectScreen_811EDB4 sprites = call_replaySpriteFrames_811F24C_pet_updateNaviSelectScreen_811EDB4(G(Rec_replaySpriteFrames_811F24C_5, menu));
-    menu = sprites.r5; r2 = sprites.r2; r4 = sprites.r4; r6 = sprites.r6; r7 = sprites.r7;
-
-    /* Input is only handled once the GFX animation 0x10 has finished. */
-    call_IsGFXAnimActive_result anim = call_IsGFXAnimActive(0x10);
-    menu = anim.r5; r4 = anim.r4; r6 = anim.r6; r7 = anim.r7;
-    if (anim.z) {
-        if (LD8(menu + 9) != 0) {
-            /* Countdown still running: tick it down and skip input this frame. */
-            ST8(menu + 9, LD8(menu + 9) - 1);
-        } else {
-            bool fade = call_IsScreenFadeActive();
-            if (!fade) {
-                bool cursor_input = false;   /* true when the cursor needs handling below */
-
-                bool start_b = call_IsButtonPressed(JOYPAD_START | JOYPAD_B);
-                if (!start_b) {
-                    /* START or B: leave the screen. */
-                    menu = navi_select_open(G(Rec_navi_select_open_menu, menu));
-                } else {
-                    bool a_btn = call_IsButtonPressed(JOYPAD_A);
-                    if (a_btn) {
-                        /* A not pressed: only cursor movement can happen. */
-                        cursor_input = true;
-                    } else if (LD8(menu + 4) >= 8) {
-                        /* A on a non-selectable entry: leave the screen. */
-                        menu = navi_select_open(G(Rec_navi_select_open_menu, menu));
-                    } else {
-                        /* A on a valid entry: confirm the selection. */
-                        bool flag = call_TestEventFlagFromImmediate_pet_updateNaviSelectScreen_811EDB4(0x17, 6);  /* EVENT_PET_COMM_SAVE_DISABLED */
-                        u32 cursor = LD8(menu + 4);
-                        bool cant_jack_in = !flag && (cursor == 6 || cursor == 7);
-                        if (cant_jack_in) {
-                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_CANT_JACK_IN, r2);
-                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
-                            cursor_input = true;
-                        } else {
-                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_SELECT, r2);
-                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
-                            ST8(menu, 0x10);
-                            ST8(menu + 1, 4);
-                        }
-                    }
-                }
-
-                if (cursor_input) {
-                    if (LD8(menu + 4) >= 8) {
-                        /* Bottom row: a vertical press moves to the top row. */
-                        bool dul = call_IsButtonPressed(JOYPAD_DOWN | JOYPAD_UP | JOYPAD_LEFT);
-                        if (!dul) {
-                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_CUR_MOVE, r2);
-                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
-                            ST8(menu + 4, LD8(menu + 3));
-                            ST8(menu + 9, 3);
-                        }
-                    } else {
-                        bool right = call_IsButtonPressed(JOYPAD_RIGHT);
-                        if (!right) {
-                            /* RIGHT: jump to the bottom row and remember the old cursor. */
-                            call_PlaySoundEffect_result_pet_updateNaviSelectScreen_811EDB4 snd = call_PlaySoundEffect_pet_updateNaviSelectScreen_811EDB4(SOUND_MENU_CUR_MOVE, r2);
-                            r2 = snd.r2; menu = snd.r5; r4 = snd.r4; r6 = snd.r6; r7 = snd.r7; toolkit = snd.r10;
-                            ST8(menu + 3, LD8(menu + 4));
-                            ST8(menu + 4, 8);
-                            ST8(menu + 6, 0);
-                            ST8(menu + 7, 0);
-                        } else {
-                            /* Otherwise let the menu move the cursor up or down. */
-                            u32 joypad_held = G(Joypad, G(Toolkit, toolkit)->JoypadPtr)->LowSensitivityHeld;
-                            call_menu_moveCursorUpDown_811FA22_result moved =
-                                call_menu_moveCursorUpDown_811FA22(joypad_held, 8, 1, LD8(menu + 4), r4, menu, r6, r7);
-                            menu = moved.r5;
-                            ST8(menu + 4, moved.r0);
-                        }
-                    }
-                }
-            }
+/* D-pad handling: moves between the navi slots and the bottom entry. */
+static void navi_select_move_cursor(PetNaviSelectState *menu) {
+    if (menu->Cursor >= BOTTOM_ENTRY) {
+        /* Bottom entry: DOWN, UP or LEFT goes back to the saved slot. */
+        if (!call_IsButtonPressed(JOYPAD_DOWN | JOYPAD_UP | JOYPAD_LEFT)) {
+            play_sound_effect(SOUND_MENU_CUR_MOVE, 0);
+            menu->Cursor = menu->SavedCursor;
+            menu->InputDelay = BOTTOM_EXIT_DELAY_FRAMES;
         }
+    } else if (!call_IsButtonPressed(JOYPAD_RIGHT)) {
+        /* RIGHT: jump to the bottom entry and remember the old slot. */
+        play_sound_effect(SOUND_MENU_CUR_MOVE, 0);
+        menu->SavedCursor = menu->Cursor;
+        menu->Cursor = BOTTOM_ENTRY;
+        menu->unk_06 = 0;
+        menu->unk_07 = 0;
+    } else {
+        /* Otherwise let the menu move the cursor up or down. */
+        u32 held_keys = eToolkit.JoypadPtr->LowSensitivityHeld;
+        CursorMove moved = move_cursor_up_down(held_keys, NAVI_ENTRY_COUNT, 1, menu->Cursor);
+        menu->Cursor = moved.index;
+    }
+}
+
+/* One frame of button handling. */
+static void navi_select_handle_input(PetNaviSelectState *menu,
+                                     Rec_load_gfx_anim_script *first_anim,
+                                     Rec_load_gfx_anim_script *second_anim) {
+    if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B)) {
+        navi_select_leave(menu, first_anim, second_anim);
+        return;
     }
 
-    navi_select_finish();
+    if (!call_IsButtonPressed(JOYPAD_A)) {
+        u8 cursor = menu->Cursor;
+
+        /* A on the bottom entry leaves the screen. */
+        if (cursor >= BOTTOM_ENTRY) {
+            navi_select_leave(menu, first_anim, second_anim);
+            return;
+        }
+
+        bool flag_clear = call_TestEventFlagFromImmediate_pet_updateNaviSelectScreen_811EDB4(
+            EVENT_PET_COMM_SAVE_DISABLED >> 8, EVENT_PET_COMM_SAVE_DISABLED & 0xFF);
+        if (flag_clear || (cursor != COMM_LOCKED_SLOT_FIRST && cursor != COMM_LOCKED_SLOT_SECOND)) {
+            /* Confirm the chosen navi. */
+            play_sound_effect(SOUND_MENU_SELECT, 0);
+            menu->State = STATE_NAVI_CHOSEN;
+            menu->unk_01 = NAVI_CHOSEN_FIRST_STEP;
+            return;
+        }
+
+        /* This slot cannot be picked; the d-pad still works this frame. */
+        play_sound_effect(SOUND_CANT_JACK_IN, 0);
+    }
+
+    navi_select_move_cursor(menu);
+}
+
+/* Navi-select screen: one frame of drawing and input. */
+static void navi_select_update(PetNaviSelectState *menu,
+                               Rec_load_gfx_anim_script *first_anim,
+                               Rec_load_gfx_anim_script *second_anim,
+                               const CornerArrowOam *top_arrows,
+                               const CornerArrowOam *bottom_arrows, const SpriteReplayFrame *name_frames) {
+    /* Redraw background tiles and sprite frames for this screen. */
+    copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)menu);
+    navi_select_scroll_background((Rec_navi_select_scroll_background_work *)menu);
+    replay_sprite_frames((SpriteReplayState *)menu, name_frames);
+
+    /* Input is only handled while the GFX animation slot reads as idle. */
+    if (read_gfx_anim_state(INTRO_GFX_ANIM_SLOT) == 0) {
+        if (menu->InputDelay != 0)
+            menu->InputDelay--;
+        else if (!call_IsScreenFadeActive())
+            navi_select_handle_input(menu, first_anim, second_anim);
+    }
+
+    /* Corner arrows, cursor pulse and PET comm-save state are refreshed every frame. */
+    queue_four_corner_arrows(top_arrows, bottom_arrows);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)menu, off_811F0F8);
+    call_petCommSaveInit_811F11C_pet_updateNaviSelectScreen_811EDB4((Rec_pet_comm_save_init_state_addr *)menu);
 }
 
 Next pet_updateNaviSelectScreen_811EDB4(void) {
-    navi_select_update(R5, G(Toolkit, R10));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    navi_select_update(G(PetNaviSelectState, R5),
+                       G(Rec_load_gfx_anim_script, A_byte_811EB04),
+                       G(Rec_load_gfx_anim_script, A_byte_811EB5C),
+                       G(CornerArrowOam, A_dword_811F1F0),
+                       G(CornerArrowOam, A_dword_811F204),
+                     G(SpriteReplayFrame, A_dword_811F278));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

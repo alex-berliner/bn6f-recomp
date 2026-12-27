@@ -4765,30 +4765,67 @@ Next battle_initObjectDefault(void) {
 }
 
 /* ── battleObject_runCurActionHandler_80B951E ── */
-/* Call an action handler through its code address. The handler gets the action offset in r0
- * and its own address in r1, as the original dispatch leaves them, and its results and flags
- * pass straight through to our caller. */
-static void call_action_handler_sub_80B951E(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = action;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void update_landing_phase(BattleObject *object, u32 sound_param);
+void sub_80B95AC_update(BattleObject *obj, bool carry, bool overflow);
+void play_anim_then_next(BattleObject *object);
+FireAttackOutcome fire_attack_and_wait(BattleObject *obj, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void update_linked_panel_attack(u32 r3, BattleObject *obj);
+ColumnAttackResult run_column_attack_phase(u32 r1, u32 r2, u32 r3, BattleObject *obj);
+void update_timed_effect_battleObject_runTimedEffectDestroyStep_80B971E(BattleObject *obj);
+
+/* Byte offsets into the action handler table, as stored in CurAction. */
+enum {
+    ACTION_LANDING = 0x0,
+    ACTION_WAIT_THEN_PICK_COLUMN = 0x4,
+    ACTION_PLAY_ANIM = 0x8,
+    ACTION_FIRE_ATTACK = 0xC,
+    ACTION_LINKED_PANEL_ATTACK = 0x10,
+    ACTION_COLUMN_ATTACK = 0x14,
+    ACTION_TIMED_EFFECT_DESTROY = 0x18
+};
 
 /* Run the handler for the battle object's current action (landing, play animation,
- * column attack, ...). CurAction is a byte offset into the handler pointer table, and
- * each table entry is 4 bytes, so the offset is turned into an element index with >> 2.
- * This matches the original only while CurAction is a multiple of 4, which holds for
- * the action offsets the game uses. */
-static void run_current_action_sub_80B951E(BattleObject *object) {
+ * column attack, ...). CurAction is a byte offset into the handler pointer table. The
+ * remaining parameters are values from our caller that some handlers take over. */
+static void run_current_action_sub_80B951E(BattleObject *object, u32 shared_param, u32 attack_param,
+                                           u32 fire_saved_first, u32 fire_saved_second,
+                                           bool carry, bool overflow) {
     u32 action = object->CurAction;
-    u32 handler = off_80B9530[action >> 2];
+    u32 handler_address = off_80B9530[action >> 2];
 
-    call_action_handler_sub_80B951E(action, handler);
+    switch (action) {
+    case ACTION_LANDING:
+        update_landing_phase(object, shared_param);
+        break;
+    case ACTION_WAIT_THEN_PICK_COLUMN:
+        sub_80B95AC_update(object, carry, overflow);
+        break;
+    case ACTION_PLAY_ANIM:
+        play_anim_then_next(object);
+        break;
+    case ACTION_FIRE_ATTACK:
+        fire_attack_and_wait(object, attack_param, fire_saved_first, fire_saved_second);
+        break;
+    case ACTION_LINKED_PANEL_ATTACK:
+        update_linked_panel_attack(attack_param, object);
+        break;
+    case ACTION_COLUMN_ATTACK:
+        /* this handler also receives its own code address */
+        run_column_attack_phase(handler_address, shared_param, attack_param, object);
+        break;
+    case ACTION_TIMED_EFFECT_DESTROY:
+        update_timed_effect_battleObject_runTimedEffectDestroyStep_80B971E(object);
+        break;
+    default:
+        break; /* past the end of the table: the game never stores such an action */
+    }
 }
 
 /* battleObject_runCurActionHandler_80B951E(r5 = battle object); outputs are whatever the action handler leaves */
 Next battleObject_runCurActionHandler_80B951E(void) {
-    run_current_action_sub_80B951E(G(BattleObject, R5));
+    u32 object = R5;
+    run_current_action_sub_80B951E(G(BattleObject, R5), R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG());
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -23651,43 +23688,12 @@ static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_objectTimedSel
     return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_objectTimedSelfDestructPhase){ result.actor_type, result.ai_index };
 }
 
-typedef struct { u32 r2, r3, r4; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_battle_runObjectTeardownByNameID_result_battle_objectTimedSelfDestructPhase;
-/* register form: generated wrapper: battle_runObjectTeardownByNameID has no typed C interface yet */
-static inline call_battle_runObjectTeardownByNameID_result_battle_objectTimedSelfDestructPhase call_battle_runObjectTeardownByNameID_battle_objectTimedSelfDestructPhase(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_runObjectTeardownByNameID);
-    return (call_battle_runObjectTeardownByNameID_result_battle_objectTimedSelfDestructPhase){ R2, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void teardown_run(u32 kind, u32 slot, u32 entry_r5);
 KillResult kill_object_with_dependents(BattleObject *obj);
-typedef struct { u32 script_offset; bool z; bool n; bool c; bool v; } call_battle_killObjectWithDependents_result_battle_objectTimedSelfDestructPhase;
-/* generated wrapper: battle_killObjectWithDependents calls its typed function kill_object_with_dependents directly (C values, no guest registers) */
-static inline call_battle_killObjectWithDependents_result_battle_objectTimedSelfDestructPhase call_battle_killObjectWithDependents_battle_objectTimedSelfDestructPhase(BattleObject *obj) {
-    KillResult result = kill_object_with_dependents(obj);
-    return (call_battle_killObjectWithDependents_result_battle_objectTimedSelfDestructPhase){ result.script_offset, result.flag_source == 0, (s32)result.flag_source < 0, (u32)result.cmp_lhs >= (u32)result.cmp_rhs, ((((u32)result.cmp_lhs ^ (u32)result.cmp_rhs) & ((u32)result.cmp_lhs ^ ((u32)result.cmp_lhs - (u32)result.cmp_rhs))) >> 31) != 0 };
-}
-
-static SelfDestructResult_battle_objectTimedSelfDestructPhase result_with_flags(u32 r0, bool z, bool n, bool c, bool v) {
-    SelfDestructResult_battle_objectTimedSelfDestructPhase result;
-
-    result.r0 = r0;
-    if (v) {
-        result.cmpLhs = c ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmpRhs = c ? 1u : 0xFFFFFFFFu;
-    } else {
-        result.cmpLhs = 0;
-        result.cmpRhs = c ? 0u : 1u;
-    }
-    result.nzValue = n ? 0x80000000u : (z ? 0u : 1u);
-    return result;
-}
 
 /* Count down a short timer, then either destroy the object (and its related object)
  * or, if FuturePanelX is set, switch it to action 0xC. */
 SelfDestructResult_battle_objectTimedSelfDestructPhase timed_self_destruct_phase(BattleObject *obj) {
-    SelfDestructResult_battle_objectTimedSelfDestructPhase result;
     u32 timer;
 
     if (obj->PhaseInitialized == 0) {
@@ -23701,43 +23707,37 @@ SelfDestructResult_battle_objectTimedSelfDestructPhase timed_self_destruct_phase
     timer = obj->Timer;
     obj->Timer = timer - 1;
 
-    /* flags of the decrement */
-    result.r0 = timer - 1;
-    result.cmpLhs = timer;
-    result.cmpRhs = 1;
-    result.nzValue = timer - 1;
-
-    if (timer >= 1)
-        return result; /* still counting down */
+    if (timer >= 1) {
+        /* still counting down: the flags are those of the decrement */
+        return (SelfDestructResult_battle_objectTimedSelfDestructPhase){ timer - 1, timer, 1, timer - 1 };
+    }
 
     if (obj->FuturePanelX != 0) {
         obj->CurAction = CUR_ACTION_WAIT_TIMER;
         obj->CurPhaseAndPhaseInitialized = 0;
-        result.r0 = 0;
-        result.nzValue = 0;
-        return result;
+        return (SelfDestructResult_battle_objectTimedSelfDestructPhase){ 0, timer, 1, 0 };
     }
 
     /* tear the object down by its name ID, then destroy it */
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_objectTimedSelfDestructPhase actor =
         call_unpackVerActorTyAndAIIdx_800F29C_battle_objectTimedSelfDestructPhase(obj->NameID);
-    call_battle_runObjectTeardownByNameID_result_battle_objectTimedSelfDestructPhase teardown =
-        call_battle_runObjectTeardownByNameID_battle_objectTimedSelfDestructPhase(actor.actor_type, actor.ai_index, (u32)(uintptr_t)obj);
-    obj = teardown.r5;
+    teardown_run(actor.actor_type, actor.ai_index, (uintptr_t)obj);
 
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags & ~2u;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
-    call_battle_killObjectWithDependents_result_battle_objectTimedSelfDestructPhase killed =
-        call_battle_killObjectWithDependents_battle_objectTimedSelfDestructPhase(obj->RelatedObject1Ptr);
-    return result_with_flags(killed.script_offset, killed.z, killed.n, killed.c, killed.v);
+    KillResult killed = kill_object_with_dependents(obj->RelatedObject1Ptr);
+    return (SelfDestructResult_battle_objectTimedSelfDestructPhase){
+        killed.script_offset, killed.cmp_lhs, killed.cmp_rhs, killed.flag_source
+    };
 }
 
 /* battle_objectTimedSelfDestructPhase(r5 = battle object) */
 Next battle_objectTimedSelfDestructPhase(void) {
-    BattleObject *obj = G(BattleObject, R5);
-    SelfDestructResult_battle_objectTimedSelfDestructPhase result = timed_self_destruct_phase(obj);
-    R5 = (u32)(uintptr_t)obj; /* the object is still in r5 for the caller; the teardown calls leave another one there */
+    u32 kept_value = R4, object = R5;
+    timed_self_destruct_phase(G(BattleObject, R5));
+    R4 = kept_value;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -38034,12 +38034,6 @@ enum {
     LINKED_OBJECT_SPAWN_PARAMS_battleObject_spawnOnRelatedDefeat_80C1182 = 0x10000, /* parameter word of the object spawned on the related object's defeat */
 };
 
-typedef struct {
-    u32 related_hp;            /* HP of the related object, 0 once it is defeated */
-    u32 spawned;               /* 1 if the spawn was requested, else 0 */
-    BattleObject *object;      /* the battle object that was checked */
-    SpawnedBattleObject spawn; /* what the spawn left; holds the unchanged position if nothing was spawned */
-} RelatedDefeatSpawn;
 
 /* Once the related object's HP reaches 0, spawn the linked object at (x, y, z),
  * start the spawn delay timer and switch to the delay action. */

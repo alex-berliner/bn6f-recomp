@@ -777,28 +777,36 @@ Next setFieldsInThreeTableEntries_811980C(void) {
 }
 
 /* ── e_setField13 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_e_setField13;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_e_setField13 call_getStructFrom2008450_e_setField13(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_e_setField13){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+/* Entry of the 0x58-byte struct array at eStructArr2008450, layout as this function uses it. */
+typedef struct {
+    u8 flagByte;
+    u8 pad_01[0x12];
+    u8 unk_13;
+    u8 pad_14[0x44];
+} StructArr2008450Entry_e_setField13;
+
+StructEntryLookup lookup_struct_entry(u32 index);
+
+/* e_setField13: look up the entry for id in the array at 2008450. If it is in
+ * use (first byte nonzero), store the low byte of value in its byte 0x13.
+ * Returns the entry's byte offset from the array base. */
+static u32 set_field13_with_result(u32 value, u32 id) {
+    StructEntryLookup found = lookup_struct_entry(id);
+    if (found.flagByte != 0) {
+        StructArr2008450Entry_e_setField13 *entry = (StructArr2008450Entry_e_setField13 *)found.address;
+        entry->unk_13 = value;
+    }
+    return found.offset;
 }
 
-/* e_setField13: look up the entry for id with getStructFrom2008450. If it is
- * found (Z clear), store the low byte of value at entry+0x13. */
+/* The same for callers that need no result. */
 void set_field13(u32 value, u32 id) {
-    call_getStructFrom2008450_result_e_setField13 found = call_getStructFrom2008450_e_setField13(id);
-    if (found.z)
-        return;
-    ST8(found.r1 + 0x13, value);
+    set_field13_with_result(value, id);
 }
 
-/* e_setField13(r0 = value, r1 = id). The callee leaves r2 set, and r5/r6 are
- * preserved, so the adapter writes no outputs. */
+/* e_setField13(r0 = value, r1 = id) -> r2 = byte offset of the entry */
 Next e_setField13(void) {
-    set_field13(R0, R1);
+    R2 = set_field13_with_result(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -8420,31 +8428,37 @@ Next sprite_setUnk2cMaskFromIndexedTable_811BB64(void) {
 }
 
 /* ── sprite_setUnk2cMaskFromObjectTable_811BBB8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; ObjectHeader *r5; u32 r8, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8;
-/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8 call_battleObject_runAIDispatchTable_813B7A0_sub_811BBB8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
-    return (call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8){ R0, R1, G(ObjectHeader, R5), R8, R9, R10, R11, R12 };
-}
-
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c_sub_811BBB8(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
 
-/* Build the 32-bit flag mask from one AI table. The table has 7 rows of 5 flag
- * bytes, each row followed by 2 padding bytes, starting 8 bytes into the table.
- * Flag i (in order, from bit 27 down) clears its mask bit when its byte is nonzero. */
-static u32 build_flag_mask(u32 table) {
-    u32 mask = 0xFFFFFFFF;
-    u32 bit = 0x08000000;
-    for (u32 row = 0; row < 7; row++) {
-        for (u32 col = 0; col < 5; col++) {
-            if (LD8(table + 8 + row * 7 + col) != 0)
+enum {
+    FIRST_TABLE_CHIP_INDEX_sprite_setUnk2cMaskFromObjectTable_811BBB8 = 0x90,  /* chip index that maps to AI record 0 */
+    AI_ACTION_GET_TABLE = 0,        /* dispatcher action whose result is the record's table */
+    TABLE_HEADER_SIZE = 8,
+    FLAG_ROWS = 7,
+    FLAGS_PER_ROW = 5,
+    ROW_PADDING_SIZE = 2,
+    FIRST_FLAG_BIT = 27
+};
+
+/* layout as this function uses it: a header, then rows of flag bytes with padding after each row */
+typedef struct {
+    u8 pad_00[TABLE_HEADER_SIZE];
+    struct {
+        u8 Flags[FLAGS_PER_ROW];
+        u8 pad_05[ROW_PADDING_SIZE];
+    } Rows[FLAG_ROWS];
+} AiFlagTable;
+
+/* Build the 32-bit flag mask from one AI table. The mask starts as all ones;
+ * each flag in order, from bit 27 down, clears its mask bit when its byte is nonzero.
+ * Flags past bit 0 are still read but change nothing. */
+static u32 build_flag_mask(const AiFlagTable *table) {
+    u32 mask = ~0u;
+    u32 bit = 1u << FIRST_FLAG_BIT;
+    for (u32 row = 0; row < FLAG_ROWS; row++) {
+        for (u32 col = 0; col < FLAGS_PER_ROW; col++) {
+            if (table->Rows[row].Flags[col] != 0)
                 mask &= ~bit;
             bit >>= 1;
         }
@@ -8454,12 +8468,11 @@ static u32 build_flag_mask(u32 table) {
 
 /* Look up the battle object's AI table, build its flag mask, and hand the mask to the sprite code. */
 void refresh_sprite_flags(S2008450 *battle_object) {
-    /* Index is the 16-bit field at +0xE, minus 0x90 (wraps as a 32-bit value). */
-    u32 table_index = battle_object->ChipIndex - 0x90;
-    call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8 table =
-        call_battleObject_runAIDispatchTable_813B7A0_sub_811BBB8(table_index, 0);
-    u32 mask = build_flag_mask(table.r0);
-    call_sprite_setUnk0x2c_sub_811BBB8(mask, table.r5);
+    u32 table_index = battle_object->ChipIndex - FIRST_TABLE_CHIP_INDEX_sprite_setUnk2cMaskFromObjectTable_811BBB8;
+    /* the dispatcher returns the table's address as a number */
+    const AiFlagTable *table = (const AiFlagTable *)run_object_ai_action(table_index, AI_ACTION_GET_TABLE, unk_2009F00);
+    u32 mask = build_flag_mask(table);
+    store_script_param((ObjectHeader *)battle_object, mask);
 }
 
 /* sprite_setUnk2cMaskFromObjectTable_811BBB8: input r5 = battle object. Nothing is returned in r0-r3. */

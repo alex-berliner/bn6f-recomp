@@ -1140,16 +1140,7 @@ Next battle_updateTargetPanelsAllRows_813BD24(void) {
 }
 
 /* ── battleObject_collectTargetsInRegion_813BD90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result;
-/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline call_battleObject_runAIDispatchTable_813B7A0_result call_battleObject_runAIDispatchTable_813B7A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
-    return (call_battleObject_runAIDispatchTable_813B7A0_result){ R0, R9, R10, R11, R12 };
-}
-
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer);
 u8 attack_type_affinity(u32 row, u32 column);
 /* generated wrapper: beastAi_getAttackTypeAffinity_813C624 calls its typed function attack_type_affinity directly (C values, no guest registers) */
 static inline u32 call_beastAi_getAttackTypeAffinity_813C624(u32 column, u32 row) {
@@ -1171,16 +1162,17 @@ static bool is_in_seen_list(u32 id) {
 
 /* Scan the 7x7 window centred on panel (centerX, centerY). A cell is collected when
  * the AI's region pattern covers it, it holds an id other than excludedIndex + 1 that
- * is not in the seen list, and the affinity check on its panel returns zero in r1.
+ * is not in the seen list, and the attack type affinity of its panel is zero.
  * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
-u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
-                                     u32 excludedIndex, u8 *out) {
+u8 *collect_targets_in_region(u32 actorIndex, u32 centerX, u32 centerY, u32 regionAction, u32 excludedIndex, u8 *out) {
     u32 excludedId = excludedIndex + 1;
-    u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
+    /* the AI action returns the address of its 7x7 region pattern as a number */
+    const u8 *patternRow = run_object_ai_action(actorIndex, regionAction, unk_2009F00);
 
     s32 left = centerX - GRID_HALF;
     s32 y = centerY - GRID_HALF;
-    u32 gridRow = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr + y * GRID_SIZE + left;
+    const u8 *grid = eToolkit.Unk200414c_Ptr;
+    const u8 *gridRow = grid + y * GRID_SIZE + left;
 
     for (s32 row = 0; row < GRID_SIZE; row++) {
         if (y >= 0 && y < GRID_SIZE) {
@@ -1188,30 +1180,30 @@ u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionAr
                 s32 x = left + column;
                 if (x < 0 || x >= GRID_SIZE)
                     continue;
-                if (LD8(pattern + column) == 0)
+                if (patternRow[column] == 0)
                     continue;
 
-                u32 id = LD8(gridRow + column);
+                u32 id = gridRow[column];
                 if (id == 0 || id == excludedId || is_in_seen_list(id))
                     continue;
 
-                if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0) {
-                    ST8((u32)(uintptr_t)out, id);
-                    (u32)(uintptr_t)out++;
-                }
+                if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0)
+                    *out++ = id;
             }
         }
         gridRow += GRID_SIZE;
-        pattern += GRID_SIZE;
+        patternRow += GRID_SIZE;
         y++;
     }
     return out;
 }
 
-/* battleObject_collectTargetsInRegion_813BD90(r0 = object, r1 = panel x, r2 = panel y,
- * r3 = region argument, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
+/* battleObject_collectTargetsInRegion_813BD90(r0 = actor index, r1 = panel x, r2 = panel y,
+ * r3 = region action, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
 Next battleObject_collectTargetsInRegion_813BD90(void) {
+    u32 saved = R5;
     R8 = (u32)(uintptr_t)collect_targets_in_region(R0, R1, R2, R3, R6, G(u8, R8));
+    R5 = saved;
     RETURN_TO_CALLER();
 }
 

@@ -64,91 +64,88 @@ Next aiAttack_dispatchHitElementHandler_810C448(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 bool object_can_move(BattleObject *object);
 /* generated wrapper: object_canMove calls its typed function object_can_move directly (C values, no guest registers) */
-static inline bool call_object_canMove(u32 object) {
-    bool result = object_can_move(G(BattleObject, object));
+static inline bool call_object_canMove(BattleObject *object) {
+    bool result = object_can_move(object);
     return result == 0;
 }
 
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 /* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline u32 call_object_setFlag1_sub_810C46C(u32 flagBits, u32 object) {
-    return object_set_flag1(flagBits, G(BattleObject, object)).flags;
+static inline u32 call_object_setFlag1_sub_810C46C(u32 flagBits, BattleObject *object) {
+    return object_set_flag1(flagBits, object).flags;
 }
 
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_sub_810C46C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_810C46C call_PlaySoundEffect_sub_810C46C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_810C46C){ R3, R4, G(BattleObject, R5), R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_object_setCounterTime_result_sub_810C46C;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result_sub_810C46C call_object_setCounterTime_sub_810C46C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result_sub_810C46C){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    HIT_FRAME_FLAG = 0x80,          /* sprite frame flag on which the attack latches */
+    ATTACK_START_SOUND = 0xC9,      /* sound effect played when the attack begins */
+    ATTACK_COUNTER_FRAMES = 0x1E    /* counter window opened by the attack */
+};
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result call_object_exitAttackState(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+typedef struct {
+    u32 return_value;   /* what the attack step hands back to its caller */
+    u32 data_address;   /* address the last step leaves behind for the caller */
+} AttackStartResult;
 
 /* Begin an attack if the object is free to move: lock sliding, set the attack
  * flags, play the attack sound and start the attack animation. If it cannot
  * move, end the attack state instead. If the attack is already running, latch
- * the hit element when the sprite frame has flag 0x80 set.
- * Returns the value the original leaves in r1 on each path: 0x80 for the
- * running-attack path (the tst mask), otherwise the r1 returned by the last callee. */
-u32 attack_begin_or_end(BattleObject *obj, u32 param_r6, AIAttackVars *attack) {
+ * the hit element when the sprite frame has the hit flag set. */
+static AttackStartResult start_attack_or_end(BattleObject *obj, u32 previous_data_address, AIAttackVars *attack) {
+    BattleObject *object = obj; /* the callers pass the object as an address */
+    AttackStartResult result;
+
     if (attack->AttackElement != 0) {
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)obj);
-        if (frame.r0 & 0x80)
+        struct sprite_frame_params_sprite_getFrameParameters frame =
+            read_sprite_frame_params((ObjectHeader *)object);
+        if (frame.attr_flags & HIT_FRAME_FLAG)
             attack->StepAndInitFlag = AI_ATTACK_STEP_START;
-        return 0x80;
+        result.return_value = HIT_FRAME_FLAG;
+        result.data_address = (uintptr_t)frame.sprite;
+        return result;
     }
 
-    if (call_object_canMove((u32)(uintptr_t)obj)) {
-        call_object_exitAttackState_result exit_result =
-            call_object_exitAttackState((u32)(uintptr_t)obj, param_r6, (uintptr_t)attack);
-        return exit_result.r1;
+    if (call_object_canMove(obj)) {
+        /* The first word of the exit result is what the caller gets back. */
+        ExitAttackResult ended;
+        ended = exit_attack_state_object_exitAttackState(object);
+        result.return_value = ended.ai_or_collision_data;
+        result.data_address =
+            (previous_data_address & ended.keep_mask) | ended.ai_data;
+        return result;
     }
 
     attack->AttackElement = 1;
-    call_object_setFlag1_sub_810C46C(OBJECT_FLAGS_CANNOT_SLIDE, (u32)(uintptr_t)obj);
+    call_object_setFlag1_sub_810C46C(OBJECT_FLAGS_CANNOT_SLIDE, obj);
 
-    /* The second setFlag1's r2 is the value PlaySoundEffect receives in r2. */
-    u32 flags2 =
-        call_object_setFlag1_sub_810C46C(1 << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)obj);
+    /* The flags left by the second update are the sound call's second argument. */
+    u32 object_flags =
+        call_object_setFlag1_sub_810C46C(1 << OBJECT_FLAGS_UNK_BIT_22_BIT, obj);
 
-    /* PlaySoundEffect may change r5, so later steps use the r5 it returns. */
-    call_PlaySoundEffect_result_sub_810C46C sfx = call_PlaySoundEffect_sub_810C46C(0xC9, flags2);
+    play_sound_effect(ATTACK_START_SOUND, object_flags);
 
-    call_object_setCounterTime_result_sub_810C46C counter = call_object_setCounterTime_sub_810C46C(0x1E, (uintptr_t)sfx.r5);
-    sfx.r5->CurAnim = 1;
-    return counter.r1;
+    CounterResult counter = set_counter_time(ATTACK_COUNTER_FRAMES, object, previous_data_address);
+    object->CurAnim = 1;
+    result.return_value = counter.actor_type_or_mask;
+    result.data_address = counter.collision_address;
+    return result;
 }
 
-/* battle_attackStartAnim1WaitFrameFlag_810C46C(r5 = object, r6 = extra, r7 = AI attack vars) */
+/* The same attack step for callers that only use its return value. */
+u32 attack_begin_or_end(BattleObject *obj, u32 extra, AIAttackVars *attack) {
+    (void)extra;
+    return start_attack_or_end(obj, 0, attack).return_value;
+}
+
+/* battle_attackStartAnim1WaitFrameFlag_810C46C(r5 = object, r7 = AI attack vars) */
 Next battle_attackStartAnim1WaitFrameFlag_810C46C(void) {
-    R1 = attack_begin_or_end(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    AttackStartResult result = start_attack_or_end(G(BattleObject, R5), R3, G(AIAttackVars, R7));
+    R1 = result.return_value;
+    R3 = result.data_address;
     RETURN_TO_CALLER();
 }
 
@@ -264,48 +261,51 @@ Next battle_setAnim3OnFrameBit80_810C4EE(void) {
 }
 
 /* ── battle_attackEndOnFrameFlag_810C508 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_sub_810C508;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_sub_810C508 call_sprite_getFrameParameters_sub_810C508(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_sub_810C508){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
-}
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_810C508;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_810C508 call_object_exitAttackState_sub_810C508(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_810C508){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    ATTACK_END_FRAME_FLAG = 0x80 /* frame attribute bit that marks where the attack ends */
+};
 
-/* Ends the attack state of an object whose current frame has flag 0x80 set.
- * Returns the value r1 holds on return: 0x80 when the flag is clear (the
- * original sets r1 = 0x80 before its test), else r1 from object_exitAttackState. */
-u32 end_attack_if_frame_flagged(BattleObject *object, u32 r6, u32 r7) {
-    call_sprite_getFrameParameters_result_sub_810C508 frame = call_sprite_getFrameParameters_sub_810C508((uintptr_t)object);
-    if ((frame.r0 & 0x80) == 0)
-        return 0x80;
+typedef struct {
+    u32 flag_or_ai_data;    /* the tested frame flag, or what leaving the attack state returns */
+    u32 sprite_or_ai_data;  /* the object's sprite, updated by leaving the attack state */
+} FrameFlagAttackEndResult;
 
-    /* Stop the current animation, clear the 0x40 flag, then leave the attack state. */
+/* Ends the attack state of an object whose current animation frame carries the attack-end flag. */
+static FrameFlagAttackEndResult end_attack_on_flagged_frame(BattleObject *object) {
+    struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)object);
+    FrameFlagAttackEndResult result;
+    result.sprite_or_ai_data = (uintptr_t)frame.sprite;
+
+    if ((frame.attr_flags & ATTACK_END_FRAME_FLAG) == 0) {
+        result.flag_or_ai_data = ATTACK_END_FRAME_FLAG;
+        return result;
+    }
+
+    /* Stop the current animation, clear the glide-end flag, then leave the attack state. */
     object->CurAnim = 0;
-    call_object_clearFlag(OBJ_CLEAR_FLAG_GLIDE_END, (uintptr_t)object);
-    return call_object_exitAttackState_sub_810C508((uintptr_t)object, r6, r7).r1;
+    clear_object_flags(OBJ_CLEAR_FLAG_GLIDE_END, object);
+    ExitAttackResult exit_view;
+    exit_view = exit_attack_state_object_exitAttackState(object);
+
+    result.flag_or_ai_data = exit_view.ai_or_collision_data;
+    result.sprite_or_ai_data = (result.sprite_or_ai_data & exit_view.keep_mask) | exit_view.ai_data;
+    return result;
 }
 
-/* battle_attackEndOnFrameFlag_810C508(r5 = object, r6, r7, lr) -> r1 (r3 left by the last callee) */
+/* Entry point for other C code; the two attack data arguments are not used. */
+u32 end_attack_if_frame_flagged(BattleObject *object, u32 unused_attack_state, u32 unused_attack_vars) {
+    return end_attack_on_flagged_frame(object).flag_or_ai_data;
+}
+
+/* battle_attackEndOnFrameFlag_810C508(r5 = object, r6, r7, lr) -> r1, r3 */
 Next battle_attackEndOnFrameFlag_810C508(void) {
-    R1 = end_attack_if_frame_flagged(G(BattleObject, R5), R6, R7);
+    FrameFlagAttackEndResult result = end_attack_on_flagged_frame(G(BattleObject, R5));
+    R1 = result.flag_or_ai_data;
+    R3 = result.sprite_or_ai_data;
     RETURN_TO_CALLER();
 }
 
