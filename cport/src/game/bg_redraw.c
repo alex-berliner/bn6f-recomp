@@ -46,18 +46,6 @@ enum {  /* the decompressed tilemap's layer table (as in bg_scroll.c) */
  * made to leave them alone; the loop reads them back to be exact. */
 typedef struct { u32 tiles, cell_x, cell_y; } WindowCell;
 
-/* Ask getMapCellTileIds_80305E4 for the tile ids of map cell (map_x, map_y);
- * they come back in r0/r1, ready for put_tile_ids. */
-static WindowCell get_map_cell_tile_ids(u32 tiles, u32 cell_x, u32 cell_y,
-                                        u32 map_x, u32 map_y) {
-    R0 = map_x;
-    R1 = map_y;
-    R5 = tiles;
-    R8 = cell_x;
-    R9 = cell_y;
-    GUEST_CALL(getMapCellTileIds_80305E4);
-    return (WindowCell){ .tiles = R5, .cell_x = R8, .cell_y = R9 };
-}
 
 /* Hand the tile ids waiting in r0/r1 to the map's put-tile-ids callback,
  * for window entry (cell_x & 31, cell_y & 31). r5 is re-written with the
@@ -71,36 +59,6 @@ static WindowCell put_tile_ids(u32 callback, u32 tiles, u32 cell_x, u32 cell_y) 
     return (WindowCell){ .tiles = R5, .cell_x = R8, .cell_y = R9 };
 }
 
-/* Redraw the whole window through the map's put-tile-ids callback, moving
- * the window origin to the camera's tile. Returns the carried state as the
- * loops run out: cell_x is the row-start x popped one last time, cell_y is
- * 32 rows past the origin. */
-static WindowCell redraw_window(u32 camera, u32 tiles) {
-    u32 window_x = (s32)LDS16(camera + CAMERA_X) >> 3;
-    u32 window_y = (s32)LDS16(camera + CAMERA_Y) >> 3;
-    ST16(tiles + TILES_WINDOW_X, window_x);
-    ST16(tiles + TILES_WINDOW_Y, window_y);
-
-    u32 cell_x = window_x, cell_y = window_y;  /* r3/r4 as the loop carries them */
-    for (u32 row = 0; row < WINDOW_TILES; row++) {
-        u32 row_start_x = cell_x;  /* pushed at row start, popped at row end */
-        for (u32 col = 0; col < WINDOW_TILES; col++) {
-            /* the map cell drawn at window cell (cell_x, cell_y) */
-            u32 map_x = cell_x - 15 + (LD8(tiles + TILES_MAP_WIDTH) >> 1);
-            u32 map_y = cell_y - 10 + (LD8(tiles + TILES_MAP_HEIGHT) >> 1);
-            WindowCell cell = get_map_cell_tile_ids(tiles, cell_x, cell_y, map_x, map_y);
-            cell = put_tile_ids(LD32(cell.tiles + oMapTilesState200be70_PutTileCallback),
-                                cell.tiles, cell.cell_x, cell.cell_y);
-            tiles = cell.tiles;
-            cell_x = cell.cell_x;
-            cell_y = cell.cell_y;
-            cell_x++;  /* next cell of the row */
-        }
-        cell_x = row_start_x;
-        cell_y++;
-    }
-    return (WindowCell){ .tiles = tiles, .cell_x = cell_x, .cell_y = cell_y };
-}
 
 /* ── rows straight from the tilemap ──────────────────────────────────── */
 
@@ -169,18 +127,6 @@ Next copyTilemapLayerRowsToWindow_8030892(void) {
     const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     copy_layer_rows(R0, R1, R2, R3, R8, R9);
     R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
-    SET_FLAGS_CMP(WINDOW_TILES, WINDOW_TILES);  /* the loop's last `cmp r5, #0x20` */
     RETURN_TO_CALLER();
 }
 
-/* Redraw both tilemap layers into the window whose origin is camera tile
- * (window_x, window_y). */
-static void redraw_from_tilemap(u32 tiles, u32 window_x, u32 window_y) {
-    u32 tilemap = LD32(tiles + oMapTilesState200be70_TilemapPtr);
-    u32 map_width = LD8(tiles + TILES_MAP_WIDTH);
-    u32 map_height = LD8(tiles + TILES_MAP_HEIGHT);
-    copy_layer_rows(tilemap + LD32(tilemap + TILEMAP_LAYER_1), 1, map_width, map_height,
-                    window_x, window_y);
-    copy_layer_rows(tilemap + LD32(tilemap + TILEMAP_LAYER_2), 2, map_width, map_height,
-                    window_x, window_y);
-}

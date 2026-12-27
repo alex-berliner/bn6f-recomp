@@ -865,11 +865,9 @@ void init_eStructArr(void) {
     }
 }
 
-/* battle_initEStructArr_804657C(): the fill size stays in r1. Flags are those of
- * the loop's final compare of the index with the entry count (equal). */
+/* Flags are those of the loop's final compare of the index with the entry count (equal). */
 Next battle_initEStructArr_804657C(void) {
     init_eStructArr();
-    R1 = ESTRUCT_ARRAY_BYTES;
     SET_FLAGS_CMP(ESTRUCT_ENTRY_COUNT, ESTRUCT_ENTRY_COUNT);
     RETURN_TO_CALLER();
 }
@@ -1118,15 +1116,9 @@ EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value) {
     return result;
 }
 
-/* battle_initEmotionTableEntry_8046670(r0 = kind, r1 = index, r2 = value)
- * -> r0 = entry address, r1 = slot offset.
- * Flags: N/Z from the returned address. C and V are cleared, matching the
- * original's final MOVS and its MULS (which leaves C undefined and V alone). */
 Next battle_initEmotionTableEntry_8046670(void) {
     EmotionEntryResult res = init_emotion_table_entry((u8)R0, R1, R2);
     R0 = res.entry_addr;
-    R1 = res.offset;
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1641,12 +1633,9 @@ AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6
     return slot;
 }
 
-/* r4 and r5-r7 are restored by the original's pop, so they are not written here. Flags: the final
- * ADDS(slot, 0) leaves C = 0, V = 0. */
+/* r4 and r5-r7 are restored by the original's pop, so they are not written here. */
 Next battleObject_initAIChipQueueSlot_80468C6(void) {
     AiChipQueueSlot slot = init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(R0, R1, R2);
-    R1 = slot.offset;
-    SET_FLAGS_ADD((u32)(uintptr_t)slot.entry, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1700,12 +1689,9 @@ CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_v
     return saved_value;
 }
 
-/* battle_clearEntryFlagAndMakeUnscalable_80468EC(r0 = entry index) -> r1 r2 r3 from sprite_makeUnscalable; r5 unchanged */
 Next battle_clearEntryFlagAndMakeUnscalable_80468EC(void) {
     UnscalableResult res = clear_entry_flag_and_unscale(R0, R2);
-    R1 = res.mask_or_addr;
     R2 = res.pass_or_after;
-    R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
 }
 
@@ -5049,10 +5035,8 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
 
 Next shop_addItemStockEntry(void) {
     StockAddResult out = addItemStockEntries(R0, G(u8, R1), R2);
-    R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
-    SET_FLAGS_CMP(out.cmpA, out.cmpB);
     RETURN_TO_CALLER();
 }
 
@@ -5372,10 +5356,8 @@ void add_stock_entry_kind4(void) {
 
 Next shop_addStockEntry_kind4_8048F88(void) {
     StockAddResult out = add_item_table_stock(R2);
-    R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
-    SET_FLAGS_CMP(out.cmpA, out.cmpB);
     RETURN_TO_CALLER();
 }
 
@@ -5640,7 +5622,6 @@ static bool reset_video_and_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248
  * r7, which the original restores. */
 Next battle_resetVideoAndScene(void) {
     u32 saved_r7 = R7;
-    R3 = 0;
     bool skipped = reset_video_and_scene(R4, G(Rec_init_battle_scene_sub_8129248_state_r5, R5), R6, R7, R9, R11, R12);
     cpu.c = CARRY_FLAG() | skipped;
     R7 = saved_r7;
@@ -6458,27 +6439,21 @@ typedef struct {
 
 /* What the B button handler leaves behind: the status test's state word when the link
  * is kept, or (through the mask) what ending the link left when it is ended. */
-typedef struct {
-    u32 calleeStateMask;
-    u32 flagState;
-} CancelLinkResult;
 
 /* B button on the link player list: if the blocking RFU status flag is clear, ends the
  * link with a sound and moves the list to its cancelled state. */
-static CancelLinkResult end_link_if_idle(LinkPlayerListRecord *list) {
+static void end_link_if_idle(LinkPlayerListRecord *list) {
     u32 status, flagState;
 
     if (test_rfu_status_flags(CANCEL_BLOCKING_STATUS_MASK, &status, &flagState) != 0)
-        return (CancelLinkResult){ 0, flagState };
+        return;
 
     end_link_state_and_play_sfx(CANCEL_LINK_SFX);
     list->State = STATE_LINK_CANCELLED;
-    return (CancelLinkResult){ KEEP_CALLEE_STATE, 0 };
 }
 
 Next rfu_cancelLinkPlayerList_80492F4(void) {
-    CancelLinkResult result = end_link_if_idle(G(LinkPlayerListRecord, R5));
-    R3 = (R3 & result.calleeStateMask) | result.flagState;
+    end_link_if_idle(G(LinkPlayerListRecord, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8532,7 +8507,6 @@ static void fade_out_then_init(u32 script_context, u32 module_address, SubMenu *
 
 /* battle_fadeOutThenInitModule_80497D0: r4 and r5 in, r10 passed through. */
 Next battle_fadeOutThenInitModule_80497D0(void) {
-    R3 = 0;
     fade_out_then_init(R4, R5, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -8703,7 +8677,6 @@ static void init_battle_module_state(SubMenu *module_state) {
 
 /* init_battleModule: r5 = module work structure. */
 Next init_battleModule(void) {
-    R3 = 0; /* left by the screen fade check, before the module init runs */
     init_battle_module_state(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -8957,11 +8930,11 @@ Next battle_setupStartTransition(void) {
 
 /* ── battle_beginSetup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsScreenFadeActive_result_battle_beginSetup;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_beginSetup call_IsScreenFadeActive_battle_beginSetup(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_beginSetup){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_beginSetup(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 void fill_block_status(ListBlock *block);
@@ -8983,7 +8956,7 @@ static inline void call_battle_moduleInit_803A820_battle_beginSetup(u32 module_s
  * r0-r3, r8-r12 it leaves behind are the ones the caller sees. */
 static void battle_beginSetup_body(u32 r5) {
     /* beq loc_804997E: skip the reset when Z is set */
-    if (!call_IsScreenFadeActive_battle_beginSetup().z) {
+    if (!call_IsScreenFadeActive_battle_beginSetup()) {
         call_sub_8049CBC_battle_beginSetup(r5);
         ST8(r5, 4);         /* battle state = 4 */
         ST8(r5 + 1, 0);     /* battle substate = 0 */
@@ -9480,7 +9453,6 @@ Next list_copyTwoBlocksAndStoreCounts_8049CBC(void) {
     R1 = SECOND_LIST_OFFSET;
     R2 = 0;
     R3 = R5 + SECOND_LIST_OFFSET + second_count * LIST_ENTRY_BYTES;
-    SET_FLAGS_ADD(second_count, 0);
     RETURN_TO_CALLER();
 }
 
@@ -14032,68 +14004,73 @@ Next chipTraderRedrawChance_804BEEC(void) {
 }
 
 /* ── chipTraderPickCode ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_GetChipCountOfCode_result;
-/* register form: generated wrapper: GetChipCountOfCode has no typed C interface yet */
-static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetChipCountOfCode);
-    return (call_GetChipCountOfCode_result){ R0, R5 };
-}
-
 WeightedPick pick_weighted_random(const u8 *weights, u32 count);
 /* generated wrapper: chipTraderWeightedRandomMaybe_804BD7C calls its typed function pick_weighted_random directly (C values, no guest registers) */
 static inline u32 call_chipTraderWeightedRandomMaybe_804BD7C(u32 weights, u32 count) {
     return pick_weighted_random(G(u8, weights), count).index;
 }
 
+u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset);
+
 enum {
-    TRADER_ENTRY_SIZE_chipTraderPickCode = 6,       /* u16 chip id, then up to 4 code bytes */
-    TRADER_ENTRY_FIRST_CODE = 2,
+    TRADER_ENTRY_FIRST_CODE = 2,          /* byte offset of the first code in a table entry */
     TRADER_ENTRY_LAST_CODE = 5,
+    TRADER_ENTRY_CODE_COUNT = TRADER_ENTRY_LAST_CODE - TRADER_ENTRY_FIRST_CODE + 1,
     TRADER_CODE_LIST_END = 0xFF,
 
     /* offsets of the two candidate lists in the work buffer */
     TRADER_OWNED_CODES = 0x38,
-    TRADER_NEW_CODES = 0x40
+    TRADER_NEW_CODES = 0x40,
+    TRADER_LIST_SIZE = TRADER_NEW_CODES - TRADER_OWNED_CODES,
+
+    TRADER_PREFERENCE_CHOICES = 2         /* roll between "new code" and "owned code" */
 };
+
+
+/* layout as this function uses it: the chip trader's work buffer */
+typedef struct {
+    u8 pad_00[TRADER_OWNED_CODES];
+    u8 ownedCodes[TRADER_LIST_SIZE];
+    u8 newCodes[TRADER_LIST_SIZE];
+} TraderWorkBuffer;
 
 /* Choose the code of a chip handed out by the chip trader.
  * The chip's possible codes are split into those the player already has and
  * those they don't; a new code is preferred 75% of the time, an owned one 25%.
  * If the preferred list is empty, the other one is used. */
 u32 pick_trader_chip_code(u32 chipId, TraderChipEntry *table, u8 *work) {
-    u32 entry = (u32)(uintptr_t)table;
+    /* the code (uintptr_t)table's address is passed in as a number */
+    const TraderChipEntry *entry = table;
+    TraderWorkBuffer *buffer = (TraderWorkBuffer *)work;
     u32 ownedCount = 0;
     u32 newCount = 0;
 
-    while (LD16(entry) != chipId)
-        entry += TRADER_ENTRY_SIZE_chipTraderPickCode;
+    while (entry->chipId != chipId)
+        entry++;
 
-    for (u32 i = TRADER_ENTRY_FIRST_CODE; i <= TRADER_ENTRY_LAST_CODE; i++) {
-        u32 code = LD8(entry + i);
+    for (u32 offset = TRADER_ENTRY_FIRST_CODE; offset <= TRADER_ENTRY_LAST_CODE; offset++) {
+        u8 code = entry->codes[offset - TRADER_ENTRY_FIRST_CODE];
         if (code == TRADER_CODE_LIST_END)
             break;
 
-        if (call_GetChipCountOfCode(chipId, code).r0 != 0) {
-            work[ownedCount + 56] = code;
+        if (get_chip_count_of_code(chipId, code, offset) != 0) {
+            buffer->ownedCodes[ownedCount] = code;
             ownedCount++;
         } else {
-            work[newCount + 64] = code;
+            buffer->newCodes[newCount] = code;
             newCount++;
         }
     }
 
     /* nonzero roll = prefer an owned code */
-    bool preferOwned = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B068, 2) != 0;
+    bool preferOwned = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B068, TRADER_PREFERENCE_CHOICES) != 0;
     bool useOwned = preferOwned ? (ownedCount != 0) : (newCount == 0);
 
-    u32 list = useOwned ? TRADER_OWNED_CODES : TRADER_NEW_CODES;
+    const u8 *list = useOwned ? buffer->ownedCodes : buffer->newCodes;
     u32 count = useOwned ? ownedCount : newCount;
     u32 index = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B06A, count);
 
-    return LD8((uintptr_t)work + list + index);
+    return list[index];
 }
 
 /* chipTraderPickCode(r0 = chip id, r2 = code table, r5 = work buffer) -> r0 = chip id, r1 = code */
@@ -14813,9 +14790,9 @@ Next chatbox_dispatchByStateByte_804C30C(void) {
 #define RENDER_INFO_WORD_0A 0x1F0Bu     /* value written to render-info halfword at +0x0A */
 #define TOOLKIT_STATE_VALUE 8u          /* value stored to the toolkit state byte */
 
-/* Clears the 0x800 flag in the render-info flags, sets the render-info word at +0x0A,
- * and writes the toolkit state byte. Returns the render-info pointer. */
-static u32 reset_render_info_and_state(void) {
+/* Clears the 0x800 flag in the render-info flags, sets the render-info word at +0x0A, and writes the
+ * toolkit state byte. */
+static void reset_render_info_and_state(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u16 flags = render_info->LCDControl;
     S2009740 *state_ptr = eToolkit.Unk2009740_Ptr;
@@ -14823,16 +14800,11 @@ static u32 reset_render_info_and_state(void) {
     render_info->LCDControl = flags & ~RENDER_FLAG_800;
     render_info->BG3Control = RENDER_INFO_WORD_0A;
     state_ptr->BlendControlLow = TOOLKIT_STATE_VALUE;
-    return (uintptr_t)render_info;
 }
 
-/* sub_804C328_clearRenderBit800SetByte8_804C328: r0 = 8 (after the MOVS), r1 = render-info pointer, r2 = 0x800.
- * The original's MOVS leaves C and V unchanged, so only N and Z are set. */
 Next sub_804C328_clearRenderBit800SetByte8_804C328(void) {
-    R1 = reset_render_info_and_state();
+    reset_render_info_and_state();
     R2 = RENDER_FLAG_800;
-    R0 = TOOLKIT_STATE_VALUE;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15281,31 +15253,20 @@ Next cutscene_dispatchFullscreenBackgroundStep_804C510(void) {
 }
 
 /* ── render_clearLcdControlBit800_804C52C ── */
-/* Clear bit 0x800 in the render info flags halfword (toolkit->RenderInfoPtr).
- * Returns the new flags value and the render info pointer, which the original leaves in r0 and r1. */
+/* Clear bit 0x800 in the render info flags halfword (toolkit->RenderInfoPtr). */
 #define RENDER_FLAG_0800 0x800
 
-typedef struct {
-    u32 flags;        /* new halfword value (r0) */
-    u32 render_info;  /* render info pointer (r1) */
-} RenderFlagResult;
-
-static RenderFlagResult clear_render_flag_0800(void) {
+static void clear_render_flag_0800(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u32 flags = render_info->LCDControl & ~RENDER_FLAG_0800;
     render_info->LCDControl = flags;
-    RenderFlagResult result = { flags, (uintptr_t)render_info };
-    return result;
 }
 
 /* Clears bit 0x800 of the render info flags. r4-r7 are restored by the original's pop,
  * so the adapter does not write them. r2 keeps the 0x800 mask loaded from the literal pool. */
 Next render_clearLcdControlBit800_804C52C(void) {
-    RenderFlagResult result = clear_render_flag_0800();
-    R0 = result.flags;
-    R1 = result.render_info;
+    clear_render_flag_0800();
     R2 = RENDER_FLAG_0800;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15635,10 +15596,8 @@ static inline call_zeroFill_e2009740_result call_zeroFill_e2009740_e_queuePacket
 #define SENDER_PHASE        0x0D  /* u8: cleared when the stream is finished */
 #define SENDER_PACKET_INDEX 0x18  /* u32: packets queued so far */
 
-/* Two operands whose ADDS produces a given set of condition flags. */
 
 
-/* Operands for SET_FLAGS_ADD that reproduce the flags a callee left behind. */
 static FlagOperands_e_queuePacketEntry operands_for_flags_e_queuePacketEntry(bool n, bool z, bool c, bool v) {
     if (z) {
         if (c && v)
@@ -15686,17 +15645,12 @@ QueuePacketResult queue_packet_entry(u32 streamTable, Rec_queue_packet_entry_sen
     sender->unk_18 = 0;
     sender->unk_0D = 0;
     call_zeroFill_e2009740_result fill = call_zeroFill_e2009740_e_queuePacketEntry();
-    /* The fill preserves r3, so it still holds the table offset. */
     return (QueuePacketResult){ fill.value, fill.result, tableOffset,
                                 operands_for_flags_e_queuePacketEntry(fill.n, fill.z, fill.c, fill.v) };
 }
 
 Next e_queuePacketEntry(void) {
     QueuePacketResult result = queue_packet_entry(R0, G(Rec_queue_packet_entry_sender, R5));
-    R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -15744,9 +15698,8 @@ Next battle_dispatchStepHandler_804C700(void) {
 }
 
 /* ── renderInfoClearFlag11 ── */
-/* Clears the 0x800 render flag in the halfword that the render-info block points to.
- * The original leaves r1 = render-info pointer, r0 = new flag halfword, r2 = 0x800.
- * r4 is only borrowed for the toolkit pointer and is restored, so the adapter never writes it. */
+/* Clears the 0x800 render flag in the halfword that the render-info block points to. r4 is only
+ * borrowed for the toolkit pointer and is restored, so the adapter never writes it. */
 #define RENDER_FLAG_11 0x800
 
 typedef struct {
@@ -15762,14 +15715,10 @@ static RenderInfoClearResult clear_render_info_flag11(void) {
     return result;
 }
 
-/* renderInfoClearFlag11: r10 = toolkit (implicit). Outputs r0, r1, r2 and the N/Z flags.
- * r4-r7 are preserved and not touched here. */
+/* renderInfoClearFlag11: r10 = toolkit (implicit). r4-r7 are preserved and not touched here. */
 Next renderInfoClearFlag11(void) {
     RenderInfoClearResult result = clear_render_info_flag11();
-    R0 = result.flags;
-    R1 = (u32)(uintptr_t)result.info_ptr;
     R2 = RENDER_FLAG_11;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -16163,10 +16112,9 @@ static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* reg
     return R0;
 }
 
-/* Load the overworld map named by the game state's map group and number.
- * Returns the value the map setup routine leaves as its result. The mask stays
- * as the routine call left it, so the adapter does not write the second output. */
-static u32 load_current_map(void) {
+/* Load the overworld map named by the game state's map group and number. The mask stays as the routine
+ * call left it, so the adapter does not write the second output. */
+static void load_current_map(void) {
     call_zeroFill_e2009740_ow_loadCurrentMap();
 
     GameState *game_state = eToolkit.GameStatePtr;
@@ -16179,25 +16127,21 @@ static u32 load_current_map(void) {
     u16 dispcnt = render_info->LCDControl;
     render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
 
-    return call_map_load_routine(A_sys_setByte20081B0To80SavingRegs_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
+    call_map_load_routine(A_sys_setByte20081B0To80SavingRegs_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
 }
 
 /* ow_loadCurrentMap: load the overworld map of the current game state */
 Next ow_loadCurrentMap(void) {
-    R0 = load_current_map();
+    load_current_map();
     RETURN_TO_CALLER();
 }
 
 /* ── t3_setupFullScreenBattleBackground ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground){ R3, R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r12; bool z, n, c, v; } call_t3_showFullScreenBackground_result;

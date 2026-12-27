@@ -635,8 +635,7 @@ static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, Rec_extr
     return r;
 }
 
-/* Extract the four output fields from a resolved 8-byte gold-data entry.
- * cmp_val reproduces the SUBS (r2, #1) that sets c,v before return. */
+/* Extract the four output fields from a resolved 8-byte gold-data entry. */
 static MysteryDataResult_mysteryData_lookupForNavi_809FC96 extract_gold_output(Rec_extract_gold_output_entry_addr *entry_addr, u32 mystery_type) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 res;
     res.r0 = entry_addr->unk_04;
@@ -735,7 +734,6 @@ Next mysteryData_lookupForNavi_809FC96(void) {
     R1 = res.r1;
     R2 = res.type_offset;
     R3 = res.reward_type;
-    SET_FLAGS_CMP(res.cmp_val, 1);
     RETURN_TO_CALLER();
 }
 
@@ -984,7 +982,6 @@ static ChatboxExtraParams set_chatbox_params_from_bcd(const ChatboxBcdParamRecor
 /* chatbox_setTextParamsFromBcdByte_809FE5E(): no register arguments */
 Next chatbox_setTextParamsFromBcdByte_809FE5E(void) {
     ChatboxExtraParams params = set_chatbox_params_from_bcd(G(ChatboxBcdParamRecord, A_byte_2000210));
-    R1 = params.text_param2;
     R2 = params.param_c;
     R3 = params.text_param4;
     RETURN_TO_CALLER();

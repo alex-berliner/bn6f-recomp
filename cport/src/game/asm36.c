@@ -7087,16 +7087,11 @@ u32 lookup_menu_state_entry(const u8 *menu) {
 
 Next menu_lookupStateTableEntry_81322B8(void) {
     R0 = lookup_menu_state_entry(G(u8, R5));
-    R1 = A_byte_81322C4;
     RETURN_TO_CALLER();
 }
 
 /* ── menu_lookupStateTableByte_81322C8 ── */
-/* Result of the table lookup: r0 = looked-up byte, r1 = table address. */
 
-/* Reads the byte at offset 0x12 of the object, uses it as an index into the
- * byte table at A_byte_81322D4, and returns the entry together with the
- * table address (the original leaves that address in r1). */
 TableLookup_menu_lookupStateTableByte_81322C8 lookup_table_byte(SubMenu *object) {
     TableLookup_menu_lookupStateTableByte_81322C8 result;
     const u8 *table = byte_81322D4;
@@ -7107,11 +7102,9 @@ TableLookup_menu_lookupStateTableByte_81322C8 lookup_table_byte(SubMenu *object)
     return result;
 }
 
-/* menu_lookupStateTableByte_81322C8(r5 = object) -> r0 = table entry, r1 = table address */
 Next menu_lookupStateTableByte_81322C8(void) {
     TableLookup_menu_lookupStateTableByte_81322C8 lookup = lookup_table_byte(G(SubMenu, R5));
     R0 = lookup.value;
-    R1 = lookup.table;
     RETURN_TO_CALLER();
 }
 
@@ -7131,7 +7124,6 @@ Next menu_lookupSubIndexTableByte_81322D8(void) {
     TableLookupResult result = lookup_table_byte_sub_81322D8(
         G(BattleObject, R5), G(u8, A_byte_81322E4));
     R0 = result.entry;
-    R1 = result.table_address;
     RETURN_TO_CALLER();
 }
 
@@ -7434,7 +7426,6 @@ static u32 classify_link_pair(u32 priority_state, u32 other_state) {
 /* Returns the rank (or LINK_NO_RESULT), the last state read or what decided the
  * priority side, the number of busy entries, and the caller's value unchanged. */
 LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 incoming_value) {
-
     LinkEntry_e_compareLinkStates *entries = list;
     u32 busy = 0;
     u32 last_state = 0;
@@ -7466,8 +7457,6 @@ LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 i
 Next e_compareLinkStates(void) {
     LinkCompareResult res = compare_link_states(G(LinkEntry_e_compareLinkStates, R0), R7);
     R0 = res.r0;
-    R1 = res.r1;
-    R3 = res.r3;
     R7 = res.r7;
     RETURN_TO_CALLER();
 }
@@ -7682,7 +7671,6 @@ u8 *copy_link_state_to_end(void) {
 /* camera_copyLinkStateToEnd() -> r0 = destination record; flags describe that address */
 Next camera_copyLinkStateToEnd(void) {
     R0 = (u32)(uintptr_t)copy_link_state_to_end();
-    SET_FLAGS_ADD(R0, 0);   /* last flag-setting instruction: mov r1, r0 (adds #0) */
     RETURN_TO_CALLER();
 }
 
@@ -7711,11 +7699,9 @@ TableLookup_sub_81325F4 lookup_table_byte_sub_81325F4(u32 index) {
     return result;
 }
 
-/* sub_81325F4(r0 = index) -> r0 = table byte, r1 = table address */
 Next sub_81325F4(void) {
     TableLookup_sub_81325F4 lookup = lookup_table_byte_sub_81325F4(R0);
     R0 = lookup.value;
-    R1 = (u32)(uintptr_t)lookup.table;
     RETURN_TO_CALLER();
 }
 
@@ -7773,10 +7759,8 @@ enum {
     SUB_STATE_CODE_DEFAULT = 0x10       /* Type written for all other states */
 };
 
-/* Result of update_menu_sub_state. value is the function's return value. objectAddr is
- * the object address the dispatch leaves behind, written back for the caller. cmpLhs and
- * cmpRhs are the operands of the last compare the original runs, so the adapter can
- * reproduce its C and V flags. */
+/* Result of update_menu_sub_state. value is the function's return value. objectAddr is the object
+ * address the dispatch leaves behind, written back for the caller. */
 
 /* Sets the menu object's sub-state codes and returns the flag operands.
  * Index is set to 8 before the dispatch. After it, Type gets a code chosen by the dispatch
@@ -7798,10 +7782,6 @@ SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
     state = dispatch.state;
 
     if (state == MENU_STATE_LOOKUP_FIRST || state == MENU_STATE_LOOKUP_SECOND) {
-        /* KNOWN GAP: on this path the original's C and V come from the last flag-setting
-         * instruction inside sub_81325F4, and its wrapper does not return flags. The
-         * operands below are a placeholder, so C and V will differ here until that
-         * wrapper exposes .c and .v. */
         subCode = call_sub_81325F4(object->PanelX).code;
         result.cmpLhs = state;
         result.cmpRhs = MENU_STATE_LOOKUP_FIRST;
@@ -7828,15 +7808,11 @@ SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
     return result;
 }
 
-/* sub_8132614: input is the menu object address; output is the value 4 and the object
- * address written back. The original's final MOV sets N and Z, while its last CMP sets C
- * and V, so the flags are set in that order. */
+/* sub_8132614: input is the menu object address; output is the value 4 and the object address written
+ * back. */
 Next sub_8132614(void) {
     SubStateResult result = update_menu_sub_state(R5, G(BattleObject, R5));
-    R0 = result.value;
     R5 = (u32)(uintptr_t)result.objectAddr;
-    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -8539,7 +8515,6 @@ OamPairResult_sub_8132A50 queue_oam_pair_sub_8132A50(u32 x, u32 y, u32 palette, 
 
 Next sprite_queueOamPair32x16_8132A50(void) {
     OamPairResult_sub_8132A50 result = queue_oam_pair_sub_8132A50(R0, R1, R2, R3);
-    R0 = result.next_x;
     R2 = result.layer;
     R3 = result.order;
     RETURN_TO_CALLER();
@@ -21486,10 +21461,6 @@ static inline bool call_TestEventFlagFromImmediate_sub_8136F40(u32 high, u32 low
 void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
 
 u32 count_beast_out_uses(OverworldNPCObject *entry);
-/* generated wrapper: navicust_countBeastOutUses calls its typed function count_beast_out_uses directly (C values, no guest registers) */
-static inline void call_navicust_countBeastOutUses_sub_8136F40(u32 entry) {
-    count_beast_out_uses(G(OverworldNPCObject, entry));
-}
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -21712,22 +21683,18 @@ Next battle_beastSpSetState18WhenChatFlagClear_8137018(void) {
 /* ── navicust_tryPlacePieceOnBoard_8137028 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_sub_8137028;
-/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
+u32 update_joypad_state_battle_copyMaskedJoypadState_8137670(u32 buttonMask, JoypadInputBlock *inputBlock);
+/* generated wrapper: battle_copyMaskedJoypadState_8137670 calls its typed function update_joypad_state_battle_copyMaskedJoypadState_8137670 directly (C values, no guest registers) */
 static inline call_sub_8137670_result_sub_8137028 call_sub_8137670_sub_8137028(u32 r0, OverworldNPCObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
-    return (call_sub_8137670_result_sub_8137028){ R2 };
+    u32 result = update_joypad_state_battle_copyMaskedJoypadState_8137670(r0, G(JoypadInputBlock, ((u32)(uintptr_t)r5)));
+    return (call_sub_8137670_result_sub_8137028){ result };
 }
 
-typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_sub_8137028;
-/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
-static inline call_navicust_testFlag_result_sub_8137028 call_navicust_testFlag_sub_8137028(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(navicust_testFlag);
-    return (call_navicust_testFlag_result_sub_8137028){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase);
+/* generated wrapper: navicust_testFlag calls its typed function navicust_flag_match directly (C values, no guest registers) */
+static inline bool call_navicust_testFlag_sub_8137028(u32 tableOffset, u32 maskOffset, u32 maskBase) {
+    u32 result = navicust_flag_match(tableOffset, maskOffset, G(OverworldNPCObject, maskBase));
+    return result == 0;
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPieceFitsInBoard_result_sub_8137028;
@@ -21795,7 +21762,7 @@ static void confirm_navicust_piece_placement(u32 dst, SubMenu *src) {
         return;
     if (src->YesNoCursor != 0)
         return;
-    if (call_navicust_testFlag_sub_8137028(0, 0xA, dst).z)
+    if (call_navicust_testFlag_sub_8137028(0, 0xA, dst))
         return;
 
     fit = call_navicust_checkPieceFitsInBoard_sub_8137028(NAVICUST_BOARD_ID,
@@ -22160,22 +22127,19 @@ Next chatbox_store40IfFlag80Clear_81371A0(void) {
 /* ── navicust_finalizePieceDrop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_sub_8137670_result_navicust_finalizePieceDrop;
-/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
+u32 update_joypad_state_battle_copyMaskedJoypadState_8137670(u32 buttonMask, JoypadInputBlock *inputBlock);
+/* generated wrapper: battle_copyMaskedJoypadState_8137670 calls its typed function update_joypad_state_battle_copyMaskedJoypadState_8137670 directly (C values, no guest registers) */
 static inline call_sub_8137670_result_navicust_finalizePieceDrop call_sub_8137670_navicust_finalizePieceDrop(u32 r0, OverworldNPCObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
-    return (call_sub_8137670_result_navicust_finalizePieceDrop){ R2 };
+    u32 result = update_joypad_state_battle_copyMaskedJoypadState_8137670(r0, G(JoypadInputBlock, ((u32)(uintptr_t)r5)));
+    return (call_sub_8137670_result_navicust_finalizePieceDrop){ result };
 }
 
 typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_navicust_finalizePieceDrop;
-/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
+u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase);
+/* generated wrapper: navicust_testFlag calls its typed function navicust_flag_match directly (C values, no guest registers) */
 static inline call_navicust_testFlag_result_navicust_finalizePieceDrop call_navicust_testFlag_navicust_finalizePieceDrop(u32 r0, u32 r1, OverworldNPCObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_testFlag);
-    return (call_navicust_testFlag_result_navicust_finalizePieceDrop){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = navicust_flag_match(r0, r1, r5);
+    return (call_navicust_testFlag_result_navicust_finalizePieceDrop){ A_byte_813765C, (result == 0), ((s32)result < 0) };
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPieceOverlap_result_navicust_finalizePieceDrop;
@@ -22666,23 +22630,17 @@ Next chatbox_resetCounterIfFlag80Clear_8137368(void) {
 
 /* ── navicust_checkPiecePlacement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_sub_8137670_result_navicust_checkPiecePlacement;
-/* register form: generated wrapper: battle_copyMaskedJoypadState_8137670 has no typed C interface yet */
-static inline call_sub_8137670_result_navicust_checkPiecePlacement call_sub_8137670_navicust_checkPiecePlacement(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_copyMaskedJoypadState_8137670);
-    return (call_sub_8137670_result_navicust_checkPiecePlacement){ R2 };
+u32 update_joypad_state_battle_copyMaskedJoypadState_8137670(u32 buttonMask, JoypadInputBlock *inputBlock);
+/* generated wrapper: battle_copyMaskedJoypadState_8137670 calls its typed function update_joypad_state_battle_copyMaskedJoypadState_8137670 directly (C values, no guest registers) */
+static inline void call_sub_8137670_navicust_checkPiecePlacement(u32 buttonMask, u32 inputBlock) {
+    update_joypad_state_battle_copyMaskedJoypadState_8137670(buttonMask, G(JoypadInputBlock, inputBlock));
 }
 
-typedef struct { u32 r2; bool z, n; } call_navicust_testFlag_result_navicust_checkPiecePlacement;
-/* register form: generated wrapper: navicust_testFlag has no typed C interface yet */
-static inline call_navicust_testFlag_result_navicust_checkPiecePlacement call_navicust_testFlag_navicust_checkPiecePlacement(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(navicust_testFlag);
-    return (call_navicust_testFlag_result_navicust_checkPiecePlacement){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase);
+/* generated wrapper: navicust_testFlag calls its typed function navicust_flag_match directly (C values, no guest registers) */
+static inline bool call_navicust_testFlag_navicust_checkPiecePlacement(u32 tableOffset, u32 maskOffset, u32 maskBase) {
+    u32 result = navicust_flag_match(tableOffset, maskOffset, G(OverworldNPCObject, maskBase));
+    return result == 0;
 }
 
 typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPieceOverlap_result;
@@ -22696,12 +22654,10 @@ static inline call_navicust_checkPieceOverlap_result call_navicust_checkPieceOve
     return (call_navicust_checkPieceOverlap_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_checkPiecePlacement;
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_checkPiecePlacement call_RunTextScriptNaviCustDialog_navicust_checkPiecePlacement(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_checkPiecePlacement){ R4, R5, R6, R7 };
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
+/* generated wrapper: RunTextScriptNaviCustDialog calls its typed function run_navicust_dialog directly (C values, no guest registers) */
+static inline void call_RunTextScriptNaviCustDialog_navicust_checkPiecePlacement(u32 script_idx) {
+    run_navicust_dialog(script_idx);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_navicust_checkPieceFitsInBoard_result;
@@ -22802,7 +22758,7 @@ static PlacementRegs check_piece_placement(u32 r5, u32 r6_entry, SubMenu *piece_
         return (PlacementRegs){ r6_entry, (u32)(uintptr_t)piece_ptr };
 
     /* Test flag 0xA; Z set means it is not usable here. */
-    if (call_navicust_testFlag_navicust_checkPiecePlacement(0, 0xA, r5).z)
+    if (call_navicust_testFlag_navicust_checkPiecePlacement(0, 0xA, r5))
         return (PlacementRegs){ r6_entry, (u32)(uintptr_t)piece_ptr };
 
     /* Piece must not overlap existing pieces. */
@@ -23784,11 +23740,6 @@ ChipRotation rotate_chip_slots(u32 record, u32 leftover) {
     return out;
 }
 
-/* Runs the chip slot rotation; the three values passed in come back unchanged. */
-ChipCycleResult cycle_chip_record(u32 record, u32 kept_first, u32 kept_second) {
-    ChipCycleResult out = { rotate_chip_slots(record, 0).rotated, record, kept_first, kept_second };
-    return out;
-}
 
 /* Thin adapter: r0 = flag, r2 = leftover argument, r4/r6/r7 restored to their entry values. */
 Next chipCycle_rotateSChipSlotsAndReapply_8137790(void) {
@@ -24835,13 +24786,10 @@ Next chatbox_renderTextEntry(void) {
 
 /* ── battle_drawBestTimeRows_8137DE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r7; } call_get_indexedTimeBcd_result_sub_8137DE4;
-/* register form: generated wrapper: get_indexedTimeBcd has no typed C interface yet */
-static inline call_get_indexedTimeBcd_result_sub_8137DE4 call_get_indexedTimeBcd_sub_8137DE4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(get_indexedTimeBcd);
-    return (call_get_indexedTimeBcd_result_sub_8137DE4){ R0, R4, R5, R7 };
+u32 get_indexed_time_bcd(u32 slot, u16 *time_table);
+/* generated wrapper: get_indexedTimeBcd calls its typed function get_indexed_time_bcd directly (C values, no guest registers) */
+static inline u32 call_get_indexedTimeBcd_sub_8137DE4(u32 slot, u32 time_table) {
+    return get_indexed_time_bcd(slot, (u16 *)(uintptr_t)time_table);
 }
 
 void fill_pair_table(u32 base, u32 out_a, u32 out_b, u32 value);
@@ -24865,7 +24813,7 @@ void draw_best_time_rows(u32 firstEntry, u32 entryFlags, u32 rowDest, u32 palett
 
     for (s32 row = 0; row < BEST_TIME_ROWS; row++) {
         if (LD8(flagAddr) != 0) {
-            u32 timeBcd = call_get_indexedTimeBcd_sub_8137DE4(entryOffset, A_battleBestTimes).r0;
+            u32 timeBcd = call_get_indexedTimeBcd_sub_8137DE4(entryOffset, A_battleBestTimes);
             call_sub_8137F08_sub_8137DE4(tileAttr, rowDest, secondDest, timeBcd);
         }
         flagAddr += 2;

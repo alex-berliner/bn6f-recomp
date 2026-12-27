@@ -26,11 +26,8 @@ static Indexed20ByteEntry load_default_script_table(CutsceneState *cutscene) {
     return entry;
 }
 
-/* sub_80950B8(r5 = cutscene state) -> 0 with its flags (Z set), r1/r2 from the table lookup */
 Next sub_80950B8(void) {
     Indexed20ByteEntry entry = load_default_script_table(G(CutsceneState, R5));
-    R0 = 0;
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);    /* the original ends by returning 0 */
     RETURN_TO_CALLER();
@@ -117,10 +114,8 @@ static Indexed20ByteEntry load_default_script_table_sub_80958BC(CutsceneState *c
     return entry;
 }
 
-/* sub_80958BC(r5 = cutscene state) -> r1, r2 as left by the table lookup; Z set */
 Next sub_80958BC(void) {
     Indexed20ByteEntry entry = load_default_script_table_sub_80958BC(G(CutsceneState, R5));
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);    /* the original ends by zeroing its return value */
     RETURN_TO_CALLER();
@@ -179,7 +174,6 @@ enum {
 
 typedef struct {
     u32 status;      /* always 0; callers test its N/Z flags */
-    u32 table_base;  /* left over from the table lookup */
     u32 byte_offset; /* left over from the table lookup */
 } SetDefaultScriptTableResult;
 
@@ -188,14 +182,12 @@ typedef struct {
 static SetDefaultScriptTableResult set_object_table_entry(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(DEFAULT_SCRIPT_TABLE_ENTRY_sub_8095C58);
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (SetDefaultScriptTableResult){ 0, entry.table_base, entry.byte_offset };
+    return (SetDefaultScriptTableResult){ 0, entry.byte_offset };
 }
 
-/* sub_8095C58(r5 = cutscene state) -> flags N/Z; r1, r2 from the table lookup */
+/* sub_8095C58(r5 = cutscene state) -> flags N/Z */
 Next sub_8095C58(void) {
     SetDefaultScriptTableResult result = set_object_table_entry(G(CutsceneState, R5));
-    R0 = result.status;
-    R1 = result.table_base;
     R2 = result.byte_offset;
     SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
@@ -211,34 +203,24 @@ enum {
     BYTE_200AD04_EVENT_FLAG_LOW = 0x7A, /* with high byte 0: set when the byte at 0x200AD04 is nonzero */
 };
 
-typedef struct {
-    u32 result;          /* always 0 */
-    u32 mask_or_address; /* the cleared flag's bit, or the address of the event byte if it was zero */
-    u32 flag_address;    /* address of the flag byte changed last */
-} Byte200AD04FlagUpdate;
-
 /* Sets event flag (1, 0xE3). If the byte at 0x200AD04 is nonzero, also sets
  * event flag (0, 0x7A) and clears event flag (0, 0x7B). */
-static Byte200AD04FlagUpdate update_event_flags_for_byte200AD04(void) {
-    EventFlagByte entry_flag = story_flag_set_from_immediate(1, ENTRY_EVENT_FLAG_LOW);
-    Byte200AD04FlagUpdate update = { 0, A_word_200AD04, entry_flag.address };
+static u32 update_event_flags_for_byte200AD04(void) {
+    story_flag_set_from_immediate(1, ENTRY_EVENT_FLAG_LOW);
+    u32 update = 0;
 
     if (read_event_byte_200AD04() != 0) {
         story_flag_set_from_immediate(0, BYTE_200AD04_EVENT_FLAG_LOW);
-        EventFlagByte blink_flag = story_flag_clear_from_immediate(0, EVENT_FLAG_PRESS_START_BLINK);
-        update.mask_or_address = blink_flag.mask;
-        update.flag_address = blink_flag.address;
+        story_flag_clear_from_immediate(0, EVENT_FLAG_PRESS_START_BLINK);
     }
 
     return update;
 }
 
-/* event_setFlagsByByte200AD04_80963C4() -> Z set (r0 = 0); r1, r3 left over from the callees */
+/* event_setFlagsByByte200AD04_80963C4() -> Z set (r0 = 0) */
 Next event_setFlagsByByte200AD04_80963C4(void) {
-    Byte200AD04FlagUpdate update = update_event_flags_for_byte200AD04();
-    R0 = update.result;
-    R1 = update.mask_or_address;
-    R3 = update.flag_address;
+    u32 update = update_event_flags_for_byte200AD04();
+    R0 = update;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -250,7 +232,7 @@ Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 enum { DEFAULT_SCRIPT_TABLE_ENTRY_INDEX = 0x1D };
 
 /* The function's status (always 0), plus the table base and byte offset of the lookup. */
-typedef struct { u32 status; u32 table_base; u32 byte_offset; } LoadTableEntry1DResult;
+typedef struct { u32 status;  u32 byte_offset; } LoadTableEntry1DResult;
 
 /* Look up entry 0x1D of the 20-byte-entry table and store its address as the cutscene's
  * default script table. Always returns status 0. */
@@ -258,14 +240,13 @@ static LoadTableEntry1DResult load_table_entry_1d(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(DEFAULT_SCRIPT_TABLE_ENTRY_INDEX);
 
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (LoadTableEntry1DResult){ 0, entry.table_base, entry.byte_offset };
+    return (LoadTableEntry1DResult){ 0, entry.byte_offset };
 }
 
-/* cutscene_loadObjectTableEntry1D_80968B0(r5 = cutscene state) -> Z set; r1, r2 as left by the table lookup */
+/* cutscene_loadObjectTableEntry1D_80968B0(r5 = cutscene state) -> Z set */
 Next cutscene_loadObjectTableEntry1D_80968B0(void) {
     LoadTableEntry1DResult result = load_table_entry_1d(G(CutsceneState, R5));
     R0 = result.status;
-    R1 = result.table_base;
     R2 = result.byte_offset;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -282,19 +263,16 @@ static inline u32 call_GetTitleScreenIconCount(void) {
 /* Icon bits that must all be present for every key icon to count as earned. */
 #define KEY_ICONS_MASK 0xF6
 
-/* Sets byte 4 of the caller's work area to 1 if all key title-screen icons are
- * earned, else 0. Returns the earned key-icon bits. */
-static u32 check_all_key_icons_earned(CutsceneState *work) {
+/* Sets byte 4 of the caller's work area to 1 if all key title-screen icons are earned, else 0. */
+static void check_all_key_icons_earned(CutsceneState *work) {
     u32 key_icons = call_GetTitleScreenIconCount() & KEY_ICONS_MASK;
     bool all_earned = key_icons == KEY_ICONS_MASK;
 
     work->CutsceneParam32 = all_earned;
-    return key_icons;
 }
 
-/* get_areAllKeyIconsEarned(r5 = work area) -> r1 = earned key-icon bits, r0 = 0, Z set */
 Next get_areAllKeyIconsEarned(void) {
-    R1 = check_all_key_icons_earned(G(CutsceneState, R5));
+    check_all_key_icons_earned(G(CutsceneState, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -389,14 +367,11 @@ static SmashSoundResult smash_sound_setup(void) {
     return result;
 }
 
-/* cutscene_runSoundCalls_8097660() -> r0 = 0. Z is set from the zero result; C and V are those of the
- * last sound dispatch, which also leaves the toolkit address in r3. */
+/* cutscene_runSoundCalls_8097660() -> r0 = 0. Z is set from the zero result. */
 Next cutscene_runSoundCalls_8097660(void) {
     SmashSoundResult result = smash_sound_setup();
     R0 = result.value;
-    R1 = result.param1;
     R2 = result.param2;
-    R3 = A_eToolkit;
     SET_FLAGS_ADD(result.queue_flags.lhs, result.queue_flags.rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -410,30 +385,19 @@ EventFlagByte story_flag_set(u32 flag);
 #define EVENT_FLAG_PET_NAVI_BASE 0x3b8
 
 /* What the flag update leaves behind for the caller. */
-typedef struct {
-    u32 flag_mask;  /* the set flag's bit, or the incoming value if no flag was set */
-    u32 address;    /* the set flag's byte, or the game state if no flag was set */
-} PetNaviFlagResult;
 
 /* If a navi other than MegaMan is in the PET, set that navi's event flag. */
-static PetNaviFlagResult set_current_pet_navi_flag(u32 unchanged_mask) {
+static void set_current_pet_navi_flag(void) {
     CurPETNaviInfo current = read_cur_pet_navi();
-    PetNaviFlagResult result = { unchanged_mask, current.game_state };
 
     if (current.navi != 0) {
-        EventFlagByte flag = story_flag_set(EVENT_FLAG_PET_NAVI_BASE + (current.navi - 1));
-
-        result.flag_mask = flag.mask;
-        result.address = flag.address;
+        story_flag_set(EVENT_FLAG_PET_NAVI_BASE + (current.navi - 1));
     }
-    return result;
 }
 
-/* sub_8098024() -> nz (always "zero"); r1/r3 are left as the callees set them */
+/* sub_8098024() -> nz (always "zero") */
 Next sub_8098024(void) {
-    PetNaviFlagResult result = set_current_pet_navi_flag(R1);
-    R1 = result.flag_mask;
-    R3 = result.address;
+    set_current_pet_navi_flag();
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -480,18 +444,16 @@ enum {
 };
 
 /* Face the player by reversing their direction if the object's facing is unset. */
-static u32 face_toward_player_if_unset(CutsceneState *object, u32 previous_value) {
+static void face_toward_player_if_unset(CutsceneState *object) {
     if (object->Unk_06 != FACING_DIR_UNSET)
-        return previous_value;
+        return;
 
     u32 player_dir = call_GetOWPlayerFacingDirection();
     object->Unk_06 = (player_dir + FACING_DIR_HALF_TURN) & FACING_DIR_MASK;
-    return FACING_DIR_MASK;
 }
 
 Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
-    R1 = face_toward_player_if_unset(G(CutsceneState, R5), R1);
-    R0 = 0;
+    face_toward_player_if_unset(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -521,10 +483,8 @@ static RecordSetup attach_object_record(CutsceneState *object) {
     return setup;
 }
 
-/* ow_attachObjectRecordTableEntry_80988CC(r5 = object) -> r1, r2, flags of `mov r0, #0` */
 Next ow_attachObjectRecordTableEntry_80988CC(void) {
     RecordSetup setup = attach_object_record(G(CutsceneState, R5));
-    R1 = setup.copied_byte;
     R2 = setup.record_offset;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -550,15 +510,9 @@ Next cutsceneScript_copyLinkedStateToObject_8098950(void) {
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 u32 set_ow_player_facing_direction(u8 facing);
 
-typedef struct {
-    u32 y;
-    u32 z;
-    u32 facing_result;
-} PlacedSpawn;
-
 /* Place the overworld player at the selected spawn entry and turn them to
  * face the direction that entry specifies. */
-static PlacedSpawn place_player_at_spawn(void) {
+static u32 place_player_at_spawn(void) {
     Warp2011bb0 *state = eToolkit.Warp2011bb0_Ptr;
 
     state->WarpState = 0;
@@ -573,17 +527,15 @@ static PlacedSpawn place_player_at_spawn(void) {
     u32 z = spawn->unk_0C;
     move_overworld_player(x, y, z);
 
-    u32 facing_result = set_ow_player_facing_direction(spawn->unk_03);
+    set_ow_player_facing_direction(spawn->unk_03);
 
-    return (PlacedSpawn){ y, z, facing_result };
+    return z;
 }
 
 /* ow_setPlayerPosAndFacing(r10 = toolkit); returns with Z set */
 Next ow_setPlayerPosAndFacing(void) {
-    PlacedSpawn placed = place_player_at_spawn();
-    R1 = placed.y;
-    R2 = placed.z;
-    R3 = placed.facing_result;
+    u32 placed = place_player_at_spawn();
+    R2 = placed;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

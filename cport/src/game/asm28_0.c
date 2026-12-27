@@ -18,63 +18,50 @@ static inline call_addMail_802f238_result call_addMail_802f238(u32 r0) {
     return (call_addMail_802f238_result){ R1, R2, R3, R4, R6, R7 };
 }
 
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline void call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
+EventFlagByte story_flag_clear(u32 flag);
+/* generated wrapper: ClearEventFlag calls its typed function story_flag_clear directly (C values, no guest registers) */
+static inline void call_ClearEventFlag(u32 flag) {
+    story_flag_clear(flag);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline u32 call_SetEventFlag(u32 flag) {
+    return story_flag_set(flag).mask;
 }
 
 #define CUTSCENE_MAIL_BASE  0x1CA0   /* first inbox mail slot for cutscene deliveries */
 #define CUTSCENE_CLEAR_BASE 0x1D20   /* "mail not seen" event-flag block base */
 #define CUTSCENE_SET_BASE   0x1DA0   /* "mail delivered" event-flag block base */
 
-typedef struct {
-    u32 r1;
-    u32 r2;
-} DeliverMailResult;
-
 /* Deliver a cutscene mail from a script record (r5 + 6 = mail id, r5 + 7 = completion byte).
  * If mail id is 0xFF, nothing happens; r2 passes through unchanged.
  * Otherwise addMail queues the message; if the completion byte is set the
  * "not seen" flag is cleared and the "delivered" flag is set. */
-static DeliverMailResult deliver_cutscene_mail(CutsceneState *scriptPtr, u32 initialR2) {
-    DeliverMailResult result;
+static u32 deliver_cutscene_mail(CutsceneState *scriptPtr, u32 initialR2) {
+    u32 result;
     u32 mailId = scriptPtr->Unk_06;
 
     if (mailId == 0xFF) {
-        result.r1 = 0xFF;
-        result.r2 = initialR2;
+        result = initialR2;
         return result;
     }
 
     call_addMail_802f238_result addResult = call_addMail_802f238(CUTSCENE_MAIL_BASE + mailId);
-    result.r1 = addResult.r1;
-    result.r2 = addResult.r2;
+    result = addResult.r2;
 
     if (scriptPtr->Unk_07 == 0)
         return result;
 
     call_ClearEventFlag(CUTSCENE_CLEAR_BASE + mailId);
-    call_SetEventFlag_result setResult = call_SetEventFlag(CUTSCENE_SET_BASE + mailId);
-    result.r1 = setResult.r1;
+    call_SetEventFlag(CUTSCENE_SET_BASE + mailId);
 
     return result;
 }
 
-/* deliverCutsceneMail_8098BE8(r5 = script record ptr, r10 = toolkit) -> r1 r2, nz */
 Next deliverCutsceneMail_8098BE8(void) {
-    DeliverMailResult r = deliver_cutscene_mail(G(CutsceneState, R5), R2);
-    R0 = 0;
-    R1 = r.r1;
-    R2 = r.r2;
+    u32 r = deliver_cutscene_mail(G(CutsceneState, R5), R2);
+    R2 = r;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -107,10 +94,8 @@ static u32 load_cross_entry(CutsceneState *work) {
     return (uintptr_t)partner;
 }
 
-/* cross_loadEntryFields_8098CCC(r5 = work area, r10 = state block) -> nz, r1 = 0xFF, r2, r0 = 0 */
 Next cross_loadEntryFields_8098CCC(void) {
     R2 = load_cross_entry(G(CutsceneState, R5));
-    R1 = PARTNER_LIST_TERMINATOR;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -129,13 +114,8 @@ enum {
  * Writes the entry pointer into the chip-use record, copies two bytes of the
  * entry, optionally overrides the map-enter fade, then sets and clears the
  * event flags the entry names. */
-struct ChipEntryResult {
-    u32 flagMask;     /* bit of the last flag changed, else ENTRY_NO_FADE */
-    GameState *game;
-    u32 flagAddress;  /* byte of the last flag changed, else as passed in */
-};
 
-static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, u32 flag_address) {
+static GameState *apply_chip_use_entry(CutsceneState *chip_use) {
     u8 navi_idx = chip_use->CutsceneParam32;
     const Rec_off_8098CFC *entry = &off_8098CFC[navi_idx];
 
@@ -153,41 +133,30 @@ static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, u32 
         game->EnterMapFadeParam2 = ENTER_MAP_FADE_PARAM2;
     }
 
-    struct ChipEntryResult result = { ENTRY_NO_FADE, game, flag_address };
+    GameState *result = game;
 
     /* Event flags to set and to clear; 0 means none */
     u16 set_flag = entry->unk_14;
     if (set_flag != 0) {
         EventFlagByte changed = story_flag_set(set_flag);
-        result.flagMask = changed.mask;
-        result.flagAddress = changed.address;
     }
 
     u16 clear_flag = entry->unk_16;
     if (clear_flag != 0) {
         EventFlagByte changed = story_flag_clear(clear_flag);
-        result.flagMask = changed.mask;
-        result.flagAddress = changed.address;
     }
 
     return result;
 }
 
-/* chipApplyNaviEntry_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, r3, nz */
 Next chipApplyNaviEntry_8098E24(void) {
-    struct ChipEntryResult res = apply_chip_use_entry(G(CutsceneState, R5), R3);
-    R1 = res.flagMask;
-    R2 = (u32)(uintptr_t)res.game;
-    R3 = res.flagAddress;
+    GameState *res = apply_chip_use_entry(G(CutsceneState, R5));
+    R2 = (u32)(uintptr_t)res;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── cross_applyEntrySettingBytes_8098E6C ── */
-typedef struct {
-    u32 index;
-    u32 offset;
-} CrossEntrySelection;
 
 enum {
     CROSS_ENTRY_SIZE = 0x1C,     /* bytes per entry of the Cross entry table */
@@ -204,7 +173,7 @@ typedef struct {
 
 /* Copy the selected Cross entry's setting bytes into the game state, starting at GameProgress.
  * Returns the entry's index and its byte offset in the table. */
-static CrossEntrySelection apply_cross_entry_settings(const CutsceneState *crossState) {
+static u32 apply_cross_entry_settings(const CutsceneState *crossState) {
     GameState *state = eToolkit.GameStatePtr;
     u32 index = crossState->CutsceneParam32;
     u32 offset = index * CROSS_ENTRY_SIZE;
@@ -217,13 +186,12 @@ static CrossEntrySelection apply_cross_entry_settings(const CutsceneState *cross
             settings[i] = value;
     }
 
-    return (CrossEntrySelection){ index, offset };
+    return offset;
 }
 
 Next cross_applyEntrySettingBytes_8098E6C(void) {
-    CrossEntrySelection selection = apply_cross_entry_settings(G(CutsceneState, R5));
-    R1 = selection.index;
-    R2 = selection.offset;
+    u32 selection = apply_cross_entry_settings(G(CutsceneState, R5));
+    R2 = selection;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -255,13 +223,10 @@ static inline call_handleDriveOutEvents_803522E_result call_handleDriveOutEvents
     return (call_handleDriveOutEvents_803522E_result){ R1, R3, R4, G(Rec_handleDriveOutEvents_803522E_result_r5, R5), R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_start_battle_809913C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_start_battle_809913C call_SetScreenFade_start_battle_809913C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_start_battle_809913C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_start_battle_809913C(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 /* Start a battle from the battle info block at info_ptr (r5 on entry), then
@@ -290,18 +255,16 @@ Next start_battle_809913C(void) {
 
 /* ── ow_cutsceneLoadEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_DecompressTextArchiveForCutscene_result;
-/* register form: generated wrapper: DecompressTextArchiveForCutscene has no typed C interface yet */
-static inline call_DecompressTextArchiveForCutscene_result call_DecompressTextArchiveForCutscene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(DecompressTextArchiveForCutscene);
-    return (call_DecompressTextArchiveForCutscene_result){ R0, R2, R3 };
+ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive, u32 aux_a, u32 aux_b, u32 aux_c);
+/* generated wrapper: DecompressTextArchiveForCutscene calls its typed function decompress_text_archive_for_cutscene directly (C values, no guest registers) */
+static inline u32 call_DecompressTextArchiveForCutscene(u32 archive) {
+    return decompress_text_archive_for_cutscene(archive, 0, 0, 0).result;
 }
 
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection_ow_cutsceneLoadEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
+u32 set_ow_player_facing_direction(u8 facing);
+/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
+static inline void call_SetOWPlayerFacingDirection_ow_cutsceneLoadEntry(u32 facing) {
+    set_ow_player_facing_direction((u8)facing);
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -310,50 +273,37 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_cut
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_cutsceneLoadEntry;
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_cutsceneLoadEntry call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_cutsceneLoadEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-    return (call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result_ow_cutsceneLoadEntry){ R3 };
+u32 set_player_coords(u32 x, u32 y, u32 z);
+/* generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 calls its typed function set_player_coords directly (C values, no guest registers) */
+static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_cutsceneLoadEntry(u32 x, u32 y, u32 z) {
+    set_player_coords(x, y, z);
 }
 
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2_ow_cutsceneLoadEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2_ow_cutsceneLoadEntry(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline void call_SetCameraXYZ_ow_cutsceneLoadEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
+/* generated wrapper: SetCameraXYZ calls its typed function set_camera_xyz directly (C values, no guest registers) */
+static inline void call_SetCameraXYZ_ow_cutsceneLoadEntry(u32 camera_x, u32 camera_y, u32 camera_z) {
+    set_camera_xyz(camera_x, camera_y, camera_z);
 }
 
-typedef struct { u32 r1, r3; bool v; } call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry){ R1, R3, OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline u32 call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(u32 high, u32 low) {
+    return story_flag_clear_from_immediate(high, low).mask;
 }
 
 #define EVENT_EVENT_CUR_DIR_LOCKED 0x15
 
-/* Load and apply one overworld cutscene entry.
- * Reads the current entry index from context+6, looks up a 20-byte record in the
- * cutscene table, optionally decompresses its text archive, advances the index,
- * and (if the entry's flag bit 0 is set) configures the player and camera.
- * Always stores bit 7 of the flags byte to context+8 (direction-lock status).
- * Returns 0, so the caller sees Z set and N clear.
- * *outR1 gets the value left in r1: 1 if the setup block is skipped, else the
- * r1 returned by the event flag clear. */
+/* Load and apply one overworld cutscene entry. Reads the current entry index from context+6, looks up
+ * a 20-byte record in the cutscene table, optionally decompresses its text archive, advances the
+ * index, and (if the entry's flag bit 0 is set) configures the player and camera. Always stores bit 7
+ * of the flags byte to context+8 (direction-lock status). Returns 0, so the caller sees Z set and N
+ * clear. */
 static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *context, u32 *outR1) {
     u32 entryIdx = context->unk_06;
     const Rec_byte_8098E9C *tableEntry = &byte_8098E9C[entryIdx];
@@ -361,9 +311,9 @@ static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *co
     /* Decompress the text archive referenced by this entry (if any) */
     u32 archivePtr = tableEntry->unk_00;
     if (archivePtr != 0) {
-        call_DecompressTextArchiveForCutscene_result res =
+        u32 res =
             call_DecompressTextArchiveForCutscene(archivePtr);
-        context->unk_30 = res.r0;
+        context->unk_30 = res;
     }
 
     /* Advance the cutscene state to the next entry index stored in field 4 */
@@ -396,9 +346,9 @@ static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *co
         call_SetCameraXYZ_ow_cutsceneLoadEntry(cx, cy, cz);
 
         /* Unlock the player's facing direction */
-        call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry cleared =
+        u32 cleared =
             call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(0x17, EVENT_EVENT_CUR_DIR_LOCKED);
-        *outR1 = cleared.r1;
+        *outR1 = cleared;
     }
 
     /* Store bit 7 of the flags field as the direction-lock indicator */
@@ -410,7 +360,6 @@ static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *co
 Next ow_cutsceneLoadEntry(void) {
     u32 r1;
     R0 = ow_cutsceneLoadEntry_logic(G(Rec_ow_cutsceneLoadEntry_logic_context, R5), &r1);
-    R1 = r1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -436,12 +385,9 @@ static CameraSetUnk0314Result camera_set_unk0314(void) {
     return result;
 }
 
-/* camera_setUnk0314(void) -> r0 = 0, r1 = position source, r2 = camera;
- * the original's final MOV sets N = 0, Z = 1 */
 Next camera_setUnk0314(void) {
     CameraSetUnk0314Result result = camera_set_unk0314();
     R0 = result.status;
-    R1 = result.positionSrcPtr;
     R2 = (u32)result.camera;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -449,29 +395,23 @@ Next camera_setUnk0314(void) {
 
 /* ── RunLMessageTextScript ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RunLMessageTextScript;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_RunLMessageTextScript call_TestEventFlagFromImmediate_RunLMessageTextScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_RunLMessageTextScript){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_RunLMessageTextScript(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0, r3; } call_GetNaviStatsByte_result;
-/* register form: generated wrapper: GetNaviStatsByte has no typed C interface yet */
-static inline call_GetNaviStatsByte_result call_GetNaviStatsByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetNaviStatsByte);
-    return (call_GetNaviStatsByte_result){ R0, R3 };
+NaviStatsLookup navi_stats_lookup_GetNaviStatsByte(u32 record_flag, u32 field_offset);
+/* generated wrapper: GetNaviStatsByte calls its typed function navi_stats_lookup_GetNaviStatsByte directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsByte(u32 record_flag, u32 field_offset) {
+    return navi_stats_lookup_GetNaviStatsByte(record_flag, field_offset).value;
 }
 
 u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 *archive_ptr);
@@ -480,13 +420,10 @@ static inline u32 call_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
     return (u32)(uintptr_t)decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(G(u16, archive_ptr));
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_RunLMessageTextScript;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_RunLMessageTextScript call_chatbox_runScript_RunLMessageTextScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_RunLMessageTextScript){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_RunLMessageTextScript(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void);
@@ -503,29 +440,29 @@ static inline void call_chatbox_runTrainScript(u32 script_idx) {
 
 /* Choose MegaMan's special L-button message, with jokes taking priority. */
 static u32 get_l_message_archive(void) {
-    if (call_GetCurPETNavi().r0 != 0)
+    if (call_GetCurPETNavi() != 0)
         return 0;
 
     GameState *gameState = eToolkit.GameStatePtr;
     if (gameState->MapGroup < INTERNET_MAP_GROUP_START) {
         /* Outside the Internet, MegaMan must be active in the PET. */
         if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_COPYBOT_ACTIVE >> 8,
-                                             EVENT_COPYBOT_ACTIVE & 0xFF).z)
+                                             EVENT_COPYBOT_ACTIVE & 0xFF))
             return 0;
         if (call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_PET_NAVI_ACTIVE >> 8,
-                                            EVENT_PET_NAVI_ACTIVE & 0xFF).z)
+                                            EVENT_PET_NAVI_ACTIVE & 0xFF))
             return 0;
         if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_172A >> 8,
-                                             EVENT_172A & 0xFF).z)
+                                             EVENT_172A & 0xFF))
             return 0;
     }
 
-    u32 navi = call_GetCurPETNavi().r0;
-    if (call_GetNaviStatsByte(navi, oNaviStats_Humor).r0 == 1)
+    u32 navi = call_GetCurPETNavi();
+    if (call_GetNaviStatsByte(navi, oNaviStats_Humor) == 1)
         return A_CompText8738B24 + COMPRESSED_PTR_FLAG;
 
-    navi = call_GetCurPETNavi().r0;
-    if (call_GetNaviStatsByte(navi, oNaviStats_Poem).r0 == 1)
+    navi = call_GetCurPETNavi();
+    if (call_GetNaviStatsByte(navi, oNaviStats_Poem) == 1)
         return A_CompText873A528 + COMPRESSED_PTR_FLAG;
 
     return 0;
@@ -574,17 +511,15 @@ enum {
 
 typedef struct {
     u32 status;              /* always 0 */
-    u32 tableOffsetOrMask;   /* the entry's table offset, or the cleared flag's bit mask */
     u32 cameraZ;             /* the camera Z position, if one was set */
-    u32 flagArray;           /* the event flag array, if a flag was cleared */
 } OwSpawnEntryResult;
 
 /* Apply one spawn entry. The player and camera are only moved if the entry's apply flag is set;
  * otherwise cameraZ and flagArray keep the values passed in. */
-static OwSpawnEntryResult apply_spawn_script(CutsceneState *state, u32 cameraZ, u32 flagArray) {
+static OwSpawnEntryResult apply_spawn_script(CutsceneState *state, u32 cameraZ) {
     u8 index = state->CutsceneParam32;
     const Rec_byte_809929C *entry = &byte_809929C[index];
-    OwSpawnEntryResult result = { 0, index * sizeof(Rec_byte_809929C), cameraZ, flagArray };
+    OwSpawnEntryResult result = { 0, cameraZ};
 
     u32 textArchive = entry->unk_00;
     if (textArchive != 0)
@@ -609,19 +544,14 @@ static OwSpawnEntryResult apply_spawn_script(CutsceneState *state, u32 cameraZ, 
     result.cameraZ = entry->unk_12 << 16;
     set_camera_xyz(cameraX, cameraY, result.cameraZ);
 
-    EventFlagByte flag = story_flag_clear_from_immediate(CUR_DIR_LOCKED_FLAG_HIGH, CUR_DIR_LOCKED_FLAG_LOW);
-    result.tableOffsetOrMask = flag.mask;
-    result.flagArray = flag.array;
+    story_flag_clear_from_immediate(CUR_DIR_LOCKED_FLAG_HIGH, CUR_DIR_LOCKED_FLAG_LOW);
     return result;
 }
 
-/* ow_applySpawnEntry(r5 = OW state ptr, r10 = global, lr) -> nz r1 r2 r3 r4 r5 r7; clobbers c v r0 */
 Next ow_applySpawnEntry(void) {
-    OwSpawnEntryResult result = apply_spawn_script(G(CutsceneState, R5), R2, R3);
+    OwSpawnEntryResult result = apply_spawn_script(G(CutsceneState, R5), R2);
     R0 = result.status;
-    R1 = result.tableOffsetOrMask;
     R2 = result.cameraZ;
-    R3 = result.flagArray;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -650,11 +580,9 @@ static FollowOverworldPlayerResult followOverworldPlayerCamera(void) {
     return result;
 }
 
-/* camera_followOverworldPlayer() -> r0 = 0, nz, r1 = position source, r2 = camera */
 Next camera_followOverworldPlayer(void) {
     FollowOverworldPlayerResult result = followOverworldPlayerCamera();
     R0 = 0;
-    R1 = result.positionSrc;
     R2 = (uintptr_t)result.camera;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -698,12 +626,12 @@ static inline Rec_gather_mystery_data_for_navi_record *call_getMysteryDataId(voi
     return G(Rec_gather_mystery_data_for_navi_record, get_mystery_data_id());
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r12; bool c, v; } call_mysteryData_lookupForNavi_809FC96_result;
-/* register form: generated wrapper: mysteryData_lookupForNavi_809FC96 has no typed C interface yet */
-static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(mysteryData_lookupForNavi_809FC96);
-    return (call_mysteryData_lookupForNavi_809FC96_result){ R0, R1, R2, R3, R5, R6, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
+typedef struct { u32 value; u32 value2; u32 type_offset; } call_mysteryData_lookupForNavi_809FC96_result;
+/* generated wrapper: mysteryData_lookupForNavi_809FC96 calls its typed function lookup_mystery_data_mysteryData_lookupForNavi_809FC96 directly (C values, no guest registers) */
+static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 navi_id) {
+    MysteryDataResult_mysteryData_lookupForNavi_809FC96 result = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(navi_id);
+    return (call_mysteryData_lookupForNavi_809FC96_result){ result.r0, result.r1, result.type_offset };
 }
 
 /* Byte offsets used by the mystery data gather step */
@@ -727,9 +655,9 @@ static u32 gather_mystery_data_for_navi(Rec_gather_mystery_data_for_navi_object 
 
     call_mysteryData_lookupForNavi_809FC96_result found =
         call_mysteryData_lookupForNavi_809FC96(data_id);
-    state->unk_54 = found.r0;
-    state->unk_58 = found.r1;
-    object->unk_04 = found.r2;
+    state->unk_54 = found.value;
+    state->unk_58 = found.value2;
+    object->unk_04 = found.type_offset;
 
     return 0;
 }
@@ -757,18 +685,13 @@ enum {
 };
 
 /* What the calls leave behind for the event script. */
-typedef struct {
-    u32 flag_value;  /* value passed through the two flag setters */
-    u32 table_entry; /* where the effect kind lookup stopped */
-    u32 game_state;  /* game-state pointer used by the lookup */
-} BugfragEffectResult;
 
 /* Start PET effect 0, record the effect kind and the BugFrag count in the
  * effect state, and set the related effect and status flags. */
-static BugfragEffectResult play_pet_effect_store_bugfrags(Rec_play_pet_effect_store_bugfrags_effect *effect,
+static u32 play_pet_effect_store_bugfrags(Rec_play_pet_effect_store_bugfrags_effect *effect,
                                                           u32 sound_arg) {
     PetEffectLookup lookup;
-    BugfragEffectResult result;
+    u32 result;
     u32 bugfrags;
     u32 passed_value;
 
@@ -792,18 +715,14 @@ static BugfragEffectResult play_pet_effect_store_bugfrags(Rec_play_pet_effect_st
     effect->unk_70 = bugfrags;
 
     passed_value = set_effect_bit_if_active(passed_value);
-    result.flag_value = set_flag2001010_bit7(passed_value);
-    result.table_entry = lookup.entry;
-    result.game_state = lookup.game_state;
+    set_flag2001010_bit7(passed_value);
+    result = lookup.entry;
     return result;
 }
 
-/* e_playPetEffectStoreBugFragsAndSetFlag(r2, r5 = effect state) -> r1, r2, r3, Z set */
 Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
-    BugfragEffectResult result = play_pet_effect_store_bugfrags(G(Rec_play_pet_effect_store_bugfrags_effect, R5), R2);
-    R1 = result.flag_value;
-    R2 = result.table_entry;
-    R3 = result.game_state;
+    u32 result = play_pet_effect_store_bugfrags(G(Rec_play_pet_effect_store_bugfrags_effect, R5), R2);
+    R2 = result;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -833,8 +752,6 @@ static CopyListResult load_graphics_and_init_cutscene(CutsceneState *cutscene) {
 /* screen_loadInitGraphicsSetField74_809A02C(r5 = cutscene state) -> nz */
 Next screen_loadInitGraphicsSetField74_809A02C(void) {
     CopyListResult loaded = load_graphics_and_init_cutscene(G(CutsceneState, R5));
-    R1 = loaded.r1;
-    R3 = loaded.r3;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1507,11 +1424,8 @@ CopyListResult load_init_graphics(void) {
     return process_copy_list(A_byte_809A2EC, 0, 0);
 }
 
-/* screen_loadInitGraphics_809A2DC() -> r1, r2, r3 as left by the copy list; r5 unchanged */
 Next screen_loadInitGraphics_809A2DC(void) {
     CopyListResult result = load_init_graphics();
-    R1 = result.r1;
-    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1542,13 +1456,9 @@ CopyListResult load_bug_frag_trader_graphics(u32 first_scratch, u32 second_scrat
     return process_copy_list(A_initRefs_809A344, first_scratch, second_scratch);
 }
 
-/* ow_loadBugFragTraderGfx_809A334(): no arguments. The copy loop's leftover values and the C and V
- * flags of its last addition are handed on to the caller. */
+/* ow_loadBugFragTraderGfx_809A334(): no arguments. */
 Next ow_loadBugFragTraderGfx_809A334(void) {
     CopyListResult result = load_bug_frag_trader_graphics(R1, R3);
-    R1 = result.r1;
-    R3 = result.r3;
-    SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1631,13 +1541,10 @@ static CopyListResult load_bug_frag_trader_and_init(CutsceneState *cutscene, u32
     return load;
 }
 
-/* loadGfxAndSetWord74_809A3BC: r5 = cutscene state -> r0 = 0, r1/r3 as left by the graphics load.
- * Flags: nz from r0, c and v from the load's last addition. */
+/* Flags: nz from r0, c and v from the load's last addition. */
 Next loadGfxAndSetWord74_809A3BC(void) {
     CopyListResult load = load_bug_frag_trader_and_init(G(CutsceneState, R5), R1, R3);
     R0 = 0;
-    R1 = load.r1;
-    R3 = load.r3;
     SET_FLAGS_ADD(load.flag_lhs, load.flag_rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2509,19 +2416,17 @@ static inline call_battle_updateEStructSprites_80465F8_result_sub_809A6EC call_b
     return (call_battle_updateEStructSprites_80465F8_result_sub_809A6EC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A6EC;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_809A6EC call_chatbox_mask_eFlags2009F38_sub_809A6EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_sub_809A6EC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_sub_809A6EC(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_sub_809A6EC;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_sub_809A6EC call_chatbox_GetState_8045F4C_sub_809A6EC(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_sub_809A6EC){ R0 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C_sub_809A6EC(void) {
+    return chatbox_get_state();
 }
 
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
@@ -2581,13 +2486,13 @@ static u32 trader_menu_update(u32 entity) {
     call_battle_updateEStructSprites_80465F8_sub_809A6EC();
 
     /* Chatbox idle: only redraw the menu. */
-    if (call_chatbox_mask_eFlags2009F38_sub_809A6EC(CHATBOX_MASK_BIT).z) {
+    if (call_chatbox_mask_eFlags2009F38_sub_809A6EC(CHATBOX_MASK_BIT)) {
         redraw_trader_menu(entity);
         return 1;
     }
 
     /* Chatbox busy with a script that is already showing: hide the menu and redraw. */
-    if (call_chatbox_GetState_8045F4C_sub_809A6EC().r0 != 0) {
+    if (call_chatbox_GetState_8045F4C_sub_809A6EC() != 0) {
         ST8(entity + ENTITY_MENU_FLAG, 0);
         redraw_trader_menu(entity);
         return 0;
@@ -2655,19 +2560,17 @@ Next mysteryData_advanceSlideWhenClear_809A784(void) {
 
 /* ── npc_chipTraderStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_npc_chipTraderStep;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_npc_chipTraderStep call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_npc_chipTraderStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result_npc_chipTraderStep;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_npc_chipTraderStep call_chatbox_GetState_8045F4C_npc_chipTraderStep(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_npc_chipTraderStep){ R0, R1 };
+u32 chatbox_get_state(void);
+/* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
+static inline u32 call_chatbox_GetState_8045F4C_npc_chipTraderStep(void) {
+    return chatbox_get_state();
 }
 
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
@@ -2685,20 +2588,16 @@ static inline call_chatbox_runScript_result_npc_chipTraderStep call_chatbox_runS
     return (call_chatbox_runScript_result_npc_chipTraderStep){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3; bool c, v; } call_ClearEventFlagFromImmediate_result_npc_chipTraderStep;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_npc_chipTraderStep call_ClearEventFlagFromImmediate_npc_chipTraderStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_npc_chipTraderStep){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_npc_chipTraderStep(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result_npc_chipTraderStep;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_npc_chipTraderStep call_chatbox_8040818_npc_chipTraderStep(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_npc_chipTraderStep){ R2, R5 };
+u32 hide_chatbox_visible(void);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_npc_chipTraderStep(void) {
+    hide_chatbox_visible();
 }
 
 /* Chip trader NPC field offsets. */
@@ -2727,13 +2626,13 @@ static u32 chip_trader_step(u32 npc) {
     }
 
     /* Countdown finished: check chatbox flag 0x20. If it is clear, just redraw. */
-    if (call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(0x20).z) {
+    if (call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(0x20)) {
         call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32(npc + OFS_DRAW_DATA), npc);
         return 1;
     }
 
     /* Chatbox is busy with another script: mark the trader busy and wait. */
-    u32 chatbox_state = call_chatbox_GetState_8045F4C_npc_chipTraderStep().r0;
+    u32 chatbox_state = call_chatbox_GetState_8045F4C_npc_chipTraderStep();
     if (chatbox_state != 0) {
         SET_FLAGS_CMP(chatbox_state, 0);    /* the carry of this compare outlives the call below */
         call_chatbox_8040818_npc_chipTraderStep();
@@ -2908,8 +2807,6 @@ static CopyListResult init_from_pending_request(u32 effect_arg, Rec_init_from_pe
 Next scenario_initScreenFromPendingRequest_809A8E4(void) {
     CopyListResult loaded = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5), R3);
     R0 = 0;
-    R1 = loaded.r1;
-    R3 = loaded.r3;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3061,7 +2958,6 @@ Next sub_809A9CC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     EStructLastValues sprite_values;
     R0 = update_sliding_sprites(G(CutsceneState, R5), R5, &sprite_values);
-    R1 = sprite_values.r1;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3078,22 +2974,20 @@ enum {
     PET_EFFECT_AFTER_RESET = 1, /* PET effect started once the scripted-effect state is reset */
 };
 
-/* Reset the scripted-effect (cutscene) state: initialise the effect state, clear its
- * work area, active flag and new-flag byte, then run the PET effect.
- * Returns 0, the value the effect start leaves behind. */
-static u32 reset_effect_state_and_start_pet_effect(u32 sound_arg, bool carry, bool overflow) {
+/* Reset the scripted-effect (cutscene) state: initialise the effect state, clear its work area, active
+ * flag and new-flag byte, then run the PET effect. */
+static void reset_effect_state_and_start_pet_effect(u32 sound_arg, bool carry, bool overflow) {
     init_effect_state();
     init_work_area(carry, overflow);
     clear_effect_active_flag();
     ack_new_flag_byte();
     do_pet_effect(PET_EFFECT_AFTER_RESET, sound_arg);
-    return 0;
 }
 
 /* scenario_resetEffectsAndStartPetEffect_809AA04() -> Z set (the original ends with r0 = 0); the callee-saved registers are kept for the caller */
 Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    R1 = reset_effect_state_and_start_pet_effect(R2, CARRY_FLAG(), OVERFLOW_FLAG());
+    reset_effect_state_and_start_pet_effect(R2, CARRY_FLAG(), OVERFLOW_FLAG());
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -3205,22 +3099,18 @@ Next chatbox_stepScriptAdvance(void) {
 
 /* ── battle_lotteryStep_809AB20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20;
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20){ result.mask, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_runScript_result;
@@ -3239,12 +3129,10 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_lotteryStep_809AB20(u3
     return result == 0;
 }
 
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline void call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
+static inline void call_CopyWords(u32 src, u32 dest, u32 size) {
+    copy_words_CopyWords(src, dest, size);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_ow_checkSecretCode_result;
@@ -3255,22 +3143,16 @@ static inline call_ow_checkSecretCode_result call_ow_checkSecretCode(u32 r0) {
     return (call_ow_checkSecretCode_result){ R0, R1, R2, R3, R4, R5, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
-/* register form: generated wrapper: GiveChips has no typed C interface yet */
-static inline call_GiveChips_result call_GiveChips(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(GiveChips);
-    return (call_GiveChips_result){ R1, R2, R3, R4, R5, R6, R7 };
+GiveChipsResult give_chips_keeping_status(u32 chipIdx, u32 codeLetter, u32 count, u32 priorStatus);
+/* generated wrapper: GiveChips calls its typed function give_chips_keeping_status directly (C values, no guest registers) */
+static inline void call_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
+    give_chips_keeping_status(chipIdx, codeLetter, count, 0);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result){ R4, R5, R6, R7 };
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
+static inline void call_decompAndCopyData(u32 entry) {
+    process_copy_list(entry, 0, 0);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result;
@@ -3352,7 +3234,7 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, u32 sound_r
                                   u32 r9, u32 r11, u32 r12) {
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
-    u32 leftover_r1 = cancel_flag.r1;
+    u32 leftover_r1 = cancel_flag.mask;
 
     if (!cancel_flag.z) {
         u32 countdown = lottery->unk_84;
@@ -3505,8 +3387,7 @@ static inline void call_chatbox_runScript_npc_lotteryTalkStep(u16 *archive, u32 
 #define LOTTERY_SCRIPT_INDEX_DONE 0xF   /* script index that selects the 0x1C state */
 #define LOTTERY_STATE_DONE        0x1C
 
-/* Returns the state byte stored into the NPC. */
-static u32 lottery_npc_talk_step(OverworldNPCObject *npc) {
+static void lottery_npc_talk_step(OverworldNPCObject *npc) {
     /* Run the lottery talk script from the NPC's current script index. */
     call_chatbox_runScript_npc_lotteryTalkStep(TextScriptLottery86C67E4, npc->Unk_74);
 
@@ -3515,13 +3396,11 @@ static u32 lottery_npc_talk_step(OverworldNPCObject *npc) {
 
     /* The member name for the state byte is assumed: it was not in the supplied definitions. */
     npc->CurState = state;
-    return state;
 }
 
-/* npc_lotteryTalkStep(r5 = NPC) -> r1 = stored state, r5 unchanged; Z set, N clear */
 Next npc_lotteryTalkStep(void) {
     u32 npc_addr = R5;
-    R1 = lottery_npc_talk_step(G(OverworldNPCObject, npc_addr));
+    lottery_npc_talk_step(G(OverworldNPCObject, npc_addr));
     R5 = npc_addr;   /* the script call overwrites it */
     R0 = 0;
     SET_FLAGS_NZ(R0);
@@ -3563,7 +3442,6 @@ static void reset_object_and_place_sprite(Rec_reset_object_and_place_sprite_obje
 /* battle_resetObjectAndPlaceSprite_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
 Next battle_resetObjectAndPlaceSprite_809ACA4(void) {
     u32 object = R5;
-    R3 = 0; /* the last table field value is zero and stays so through the field writer */
     reset_object_and_place_sprite(G(Rec_reset_object_and_place_sprite_object, object), object);
     R5 = object;
     R0 = 0;
@@ -3594,31 +3472,26 @@ enum {
     CHATBOX_FIRST_SPRITE_ID = 0     /* first of the three window sprites */
 };
 
-typedef struct {
-    u32 stillOpening;               /* 1 while still opening, 0 once finished */
-    EStructLastValues spriteUpdate; /* what the eStruct sprite update left behind */
-} ChatboxAnimateFrameResult;
-
-static ChatboxAnimateFrameResult chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox,
+static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox,
                                                            u32 preservedValue) {
     u32 progress = chatbox->unk_04 + CHATBOX_OPEN_STEP;
-    ChatboxAnimateFrameResult result;
+    u32 result;
 
     if (progress <= CHATBOX_OPEN_MAX) {
         chatbox->unk_04 = progress;
         setPositionForIdRange3(progress - CHATBOX_SLIDE_X_ORIGIN, CHATBOX_SLIDE_Y,
                                CHATBOX_FIRST_SPRITE_ID, preservedValue);
-        result.stillOpening = 1;
+        result = 1;
     } else {
         Chatbox *owner = eToolkit.ChatboxPtr;
         chatbox->unk_06 = owner->TextParam1;
         chatbox->unk_05 = owner->TextParam2;
         chatbox->unk_04 = CHATBOX_OPEN_MAX;
-        result.stillOpening = 0;
+        result = 0;
     }
 
     call_entity_runAllUpdateHandlers_80465BC();
-    result.spriteUpdate = update_estruct_sprites();
+    update_estruct_sprites();
     return result;
 }
 
@@ -3626,9 +3499,8 @@ static ChatboxAnimateFrameResult chatbox_stepOpenAnimation(Rec_chatbox_stepOpenA
  * inputs r5 (chatbox), r10 (ctx); returns 1 (still opening) or 0 in r0 */
 Next chatbox_animateWindowOpen(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    ChatboxAnimateFrameResult result = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5), R5);
-    R0 = result.stillOpening;
-    R1 = result.spriteUpdate.r1;
+    u32 result = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5), R5);
+    R0 = result;
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3649,11 +3521,6 @@ enum {
     CHATBOX_REPORT_FLAG = 0x80  /* chatbox flag reported to the caller */
 };
 
-typedef struct {
-    EStructLastValues estructLast; /* left over from the e-structure sprite update */
-    bool chatboxFlagSet;
-} SlideInCutsceneResult;
-
 /* Close the cutscene's slide-in offset by one step (clamped at 0),
  * then reposition the sprite group from it. */
 static void slide_in_step(CutsceneState *cutscene, u32 preservedValue) {
@@ -3667,24 +3534,23 @@ static void slide_in_step(CutsceneState *cutscene, u32 preservedValue) {
 
 /* While EVENT_F5 is set, slide the sprites in. Then run the entity and
  * e-structure update handlers and report the chatbox flag. */
-static SlideInCutsceneResult update_slide_in_cutscene(CutsceneState *cutscene, u32 preservedValue) {
-    SlideInCutsceneResult out;
+static bool update_slide_in_cutscene(CutsceneState *cutscene, u32 preservedValue) {
+    bool out;
     EventFlagByte event = story_flag_test_from_immediate(0, EVENT_F5);
 
     if (event.value & event.mask)
         slide_in_step(cutscene, preservedValue);
 
     run_all_update_handlers();
-    out.estructLast = update_estruct_sprites();
-    out.chatboxFlagSet = chatbox_mask_eFlags(CHATBOX_REPORT_FLAG) != 0;
+    update_estruct_sprites();
+    out = chatbox_mask_eFlags(CHATBOX_REPORT_FLAG) != 0;
     return out;
 }
 
 Next sprite_updateSlideInCutscene(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, saved8 = R8, saved9 = R9, saved12 = R12;
-    SlideInCutsceneResult res = update_slide_in_cutscene(G(CutsceneState, R5), R5);
-    R0 = res.chatboxFlagSet;
-    R1 = res.estructLast.r1;
+    bool res = update_slide_in_cutscene(G(CutsceneState, R5), R5);
+    R0 = res;
     R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7, R8 = saved8, R9 = saved9, R12 = saved12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3698,11 +3564,6 @@ enum {
     BEAST_OUT_PET_EFFECT = 1,
 };
 
-typedef struct {
-    u32 flag_byte_address; /* byte of the last event flag cleared */
-    u32 acked_flags;       /* the new-flag byte after the ack */
-} BeastOutClearResult;
-
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 void init_effect_state(void);
@@ -3713,30 +3574,23 @@ u32 ack_new_flag_byte(void);
 /* clearBeastOutState: clears the two beast-out event flags, queues the PET
  * effect, reinitializes and deactivates the scenario effect state, and acks
  * the new-flag byte. effect_arg is passed through to the PET effect call. */
-static BeastOutClearResult clear_beast_out_state(u32 effect_arg) {
-    BeastOutClearResult result;
-    EventFlagByte cleared_flag;
-
+static void clear_beast_out_state(u32 effect_arg) {
     /* clear event flag EVENT_F5 */
     story_flag_clear_from_immediate(EVENT_F5_BANK, EVENT_F5_STATE);
     /* clear event flag EVENT_1725 */
-    cleared_flag = story_flag_clear_from_immediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
-    result.flag_byte_address = cleared_flag.address;
+    story_flag_clear_from_immediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
 
     do_pet_effect(BEAST_OUT_PET_EFFECT, effect_arg);
     init_effect_state();
     init_struct_2001010();
     clear_effect_active_flag();
-    result.acked_flags = ack_new_flag_byte();
-    return result;
+    ack_new_flag_byte();
 }
 
 /* clearBeastOutState(effect_arg = R2) -> R1 = acked flag byte, R3 = cleared flag's byte address,
  * R0 = 0, flags from R0 */
 Next clearBeastOutState(void) {
-    BeastOutClearResult result = clear_beast_out_state(R2);
-    R1 = result.acked_flags;
-    R3 = result.flag_byte_address;
+    clear_beast_out_state(R2);
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3745,18 +3599,17 @@ Next clearBeastOutState(void) {
 /* ── pet_exitToPetMenuReturnZero_809ADA8 ── */
 u32 pet_return_to_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table);
 
-/* Leaves the current PET screen: pet_returnToPetMenu ends the scenario and
- * restores the PET menu, using the current cutscene script context. Returns
- * the value that the menu return hands back. */
-static u32 exit_to_pet_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table) {
-    return pet_return_to_menu(script_cursor, cutscene_state, script_value, script_table);
+/* Leaves the current PET screen: pet_returnToPetMenu ends the scenario and restores the PET menu,
+ * using the current cutscene script context. */
+static void exit_to_pet_menu(u32 script_cursor, u32 cutscene_state, u32 script_value, u32 script_table) {
+    pet_return_to_menu(script_cursor, cutscene_state, script_value, script_table);
 }
 
 /* pet_exitToPetMenuReturnZero_809ADA8: leave the current screen and return to the PET menu.
  * Always reports 0. */
 Next pet_exitToPetMenuReturnZero_809ADA8(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    R1 = exit_to_pet_menu(R4, R5, R6, R7);
+    exit_to_pet_menu(R4, R5, R6, R7);
     R4 = entry_r4, R5 = entry_r5;
     R6 = entry_r6, R7 = entry_r7;
     R0 = 0;
@@ -3804,14 +3657,9 @@ typedef struct {
     u32 ObjectParam;
 } CopyBotSpawnRecord;
 
-typedef struct {
-    u32 midpoint_y;
-    u32 camera_result;
-} CameraCentering;
-
 /* Place the player and a map object from the current CopyBot spot's spawn record, then
  * center the camera halfway between them. */
-static CameraCentering load_spawn_and_center_camera(CutsceneState *cutscene, CopyBotSpawnRecord *spawn_table) {
+static u32 load_spawn_and_center_camera(CutsceneState *cutscene, CopyBotSpawnRecord *spawn_table) {
     GameState *game_state = eToolkit.GameStatePtr;
     CopyBotSpawnRecord *entry = &spawn_table[game_state->CopyBotSpotIndex];
 
@@ -3841,19 +3689,17 @@ static CameraCentering load_spawn_and_center_camera(CutsceneState *cutscene, Cop
     /* center the camera on the midpoint of the player and the spawned object */
     s32 sum_x = entry->PlayerX + entry->ObjectX;
     s32 sum_y = entry->PlayerY + entry->ObjectY;
-    CameraCentering centering;
-    centering.midpoint_y = sum_y >> 1;
-    centering.camera_result = set_camera_xyz(sum_x >> 1, centering.midpoint_y, 0);
+    u32 centering;
+    centering = sum_y >> 1;
+    set_camera_xyz(sum_x >> 1, centering, 0);
     return centering;
 }
 
 /* owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(r5 = map object, r10 = toolkit) */
 Next owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
     u32 saved_r4 = R4, saved_object = R5, saved_r7 = R7;
-    CameraCentering centering = load_spawn_and_center_camera(G(CutsceneState, saved_object), G(CopyBotSpawnRecord, A_byte_809ADB4));
-    R1 = centering.midpoint_y;
+    u32 centering = load_spawn_and_center_camera(G(CutsceneState, saved_object), G(CopyBotSpawnRecord, A_byte_809ADB4));
     R2 = 0;  /* camera z */
-    R3 = centering.camera_result;
     R4 = saved_r4, R5 = saved_object, R7 = saved_r7;
     SET_FLAGS_NZ(0);  /* the original ends with `mov r0, #0` */
     RETURN_TO_CALLER();
@@ -3883,15 +3729,10 @@ typedef struct {
     u32 Z;
 } CopyBotSceneStart;
 
-typedef struct {
-    u32 z;
-    u32 palette_reset_result;
-} CopyBotSceneSetup;
-
 /* Picks the scene start for the current CopyBot spot (the pre-CopyBot variant unless
  * EVENT_COPYBOT_ACTIVE is set), stores it in the cutscene state, then places and poses
  * the OW player there and resets the Navi palette. */
-static CopyBotSceneSetup apply_ow_player_state(CutsceneState *cutscene) {
+static u32 apply_ow_player_state(CutsceneState *cutscene) {
     u32 spot = eToolkit.GameStatePtr->CopyBotSpotIndex;
     u32 start_address = A_byte_809ADB4 + SPOT_ENTRY_BYTES * spot;
 
@@ -3904,22 +3745,19 @@ static CopyBotSceneSetup apply_ow_player_state(CutsceneState *cutscene) {
 
     /* the stored word, seen as the pointer it is */
     const CopyBotSceneStart *start = (const CopyBotSceneStart *)cutscene->DefaultPhaseTable;
-    CopyBotSceneSetup setup;
-    setup.z = start->Z;
-    set_player_coords(start->X, start->Y, setup.z);
+    u32 setup;
+    setup = start->Z;
+    set_player_coords(start->X, start->Y, setup);
     set_ow_player_facing_direction(start->Facing);
     set_owPlayer_fixed_animation_select(start->Facing);
-    setup.palette_reset_result = zero_ow_player_navi_palette_index();
+    zero_ow_player_navi_palette_index();
     return setup;
 }
 
-/* owPlayer_prepareCopyBotScene_809AF7C(r5 = cutscene state) -> r2, r3, flags from r0 = 0;
- * r1 stays as the animation select call left it */
 Next owPlayer_prepareCopyBotScene_809AF7C(void) {
-    CopyBotSceneSetup setup = apply_ow_player_state(G(CutsceneState, R5));
+    u32 setup = apply_ow_player_state(G(CutsceneState, R5));
     R0 = 0;
-    R2 = setup.z;
-    R3 = setup.palette_reset_result;
+    R2 = setup;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3936,14 +3774,9 @@ enum {
     LOW_GROUND_PAUSE_FRAMES = 0x18
 };
 
-typedef struct {
-    s32 height;       /* the player's integer height */
-    u32 trigger_type; /* shape type of the trigger that was found */
-} CoordTriggerSetup;
-
 /* Fill in a request based on the coordinate trigger the player is standing on.
  * Returns the player's height and the trigger's shape type. */
-static CoordTriggerSetup setup_coord_trigger_request(CutsceneState *request) {
+static u32 setup_coord_trigger_request(CutsceneState *request) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     CoordinateTrigger trigger =
@@ -3961,16 +3794,13 @@ static CoordTriggerSetup setup_coord_trigger_request(CutsceneState *request) {
     request->CutsceneScript4LongPauseTimer = is_high ? 0 : LOW_GROUND_PAUSE_FRAMES;
     request->CutsceneScript3LongPauseTimer = -1;
 
-    return (CoordTriggerSetup){ height, trigger.type };
+    return trigger.type;
 }
 
-/* ow_setupCoordTriggerRequest(r5 = request) -> r1 = player height, r2 = trigger type, Z set */
 Next ow_setupCoordTriggerRequest(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
-    CoordTriggerSetup setup = setup_coord_trigger_request(G(CutsceneState, R5));
-    R1 = (u32)setup.height;
-    R2 = setup.trigger_type;
-    R3 = saved_r8;
+    u32 setup = setup_coord_trigger_request(G(CutsceneState, R5));
+    R2 = setup;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -4030,9 +3860,7 @@ enum {
  * values when nothing changed, or the spawn position after a transition. */
 typedef struct {
     u32 status;
-    u32 form_or_x;
     u32 y;
-    u32 z;
 } BeastStepResult;
 
 /* The overworld player object the beast controller follows. */
@@ -4047,7 +3875,7 @@ static s32 beast_timer_whole(void) {
 
 /* No change: report the current form and pass the other two values through. */
 static BeastStepResult unchanged_result(u32 form, u32 pass_y, u32 pass_z) {
-    BeastStepResult res = { .status = 1, .form_or_x = form, .y = pass_y, .z = pass_z };
+    BeastStepResult res = { .status = 1, .y = pass_y};
     return res;
 }
 
@@ -4073,7 +3901,7 @@ static BeastStepResult beast_transition(u32 sound_id, u32 z_raise, bool to_beast
             BEAST_MAP_OBJECT_INDEX,
             x << 16, y << 16, z << 16,
             BEAST_MAP_OBJECT_PARAM);
-    BeastStepResult res = { .status = 0, .form_or_x = spawn.x, .y = spawn.y, .z = spawn.z };
+    BeastStepResult res = { .status = 0, .y = spawn.y};
     return res;
 }
 
@@ -4100,12 +3928,10 @@ static BeastStepResult beast_transform_step(CutsceneState *unit, u32 pass_y, u32
     return beast_transition(BEAST_SOUND_EARLY_TRANSITION, BEAST_SPAWN_RAISE_EARLY, false);
 }
 
-/* Thin adapter: r5 = unit; r2/r3 pass through when nothing changes. */
+/* Thin adapter: r5 = unit. */
 Next ow_beastTransformStep(void) {
     BeastStepResult res = beast_transform_step(G(CutsceneState, R5), R2, R3);
-    R1 = res.form_or_x;
     R2 = res.y;
-    R3 = res.z;
     SET_FLAGS_NZ(res.status);
     RETURN_TO_CALLER();
 }
@@ -4193,7 +4019,6 @@ enum {
 };
 
 typedef struct {
-    u32 value;       /* always 0 */
     u32 detail;      /* shape test result, or the cutscene param once a cutscene starts */
     u32 shape_type;  /* shape type of the trigger */
     u32 leftover;    /* the flag's byte address once the flag was tested, else the value passed in */
@@ -4206,7 +4031,7 @@ static CopybotTriggerResult start_copybot_trigger_cutscene(u32 check_leftover) {
     CoordinateTrigger trigger = find_coordinate_trigger(
         (Rec_check_player_interaction_coords *)&eToolkit.GameStatePtr->OverworldPlayerObjectPtr->X);
     s32 trigger_id = trigger.id;
-    CopybotTriggerResult outcome = { 0, trigger.result, trigger.type, check_leftover };
+    CopybotTriggerResult outcome = { trigger.result, trigger.type, check_leftover };
 
     if (trigger_id < COPYBOT_TRIGGER_MIN || trigger_id > COPYBOT_TRIGGER_MAX)
         return outcome;
@@ -4225,11 +4050,9 @@ static CopybotTriggerResult start_copybot_trigger_cutscene(u32 check_leftover) {
     return outcome;
 }
 
-/* ow_startCutsceneOnTriggerC0toCF_809B130() -> r0 = 0 */
 Next ow_startCutsceneOnTriggerC0toCF_809B130(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     CopybotTriggerResult outcome = start_copybot_trigger_cutscene(R8);
-    R0 = outcome.value;
     R1 = outcome.detail;
     R2 = outcome.shape_type;
     R3 = outcome.leftover;
@@ -4241,37 +4064,31 @@ Next ow_startCutsceneOnTriggerC0toCF_809B130(void) {
 u32 set_ow_player_facing_direction(u8 facing);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 
-typedef struct {
-    u32 status;        /* always 0 */
-    u32 facing_result; /* what setting the facing direction returned */
-} OwPlayerStepPoseResult;
-
 /* Poses the player from the step animation table entry of the current map group:
  * copies the entry's animation and facing bytes into the cutscene state, sets the
  * player's facing and fixed animation, and clears the warp state. */
-static OwPlayerStepPoseResult apply_step_anim_table(CutsceneState *cutscene) {
+static u32 apply_step_anim_table(CutsceneState *cutscene) {
     GameState *state = eToolkit.GameStatePtr;
     const Rec_byte_809B7D4 *entry = &byte_809B7D4[state->MapGroup];
-    OwPlayerStepPoseResult result;
+    u32 result;
 
     cutscene->CutsceneParam32 = entry->unk_00;
 
     u8 facing = entry->unk_01;
     cutscene->Unk_05 = facing;
 
-    result.facing_result = set_ow_player_facing_direction(facing);
+    set_ow_player_facing_direction(facing);
     set_owPlayer_fixed_animation_select(entry->unk_02);
 
     eToolkit.Warp2011bb0_Ptr->WarpState = 0;
 
-    result.status = 0;
+    result = 0;
     return result;
 }
 
 Next owPlayer_applyStepAnimTable(void) {
-    OwPlayerStepPoseResult result = apply_step_anim_table(G(CutsceneState, R5));
-    R0 = result.status;
-    R3 = result.facing_result;
+    u32 result = apply_step_anim_table(G(CutsceneState, R5));
+    R0 = result;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4298,10 +4115,8 @@ static void store_facing_dir_4to7(OverworldNPCObject *object) {
     object->MovementDistance = rotated;
 }
 
-/* ow_storeFacingDir4to7(r5 = object base) -> r0 = 0, r1 = 7, Z set */
 Next ow_storeFacingDir4to7(void) {
     store_facing_dir_4to7(G(OverworldNPCObject, R5));
-    R1 = OW_FACING_MASK;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -4319,15 +4134,10 @@ enum {
 };
 
 /* What the setup leaves behind for its caller. */
-typedef struct {
-    u32 flagMask;       /* bit of the last event flag changed, within its byte */
-    u32 spawnY;         /* Y position given to the spawned object */
-    u32 flagAddress;    /* byte holding the last event flag changed */
-} TableEntryInitResult;
 
 /* Set up an object from its table entry: record the entry, spawn the matching
  * overworld map object, and reset the related event flags. */
-static TableEntryInitResult init_object_from_entry(Rec_init_object_from_entry_self *self) {
+static u32 init_object_from_entry(Rec_init_object_from_entry_self *self) {
     const Rec_byte_809B174 *entry = &byte_809B174[self->unk_08];
     self->unk_34 = (uintptr_t)entry;
 
@@ -4355,15 +4165,13 @@ static TableEntryInitResult init_object_from_entry(Rec_init_object_from_entry_se
     if (flagToClear != 0)
         lastFlag = story_flag_clear(flagToClear);
 
-    return (TableEntryInitResult){ lastFlag.mask, y, lastFlag.address };
+    return y;
 }
 
-/* ow_mapObject_initFromTableEntry_809B800(r5 = object); r1-r3 are left as the original's calls leave them */
+/* ow_mapObject_initFromTableEntry_809B800(r5 = object) */
 Next ow_mapObject_initFromTableEntry_809B800(void) {
-    TableEntryInitResult result = init_object_from_entry(G(Rec_init_object_from_entry_self, R5));
-    R1 = result.flagMask;
-    R2 = result.spawnY;
-    R3 = result.flagAddress;
+    u32 result = init_object_from_entry(G(Rec_init_object_from_entry_self, R5));
+    R2 = result;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4381,11 +4189,9 @@ static EventFlagByte set_event_flags_and_load_record(Rec_set_event_flags_and_loa
     return story_flag_set_from_immediate(EVENT_39 >> 8, EVENT_39 & 0xFF);
 }
 
-/* object_setEventFlagsLoadRecord(r5 = object); r1 and r3 are left as the last flag call set them */
+/* object_setEventFlagsLoadRecord(r5 = object) */
 Next object_setEventFlagsLoadRecord(void) {
     EventFlagByte last_flag = set_event_flags_and_load_record(G(Rec_set_event_flags_and_load_record_object, R5));
-    R1 = last_flag.mask;
-    R3 = last_flag.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4503,7 +4309,6 @@ enum {
 typedef struct {
     u32 request_address;     /* the camera request record inside the object */
     Camera *camera;
-    u32 flag_byte_address;   /* byte of the last event flag changed */
 } CameraFocusRefresh;
 
 /* Sign-extended 16-bit value as 16.16 fixed point. */
@@ -4540,15 +4345,12 @@ static CameraFocusRefresh refresh_camera_focus(Rec_refresh_camera_focus_obj *obj
     obj->unk_09 = 0;
     result.request_address = (uintptr_t)&obj->unk_70;
     result.camera = set_camera_shake_and_source(1, result.request_address);
-    result.flag_byte_address = flag_byte.address;
     return result;
 }
 
 Next ow_mapObject_refreshCameraFocus_809B910(void) {
     CameraFocusRefresh r = refresh_camera_focus(G(Rec_refresh_camera_focus_obj, R5));
-    R1 = r.request_address;
     R2 = (u32)(uintptr_t)r.camera;
-    R3 = r.flag_byte_address;
     SET_FLAGS_NZ(0);      /* the original ends by zeroing its return value: N = 0, Z = 1 */
     RETURN_TO_CALLER();
 }
@@ -4622,9 +4424,7 @@ static StepResult_cutscene_addPhaseTableStepToXY_809B9EC cutscene_step_move_by_p
 Next cutscene_stepMoveByPhaseTable_809B974(void) {
     StepResult_cutscene_addPhaseTableStepToXY_809B9EC step = cutscene_step_move_by_phase_table(
         G(Rec_cutscene_step_move_by_phase_table_obj, R5), G(Rec_add_phase_table_step_entry, A_byte_809B9CC));
-    R1 = step.x;
     R2 = step.dy;
-    R3 = step.y;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -4661,9 +4461,7 @@ StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(const Rec
 
 Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
     StepResult_cutscene_addPhaseTableStepToXY_809B9EC step = add_phase_table_step(G(Rec_add_phase_table_step_entry, R3), R4, G(Rec_add_phase_table_step_obj, R6));
-    R1 = step.x;
     R2 = step.dy;
-    R3 = step.y;
     RETURN_TO_CALLER();
 }
 
@@ -4735,7 +4533,6 @@ typedef struct {
 typedef struct {
     u32 playerY;
     u32 playerZ;
-    u32 coordsResult;   /* returned by set_player_coords */
 } WarpTeleportResult;
 
 /* Find which warp entry matches the map transition that just happened. */
@@ -4806,16 +4603,14 @@ static WarpTeleportResult warp_spawn_and_teleport(Rec_spawn_warp_object_warper *
     u32 player_x = game_state->PlayerX;
     result.playerY = game_state->PlayerY;
     result.playerZ = game_state->PlayerZ;
-    result.coordsResult = set_player_coords(player_x, result.playerY, result.playerZ);
+    set_player_coords(player_x, result.playerY, result.playerZ);
     return result;
 }
 
 /* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit) */
 Next ow_warpTableSpawnAndTeleport(void) {
     WarpTeleportResult result = warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5));
-    R1 = result.playerY;
     R2 = result.playerZ;
-    R3 = result.coordsResult;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4851,15 +4646,12 @@ typedef struct {
 
 typedef struct {
     u32 queued;          /* 1: a phase step was applied, 0: the table has run out */
-    u32 x;               /* new X position after a step, else the incoming value */
     u32 y_delta;         /* scaled Y delta of a step, else the incoming value */
-    u32 y_or_counter;    /* new Y position after a step, else the step counter */
 } PhaseStepResult;
 
 /* Count one frame and move the mover by the step of the current phase,
  * until the step counter is past the last phase's end frame. */
-static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const Rec_add_phase_table_step_entry *steps,
-                                                  u32 incoming_x, u32 incoming_y_delta) {
+static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const Rec_add_phase_table_step_entry *steps, u32 incoming_y_delta) {
     PhaseMover *mover = &state->Mover;
     const MovePhaseTable *table = mover->PhaseTable;
 
@@ -4877,21 +4669,18 @@ static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const R
         if ((s32)counter < table->PhaseEndFrame[phase]) {
             StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
                 add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
-            return (PhaseStepResult){ 1, step.x, step.dy, step.y };
+            return (PhaseStepResult){ 1, step.dy};
         }
     }
 
     /* Past the last phase: the table is finished. */
-    return (PhaseStepResult){ 0, incoming_x, incoming_y_delta, counter };
+    return (PhaseStepResult){ 0, incoming_y_delta};
 }
 
 Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
-    PhaseStepResult res = step_phase_table_until_end(G(PhaseMoveState, R5),
-                                                     G(Rec_add_phase_table_step_entry, A_byte_809BF04), R1, R2);
+    PhaseStepResult res = step_phase_table_until_end(G(PhaseMoveState, R5), G(Rec_add_phase_table_step_entry, A_byte_809BF04), R2);
     R0 = res.queued;
-    R1 = res.x;
     R2 = res.y_delta;
-    R3 = res.y_or_counter;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4910,15 +4699,11 @@ Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
 
 /* lastFadeValue: the fade byte if there is no fade, else the default fade param 2.
  * gameState: the game-state pointer. */
-typedef struct {
-    u32 lastFadeValue;
-    u32 gameState;
-} EnterMapResult;
 
 /* Copy the table entry for the map index stored in the map entry into the map entry,
  * then, if the entry has a fade byte, set the game's fade parameters. */
-static EnterMapResult load_enter_map_entry(GameState *mapEntry) {
-    EnterMapResult out;
+static u32 load_enter_map_entry(GameState *mapEntry) {
+    u32 out;
     u32 index = mapEntry->MapGroup;
     const Rec_byte_809BF24 *entry = &byte_809BF24[index];
 
@@ -4931,21 +4716,18 @@ static EnterMapResult load_enter_map_entry(GameState *mapEntry) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 fadeParam1 = entry->unk_12;
 
-    out.lastFadeValue = fadeParam1;
     if (fadeParam1 != ENTER_MAP_NO_FADE) {
         gameState->EnterMapFadeType = fadeParam1;
         gameState->EnterMapFadeParam2 = ENTER_MAP_DEFAULT_FADE_PARAM2;
-        out.lastFadeValue = ENTER_MAP_DEFAULT_FADE_PARAM2;
     }
-    out.gameState = (uintptr_t)gameState;
+    out = (uintptr_t)gameState;
     return out;
 }
 
 /* Adapter: R5 holds the map entry; returns the last fade value in R1 and the game state in R2. */
 Next ow_loadEnterMapEntry(void) {
-    EnterMapResult res = load_enter_map_entry(G(GameState, R5));
-    R1 = res.lastFadeValue;
-    R2 = res.gameState;
+    u32 res = load_enter_map_entry(G(GameState, R5));
+    R2 = res;
     SET_FLAGS_NZ(0);   /* the final move of 0 sets N and Z */
     RETURN_TO_CALLER();
 }
@@ -5051,10 +4833,6 @@ static inline call_SetEventFlag_result_sub_809C09C call_SetEventFlag_sub_809C09C
 #define BBS_POST_FLAG_CLEAR  0x1D20
 #define BBS_POST_FLAG_SET    0x1DA0
 
-typedef struct {
-    u32 r1, r2, r3;   /* registers the callers read after the call */
-} BbsMailResult;
-
 /* Flag/mail id for this post: base + post number (byte 6 of the script
  * entry) + the current board's offset. */
 static u32 bbs_post_id(u32 base, CutsceneState *entry) {
@@ -5064,17 +4842,15 @@ static u32 bbs_post_id(u32 base, CutsceneState *entry) {
 
 /* Send the mail tied to a BBS post; if byte 7 of the entry is set, also
  * swap the post's flags (clear one, set the other). */
-static BbsMailResult send_bbs_post_mail(CutsceneState *entry) {
-    BbsMailResult out;
+static u32 send_bbs_post_mail(CutsceneState *entry) {
+    u32 out;
 
     u32 board_offset = call_reqBBS_8140974();
     u32 mail_id = BBS_MAIL_BASE + entry->Unk_06 + board_offset;
     call_addMail_802f238_result_sub_809C09C mail = call_addMail_802f238_sub_809C09C(mail_id);
 
     if (entry->Unk_07 == 0) {
-        out.r1 = mail.r1;
-        out.r2 = mail.r2;
-        out.r3 = mail.r3;
+        out = mail.r2;
         return out;
     }
 
@@ -5082,21 +4858,15 @@ static BbsMailResult send_bbs_post_mail(CutsceneState *entry) {
 
     board_offset = call_reqBBS_8140974();
     u32 set_id = BBS_POST_FLAG_SET + entry->Unk_06 + board_offset;
-    call_SetEventFlag_result_sub_809C09C set = call_SetEventFlag_sub_809C09C(set_id);
+    call_SetEventFlag_sub_809C09C(set_id);
 
-    out.r1 = set.mask;
-    out.r2 = board_offset;   /* original leaves the last board offset in r2 */
-    out.r3 = set.address;
+    out = board_offset;   /* original leaves the last board offset in r2 */
     return out;
 }
 
-/* bbs_grantPostMailAndMarkRead_809C09C(r5 = script entry) -> r0 = 0, nz from 0 */
 Next bbs_grantPostMailAndMarkRead_809C09C(void) {
-    BbsMailResult res = send_bbs_post_mail(G(CutsceneState, R5));
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R0 = 0;
+    u32 res = send_bbs_post_mail(G(CutsceneState, R5));
+    R2 = res;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5161,11 +4931,8 @@ static u32 camera_restart_with_script_head(CutsceneState *cutscene) {
     return set_cutscene_camera_script((uintptr_t)buf);
 }
 
-/* camera_restartWithScriptHead(r5 = cutscene state) -> nz r1 r2 r3 */
 Next camera_restartWithScriptHead(void) {
     R2 = camera_restart_with_script_head(G(CutsceneState, R5));
-    R1 = A_eCutsceneCameraInfo;                   /* as SetCutsceneCameraScript leaves it */
-    R3 = (A_byte_20065E5 - A_byte_20065E0) + 1;   /* last byte offset after the third pair */
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5196,9 +4963,7 @@ static OwPlayerCoordUpdateResult ow_run_player_coord_update(Rec_ow_run_player_co
 
 Next ow_player_updateCoords_809C7FC(void) {
     OwPlayerCoordUpdateResult result = ow_run_player_coord_update(G(Rec_ow_run_player_coord_update_player, R5));
-    R1 = result.y;
     R2 = result.z;
-    R3 = A_eStruct200ace0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5235,14 +5000,9 @@ Next owPlayer_setFixedAnimationFromLookup(void) {
  * byte within that word. The byte is stored in the work object. The byte index,
  * the picked word and the state block are also handed back to the caller.
  */
-struct WorkByteLookup {
-    u32 byte_index;                          /* which byte of the table word */
-    u8 *table_word;                          /* the picked step table word */
-    Rec_lookup_work_byte_state *state;       /* the selector state block */
-};
 
-static struct WorkByteLookup lookup_work_byte(CutsceneState *work) {
-    struct WorkByteLookup out;
+static u8 *lookup_work_byte(CutsceneState *work) {
+    u8 *out;
 
     /* the state block pointer lies in a part of CutsceneState the header leaves unnamed */
     Rec_lookup_work_byte_state *state = *(Rec_lookup_work_byte_state **)work->pad_70;
@@ -5251,17 +5011,13 @@ static struct WorkByteLookup lookup_work_byte(CutsceneState *work) {
 
     work->Unk_05 = table_word[byte_index];
 
-    out.byte_index = byte_index;
-    out.table_word = table_word;
-    out.state = state;
+    out = table_word;
     return out;
 }
 
 Next loadWorkByteFromStepTable_809C830(void) {
-    struct WorkByteLookup out = lookup_work_byte(G(CutsceneState, R5));
-    R1 = out.byte_index;
-    R2 = (u32)(uintptr_t)out.table_word;
-    R3 = (u32)(uintptr_t)out.state;
+    u8 *out = lookup_work_byte(G(CutsceneState, R5));
+    R2 = (u32)(uintptr_t)out;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5378,11 +5134,9 @@ static EventFlagByte set_event_flag_from_struct(Rec_set_event_flag_from_struct_o
     return story_flag_set(state->unk_10);
 }
 
-/* inputs: r5 r10 lr; outputs: nz r1 r3 r4 r5 r7; clobbers: c v r0 lr */
+/* inputs: r5 r10 lr; clobbers: c v r0 lr */
 Next e_setEventFlagFromStruct(void) {
     EventFlagByte flag = set_event_flag_from_struct(G(Rec_set_event_flag_from_struct_object, R5));
-    R1 = flag.mask;
-    R3 = flag.address;
     SET_FLAGS_NZ(0);              /* mov r0, #0 after the call */
     RETURN_TO_CALLER();
 }
@@ -5951,21 +5705,17 @@ static inline call_battle_checkLinkPartnerCamera_result call_battle_checkLinkPar
     return (call_battle_checkLinkPartnerCamera_result){ R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_pet_confirmNaviSelect){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { u32 r1; bool c, v; } call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect call_SetEventFlagFromImmediate_pet_confirmNaviSelect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_pet_confirmNaviSelect(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
@@ -5974,21 +5724,16 @@ static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviS
     write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
-typedef struct { u32 r3; } call_SetCurPETNavi_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-static inline call_SetCurPETNavi_result_pet_confirmNaviSelect call_SetCurPETNavi_pet_confirmNaviSelect(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCurPETNavi);
-    return (call_SetCurPETNavi_result_pet_confirmNaviSelect){ R3 };
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
+/* generated wrapper: SetCurPETNavi calls its typed function set_cur_pet_navi_SetCurPETNavi directly (C values, no guest registers) */
+static inline void call_SetCurPETNavi_pet_confirmNaviSelect(u32 navi) {
+    set_cur_pet_navi_SetCurPETNavi((u8)navi);
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_pet_confirmNaviSelect call_PlaySoundEffect_pet_confirmNaviSelect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_pet_confirmNaviSelect){ R1, R2, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_pet_confirmNaviSelect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_pet_confirmNaviSelect;
@@ -6000,11 +5745,10 @@ static inline call_chatbox_runScript_result_pet_confirmNaviSelect call_chatbox_r
     return (call_chatbox_runScript_result_pet_confirmNaviSelect){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_confirmNaviSelect){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+call_SWI_CpuSet_result reset_comm_hardware(void);
+/* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
+static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect(void) {
+    reset_comm_hardware();
 }
 
 /* Battle object and toolkit fields used by the navi confirm step. */
@@ -6037,7 +5781,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
     }
 
     /* Flag 8 is not set for this menu: nothing to confirm. */
-    if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(8).z)
+    if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(8))
         return 1;
 
     u32 cursor = battle_obj->unk_74;
@@ -6126,7 +5870,6 @@ enum {
 };
 
 typedef struct {
-    u32 ack_value;  /* what the flag acknowledgement returned */
     bool carry;     /* carry and overflow as the PET effect left them */
     bool overflow;
 } EndScenarioEffectResult;
@@ -6140,16 +5883,14 @@ static EndScenarioEffectResult end_scenario_effect(u32 sound_arg) {
     init_effect_state();
     init_struct_2001010();
     clear_effect_active_flag();
-    u32 ack_value = ack_new_flag_byte();
+    ack_new_flag_byte();
 
-    return (EndScenarioEffectResult){ ack_value, pet_flags.carry, pet_flags.overflow };
+    return (EndScenarioEffectResult){ pet_flags.carry, pet_flags.overflow };
 }
 
-/* ow_endScenarioEffect(r2 = sound argument) -> r0 = 0, r1 = acknowledgement value, c, v */
 Next ow_endScenarioEffect(void) {
     EndScenarioEffectResult result = end_scenario_effect(R2);
     R0 = 0;
-    R1 = result.ack_value;
     SET_FLAGS_NZ(R0);
     cpu.c = result.carry;
     cpu.v = result.overflow;
@@ -6320,11 +6061,10 @@ Next chatbox_runScript1F_809CDC4(void) {
 
 /* ── petNaviGrantElementFolderEvent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petNaviGrantElementFolderEvent;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_petNaviGrantElementFolderEvent call_GetCurPETNavi_petNaviGrantElementFolderEvent(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_petNaviGrantElementFolderEvent){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_petNaviGrantElementFolderEvent(void) {
+    return read_cur_pet_navi().navi;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_pet_copyNaviStatsFieldsToFirstNavi_result;
@@ -6397,7 +6137,7 @@ static void grant_element_folder_event(u32 entry_r5, u32 entry_r8, u32 entry_r9,
     u32 r11 = entry_r11;
     u32 r12 = entry_r12;
 
-    if (call_GetCurPETNavi_petNaviGrantElementFolderEvent().r0 == 0) {
+    if (call_GetCurPETNavi_petNaviGrantElementFolderEvent() == 0) {
         /* Navi 0: copy the stat fields of the first navi. */
         call_pet_copyNaviStatsFieldsToFirstNavi_result copied =
             call_pet_copyNaviStatsFieldsToFirstNavi();

@@ -4,3 +4,19 @@ object_getPanelDataOffset	its typed body is called for the registers it leaves (
 chatbox_runScript_803FD78	r2 reaches the sound queue in ow_handleJackInDenied
 menu_moveCursorUpDown_811FA22	its r3 reaches a link handler (link_waitRecordThenShowChipPack_812C7B4, submenu_linkCursorWaitFedc_812F530)
 battle_endChipSelectionBeginTurn_8026DC4	r3 passes through transferBattleHandNaviStats_800B3D8, whose adapter keeps it; the typed function does not
+sprite_updateStateDispatch	its switch needs a type or a macro that the part of a handler declares further down
+ai_dispatchHitElementEffect	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_runStepFromTable_80F96C2	its switch needs a type or a macro that the part of a handler declares further down
+sub_80FA0B0	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_runHitElementStepHandler_80FA41E	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_dispatchHitElementPhase_8100E9C	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_runHitElementHandler_8105970	its switch needs a type or a macro that the part of a handler declares further down
+ai_attackRunHitElementHandler_8105C96	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_dispatchStepByHitElementTable_8107184	its switch needs a type or a macro that the part of a handler declares further down
+ai_tickAttackStepByHitElement_81084C0	its switch needs a type or a macro that the part of a handler declares further down
+aiAttack_dispatchHitElementStep_810874A	its switch needs a type or a macro that the part of a handler declares further down
+CopyBackgroundTiles	the handler 0x811c9fc of its callers reads N/Z
+battle_updateEStructSprites_80465F8	the handler 0x811c9fc of its callers reads N/Z
+sprite_setAnimPtrFromId	its r1 reaches a handler of battleObject_subactionLoadSprite
+decompAndCopyData	its r2 reaches the sound queue in submenu_loadSelectedEntryGfx
+CopyWords	its flags and r2 reach submenu_loadSelectedEntryGfx

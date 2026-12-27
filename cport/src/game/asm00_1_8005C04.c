@@ -163,12 +163,6 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
 
 Next map_triggerEnterMapOnWarp_8005C04(void) {
     EnterMapOnWarpResult result = trigger_enter_map_on_warp();
-    R0 = 0;
-    R1 = result.old_map_group;
-    R2 = result.old_last_map_group;
-    R3 = result.player_z;
-    SET_FLAGS_CMP(0, 1 - ((result.target_map_id >> 7) & 1));
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -1009,14 +1003,12 @@ MapTransitionRegs begin_map_transition(u32 callerR5) {
     return regs;
 }
 
-/* startMapTransition: 08005EA2 THUMB
- * inputs: r10 lr; outputs: c v r1 r2 r3 r4 r5 r6 r7 lr; clobbers: nz r0 */
+/* startMapTransition: 08005EA2 THUMB inputs: r10 lr; clobbers: nz r0 */
 Next startMapTransition(void) {
     MapTransitionRegs regs = begin_map_transition(R5);
     R2 = regs.r2;
     R3 = regs.r3;
     R5 = regs.r5;
-    R1 = 0x2C;
     RETURN_TO_CALLER();
 }
 
@@ -1119,9 +1111,8 @@ u32 arm_pending_warp_and_enter_warp_subsystem(u32 warp_data_ptr, u32 map_index, 
     return tick.value;
 }
 
-/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 -> r3 */
 Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
-    R3 = arm_pending_warp_and_enter_warp_subsystem(R0, R1, R2);
+    arm_pending_warp_and_enter_warp_subsystem(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1143,9 +1134,8 @@ u32 arm_warp_and_set_subsystem_0x14(WarpDataEntry *warp_data_ptr, u32 map_index,
     return tick_countdown_table().value;
 }
 
-/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r3 */
 Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    R3 = arm_warp_and_set_subsystem_0x14(G(WarpDataEntry, R0), R1, R2);
+    arm_warp_and_set_subsystem_0x14(G(WarpDataEntry, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1727,9 +1717,8 @@ u32 stop_and_free_fade_palettes(u32 fadeOffset) {
     return call_Terminate_ePalette20097a0_Transform(fade->PaletteBase + FADE_SECOND_PALETTE_SLOT);
 }
 
-/* screenFade_StopAndFreePalettes_8006330(r0 = fade byte offset) -> r2 = second freed palette slot */
 Next screenFade_StopAndFreePalettes_8006330(void) {
-    R2 = stop_and_free_fade_palettes(R0);
+    stop_and_free_fade_palettes(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2177,7 +2166,6 @@ Next fade_tick_80064BE(void) {
      * caller's r4, r6 and r7 must survive the calls inside. */
     u32 r4 = R4, r6 = R6, r7 = R7;
     FadeTickResult result = fade_tick(G(Rec_fade_tick_state, R5));
-    R2 = result.handler_value;
     R3 = (R3 & result.slot_kept_mask) | result.slot_value;
     R4 = r4;
     R6 = r6;
@@ -2295,15 +2283,13 @@ u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect) {
 }
 
 Next effectTransformTeardown_8006580(void) {
-    R2 = teardown_transform_effect(G(Rec_teardown_transform_effect_effect, R5));
+    teardown_transform_effect(G(Rec_teardown_transform_effect_effect, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── copyWordsWrapper ── */
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-/* Copy `size` bytes from `src` to `dest` in words through CopyWords and
- * hand back the flags the copy leaves, which callers can see. */
 static CopyWordsFlags copy_words_keeping_flags(u32 src, u32 dest, u32 size) {
     return copy_words_CopyWords(src, dest, size);
 }
@@ -2313,12 +2299,10 @@ void copy_words_wrapper(u32 src, u32 dest, u32 size) {
     copy_words_keeping_flags(src, dest, size);
 }
 
-/* copyWordsWrapper(r0 = src, r1 = dest, r2 = size) -> r0-r3 unchanged, flags as left by CopyWords */
 Next copyWordsWrapper(void) {
     u32 src = R0, dest = R1, size = R2, saved_r3 = R3;
     CopyWordsFlags flags = copy_words_keeping_flags(src, dest, size);
     R0 = src, R1 = dest, R2 = size, R3 = saved_r3;
-    SET_FLAGS_NZ(flags.control);
     cpu.c = flags.carry;
     RETURN_TO_CALLER();
 }
@@ -2445,25 +2429,18 @@ u32 set_busy_flag_byte(u32 *flag_address) {
     return BUSY_FLAG_SET;
 }
 
-/* sys_setByte20081B0To80_8006910() -> r0 = 0x80, r1 = &byte_20081B0 (flags N/Z from r0) */
 Next sys_setByte20081B0To80_8006910(void) {
     u32 address = 0;
-    R0 = set_busy_flag_byte(&address);
-    R1 = address;
-    SET_FLAGS_NZ(R0);
+    set_busy_flag_byte(&address);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_initWindowReqAndEnqueue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; bool v; } call_win_buildDiagonalEdgeTable_result;
-/* register form: generated wrapper: win_buildDiagonalEdgeTable has no typed C interface yet */
-static inline call_win_buildDiagonalEdgeTable_result call_win_buildDiagonalEdgeTable(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(win_buildDiagonalEdgeTable);
-    return (call_win_buildDiagonalEdgeTable_result){ R5, OVERFLOW_FLAG() };
+s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge);
+/* generated wrapper: win_buildDiagonalEdgeTable calls its typed function build_diagonal_edge_table directly (C values, no guest registers) */
+static inline void call_win_buildDiagonalEdgeTable(u32 table, u32 size, u32 edge) {
+    build_diagonal_edge_table(G(u32, table), size, edge);
 }
 
 #define CHATBOX_WINDOW_STATE      A_unk_20096A0
@@ -2476,20 +2453,16 @@ static inline call_win_buildDiagonalEdgeTable_result call_win_buildDiagonalEdgeT
 #define oWinState_WordC      (A_dword_20096AC - A_unk_20096A0)
 #define oWinState_Words10    (A_dword_20096B0 - A_unk_20096A0)
 
-/* ZeroFillByWord, called through its address. */
-static void zero_fill_words(u32 dest, u32 num_bytes) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = dest;
-    R1 = num_bytes;
-    GUEST_CALL_ADDR(A_ZeroFillByWord + 1);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_zero_fill_words(u32 dest, u32 num_bytes) {
+    zero_fill_by_word(dest, num_bytes);
 }
 
-/* req_enqueueTask, called through its address. */
-static void enqueue_task(u32 src, u32 dest, u32 count, u32 control) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = src;
-    R1 = dest;
-    R2 = count;
-    R3 = control;
-    GUEST_CALL_ADDR(A_req_enqueueTask + 1);
+EnqueuedTask enqueue_task_req_enqueueTask(u32 arg0, u32 arg1, u32 type, u32 packedParam);
+/* generated wrapper: req_enqueueTask calls its typed function enqueue_task_req_enqueueTask directly (C values, no guest registers) */
+static inline void call_enqueue_task(u32 src, u32 dest, u32 count, u32 control) {
+    enqueue_task_req_enqueueTask(src, dest, count, control);
 }
 
 /* Set up the chatbox window from a 10-word request, build its diagonal edge
@@ -2497,7 +2470,7 @@ static void enqueue_task(u32 src, u32 dest, u32 count, u32 control) { /* registe
 static void init_chatbox_window(u32 *request) {
     u32 state = CHATBOX_WINDOW_STATE;
 
-    zero_fill_words(state, CHATBOX_WINDOW_STATE_SIZE);
+    call_zero_fill_words(state, CHATBOX_WINDOW_STATE_SIZE);
     ST16(state + oWinState_Halfword4, 0);
     ST32(state + oWinState_WordC, 2 << 16);
 
@@ -2509,7 +2482,7 @@ static void init_chatbox_window(u32 *request) {
     ST8(state + oWinState_Byte3, request[9]);
 
     call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, 0xA0 << 3, 0xA0);
-    enqueue_task(A_chatboxDiagonalEdgeTable, A_Window0HorizontalDimensions, 4, 0xA2600000);
+    call_enqueue_task(A_chatboxDiagonalEdgeTable, A_Window0HorizontalDimensions, 4, 0xA2600000);
 }
 
 /* chatbox_initWindowReqAndEnqueue(r0 = window request) */
@@ -2867,7 +2840,6 @@ s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
 /* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) -> v */
 Next win_buildDiagonalEdgeTable(void) {
     s32 end = build_diagonal_edge_table(G(u32, R0), R1, R2);
-    SET_FLAGS_CMP((u32)end + 4, 4);   /* the loop's last `sub r1, #4` */
     RETURN_TO_CALLER();
 }
 
@@ -2991,17 +2963,10 @@ u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void) {
     return block_base;
 }
 
-/* RandomizeExtraToolkitPointers: rewrites the extra toolkit pointers after a
- * game-state reload.
- * The original exits with "pop {r0}; bx r0", so r0 ends up holding the saved
- * return address (the entry lr) rather than anything the body computed. The
+/* RandomizeExtraToolkitPointers: rewrites the extra toolkit pointers after a game-state reload. The
  * loop counter and the offsets table address are also left behind. */
 Next RandomizeExtraToolkitPointers(void) {
     R2 = randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
-    R0 = LR;
-    R1 = EXTRA_PTR_LOOP_BOUND;
-    R3 = A_ToolkitExtraPtrsOffsets;
-    SET_FLAGS_CMP(EXTRA_PTR_LOOP_BOUND, EXTRA_PTR_LOOP_BOUND);
     RETURN_TO_CALLER();
 }
 
@@ -4988,13 +4953,12 @@ Next battle_unpackSetupEntryForSub80D8D5A_80074DE(void) {
 
 /* ── spawnRockCube_80074FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call_object_getPanelDataOffset_result;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){ G(PanelData, R0) };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result){ result.panelData };
 }
 
 FieldPanelSpawnResult spawn_field_panel_object(u32 panelX, u32 panelY, u32 alliance, u32 spawnZ, u32 spawnParams, u32 damage);
@@ -5003,25 +4967,29 @@ static inline void call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32
     spawn_field_panel_object(panelX, panelY, alliance, spawnZ, spawnParams, damage);
 }
 
-#define ROCK_CUBE_OBJECT_ID   0xC8
-#define ROCK_CUBE_BASE_PARAMS 0x30000 /* literal-pool word; the variant is added to it */
+enum {
+    PANEL_X_MASK_spawnRockCube_80074FA = 7,               /* panel column bits of the packed position */
+    PANEL_Y_SHIFT = 4,              /* panel row is in the high nibble */
+    ROCK_CUBE_BASE_PARAMS = 0x30000, /* spawn parameter word; the variant is added to it */
+    ROCK_CUBE_DAMAGE = 0xC8
+};
 
 /* Place a rock cube on the panel named by an enemy setup entry.
  * Setup byte 1 packs the panel position (X in the low 3 bits, Y in the high nibble),
  * and byte 2 is the cube's variant. The cube takes the alliance of the panel it is on. */
 static void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup) {
     u32 packed_pos = setup->unk_01;
-    u32 panel_x = packed_pos & 7;
-    u32 panel_y = packed_pos >> 4;
+    u32 panel_x = packed_pos & PANEL_X_MASK_spawnRockCube_80074FA;
+    u32 panel_y = packed_pos >> PANEL_Y_SHIFT;
 
-    PanelData *panel = call_object_getPanelDataOffset(panel_x, panel_y).r0;
+    PanelData *panel = call_object_getPanelDataOffset(panel_x, panel_y).panel;
     u32 alliance = panel->Alliance;
 
     u32 variant = setup->unk_02;
 
     call_battle_spawnFieldPanelObject(panel_x, panel_y, alliance, variant,
                                       ROCK_CUBE_BASE_PARAMS + variant,
-                                      ROCK_CUBE_OBJECT_ID);
+                                      ROCK_CUBE_DAMAGE);
 }
 
 /* spawnRockCube_80074FA(r6 = enemy setup entry); r4 and r6 are kept,
@@ -5294,7 +5262,6 @@ Next loadSceneGfx_80075CA(void) {
 typedef struct {
     S200F3A0 *base_ptr;    /* second destination region */
     u32 table_end;   /* address of the terminator in table 2 */
-    u16 offset;      /* terminator marker (always TABLE_END on return) */
     u16 value;       /* last value written to the second region */
 } InitTablesResult;
 
@@ -5324,7 +5291,6 @@ static InitTablesResult init_toolkit_display_tables(void) {
     }
 
     result.table_end = A_word_8007672 + i * sizeof(word_8007672[0]);
-    result.offset = TABLE_END;
     result.value = value;
     return result;
 }
@@ -5334,9 +5300,7 @@ Next battle_initDisplayTables_8007628(void) {
     InitTablesResult result = init_toolkit_display_tables();
     R0 = (u32)(uintptr_t)result.base_ptr;
     R1 = result.table_end;
-    R2 = result.offset;
     R3 = result.value;
-    SET_FLAGS_CMP(result.offset, TABLE_END);
     RETURN_TO_CALLER();
 }
 
@@ -7860,7 +7824,6 @@ u32 fade_when_chatbox_idle(BattleState *state, u32 stateAddress, u32 *fadeTimer,
 Next battle_startFadeWhenChatFlag80Clear_8007F14(void) {
     ChatFadeConditions conditions = { CARRY_FLAG(), OVERFLOW_FLAG() };
     R0 = fade_when_chatbox_idle(G(BattleState, R5), R5, &R1, &R2, &R3, &conditions);
-    SET_FLAGS_NZ(R0);
     cpu.c = conditions.carry;
     cpu.v = conditions.overflow;
     RETURN_TO_CALLER();

@@ -31,8 +31,6 @@ ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) 
 /* sprite_clearMosaic(object) -> mosaic bit, sprite flags, sprite address */
 Next sprite_clearMosaic(void) {
     ClearMosaicResult result = clear_sprite_mosaic(G(ObjectHeader, R5), R5);
-    R0 = result.mosaic_bit;
-    R1 = result.flags;
     R3 = result.sprite_address;
     RETURN_TO_CALLER();
 }
@@ -158,15 +156,12 @@ SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object) {
     return result;
 }
 
-/* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v.
- * C and V come from the ADDS that forms the sprite pointer; N and Z come from the final BIC. */
+/* sprite_noShadow(r5 = object) -> r0 (new flags), r1 (1), r3 (sprite pointer), nz c v. */
 Next sprite_noShadow(void) {
     SpriteNoShadowResult res = set_sprite_no_shadow(G(ObjectHeader, R5));
     R3 = (u32)res.sprite;   /* guest address of the sprite block */
-    SET_FLAGS_ADD(res.spriteBlockOffset, R5);
     R0 = res.flags;
     R1 = res.resultFlag;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -187,7 +182,6 @@ SpriteSlot store_script_param(ObjectHeader *header, u32 script_param) {
 Next sprite_setUnk0x2c(void) {
     SpriteSlot slot = store_script_param(G(ObjectHeader, R5), R0);
     R3 = slot.sprite_addr;
-    SET_FLAGS_ADD(slot.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -326,8 +320,6 @@ SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(ObjectHeader *ob
 
 Next sprite_setField0x3Bit5(void) {
     SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(G(ObjectHeader, R5));
-    R1 = result.mask;
-    R3 = (u32)(uintptr_t)result.sprite;
     RETURN_TO_CALLER();
 }
 

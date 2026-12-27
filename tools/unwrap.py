@@ -102,6 +102,8 @@ class Callee:
     symbolic: object = None     # the same for a plain adapter (a hand-written helper needs it: helper())
     types: tuple = ()           # local result types of the prototype: (name, name in typed_calls.h, definition)
     new_name: str = ""          # what the typed function is called once exported (its name is not unique)
+    takes: frozenset = frozenset()   # what the original reads of the registers and flags the typed function takes from guest
+                                     # state itself (`R8`): a direct call is right where they hold what they held before it
 
 
 def stub(name: str) -> None:
@@ -176,7 +178,8 @@ def callees(game: Path = GAME) -> dict[str, Callee]:
         sig = f"{m[2]}{t.name}({', '.join(params) or 'void'})"
         general = out.get(f.name)
         out[f.name] = Callee(f.name, t.name, stmts, t.file, bool(m[1]), sig, uses_guest(t, by_name) and not self_contained(f.name, t, by_name),
-                             touches_guest(t, by_name), None, general.symbolic if general else None)     # over general_callee()'s: the plain form is enough
+                             touches_guest(t, by_name), None, general.symbolic if general else None,
+                             takes=taken(f.name, t, by_name))     # over general_callee()'s: the plain form is enough
     return out
 
 
@@ -406,9 +409,10 @@ def general_callee(f, count: dict, typed: dict, by_name: dict, texts: dict, game
     sig = f"{ret}{'' if ret.endswith('*') else ' '}{new or a.typed}({', '.join(params) or 'void'})"
     # a register the adapter sets for the guest calls of its typed function, which a direct call would not set
     # (uses_guest() looks at the reads before the first guest call: `spawned.r6`, given back by object_spawnType1, is one after)
+    takes = taken(f.name, t, by_name) | (set(a.before or ()) & reads_below(t, by_name))
     guest = guest and not self_contained(f.name, t, by_name) or bool(a.before and a.before & reads_below(t, by_name))
     out[f.name] = Callee(f.name, a.typed, [], f.file, bool(m[1]), sig, guest, writes,
-                         a, a, tuple(types), new)
+                         a, a, tuple(types), new, frozenset(takes))
 
 
 def resolve(by_name: dict, f, c: str):
@@ -637,6 +641,12 @@ def self_contained(entry: str, t, by_name: dict) -> bool:
     if entry not in contract_inputs():
         return not reads_below(t, by_name)
     return not (inputs_of(entry) & reads_below(t, by_name))
+
+
+def taken(entry: str, t, by_name: dict) -> frozenset[str]:
+    """The registers and flags that keep ENTRY's typed function T from being self_contained()."""
+    below = reads_below(t, by_name)
+    return frozenset(below & inputs_of(entry) if entry in contract_inputs() else below)
 
 
 def reads_below(t, by_name: dict) -> set[str]:

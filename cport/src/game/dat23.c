@@ -20,30 +20,21 @@ enum {
     TEARDOWN_EVENT_FLAG_LOW = 1
 };
 
-typedef struct {
-    u32 value;        /* the function's return value, always 0 */
-    u32 flag_mask;    /* the cleared event flag's bit in its byte */
-    u32 flag_address; /* the address of that byte */
-} BeastOutTeardown;
-
 /* Finish the Beast Out teardown: restore the player sprite, reset the state at
  * 0x2000AA0, clear the BBS request flag, then clear EVENT_701. */
-static BeastOutTeardown finish_beast_out(void) {
+static u32 finish_beast_out(void) {
     ow_restore_player_sprite_after_beast_out();
     reset_struct2000aa0_state();
     bbs_clear_request_flag();
-    EventFlagByte flag = story_flag_clear_from_immediate(TEARDOWN_EVENT_FLAG_HIGH, TEARDOWN_EVENT_FLAG_LOW);
-    return (BeastOutTeardown){ 0, flag.mask, flag.address };
+    story_flag_clear_from_immediate(TEARDOWN_EVENT_FLAG_HIGH, TEARDOWN_EVENT_FLAG_LOW);
+    return 0;
 }
 
-/* ow_restorePlayerAndClearEvent701_8089E28(r10) -> r0 = 0, r1/r3 as left by the flag clear; Z set, N, C and V clear */
 Next ow_restorePlayerAndClearEvent701_8089E28(void) {
     u32 object = R5;
-    BeastOutTeardown result = finish_beast_out();
+    u32 result = finish_beast_out();
     R5 = object;
-    R0 = result.value;
-    R1 = result.flag_mask;
-    R3 = result.flag_address;
+    R0 = result;
     SET_FLAGS_ADD(R0, 0); /* the result is 0: Z set; the flag clear leaves C and V clear */
     RETURN_TO_CALLER();
 }
@@ -154,14 +145,11 @@ BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
     return (BbsEncounterResult){ 1, param1, param2, param3 };
 }
 
-/* ow_faceBbsEncounterStartBattle_8089EBC(r5 = object, r7 = target) -> r0 = 1, r1..r3 = battle parameters 1..3 */
 Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
     u32 object_address = R5;
     BbsEncounterResult result = start_bbs_encounter(G(Rec_start_bbs_encounter_object, R5), G(OverworldMapObject, R7), R5);
     R0 = result.started;
-    R1 = result.param1;
     R2 = result.param2;
-    R3 = result.param3;
     R5 = object_address;
     RETURN_TO_CALLER();
 }
@@ -193,15 +181,11 @@ PlayerSpinProgress step_until_enemy_table_value(Rec_step_until_enemy_table_value
     return (PlayerSpinProgress){ step_count, spin.z, spin.facing_value };
 }
 
-/* cutscene_stepPlayerSpinUntilTarget_8089F40(r5 = sequence state, r7 = center object)
- * -> r0 = 1, r1 = step count, r2 = player Z, r3 = value left by setting the facing direction */
 Next cutscene_stepPlayerSpinUntilTarget_8089F40(void) {
     PlayerSpinProgress progress = step_until_enemy_table_value(G(Rec_step_until_enemy_table_value_state, R5),
                                                                G(OverworldMapObject, R7));
     R0 = 1;
-    R1 = progress.step_count;
     R2 = progress.z;
-    R3 = progress.facing_value;
     RETURN_TO_CALLER();
 }
 
@@ -221,14 +205,10 @@ WarpTriggerFromEntryResult set_warp_trigger_from_entry(OverworldMapObject *entry
     return (WarpTriggerFromEntryResult){ 0, trigger_value, z, index };
 }
 
-/* cutscene_setWarpTriggerFromEntry_8089F5E(r7 = entry) -> r0 = 0, r1 = ow_setWarpTrigger's result,
- * r2 = entry Z, r3 = entry trigger index */
 Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
     WarpTriggerFromEntryResult result = set_warp_trigger_from_entry(G(OverworldMapObject, R7));
     R0 = result.status;
-    R1 = result.trigger_value;
     R2 = result.z;
-    R3 = result.index;
     RETURN_TO_CALLER();
 }
 
@@ -282,13 +262,10 @@ SpinStepResult spin_player_around_center(Rec_spin_player_around_center_spin *spi
     return (SpinStepResult){ z, facing_value };
 }
 
-/* cutscene_spinPlayerAroundCenterStep_8089F70(r5 = spin state, r7 = center point) -> r0, r2 = new player Z,
- * r3 = left by setting the facing direction */
 Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
     SpinStepResult result = spin_player_around_center(G(Rec_spin_player_around_center_spin, R5), G(OverworldMapObject, R7));
     R0 = result.z;
     R2 = result.z;
-    R3 = result.facing_value;
     RETURN_TO_CALLER();
 }
 
@@ -410,12 +387,10 @@ update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *ob
     return result;
 }
 
-/* cutsceneObject_tickStepAndCountdown_808A084(r5 = object, r7 = params) -> r0 = 1, r1 = timer - 1 */
 Next cutsceneObject_tickStepAndCountdown_808A084(void) {
     u32 object_addr = R5;
     update_result res = update_countdown_state(G(Rec_orbit_player_around_anchor_orbitObj, object_addr), G(OverworldMapObject, R7));
     R0 = res.status;
-    R1 = res.timer_minus_one;
     R5 = object_addr;
     RETURN_TO_CALLER();
 }
@@ -441,14 +416,10 @@ RestoreOverworldPlayerResult restore_overworld_player(const Rec_restore_overworl
     return result;
 }
 
-/* ow_restorePlayerToNormal_808A0A6(r7 = record with the facing direction) -> r0 = 0, r1 and r3 from the callees
- * (r2 is as the sprite restore leaves it) */
 Next ow_restorePlayerToNormal_808A0A6(void) {
     u32 entry_r5 = R5;
     RestoreOverworldPlayerResult result = restore_overworld_player(G(Rec_restore_overworld_player_record, R7));
     R0 = 0;
-    R1 = result.request.cleared_mask;
-    R3 = result.facing_result;
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }
@@ -466,17 +437,12 @@ enum {
     ORBIT_FACING_MASK = 7       /* wraps to the 8 facing directions */
 };
 
-typedef struct {
-    u32 z;            /* the player's new Z coordinate */
-    u32 facingResult; /* what setting the facing direction returned */
-} OrbitStepResult;
-
 /* Orbit the player around a centre point: advance the orbit angle stored in the
  * object, place the player on the circle (radius from the object, centre from
  * the anchor struct), sink the player when above the anchor height, and turn
  * the player to face along the orbit. */
-static OrbitStepResult orbit_step(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
-    OrbitStepResult result;
+static u32 orbit_step(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
+    u32 result;
     u32 playerZ = read_ow_player_coords().z;
 
     /* Step the orbit angle backwards each frame; the position uses the old angle */
@@ -501,23 +467,21 @@ static OrbitStepResult orbit_step(Rec_orbit_player_around_anchor_orbitObj *orbit
     /* Face along the orbit: one of 8 directions derived from the new angle */
     u32 direction = (~(orbitObj->unk_01 >> 5) - ORBIT_FACING_OFFSET) & ORBIT_FACING_MASK;
     set_owPlayer_fixed_animation_select(direction);
-    result.facingResult = set_ow_player_facing_direction(direction);
+    set_ow_player_facing_direction(direction);
 
-    result.z = z;
+    result = z;
     return result;
 }
 
 /* One frame of the orbit; returns the player's new Z coordinate. */
 u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
-    return orbit_step(orbitObj, anchor).z;
+    return orbit_step(orbitObj, anchor);
 }
 
-/* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct) -> r0 = r2 = new Z, r3 = facing result */
 Next owPlayer_orbitAroundAnchor_808A0BE(void) {
-    OrbitStepResult result = orbit_step(G(Rec_orbit_player_around_anchor_orbitObj, R5), G(OverworldMapObject, R7));
-    R0 = result.z;
-    R2 = result.z;
-    R3 = result.facingResult;
+    u32 result = orbit_step(G(Rec_orbit_player_around_anchor_orbitObj, R5), G(OverworldMapObject, R7));
+    R0 = result;
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -531,16 +495,10 @@ enum {
     EVENT_702_LOW_BYTE = 2
 };
 
-typedef struct {
-    GameState *game_state; /* the game state that got the map fade parameters */
-    u32 flag_mask;         /* the bit of EVENT_702 in its flag byte */
-    u32 flag_address;      /* the address of that flag byte */
-} LinkField18Result;
-
 /* Links the cutscene state to the field-18 record: keeps the record's address
  * as the default script table, copies two of its bytes into the cutscene state
  * and two into the map fade parameters, then sets EVENT_702. */
-static LinkField18Result link_field18_and_set_event702(CutsceneState *cutscene) {
+static GameState *link_field18_and_set_event702(CutsceneState *cutscene) {
     Rec_link_field18_and_set_event702_field18 *record =
         (Rec_link_field18_and_set_event702_field18 *)eStruct2001010_field18_address();
 
@@ -553,20 +511,17 @@ static LinkField18Result link_field18_and_set_event702(CutsceneState *cutscene) 
     game_state->EnterMapFadeType = record->unk_12;
     game_state->EnterMapFadeParam2 = record->unk_13;
 
-    EventFlagByte flag = story_flag_set_from_immediate(EVENT_702_HIGH_BYTE, EVENT_702_LOW_BYTE);
+    story_flag_set_from_immediate(EVENT_702_HIGH_BYTE, EVENT_702_LOW_BYTE);
 
-    return (LinkField18Result){ game_state, flag.mask, flag.address };
+    return game_state;
 }
 
-/* cutscene_loadField18BytesSetEvent702_808A174(r5 = cutscene state) -> r0 = 0. Also leaves the game state in r2
- * and the event flag's mask and byte address in r1 and r3. C and V end clear,
- * as the flag setter leaves them for this flag. */
+/* cutscene_loadField18BytesSetEvent702_808A174(r5 = cutscene state) -> r0 = 0. C and V end clear, as
+ * the flag setter leaves them for this flag. */
 Next cutscene_loadField18BytesSetEvent702_808A174(void) {
-    LinkField18Result result = link_field18_and_set_event702(G(CutsceneState, R5));
+    GameState *result = link_field18_and_set_event702(G(CutsceneState, R5));
     R0 = 0;
-    R1 = result.flag_mask;
-    R2 = (u32)(uintptr_t)result.game_state;
-    R3 = result.flag_address;
+    R2 = (u32)(uintptr_t)result;
     SET_FLAGS_NZ(R0);
     cpu.c = cpu.v = false;
     RETURN_TO_CALLER();
@@ -635,7 +590,6 @@ Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 typedef struct {
     u32 status;
-    u32 table_base;
     u32 byte_offset;
 } SelectTableEntryResult;
 
@@ -645,14 +599,12 @@ typedef struct {
 static SelectTableEntryResult select_table_entry(CutsceneState *cutscene) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(SELECTED_ENTRY_INDEX);
     cutscene->DefaultScriptTable = entry.entry_address;
-    return (SelectTableEntryResult){ 0, entry.table_base, entry.byte_offset };
+    return (SelectTableEntryResult){ 0, entry.byte_offset };
 }
 
-/* cutscene_storeTableEntryInObject_808B9A0(r5 = cutscene state) -> flags of 0; r1, r2 are left as the lookup set them */
+/* cutscene_storeTableEntryInObject_808B9A0(r5 = cutscene state) -> flags of 0 */
 Next cutscene_storeTableEntryInObject_808B9A0(void) {
     SelectTableEntryResult result = select_table_entry(G(CutsceneState, R5));
-    R0 = result.status;
-    R1 = result.table_base;
     R2 = result.byte_offset;
     SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();

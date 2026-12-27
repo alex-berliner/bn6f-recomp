@@ -1186,15 +1186,6 @@ Next owPlayer_runSlipRunOrEngine_0809D61A(void) {
  * pointers, selected by the byte at eStruct2000aa0+3 (0 outside internet
  * map groups); each array holds one 12-byte entry per facing direction. */
 
-typedef struct {
-    u32 r0_out;        /* always 4: also stored to oOWPlayerObject_ActionSubState */
-    u32 r1_out;        /* eStruct2000aa0 group byte in internet maps, else 0 */
-    u32 r3_out;        /* caller's r3, passed through untouched */
-    u32 r6_out;        /* game state pointer */
-    u32 anim_array;    /* base of the selected per-direction animation array */
-    u32 entry_offset;  /* facing direction * 12 (entry stride) */
-} FacingAnimResult;
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
 static inline bool call_test_event_flag(u16 flag) {
@@ -1206,19 +1197,17 @@ static inline bool call_test_event_flag(u16 flag) {
  * (r5 = OW player object, r10 = toolkit).  While EVENT_1716 is set the
  * SlipRun variant of the table is used instead of the default one, unless
  * EVENT_173F is also set. */
-static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player) {
-    FacingAnimResult out;
+static u32 load_facing_anim(u32 r3, OWPlayerObject *player) {
+    u32 out;
 
-    out.r3_out = r3;
+    out = r3;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    out.r6_out = (uintptr_t)game_state;
 
     /* The extra group byte only applies to internet map groups. */
     u32 group_byte = 0;
     if (game_state->MapGroup >= INTERNET_MAP_GROUP_START)
         group_byte = eStruct2000aa0.OWPlayerNaviInternetFlag;
-    out.r1_out = group_byte;
 
     u32 facing = player->FacingDirection;
 
@@ -1238,25 +1227,13 @@ static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player) {
     player->AnimationSelect = entry->unk_00;
     player->ActionSubState = 4;
 
-    out.r0_out = 4;
-    out.anim_array = (u32)(uintptr_t)anim_array;
-    out.entry_offset = facing * 12;
     return out;
 }
 
-/* calledWhenUsingSlipRun_809D6BC(r3, r4, r5 = OW player object, r10 = toolkit)
- * Leaves r0 = 4, r1 = group byte, r3 = input r3, r6 = game state pointer,
- * r7 = address of the selected animation entry.  r4 and r5 pass through
- * untouched (the flag-test callee preserves them).  Flags end as N=0 Z=0
- * with C/V from the final address addition. */
+/* r4 and r5 pass through untouched (the flag-test callee preserves them). */
 Next calledWhenUsingSlipRun_809D6BC(void) {
-    FacingAnimResult out = load_facing_anim(R3, G(OWPlayerObject, R5));
-    R0 = out.r0_out;
-    R1 = out.r1_out;
-    R3 = out.r3_out;
-    R6 = out.r6_out;
-    R7 = out.anim_array + out.entry_offset;
-    SET_FLAGS_ADD(out.anim_array, out.entry_offset);
+    u32 out = load_facing_anim(R3, G(OWPlayerObject, R5));
+    R3 = out;
     RETURN_TO_CALLER();
 }
 
@@ -2651,7 +2628,6 @@ MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
 Next owPlayer_isMoving_809DFA0(void) {
     MovingCheck check = owPlayer_checkMoving(G(OWPlayerObject, R5));
     R0 = check.moving;
-    R2 = check.lastNext;
     RETURN_TO_CALLER();
 }
 
@@ -2995,17 +2971,12 @@ Next owPlayer_809E0C8(void) {
 
 /* ── owPlayer_809E0FC ── */
 /* Addresses that resetting the overworld player state leaves for the caller. */
-typedef struct {
-    u32 routineAddress;      /* overworld routine stored in the player state */
-    u32 playerStateAddress;  /* overworld player state (eStruct200ace0) */
-} OwPlayerResetResult;
 
 /* Reset the overworld player animation state: force the animation fix on,
  * clear the script timer and routine pointer, then point the routine pointer
  * at byte_809CF5C. The original writes OWRoutinePointer twice; both stores
  * are kept so the memory writes match. */
-static OwPlayerResetResult reset_overworld_player_state(void) {
-
+static u32 reset_overworld_player_state(void) {
     /* Force the overworld player animation fix on. */
     eStruct200ace0.SpecialPlayerModeActive = TRUE;
 
@@ -3016,16 +2987,14 @@ static OwPlayerResetResult reset_overworld_player_state(void) {
     /* Set the overworld routine to byte_809CF5C. */
     eStruct200ace0.AnimTableOverride = A_byte_809CF5C;
 
-    OwPlayerResetResult result;
-    result.routineAddress = A_byte_809CF5C;
-    result.playerStateAddress = A_eStruct200ace0;
+    u32 result;
+    result = A_eStruct200ace0;
     return result;
 }
 
 Next owPlayer_809E0FC(void) {
-    OwPlayerResetResult result = reset_overworld_player_state();
-    R1 = result.routineAddress;
-    R3 = result.playerStateAddress;
+    u32 result = reset_overworld_player_state();
+    R3 = result;
     RETURN_TO_CALLER();
 }
 
@@ -3069,7 +3038,6 @@ void unlock_player_after_nonnpc_dialogue(void) {
 /* Leaves the cleared flag's bit mask and byte address for the caller. */
 Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
     EventFlagByte cleared = end_nonnpc_dialogue();
-    R1 = cleared.mask;
     R3 = cleared.address;
     RETURN_TO_CALLER();
 }
@@ -3336,7 +3304,7 @@ u32 move_ow_player_and_s200ace0(u32 dx, u32 dy, u32 dz) {
 }
 
 Next owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8(void) {
-    R3 = move_ow_player_and_s200ace0(R0, R1, R2);
+    move_ow_player_and_s200ace0(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3360,13 +3328,11 @@ PlayerZAdd offset_player_position(u32 dx, u32 dy, u32 dz) {
  * new Z value. */
 Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
     PlayerZAdd z = offset_player_position(R0, R1, R2);
-    R3 = z.z_after;
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_809e218 ── */
-/* Store the script timer if the OW player fix-animation flag is set.
- * Returns the flag byte (the original leaves it in r1); the struct base is always A_eStruct200ace0. */
+/* Store the script timer if the OW player fix-animation flag is set. */
 u32 update_ow_player_script_timer(u32 timer) {
     u32 fix_anim_flag = eStruct200ace0.SpecialPlayerModeActive;
     if (fix_anim_flag != 0)
@@ -3374,10 +3340,8 @@ u32 update_ow_player_script_timer(u32 timer) {
     return fix_anim_flag;
 }
 
-/* owPlayer_809e218(r0 = timer) -> r1 = fix-anim flag, r3 = eStruct200ace0 */
 Next owPlayer_809e218(void) {
-    R1 = update_ow_player_script_timer(R0);
-    R3 = A_eStruct200ace0;
+    update_ow_player_script_timer(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3469,8 +3433,7 @@ Next owPlayer_disableWallCollision_809e254(void) {
 }
 
 /* ── WriteOWPlayerLayerIndexOverride ── */
-/* Store the overworld player's layer index override byte.
- * Returns the overworld player object pointer, which the original leaves in r3. */
+/* Store the overworld player's layer index override byte. */
 u32 write_ow_player_layer_index_override(u8 layer_index) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
@@ -3478,9 +3441,8 @@ u32 write_ow_player_layer_index_override(u8 layer_index) {
     return (uintptr_t)player_object;
 }
 
-/* WriteOWPlayerLayerIndexOverride(r0 = layer index) -> r3 = player object pointer */
 Next WriteOWPlayerLayerIndexOverride(void) {
-    R3 = write_ow_player_layer_index_override((u8)R0);
+    write_ow_player_layer_index_override((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -3514,7 +3476,6 @@ static SpriteNoShadowResult give_ow_player_attached_shadow(void) {
 /* GiveOWPlayerAttachedShadow: no arguments. */
 Next GiveOWPlayerAttachedShadow(void) {
     SpriteNoShadowResult result = give_ow_player_attached_shadow();
-    R1 = result.resultFlag;
     R3 = (u32)result.sprite;
     RETURN_TO_CALLER();
 }
@@ -3533,7 +3494,6 @@ static ShadowFlagResult give_ow_player_detached_shadow(void) {
  * sprite address from the shadow update are left for the caller. */
 Next GiveOWPlayerDetatchedShadow(void) {
     ShadowFlagResult shadow = give_ow_player_detached_shadow();
-    R1 = shadow.mask;
     R3 = shadow.sprite;
     RETURN_TO_CALLER();
 }
@@ -3548,10 +3508,8 @@ static ShadowClearResult remove_ow_player_shadow(void) {
     return clear_shadow_flags((ObjectHeader *)game_state->OverworldPlayerObjectPtr);
 }
 
-/* RemoveOWPlayerShadow() -> r1 = last shadow mask applied, r3 = sprite block */
 Next RemoveOWPlayerShadow(void) {
     ShadowClearResult result = remove_ow_player_shadow();
-    R1 = result.last_mask;
     R3 = (u32)result.sprite;
     RETURN_TO_CALLER();
 }
@@ -3569,9 +3527,8 @@ u32 owPlayer_setPalette(u32 palette) {
     return (uintptr_t)playerObject + spriteOffset;
 }
 
-/* owPlayer_setPalette_809e2a0(r0 = palette) -> r3 = address of the player's sprite struct */
 Next owPlayer_setPalette_809e2a0(void) {
-    R3 = owPlayer_setPalette(R0);
+    owPlayer_setPalette(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3587,7 +3544,7 @@ u32 set_ow_player_facing_direction(u8 facing) {
 
 /* SetOWPlayerFacingDirection(facing, toolkit) -> player object pointer */
 Next SetOWPlayerFacingDirection(void) {
-    R3 = set_ow_player_facing_direction((u8)R0);
+    set_ow_player_facing_direction((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -3608,31 +3565,26 @@ Next GetOWPlayerFacingDirection(void) {
 }
 
 /* ── owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2 ── */
-/* Sprite transform settings of the overworld player navi, kept in the persistent
- * player state struct at eStruct2000aa0. Stores the three bytes and returns the
- * struct address (the original leaves it in r3). */
+/* Sprite transform settings of the overworld player navi, kept in the persistent player state struct
+ * at eStruct2000aa0. */
 u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
-
     eStruct2000aa0.OWPlayerNaviHorizontalCompress = horizontal_compress;
     eStruct2000aa0.OWPlayerNaviVerticalCompress = vertical_compress;
     eStruct2000aa0.OWPlayerNaviRotation = rotation;
     return A_eStruct2000aa0;
 }
 
-/* Resets the overworld player navi's sprite transform to its defaults.
- * Outputs: r1 = vertical compress, r2 = rotation, r3 = player state struct address. */
+/* Resets the overworld player navi's sprite transform to its defaults. */
 Next owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2(void) {
-    R3 = store_ow_navi_sprite_transform(DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS,
+    store_ow_navi_sprite_transform(DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS,
                                         DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS,
                                         DEFAULT_OW_PLAYER_NAVI_ROTATION);
-    R1 = DEFAULT_OW_PLAYER_NAVI_VERTICAL_COMPRESS;
     R2 = DEFAULT_OW_PLAYER_NAVI_ROTATION;
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setS2000aa0_param0x0to0x2_809e2c8 ── */
-/* Store the three OW player Navi compression/rotation parameters in eStruct2000aa0.
- * Returns the struct base address, which the original leaves in r3. */
+/* Store the three OW player Navi compression/rotation parameters in eStruct2000aa0. */
 u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
     eStruct2000aa0.OWPlayerNaviHorizontalCompress = horizontal_compress;
     eStruct2000aa0.OWPlayerNaviVerticalCompress = vertical_compress;
@@ -3640,9 +3592,8 @@ u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8
     return A_eStruct2000aa0;
 }
 
-/* owPlayer_setS2000aa0_param0x0to0x2_809e2c8(r0 = horizontal, r1 = vertical, r2 = rotation) -> r3 */
 Next owPlayer_setS2000aa0_param0x0to0x2_809e2c8(void) {
-    R3 = store_ow_player_navi_params((u8)R0, (u8)R1, (u8)R2);
+    store_ow_player_navi_params((u8)R0, (u8)R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
@@ -3681,9 +3632,8 @@ static void add_to_navi_byte(u8 *addr, u32 delta) {
     *addr = current + delta;
 }
 
-/* Adds the horizontal, vertical and rotation deltas to the three OW player navi
- * compression/rotation bytes. Returns the struct base address, which the original
- * leaves in r3. r4 is saved and restored by the original, so it is not touched here. */
+/* Adds the horizontal, vertical and rotation deltas to the three OW player navi compression/rotation
+ * bytes. r4 is saved and restored by the original, so it is not touched here. */
 u32 add_owplayer_navi_offsets(u32 horizontal_delta, u32 vertical_delta, u32 rotation_delta) {
     S2000aa0 *base = &eStruct2000aa0;
     add_to_navi_byte(&base->OWPlayerNaviHorizontalCompress, horizontal_delta);
@@ -3692,53 +3642,45 @@ u32 add_owplayer_navi_offsets(u32 horizontal_delta, u32 vertical_delta, u32 rota
     return (uintptr_t)base;
 }
 
-/* owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc: 0809E2DC-0809E2F4 THUMB, bn6f ow_player.s:2703
- * inputs: r0 r1 r2 (deltas), outputs: r3 (struct base), preserved: r4 */
 Next owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc(void) {
-    R3 = add_owplayer_navi_offsets(R0, R1, R2);
+    add_owplayer_navi_offsets(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── SetDefaultOWPlayerNaviColorShader ── */
-/* Stores the default overworld player navi color shader (0) in eStruct2000aa0.
- * Returns the eStruct2000aa0 address, which the original leaves in r3. */
+/* Stores the default overworld player navi color shader (0) in eStruct2000aa0. */
 u32 set_default_ow_player_navi_color_shader(void) {
     eStruct2000aa0.OWPlayerNaviColorShader = 0;
     return A_eStruct2000aa0;
 }
 
-/* SetDefaultOWPlayerNaviColorShader(lr) -> r3 */
 Next SetDefaultOWPlayerNaviColorShader(void) {
-    R3 = set_default_ow_player_navi_color_shader();
+    set_default_ow_player_navi_color_shader();
     RETURN_TO_CALLER();
 }
 
 /* ── SetOWPlayerNaviColorShader ── */
-/* Store the low halfword of colorShader into the OW player navi color-shader slot.
- * Returns the struct base address, which the original leaves in r3. */
+/* Store the low halfword of colorShader into the OW player navi color-shader slot. */
 u32 set_ow_player_navi_color_shader(u32 colorShader) {
     eStruct2000aa0.OWPlayerNaviColorShader = colorShader;
     return A_eStruct2000aa0;
 }
 
-/* SetOWPlayerNaviColorShader(r0 = color shader) -> r3 = struct base */
 Next SetOWPlayerNaviColorShader(void) {
-    R3 = set_ow_player_navi_color_shader(R0);
+    set_ow_player_navi_color_shader(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ZeroOWPlayerNaviPaletteIndex ── */
-/* Store 0 as the overworld player's navi palette index (byte_2000AA5 in the engine struct).
- * Returns the engine struct address, which the original leaves in r3. */
+/* Store 0 as the overworld player's navi palette index (byte_2000AA5 in the engine struct). */
 u32 zero_ow_player_navi_palette_index(void) {
     eStruct2000aa0.OWPlayerNaviPaletteIndex = 0;
     return A_eStruct2000aa0;
 }
 
-/* ZeroOWPlayerNaviPaletteIndex: sets the palette index to 0 and returns the struct pointer in r3.
- * Tail-calls SetOWPlayerNaviPaletteIndex(0) in the original; r0 is clobbered. */
+/* Tail-calls SetOWPlayerNaviPaletteIndex(0) in the original; r0 is clobbered. */
 Next ZeroOWPlayerNaviPaletteIndex(void) {
-    R3 = zero_ow_player_navi_palette_index();
+    zero_ow_player_navi_palette_index();
     RETURN_TO_CALLER();
 }
 
@@ -4088,15 +4030,12 @@ struct sprite_frame_params_sprite_getFrameParameters get_ow_player_frame_params(
     return read_sprite_frame_params((ObjectHeader *)gameState->OverworldPlayerObjectPtr);
 }
 
-/* getOWPlayerSpriteFrameParameters_809E434(r10 = toolkit) -> r0..r3; r5 is preserved.
- * The sprite read may clobber r5, so restore the caller's value before returning. */
+/* The sprite read may clobber r5, so restore the caller's value before returning. */
 Next getOWPlayerSpriteFrameParameters_809E434(void) {
     u32 savedR5 = R5;
     struct sprite_frame_params_sprite_getFrameParameters frame = get_ow_player_frame_params();
     R0 = frame.attr_flags;
-    R1 = frame.anim_index;
     R2 = frame.anim_index;
-    R3 = (u32)(uintptr_t)frame.sprite;
     R5 = savedR5;
     RETURN_TO_CALLER();
 }
@@ -4109,10 +4048,8 @@ static OWPlayerObject *make_ow_player_visible(void) {
     return player;
 }
 
-/* MakeOWPlayerVisible() -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
 Next MakeOWPlayerVisible(void) {
     R3 = (uintptr_t)make_ow_player_visible();
-    R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }
 
@@ -4128,7 +4065,6 @@ static u32 hide_overworld_player(void) {
 
 Next MakeOWPlayerInvisible(void) {
     R3 = hide_overworld_player();
-    R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }
 
@@ -4203,16 +4139,14 @@ Next overworld_CheckPlayerAdvanceForwardTrigger_809E46E(void) {
 }
 
 /* ── owPlayer_writeS200aec0_Unk20_809e496 ── */
-/* Store the overworld routine pointer (r0) into the eStruct200ace0 block.
- * Returns the block's address, which the original leaves in r1. */
+/* Store the overworld routine pointer (r0) into the eStruct200ace0 block. */
 u32 write_ow_routine_pointer(u32 routine) {
     eStruct200ace0.AnimTableOverride = routine;
     return A_eStruct200ace0;
 }
 
-/* owPlayer_writeS200aec0_Unk20_809e496(r0 = routine) -> r1 = &eStruct200ace0 */
 Next owPlayer_writeS200aec0_Unk20_809e496(void) {
-    R1 = write_ow_routine_pointer(R0);
+    write_ow_routine_pointer(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4252,10 +4186,8 @@ static SpriteAlphaResult disable_ow_player_alpha(void) {
     return disable_sprite_alpha((ObjectHeader *)player, (uintptr_t)player);
 }
 
-/* DisableOWPlayerAlpha() -> r1 = sprite flags, r3 = sprite block address. */
 Next DisableOWPlayerAlpha(void) {
     SpriteAlphaResult res = disable_ow_player_alpha();
-    R1 = res.flags;
     R3 = res.sprite;
     RETURN_TO_CALLER();
 }
@@ -4301,12 +4233,12 @@ static inline void call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(Obje
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 value0, value1, value2, value3; bool z, n, c, v; } call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
+typedef struct { u32 value2, value3;  } call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame, (result.palette_row == 0), ((s32)result.palette_row < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.palette_record, result.last_sub_frame};
 }
 
 /* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,
@@ -4353,7 +4285,6 @@ static call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc copybot_tog
 
 Next owPlayer_toggleUsingCopybot_809e4bc(void) {
     call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc updated = copybot_toggle_sprite();
-    R1 = updated.value1;
     R2 = updated.value2;
     R3 = updated.value3;
     RETURN_TO_CALLER();
@@ -4436,16 +4367,14 @@ enum {
 
 /* Current PET navi as an index: values up to LAST_UNSHIFTED_PET_NAVI are used as-is,
  * larger values are shifted down by UPPER_PET_NAVI_INDEX_SHIFT. */
-static u32 current_pet_navi_index(void) {
+static void current_pet_navi_index(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 navi = game_state->CurPETNavi;
     if (navi <= LAST_UNSHIFTED_PET_NAVI)
-        return navi;
-    return navi - UPPER_PET_NAVI_INDEX_SHIFT;
+        return;
 }
 
-/* ow_getCurPETNaviMinus5IfAbove6_809E520(-) -> r0 */
 Next ow_getCurPETNaviMinus5IfAbove6_809E520(void) {
-    R0 = current_pet_navi_index();
+    current_pet_navi_index();
     RETURN_TO_CALLER();
 }

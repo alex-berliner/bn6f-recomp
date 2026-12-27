@@ -629,8 +629,7 @@ static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffin
 
 /* battleObject_chipSelectAnimTick_8029C08 (0x08029C08) Queues the chip-select pulse sprite record,
  * then advances the pulse phase and, for phases 1..0x13, applies the affine transform for the current
- * step. Register handling: a callee leaves its own results in r0..r3, so those outputs are kept as the
- * callee left them (keep mask all ones) instead of being written here. */
+ * step. */
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj) {
     ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 res;
@@ -708,7 +707,6 @@ ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_ba
 
 Next battleObject_chipSelectAnimTick_8029C08(void) {
     ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 res = chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, R5));
-    R0 = (R0 & res.keep_r0) | (res.r0 & ~res.keep_r0);
     RETURN_TO_CALLER();
 }
 
@@ -2125,10 +2123,12 @@ static inline u32 call_GetBattleMode_tickBeastOutCounter_802A49C(void) {
     return get_battle_mode();
 }
 
+typedef struct { u32 emotion; } call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C;
 BattleEmotion forward_battle_emotion(u32 alliance);
 /* generated wrapper: callPossiblyGetBattleEmotion_8015B54 calls its typed function forward_battle_emotion directly (C values, no guest registers) */
-static inline u32 call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(u32 alliance) {
-    return forward_battle_emotion(alliance).transformation;
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(u32 r0) {
+    BattleEmotion result = forward_battle_emotion(r0);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C){ result.transformation };
 }
 
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
@@ -2137,33 +2137,47 @@ static inline u32 call_battle_getPlayerEmotionPriorityThunk_8015B5C_tickBeastOut
     return sub_8015B5C_forward(arg).r1;
 }
 
+enum {
+    /* battle modes in which the counter never runs */
+    NO_BEAST_OUT_MODE_A = 2,
+    NO_BEAST_OUT_MODE_B = 3,
+    NO_BEAST_OUT_MODE_C = 4,
+    NO_BEAST_OUT_MODE_D = 5,
+    NO_BEAST_OUT_MODE_E = 8,
+    /* emotions that advance the counter */
+    COUNTED_EMOTION_A = 5,
+    COUNTED_EMOTION_B = 0x11,
+    BEAST_OUT_COUNTER_MAX = 3
+};
+
 /* Beast-out counter: ticked every frame of battle. It counts up while the
- * player's emotion stays at a beast-out trigger (5 or 0x11), capped at 3,
- * and resets to 0 in any other case. */
+ * player's emotion stays at a beast-out trigger, up to a cap, and resets to 0
+ * in any other case. */
 void tick_beast_out_counter(S20364C0 *unit) {
     u32 mode = call_GetBattleMode_tickBeastOutCounter_802A49C();
 
-    /* Modes 2, 3, 4, 5 and 8 never allow beast-out; neither does a unit with
-     * the flag at +0x10 set. */
-    if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8 ||
-        unit->ScrollPending != 0) {
+    /* Some battle modes never allow beast-out; neither does a unit with its
+     * pending flag set. */
+    if (mode == NO_BEAST_OUT_MODE_A || mode == NO_BEAST_OUT_MODE_B ||
+        mode == NO_BEAST_OUT_MODE_C || mode == NO_BEAST_OUT_MODE_D ||
+        mode == NO_BEAST_OUT_MODE_E || unit->ScrollPending != 0) {
         byte_20349B1 = 0;
         return;
     }
 
-    /* Use the emotion check that matches the unit's +0x15 flag. */
+    /* The unit picks which emotion check applies. */
     u32 player_side = eToolkit.BattleStatePtr->PlayerSide;
     u32 emotion;
     if (unit->Unk_15 == 0)
-        emotion = call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(player_side);
+        emotion = call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(player_side).emotion;
     else
         emotion = call_battle_getPlayerEmotionPriorityThunk_8015B5C_tickBeastOutCounter_802A49C(player_side);
 
-    if (emotion == 5 || emotion == 0x11) {
-        /* Advance the counter, capped at 3. */
-        u32 next = (u32)byte_20349B1 + 1;
-        if (next > 3)
-            next = 3;
+    if (emotion == COUNTED_EMOTION_A || emotion == COUNTED_EMOTION_B) {
+        /* Advance the counter, capped. */
+        u32 next = byte_20349B1 + 1;
+        if (next > BEAST_OUT_COUNTER_MAX)
+            next = BEAST_OUT_COUNTER_MAX;
         byte_20349B1 = next;
     } else {
         byte_20349B1 = 0;
@@ -4297,9 +4311,6 @@ WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
     return frame;
 }
 
-WipeBg2Result wipe_bg2_columns(Rec_wipe_bg2_columns_wipe *wipe) {
-    return wipe_bg2_frame(wipe).wipe;
-}
 
 /* r4 and r5 are kept across the tile copies. */
 Next ow_wipeBg2Columns(void) {
@@ -9829,8 +9840,6 @@ Next battleObject_handleImpact_802CFF8(void) {
 /* Entry stride of the table at byte_203C4A0 (0x20 bytes per entry). */
 #define TABLE32_ENTRY_SIZE 0x20
 
-/* Operands of the final add, so the adapter can set C and V from it. */
-
 /* Address of entry 'index' in the 32-byte-entry table at byte_203C4A0. */
 Table32Entry table32_entry_address(u32 index) {
     Table32Entry e;
@@ -9840,11 +9849,10 @@ Table32Entry table32_entry_address(u32 index) {
     return e;
 }
 
-/* getTableEntryPtr32_802D064(r0 = index) -> r0 = entry address; C and V from the add */
+/* getTableEntryPtr32_802D064(r0 = index) -> r0 = entry address */
 Next getTableEntryPtr32_802D064(void) {
     Table32Entry e = table32_entry_address(R0);
     R0 = (u32)(uintptr_t)e.entry;
-    SET_FLAGS_ADD(e.lhs, e.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -10281,16 +10289,13 @@ Next clearWord2006740_802D150(void) {
 }
 
 /* ── setWord2006740_802D158 ── */
-/* Store r0 into the 32-bit word at dword_2006740. Returns that address, which the
- * original leaves in r1 (the ldr loads it before the store). */
-static u32 store_to_dword_2006740(u32 value) {
+/* Store r0 into the 32-bit word at dword_2006740. */
+static void store_to_dword_2006740(u32 value) {
     dword_2006740.unk_00 = value;
-    return A_dword_2006740;
 }
 
-/* setWord2006740_802D158(r0 = value) -> r1 = &dword_2006740 */
 Next setWord2006740_802D158(void) {
-    R1 = store_to_dword_2006740(R0);
+    store_to_dword_2006740(R0);
     RETURN_TO_CALLER();
 }
 
@@ -16363,16 +16368,8 @@ Next battle_setEntryFieldAndAIDataFlag(void) {
 /* ── battle_recordMoveHeadEntryToSlot_802E674 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *battle_recordAddress(u32 index);
-/* generated wrapper: battle_lookupRecordByIndex_802E490 calls its typed function battle_recordAddress directly (C values, no guest registers) */
-static inline u32 call_battle_lookupRecordByIndex_802E490(u32 index) {
-    return (u32)(uintptr_t)battle_recordAddress(index);
-}
 
 void compact_halfword_array_skip_ffff(u16 *array, u32 count);
-/* generated wrapper: compactHalfwordArraySkipFFFF calls its typed function compact_halfword_array_skip_ffff directly (C values, no guest registers) */
-static inline void call_compactHalfwordArraySkipFFFF(u32 array, u32 count) {
-    compact_halfword_array_skip_ffff(G(u16, array), count);
-}
 
 enum {
     RECORD_SLOT_COUNT   = 3,
@@ -19559,9 +19556,7 @@ ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, 
 Next ClearEventFlagRangeFromImmediate(void) {
     ClearedFlags last = clear_event_flag_range_from_immediate(R0, R1, R2);
     R0 = last.byte;
-    R1 = last.mask;
     R2 = last.remaining;
-    R3 = last.address;
     RETURN_TO_CALLER();
 }
 

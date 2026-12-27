@@ -679,17 +679,10 @@ static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLi
     return (call_UpdateBattleObjectLinkedList_result){ (u32)(uintptr_t)result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)linkField ^ ((u32)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
 }
 
-/* object_attachToEUnkBattleObjectLinkedList_8003400 (08003400)
- *
- * Inserts this object's linked-list node after the head of eUnkBattleObjectLinkedList.
- * The node sits just before the BattleObject payload.
- * If the node is already the head, or the list is empty, the original instead calls
- * UpdateBattleObjectLinkedList(object_base) and keeps its results and flags.
- *
- * Flags: the adapter applies SET_FLAGS_CMP(cmp_a, cmp_b) and then SET_FLAGS_NZ(nz_value).
- * That leaves C and V from the compare and N and Z from nz_value, which is how the
- * original's cmp followed by tst (attach path) or the callee's own flags (update path) look.
- */
+/* object_attachToEUnkBattleObjectLinkedList_8003400 (08003400). Inserts this object's linked-list node
+ * after the head of eUnkBattleObjectLinkedList. The node sits just before the BattleObject payload. If
+ * the node is already the head, or the list is empty, the original instead calls
+ * UpdateBattleObjectLinkedList(object_base) and keeps its results and flags. */
 
 #define MOST_NEGATIVE_WORD 0x80000000u   /* only the sign bit set */
 #define MOST_POSITIVE_WORD 0x7FFFFFFFu
@@ -705,7 +698,6 @@ typedef struct {
 } CompareOperands;
 
 
-/* Returns CMP operands (a, b) whose subtraction a - b has C = c and V = v. */
 static CompareOperands compare_operands_for_cv(bool c, bool v) {
     CompareOperands ops;
     if (c) {
@@ -738,7 +730,6 @@ AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base) {
         CompareOperands cv = compare_operands_for_cv(update.c, update.v);
         u32 nz_value = update.z ? 0 : (update.n ? MOST_NEGATIVE_WORD : 1);
 
-        /* the callee's three results, the compare operands, the N/Z value */
         return (AttachOutcome){ update.object, update.value, update.value2, cv.a, cv.b, nz_value };
     }
 
@@ -750,8 +741,7 @@ AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base) {
     node->Next = next;
     next->Prev = node;
 
-    /* The inserted node, the head, the old successor; flags as the original leaves them:
-     * compare node with head, then test head. */
+    /* The inserted node, the head, the old successor. */
     return (AttachOutcome){ (uintptr_t)node, (uintptr_t)head, (uintptr_t)next,
                             (uintptr_t)node, (uintptr_t)head, (uintptr_t)head };
 }
@@ -763,7 +753,6 @@ Next object_attachToEUnkBattleObjectLinkedList_8003400(void) {
     R1 = out.value_or_list_head;
     R2 = out.mask_or_next_node;
     SET_FLAGS_CMP(out.cmp_a, out.cmp_b);
-    SET_FLAGS_NZ(out.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -964,7 +953,6 @@ InitStructsResult initialize_structs_of_object_type(u32 object_type) {
 
 Next InitializeStructsOfObjectType(void) {
     InitStructsResult result = initialize_structs_of_object_type(R0);
-    R0 = result.cursor;
     RETURN_TO_CALLER();
 }
 
@@ -1143,12 +1131,9 @@ u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object) {
     return spawned_count;
 }
 
-/* SpawnObjectsFromList(r0 = spawn list, r5 = current object) -> r0 = objects spawned
- * r1 is left holding the list terminator. */
 Next SpawnObjectsFromList(void) {
-    R0 = spawn_objects_from_list(G(Rec_spawner_entry, R0), R5);
+    spawn_objects_from_list(G(Rec_spawner_entry, R0), R5);
     R1 = SPAWN_LIST_END;
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1343,14 +1328,11 @@ ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_scre
     return res;
 }
 
-/* cameraProjectObject_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
 Next cameraProjectObject_8003694(void) {
     ProjectionResult p = project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0));
     R0 = p.screen_x;
     R1 = p.screen_y;
     R2 = p.visible;
-    R3 = p.depth_final;
-    SET_FLAGS_ADD(p.depth_raw, DRAW_Z_OFFSET);
     RETURN_TO_CALLER();
 }
 
@@ -1847,7 +1829,7 @@ u32 set_effect_bit_if_active(u32 caller_value) {
 }
 
 Next pet_setEffectStateFlagIfActive_8003984(void) {
-    R1 = set_effect_bit_if_active(R1);
+    set_effect_bit_if_active(R1);
     RETURN_TO_CALLER();
 }
 
@@ -2194,10 +2176,9 @@ u32 set_flag2001010_bit7(u32 current_value) {
     return FLAG2001010_BIT7;
 }
 
-/* e_setFlag2001010Bit7(lr = return address) -> r1 = r1 or 0x80.
- * The original's pop restores the caller's fifth register, so the adapter does not write it. */
+/* The original's pop restores the caller's fifth register, so the adapter does not write it. */
 Next e_setFlag2001010Bit7(void) {
-    R1 = set_flag2001010_bit7(R1);
+    set_flag2001010_bit7(R1);
     RETURN_TO_CALLER();
 }
 
@@ -2270,10 +2251,7 @@ u32 read_eStruct2001010_init_flag(void) {
     return eStruct2001010.Unk_00;
 }
 
-/* Is_eStruct2001010_Initialized: r1 = &eStruct2001010, r0 = init flag, nz = flag test.
- * Returns the address in r1 and sets flags from the flag byte (TST r0, r0). */
 Next Is_eStruct2001010_Initialized(void) {
-    R1 = A_eStruct2001010;
     R0 = read_eStruct2001010_init_flag();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2440,11 +2418,6 @@ void free_ow_player_object(ObjectHeader *object) {
 /* FreeOWPlayerObject(r5 = player object header) */
 Next FreeOWPlayerObject(void) {
     UnscalableResult res = release_ow_player_object(G(ObjectHeader, R5));
-    R0 = res.value;
-    R1 = res.mask_or_addr;
-    R2 = res.pass_or_after;
-    R3 = res.offset_or_mask;
-    SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -3201,12 +3174,10 @@ Next SpawnOverworldNPCObject(void) {
 
 /* ── FreeOverworldNPCObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_makeUnscalable_result_FreeOverworldNPCObject;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_FreeOverworldNPCObject call_sprite_makeUnscalable_FreeOverworldNPCObject(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_FreeOverworldNPCObject){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+/* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
+static inline void call_sprite_makeUnscalable_FreeOverworldNPCObject(u32 object) {
+    sprite_makeUnscalable_body(G(ObjectHeader, object), 0);
 }
 
 /* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
@@ -3444,11 +3415,9 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
 
     R0 = result.count;
     R1 = result.lastSlotBaseAddr;
-    R2 = result.storedValue;
     R3 = result.tableEnd;
 
     /* The loop's final compare of the count against the slot count sets the flags. */
-    SET_FLAGS_CMP(R0, NPC_SLOT_COUNT);
     RETURN_TO_CALLER();
 }
 
@@ -3505,10 +3474,7 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
 /* SpawnOverworldMapObject(r0 = index, r1 = x, r2 = y, r3 = z, r4 = object ID) -> r5 = object */
 Next SpawnOverworldMapObject(void) {
     MapObjectSpawn spawn = spawn_overworld_map_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG());
-    R0 = spawn.resultIndex;
     R5 = (u32)(uintptr_t)spawn.object;
-    SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -3756,7 +3722,6 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 
 Next FreeOverworldMapObject(void) {
     UnscalableResult res = free_overworld_map_object_FreeOverworldMapObject(G(ObjectHeader, R5));
-    R1 = res.mask_or_addr;
     R2 = res.pass_or_after;
     R3 = res.offset_or_mask;
     RETURN_TO_CALLER();
@@ -7106,18 +7071,16 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
     return (call_FreeAllObjectsOfSpecifiedTypes_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3; } call_npc_clearOverworldNpcStateWord_8004702_result;
-/* register form: generated wrapper: npc_clearOverworldNpcStateWord_8004702 has no typed C interface yet */
-static inline call_npc_clearOverworldNpcStateWord_8004702_result call_npc_clearOverworldNpcStateWord_8004702(void) {
-    GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
-    return (call_npc_clearOverworldNpcStateWord_8004702_result){ R2, R3 };
+NpcResetResult clear_overworld_npc_active_words(void);
+/* generated wrapper: npc_clearOverworldNpcStateWord_8004702 calls its typed function clear_overworld_npc_active_words directly (C values, no guest registers) */
+static inline void call_npc_clearOverworldNpcStateWord_8004702(void) {
+    clear_overworld_npc_active_words();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_mainState_resetGameAndGoto28_8005524(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -7176,10 +7139,9 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
 /* Main jumptable index for the state the game moves to after a reset. */
 #define MAIN_STATE_AFTER_RESET 0x28
 
-/* Resets object, graphics, scenario and effect state, then points the main
- * jumptable index at MAIN_STATE_AFTER_RESET. Returns the value written, which
- * the adapter places in r1. The other output registers are left by the
- * callees' wrappers, so they are not returned here. */
+/* Resets object, graphics, scenario and effect state, then points the main jumptable index at
+ * MAIN_STATE_AFTER_RESET. The other output registers are left by the callees' wrappers, so they are
+ * not returned here. */
 u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
         call_FreeAllObjectsOfSpecifiedTypes(OBJECT_TYPES_TO_FREE, r4, r5, r6, r7);
@@ -7211,7 +7173,7 @@ u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
 
 /* mainState_resetGameAndGoto28_8005524 (0x08005524): thin adapter. */
 Next mainState_resetGameAndGoto28_8005524(void) {
-    R1 = reset_game_and_goto_main_state(R4, R5, R6, R7);
+    reset_game_and_goto_main_state(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

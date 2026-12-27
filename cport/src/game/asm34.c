@@ -242,39 +242,34 @@ Next battle_renderChipPackScreenTilemap(void) {
 }
 
 /* ── submenu_drawScreenElement ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline Rec_unk_2037780 *call_submenu_getWork_submenu_drawScreenElement(void) {
-    Rec_unk_2037780 *result = submenu_work_address();
-    return G(Rec_unk_2037780, ((u32)(uintptr_t)result));
-}
-
 void queue_oam_frame_and_advance_anim(u32 x, u32 y, u32 y_step_offset, u32 anim_offset, u16 *frame_table, Rec_unk_2037780 *obj, u32 extra_attr, u32 packed_attr);
 /* generated wrapper: battleObject_queueOamFrameAndAdvanceAnim calls its typed function queue_oam_frame_and_advance_anim directly (C values, no guest registers) */
 static inline void call_battleObject_queueOamFrameAndAdvanceAnim(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_unk_2037780 *r5, u32 r6, u32 r7) {
     queue_oam_frame_and_advance_anim(r0, r1, r2, r3, G(u16, r4), r5, r6, r7);
 }
 
+Rec_unk_2037780 *submenu_work_address(void);
 void submit_cursor_oam(void);
-/* generated wrapper: submenu_submitCursorOam calls its typed function submit_cursor_oam directly (C values, no guest registers) */
-static inline void call_submenu_submitCursorOam(void) {
-    submit_cursor_oam();
-}
 
-/* Entry values of r4..r7, returned so the adapter can restore them. */
+enum {
+    ELEMENT_X = 2,
+    ELEMENT_BASE_Y = 0x20,
+    ELEMENT_ROW_FIELD_OFFSET = 0x2A,      /* work halfword: each step moves the element 16 down */
+    ELEMENT_ANIM_STATE_OFFSET = 0x13,     /* work byte: animation state */
+    ELEMENT_OAM_ATTR_PARAM = 0x40000000,
+    ELEMENT_OAM_TILE_PARAM = 0x20002
+};
 
-/* Draws the submenu's screen element, then the cursor. The cursor call leaves
- * r0..r3 and the flags for the caller. Callers expect r4..r7 unchanged, so the
- * entry values are handed back for the adapter to restore. */
-saved_regs draw_submenu_screen_element(u32 r4_entry, u32 r5_entry, u32 r6_entry, u32 r7_entry) {
-    Rec_unk_2037780 *work = call_submenu_getWork_submenu_drawScreenElement();
+/* Draws the submenu's animated screen element, then the cursor. The values the
+ * caller needs preserved are handed back for the adapter to restore. */
+saved_regs draw_submenu_screen_element(u32 held_first, u32 held_second, u32 held_third, u32 held_fourth) {
+    Rec_unk_2037780 *work = submenu_work_address();
     call_battleObject_queueOamFrameAndAdvanceAnim(
-        2, 0x20, 0x2A, 0x13,             /* layer and position arguments */
-        A_byte_8129178, work, 0x40000000, 0x20002);
-    call_submenu_submitCursorOam();
+        ELEMENT_X, ELEMENT_BASE_Y, ELEMENT_ROW_FIELD_OFFSET, ELEMENT_ANIM_STATE_OFFSET,
+        A_byte_8129178, work, ELEMENT_OAM_ATTR_PARAM, ELEMENT_OAM_TILE_PARAM);
+    submit_cursor_oam();
 
-    saved_regs keep = { r4_entry, r5_entry, r6_entry, r7_entry };
+    saved_regs keep = { held_first, held_second, held_third, held_fourth };
     return keep;
 }
 
@@ -497,18 +492,13 @@ enum {
     CLEARED_FIELD_VALUE = 0
 };
 
-typedef struct {
-    SetFieldsResult set_result;
-    u32 id_low;
-    u32 row;
-} ClearSelectedEntryResult;
 
 Rec_unk_2037780 *submenu_work_address(void);
 SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
 
 /* Clears the submenu's selected list entry in three tables. The entry's ID word
  * is split into bits 7-15 and bits 0-6 to pick what to clear. */
-static ClearSelectedEntryResult clear_selected_entry(void) {
+ClearSelectedEntryResult clear_selected_entry(void) {
     const SubmenuListCursor *cursor = (const SubmenuListCursor *)submenu_work_address();
     u32 row = cursor->ListRow + cursor->ListTop;
 
@@ -531,11 +521,7 @@ void clear_selected_field_elements(void) {
 
 Next submenu_clearSelectedFieldElements(void) {
     ClearSelectedEntryResult res = clear_selected_entry();
-    R0 = res.set_result.r0;
-    R1 = res.id_low;
     R2 = CLEARED_FIELD_VALUE;
-    R3 = res.row;
-    SET_FLAGS_CMP(res.set_result.cmp_lhs, res.set_result.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1776,31 +1762,19 @@ enum {
     OAM_PIECE_NUMERATOR = 0x64
 };
 
-typedef struct {
-    u32 queue_result; /* what the compute-and-queue call returns */
-    u32 compare_lhs;  /* operands of the compare that decides carry and overflow */
-    u32 compare_rhs;
-} OamSubmitResult;
-
-static OamSubmitResult submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset,
+static void submit_oam_from_record(u32 attr_high, u32 attr_low, u32 layer_offset,
                                               u32 scale_offset, const Rec_unk_2037780 *record) {
     /* the offsets are in bytes and select halfwords of the record */
     const u16 *halfwords = (const u16 *)record;
     u32 attr01 = (attr_high << 16) | attr_low;
     u32 layer = halfwords[layer_offset >> 1];
     u32 scale = halfwords[scale_offset >> 1];
-    OamSubmitResult result;
-    bool negative_attr;
 
-    result.queue_result = compute_and_queue_oam_entry(attr01, OAM_PIECE_PACKED_WORD, layer, scale,
+    compute_and_queue_oam_entry(attr01, OAM_PIECE_PACKED_WORD, layer, scale,
                                                       OAM_PIECE_ORIGIN, OAM_PIECE_ATTR2_BASE,
                                                       OAM_PIECE_NUMERATOR);
 
     /* a negative attribute word is compared with 0, otherwise the layer with the origin */
-    negative_attr = (s32)attr01 < 0;
-    result.compare_lhs = negative_attr ? attr01 : layer;
-    result.compare_rhs = negative_attr ? 0 : OAM_PIECE_ORIGIN;
-    return result;
 }
 
 /* object_submitOamFromStruct(r0 = attr high half, r1 = attr low half, r2 = layer offset,
@@ -1808,10 +1782,7 @@ static OamSubmitResult submit_oam_from_record(u32 attr_high, u32 attr_low, u32 l
  * are restored to their entry values. */
 Next object_submitOamFromStruct(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    OamSubmitResult result = submit_oam_from_record(R0, R1, R2, R3, G(Rec_unk_2037780, R5));
-    R0 = result.queue_result;
-    SET_FLAGS_CMP(result.compare_lhs, result.compare_rhs);
-    SET_FLAGS_NZ(R0);
+    submit_oam_from_record(R0, R1, R2, R3, G(Rec_unk_2037780, R5));
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }

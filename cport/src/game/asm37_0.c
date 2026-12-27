@@ -1618,7 +1618,7 @@ u32 grant_programs_from_table(u32 chatbox, u32 carried_value, u32 carried_scratc
  * Restores r4-r7 to their entry values, as the original's pop does, and keeps r8. */
 Next navicust_grantProgramsFromTable(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    R1 = grant_programs_from_table(R9, R11, R12);
+    grant_programs_from_table(R9, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -2278,10 +2278,8 @@ void gather_and_count_items(u8 *bug_counts) {
     }
 }
 
-/* battleItems_countByType_813C584(r0 = count_array) -> r2, r3 */
 Next battleItems_countByType_813C584(void) {
     gather_and_count_items(G(u8, R0));
-    R2 = A_byte_2006DA0;
     RETURN_TO_CALLER();
 }
 
@@ -2493,8 +2491,6 @@ NaviStatsSlot apply_super_armor_program(void) {
 
 Next navicust_NCP_SuperArmor(void) {
     NaviStatsSlot result = apply_super_armor_program();
-    R3 = (u32)(uintptr_t)result.entry;
-    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -2504,23 +2500,17 @@ enum {
     CUSTOM1_STAT_MAX = 8
 };
 
-typedef struct {
-    s32 custom_level;         /* the new Custom stat */
-    u8 *stats_entry;          /* the current navi's stats record */
-} Custom1Result;
-
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Raise the current navi's Custom stat by one, capped at 8. */
-static Custom1Result raise_custom_level_navicust_NCP_Custom1(void) {
+static void raise_custom_level_navicust_NCP_Custom1(void) {
     s32 custom = find_curpet_navi_stats_byte(0, CUSTOM1_STAT).value + 1;
 
     if (custom > CUSTOM1_STAT_MAX)
         custom = CUSTOM1_STAT_MAX;
 
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, CUSTOM1_STAT, custom);
-    return (Custom1Result){ custom, slot.entry };
+    store_cur_pet_navi_stats_byte(0, CUSTOM1_STAT, custom);
 }
 
 /* NaviCust "Custom +1" program. */
@@ -2530,9 +2520,7 @@ void apply_custom1_program(void) {
 
 /* navicust_NCP_Custom1(): also leaves the new Custom stat and the navi's stats record */
 Next navicust_NCP_Custom1(void) {
-    Custom1Result result = raise_custom_level_navicust_NCP_Custom1();
-    R2 = result.custom_level;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    raise_custom_level_navicust_NCP_Custom1();
     RETURN_TO_CALLER();
 }
 
@@ -2543,21 +2531,15 @@ enum {
     CUSTOM_LEVEL_MAX = 8    /* the raised custom level is capped here */
 };
 
-typedef struct {
-    u32 level;       /* custom level that was stored */
-    u8 *stats_entry; /* the selected navi's stats record */
-} CustomLevelRaise;
-
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 /* Raises the selected PET navi's CustomLevel stat by 2, capped at 8. */
-static CustomLevelRaise raise_custom_level(void) {
+static void raise_custom_level(void) {
     u32 level = find_curpet_navi_stats_byte(0, CUSTOM_LEVEL_STAT).value + CUSTOM_LEVEL_BONUS;
     if (level > CUSTOM_LEVEL_MAX)
         level = CUSTOM_LEVEL_MAX;
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, CUSTOM_LEVEL_STAT, level);
-    return (CustomLevelRaise){ level, slot.entry };
+    store_cur_pet_navi_stats_byte(0, CUSTOM_LEVEL_STAT, level);
 }
 
 void navicust_NCP_Custom2_update(void) {
@@ -2566,9 +2548,7 @@ void navicust_NCP_Custom2_update(void) {
 
 /* navicust_NCP_Custom2(void) at 0x0813C838: leaves the stored level and the navi's stats record. */
 Next navicust_NCP_Custom2(void) {
-    CustomLevelRaise raised = raise_custom_level();
-    R2 = raised.level;
-    R3 = (u32)(uintptr_t)raised.stats_entry;
+    raise_custom_level();
     RETURN_TO_CALLER();
 }
 
@@ -2581,20 +2561,14 @@ enum {
     MEG_FOLDER_STAT_MAX = 10
 };
 
-typedef struct {
-    s32 limit;          /* the new MegaChip folder limit */
-    u8 *stats_entry;    /* the current navi's stats record */
-} MegFolderResult;
-
 /* Raise the current navi's MegaChip folder limit by one, capped at 10. */
-static MegFolderResult raise_meg_folder_limit(void) {
+static void raise_meg_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, MEG_FOLDER_STAT).value + 1;
 
     if (limit > MEG_FOLDER_STAT_MAX)
         limit = MEG_FOLDER_STAT_MAX;
 
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, MEG_FOLDER_STAT, limit);
-    return (MegFolderResult){ limit, slot.entry };
+    store_cur_pet_navi_stats_byte(0, MEG_FOLDER_STAT, limit);
 }
 
 /* NaviCust program MegFldr1. */
@@ -2602,11 +2576,8 @@ void apply_meg_folder_1(void) {
     raise_meg_folder_limit();
 }
 
-/* navicust_NCP_MegFldr1() -> r2 = new limit, r3 = the navi's stats record */
 Next navicust_NCP_MegFldr1(void) {
-    MegFolderResult result = raise_meg_folder_limit();
-    R2 = result.limit;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    raise_meg_folder_limit();
     RETURN_TO_CALLER();
 }
 
@@ -2620,32 +2591,23 @@ enum {
     MEGA_FOLDER_LIMIT_MAX = 10
 };
 
-typedef struct {
-    s32 limit;       /* new Mega Chip folder limit */
-    u8 *stats_entry; /* stats record of the Navi that was updated */
-} MegaFolderLimitUpdate;
-
 /* NaviCust program MegFldr2: raise the current Navi's Mega Chip folder limit
  * by 2, capped at 10. */
-static MegaFolderLimitUpdate raise_mega_folder_limit(void) {
+static void raise_mega_folder_limit(void) {
     s32 limit = find_curpet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT).value + MEGFLDR2_BONUS;
 
     if (limit > MEGA_FOLDER_LIMIT_MAX)
         limit = MEGA_FOLDER_LIMIT_MAX;
 
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT, limit);
-    return (MegaFolderLimitUpdate){ limit, slot.entry };
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_MEGA_FOLDER_LIMIT, limit);
 }
 
 void apply_megfldr2(void) {
     raise_mega_folder_limit();
 }
 
-/* navicust_NCP_MegFldr2() -> r2 = new limit, r3 = updated stats record */
 Next navicust_NCP_MegFldr2(void) {
-    MegaFolderLimitUpdate update = raise_mega_folder_limit();
-    R2 = update.limit;
-    R3 = (u32)(uintptr_t)update.stats_entry;
+    raise_mega_folder_limit();
     RETURN_TO_CALLER();
 }
 
@@ -2660,28 +2622,19 @@ enum {
 };
 
 /* The new Giga chip limit and the navi stats record it was written to. */
-typedef struct {
-    s32 giga_limit;
-    u8 *stats_entry;
-} GigFldr1Result;
 
 /* NaviCust program GigFldr1: allow one more Giga chip in the folder, capped at 10. */
-static GigFldr1Result apply_gig_folder1(void) {
+static void apply_gig_folder1(void) {
     s32 limit = find_curpet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT).value + 1;
 
     if (limit > GIGFLDR1_GIGA_LIMIT_MAX)
         limit = GIGFLDR1_GIGA_LIMIT_MAX;
 
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT, limit);
-
-    return (GigFldr1Result){ limit, slot.entry };
+    store_cur_pet_navi_stats_byte(0, GIGFLDR1_STAT_GIGA_LIMIT, limit);
 }
 
-/* navicust_GigFldr1() -> r2 = new limit, r3 = navi stats record */
 Next navicust_GigFldr1(void) {
-    GigFldr1Result result = apply_gig_folder1();
-    R2 = result.giga_limit;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    apply_gig_folder1();
     RETURN_TO_CALLER();
 }
 
@@ -2725,11 +2678,8 @@ static NaviStatsSlot apply_shield_program(void) {
     return store_cur_pet_navi_stats_byte(SHIELD_NAVI, SHIELD_NAVI_STAT, SHIELD_NAVI_STAT_VALUE);
 }
 
-/* navicust_NCP_Shield() -> r2 = stored value, r3 = address of the navi's stats record */
 Next navicust_NCP_Shield(void) {
     NaviStatsSlot slot = apply_shield_program();
-    R2 = SHIELD_NAVI_STAT_VALUE;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -2744,22 +2694,14 @@ enum {
 };
 
 /* What applying the program hands back to its caller. */
-typedef struct {
-    u32 stat_value; /* value written to the stat */
-    u8 *stats_entry; /* stats record of the navi that was written */
-} ReflectProgramResult;
 
 /* Apply the Reflect program to the current PET navi's stats. */
-static ReflectProgramResult apply_reflect_program(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(REFLECT_NAVI_ARG, REFLECT_STAT_FIELD, REFLECT_STAT_VALUE);
-    return (ReflectProgramResult){ REFLECT_STAT_VALUE, slot.entry };
+static void apply_reflect_program(void) {
+    store_cur_pet_navi_stats_byte(REFLECT_NAVI_ARG, REFLECT_STAT_FIELD, REFLECT_STAT_VALUE);
 }
 
-/* navicust_NCP_Reflect() -> r2 = stat value written, r3 = address of the navi's stats record */
 Next navicust_NCP_Reflect(void) {
-    ReflectProgramResult result = apply_reflect_program();
-    R2 = result.stat_value;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    apply_reflect_program();
     RETURN_TO_CALLER();
 }
 
@@ -2804,11 +2746,8 @@ NaviStatsSlot install_float_shoes(void) {
     return call_SetCurPETNaviStatsByte_navicust_NCP_FlotShoe(0, __builtin_offsetof(struct NaviStats, FloatShoes), 1);
 }
 
-/* navicust_NCP_FlotShoe() -> r0-r3 and flags as SetCurPETNaviStatsByte leaves them */
 Next navicust_NCP_FlotShoe(void) {
     NaviStatsSlot result = install_float_shoes();
-    R3 = (u32)(uintptr_t)result.entry;
-    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -2828,8 +2767,6 @@ NaviStatsSlot install_air_shoes(void) {
 /* navicust_NCP_AirShoes(); the callee's results and flags are left as SetCurPETNaviStatsByte returns them */
 Next navicust_NCP_AirShoes(void) {
     NaviStatsSlot result = install_air_shoes();
-    R3 = (u32)(uintptr_t)result.entry;
-    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -2852,8 +2789,6 @@ NaviStatsSlot set_under_shirt_navi_stat(void) {
 /* navicust_NCP_UnderSht: thin adapter, returns to the caller. */
 Next navicust_NCP_UnderSht(void) {
     NaviStatsSlot result = set_under_shirt_navi_stat();
-    R3 = (u32)(uintptr_t)result.entry;
-    R2 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -2872,11 +2807,8 @@ static NaviStatsSlot apply_ncp_chip_shuffle(void) {
     return store_cur_pet_navi_stats_byte(0, NAVI_STAT_CHIP_SHUFFLE, CHIP_SHUFFLE_ENABLED);
 }
 
-/* navicust_NCP_ChpShufl() -> r2 = value stored, r3 = address of the navi's stats record */
 Next navicust_NCP_ChpShufl(void) {
     NaviStatsSlot slot = apply_ncp_chip_shuffle();
-    R2 = CHIP_SHUFFLE_ENABLED;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -2911,22 +2843,14 @@ enum {
 };
 
 /* What applying the program wrote: the flag value and the stats record of the navi that received it. */
-typedef struct {
-    u8 value;
-    u8 *stats_entry;
-} SneakRunWrite;
 
 /* NaviCust program "SneakRun": enable its flag in the current PET navi's stats. */
-static SneakRunWrite apply_sneak_run_program(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, NAVI_STAT_SNEAK_RUN, SNEAK_RUN_ENABLED);
-    return (SneakRunWrite){ SNEAK_RUN_ENABLED, slot.entry };
+static void apply_sneak_run_program(void) {
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_SNEAK_RUN, SNEAK_RUN_ENABLED);
 }
 
-/* Leaves the stored flag value in r2 and the address of the navi's stats record in r3. */
 Next navicust_NCP_SneakRun(void) {
-    SneakRunWrite written = apply_sneak_run_program();
-    R2 = written.value;
-    R3 = (u32)(uintptr_t)written.stats_entry;
+    apply_sneak_run_program();
     RETURN_TO_CALLER();
 }
 
@@ -3105,8 +3029,6 @@ static NaviStatsSlot apply_ncp_humor(void) {
 /* navicust_NCP_Humor(): leaves the stored value and the address of the Navi's stats record for the caller. */
 Next navicust_NCP_Humor(void) {
     NaviStatsSlot slot = apply_ncp_humor();
-    R2 = NCP_HUMOR_ENABLED;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -3118,22 +3040,13 @@ enum {
     NCP_POEM_ENABLED = 1
 };
 
-typedef struct {
-    u8 value;  /* what was stored in the Poem stat byte */
-    u8 *stats; /* the current PET Navi's stats record */
-} NcpPoemResult;
-
 /* NaviCust program "Poem": turn on its flag in the current PET Navi's stats. */
-static NcpPoemResult apply_ncp_poem(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, NAVI_STAT_POEM, NCP_POEM_ENABLED);
-    return (NcpPoemResult){ NCP_POEM_ENABLED, slot.entry };
+static void apply_ncp_poem(void) {
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_POEM, NCP_POEM_ENABLED);
 }
 
-/* navicust_NCP_Poem() -> r2 = stored value, r3 = the Navi's stats record */
 Next navicust_NCP_Poem(void) {
-    NcpPoemResult result = apply_ncp_poem();
-    R2 = result.value;
-    R3 = (u32)(uintptr_t)result.stats;
+    apply_ncp_poem();
     RETURN_TO_CALLER();
 }
 
@@ -3170,25 +3083,18 @@ enum {
     NAVI_STAT_AUTO_HEAL = 0x36
 };
 
-typedef struct {
-    u8 value;  /* what was written to the AutoHeal stat */
-    u8 *stats; /* stats record of the Navi selected in the PET */
-} AutoHealResult;
-
 /* NaviCust program "AutoHeal": enable the AutoHeal ability in the current
  * PET Navi's stats. */
-static AutoHealResult enable_auto_heal(void) {
-    AutoHealResult result;
+static u8 enable_auto_heal(void) {
+    u8 result;
 
-    result.value = 1;
-    result.stats = store_cur_pet_navi_stats_byte(0, NAVI_STAT_AUTO_HEAL, result.value).entry;
+    result = 1;
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_AUTO_HEAL, result);
     return result;
 }
 
 Next navicust_NCP_AutoHeal(void) {
-    AutoHealResult result = enable_auto_heal();
-    R2 = result.value;
-    R3 = (u32)(uintptr_t)result.stats;
+    u8 result = enable_auto_heal();
     RETURN_TO_CALLER();
 }
 
@@ -3273,8 +3179,6 @@ static NaviStatsSlot apply_body_pack(void) {
 /* navicust_NCP_BodyPack(r10 = toolkit) */
 Next navicust_NCP_BodyPack(void) {
     NaviStatsSlot slot = apply_body_pack();
-    R2 = 1; /* the value UnderShirt stores */
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -3339,26 +3243,16 @@ enum {
     NAVI_STAT_BUG_STOP = 0x1F
 };
 
-typedef struct {
-    u8 stored_value;  /* value written to the stats byte */
-    u8 *stats_record; /* the current PET navi's stats record */
-} BugStopResult;
+static u8 apply_bug_stop_program(void) {
+    u8 result;
 
-static BugStopResult apply_bug_stop_program(void) {
-    BugStopResult result;
-    NaviStatsSlot slot;
-
-    result.stored_value = 1;
-    slot = store_cur_pet_navi_stats_byte(0, NAVI_STAT_BUG_STOP, result.stored_value);
-    result.stats_record = slot.entry;
+    result = 1;
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_BUG_STOP, result);
     return result;
 }
 
-/* navicust_NCP_BugStop() -> r2 = stored value, r3 = address of the navi's stats record */
 Next navicust_NCP_BugStop(void) {
-    BugStopResult result = apply_bug_stop_program();
-    R2 = result.stored_value;
-    R3 = (u32)(uintptr_t)result.stats_record;
+    u8 result = apply_bug_stop_program();
     RETURN_TO_CALLER();
 }
 
@@ -3374,25 +3268,16 @@ enum {
 };
 
 /* layout as this function uses it: the flags byte it stored and the stats record it went into */
-typedef struct {
-    u32 support_flags;
-    u8 *stats_entry;
-} RushSupportResult;
 
 /* NaviCust part "Rush": turn on Rush support in the current PET's navi stats. */
-static RushSupportResult enable_rush_support(void) {
+static void enable_rush_support(void) {
     u32 support_flags = find_curpet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS).value
                         | NCP_SUPPORT_RUSH;
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS, support_flags);
-
-    return (RushSupportResult){ support_flags, slot.entry };
+    store_cur_pet_navi_stats_byte(NCP_STATS_NAVI, NCP_STAT_SUPPORT_FLAGS, support_flags);
 }
 
-/* navicust_NCP_Rush() -> r2 = stored support flags, r3 = address of the navi's stats record */
 Next navicust_NCP_Rush(void) {
-    RushSupportResult result = enable_rush_support();
-    R2 = result.support_flags;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    enable_rush_support();
     RETURN_TO_CALLER();
 }
 
@@ -3406,25 +3291,15 @@ enum {
     SUPPORT_PROGRAM_BEAT = 0x02
 };
 
-typedef struct {
-    u32 programs;   /* support program byte as written, with Beat's bit set */
-    u8 *navi_stats; /* stats record of the current navi */
-} BeatProgramResult;
-
 /* NaviCust "Beat" program: set Beat's bit in the current navi's stats,
  * keeping the other bits of that byte. */
-static BeatProgramResult apply_beat_program(void) {
+static void apply_beat_program(void) {
     u32 programs = find_curpet_navi_stats_byte(0, NAVI_STAT_SUPPORT_PROGRAMS).value | SUPPORT_PROGRAM_BEAT;
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, NAVI_STAT_SUPPORT_PROGRAMS, programs);
-
-    return (BeatProgramResult){ programs, slot.entry };
+    store_cur_pet_navi_stats_byte(0, NAVI_STAT_SUPPORT_PROGRAMS, programs);
 }
 
-/* navicust_NCP_Beat() -> r2 = updated support program byte, r3 = current navi's stats record */
 Next navicust_NCP_Beat(void) {
-    BeatProgramResult result = apply_beat_program();
-    R2 = result.programs;
-    R3 = (u32)(uintptr_t)result.navi_stats;
+    apply_beat_program();
     RETURN_TO_CALLER();
 }
 
@@ -3439,24 +3314,16 @@ enum {
 };
 
 /* What applying the program leaves behind for the caller. */
-typedef struct {
-    u32 program_flags; /* the flag byte as written back */
-    u8 *stats_entry;   /* the current navi's stats record */
-} TangoProgramResult;
 
 /* NaviCust program "Tango": turn on its flag in the current PET navi's stats,
  * keeping the other bits of that byte. */
-static TangoProgramResult apply_tango_program(void) {
+static void apply_tango_program(void) {
     u32 program_flags = find_curpet_navi_stats_byte(0, TANGO_STATS_BYTE).value | TANGO_STATS_FLAG;
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, TANGO_STATS_BYTE, program_flags);
-    return (TangoProgramResult){ program_flags, slot.entry };
+    store_cur_pet_navi_stats_byte(0, TANGO_STATS_BYTE, program_flags);
 }
 
-/* navicust_NCP_Tango() -> r2 = updated flag byte, r3 = address of the navi's stats record */
 Next navicust_NCP_Tango(void) {
-    TangoProgramResult result = apply_tango_program();
-    R2 = result.program_flags;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    apply_tango_program();
     RETURN_TO_CALLER();
 }
 
@@ -3528,27 +3395,18 @@ enum {
     CHARGE_STAT_MAX = 4
 };
 
-typedef struct {
-    s32 charge; /* the new Charge stat */
-    u8 *stats;  /* stats record of the navi that was written */
-} ChargePlusOneResult;
-
 /* NaviCust "Charge +1": raise the current PET navi's Charge stat by one, up to 4. */
-static ChargePlusOneResult apply_charge_plus_one(void) {
+static void apply_charge_plus_one(void) {
     s32 charge = find_curpet_navi_stats_byte(0, CHARGE_STAT_OFFSET).value + 1;
 
     if (charge > CHARGE_STAT_MAX)
         charge = CHARGE_STAT_MAX;
 
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, CHARGE_STAT_OFFSET, charge);
-
-    return (ChargePlusOneResult){ charge, slot.entry };
+    store_cur_pet_navi_stats_byte(0, CHARGE_STAT_OFFSET, charge);
 }
 
 Next navicust_NCP_ChargePlus1(void) {
-    ChargePlusOneResult result = apply_charge_plus_one();
-    R2 = result.charge;
-    R3 = (u32)(uintptr_t)result.stats;
+    apply_charge_plus_one();
     RETURN_TO_CALLER();
 }
 
@@ -3561,23 +3419,13 @@ enum {
     ATTCK_MAX_LEVEL = 4         /* highest stored Attack value */
 };
 
-typedef struct {
-    u8 level;   /* Attack value that was stored */
-    u8 *entry;  /* navi stats record that was written */
-} AttackMaxResult;
-
 /* NaviCust "AttckMAX" program: raise MegaMan's buster Attack to its maximum. */
-static AttackMaxResult apply_attack_max_program(void) {
-    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(ATTCK_MAX_NAVI, ATTCK_MAX_STAT_ATTACK, ATTCK_MAX_LEVEL);
-
-    return (AttackMaxResult){ ATTCK_MAX_LEVEL, slot.entry };
+static void apply_attack_max_program(void) {
+    store_cur_pet_navi_stats_byte(ATTCK_MAX_NAVI, ATTCK_MAX_STAT_ATTACK, ATTCK_MAX_LEVEL);
 }
 
-/* navicust_NCP_AttckMAX() -> r2 = stored Attack value, r3 = navi stats record */
 Next navicust_NCP_AttckMAX(void) {
-    AttackMaxResult result = apply_attack_max_program();
-    R2 = result.level;
-    R3 = (u32)(uintptr_t)result.entry;
+    apply_attack_max_program();
     RETURN_TO_CALLER();
 }
 
@@ -3595,11 +3443,8 @@ static NaviStatsSlot apply_speed_max(void) {
     return store_cur_pet_navi_stats_byte(0, NAVI_STAT_SPEED, NAVI_SPEED_MAX);
 }
 
-/* navicust_NCP_SpeedMAX() -> r2 = Speed level written, r3 = address of the navi's stats record */
 Next navicust_NCP_SpeedMAX(void) {
     NaviStatsSlot slot = apply_speed_max();
-    R2 = NAVI_SPEED_MAX;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -3621,11 +3466,8 @@ static NaviStatsSlot apply_charge_max_program(void) {
                                          CHARGMAX_CHARGE_LEVEL);
 }
 
-/* navicust_NCP_ChargMAX() -> r2 = Charge level written, r3 = the Navi's stats record */
 Next navicust_NCP_ChargMAX(void) {
     NaviStatsSlot slot = apply_charge_max_program();
-    R2 = CHARGMAX_CHARGE_LEVEL;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -3685,19 +3527,15 @@ Next navicust_NCP_HPPlus200(void) {
 /* ── navicust_NCP_HPPlus300 ── */
 #define NCP_HP_PLUS_300_BONUS 0x12C
 
-/* NaviCust program "HP+300": add 300 to the accumulated max HP bonus.
- * Returns the amount added. */
-static u32 add_hp_plus_300(void) {
-
+/* NaviCust program "HP+300": add 300 to the accumulated max HP bonus. */
+static void add_hp_plus_300(void) {
     u16 *hpBonus = eToolkit.Unk2004334_Ptr;
 
     *hpBonus += NCP_HP_PLUS_300_BONUS;
-    return NCP_HP_PLUS_300_BONUS;
 }
 
-/* navicust_NCP_HPPlus300() -> r2 = amount added */
 Next navicust_NCP_HPPlus300(void) {
-    R2 = add_hp_plus_300();
+    add_hp_plus_300();
     RETURN_TO_CALLER();
 }
 
@@ -3727,7 +3565,6 @@ Next navicust_NCP_HPPlus400(void) {
 
 /* NaviCust program "HP+500": add 500 to the accumulated HP bonus (only the low 16 bits are kept). */
 static void apply_hp_plus_500(void) {
-
     u16 *hp_bonus = eToolkit.Unk2004334_Ptr;
 
     *hp_bonus += NCP_HPPLUS500_BONUS;
@@ -3736,7 +3573,6 @@ static void apply_hp_plus_500(void) {
 /* navicust_NCP_HPPlus500 -> the 500 bonus constant */
 Next navicust_NCP_HPPlus500(void) {
     apply_hp_plus_500();
-    R2 = NCP_HPPLUS500_BONUS;
     RETURN_TO_CALLER();
 }
 
@@ -3975,11 +3811,9 @@ static NaviStatsSlot set_cur_navi_pet_bug_flag(u8 value) {
     return store_cur_pet_navi_stats_byte(CUR_NAVI_ARG, NAVI_STATS_PET_BUG_FLAG, value);
 }
 
-/* pet_setCurNaviStatsFlag24_813CD00() -> r2 = value stored, r3 = address of the navi's stats record */
 Next pet_setCurNaviStatsFlag24_813CD00(void) {
     NaviStatsSlot slot = set_cur_navi_pet_bug_flag(1);
     R2 = 1;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4038,24 +3872,18 @@ void init_navi_stats_for_round(void);
 
 NaviStatsSlot clear_cur_navi_stats_byte19(u32 value);
 
-typedef struct {
-    u32 passthrough_value;
-    u8 *stats_entry; /* the current navi's stats record */
-} ResetNaviStatsResult;
-
 /* Re-initialize the current navi's per-round stats, then clear stats byte 19.
  * Returns the passthrough value and the address of the navi's stats record. */
-static ResetNaviStatsResult reset_cur_navi_stats_byte19(void) {
+static u32 reset_cur_navi_stats_byte19(void) {
     init_navi_stats_for_round();
-    NaviStatsSlot slot = clear_cur_navi_stats_byte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
-    ResetNaviStatsResult result = { CLEAR_BYTE19_PASSTHROUGH_VALUE, slot.entry };
+    clear_cur_navi_stats_byte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
+    u32 result = CLEAR_BYTE19_PASSTHROUGH_VALUE;
     return result;
 }
 
 Next pet_resetCurNaviStatsByte19(void) {
-    ResetNaviStatsResult result = reset_cur_navi_stats_byte19();
-    R2 = result.passthrough_value;
-    R3 = (u32)(uintptr_t)result.stats_entry;
+    u32 result = reset_cur_navi_stats_byte19();
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -4075,12 +3903,10 @@ static NaviStatsSlot reset_cur_navi_round_stats(u32 *clear_arg) {
     return clear_cur_navi_stats_byte19(*clear_arg);
 }
 
-/* pet_initRoundControlAndClearByte19_813CD22() -> r2 = argument of the clearing call, r3 = address of the current navi's stats record */
 Next pet_initRoundControlAndClearByte19_813CD22(void) {
     u32 clear_arg;
     NaviStatsSlot slot = reset_cur_navi_round_stats(&clear_arg);
     R2 = clear_arg;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4106,12 +3932,9 @@ static u8 *clear_cur_navi_round_and_battle_flags(void) {
     return slot.entry;
 }
 
-/* pet_clearCurNaviRoundAndBattleFlags() -> r2 is the value passed to the
- * byte-19 clear, r3 the address of the current navi's stats record. */
 Next pet_clearCurNaviRoundAndBattleFlags(void) {
     u8 *stats_entry = clear_cur_navi_round_and_battle_flags();
     R2 = NAVI_STATS_BYTE19_CLEAR_ARG;
-    R3 = (u32)(uintptr_t)stats_entry;
     RETURN_TO_CALLER();
 }
 
@@ -4157,7 +3980,6 @@ NaviStatsSlot clear_cur_navi_stats_byte19(u32 value) {
 
 Next pet_clearCurNaviStatsByte19(void) {
     NaviStatsSlot slot = clear_cur_navi_stats_byte19(R2);
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4242,7 +4064,6 @@ static NaviStatsSlot clear_cur_navi_stats_byte63(void) {
 Next pet_callCurNaviStatByte63RoutineWith3_813CD66(void) {
     NaviStatsSlot slot = clear_cur_navi_stats_byte63();
     R2 = NAVI_STAT_BYTE63_CLEAR_LEVEL;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4252,22 +4073,15 @@ NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value)
 /* Argument this caller hands to the byte 0x63 clearing routine. */
 enum { CLEAR_BYTE63_CALLER_ARG = 2 };
 
-typedef struct {
-    u32 arg;   /* argument given to the clearing routine, still held on return */
-    u8 *entry; /* address of the current navi's stats record */
-} ClearByte63Result;
-
 /* Clear byte 0x63 of the current PET navi's stats record. */
-static ClearByte63Result clear_cur_navi_stats_byte63_sub_813CD70(void) {
-    NaviStatsSlot slot = clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(CLEAR_BYTE63_CALLER_ARG);
-    return (ClearByte63Result){ CLEAR_BYTE63_CALLER_ARG, slot.entry };
+static u32 clear_cur_navi_stats_byte63_sub_813CD70(void) {
+    clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(CLEAR_BYTE63_CALLER_ARG);
+    return CLEAR_BYTE63_CALLER_ARG;
 }
 
-/* pet_callCurNaviStatByte63RoutineWith2_813CD70() -> r2 = argument passed on, r3 = current navi's stats record */
 Next pet_callCurNaviStatByte63RoutineWith2_813CD70(void) {
-    ClearByte63Result result = clear_cur_navi_stats_byte63_sub_813CD70();
-    R2 = result.arg;
-    R3 = (u32)(uintptr_t)result.entry;
+    u32 result = clear_cur_navi_stats_byte63_sub_813CD70();
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -4286,7 +4100,6 @@ NaviStatsSlot clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(u32 value)
 /* pet_clearCurNaviStatsByte63: passes the value through and leaves the record's address for the caller. */
 Next pet_clearCurNaviStatsByte63(void) {
     NaviStatsSlot slot = clear_cur_navi_stats_byte63_pet_clearCurNaviStatsByte63(R2);
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4422,11 +4235,9 @@ static NaviStatsSlot set_cur_navi_stat_flag_on(void) {
     return store_cur_pet_navi_stats_byte(NAVI_STATS_INDEX_sub_813CDA0, NAVI_STATS_FLAG_OFFSET, NAVI_STATS_FLAG_ON);
 }
 
-/* pet_setCurNaviStatFlagOn_813CDA0() -> r2 = value stored, r3 = address of the navi's stats record */
 Next pet_setCurNaviStatFlagOn_813CDA0(void) {
     NaviStatsSlot slot = set_cur_navi_stat_flag_on();
     R2 = NAVI_STATS_FLAG_ON;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4494,7 +4305,6 @@ static NaviStatsSlot pet_select_bug_stat_slot_mode1(void) {
 Next pet_writeNaviStatPair6And1_813CDB4(void) {
     NaviStatsSlot slot = pet_select_bug_stat_slot_mode1();
     R2 = 1; /* the mode it stores */
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4558,17 +4368,14 @@ enum {
     SUB_813CDD8_ARG_R6 = 3,
 };
 
-/* Run pet_writeNaviStatPair_813CDD8 with its fixed parameters (0xD, 3).
- * Its r0-r3 and flags are left in place as this function's results. */
+/* Run pet_writeNaviStatPair_813CDD8 with its fixed parameters (0xD, 3). */
 static NaviStatsSlot run_sub_813CDD8_with_defaults(void) {
     return call_sub_813CDD8_sub_813CDCC(SUB_813CDD8_ARG_R4, SUB_813CDD8_ARG_R6);
 }
 
-/* pet_writeNaviStatPair13And3_813CDCC() -> r0-r3, nz, c, v as left by pet_writeNaviStatPair_813CDD8; r4-r7 preserved */
 Next pet_writeNaviStatPair13And3_813CDCC(void) {
     NaviStatsSlot slot = run_sub_813CDD8_with_defaults();
     R2 = SUB_813CDD8_ARG_R6;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4580,9 +4387,7 @@ static inline NaviStatsSlot call_SetCurPETNaviStatsByte_sub_813CDD8(u32 navi_arg
     return store_cur_pet_navi_stats_byte(navi_arg, offset, (u8)value);
 }
 
-/* Sets two stat bytes of the current PET navi: slot 0x14 from stat_a and
- * slot 0x15 from stat_b. The wrapper calls leave r0-r3 and the flags as the
- * second call left them, which is what the original returns. */
+/* Sets two stat bytes of the current PET navi: slot 0x14 from stat_a and slot 0x15 from stat_b. */
 #define PET_NAVI_STAT_SLOT_A 0x14
 #define PET_NAVI_STAT_SLOT_B 0x15
 
@@ -4592,10 +4397,8 @@ NaviStatsSlot set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
     return result;
 }
 
-/* pet_writeNaviStatPair_813CDD8(r4 = stat_a, r6 = stat_b) -> r0-r3, flags as left by the last call */
 Next pet_writeNaviStatPair_813CDD8(void) {
     NaviStatsSlot result = set_pet_navi_stat_pair(R4, R6);
-    R3 = (u32)(uintptr_t)result.entry;
     R2 = R6;
     RETURN_TO_CALLER();
 }
@@ -4664,7 +4467,6 @@ static NaviStatsSlot set_navi_stats_byte_0d_to_ff(void) {
 Next pet_setCurNaviStatByte0DToFF_813CDF4(void) {
     NaviStatsSlot slot = set_navi_stats_byte_0d_to_ff();
     R2 = STATS_BYTE_VALUE;
-    R3 = (u32)(uintptr_t)slot.entry;
     RETURN_TO_CALLER();
 }
 
@@ -4790,13 +4592,10 @@ Next pet_addThreeToNaviStatByte18_813CE1C(void) {
 
 /* ── pet_addNaviStatsByte18AndMarkField16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, aux; } call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16 call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16){ R0, R3 };
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(u32 pet_navi, u32 byte_offset) {
+    return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
 typedef struct { u32 first, second, third, fourth; bool zero, negative, carry, overflow; } call_SetCurPETNaviStatsByte_result_pet_addNaviStatsByte18AndMarkField16;
@@ -4818,7 +4617,7 @@ enum {
 
 /* Add `amount` to stats byte 0x18 of the current PET navi, then mark stats byte 0x16 with 3. */
 void add_to_navi_stats_byte18_and_mark_field16(u32 amount) {
-    u32 value = call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18).value;
+    u32 value = call_GetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18);
 
     call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_18, value + amount);
     call_SetCurPETNaviStatsByte_pet_addNaviStatsByte18AndMarkField16(NAVI_STATS_INDEX_CURRENT, NAVI_STATS_FIELD_16, NAVI_STATS_FIELD_16_MARK);
@@ -6417,12 +6216,10 @@ FlagByteRead read_eS200BC50_flag_byte(void) {
     return result;
 }
 
-/* test0x200bc50_0x5_813D60C (inputs: lr; outputs: nz r0 r1)
- * Returns the flag byte and the eS200BC50 block address; N/Z set from the flag byte (TST, then Z). */
+/* test0x200bc50_0x5_813D60C (inputs: lr; N/Z set from the flag byte (TST, then Z). */
 Next test0x200bc50_0x5_813D60C(void) {
     FlagByteRead read = read_eS200BC50_flag_byte();
     R0 = read.value;
-    R1 = read.block;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

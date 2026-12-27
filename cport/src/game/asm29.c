@@ -4871,28 +4871,24 @@ Next ow_spawnCurNaviNpc(void) {
 struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id);
 
 /* Results of the set-animation sub-action. */
-struct SetAnimResult {
+typedef struct {
     u32 status;      /* always 1 */
-    u32 *table;      /* animation pointer table returned by the lookup */
     u32 flag_probe;  /* the lookup's value that determines the carry and overflow flags */
-};
+} SetAnimResult;
 
 /* Object sub-action: point the object's sprite at the animation selected by the id, then report 1. */
-static struct SetAnimResult set_anim_and_return_one(BattleObject *object, u32 slot_id) {
+static SetAnimResult set_anim_and_return_one(BattleObject *object, u32 slot_id) {
     struct AnimPtrResult anim = set_anim_ptr_from_id(object, slot_id);
-    struct SetAnimResult result;
+    SetAnimResult result;
 
     result.status = 1;
-    result.table = anim.table;
     result.flag_probe = anim.flag_probe;
     return result;
 }
 
-/* battleObject_actionSetSpriteAnimPtr_80A6D38(r5 = object, r6 = anim id) -> r0 = 1, r1/C/V from the lookup */
 Next battleObject_actionSetSpriteAnimPtr_80A6D38(void) {
-    struct SetAnimResult result = set_anim_and_return_one(G(BattleObject, R5), R6);
+    SetAnimResult result = set_anim_and_return_one(G(BattleObject, R5), R6);
     R0 = result.status;
-    R1 = (u32)(uintptr_t)result.table;
     SET_FLAGS_ADD(result.flag_probe, 1);  /* C, V */
     SET_FLAGS_NZ(R0);                     /* N, Z */
     RETURN_TO_CALLER();
@@ -4946,11 +4942,9 @@ static play_anim_from_list_pair_result play_anim_from_list_pair(ObjectHeader *ob
     return (play_anim_from_list_pair_result){ 1, counter, loaded.sum, loaded.subframe };
 }
 
-/* battleObject_playAnimFromListPair_80A6D42(r5 = object, r6 = word offset) -> r0 = 1, r1 = advanced word */
 Next battleObject_playAnimFromListPair_80A6D42(void) {
     play_anim_from_list_pair_result result = play_anim_from_list_pair(G(ObjectHeader, R5), R6);
     R0 = result.success;
-    R1 = result.counter;
     R2 = result.palette_sum;
     R3 = result.subframe;
     SET_FLAGS_ADD(result.counter - COUNTER_STEP, COUNTER_STEP);   /* C and V of the callee's add */
@@ -5175,15 +5169,12 @@ static ClearAlphaStepResult battleObject_clearAlphaAndAdvanceStep(ObjectHeader *
     return result;
 }
 
-/* battleObject_clearAlphaAndAdvanceStep_80A6DDC(r5 = object, r6 = step counter offset)
- * -> r0 = 1, r1 = advanced word, r3 = sprite block, C/V of the add */
 Next battleObject_clearAlphaAndAdvanceStep_80A6DDC(void) {
     ClearAlphaStepResult res = battleObject_clearAlphaAndAdvanceStep(G(ObjectHeader, R5), R5, R6);
     R1 = res.step_word;
     R3 = res.sprite;
-    R0 = 1;
     SET_FLAGS_ADD(R1 - STEP_ADVANCE, STEP_ADVANCE); /* C/V from advancing the step */
-    SET_FLAGS_NZ(1);                                /* N/Z from the final mov r0, #1 */
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -5209,12 +5200,9 @@ static u32 set_state_byte_and_advance(OverworldMapObject *obj, u32 word_offset, 
     return 1;
 }
 
-/* battleObject_setStateByteAndAdvance_80A6DEC(r5 = object, r6 = offset of the word within it)
- * -> r0 = 1, r1 = advanced word; C and V are those of the callee's addition */
 Next battleObject_setStateByteAndAdvance_80A6DEC(void) {
     u32 advanced_word;
     R0 = set_state_byte_and_advance(G(OverworldMapObject, R5), R6, &advanced_word);
-    R1 = advanced_word;
     SET_FLAGS_ADD(advanced_word - STEP_ADVANCE_battleObject_setStateByteAndAdvance_80A6DEC, STEP_ADVANCE_battleObject_setStateByteAndAdvance_80A6DEC);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5278,11 +5266,9 @@ static u32 battleObject_play_sound_effect(OverworldMapObject *list_index, u32 pa
     return 1;
 }
 
-/* battleObject_playSoundEffect(r2 = sound param, r5 = list index, r6 = pair index) -> r0 = 1, r1 = updated word */
 Next battleObject_playSoundEffect(void) {
     u32 word_after;
     R0 = battleObject_play_sound_effect(G(OverworldMapObject, R5), R6, R2, &word_after);
-    R1 = word_after;
     SET_FLAGS_ADD(word_after - SOUND_LIST_WORD_STEP, SOUND_LIST_WORD_STEP);  /* C/V of the callee's add */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5327,12 +5313,9 @@ static apply_object_mosaic_result apply_object_mosaic(OverworldMapObject *map_ob
     return (apply_object_mosaic_result){ 1, advanced_word, mosaic };
 }
 
-/* battleObject_actionSetSpriteMosaic_80A6E22(r5 = object, r6 = list position offset) -> r0 = 1, r1 = new word,
- * r2/r3 as left by the mosaic call, C/V from the word addition, N/Z from r0 */
 Next battleObject_actionSetSpriteMosaic_80A6E22(void) {
     apply_object_mosaic_result result = apply_object_mosaic(G(OverworldMapObject, (u32)R5), (u32)R6);
     R0 = result.status;
-    R1 = result.advanced_word;
     R2 = result.mosaic.size_mask;
     R3 = result.mosaic.render_info_address;
     SET_FLAGS_ADD(result.advanced_word - MOSAIC_WORD_STEP, MOSAIC_WORD_STEP);
@@ -5360,12 +5343,9 @@ static ClearMosaicAndAddResult clear_mosaic_and_add_word(ObjectHeader *header, u
     return (ClearMosaicAndAddResult){ mosaic.sprite_address, word_value };
 }
 
-/* sprite_clearMosaicAndAdd2_80A6E3A(r5 = object, r6 = offset of the word in the object) -> r0 = 1, r1 = value from the add,
- * r3 = sprite address, c/v from the add, nz from r0 */
 Next sprite_clearMosaicAndAdd2_80A6E3A(void) {
     ClearMosaicAndAddResult result = clear_mosaic_and_add_word(G(ObjectHeader, R5), R5, G(u32, R5 + R6));
     R0 = 1;
-    R1 = result.word_value;
     R3 = result.sprite_address;
     SET_FLAGS_ADD(MOSAIC_CLEAR_WORD_ADDEND, result.word_value);
     SET_FLAGS_NZ(R0);
@@ -5451,12 +5431,9 @@ u32 add_to_word(u32 *word, u32 addend) {
     return old;
 }
 
-/* addToWordAt_80A6E70(r0 = addend, r5 = base, r6 = offset) -> r1 = old value, flags C/V */
 Next addToWordAt_80A6E70(void) {
     u32 addend = R0;
     u32 old = add_to_word(G(u32, R5 + R6), addend);
-    R1 = old;
-    SET_FLAGS_ADD(addend, old);
     RETURN_TO_CALLER();
 }
 
@@ -10509,13 +10486,11 @@ static inline call_ow_computePointFromPlayerAngle_result call_ow_computePointFro
     return (call_ow_computePointFromPlayerAngle_result){ R5, G(Rec_get_dir_scale_mover, R6) };
 }
 
-typedef struct { u32 r4, r5; } call_sprite_setAnimFromArgs_result;
-/* register form: generated wrapper: sprite_setAnimFromArgs has no typed C interface yet */
-static inline call_sprite_setAnimFromArgs_result call_sprite_setAnimFromArgs(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sprite_setAnimFromArgs);
-    return (call_sprite_setAnimFromArgs_result){ R4, R5 };
+void set_anim_toward_target(OverworldMapObject *object, Rec_get_dir_scale_mover *args);
+/* generated wrapper: sprite_setAnimFromArgs calls its typed function set_anim_toward_target directly (C values, no guest registers) */
+static inline u32 call_sprite_setAnimFromArgs(u32 object, u32 args) {
+    set_anim_toward_target(G(OverworldMapObject, object), G(Rec_get_dir_scale_mover, args));
+    return object;
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -10614,7 +10589,7 @@ void ow_initBeastEventActor_impl(OverworldMapObject *actor_ptr, Rec_get_dir_scal
     spawn_desc = pos.r6;
 
     /* Configure animation from the loaded sprite args */
-    actor_ptr = G(OverworldMapObject, call_sprite_setAnimFromArgs((u32)(uintptr_t)actor_ptr, (u32)(uintptr_t)spawn_desc).r5);
+    actor_ptr = G(OverworldMapObject, call_sprite_setAnimFromArgs((u32)(uintptr_t)actor_ptr, (u32)(uintptr_t)spawn_desc));
 
     /* Apply the default animation ID stored at offset 4 */
     call_sprite_setAnimation_ow_initBeastEventActor(actor_ptr->Param1, ((ObjectHeader *)actor_ptr));
@@ -11795,7 +11770,6 @@ SpriteUpdateResult ow_npc_load_sprite_and_init(OverworldMapObject *obj) {
 /* Adapter: r5 = object pointer. The flags are clobbered by this function, so they are not set here. */
 Next ow_npcLoadSpriteAndInit_80A8814(void) {
     SpriteUpdateResult done = ow_npc_load_sprite_and_init(G(OverworldMapObject, R5));
-    R1 = done.palette_row;
     R2 = done.palette_record;
     R3 = done.last_sub_frame;
     RETURN_TO_CALLER();
@@ -11823,7 +11797,6 @@ SpriteUpdateResult finish_sprite_load(OverworldMapObject *sprite) {
 
 Next sprite_finishLoad(void) {
     SpriteUpdateResult update = finish_sprite_load(G(OverworldMapObject, R5));
-    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -14756,10 +14729,8 @@ void refresh_overworld_sprite(ObjectHeader *sprite) {
     refresh_layer_and_sprite(sprite);
 }
 
-/* ow_sprite_refreshLayerAndPriority_80A9360(r5 = sprite) -> r1-r3 (left by the sprite update) */
 Next ow_sprite_refreshLayerAndPriority_80A9360(void) {
     SpriteUpdateResult update = refresh_layer_and_sprite(G(ObjectHeader, R5));
-    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -18130,11 +18101,8 @@ u32 copy_palette_table_row(u32 rowIndex) {
     return 0;
 }
 
-/* palette_copyTableRow_80AA104(r0 = row index) -> r0 = 0, r1 = work buffer,
- * r2 = 0, r3 = byte reported by the copy */
 Next palette_copyTableRow_80AA104(void) {
     R3 = copy_palette_row_bytes(R0);
-    R0 = 0;
     R1 = A_paletteCopyWorkBuffer;
     R2 = 0;
     RETURN_TO_CALLER();
@@ -18596,10 +18564,8 @@ void update_sprite_frame_sub_80AA282(OverworldMapObject *sprite) {
     arm_landing_wait_and_update_sprite(sprite);
 }
 
-/* sub_80AA282(r5 = sprite) -> r1..r3: left by sprite_update */
 Next sub_80AA282(void) {
     SpriteUpdateResult update = arm_landing_wait_and_update_sprite(G(OverworldMapObject, R5));
-    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -18645,14 +18611,11 @@ static SpriteUpdateResult run_wait_timer(OverworldMapObject *object) {
 }
 
 void wait_timer_step_object_waitTimerUpdate(OverworldMapObject *object) {
-
     run_wait_timer(object);
 }
 
-/* object_waitTimerUpdate(r5 = object) -> r1, r2, r3 as sprite_update leaves them */
 Next object_waitTimerUpdate(void) {
     SpriteUpdateResult update = run_wait_timer(G(OverworldMapObject, R5));
-    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -18851,10 +18814,6 @@ UnscalableResult free_map_object_ow_deleteMapObject(OverworldMapObject *mapObjec
     return free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)mapObject);
 }
 
-/* Delete an overworld map object, for callers that need no result. */
-void delete_overworld_map_object(OverworldMapObject *mapObject) {
-    free_map_object_ow_deleteMapObject(mapObject);
-}
 
 Next ow_deleteMapObject(void) {
     UnscalableResult freed = free_map_object_ow_deleteMapObject(G(OverworldMapObject, R5));

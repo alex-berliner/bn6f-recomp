@@ -516,11 +516,7 @@ BattleLinkUpdateResult update_battle_link(S203CBE0 *mode, Struct203F7D8 *link,
 Next sub_801FFD6(void) {
     u32 savedLink = R4, savedPacket = R5;
     BattleLinkUpdateResult result = update_battle_link(G(S203CBE0, R0), G(Struct203F7D8, R4), G(S203CBE0, R1), R2);
-    R0 = result.value;
-    R1 = (u32)(uintptr_t)result.source;
     R2 = result.slot, R4 = savedLink, R5 = savedPacket;
-    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
-    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 

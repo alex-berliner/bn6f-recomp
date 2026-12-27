@@ -1031,7 +1031,6 @@ Next gfxTransfer_8033DA0(void) {
     GfxQueueResult_QueueEightWordAlignedGFXTransfer queued = queue_navi_tile(R0);
     R2 = GFX_TRANSFER_SIZE;
     R3 = queued.count_address_or_queue_word;
-    SET_FLAGS_ADD(queued.flag_a, queued.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -3791,23 +3790,17 @@ Next cutscene_TryStartNotification_8035084(void) {
 
 /* ── owPlayer_80350a8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_spawnOWPlayerObjectForEnterMap_809e064_result;
-/* register form: generated wrapper: spawnOWPlayerObjectForEnterMap_809e064 has no typed C interface yet */
-static inline call_spawnOWPlayerObjectForEnterMap_809e064_result call_spawnOWPlayerObjectForEnterMap_809e064(u32 r1, u32 r2, u32 r3) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(spawnOWPlayerObjectForEnterMap_809e064);
-    return (call_spawnOWPlayerObjectForEnterMap_809e064_result){ R5, R6, R7 };
+OWPlayerObject *spawn_ow_player_for_enter_map(u32 x, u32 y, u32 z, bool overflow_in);
+/* generated wrapper: spawnOWPlayerObjectForEnterMap_809e064 calls its typed function spawn_ow_player_for_enter_map directly (C values, no guest registers) */
+static inline u32 call_spawnOWPlayerObjectForEnterMap_809e064(u32 x, u32 y, u32 z) {
+    OWPlayerObject *result = spawn_ow_player_for_enter_map(x, y, z, false != 0);
+    return (u32)(uintptr_t)result;
 }
 
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
 /* Spawn the overworld player object, then point the camera at its coordinates.
@@ -3816,11 +3809,11 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
  * into R5. r6/r7 and r2 come from the callees and are left as they are. */
 static u32 spawn_and_focus_owplayer(u32 spawn_arg1, u32 spawn_arg2,
                                     u32 spawn_arg3, u32 caller_r5) {
-    call_spawnOWPlayerObjectForEnterMap_809e064_result spawned =
+    u32 spawned =
         call_spawnOWPlayerObjectForEnterMap_809e064(spawn_arg1, spawn_arg2, spawn_arg3);
 
     /* Camera target is the player object's coordinates block. */
-    u32 player_coords = spawned.r5 + oOWPlayerObject_Coords;
+    u32 player_coords = spawned + oOWPlayerObject_Coords;
     call_camera_writeUnk03_14_80301b2(1, player_coords);
 
     return caller_r5;
@@ -4069,7 +4062,6 @@ NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_scrip
 Next npc_freeAllObjectsIfDifferentMap_80351b4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     NpcListResult result = reset_npc_objects_from_list(G(u32, A_dword_80351C4), R2, R5, R6, R7);
-    R1 = result.index;
     R2 = result.script;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -4144,9 +4136,6 @@ u16 handle_drive_out_events(u32 event) {
 
 Next handleDriveOutEvents_803522E(void) {
     DriveOutScan scan = scan_drive_out_events(R0, R3);
-    R1 = scan.end_trigger;
-    R3 = scan.flag_address;
-    SET_FLAGS_CMP(scan.end_trigger, DRIVE_OUT_TABLE_END);
     RETURN_TO_CALLER();
 }
 
@@ -4552,8 +4541,6 @@ EventFlagByte synchronize_story_flags(void) {
 
 Next testSetClearFlags_803553c(void) {
     EventFlagByte trigger = synchronize_story_flags();
-    R1 = trigger.mask;
-    R3 = trigger.address;
     RETURN_TO_CALLER();
 }
 
@@ -4588,8 +4575,6 @@ u32 reset_story_event_flags(void) {
 
 Next clearSetFlags_80355a8(void) {
     EventFlagByte set_flag = reset_flags_and_set_event_120();
-    R1 = set_flag.mask;
-    R3 = set_flag.address;
     RETURN_TO_CALLER();
 }
 
@@ -4598,9 +4583,6 @@ Next clearSetFlags_80355a8(void) {
 enum {
     OVERWORLD_OBJECT_RECORD_SIZE = 0x14,
 };
-
-/* Result of the 20-byte table lookup: the entry address (r0), the table base (r1),
- * and the byte offset of the entry (r2). */
 
 /* Returns the address of entry `index` in the 20-byte-per-entry table at overworldObjectRecordTable_80984C8. */
 Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
@@ -4611,11 +4593,9 @@ Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
     return result;
 }
 
-/* getIndexed20ByteTableEntry_80355DE(r0 = index) -> r0 = entry address, r1 = table base, r2 = byte offset */
 Next getIndexed20ByteTableEntry_80355DE(void) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(R0);
     R0 = entry.entry_address;
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     RETURN_TO_CALLER();
 }
@@ -4890,7 +4870,6 @@ TickResult tick_countdown_table(void) {
 
 Next timer_tickCountdownTable_8035738(void) {
     TickResult result = tick_countdown_table();
-    R3 = result.value;
     RETURN_TO_CALLER();
 }
 

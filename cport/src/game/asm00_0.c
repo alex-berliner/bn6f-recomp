@@ -78,11 +78,7 @@ enum { BGM_TRACK_DISPATCH = 0x63 };
 enum { SIGNED_MAX_BITS = 0x7FFFFFFF };
 #define SIGNED_MIN_BITS (1u << 31)
 
-/* The original leaves C and V from its last flag-setting operation, so the
- * result carries compare operands that reproduce them. */
-
-/* Finds CMP operands whose subtraction sets C (no borrow) and V (signed overflow)
- * as requested. Lets the adapter set the flags without branching. */
+/* Lets the adapter set the flags without branching. */
 void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
     if (c) {
         *lhs = v ? SIGNED_MIN_BITS : 0u;
@@ -122,7 +118,6 @@ play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1
     else
         queued = m4a_forward_to_sound(song, callee_arg);
 
-    /* C and V are those of the addition the callee ended with. */
     sum = queued.lhs + queued.rhs;
     carry = sum < queued.lhs;
     overflow = ((~(queued.lhs ^ queued.rhs) & (queued.lhs ^ sum)) >> 31) != 0;
@@ -130,15 +125,13 @@ play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1
     return out;
 }
 
-/* Thin adapter. Passes in the song, the callee argument and the passthrough values;
- * writes the song value back, restores the passthrough values and sets C and V. */
+/* Thin adapter. Passes in the song, the callee argument and the passthrough values. */
 Next PlayMusic(void) {
     play_music_result res = play_music_PlayMusic(R0, R2, R1, R2, R3);
     R0 = res.result;
     R1 = res.preserved_1;
     R2 = res.preserved_2;
     R3 = res.preserved_3;
-    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -205,7 +198,6 @@ void queue_sfx_with_volume(u32 sfx_id, u32 request_arg) {
 /* sound_queueSfxWithVolume(r0 = sound effect id, r2 = request argument) -> c, v */
 Next sound_queueSfxWithVolume(void) {
     SoundQueueFlags flags = push_sfx_request(R0, R2);
-    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -238,7 +230,6 @@ SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg) {
 /* sound_dispatchTask_8000630(r0 = song, r2 = request_arg) -> nz c v (as the queue push leaves them) */
 Next sound_dispatchTask_8000630(void) {
     SoundQueueFlags flags = sound_dispatchTask(R0, R2);
-    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -287,9 +278,8 @@ Next sound_800065A(void) {
 /* ── sound_dispatchSmashHandler_8000672 ── */
 SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
-/* Look up a sound-table entry by index and queue it as a sound request, with the
- * two caller parameters and object_setSmashFactor as the request's last word.
- * Returns the queue push's flag operands, whose C/V flags reach the caller. */
+/* Look up a sound-table entry by index and queue it as a sound request, with the two caller parameters
+ * and object_setSmashFactor as the request's last word. */
 SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2) {
     u32 sound_entry = off_8000704[sound_index];
     return sound_queue_push(sound_entry, param1, param2, A_object_setSmashFactor + 1);
@@ -299,7 +289,6 @@ SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2) {
  * -> the queue push's C/V flags; the toolkit address is left behind as well */
 Next sound_dispatchSmashHandler_8000672(void) {
     SoundQueueFlags flags = sound_8000672_impl(R0, R1, R2);
-    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
@@ -393,10 +382,8 @@ u32 music_game_state_tick(u32 r0_in, u32 r2_in) {
     return (uintptr_t)&eToolkit;
 }
 
-/* musicGameState_8000784(r0, r2) -> r0 = 0xFF, r1 = r10 (restored), NZ from 0xFF */
 Next musicGameState_8000784(void) {
     R1 = music_game_state_tick(R0, R2);
-    R0 = 0xFF;
     RETURN_TO_CALLER();
 }
 
@@ -1361,7 +1348,6 @@ Next QueueWordAlignedGFXTransfer(void) {
     GfxQueueResult result = queue_gfx_transfer_QueueWordAlignedGFXTransfer(
         R0, R1, R2, GFX_COPY_WORD_ALIGNED);
     R3 = result.r3;
-    SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1755,12 +1741,9 @@ Next unused_8000BEC(void) {
 }
 
 /* ── memory_bcdConvert ── */
-/* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at BCD_MAX_VALUE.
- * Input: the value to convert. The two extra inputs are passed through unchanged
- * on the saturated path; the loop path leaves them as the final digits and 0.
- * Flags: the original's last flag-setting op is either CMP value, BCD_MAX_VALUE (saturated path)
- * or ADDS digits, 0 (conversion path). Both are returned as ADDS operands, since
- * ADDS value, -BCD_MAX_VALUE yields the same NZCV as CMP value, BCD_MAX_VALUE. */
+/* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at BCD_MAX_VALUE. Input: the value
+ * to convert. The two extra inputs are passed through unchanged on the saturated path; the loop path
+ * leaves them as the final digits and 0. */
 
 #define BCD_MAX_VALUE          99999999u   /* largest convertible value (8 decimal digits) */
 #define BCD_SATURATED_PACKED   0x99999999u /* packed result for values above BCD_MAX_VALUE */
@@ -1777,7 +1760,7 @@ BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passth
         res.digits_or_passthrough_a = passthrough_a;
         res.counter_or_passthrough_b = passthrough_b;
         res.flag_a = value;
-        res.flag_b = 0u - BCD_MAX_VALUE; /* same NZCV as CMP value, BCD_MAX_VALUE */
+        res.flag_b = 0u - BCD_MAX_VALUE;
         return res;
     }
 
@@ -1802,17 +1785,15 @@ BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passth
     res.digits_or_passthrough_a = digits;
     res.counter_or_passthrough_b = 0; /* loop counter ends at zero */
     res.flag_a = digits;
-    res.flag_b = 0;                   /* ADDS digits, 0: N/Z from digits, C = V = 0 */
+    res.flag_b = 0;
     return res;
 }
 
 Next memory_bcdConvert(void) {
     BcdResult res = bcd_convert_memory_bcdConvert(R0, R2, R3);
     R0 = res.packed_digits;
-    R1 = res.limit_or_divisor;
     R2 = res.digits_or_passthrough_a;
     R3 = res.counter_or_passthrough_b;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -1833,14 +1814,9 @@ u32 count_hex_digits_countHexDigits_8000C5C(u32 value) {
     return digits;
 }
 
-/* countHexDigits_8000C5C(r0 = value) -> r0 = r1 = digit count.
- * The original ends with `mov r0, r1`, which is assembled as `adds r0, r1, #0`,
- * so the flags come from an add of zero: C and V clear, N and Z from the count. */
 Next countHexDigits_8000C5C(void) {
     u32 count = count_hex_digits_countHexDigits_8000C5C(R0);
     R0 = count;
-    R1 = count;
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1886,9 +1862,7 @@ Next ShuffleByteList_PrimaryRNG(void) {
     ShuffleState state = shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list_address), R1, R2);
     R0 = list_address;
     R1 = state.modulus;
-    R2 = state.count;
     R3 = state.last_index;
-    SET_FLAGS_CMP(1, 1);   /* flags of the final count decrement, from 1 to 0 */
     RETURN_TO_CALLER();
 }
 
@@ -2199,7 +2173,6 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
 typedef struct {
     u32 frames;     /* the new, capped frame count */
     u32 state;      /* address of the S2001c04 struct holding the counter */
-    u32 flags;      /* value that determines N and Z */
     bool carry;
     bool overflow;
 } GameTimeResult;
@@ -2219,15 +2192,12 @@ static GameTimeResult cap_increment_game_time_frames(void) {
     next = LD32(result.state + oS2001c04_GameTimeFrames) + 1;
 
     if ((s32)next > (s32)cap) {
-        /* Clamped: flags are those of copying the cap (C and V clear). */
         result.frames = cap;
-        result.flags = cap;
         result.carry = false;
         result.overflow = false;
     } else {
         /* In range: flags are those of comparing the count with the cap. */
         result.frames = next;
-        result.flags = next - cap;
         result.carry = next >= cap;
         result.overflow = (((next ^ cap) & (next ^ (next - cap))) >> 31) != 0;
     }
@@ -2242,7 +2212,6 @@ Next CapIncrementGameTimeFrames(void) {
     R0 = r.frames;
     R1 = GAME_TIME_FRAMES_MAX;
     R3 = r.state;
-    SET_FLAGS_NZ(r.flags);
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -2454,12 +2423,11 @@ Next compactHalfwordArraySkipFFFF(void) {
 #define TITLE_ICON_340  0x0340
 #define TITLE_ICON_3BD  0x03BD
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set(u16 flag) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_flag_set(u16 flag) {
+    EventFlagByte result = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
+    return !((result.value & result.mask) == 0);
 }
 
 u32 count_event_chips(s32 chip_type);
@@ -2468,13 +2436,11 @@ static inline u32 call_get_progress_stat(u32 index) {
     return count_event_chips((s32)index);
 }
 
-/* register form: calls TestEventFlagRangeFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_range_set(u16 flag, u32 count) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    R2 = count;
-    GUEST_CALL(TestEventFlagRangeFromImmediate);
-    return !ZERO_FLAG();
+EventFlagRange test_event_flag_range_from_immediate(u32 flagHigh, u32 flagLow, u32 count);
+/* generated wrapper: TestEventFlagRangeFromImmediate calls its typed function test_event_flag_range_from_immediate directly (C values, no guest registers) */
+static inline bool call_event_flag_range_set(u16 flag, u32 count) {
+    EventFlagRange result = test_event_flag_range_from_immediate(flag >> 8, flag & 0xFF, count);
+    return !(result.allSet == 0);
 }
 
 
@@ -2485,7 +2451,7 @@ TitleScreenIcons count_title_screen_icons(void) {
     u32 mask = 0;
 
     /* Flag E00: special side-story event */
-    if (event_flag_set(TITLE_ICON_E00)) { count++; mask |= 0x80; }
+    if (call_event_flag_set(TITLE_ICON_E00)) { count++; mask |= 0x80; }
 
     /* Nav progress stat 0 >= 200 (full map explored) */
     if (call_get_progress_stat(0) >= 200) { count++; mask |= 0x40; }
@@ -2503,13 +2469,13 @@ TitleScreenIcons count_title_screen_icons(void) {
     if (call_get_progress_stat(4) >= 29) { count++; mask |= 0x04; }
 
     /* Flag 370: completed event (icon bit 1) */
-    if (event_flag_set(TITLE_ICON_370)) { count++; mask |= 0x02; }
+    if (call_event_flag_set(TITLE_ICON_370)) { count++; mask |= 0x02; }
 
     /* Flag 340: completed event (icon bit 8) */
-    if (event_flag_set(TITLE_ICON_340)) { count++; mask |= 0x100; }
+    if (call_event_flag_set(TITLE_ICON_340)) { count++; mask |= 0x100; }
 
     /* Flag range 3BD, 5 events: all story flags cleared (icon bit 9) */
-    if (event_flag_range_set(TITLE_ICON_3BD, 5)) { count++; mask |= 0x200; }
+    if (call_event_flag_range_set(TITLE_ICON_3BD, 5)) { count++; mask |= 0x200; }
 
     TitleScreenIcons result = { count, mask };
     return result;
@@ -2886,18 +2852,16 @@ Next GetCurPETNavi(void) {
 }
 
 /* ── SetCurPETNavi ── */
-/* Store the current PET Navi index in the game state.
- * The toolkit is always at A_eToolkit, and the game state pointer is read from it.
- * Returns the game state pointer (the original leaves it in r3). */
+/* Store the current PET Navi index in the game state. The toolkit is always at A_eToolkit, and the
+ * game state pointer is read from it. */
 u32 set_cur_pet_navi_SetCurPETNavi(u8 navi) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->CurPETNavi = navi;
     return (uintptr_t)game_state;
 }
 
-/* SetCurPETNavi: r0 = navi index -> r3 = game state pointer */
 Next SetCurPETNavi(void) {
-    R3 = set_cur_pet_navi_SetCurPETNavi((u8)R0);
+    set_cur_pet_navi_SetCurPETNavi((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2946,14 +2910,11 @@ NaviHp get_max_and_cur_hp(u32 which_navi) {
     return read_max_and_cur_hp(which_navi, &cur_hp_addr);
 }
 
-/* GetMaxAndCurHPForCurPETNavi_80010D4(r0 = which_navi) -> r0 = CurHP, r1 = MaxHP, r3 = CurHP stat address */
 Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
     u32 cur_hp_addr;
     NaviHp hp = read_max_and_cur_hp(R0, &cur_hp_addr);
     R0 = hp.cur_hp;
     R1 = hp.max_hp;
-    R3 = cur_hp_addr;
-    SET_FLAGS_ADD(hp.max_hp, 0);    /* `mov r1, r6` is `adds r1, r6, #0` */
     RETURN_TO_CALLER();
 }
 
@@ -3088,16 +3049,10 @@ u32 run_script_list(const u32 *list) {
     return walk_script_list(list, 0, 0, 0).last_index;
 }
 
-/* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
 Next scriptListRun_8001158(void) {
     u32 list_address = R0;
     ScriptListRun run = walk_script_list(G(u32, list_address), R1, R2, R3);
-    R1 = run.attr2;
     R2 = run.layer;
-    R3 = run.order;
-    /* C and V come from the original's last pointer advance past the final
-     * entry; the terminator test after it only sets N and Z. */
-    SET_FLAGS_ADD(list_address + run.last_index * SPRITE_ENTRY_BYTES, SPRITE_ENTRY_BYTES);
     RETURN_TO_CALLER();
 }
 
@@ -3686,9 +3641,8 @@ enum {
     WORD_BYTES = 4   /* the copy moves one 32-bit word per step; sizes count bytes */
 };
 
-/* Copy `size` bytes (a multiple of 4) of words from src to dst, one word at a time,
- * for a non-overlapping or forward-safe copy. Returns the count before the final decrement,
- * which is what the original's last SUBS compared against the word size. */
+/* Copy `size` bytes (a multiple of 4) of words from src to dst, one word at a time, for a non-
+ * overlapping or forward-safe copy. */
 static u32 copy_words_forward(const u32 *src, u32 *dst, u32 size) {
     u32 before;
     do {
@@ -3728,7 +3682,6 @@ u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_ab
 /* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
 Next copyWords_80014EC(void) {
     u32 before = copy_words_copyWords_80014EC(G(u32, R0), G(u32, R1), R2, (s32)R0 < (s32)R1);
-    SET_FLAGS_CMP(before, 4);
     RETURN_TO_CALLER();
 }
 
@@ -3772,13 +3725,12 @@ RngStep advance_rng_GetRNG(void) {
     return step;
 }
 
-/* GetRNG(): () -> new seed in R0; flags C/V from (R2 + R3) + 1 */
+/* GetRNG(): () -> new seed in R0 */
 Next GetRNG(void) {
     RngStep step = advance_rng_GetRNG();
     R0 = step.result;
     R2 = step.shifted;
     R3 = step.signBit;
-    SET_FLAGS_ADD(step.sum, 1);
     RETURN_TO_CALLER();
 }
 
@@ -3861,15 +3813,9 @@ RngStepResult advance_secondary_rng_GetRNGSecondary(void) {
     return result;
 }
 
-/* GetRNGSecondary: 0800154C-08001562 THUMB
- *   inputs:  lr
- *   outputs: r0 r1 r3 r7 (r7 is restored by the original, so it is not written here)
- *   clobbers: nz c v r2
- *   preserved: r7 */
 Next GetRNGSecondary(void) {
     RngStepResult result = advance_secondary_rng_GetRNGSecondary();
     R0 = result.new_seed;
-    R1 = result.xor_constant;
     R3 = result.old_sign_bit;
     RETURN_TO_CALLER();
 }
@@ -4122,9 +4068,8 @@ u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control) {
     return (uintptr_t)render_info;
 }
 
-/* SetRenderInfoLCDControl(r0 = LCD control) -> r1 = render info */
 Next SetRenderInfoLCDControl(void) {
-    R1 = set_render_info_lcd_control_SetRenderInfoLCDControl((u16)R0);
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)R0);
     RETURN_TO_CALLER();
 }
 
@@ -4304,11 +4249,8 @@ u32 zero_fill_toolkit_buffer(void) {
     return (uintptr_t)&eToolkit;
 }
 
-/* zeroFill_e2009740(r10 = toolkit) -> r0 = buffer, r1 = size, r2 = toolkit, flags as the fill leaves them */
 Next zeroFill_e2009740(void) {
     R2 = zero_fill_toolkit_buffer();
-    R0 = (u32)(uintptr_t)eToolkit.Unk2009740_Ptr;
-    R1 = SCRATCH_BUFFER_SIZE;
     SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
@@ -4462,7 +4404,6 @@ BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u16 *src,
 Next bgTileIdBlit_8001890(void) {
     BgCopyResult res = copy_tile_block(R0, R1, R2, G(u16, R3), R4, R5);
     R2 = res.col_reset;
-    R3 = res.src_end;
     RETURN_TO_CALLER();
 }
 
@@ -4558,8 +4499,6 @@ BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 c
  * The flags are those of the final compare of the count against zero. */
 Next bg_writeTileIdRow_80018E0(void) {
     BgRowWrite out = bg_write_tile_row(R0, R1, R2, R3, (s32)R4);
-    R0 = out.endColumn;
-    R1 = out.columnMask;
     R2 = out.layerOffset;
     R3 = out.srcEnd;
     RETURN_TO_CALLER();
@@ -4685,7 +4624,7 @@ u32 install_dummy_bg_scroll_callbacks(void) {
 }
 
 Next SetDummyBGScrollCallbacks(void) {
-    R1 = install_dummy_bg_scroll_callbacks();
+    install_dummy_bg_scroll_callbacks();
     RETURN_TO_CALLER();
 }
 
@@ -5695,69 +5634,23 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 sound_id, u32
 #define CMP_ABOVE_ONE         2u
 
 typedef struct {
-    u32 sound_id;   /* the id loaded from the frame data */
-    u32 cmp_a;      /* operands of a CMP that reproduces the N Z C V flags */
-    u32 cmp_b;
-} frame_sound_result;
-
-typedef struct {
     u32 a;
     u32 b;
 } cmp_operands;
 
-/* Returns operands a, b such that CMP a, b (SUBS a - b) sets the given flags.
- * Only flag combinations a real SUBS can produce are needed. */
-static cmp_operands cmp_operands_for_flags(bool n, bool z, bool c, bool v) {
-    cmp_operands ops;
-
-    if (z) {                        /* equal: N=0, C=1, V=0 */
-        ops.a = 1; ops.b = 1;
-    } else if (v) {                 /* signed overflow */
-        if (n) {
-            ops.a = CMP_LARGEST_POSITIVE; ops.b = -1;           /* N=1, C=0, V=1 */
-        } else {
-            ops.a = CMP_SMALLEST_NEGATIVE; ops.b = 1u;          /* N=0, C=1, V=1 */
-        }
-    } else if (n && c) {
-        ops.a = CMP_HIGH_NEGATIVE; ops.b = 0u;                  /* N=1, C=1 */
-    } else if (n) {
-        ops.a = 0u; ops.b = 1u;                                 /* N=1, C=0 */
-    } else if (c) {
-        ops.a = CMP_ABOVE_ONE; ops.b = 1u;                      /* N=0, C=1 */
-    } else {
-        ops.a = 0u; ops.b = CMP_HIGH_NEGATIVE;                  /* N=0, C=0 */
-    }
-    return ops;
-}
-
-static frame_sound_result play_frame_sound(u32 *param_next_addr, u32 sound_param) {
+static void play_frame_sound(u32 *param_next_addr, u32 sound_param) {
     s32 sound_id = *param_next_addr;
-    frame_sound_result out;
-
-    out.sound_id = sound_id;
 
     if (sound_id < 0) {
         /* No sound this frame: flags are those of comparing the id with 0. */
-        out.cmp_a = sound_id;
-        out.cmp_b = 0;
-        return out;
+        return;
     }
 
-    /* Sound path: the flags are the ones PlaySoundEffect leaves behind. */
-    call_PlaySoundEffect_result snd = call_PlaySoundEffect(sound_id, sound_param);
-    cmp_operands ops = cmp_operands_for_flags(snd.n, snd.z, snd.c, snd.v);
-    out.cmp_a = ops.a;
-    out.cmp_b = ops.b;
-    return out;
+    call_PlaySoundEffect(sound_id, sound_param);
 }
 
-/* sprite_playFrameSound: 0800232A-08002338 THUMB
- * inputs: r0 (pointer to ParamNext), r2
- * outputs: r0 (sound id), nz c v */
 Next sprite_playFrameSound(void) {
-    frame_sound_result res = play_frame_sound(G(u32, R0), R2);
-    R0 = res.sound_id;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    play_frame_sound(G(u32, R0), R2);
     RETURN_TO_CALLER();
 }
 
@@ -5775,14 +5668,8 @@ static EventFlagByte apply_sprite_event_flag(const u32 *flagWord) {
     return story_flag_clear((entryWord << 1) >> 1);
 }
 
-/* sprite_setOrClearEventFlag(r0 = address of entry flag word) -> r0 r1 r3 nz c v, as the flag call leaves them:
- * the flag's byte, its bit mask and the byte's address; carry and overflow end up clear. */
 Next sprite_setOrClearEventFlag(void) {
     EventFlagByte flagByte = apply_sprite_event_flag(G(u32, R0));
-    R0 = flagByte.value;
-    R1 = flagByte.mask;
-    R3 = flagByte.address;
-    SET_FLAGS_NZ(flagByte.value);
     cpu.c = 0;
     cpu.v = 0;
     RETURN_TO_CALLER();
@@ -5798,9 +5685,8 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
     return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one,
- * until it reaches a negative (terminator) entry. Returns that terminator
- * so the adapter can set the flags the original's final cmp leaves behind. */
+/* LoadGFXAnims: walks a list of GFXAnimScript pointers, loading each one, until it reaches a negative
+ * (terminator) entry. */
 u32 load_gfx_anim_list(u32 *gfxAnimList) {
     u32 index = 0;
     u32 animScript = gfxAnimList[index];
@@ -5815,8 +5701,7 @@ u32 load_gfx_anim_list(u32 *gfxAnimList) {
 
 /* LoadGFXAnims(r0 = gfx_anim_data_arr) */
 Next LoadGFXAnims(void) {
-    R0 = load_gfx_anim_list(G(u32, R0));
-    SET_FLAGS_CMP(R0, 0);
+    load_gfx_anim_list(G(u32, R0));
     RETURN_TO_CALLER();
 }
 

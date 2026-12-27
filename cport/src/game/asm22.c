@@ -99,7 +99,6 @@ SwarmSpawnResult spawn_object_swarm(void) {
  * C/V from the final index/count compare. */
 Next spawn_spawnObjectSwarm(void) {
     SwarmSpawnResult result = spawn_object_swarm();
-    SET_FLAGS_CMP((u32)result.last_index, (u32)result.swarm_size);
     R1 = R2 = R3 = 0;
     RETURN_TO_CALLER();
 }

@@ -730,11 +730,10 @@ static inline call_battle_dispatchKindEffect_801E792_result_battle_stepEndCountd
     return (call_battle_dispatchKindEffect_801E792_result_battle_stepEndCountdownToResult){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndCountdownToResult;
-/* register form: generated wrapper: comm_checkCrossNetBattleReady_801E754 has no typed C interface yet */
-static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndCountdownToResult call_comm_checkCrossNetBattleReady_801E754_battle_stepEndCountdownToResult(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return (call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndCountdownToResult){ R0, R1, R2 };
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_stepEndCountdownToResult(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
 u32 get_battle_effects_GetBattleEffects(void);
@@ -793,9 +792,9 @@ static void step_end_countdown_to_result(Rec_step_end_countdown_to_result_obj *o
     obj->unk_08 = (u16)((u32)obj->unk_08 - 1);
 
     /* Wait while the link is still busy: cmp linkResult, #0 sets the flags. */
-    call_comm_checkCrossNetBattleReady_801E754_result_battle_stepEndCountdownToResult link =
+    u32 link =
         call_comm_checkCrossNetBattleReady_801E754_battle_stepEndCountdownToResult();
-    if (link.r0 != 0) {
+    if (link != 0) {
         return;
     }
 
@@ -2004,18 +2003,15 @@ enum {
 typedef struct {
     u32 status;              /* link check result, or the next state when that was zero */
     KindEffectResult effect; /* what the effect dispatch leaves behind, else the third effect argument */
-    u32 carried;             /* third effect argument after a dispatch, else the value passed in */
 } CrossNetIntroResult;
 
 /* Intro-wait tick for the CrossNet battle link. */
-static CrossNetIntroResult tick_cross_net_intro(CrossNetIntroState *intro, u32 effectArg1, u32 effectArg2,
-                                                u32 effectArg3, u32 carried) {
-    CrossNetIntroResult result = { 0, { 0, effectArg3 }, carried };
+static CrossNetIntroResult tick_cross_net_intro(CrossNetIntroState *intro, u32 effectArg1, u32 effectArg2, u32 effectArg3) {
+    CrossNetIntroResult result = { 0, { 0, effectArg3 }};
 
     if (intro->ScreenStateBytes[INTRO_PHASE_BYTE] == INTRO_PHASE_START) {
         /* First tick: play the intro effect, reset the timer, start waiting. */
         result.effect = dispatch_kind_effect(INTRO_EFFECT_KIND_e_crossNetIntroWaitTick_8008716, effectArg1, effectArg2, effectArg3, false);
-        result.carried = effectArg3;
         intro->Timer = 0;
         intro->ScreenStateBytes[INTRO_PHASE_BYTE] = INTRO_PHASE_WAIT_LINK;
     }
@@ -2034,19 +2030,16 @@ u32 cross_net_intro_wait_tick(CrossNetIntroState *state, u32 effectArg1, u32 eff
     (void)unusedFirst;
     (void)unusedSecond;
 
-    return tick_cross_net_intro(state, effectArg1, effectArg2, effectArg3, carried).status;
+    return tick_cross_net_intro(state, effectArg1, effectArg2, effectArg3).status;
 }
 
-/* Thin adapter: r5 = intro state, r0 = result. Flags come from comparing the result with 0,
- * which matches the original's flags on both paths (N/Z from the result, C set, V clear). */
+/* Thin adapter: r5 = intro state, r0 = result. */
 Next e_crossNetIntroWaitTick_8008716(void) {
     u32 saved5 = R5, saved6 = R6, saved7 = R7;
-    CrossNetIntroResult result = tick_cross_net_intro(G(CrossNetIntroState, R5), R1, R2, R3, R4);
+    CrossNetIntroResult result = tick_cross_net_intro(G(CrossNetIntroState, R5), R1, R2, R3);
     R0 = result.status;
     R3 = result.effect.r3;
-    R4 = result.carried;
     R5 = saved5, R6 = saved6, R7 = saved7;
-    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6237,10 +6230,9 @@ u32 navi_comm_error_msg(Rec_navi_comm_error_msg_battle_state *battle_state, u16 
     return 0;
 }
 
-/* battle_stateNaviCommErrorMsg(r5 = battle state) -> r0 */
 Next battle_stateNaviCommErrorMsg(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5), G(u16, A_TextScriptCommError87370C0));
+    navi_comm_error_msg(G(Rec_navi_comm_error_msg_battle_state, R5), G(u16, A_TextScriptCommError87370C0));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -9325,7 +9317,7 @@ u32 fifo_clearWriteCounter(void) {
 }
 
 Next fifo_resetWriteCounter_800A01C(void) {
-    R0 = fifo_clearWriteCounter();
+    fifo_clearWriteCounter();
     RETURN_TO_CALLER();
 }
 
@@ -9520,11 +9512,9 @@ PauseFlagCheckResult battle_pause_flag_check(void) {
     return out;
 }
 
-/* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4: r10 lr -> r0 r1 lr */
 Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
     PauseFlagCheckResult res = battle_pause_flag_check();
     R0 = res.blocked;
-    R1 = res.secondary;
     RETURN_TO_CALLER();
 }
 
@@ -9950,13 +9940,6 @@ bool time_is_stopped(u32 *last_byte_out) {
     return stopped != 0;
 }
 
-/* Non-zero battle-over check (the check reports 1 while the battle is still running).
- * Also reports the last byte the check tested. */
-bool battle_is_over(u32 *last_byte_out) {
-    BattleOverResult check = check_battle_over();
-    *last_byte_out = check.lastByte;
-    return check.result != 0;
-}
 
 /* Determine whether the battle navi freeze/slowdown condition is active.
  * Checks the player's and enemy's status byte, then verifies the corresponding battle flag bit.
@@ -10142,10 +10125,6 @@ GatedFlagsResult check_gated_flags(u32 tested_flags, BattleState *battle_state) 
     return result;
 }
 
-/* Returns only the active-battle flag bits. */
-u32 active_battle_flags(void) {
-    return check_gated_flags(0, NULL).flags;
-}
 
 /* battle_getGatedIndexMask_800A244(r10 = toolkit) -> r0 = flags, nz from r0 */
 Next battle_getGatedIndexMask_800A244(void) {
@@ -11322,7 +11301,6 @@ CurSubsystemResult check_cur_subsystem_in_use(void);
 
 typedef struct {
     u32 is_same;        /* 1 = TRUE, 0 = FALSE */
-    u32 tested_bit;     /* the callee's in-use bit, or the state bit tested here when busy */
     u32 state_address;  /* the incoming value, or the address of the shared subsystem state when busy */
 } SubsystemCheck;
 
@@ -11332,17 +11310,15 @@ static SubsystemCheck is_same_subsystem(u32 state_address) {
     CurSubsystemResult current = check_cur_subsystem_in_use();
 
     if (!current.is_in_use)
-        return (SubsystemCheck){ 1, current.in_use_bit, state_address };
+        return (SubsystemCheck){ 1, state_address };
 
     bool is_same = (eStruct203F7D8.Unk_01 & SAME_SUBSYSTEM_FLAG) != 0;
-    return (SubsystemCheck){ is_same, SAME_SUBSYSTEM_FLAG, A_eStruct203F7D8 };
+    return (SubsystemCheck){ is_same, A_eStruct203F7D8 };
 }
 
-/* isSameSubsystem_800A732() -> nz, r2, r3 */
 Next isSameSubsystem_800A732(void) {
     SubsystemCheck check = is_same_subsystem(R3);
     R0 = check.is_same;
-    R2 = check.tested_bit;
     R3 = check.state_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -11537,12 +11513,10 @@ CurSubsystemResult check_cur_subsystem_in_use(void) {
     return check;
 }
 
-/* IsCurSubsystemInUse: 0800A7D0-0800A7E2 THUMB, bn6f asm00_1.s:17244
- * inputs: lr; outputs: nz r0 r1 r2 */
+/* IsCurSubsystemInUse: 0800A7D0-0800A7E2 THUMB, bn6f asm00_1.s:17244 inputs: lr */
 Next IsCurSubsystemInUse(void) {
     CurSubsystemResult check = check_cur_subsystem_in_use();
     R0 = check.is_in_use;
-    R1 = check.flags_word;
     R2 = check.in_use_bit;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -11993,7 +11967,6 @@ void clear_battle_state_counter(void) {
 
 Next clearBattleStateCounter_800A908(void) {
     clear_battle_state_counter();
-    R1 = A_dword_2000B30;
     RETURN_TO_CALLER();
 }
 
@@ -12175,7 +12148,6 @@ BattleByteResult get_battle_byte_at_14(u32 index) {
 Next battle_GetObjectByteAt14_800A9E2(void) {
     BattleByteResult res = get_battle_byte_at_14(R0);
     R0 = res.value;
-    R3 = (u32)(uintptr_t)res.state_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -12266,10 +12238,6 @@ Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
 /* ── list_tryAddUniqueEntry_800AA1A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NextEntryAddress next_entry_address(u32 entry_index);
-/* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
-static inline u32 call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1A(u32 entry_index) {
-    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
-}
 
 enum {
     LIST_ENTRY_COUNT = 8    /* words in one registry list */
@@ -12449,10 +12417,9 @@ static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u3
     store_battle_result(battle_result);
 }
 
-/* battle_stateGotoPhase14_800AABC: 0800AABC-0800AAD6 THUMB, bn6f asm00_1.s:17853
- * Sets the battle state to phase 14 and clears its phase/init flags.
- * Returns the battle state block so the adapter can return it in r0.
- * The original's r5 load and save/restore are dead and omitted; r5 is left as it was. */
+/* battle_stateGotoPhase14_800AABC: 0800AABC-0800AAD6 THUMB, bn6f asm00_1.s:17853 Sets the battle state
+ * to phase 14 and clears its phase/init flags. The original's r5 load and save/restore are dead and
+ * omitted; r5 is left as it was. */
 
 enum {
     PHASE14_BATTLE_RESULT = 4,     /* battle result stored on entering this phase */
@@ -12469,7 +12436,7 @@ u32 battle_state_goto_phase14(void) {
 }
 
 Next battle_stateGotoPhase14_800AABC(void) {
-    R0 = battle_state_goto_phase14();
+    battle_state_goto_phase14();
     RETURN_TO_CALLER();
 }
 

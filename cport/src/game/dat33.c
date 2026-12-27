@@ -151,11 +151,12 @@ static inline call_sub_812D298_result call_sub_812D298(u32 r8) {
     return (call_sub_812D298_result){ R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_submenu_clearSelectedFieldElements_result_sub_812C320;
-/* register form: generated wrapper: submenu_clearSelectedFieldElements has no typed C interface yet */
+ClearSelectedEntryResult clear_selected_entry(void);
+typedef struct { u32 value; u32 id_low; u32 value2; u32 row; bool z; bool n; bool c; bool v; } call_submenu_clearSelectedFieldElements_result_sub_812C320;
+/* generated wrapper: submenu_clearSelectedFieldElements calls its typed function clear_selected_entry directly (C values, no guest registers) */
 static inline call_submenu_clearSelectedFieldElements_result_sub_812C320 call_submenu_clearSelectedFieldElements_sub_812C320(void) {
-    GUEST_CALL(submenu_clearSelectedFieldElements);
-    return (call_submenu_clearSelectedFieldElements_result_sub_812C320){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    ClearSelectedEntryResult result = clear_selected_entry();
+    return (call_submenu_clearSelectedFieldElements_result_sub_812C320){ result.set_result.r0, result.id_low, 0, result.row, (u32)result.set_result.cmp_lhs == (u32)result.set_result.cmp_rhs, (s32)((u32)result.set_result.cmp_lhs - (u32)result.set_result.cmp_rhs) < 0, (u32)result.set_result.cmp_lhs >= (u32)result.set_result.cmp_rhs, ((((u32)result.set_result.cmp_lhs ^ (u32)result.set_result.cmp_rhs) & ((u32)result.set_result.cmp_lhs ^ ((u32)result.set_result.cmp_lhs - (u32)result.set_result.cmp_rhs))) >> 31) != 0 };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t4_transitionToTextState1C_result_sub_812C320;
@@ -319,10 +320,10 @@ static LinkMenuResult link_menu_wait_for_partner(u32 r3, u32 r4, u32 menu, u32 r
     call_sub_812D298(mode.r8);
     call_submenu_clearSelectedFieldElements_result_sub_812C320 cleared =
         call_submenu_clearSelectedFieldElements_sub_812C320();
-    result.r0 = cleared.r0;
-    result.r1 = cleared.r1;
-    result.r2 = cleared.r2;
-    result.r3 = cleared.r3;
+    result.r0 = cleared.value;
+    result.r1 = cleared.id_low;
+    result.r2 = cleared.value2;
+    result.r3 = cleared.row;
     link_menu_set_flags(&result, cleared.n, cleared.z, cleared.c, cleared.v);
     return result;
 }

@@ -398,6 +398,7 @@ def dead(resume: bool = False) -> None:
     load("direct")
     skip = WORK / "dead-fails.txt"
     skip.touch()
+    add(skip, names(HOLD))      # what a handler or another caller of those reads, no test of the part itself shows
     before = texts()
     while True:
         load("direct")

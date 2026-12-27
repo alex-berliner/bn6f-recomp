@@ -281,7 +281,7 @@ class Context:
             return f"{entry}: the adapter's arguments do not match {c.typed}'s parameters"
         if "*" in pm[1]:
             return f"{entry}: {c.typed} returns a pointer"
-        if c.guest:
+        if c.guest and (not WIDE or not self.takes_ok(c)):
             return f"{entry}: {c.typed} uses guest state"
         if not WIDE and c.writes:        # unwrap's rule for the 4b relaxations (guest_writer): the typed function leaves guest state alone
             return f"{entry}: {c.typed} changes guest state (unwrap.touches_guest)"
@@ -291,12 +291,19 @@ class Context:
         return Handler(entry, c.typed, c.file, c.static, pm[1].strip(), params, args,
                        int(m[1]) if m[1] else None, len(calls) != len(c.statements))
 
+    @staticmethod
+    def takes_ok(c) -> bool:
+        """Whether the registers the typed function of C reads itself are known, no flags, and not set by C's own adapter.
+        The switch may call it then, where the dispatch helper that goes away sets none of them (analyse())."""
+        before = set(getattr(c.symbolic, "before", None) or ())
+        return bool(c.takes) and all(re.fullmatch(r"R\d+", r) for r in c.takes) and not before & c.takes
+
     def symbolic_handler(self, entry: str, c) -> Handler | str:
         """The handler ENTRY whose adapter is more than `[R0 =] typed(R0, ...);` (a result struct, several registers)."""
         a = c.adapter
         if not WIDE or a is None:
             return f"{entry} has no typed function behind a thin adapter it can read"
-        if c.guest:
+        if c.guest and (not WIDE or not self.takes_ok(c)):
             return f"{entry}: {c.typed} uses guest state"
         import unwrap
         typed = c.new_name or c.typed
@@ -717,6 +724,11 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                 del H.sets[r]              # it holds that value since the adapter was entered
     # a register the helper sets -> its C value at the call
     given = {r: args[H.params.index(p)] if p in H.params else p for r, p in H.sets.items()}
+    if WIDE:            # what a handler's typed function reads of guest state itself: the helper that goes away must not set it
+        for h in handlers:
+            c = ctx.callees.get(h)
+            if c is not None and c.guest and (lost := {f"R{r}" for r in H.sets} & c.takes):
+                raise NotEligible("handler uses guest state", f"{h}: {c.typed} reads {', '.join(sorted(lost))}, which the helper sets")
     # each handler's arguments as C values
     channels: dict[tuple[int, str], str] = {}        # (register, C type) -> parameter name in F
     new_params: list[tuple[str, str, str]] = []      # (C declaration, adapter argument, register)

@@ -35,7 +35,6 @@ EventFlagByte reset_event_block_and_set_flag(void) {
  * address stay behind as setting the event flag left them. */
 Next story_initStateAndSetEventFlag700_814187C(void) {
     EventFlagByte flag = reset_event_block_and_set_flag();
-    R1 = flag.mask;
     R3 = flag.address;
     R0 = 0;
     SET_FLAGS_NZ(R0);
@@ -62,11 +61,8 @@ void run_both_steps(void) {
 Next story_initStateAndSumFlagGroups_814189A(void) {
     u32 entry_r4 = R4, entry_r5 = R5;
     FlagSumResult sum = init_state_and_sum_flag_groups();
-    R1 = sum.second_count;
     R2 = sum.first_count;
-    R3 = sum.last_flag_address;
     R4 = entry_r4, R5 = entry_r5;
-    SET_FLAGS_ADD(sum.partial, sum.first_count);
     RETURN_TO_CALLER();
 }
 
@@ -210,20 +206,15 @@ FlagSumResult sum_flag_counts_and_store(u32 last_flag_address) {
     return result;
 }
 
-/* battle_sumBeastSpFlagGroups_81418F0: sums three flag group counts, stores the low byte,
- * and sets C/V from the final add, as the original's ADDS does. */
 Next battle_sumBeastSpFlagGroups_81418F0(void) {
     u32 entry_r4 = R4, entry_r5 = R5;
 
     FlagSumResult sum = sum_flag_counts_and_store(R3);
-    R1 = sum.second_count;
     R2 = sum.first_count;
-    R3 = sum.last_flag_address;
 
     /* keep r4/r5 at their entry values, as the original's pop does */
     R4 = entry_r4, R5 = entry_r5;
 
-    SET_FLAGS_ADD(sum.partial, sum.first_count);
     RETURN_TO_CALLER();
 }
 
@@ -271,9 +262,8 @@ u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index) {
     return y;
 }
 
-/* ow_setWarpTrigger(r0 = x, r1 = y, r2 = z, r3 = index) -> r1 */
 Next ow_setWarpTrigger(void) {
-    R1 = set_warp_trigger(R0, R1, R2, R3);
+    set_warp_trigger(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -976,11 +966,10 @@ static ClearSpawnCoordsResult clear_spawn_coords(void) {
     return result;
 }
 
-/* beast_clearSpawnCoords: no arguments. Result r0 = 0, which sets Z and clears N; r1 = the stored y. */
+/* beast_clearSpawnCoords: no arguments. Result r0 = 0, which sets Z and clears N. */
 Next beast_clearSpawnCoords(void) {
     ClearSpawnCoordsResult result = clear_spawn_coords();
     R0 = result.status;
-    R1 = result.spawn_y;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1063,11 +1052,9 @@ u32 count_set_event_flags(u32 table_index) {
     return tally_flag_group(table_index, 0).set_count;
 }
 
-/* getSetFlagCount(r0 = table index) -> r0 = number of set flags, r3 = left by the flag tests */
 Next getSetFlagCount(void) {
     FlagGroupTally tally = tally_flag_group(R0, R3);
     R0 = tally.set_count;
-    R3 = tally.last_flag_address;
     RETURN_TO_CALLER();
 }
 
@@ -1142,7 +1129,6 @@ static EventFlagByte clear_scenario_effect_state(void) {
 
 Next clearScenarioEffectState(void) {
     EventFlagByte flag = clear_scenario_effect_state();
-    R1 = flag.mask;
     R3 = flag.address;
     RETURN_TO_CALLER();
 }
@@ -1285,7 +1271,6 @@ EffectCounterTotals sum_effect_state_counters(void) {
 Next e_scenarioEffectStateCountersAnySet(void) {
     EffectCounterTotals totals = sum_effect_state_counters();
     R0 = totals.sum;
-    R1 = totals.last_byte;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1466,7 +1451,6 @@ u32 pop_scenario_effect_entry(void) {
 /* e_popScenarioEffectEntry() -> popped entry (0 if none), carry and overflow clear. */
 Next e_popScenarioEffectEntry(void) {
     R0 = pop_scenario_effect_entry();
-    SET_FLAGS_ADD(R0, 0); /* carry and overflow end up clear; N/Z follow the entry */
     RETURN_TO_CALLER();
 }
 
@@ -2355,12 +2339,10 @@ u8 *battleObject_slotAddress(u32 index) {
     return (u8 *)byte_2006670 + index * BATTLE_OBJECT_SLOT_SIZE;
 }
 
-/* battleObject_getByIndex_81428C2(r0 = index) -> r0 = slot address, r1 = slot size.
- * The original loads r5 with the pool base but restores the caller's r5 on return
- * (pop {r4-r7,pc}), so r5 is left untouched here. */
+/* The original loads r5 with the pool base but restores the caller's r5 on return (pop {r4-r7,pc}), so
+ * r5 is left untouched here. */
 Next battleObject_getByIndex_81428C2(void) {
     R0 = (u32)(uintptr_t)battleObject_slotAddress(R0);
-    R1 = BATTLE_OBJECT_SLOT_SIZE;
     RETURN_TO_CALLER();
 }
 
@@ -2524,12 +2506,11 @@ AdjacencyResult check_adjacent_pos(u32 posA, u32 posB) {
     return res;
 }
 
-/* get_isAdjacentPos(r0 = posA, r1 = posB) -> r0 = 1 if adjacent else 0; r2, r3 = distance, |dy| */
+/* get_isAdjacentPos(r0 = posA, r1 = posB) -> r0 = 1 if adjacent else 0 */
 Next get_isAdjacentPos(void) {
     AdjacencyResult res = check_adjacent_pos(R0, R1);
     R0 = res.adjacent;
     R2 = res.distance;
-    R3 = res.absDy;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2610,10 +2591,8 @@ u32 init_player_offset_matrix(void) {
     }
 }
 
-/* battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA:
- *   outputs: r3 (dy byte of the terminating record) */
 Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
-    R3 = init_player_offset_matrix();
+    init_player_offset_matrix();
     RETURN_TO_CALLER();
 }
 
@@ -2655,9 +2634,7 @@ PanelChipCount count_matching_overworld_objects(u32 playerZ, u32 playerObject) {
 Next ow_countPanelChipsAtPlayerPos_8142A84(void) {
     PanelChipCount matches = count_matching_overworld_objects(R2, R3);
     R0 = matches.count;
-    R1 = matches.detail;
     R2 = matches.playerZ;
-    R3 = matches.playerObject;
     SET_FLAGS_NZ(R0);                           /* tst r0, r0 */
     RETURN_TO_CALLER();
 }
@@ -2732,9 +2709,7 @@ OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta) {
 
 Next ow_countEntriesAdjacentToPlayer_8142ADA(void) {
     OwAdjacentScan scan = scan_adjacent_entries(R1, R2, R3);
-    R1 = scan.lastTile;
     R2 = scan.distance;
-    R3 = scan.rowDelta;
     SET_FLAGS_NZ(scan.count);
     RETURN_TO_CALLER();
 }
@@ -2831,14 +2806,11 @@ PanelChipLookup find_player_panel_chip(OverworldMapObject *obj) {
     return (PanelChipLookup){ search.chip, search.detail };
 }
 
-/* Thin adapter: r5 = overworld map object -> r0 = panel chip, r1 = second result,
- * r2/r3 = player Z and object (kept when the position is not read). nz reflects r0. */
+/* nz reflects r0. */
 Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
     PlayerPanelSearch found = search_player_panel(G(OverworldMapObject, R5), R2, R3);
     R0 = found.chip;
-    R1 = found.detail;
     R2 = found.playerZ;
-    R3 = found.playerObject;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2975,11 +2947,10 @@ u32 trigger_slot_effects(u32 last_lookup_value, u32 sound_param) {
     return last_lookup_value;
 }
 
-/* battle_tickSoulWeaponCursorSlots_8142BB6() -> r1; r2 and r3 are handed back as they came in */
 Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
     u32 sound_param = R2;
     u32 entry_r3 = R3;
-    R1 = trigger_slot_effects(R1, sound_param);
+    trigger_slot_effects(R1, sound_param);
     R2 = sound_param;
     R3 = entry_r3;
     RETURN_TO_CALLER();
@@ -3069,7 +3040,6 @@ void mark_adjacent_navicust_slots(u32 mark) {
  * (r4 = 0x14 vs 0x14) leaves C set and V clear. */
 Next ow_markAdjacentNavicust(void) {
     mark_adjacent_navicust_slots(0xC);
-    SET_FLAGS_CMP(0x14, 0x14);
     RETURN_TO_CALLER();
 }
 
@@ -3100,10 +3070,8 @@ u32 count_alive_actors_on_team(u32 team) {
     return alive;
 }
 
-/* battle_countAliveActorsOnTeam_8142C20(r0 = team) -> r0 = count, C and V clear */
 Next battle_countAliveActorsOnTeam_8142C20(void) {
     R0 = count_alive_actors_on_team(R0);
-    SET_FLAGS_ADD(R0, 0);   /* the original's `mov r0, r6` is an ADDS #0 */
     RETURN_TO_CALLER();
 }
 
@@ -3896,41 +3864,29 @@ typedef struct {
     u8 pad_01[7];
 } CrowLessonAreaRecord;
 
-typedef struct {
-    BbsClearResult trace;
-    u32 slot_bytes;     /* slot size once a slot was zeroed, else the value passed in */
-} CrowFlagClearResult;
-
-static CrowFlagClearResult clear_crow_lesson_flags(u32 slot_bytes_before) {
-    CrowFlagClearResult out;
+static u32 clear_crow_lesson_flags(u32 slot_bytes_before) {
+    u32 out;
     const CrowLessonAreaRecord *record;
     u32 area;
 
-    out.trace = bbs_clear_request_flag();
-    out.slot_bytes = slot_bytes_before;
+    bbs_clear_request_flag();
+    out = slot_bytes_before;
 
     area = call_ow_crowLessonGetAreaIndex_8143088_sub_814312C();
 
     /* Walk the records of this area until the zero terminator. */
     for (record = (const CrowLessonAreaRecord *)off_8143168[area]; record->slot != 0; record++) {
-        EventFlagByte flag;
-
         unk_2011EA0[record->slot] = 0;
-        flag = story_flag_clear(CROW_FLAG_BASE + record->slot - 1);
-        out.trace.cleared_mask = flag.mask;
-        out.trace.slot_position = flag.address;
-        out.slot_bytes = CROW_SLOT_BYTES;
+        story_flag_clear(CROW_FLAG_BASE + record->slot - 1);
+        out = CROW_SLOT_BYTES;
     }
 
     return out;
 }
 
-/* ow_crowLessonClearAreaFlags_814312C(r2 as on entry) -> r1 r2 r3, flags set as the original's final mov r0, #0 */
 Next ow_crowLessonClearAreaFlags_814312C(void) {
-    CrowFlagClearResult res = clear_crow_lesson_flags(R2);
-    R1 = res.trace.cleared_mask;
-    R2 = res.slot_bytes;
-    R3 = res.trace.slot_position;
+    u32 res = clear_crow_lesson_flags(R2);
+    R2 = res;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -3977,10 +3933,6 @@ FlagCount count_flags_from_first_id(u32 *last_flag_address) {
     return result;
 }
 
-FlagCount count_set_event_flags_e_countSetEventFlags(void) {
-    u32 last_flag_address;
-    return count_flags_from_first_id(&last_flag_address);
-}
 
 /* e_countSetEventFlags: - -> r0 (set count), r1 (total), r3 (last flag byte's address); flags from cmp r0, r1.
  * r5 and r7 are restored by the original's pop, so they stay as on entry. */
@@ -4327,11 +4279,12 @@ Next ow_cybercrowSetCrowRecordState(void) {
 
 /* ── ow_cybercrowTrySpawnAroundPlayer_8143314 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; bool z, n, c, v; } call_crow_decrementCounter_result;
-/* register form: generated wrapper: crow_decrementCounter has no typed C interface yet */
+CrowCounterStep crow_tick_counter(void);
+typedef struct { u32 remaining; bool z; } call_crow_decrementCounter_result;
+/* generated wrapper: crow_decrementCounter calls its typed function crow_tick_counter directly (C values, no guest registers) */
 static inline call_crow_decrementCounter_result call_crow_decrementCounter(void) {
-    GUEST_CALL(crow_decrementCounter);
-    return (call_crow_decrementCounter_result){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    CrowCounterStep result = crow_tick_counter();
+    return (call_crow_decrementCounter_result){ result.remaining, result.remaining == 0 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_sub_814343A_result_sub_8143314;
@@ -4388,7 +4341,7 @@ u32 try_spawn_cybercrow(void) {
     R5 = A_byte_2000D20;
     call_crow_decrementCounter_result counter = call_crow_decrementCounter();
     if (!counter.z)
-        return counter.r0;
+        return counter.remaining;
 
     call_sub_814343A_sub_8143314();
     u32 slot = A_byte_2000D20;
@@ -4617,7 +4570,6 @@ Next sub_814343A(void) {
     weighted_pick pick = pick_cybercrow_spawn_cooldown();
     R5 = entry_r5;
     R2 = pick.index;
-    R3 = pick.last_weight;
     RETURN_TO_CALLER();
 }
 
@@ -4625,13 +4577,9 @@ Next sub_814343A(void) {
 /* Counter value after one tick, plus the value it had before the tick.
  * The previous value is kept because the original's flags come from its
  * subtraction of 1. */
-typedef struct {
-    u32 remaining;
-    u32 previous;
-} CrowCounterStep;
 
 /* Count the crow counter down by one, stopping at zero. */
-static CrowCounterStep crow_tick_counter(void) {
+CrowCounterStep crow_tick_counter(void) {
     CrowCounterStep step;
     u32 counter = dword_200101C.unk_00;   /* Crow counter (eStruct2001010+0xC) */
 
@@ -4650,10 +4598,9 @@ Next crow_decrementCounter(void) {
     u32 saved_r5 = R5;   /* the original pushes and pops r5, so it comes back unchanged */
     CrowCounterStep step = crow_tick_counter();
 
-    R0 = step.remaining;
     R5 = saved_r5;
-    SET_FLAGS_CMP(step.previous, 1);   /* C and V as the original's SUBS r0, #1 */
-    SET_FLAGS_NZ(step.remaining);      /* N and Z as the original's TST r0, r0 */
+    SET_FLAGS_CMP(step.previous, 1);
+    SET_FLAGS_NZ(step.remaining);
     RETURN_TO_CALLER();
 }
 
@@ -5106,7 +5053,6 @@ u32 find_groundman_minigame_map_index(void) {
  * cmp of the matching entry). */
 Next GetGroundmanMinigameMapIndex(void) {
     R0 = find_groundman_minigame_map_index();
-    SET_FLAGS_CMP(R0, R0);             /* x - x never overflows: V = 0 */
     RETURN_TO_CALLER();
 }
 
@@ -5192,12 +5138,11 @@ static inline u32 call_GetGroundmanMinigameMapIndex_sub_8143BB0(void) {
     return find_groundman_minigame_map_index();
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_sub_8143BB0;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_8143BB0 call_TestEventFlag_sub_8143BB0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_8143BB0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test(u32 flag);
+/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
+static inline bool call_TestEventFlag_sub_8143BB0(u32 flag) {
+    EventFlagByte result = story_flag_test(flag);
+    return (result.value & result.mask) == 0;
 }
 
 /* Groundman minigame map flags: GetGroundmanMinigameMapIndex selects a row list
@@ -5215,7 +5160,7 @@ u32 groundman_minigame_flag_clear(u32 key) {
         u32 entry = LD16(row);
         if (entry == 0 || entry != key)
             continue;
-        if (!call_TestEventFlag_sub_8143BB0(flag).z)   /* Z clear: flag already set */
+        if (!call_TestEventFlag_sub_8143BB0(flag))   /* Z clear: flag already set */
             return 0;
         return 1;
     }
@@ -5280,7 +5225,6 @@ Next get_groundmanMinigameMapId(void) {
     R1 = (u32)(uintptr_t)lookup.map_table;
     /* N, Z, C as from `lsl index, #1`. This also clears V, whereas the original keeps the
      * callee's V; the two agree as long as GetGroundmanMinigameMapIndex returns with V clear. */
-    SET_FLAGS_ADD(lookup.index, lookup.index);
     RETURN_TO_CALLER();
 }
 
@@ -5497,34 +5441,23 @@ typedef struct {
     u8 pad_01[7];
 } GroundmanSlotEntry;
 
-typedef struct {
-    u32 flag_mask;    /* bit of the last event flag cleared */
-    u32 slot_size;    /* SLOT_STATE_SIZE once a slot was processed, else as passed in */
-    u32 flag_address; /* byte of the last event flag cleared */
-} GroundmanClearResult;
-
-static GroundmanClearResult clear_groundman_minigame_state(u32 slot_size) {
-    GroundmanClearResult result;
-    EventFlagByte flag;
+static u32 clear_groundman_minigame_state(u32 slot_size) {
+    u32 result;
     const GroundmanSlotEntry *entry;
     u32 map_index;
 
     bbs_clear_request_flag();
-    flag = story_flag_clear_from_immediate(EVENT_1BB_HIGH, EVENT_1BB_LOW);
-    result.flag_mask = flag.mask;
-    result.slot_size = slot_size;
-    result.flag_address = flag.address;
+    story_flag_clear_from_immediate(EVENT_1BB_HIGH, EVENT_1BB_LOW);
+    result = slot_size;
 
     map_index = call_GetGroundmanMinigameMapIndex_clearGroundmanMinigameState();
     entry = (const GroundmanSlotEntry *)off_8143D0C[map_index];
 
     while (entry->Slot != 0) {
         unk_2011EA0[entry->Slot] = 0;
-        flag = story_flag_clear(GROUNDMAN_FLAG_BASE + entry->Slot - 1);
+        story_flag_clear(GROUNDMAN_FLAG_BASE + entry->Slot - 1);
 
-        result.flag_mask = flag.mask;
-        result.slot_size = SLOT_STATE_SIZE;
-        result.flag_address = flag.address;
+        result = SLOT_STATE_SIZE;
         entry++;
     }
     return result;
@@ -5532,10 +5465,8 @@ static GroundmanClearResult clear_groundman_minigame_state(u32 slot_size) {
 
 /* clearGroundmanMinigameState (0x08143CC8): returns 0 with Z set. */
 Next clearGroundmanMinigameState(void) {
-    GroundmanClearResult out = clear_groundman_minigame_state(R2);
-    R1 = out.flag_mask;
-    R2 = out.slot_size;
-    R3 = out.flag_address;
+    u32 out = clear_groundman_minigame_state(R2);
+    R2 = out;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5954,14 +5885,11 @@ FindActiveEntryResult find_active_entry(u32 target) {
     return search_entry_list(target, &flag_address);
 }
 
-/* groundmanMinigameFindActiveEntry: r0 = target -> r0 = found flag, r1 = index or 0xFF,
- * r3 = last tested event flag byte's address */
 Next groundmanMinigameFindActiveEntry(void) {
     u32 flag_address = R3;
     FindActiveEntryResult result = search_entry_list(R0, &flag_address);
     R0 = result.found;
     R1 = result.entry_index;
-    R3 = flag_address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6291,7 +6219,6 @@ Next groundmanMinigame_getGaugeLevel_8144010(void) {
     R0 = found.level;
     R1 = found.index;
     R2 = A_byte_8144040;
-    R3 = found.threshold;
     RETURN_TO_CALLER();
 }
 

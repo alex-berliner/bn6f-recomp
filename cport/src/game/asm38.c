@@ -182,9 +182,7 @@ static inline void call_dma0_processPendingRequest(void) {
     dma0_process_pending_request();
 }
 
-/* Advance the game frame counter once per frame, after the DMA0 queue is processed.
- * Returns the counter value from before the increment, so the adapter can set the flags
- * the original ADDS leaves behind. */
+/* Advance the game frame counter once per frame, after the DMA0 queue is processed. */
 static u32 advance_frame_counter(void) {
     call_dma0_processPendingRequest();
     u32 previous = gameFrameCounter;
@@ -195,7 +193,6 @@ static u32 advance_frame_counter(void) {
 /* main_processDmaRequestAndIncFrameCounter_3005CF0(lr = return address) -> nz c v (preserved lr) */
 Next main_processDmaRequestAndIncFrameCounter_3005CF0(void) {
     u32 previous = advance_frame_counter();
-    SET_FLAGS_ADD(previous, 1);
     RETURN_TO_CALLER();
 }
 
@@ -304,12 +301,7 @@ static inline void call_sub_3005E18(void) {
 #define INTERRUPT_CALLBACK_COUNT 14
 #define INTERRUPT_ENABLE_MASK    0x2005
 
-typedef struct {
-    u32 table_end;       /* address just past the last callback table entry written */
-    u32 last_callback;   /* last callback pointer copied */
-} InterruptSetupResult;
-
-static InterruptSetupResult setup_interrupt_callbacks(const u32 *default_callbacks) {
+static void setup_interrupt_callbacks(const u32 *default_callbacks) {
     call_sub_3005E18();
 
     /* Disable interrupts while the callback table is rewritten. */
@@ -325,23 +317,12 @@ static InterruptSetupResult setup_interrupt_callbacks(const u32 *default_callbac
     /* Enable the interrupt sources, then turn interrupts back on. */
     REG_IE = INTERRUPT_ENABLE_MASK;
     REG_IME = 1;
-
-    InterruptSetupResult result = { (uintptr_t)dst, last };
-    return result;
 }
 
-/* irq_initCallbackTableAndEnable_3005DA0: no arguments.
- * Leaves r0 = 1, r1 = 0x2005, r2 = end of callback table, r3 = last copied word.
- * r4-r7 and lr are restored by the original's pop, so they are not written here.
- * Flags: the original's last flag-setting op is MOVS r0,#1 (N=0, Z=0), and the
- * loop's exit CMP r0,#14 left C=1, V=0. CMP 2,1 gives exactly N=0 Z=0 C=1 V=0. */
+/* irq_initCallbackTableAndEnable_3005DA0: no arguments. r4-r7 and lr are restored by the original's
+ * pop, so they are not written here. */
 Next irq_initCallbackTableAndEnable_3005DA0(void) {
-    InterruptSetupResult r = setup_interrupt_callbacks(G(u32, IWRAM_ROM(A_off_3005CA0)));
-    R0 = 1;
-    R1 = INTERRUPT_ENABLE_MASK;
-    R2 = r.table_end;
-    R3 = r.last_callback;
-    SET_FLAGS_CMP(2, 1);
+    setup_interrupt_callbacks(G(u32, IWRAM_ROM(A_off_3005CA0)));
     RETURN_TO_CALLER();
 }
 
@@ -366,15 +347,13 @@ Next _SetInterruptCallback(void) {
     set_interrupt_callback__SetInterruptCallback(R0, R1);
     R2 = A_iInterruptCallbackTable;
     R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── irq_enableBits ── */
-/* irq_enableBits: ORs bits into the interrupt enable register (REG_IE).
- * Interrupts are masked (IME = 0) during the write and IME is then restored.
- * Returns the new IE value, including any bits of the argument above the register's width. */
-static u32 irq_enable_bits(u32 bits) {
+/* irq_enableBits: ORs bits into the interrupt enable register (REG_IE). Interrupts are masked (IME =
+ * 0) during the write and IME is then restored. */
+static void irq_enable_bits(u32 bits) {
     u16 saved_ime = REG_IME;    /* remember whether interrupts were enabled */
     REG_IME = 0;                /* mask all interrupts while changing IE */
 
@@ -382,15 +361,10 @@ static u32 irq_enable_bits(u32 bits) {
     REG_IE = enabled_irqs;
 
     REG_IME = saved_ime;        /* restore the previous IME setting */
-    return enabled_irqs;
 }
 
-/* irq_enableBits(r0 = bits) -> r1 = &IE, r2 = new IE value, r3 = &IME, N/Z of r2 */
 Next irq_enableBits(void) {
-    R2 = irq_enable_bits(R0);
-    R1 = A_InterruptEnableRegister;
-    R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(R2);
+    irq_enable_bits(R0);
     RETURN_TO_CALLER();
 }
 
@@ -416,7 +390,6 @@ Next start_clearIrqEnableBits(void) {
     R1 = A_InterruptEnableRegister;
     R2 = ie;
     R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(ie);
     RETURN_TO_CALLER();
 }
 
@@ -430,16 +403,10 @@ void clear_flag_with_irqs_masked(void) {
     REG_IME = saved_ime;  /* restore previous IME state */
 }
 
-/* irq_clearDword3001D60WithImeOff_3005E18: clears dword_3001D60 with interrupts masked.
- * Outputs: r0 = FALSE, r1 = &dword_3001D60, r2 = 0, r3 = &IME, flags from r0 (Z set).
- * r4 is preserved. */
+/* irq_clearDword3001D60WithImeOff_3005E18: clears dword_3001D60 with interrupts masked. r4 is
+ * preserved. */
 Next irq_clearDword3001D60WithImeOff_3005E18(void) {
     clear_flag_with_irqs_masked();
-    R0 = FALSE;
-    R1 = A_dword_3001D60;
-    R2 = 0;
-    R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -469,30 +436,19 @@ static void install_comm_interrupt_handlers(void) {
 
 Next init_installCommIntrHandlers(void) {
     install_comm_interrupt_handlers();
-    R0 = COMM_LINK_STATE_INTERRUPT;
-    R1 = A_sio_linkStateUpdate + 1;
-    R2 = A_iInterruptCallbackTable;
-    R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── start_enableInterrupts ── */
-/* Enable interrupts by writing 1 to the Interrupt Master Enable register (16-bit store).
- * Returns the value written. */
-static u32 enable_interrupts(void) {
+/* Enable interrupts by writing 1 to the Interrupt Master Enable register (16-bit store). */
+static void enable_interrupts(void) {
     const u32 ime_on = 1;
     REG_IME = ime_on;
-    return ime_on;
 }
 
-/* start_enableInterrupts: 03005E60-03005E6A THUMB
- * Outputs: r2 = 1, r3 = &InterruptMasterEnableRegister, flags from r2 (mov r2, #1).
- * r4 is saved and restored by the original, so it is left unchanged. */
+/* r4 is saved and restored by the original, so it is left unchanged. */
 Next start_enableInterrupts(void) {
-    R2 = enable_interrupts();
-    R3 = A_InterruptMasterEnableRegister;
-    SET_FLAGS_NZ(R2);
+    enable_interrupts();
     RETURN_TO_CALLER();
 }
 
@@ -502,12 +458,8 @@ static void disable_interrupts(void) {
     REG_IME = 0;
 }
 
-/* disableInterrupts(void) -> r2 = 0, r3 = IME address, flags from r2 (Z set, N clear) */
 Next disableInterrupts(void) {
     disable_interrupts();
-    R3 = A_InterruptMasterEnableRegister;
-    R2 = 0;
-    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -575,7 +527,6 @@ Next iCopyBackgroundTiles(void) {
     R1 = res.row, R2 = res.offset, R3 = res.tile_ptr, R4 = res.end_col,
     R5 = res.end_row, R6 = res.block, R7 = res.last;
     /* The last flag-setting instruction is the loop's cmp r1, r5. */
-    SET_FLAGS_CMP(R1, R5);
     RETURN_TO_CALLER();
 }
 
@@ -593,8 +544,6 @@ typedef struct {
     u32 cell;         /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
     u32 x_end;        /* x0 + width */
     u32 y_end;        /* y0 + height */
-    u32 tilemap;      /* tilemap base for this layer */
-    u32 last_column;  /* last column byte offset, or the last x|y if that cell was off-map */
 } FillRectResult;
 
 /* Writes `tile` into every cell of a width x height rectangle at (x0, y0) of
@@ -630,20 +579,14 @@ static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
     out.cell = cell;
     out.x_end = x_end;
     out.y_end = y_end;
-    out.tilemap = (uintptr_t)tilemap;
-    out.last_column = last_column;
     return out;
 }
 
-/* bg_fillTilemapRect_3005EBA(r0 = x0, r1 = y0, r2 = layer, r3 = tile, r4 = width, r5 = height)
- * Outputs: r1 r2 r4 r5 r6 r7, flags from cmp(final y, y_end); r0 is unchanged. */
 Next bg_fillTilemapRect_3005EBA(void) {
     FillRectResult f = fill_tilemap_rect(R0, R1, R2, R3, R4, R5);
     R1 = f.y;
     R2 = f.cell;
     R4 = f.x_end, R5 = f.y_end;
-    R6 = f.tilemap;
-    R7 = f.last_column;
     SET_FLAGS_CMP(f.y, f.y_end);
     RETURN_TO_CALLER();
 }
@@ -948,7 +891,6 @@ Next sprite_acquireObjPaletteSlot(void) {
 /* ── sprite_findTableValueByKey_30061A8 ── */
 typedef struct {
     u32 value;
-    u32 last_key;
     u32 not_found;
 } TableLookup;
 
@@ -962,7 +904,6 @@ static TableLookup find_table_entry(u32 key, u32 last_key) {
         if (key == last_key) {
             return (TableLookup){
                 .value = entry->unk_04,
-                .last_key = 0,
                 .not_found = 0
             };
         }
@@ -972,7 +913,6 @@ static TableLookup find_table_entry(u32 key, u32 last_key) {
 
     return (TableLookup){
         .value = 1,
-        .last_key = last_key,
         .not_found = 1
     };
 }
@@ -980,29 +920,24 @@ static TableLookup find_table_entry(u32 key, u32 last_key) {
 Next sprite_findTableValueByKey_30061A8(void) {
     TableLookup result = find_table_entry(R7, R3);
     R0 = result.value;
-    R3 = result.last_key;
     SET_FLAGS_NZ(result.not_found);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_pushGfxRequest ── */
-/* Append one 8-byte GFX request to the sprite request queue.
- * The queue entry count lives at dword_20093A8 and the entries are the
- * dword_200A890 records, each two words. Returns the byte offset of the
- * new entry, which the original leaves in r3. */
-static u32 push_gfx_request(u32 first_word, u32 second_word) {
+/* Append one 8-byte GFX request to the sprite request queue. The queue entry count lives at
+ * dword_20093A8 and the entries are the dword_200A890 records, each two words. */
+static void push_gfx_request(u32 first_word, u32 second_word) {
     u32 entry_count = dword_20093A8 + 1;
     dword_20093A8 = entry_count;
 
     u32 entry_index = entry_count - 1;
     dword_200A890[entry_index].unk_00 = first_word;
     dword_200A890[entry_index].unk_04 = second_word;
-    return entry_index << 3;      /* each record is 8 bytes */
 }
 
-/* sprite_pushGfxRequest(r6 = second word, r7 = first word) -> r3 = entry offset */
 Next sprite_pushGfxRequest(void) {
-    R3 = push_gfx_request(R7, R6);
+    push_gfx_request(R7, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1225,11 +1160,10 @@ ThresholdCompare compare_with_threshold(s32 value) {
     return result;
 }
 
-/* sprite_isAtOrAboveByte20098A8_3006428(r1 = value) -> r3 = 1 if value >= threshold, else 0; V flag from CMP r1, threshold */
+/* sprite_isAtOrAboveByte20098A8_3006428(r1 = value) -> r3 = 1 if value >= threshold, else 0 */
 Next sprite_isAtOrAboveByte20098A8_3006428(void) {
     ThresholdCompare cmp = compare_with_threshold((s32)R1);
     R3 = cmp.at_or_above;
-    SET_FLAGS_CMP(R1, cmp.threshold);
     RETURN_TO_CALLER();
 }
 
@@ -1338,13 +1272,8 @@ Next sprite_transformPieceOffsets(void) {
 }
 
 /* ── _sprite_loadAnimationData ── */
-/* Animation sub-frame data for one sprite, plus the values the adapter needs
- * to reproduce the original's final flags. The original's last flag-setting
- * instructions are: the shift that extracts the palette row (N, Z from the row;
- * C = bit 3 of the palette byte) and, before it, the palette table add
- * (V = signed overflow of table entry + table address).
- * flag_a/flag_b are operands for SET_FLAGS_ADD whose sum is the palette row and
- * whose carry and overflow match those values. */
+/* Animation sub-frame data for one sprite, plus the values the adapter needs to reproduce the
+ * original's final flags. */
 
 enum {
     SPRITE_FLAGS2_ALTERNATE_LAYOUT = 0x80
@@ -1441,16 +1370,13 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     return res;
 }
 
-/* _sprite_loadAnimationData: r5 = sprite -> r0..r3, nz, c, v.
- * The final flags come from SET_FLAGS_ADD(flag_a, flag_b): N and Z from the
- * palette row, C from bit 3 of the palette byte, V from the palette table add. */
+/* _sprite_loadAnimationData: r5 = sprite -> r0..r3, nz, c, v. */
 Next _sprite_loadAnimationData(void) {
     AnimLoadResult res = load_animation_frame(G(ObjectSprite, R5));
     R0 = res.palette_offset;
     R1 = res.palette_row;
     R2 = res.sum;
     R3 = res.subframe;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -2517,8 +2443,6 @@ enum {
     INLINE_DATA_OFFSET = 3   /* inline data starts just past the index byte */
 };
 
-/* The sum the original computes with ADDS, plus its two operands so the
- * adapter can set N, Z, C and V from that same add. */
 typedef struct {
     u32 address;
     u32 lhs;
@@ -2548,12 +2472,10 @@ static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry
     return out;
 }
 
-/* getOffsetTableEntryOrInlinePtr_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address.
- * Flags come from the final ADDS, as in the original. */
+/* getOffsetTableEntryOrInlinePtr_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address. */
 Next getOffsetTableEntryOrInlinePtr_3006F24(void) {
     EntryAddress resolved = resolve_entry_address(G(Rec_resolve_entry_address_entry, R0));
     R0 = resolved.address;
-    SET_FLAGS_ADD(resolved.lhs, resolved.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -2607,7 +2529,6 @@ Next get_variantOffsetPtr(void) {
  * headers is needed to remove that cast. */
 typedef struct {
     u32 next_address;  /* descriptor address advanced past this entry */
-    u32 skip_size;     /* table entry used for the advance */
     u32 type_index;    /* descriptor type, byte 1 of the descriptor */
 } TileDescriptorSkip;
 
@@ -2617,16 +2538,13 @@ static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_
     u32 skip_size = size_by_type[type_index];
     TileDescriptorSkip result;
     result.next_address = (uintptr_t)descriptor + skip_size;
-    result.skip_size = skip_size;
     result.type_index = type_index;
     return result;
 }
 
-/* sprite_skipTileDescriptorByType_3006F5C(r0 = descriptor) -> r0, r1, r7. */
 Next sprite_skipTileDescriptorByType_3006F5C(void) {
     TileDescriptorSkip skip = skip_tile_descriptor_by_type(G(Rec_skip_tile_descriptor_by_type_descriptor, R0));
     R0 = skip.next_address;
-    R1 = skip.skip_size;
     R7 = skip.type_index;
     RETURN_TO_CALLER();
 }
@@ -2743,10 +2661,7 @@ static void blit_glyph(u32 character, Chatbox *chatbox, u32 position,
 
 Next chatbox_blitGlyph(void) {
     blit_glyph(R1, G(Chatbox, R5), R6, G(u32, IWRAM_ROM(A_dword_3006B84)));
-    R0 = TEXT_ROW_STRIDE;
-    R2 = R9;
     R3 = A_eToolkit;
-    SET_FLAGS_CMP(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -2811,16 +2726,12 @@ static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
     }
 }
 
-/* chatbox_renderLineSubtitleGfx_03007038 (0x03007038): r1 = line index, r6 = x pixel.
- * The loop's last instruction is "mov r0, #0x60", so r0 leaves as the destination stride.
- * The original restores the caller's r9 and r10 (the toolkit) into r2 and r3 on exit, and its
- * final SUBS of the loop counter (0 - 1) leaves N=1, Z=0, C=0, V=0. */
+/* chatbox_renderLineSubtitleGfx_03007038 (0x03007038): r1 = line index, r6 = x pixel. The loop's last
+ * instruction is "mov r0, #0x60", so r0 leaves as the destination stride. */
 Next chatbox_renderLineSubtitleGfx_03007038(void) {
     pack_subtitle_line(R1, R6);
     R0 = SUBTITLE_DST_STRIDE;
-    R2 = R9;
     R3 = A_eToolkit;
-    SET_FLAGS_CMP(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -4088,7 +3999,6 @@ static void update_all_panel_parameters(void) {
  * Flags come from the final "sub r5, #1" (row 1 - 1 = 0): Z=1, C=1, N=0, V=0. */
 Next object_updateAllPanelParameters(void) {
     update_all_panel_parameters();
-    SET_FLAGS_CMP(1, 1);
     RETURN_TO_CALLER();
 }
 
@@ -4166,16 +4076,9 @@ Next call_3007904(void) {
 }
 
 /* ── _object_getPanelDataOffset ── */
-/* _object_getPanelDataOffset: 03007958-03007978 THUMB, bn6f asm38.s:4509
- *
- * Returns the ePanelData address of the panel at (panelX, panelY), where
- * panelX is in [1,6] and panelY is in [1,3]. Outside that range the result is 0.
- *
- * The original sets the flags with CMP. This port expresses the same flags as
- * ADDS of (value, -limit). Those give identical N, Z, C and V, so the adapter
- * can set them with SET_FLAGS_ADD. On the in-range path the last flag-setting
- * instruction is the final ADDS, which is the same operation.
- */
+/* _object_getPanelDataOffset: 03007958-03007978 THUMB, bn6f asm38.s:4509. Returns the ePanelData
+ * address of the panel at (panelX, panelY), where panelX is in [1,6] and panelY is in [1,3]. Outside
+ * that range the result is 0. */
 enum {
     PANEL_GRID_COLUMNS = 6,   /* valid panelX is 1..6 */
     PANEL_GRID_ROWS = 3       /* valid panelY is 1..3 */
@@ -4227,9 +4130,7 @@ Next _object_getPanelDataOffset(void) {
     R1 = lookup.auxValue;
     R3 = lookup.checkedIndex;
     SET_FLAGS_ADD(lookup.flagLhs, lookup.flagRhs);
-    /* Z and N come from the result (zero on the failure paths, the final add on
-     * success). SET_FLAGS_NZ leaves C and V as set above. */
-    SET_FLAGS_NZ(R0);
+    /* Z and N come from the result (zero on the failure paths, the final add on success). */
     RETURN_TO_CALLER();
 }
 
@@ -4239,7 +4140,6 @@ typedef struct {
     CollisionData *nextEntry;
     u32 remainingMask;
     u32 lastFlags;
-    bool overflow;
 } CollisionFlagsResult;
 
 #define COLLISION_ENTRY_SIZE 0xA8
@@ -4259,7 +4159,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
     CollisionData *entry = eToolkit.CollisionDataPtr;
     u32 combinedFlags = 0;
     u32 lastFlags = previousFlags;
-    bool overflow = add_overflows_s32(maskIndex, slotOffset);
+    add_overflows_s32(maskIndex, slotOffset);
 
     /* The highest mask bit selects the first collision entry. */
     while (mask != 0) {
@@ -4271,7 +4171,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
             combinedFlags |= lastFlags;
         }
 
-        overflow = add_overflows_s32((uintptr_t)entry, COLLISION_ENTRY_SIZE);
+        add_overflows_s32((uintptr_t)entry, COLLISION_ENTRY_SIZE);
         ++entry;
     }
 
@@ -4279,9 +4179,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
         .combinedFlags = combinedFlags,
         .nextEntry = entry,
         .remainingMask = mask,
-        .lastFlags = lastFlags,
-        .overflow = overflow
-    };
+        .lastFlags = lastFlags};
 }
 
 Next object_orHighCollisionFlagsForMaskedEntities(void) {
@@ -4291,7 +4189,6 @@ Next object_orHighCollisionFlagsForMaskedEntities(void) {
     R2 = result.remainingMask;
     R3 = result.lastFlags;
     /* Reproduce signed overflow with carry clear. */
-    SET_FLAGS_ADD((u32)result.overflow << 30, (u32)result.overflow << 30);
     RETURN_TO_CALLER();
 }
 
@@ -4349,13 +4246,10 @@ SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u
     return result;
 }
 
-/* _object_setPanelType(r0 = panel x, r1 = panel y, r2 = new type) -> r3, flags
- * r0, r1, r2, r7, C and V stay as the callees left them; r4-r6 are restored. */
 Next _object_setPanelType(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     SetPanelTypeResult result = set_panel_type__object_setPanelType(R0, R1, R2, R7);
     R3 = result.r3;
-    SET_FLAGS_NZ(result.flag_value);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

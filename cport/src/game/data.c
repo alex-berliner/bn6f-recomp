@@ -74,10 +74,8 @@ typedef struct {
 } NPCWordZView;
 
 typedef struct {
-    u32 value;       /* new Z, or sub_809F904's result once Z runs out */
     u32 speed;
     u32 deceleration;
-    u32 flag_value;  /* compared with 0, gives the flags left on return */
 } DecelerateResult;
 
 /* Slow the motion down by one step and move the object's Z by the new speed.
@@ -98,25 +96,16 @@ static DecelerateResult step_decelerating_z(OverworldNPCObject *object) {
     position->Z = z;
 
     if ((s32)z > 0) {
-        result.value = z;
-        result.flag_value = z;
     } else {
         position->Z = 0;
-        call_sub_809F904_result_sub_8061422 finished = call_sub_809F904_sub_8061422(object);
-        result.value = finished.result;
-        /* a value with the same N and Z as the callee left */
-        result.flag_value = finished.z ? 0 : finished.n ? NEGATIVE_FLAG_VALUE : 1;
+        call_sub_809F904_sub_8061422(object);
     }
     return result;
 }
 
-/* npc_stepCutsceneMotionFloorZero_8061422(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
 Next npc_stepCutsceneMotionFloorZero_8061422(void) {
     DecelerateResult result = step_decelerating_z(G(OverworldNPCObject, R5));
-    R0 = result.value;
-    R1 = result.speed;
     R2 = result.deceleration;
-    SET_FLAGS_CMP(result.flag_value, 0);
     RETURN_TO_CALLER();
 }
 
@@ -135,21 +124,18 @@ enum {
 
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
-/* Set the cutscene's starting step and decay, then clear byte 0x19 of the NPC.
- * Returns what that clear returns (0). */
-static u32 init_cutscene_step_and_decay(OverworldNPCObject *npc) {
+/* Set the cutscene's starting step and decay, then clear byte 0x19 of the NPC. */
+static void init_cutscene_step_and_decay(OverworldNPCObject *npc) {
     CutsceneStepRecord *cutscene = (CutsceneStepRecord *)eToolkit.CutsceneStatePtr;
 
     cutscene->Step = CUTSCENE_STEP_INIT;
     cutscene->Decay = CUTSCENE_DECAY_INIT;
 
-    return clear_npc_byte_19(npc);
+    clear_npc_byte_19(npc);
 }
 
-/* npc_initCutsceneStepAndDecay_8061B6C(r5 = NPC object) -> r0, nz, c */
 Next npc_initCutsceneStepAndDecay_8061B6C(void) {
-    R0 = init_cutscene_step_and_decay(G(OverworldNPCObject, R5));
-    SET_FLAGS_NZ(R0);
+    init_cutscene_step_and_decay(G(OverworldNPCObject, R5));
     /* the original's shift that builds the decay value leaves C clear */
     cpu.c = 0;
     RETURN_TO_CALLER();
@@ -165,17 +151,8 @@ static inline call_sub_809F904_result_sub_8061B84 call_sub_809F904_sub_8061B84(O
     return (call_sub_809F904_result_sub_8061B84){ result, result == 0, (s32)result < 0 };
 }
 
-/* Cutscene motion step for an NPC: it falls under the cutscene's vertical speed
- * while drifting along X; on reaching the floor height it is clamped there and
- * handed to sub_809F904. That callee only produces a result and the N/Z flags.
- * Flags are given as a compare for C/V (cmp_lhs vs cmp_rhs), then nz_value for N/Z. */
-typedef struct {
-    u32 value;       /* new X position, or the callee's result */
-    u32 operand;     /* X step, or the floor height */
-    u32 gravity;
-    u32 cmp_lhs, cmp_rhs;
-    u32 nz_value;
-} CutsceneStepResult;
+/* Cutscene motion step for an NPC: it falls under the cutscene's vertical speed while drifting along
+ * X; on reaching the floor height it is clamped there and handed to sub_809F904. */
 
 /* Cutscene state, layout as this function uses it. */
 typedef struct {
@@ -196,8 +173,8 @@ typedef struct {
 #define CUTSCENE_X_STEP       0x18000u     /*  3 << 15    */
 #define NEGATIVE_FLAG_VALUE   0x80000000u  /* any value with the sign bit set */
 
-static CutsceneStepResult cutscene_scroll_actor(OverworldNPCObject *actor) {
-    CutsceneStepResult res;
+static u32 cutscene_scroll_actor(OverworldNPCObject *actor) {
+    u32 res;
     CutsceneMotionState *state = (CutsceneMotionState *)eToolkit.CutsceneStatePtr;
     CutsceneMotionActor *motion = (CutsceneMotionActor *)actor;
 
@@ -206,7 +183,7 @@ static CutsceneStepResult cutscene_scroll_actor(OverworldNPCObject *actor) {
     u32 gravity = state->Gravity;
     u32 new_speed = speed - gravity;
     state->VerticalSpeed = new_speed;
-    res.gravity = gravity;
+    res = gravity;
 
     /* Advance the actor's height by the new speed. */
     u32 height = motion->ZFixed + new_speed;
@@ -217,34 +194,19 @@ static CutsceneStepResult cutscene_scroll_actor(OverworldNPCObject *actor) {
         u32 old_x = motion->XFixed;
         u32 new_x = old_x - CUTSCENE_X_STEP;
         motion->XFixed = new_x;
-        res.value = new_x;
-        res.operand = CUTSCENE_X_STEP;
-        res.cmp_lhs = old_x;
-        res.cmp_rhs = CUTSCENE_X_STEP;
-        res.nz_value = new_x;
         return res;
     }
 
     /* Reached the floor: clamp the height and let sub_809F904 handle the actor. */
     motion->ZFixed = CUTSCENE_FLOOR_Z;
-    call_sub_809F904_result_sub_8061B84 cleared = call_sub_809F904_sub_8061B84(actor);
-    res.value = cleared.result;
-    res.operand = CUTSCENE_FLOOR_Z;
-    res.cmp_lhs = height;            /* C/V still come from the compare before the call */
-    res.cmp_rhs = CUTSCENE_FLOOR_Z;
+    call_sub_809F904_sub_8061B84(actor);
     /* Encode the callee's Z and N as a value with those same flags. */
-    res.nz_value = cleared.z ? 0 : (cleared.n ? NEGATIVE_FLAG_VALUE : 1);
     return res;
 }
 
-/* npc_stepCutsceneMotionFloorNeg20_8061B84(r5 = actor) -> r0, r1, r2; NZCV as the original leaves them */
 Next npc_stepCutsceneMotionFloorNeg20_8061B84(void) {
-    CutsceneStepResult res = cutscene_scroll_actor(G(OverworldNPCObject, R5));
-    R0 = res.value;
-    R1 = res.operand;
-    R2 = res.gravity;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
-    SET_FLAGS_NZ(res.nz_value);
+    u32 res = cutscene_scroll_actor(G(OverworldNPCObject, R5));
+    R2 = res;
     RETURN_TO_CALLER();
 }
 
@@ -272,11 +234,7 @@ typedef struct {
 
 typedef struct {
     u32 value;        /* new drift position, or sub_809F904's result */
-    u32 step_or_stop; /* drift step, or the stop position */
     u32 deceleration;
-    u32 cmp_a;        /* operands of the last compare/subtract (C and V) */
-    u32 cmp_b;
-    u32 nz_value;     /* value giving the final N and Z */
 } SlideResult;
 
 /* Slow the object's movement and advance it. While it is still short of the stop
@@ -303,32 +261,18 @@ static SlideResult update_decelerating_slide(OverworldNPCObject *object) {
 
         result.value = drift - DRIFT_STEP;
         *drift_pos = result.value;
-        result.step_or_stop = DRIFT_STEP;
-        result.cmp_a = drift;
-        result.cmp_b = DRIFT_STEP;
-        result.nz_value = result.value;
     } else {
         *move_pos = MOVE_STOP_POS;
         call_sub_809F904_result_sub_8061BB6 arrived = call_sub_809F904_sub_8061BB6(object);
 
         result.value = arrived.result;
-        result.step_or_stop = MOVE_STOP_POS;
-        /* C and V remain from the position compare; N and Z come from the callee */
-        result.cmp_a = position;
-        result.cmp_b = MOVE_STOP_POS;
-        result.nz_value = arrived.result;
     }
     return result;
 }
 
-/* stepObjWord2CWithFloor500000_8061BB6(r5 = object) -> r0, r1, r2, flags */
 Next stepObjWord2CWithFloor500000_8061BB6(void) {
     SlideResult result = update_decelerating_slide(G(OverworldNPCObject, R5));
-    R0 = result.value;
-    R1 = result.step_or_stop;
     R2 = result.deceleration;
-    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
-    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -346,19 +290,16 @@ typedef struct {
     u32 unk_78;
 } CutsceneResetFields;
 
-/* Reset two words of the cutscene state, then clear byte 0x19 of the NPC.
- * Returns the result of that clear (0). */
-static u32 reset_cutscene_fields_and_clear_npc_byte(OverworldNPCObject *npc) {
+/* Reset two words of the cutscene state, then clear byte 0x19 of the NPC. */
+static void reset_cutscene_fields_and_clear_npc_byte(OverworldNPCObject *npc) {
     CutsceneResetFields *cutscene = (CutsceneResetFields *)eToolkit.CutsceneStatePtr;
     cutscene->unk_74 = 0;
     cutscene->unk_78 = CUTSCENE_UNK_78_RESET;
-    return clear_npc_byte_19(npc);
+    clear_npc_byte_19(npc);
 }
 
-/* cutscene_setWords74And78ThenClearByte19_8061BE6(r5 = NPC object) -> r0, N/Z from it, carry clear */
 Next cutscene_setWords74And78ThenClearByte19_8061BE6(void) {
-    R0 = reset_cutscene_fields_and_clear_npc_byte(G(OverworldNPCObject, R5));
-    SET_FLAGS_NZ(R0);
+    reset_cutscene_fields_and_clear_npc_byte(G(OverworldNPCObject, R5));
     cpu.c = false;
     RETURN_TO_CALLER();
 }
@@ -383,51 +324,33 @@ typedef struct {
     u32 Decel;    /* taken from the speed each step */
 } SlideMotion_sub_8061BFE;
 
-typedef struct {
-    u32 value;    /* new height, or sub_809F904's result once the limit is reached */
-    u32 decel;    /* amount the speed dropped by this step */
-    u32 offset;   /* new height as compared with the limit (gives C and V) */
-    u32 nzValue;  /* a value with the final N and Z flags */
-} SlideResult_sub_8061BFE;
-
 /* Slow the speed by one step and move the object's height by it.
  * When the height reaches the limit, clamp it and call sub_809F904. */
-static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(OverworldNPCObject *object) {
+static u32 step_decelerating_offset_sub_8061BFE(OverworldNPCObject *object) {
     SlideMotion_sub_8061BFE *motion = (SlideMotion_sub_8061BFE *)eToolkit.CutsceneStatePtr;
     u32 *height = (u32 *)&object->Z;    /* the whole 16.16 word starting at Z */
     u32 offset = *height;
     u32 speed = motion->Speed;
     u32 decel = motion->Decel;
-    SlideResult_sub_8061BFE result;
+    u32 result;
 
     speed -= decel;
     motion->Speed = speed;
     offset += speed;
     *height = offset;
 
-    result.value = offset;
-    result.decel = decel;
-    result.offset = offset;
-    result.nzValue = offset - OFFSET_LIMIT;
+    result = decel;
 
     if ((s32)offset <= (s32)OFFSET_LIMIT) {
         *height = OFFSET_LIMIT;
-        call_sub_809F904_result_sub_8061BFE done = call_sub_809F904_sub_8061BFE(object);
-        result.value = done.result;
-        /* the final N and Z are those of the callee's result */
-        result.nzValue = done.result;
+        call_sub_809F904_sub_8061BFE(object);
     }
     return result;
 }
 
-/* npc_stepWord2CWithSpeedToLowerLimit_8061BFE(r5 = object) -> r0, r1 = limit, r2 = speed step, nz, c, v */
 Next npc_stepWord2CWithSpeedToLowerLimit_8061BFE(void) {
-    SlideResult_sub_8061BFE result = step_decelerating_offset_sub_8061BFE(G(OverworldNPCObject, R5));
-    R0 = result.value;
-    R1 = OFFSET_LIMIT;
-    R2 = result.decel;
-    SET_FLAGS_CMP(result.offset, OFFSET_LIMIT);
-    SET_FLAGS_NZ(result.nzValue);
+    u32 result = step_decelerating_offset_sub_8061BFE(G(OverworldNPCObject, R5));
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -446,19 +369,16 @@ typedef struct {
     u32 unk_78;
 } CutsceneStateWords;
 
-/* Sets two words in the cutscene state, then clears byte 0x19 of the NPC
- * object. Returns the result of that clear (0). */
-static u32 set_cutscene_words_and_clear_npc_byte(OverworldNPCObject *npc) {
+/* Sets two words in the cutscene state, then clears byte 0x19 of the NPC object. */
+static void set_cutscene_words_and_clear_npc_byte(OverworldNPCObject *npc) {
     CutsceneStateWords *cutscene = (CutsceneStateWords *)eToolkit.CutsceneStatePtr;
     cutscene->unk_74 = CUTSCENE_UNK_74_INIT;
     cutscene->unk_78 = CUTSCENE_UNK_78_INIT;
-    return clear_npc_byte_19(npc);
+    clear_npc_byte_19(npc);
 }
 
-/* cutscene_setWords74And78AndClearObjByte19_80652A0(r5 = NPC object) -> r0, nz from r0, c clear */
 Next cutscene_setWords74And78AndClearObjByte19_80652A0(void) {
-    R0 = set_cutscene_words_and_clear_npc_byte(G(OverworldNPCObject, R5));
-    SET_FLAGS_NZ(R0);
+    set_cutscene_words_and_clear_npc_byte(G(OverworldNPCObject, R5));
     cpu.c = false;
     RETURN_TO_CALLER();
 }
@@ -483,19 +403,10 @@ typedef struct {
     u32 FallGravity;
 } CutsceneFallWork;
 
-typedef struct {
-    u32 xOrLandingValue;  /* new X while falling, else sub_809F904's result */
-    u32 stepOrFloor;      /* X step while falling, else the floor height */
-    u32 gravity;
-    u32 cmpLhs;           /* operands of the last compare/subtract (C and V) */
-    u32 cmpRhs;
-    u32 nzValue;          /* value carrying the final N and Z flags */
-} FallResult;
-
 /* Apply gravity to a falling object. While it is above the floor height it also drifts
  * left; once it reaches the floor it is clamped there and sub_809F904 is run on it. */
-static FallResult update_falling_object(OverworldNPCObject *object) {
-    FallResult result;
+static u32 update_falling_object(OverworldNPCObject *object) {
+    u32 result;
     CutsceneFallWork *work = (CutsceneFallWork *)eToolkit.CutsceneStatePtr;
     /* the position words are 32-bit fixed point here */
     u32 *objectX = (u32 *)&object->X;
@@ -509,40 +420,23 @@ static FallResult update_falling_object(OverworldNPCObject *object) {
     height += velocity;
     *objectHeight = height;
 
-    result.gravity = gravity;
+    result = gravity;
 
     if ((s32)height > (s32)FALL_FLOOR_HEIGHT) {
         u32 x = *objectX;
         u32 newX = x - FALL_X_STEP;
 
         *objectX = newX;
-        result.xOrLandingValue = newX;
-        result.stepOrFloor = FALL_X_STEP;
-        result.cmpLhs = x;
-        result.cmpRhs = FALL_X_STEP;
-        result.nzValue = newX;
     } else {
         *objectHeight = FALL_FLOOR_HEIGHT;
-        call_sub_809F904_result_sub_80652B8 landed = call_sub_809F904_sub_80652B8(object);
-
-        result.xOrLandingValue = landed.result;
-        result.stepOrFloor = FALL_FLOOR_HEIGHT;
-        result.cmpLhs = height;
-        result.cmpRhs = FALL_FLOOR_HEIGHT;
-        /* the callee's N and Z flags follow its result */
-        result.nzValue = landed.result;
+        call_sub_809F904_sub_80652B8(object);
     }
     return result;
 }
 
-/* npc_stepZVelocityUntilFloor_80652B8(r5 = object) -> r0, r1, r2, nz, c, v */
 Next npc_stepZVelocityUntilFloor_80652B8(void) {
-    FallResult result = update_falling_object(G(OverworldNPCObject, R5));
-    R0 = result.xOrLandingValue;
-    R1 = result.stepOrFloor;
-    R2 = result.gravity;
-    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(result.nzValue);
+    u32 result = update_falling_object(G(OverworldNPCObject, R5));
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -557,37 +451,23 @@ typedef struct {
     u32 z;
 } NpcPosition;
 
-typedef struct {
-    u32 result;                    /* returned by clear_npc_byte_19; the flags follow it */
-    u32 playerY;
-    u32 playerZ;
-    OWPlayerObject *playerObject;
-} PlayerCoordsStoreResult;
-
 /* Move the NPC to the overworld player's position, then clear the NPC's byte 0x19. */
-static PlayerCoordsStoreResult store_player_coords_and_update(OverworldNPCObject *npc) {
+static u32 store_player_coords_and_update(OverworldNPCObject *npc) {
     OWPlayerCoords coords = read_ow_player_coords();
     NpcPosition *position = (NpcPosition *)&npc->Coords;
     position->x = coords.x;
     position->y = coords.y;
     position->z = coords.z;
 
-    PlayerCoordsStoreResult out;
-    out.result = clear_npc_byte_19(npc);
-    out.playerY = coords.y;
-    out.playerZ = coords.z;
-    out.playerObject = coords.object;
+    u32 out;
+    clear_npc_byte_19(npc);
+    out = coords.z;
     return out;
 }
 
-/* ow_copyPlayerCoordsAndClearByte19_806957C(r5 = object) -> r0, r1, r2, r3, nz */
 Next ow_copyPlayerCoordsAndClearByte19_806957C(void) {
-    PlayerCoordsStoreResult res = store_player_coords_and_update(G(OverworldNPCObject, R5));
-    R0 = res.result;
-    R1 = res.playerY;
-    R2 = res.playerZ;
-    R3 = (u32)(uintptr_t)res.playerObject;
-    SET_FLAGS_NZ(res.result);
+    u32 res = store_player_coords_and_update(G(OverworldNPCObject, R5));
+    R2 = res;
     RETURN_TO_CALLER();
 }
 
@@ -595,36 +475,25 @@ Next ow_copyPlayerCoordsAndClearByte19_806957C(void) {
 OWPlayerCoords read_ow_player_coords(void);
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
-typedef struct {
-    u32 clear_result;
-    OWPlayerCoords coords;
-} StorePlayerCoordsResult;
-
 /* Copy the player's overworld coordinates into the NPC object, then clear its byte at offset 0x19.
  * Returns the result of the clear together with the coordinates that were read. */
-static StorePlayerCoordsResult store_player_coords_and_clear_byte_19(OverworldNPCObject *npc) {
-    StorePlayerCoordsResult result;
+static OWPlayerCoords store_player_coords_and_clear_byte_19(OverworldNPCObject *npc) {
+    OWPlayerCoords result;
 
-    result.coords = read_ow_player_coords();
+    result = read_ow_player_coords();
 
     /* each coordinate is stored as a full word, wider than the header's halfword member */
-    *(u32 *)&npc->X = result.coords.x;
-    *(u32 *)&npc->Y = result.coords.y;
-    *(u32 *)&npc->Z = result.coords.z;
+    *(u32 *)&npc->X = result.x;
+    *(u32 *)&npc->Y = result.y;
+    *(u32 *)&npc->Z = result.z;
 
-    result.clear_result = clear_npc_byte_19(npc);
+    clear_npc_byte_19(npc);
     return result;
 }
 
-/* ow_copyPlayerCoordsAndClearByte19_8069634(r5 = NPC object) -> r0 = clear result,
- * r1 = player Y, r2 = player Z, r3 = player object; N/Z from r0. */
 Next ow_copyPlayerCoordsAndClearByte19_8069634(void) {
-    StorePlayerCoordsResult result = store_player_coords_and_clear_byte_19(G(OverworldNPCObject, R5));
-    R0 = result.clear_result;
-    R1 = result.coords.y;
-    R2 = result.coords.z;
-    R3 = (u32)(uintptr_t)result.coords.object;
-    SET_FLAGS_NZ(R0);
+    OWPlayerCoords result = store_player_coords_and_clear_byte_19(G(OverworldNPCObject, R5));
+    R2 = result.z;
     RETURN_TO_CALLER();
 }
 
@@ -632,38 +501,24 @@ Next ow_copyPlayerCoordsAndClearByte19_8069634(void) {
 OWPlayerCoords read_ow_player_coords(void);
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
-typedef struct {
-    u32 status;             /* what clear_npc_byte_19 returned; also decides N and Z */
-    u32 player_y;           /* player's overworld Y, as copied */
-    u32 player_z;           /* player's overworld Z, as copied */
-    OWPlayerObject *player; /* the player object the coordinates came from */
-} CopyPlayerCoordsResult;
-
 /* Copy the player's overworld position into the NPC object, then clear the
  * NPC's byte at offset 0x19. */
-static CopyPlayerCoordsResult copy_player_coords_to_npc(OverworldNPCObject *npc) {
+static u32 copy_player_coords_to_npc(OverworldNPCObject *npc) {
     OWPlayerCoords coords = read_ow_player_coords();
     /* each coordinate is stored as a full word, wider than the u16 member */
     *(u32 *)&npc->X = coords.x;
     *(u32 *)&npc->Y = coords.y;
     *(u32 *)&npc->Z = coords.z;
 
-    CopyPlayerCoordsResult result;
-    result.status = clear_npc_byte_19(npc);
-    result.player_y = coords.y;
-    result.player_z = coords.z;
-    result.player = coords.object;
+    u32 result;
+    clear_npc_byte_19(npc);
+    result = coords.z;
     return result;
 }
 
-/* ow_copyPlayerCoordsAndClearByte19_806971C(r5 = object) -> r0, r1, r2, r3, nz */
 Next ow_copyPlayerCoordsAndClearByte19_806971C(void) {
-    CopyPlayerCoordsResult result = copy_player_coords_to_npc(G(OverworldNPCObject, R5));
-    R0 = result.status;
-    R1 = result.player_y;
-    R2 = result.player_z;
-    R3 = (u32)(uintptr_t)result.player;
-    SET_FLAGS_NZ(result.status);
+    u32 result = copy_player_coords_to_npc(G(OverworldNPCObject, R5));
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -845,21 +700,17 @@ enum {
 
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 
-/* Sets the two mask words of the cutscene state block, then clears byte 0x19 of
- * the NPC. Returns the result of that clear (0). */
-static u32 set_cutscene_masks_and_clear_npc_byte(OverworldNPCObject *npc) {
+/* Sets the two mask words of the cutscene state block, then clears byte 0x19 of the NPC. */
+static void set_cutscene_masks_and_clear_npc_byte(OverworldNPCObject *npc) {
     CutsceneStateMaskWords *state = (CutsceneStateMaskWords *)eToolkit.CutsceneStatePtr;
     state->unk_74 = CUTSCENE_INITIAL_MASK_74;
     state->unk_78 = CUTSCENE_INITIAL_MASK_78;
-    return clear_npc_byte_19(npc);
+    clear_npc_byte_19(npc);
 }
 
-/* toolkit_setPtr10Words74And78_8073EE4(r5 = NPC object) -> r0; N and Z follow the result,
- * C is cleared by the original's lsl (the bits shifted out are 0), and V is never written. */
 Next toolkit_setPtr10Words74And78_8073EE4(void) {
     cpu.c = 0;
-    R0 = set_cutscene_masks_and_clear_npc_byte(G(OverworldNPCObject, R5));
-    SET_FLAGS_NZ(R0);
+    set_cutscene_masks_and_clear_npc_byte(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -878,7 +729,6 @@ typedef struct {
     u32 value;     /* new Z word, or the result of clearing the NPC's byte once the speed runs out */
     u32 speed;     /* speed after deceleration */
     u32 decel;     /* amount subtracted from the speed */
-    u32 flagValue; /* value whose N/Z match the flags left on return */
 } DecelStepResult;
 
 /* Slow the speed down, move the NPC's Z by it, and once the speed is no
@@ -899,23 +749,14 @@ static DecelStepResult step_decelerating_value(OverworldNPCObject *npc) {
 
     if ((s32)result.speed > 0) {
         result.value = z;
-        result.flagValue = result.speed;
     } else {
         result.value = clear_npc_byte_19(npc);
-        result.flagValue = result.value;
     }
     return result;
 }
 
-/* npc_applyDecreasingStepToField2C_8073EFC(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
 Next npc_applyDecreasingStepToField2C_8073EFC(void) {
-    /* C and V of `cmp speed, #0` are the same for any speed, and clearing the
-     * NPC's byte leaves them alone. */
-    SET_FLAGS_CMP(0, 0);
     DecelStepResult result = step_decelerating_value(G(OverworldNPCObject, R5));
-    R0 = result.value;
-    R1 = result.speed;
     R2 = result.decel;
-    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }

@@ -14803,4 +14803,99 @@ typedef struct {
     DollThunderSpawn spawn;
 } DollThunderOutcome;
 
+/* aiAttack_pickTargetPanel_810EEDE */
+typedef struct {
+    u32 panel_x;
+    u32 panel_y;
+} PanelPick_aiAttack_pickTargetPanel_810EEDE;
+
+/* battleObject_destroy_80170E4 */
+typedef struct {
+    u32 spriteFrame;        /* current frame reported by the sprite flip */
+    u32 flipOrMemberCount;  /* sprite flip bits, replaced by the battle-over check's count when it runs */
+    u32 sprite;             /* address of the object's sprite data */
+} BattleObjectDestroyLeftovers;
+
+/* crow_decrementCounter */
+typedef struct {
+    u32 remaining;
+    u32 previous;
+} CrowCounterStep;
+
+/* submenu_clearSelectedFieldElements */
+typedef struct {
+    SetFieldsResult set_result;
+    u32 id_low;
+    u32 row;
+} ClearSelectedEntryResult;
+
+/* aiAttack_moveToFuturePanelStep_8100BC6 */
+typedef struct {
+    u32 value;          /* frames left, 0 once the attack has ended; also decides N and Z */
+    u32 data;           /* data pointer left by the flag or exit routines */
+    u32 flags;          /* object flags left by the flag or exit routines */
+    u32 keep_mask;      /* how much of the fourth scratch value survives */
+    u32 ai_data;        /* bits put into the fourth scratch value */
+    bool carry;
+    bool keeps_overflow; /* overflow stays as the callees left it, else it is cleared */
+} MoveStepResult_aiAttack_moveToFuturePanelStep_8100BC6;
+
+/* aiAttack_tickDurationThenExit_80F4274 */
+typedef struct {
+    ExitAttackResult leaving; /* what leaving the attack state handed back; its first member starts as the incoming value */
+    bool carry;
+    bool overflow;
+} AttackTickResult_aiAttack_tickDurationThenExit_80F4274;
+
+/* ai_attackLeapToTargetPanel */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} LeapResult;
+
+/* ai_attackStepMovement */
+typedef struct {
+    u32 value;     /* remaining step time, or the hit element on landing */
+    u32 flag_lhs;  /* operands for the flags the adapter sets (CMP lhs, rhs) */
+    u32 flag_rhs;
+} attack_step_result_ai_attackStepMovement;
+
+/* ai_stepAttackWindup */
+typedef struct {
+    u32 timer_value;
+    bool carry;
+    bool overflow;
+} WindupResult_ai_stepAttackWindup;
+
+/* ai_sweepAdvanceStep */
+typedef struct {
+    u32 value;            /* time left while counting down, else the hit element just set */
+    bool timer_running;   /* true if the step timer has not run out yet */
+} SweepStepResult;
+
+/* ai_twoPhaseAttackUpdate */
+typedef struct {
+    u32 value;                  /* timer count, new phase, or 0 after leaving the attack; gives N and Z */
+    ExitAttackResult leftovers; /* object data, C flag and flag words, in the form leaving the attack reports them */
+} TwoPhaseAttackResult;
+
+/* battleObject_tickStateOrDestroyOffPanel_80D2F3C */
+typedef struct {
+    u32 r0;
+    u32 nz_value;   /* a value whose N/Z match the flags the original leaves */
+} TickOrDestroyResult;
+
+/* battle_objectRunState */
+typedef struct {
+    bool carry;
+    bool from_handler;
+} RunStateCarry;
+
+/* battle_setHitElementFromScratchTile */
+typedef struct {
+    u32 element;
+    bool carry;
+    bool overflow;
+} ScratchHitElement;
+
 #endif

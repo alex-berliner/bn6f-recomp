@@ -201,22 +201,17 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
 }
 
 /* Leftover values of the last callees, which this step hands on to its caller. */
-typedef struct {
-    u32 shift_y_or_flag_mask;
-    u32 shift_z_or_direction_dx;
-    u32 setter_result_or_flag_byte_addr;
-} PlayerStepLeftovers;
 
 /* Shift the overworld player by the step offsets. Once the countdown has expired, snap the player
  * to its grid cell, turn it toward the goal cell and play the matching facing animation. */
-static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
+static u32 face_player_toward_goal(CutsceneState *state,
                                                    const Rec_offset_ow_player_coords_params *params,
                                                    const u32 *goal_cell_ptr) {
     OWPlayerShift shift = offset_ow_player_coords(params);
 
     /* Still counting down: only the shift happens this frame. */
     if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0)
-        return (PlayerStepLeftovers){ shift.y, shift.z, shift.setter_result };
+        return shift.z;
 
     /* Place the player on the map at the cell they are standing on. */
     MapCoords map_pos = convert_groundman_grid_to_map(groundman_player_grid_index());
@@ -235,21 +230,16 @@ static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
     *(u8 *)state = STEP_STATE_PLAYER_FACED;
 
     /* Setting the animation raised its event flag, which leaves the flag's bit and byte address behind. */
-    u32 flag_mask = EVENT_FLAG_FIRST_BIT >> (FIXED_ANIMATION_EVENT_FLAG % EVENT_FLAGS_PER_BYTE);
-    u32 flag_byte_addr = (uintptr_t)eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
-    return (PlayerStepLeftovers){ flag_mask, toward_goal.dx_hi, flag_byte_addr };
+    return toward_goal.dx_hi;
 }
 
-/* groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E(r5 = state addr, r7 = step params, goal cell first) -> r0 = 1, r1-r3 = callee leftovers */
 Next groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E(void) {
     u32 state_addr = R5, params_addr = R7;
-    PlayerStepLeftovers left = face_player_toward_goal(G(CutsceneState, state_addr),
+    u32 left = face_player_toward_goal(G(CutsceneState, state_addr),
         G(Rec_offset_ow_player_coords_params, params_addr), G(u32, params_addr));
     R5 = state_addr, R7 = params_addr;   /* the original pops both back to their entry values */
     R0 = 1;                              /* both paths return 1 */
-    R1 = left.shift_y_or_flag_mask;
-    R2 = left.shift_z_or_direction_dx;
-    R3 = left.setter_result_or_flag_byte_addr;
+    R2 = left;
     RETURN_TO_CALLER();
 }
 
@@ -278,12 +268,10 @@ static u32 reset_and_enter_state_0c(CutsceneState *cutscene, AiChipQueueSlotsSet
     return 1;
 }
 
-/* sub_8092F64(r5 = cutscene state) -> r0 = 1, r1/r2 from the AI chip queue slot setup; r4-r7 are preserved */
 Next sub_8092F64(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     AiChipQueueSlotsSetup setup;
     R0 = reset_and_enter_state_0c(G(CutsceneState, R5), &setup);
-    R1 = setup.last_offset;
     R2 = setup.last_data;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -365,29 +353,23 @@ typedef struct {
     u8 LongPause3Done;   /* 0x08: set to 1 once the countdown has run out */
 } CutsceneLongPauseRecord;
 
-typedef struct {
-    u32 stillWaiting;   /* 1 while the countdown is running, else 0 */
-    u32 timerBefore;    /* countdown value before this tick */
-} LongPauseResult;
-
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 
 /* Tick the long pause countdown of cutscene script 3. Once it has run out,
  * mark the pause as done. */
-static LongPauseResult tick_long_pause(CutsceneState *cutscene) {
+static u32 tick_long_pause(CutsceneState *cutscene) {
     CountdownStep_e_countdownExpired step =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
     if (step.result == 0)
-        return (LongPauseResult){ 1, step.before };
+        return 1;
     ((CutsceneLongPauseRecord *)cutscene)->LongPause3Done = 1;
-    return (LongPauseResult){ 0, step.before };
+    return 0;
 }
 
 /* sub8092_setByte8UnlessCountdownZ_8092FBE(r5 = cutscene state) -> r0 = 1 while the countdown is running, else 0 */
 Next sub8092_setByte8UnlessCountdownZ_8092FBE(void) {
-    LongPauseResult pause = tick_long_pause(G(CutsceneState, R5));
-    R0 = pause.stillWaiting;
-    SET_FLAGS_CMP(pause.timerBefore, 1);
+    u32 pause = tick_long_pause(G(CutsceneState, R5));
+    R0 = pause;
     RETURN_TO_CALLER();
 }
 
@@ -560,9 +542,7 @@ Next owPlayer_shiftByOffsetThenSetState1C_8093012(void) {
     OWPlayerShift shift = shift_player_until_countdown_expires(G(CutsceneState, R5),
                                                                G(Rec_offset_ow_player_coords_params, R7));
     R0 = 1;
-    R1 = shift.y;
     R2 = shift.z;
-    R3 = shift.setter_result;
     RETURN_TO_CALLER();
 }
 
@@ -636,11 +616,10 @@ static inline call_sub_8093074_result call_sub_8093074(u32 r5, u32 r7) {
     return (call_sub_8093074_result){ R1, R2, R5, R7 };
 }
 
-typedef struct { u32 r3; } call_owPlayer_disableWallCollision_809e254_result;
-/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 has no typed C interface yet */
-static inline call_owPlayer_disableWallCollision_809e254_result call_owPlayer_disableWallCollision_809e254(void) {
-    GUEST_CALL(owPlayer_disableWallCollision_809e254);
-    return (call_owPlayer_disableWallCollision_809e254_result){ R3 };
+u32 disablePlayerWallCollision(void);
+/* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function disablePlayerWallCollision directly (C values, no guest registers) */
+static inline void call_owPlayer_disableWallCollision_809e254(void) {
+    disablePlayerWallCollision();
 }
 
 typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_8093054;
@@ -888,9 +867,7 @@ typedef struct {
  * first is replaced by the event flag's bit mask and the last by the wall-collision result. */
 typedef struct {
     u32 still_running;
-    u32 y_or_flag_mask;
     u32 z;
-    u32 setter_result;
 } GroundmanFinishStep;
 
 enum {
@@ -910,7 +887,7 @@ u32 enable_player_wall_collision(u32 unused);
 static GroundmanFinishStep finish_groundman_minigame_after_move(
     CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *shift_params) {
     OWPlayerShift shift = offset_ow_player_coords(shift_params);
-    GroundmanFinishStep step = { 0, shift.y, shift.z, shift.setter_result };
+    GroundmanFinishStep step = { 0, shift.z};
 
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
@@ -921,22 +898,17 @@ static GroundmanFinishStep finish_groundman_minigame_after_move(
 
     u32 facing = get_ow_player_facing_direction(A_eToolkit);
     set_owPlayer_fixed_animation_select(facing);
-    step.y_or_flag_mask = FIXED_ANIMATION_EVENT_MASK;
-    step.setter_result = enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision(A_eToolkit);
 
     ((GroundmanFinishRecord *)cutscene)->unk_08 = 1;
     return step;
 }
 
-/* groundmanMinigame_finishAfterMove_809316C(r5 = cutscene state, r7 = shift parameters)
- * -> r0 (1 while the countdown runs, else 0), r1-r3 (left by the callees) */
 Next groundmanMinigame_finishAfterMove_809316C(void) {
     GroundmanFinishStep step = finish_groundman_minigame_after_move(
         G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
     R0 = step.still_running;
-    R1 = step.y_or_flag_mask;
     R2 = step.z;
-    R3 = step.setter_result;
     RETURN_TO_CALLER();
 }
 
@@ -1029,10 +1001,7 @@ typedef struct {
 
 typedef struct {
     u32 stillShifting;      /* 1 while the countdown is running, 0 once it has expired */
-    u32 shiftedYOrFlagMask; /* shifted Y; on expiry, the raised event flag's bit mask */
     u32 shiftedZ;
-    u32 lastSetterResult;   /* left by the position shift, or by enabling wall collision */
-    u32 timerBefore;        /* countdown value before this tick */
 } OWPlayerShiftStep;
 
 /* Shift the overworld player by the given offsets and tick the countdown. Once the countdown
@@ -1043,15 +1012,14 @@ static OWPlayerShiftStep shift_ow_player_until_countdown_expires(
     OWPlayerShift shift = offset_ow_player_coords(offsets);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
-    OWPlayerShiftStep step = { 1, shift.y, shift.z, shift.setter_result, countdown.before };
+    OWPlayerShiftStep step = { 1, shift.z};
 
     if (countdown.result == 0)
         return step;
 
     u32 facing = call_GetOWPlayerFacingDirection_sub_80931CA();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80931CA(facing);
-    step.shiftedYOrFlagMask = FIXED_ANIMATION_EVENT_FLAG_MASK;
-    step.lastSetterResult = enable_player_wall_collision(A_eToolkit);
+    enable_player_wall_collision(A_eToolkit);
     ((CutsceneShiftRecord *)cutscene)->unk_08 = 1;
     step.stillShifting = 0;
     return step;
@@ -1062,10 +1030,7 @@ Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
     OWPlayerShiftStep step = shift_ow_player_until_countdown_expires(
         G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
     R0 = step.stillShifting;
-    R1 = step.shiftedYOrFlagMask;
     R2 = step.shiftedZ;
-    R3 = step.lastSetterResult;
-    SET_FLAGS_CMP(step.timerBefore, 1);
     RETURN_TO_CALLER();
 }
 
@@ -1141,14 +1106,11 @@ CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_ad
     return step;
 }
 
-/* e_countdownExpired: r5 = object. Returns r0 = 1 if expired, else 0.
- * Flags: C and V come from the decrement (r0 - 1); N and Z come from the final
- * MOV of the result. */
+/* e_countdownExpired: r5 = object. */
 Next e_countdownExpired(void) {
     CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(G(u16, R5 + COUNTDOWN_OFFSET));
-    SET_FLAGS_CMP(step.before, 1);  /* C and V of SUBS r0, #1 */
-    SET_FLAGS_NZ(step.result);      /* N and Z of MOV r0, #result */
-    R0 = step.result;
+    SET_FLAGS_CMP(step.before, 1);
+    SET_FLAGS_NZ(step.result);
     RETURN_TO_CALLER();
 }
 
@@ -1177,12 +1139,10 @@ AiChipQueueSlotsSetup init_ai_chip_queue_slots(void) {
     return (AiChipQueueSlotsSetup){ second.offset, initial_data };
 }
 
-/* battle_initAIChipQueueSlots_8093212() -> r1, r2; r4-r7 kept */
 Next battle_initAIChipQueueSlots_8093212(void) {
     /* this function hands the upper registers back as it received them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     AiChipQueueSlotsSetup setup = init_ai_chip_queue_slots();
-    R1 = setup.last_offset;
     R2 = setup.last_data;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -1294,7 +1254,7 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 typedef struct {
     u32 status;                  /* always 0 */
-    u32 x, y, z;                 /* where the object was spawned */
+    u32 y;                 /* where the object was spawned */
     SoundQueueFlags soundFlags;  /* flag operands left by queuing the sound */
 } SpawnAtPlayerResult;
 
@@ -1312,17 +1272,15 @@ static SpawnAtPlayerResult spawn_object_at_player(void) {
     /* the sound's second parameter is the spawn's Y position */
     SoundQueueFlags soundFlags = play_sound_effect(SFX_OW_OBJECT_SPAWN, y);
 
-    return (SpawnAtPlayerResult){ 0, x, y, z, soundFlags };
+    return (SpawnAtPlayerResult){ 0, y, soundFlags };
 }
 
-/* ow_spawnMapObjectAbovePlayer_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call set them;
- * r1-r3 = the spawn position */
+/* ow_spawnMapObjectAbovePlayer_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call
+ * set them */
 Next ow_spawnMapObjectAbovePlayer_809332C(void) {
     SpawnAtPlayerResult result = spawn_object_at_player();
     R0 = result.status;
-    R1 = result.x;
     R2 = result.y;
-    R3 = result.z;
     SET_FLAGS_ADD(result.soundFlags.lhs, result.soundFlags.rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

@@ -1818,14 +1818,10 @@ static inline void call_object_setFlag1_sub_810CC54(u32 flagBits, u32 object) {
     object_set_flag1(flagBits, G(BattleObject, object));
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_810CC54;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_810CC54 call_object_exitAttackState_sub_810CC54(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_810CC54){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline u32 call_object_exitAttackState_sub_810CC54(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    return exit_attack_state_object_exitAttackState(G(BattleObject, battle_object)).ai_or_collision_data;
 }
 
 typedef struct {
@@ -1890,9 +1886,9 @@ static PanelMoveStepResult attack_step_move_to_future_panel(BattleObject *obj, A
     call_object_setFlag1_sub_810CC54(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (uintptr_t)obj);
 
     /* Leave the attack state */
-    call_object_exitAttackState_result_sub_810CC54 exited =
+    u32 exited =
         call_object_exitAttackState_sub_810CC54((uintptr_t)obj, collision.r6, (uintptr_t)attack);
-    out.r1 = exited.r1;
+    out.r1 = exited;
     return out;
 }
 
@@ -2553,7 +2549,6 @@ Next battle_ai_setupAttackOnTargetPanel_810CF4A(void) {
     TargetPanelAttackSetup res = battle_ai_setupAttackOnTargetPanel(G(BattleObject, R5), R7);
     R0 = res.result;
     R1 = res.detail;
-    R3 = res.has_chip;
     RETURN_TO_CALLER();
 }
 
@@ -3185,12 +3180,6 @@ enum {
     HEAL_STEP_TIMER = 0x19  /* step timer value on which the targets are healed */
 };
 
-/* The two operands of the compare that decides the flags left to the caller. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} AttackStepCompare;
-
 /* Attack step: when the attack element is 0 and the step timer is exactly
  * HEAL_STEP_TIMER, mark the battle object's phase as initialized and heal the
  * targets. Otherwise write no memory and call nothing.
@@ -3200,29 +3189,27 @@ typedef struct {
  *
  * Known gap: on the heal path the original's flags come from the heal routine;
  * here they are reported as an equal compare. */
-static AttackStepCompare attack_step_check(const Rec_attack_step_check_attackVars *attackVars,
+static void attack_step_check(const Rec_attack_step_check_attackVars *attackVars,
                                            BattleObject *battleObj, u32 battleObjAddr, u32 *result) {
     u8 element = attackVars->AttackElement;
     if (element != 0) {
         *result = element;
-        return (AttackStepCompare){element, 0};
+        return;
     }
 
     u16 stepTimer = attackVars->StepTimer;
     if (stepTimer != HEAL_STEP_TIMER) {
         *result = stepTimer;
-        return (AttackStepCompare){stepTimer, HEAL_STEP_TIMER};
+        return;
     }
 
     battleObj->PhaseInitialized = 1;
     heal_targets_in_name_range(battleObjAddr);
-    return (AttackStepCompare){0, 0};
 }
 
 /* battle_aiCallSub810D516AtTimer19_810D44E(r5 = battle object, r7 = AI attack vars) -> r0, flags */
 Next battle_aiCallSub810D516AtTimer19_810D44E(void) {
-    AttackStepCompare compare = attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5), R5, &R0);
-    SET_FLAGS_CMP(compare.lhs, compare.rhs);
+    attack_step_check(G(Rec_attack_step_check_attackVars, R7), G(BattleObject, R5), R5, &R0);
     RETURN_TO_CALLER();
 }
 
@@ -3970,20 +3957,17 @@ typedef struct {
     u32 yMask;              /* bits of y to report; the others stay as the panel check left them */
     u32 quotient;           /* random quotient from the panel check */
     u32 quotientMask;       /* bits of quotient to report; the others stay as they were left */
-    u32 offsetTableAddress; /* address of the candidate offset list the panel check used */
 } PanelChoice_virusAI_choosePanel_810D69A;
 
 /* Returns the panel an object should choose. The alliance-dependent flag check
  * (used when OBJECT_FLAG_DIRECT_PANEL is clear) may replace the position with
  * its own result, otherwise the object's own panel is returned. The offset list
  * address keeps the value passed in when the check does not run. */
-static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *object, const u32 *paramTable, const s8 *offsetTable,
-                                     u32 offsetTableAddress) {
+static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *object, const u32 *paramTable, const s8 *offsetTable) {
     PanelChoice_virusAI_choosePanel_810D69A choice;
     choice.yMask = ~0u;
     choice.quotient = 0;
     choice.quotientMask = 0;
-    choice.offsetTableAddress = offsetTableAddress;
 
     u32 objectFlags = object_read_flags(object);
 
@@ -4003,7 +3987,6 @@ static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *o
 
     choice.quotient = check.quotient;
     choice.quotientMask = check.keepMask;
-    choice.offsetTableAddress = A_byte_810D6C8;
 
     /* Check returned non-zero: use its result position. */
     if (check.resultBits != 0) {
@@ -4021,11 +4004,10 @@ static PanelChoice_virusAI_choosePanel_810D69A chooseObjectPanel(BattleObject *o
 
 /* virusAI_choosePanel_810D69A: r5 = battle object -> r0 = panel X, r1 = panel Y */
 Next virusAI_choosePanel_810D69A(void) {
-    PanelChoice_virusAI_choosePanel_810D69A choice = chooseObjectPanel(G(BattleObject, R5), G(u32, A_byte_810D6D4), G(s8, A_byte_810D6C8), R4);
+    PanelChoice_virusAI_choosePanel_810D69A choice = chooseObjectPanel(G(BattleObject, R5), G(u32, A_byte_810D6D4), G(s8, A_byte_810D6C8));
     R0 = choice.x;
     R1 = (choice.y & choice.yMask) | (R1 & ~choice.yMask);
     R3 = (choice.quotient & choice.quotientMask) | (R3 & ~choice.quotientMask);
-    R4 = choice.offsetTableAddress;
     RETURN_TO_CALLER();
 }
 

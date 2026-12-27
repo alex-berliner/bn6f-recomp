@@ -1676,9 +1676,8 @@ Next battle_idIsStandard(void) {
 }
 
 /* ── battle_getObjectAllianceTeam_800F49E ── */
-/* battle_getObjectAllianceTeam_800F49E: look up the team entry for a battle
- * object's alliance in the table at dword_203CFA0.
- * Inputs: r5 = battle object pointer. Outputs: r0 = table entry, r1 = table base. */
+/* battle_getObjectAllianceTeam_800F49E: look up the team entry for a battle object's alliance in the
+ * table at dword_203CFA0. Inputs: r5 = battle object pointer. */
 
 
 AllianceTeamLookup lookup_alliance_team(BattleObject *battle_object) {
@@ -1695,7 +1694,6 @@ Next battle_getObjectAllianceTeam_800F49E(void) {
     AllianceTeamLookup lookup = lookup_alliance_team(G(BattleObject, R5));
 
     R0 = lookup.team;
-    R1 = (u32)(uintptr_t)lookup.table_base;
     RETURN_TO_CALLER();
 }
 
@@ -1888,11 +1886,6 @@ MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover) 
                              PANEL_FLAGS_ROUTINE, 0 };
 }
 
-panel_check_result check_panel_parameters_sub_800F50C(u32 panel_id, u32 panel_arg) {
-    MovePanelCheck check = check_move_panel(panel_id, panel_arg, 0, 0);
-
-    return (panel_check_result){ check.row, check.result };
-}
 
 Next object_checkMovePanel_800F50C(void) {
     MovePanelCheck check = check_move_panel(R0, R1, R2, R3);
@@ -4031,13 +4024,10 @@ static inline u32 call_GetAIDataUnk0x48Flag(u32 battle_object) {
     return read_ai_data_flags_GetAIDataUnk0x48Flag(G(BattleObject, battle_object)).flags;
 }
 
-/* battle_aiActorKind_getBeastOutCostBase_800FD0A: 0800FD0A-0800FD44 THUMB, bn6f asm00_2.s:2437
- * Returns the beast-out cost base for a battle object: 4 if the emotion check reports
- * beast-out, else 1 for a flagged actor of type 2, else a per-version table value.
- * The result is scaled by a per-navi stat byte.
- *
- * The original leaves r1 and r2 behind on each path (the emotion call's values, the
- * flag word, or the table lookup inputs), so they are returned alongside the cost. */
+/* battle_aiActorKind_getBeastOutCostBase_800FD0A: 0800FD0A-0800FD44 THUMB, bn6f asm00_2.s:2437 Returns
+ * the beast-out cost base for a battle object: 4 if the emotion check reports beast-out, else 1 for a
+ * flagged actor of type 2, else a per-version table value. The result is scaled by a per-navi stat
+ * byte. */
 
 #define BEAST_OUT_STAT_INDEX     0x29     /* stat byte queried for the navi */
 #define EMOTION_BEAST_OUT        2        /* emotion result that forces the base cost */
@@ -4055,7 +4045,6 @@ BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
     u32 alliance = battleObj->Alliance;
     call_callPossiblyGetBattleEmotion_8015B54_result emotion = call_callPossiblyGetBattleEmotion_8015B54(alliance);
 
-    /* By default r1/r2 are what the emotion call left behind. */
     out.r1 = emotion.transformation;
     out.r2 = emotion.mood;
 
@@ -4063,7 +4052,6 @@ BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
         out.cost = 4;
     } else if (aiData->ActorType == ACTOR_TYPE_FLAG_CHECKED &&
                (call_GetAIDataUnk0x48Flag((uintptr_t)battleObj) & AI_UNK48_FLAG_BIT) != 0) {
-        /* The flag-check callee returns only r0, so r2 keeps the value from the emotion call. */
         out.cost = 1;
         out.r1 = AI_UNK48_FLAG_BIT;
     } else {
@@ -4077,12 +4065,10 @@ BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
     return out;
 }
 
-/* battle_aiActorKind_getBeastOutCostBase_800FD0A(r5 = battle object) -> r0, r1, r2 */
 Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {
     BeastOutCost res = beast_out_cost_base(G(BattleObject, R5));
     R0 = res.cost;
     R1 = res.r1;
-    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
@@ -4419,12 +4405,10 @@ TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_o
     return (TableEntryResult){ value, (uintptr_t)ai_data, lookup_key };
 }
 
-/* battle_aiGetVersionedTableEntry_800FE12(r0 = table, r5 = battle object) -> r0, r1, r2 */
 Next battle_aiGetVersionedTableEntry_800FE12(void) {
     TableEntryResult res = lookup_versioned_table_entry(G(u16, R0), G(BattleObject, R5));
     R0 = res.table_entry;
     R1 = res.ai_data_address;
-    R2 = res.lookup_key;
     RETURN_TO_CALLER();
 }
 
@@ -4447,15 +4431,13 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source) {
     return look_up_ai_tier_byte(valuesByTier, tier_source, 0).value;
 }
 
-/* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = enemy object) -> r0 = table byte, r1 = table.
- * r2 and the flags are what the tier lookup leaves. */
+/* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = enemy object) -> r0 = table
+ * byte, r1 = table. */
 Next ai_getTableByteByDifficultyTier_800FE28(void) {
     u32 table = R0;
     AiTierByte result = look_up_ai_tier_byte(G(u8, table), G(BattleObject, R5), R2);
     R0 = result.value;
     R1 = table;
-    R2 = result.lookup.difficulty;
-    SET_FLAGS_CMP(result.lookup.flagLhs, result.lookup.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -4505,7 +4487,6 @@ Next battle_getAiDifficultyTier_800FE36(void) {
     R0 = res.tier;
     R1 = (uintptr_t)res.aiData;
     R2 = res.difficulty;
-    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -4885,7 +4866,6 @@ CurChipLookup lookup_current_chip(BattleObject *battle_object) {
 Next getCurChipInBattleHand_8010004(void) {
     CurChipLookup lookup = lookup_current_chip(G(BattleObject, R5));
     R0 = lookup.chip;
-    R2 = (u32)(uintptr_t)lookup.hand;
     SET_FLAGS_ADD(lookup.doubled, HAND_CHIP_IDS_OFFSET);
     RETURN_TO_CALLER();
 }
@@ -5087,7 +5067,6 @@ Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
     R0 = refresh.value;
     R1 = refresh.scratch_bits | (R1 & refresh.scratch_kept);
     R3 = R5 + refresh.sprite_offset;
-    SET_FLAGS_ADD(refresh.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5149,13 +5128,10 @@ Next battle_object_copyPlayerField58_801010C(void) {
 /* ── ai_clearPwrAtkStateFromBattleObject_801011A ── */
 u32 clear_ai_target_fields(BattleObject *battle_object);
 
-/* ai_clearPwrAtkStateFromBattleObject_801011A: 0801011A-0801012C THUMB, bn6f asm00_2.s:3121
- *
- * Clears the power-attack state and the unknown halfword in a battle object's AI attack
- * variables, then runs the generic AI-data clear. Carry and overflow come from forming the
- * address of the attack variables inside the AI data, which the clear leaves alone; N/Z come
- * from the clear, which always ends on zero.
- */
+/* ai_clearPwrAtkStateFromBattleObject_801011A: 0801011A-0801012C THUMB, bn6f asm00_2.s:3121. Clears
+ * the power-attack state and the unknown halfword in a battle object's AI attack variables, then runs
+ * the generic AI-data clear. Carry and overflow come from forming the address of the attack variables
+ * inside the AI data, which the clear leaves alone. */
 
 enum {
     AI_ATTACK_VARS_OFFSET_ai_clearPwrAtkStateFromBattleObject_801011A = 0xA0, /* attack variables within the AI data */
@@ -5192,7 +5168,6 @@ Next ai_clearPwrAtkStateFromBattleObject_801011A(void) {
     R0 = 0;
     R1 = cleared.targetClearValue;
     SET_FLAGS_ADD((u32)(uintptr_t)cleared.aiData, AI_ATTACK_VARS_OFFSET_ai_clearPwrAtkStateFromBattleObject_801011A);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5551,9 +5526,6 @@ PetNaviStatus look_up_pet_navi_status(u32 lookup_key) {
     return status;
 }
 
-u32 resolve_pet_navi_status(void) {
-    return look_up_pet_navi_status(0).navi;
-}
 
 Next getPetNaviStatus_80101F8(void) {
     PetNaviStatus status = look_up_pet_navi_status(R1);
@@ -6120,12 +6092,12 @@ Next battle_preUpdateAndGetPlayerObject_80103EC(void) {
 
 /* ── battleObject_findClosestEnemyBattleObject_80103F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result){ R0, R1, R2 };
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+typedef struct { u32 actor_type; u32 ai_index; } call_unpackVerActorTyAndAIIdx_800F29C_result;
+/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result call_unpackVerActorTyAndAIIdx_800F29C(u32 enemy_index) {
+    VerActorTyAndAIIdx result = unpack_ver_actor_type_and_ai_index(enemy_index);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result){ result.actor_type, result.ai_index };
 }
 
 typedef struct { u32 r0, r1, r2; } call_get_sqDistToPoint_result;
@@ -6172,8 +6144,8 @@ ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
         /* only actor types 0, 1 and 2 can be targeted */
         call_unpackVerActorTyAndAIIdx_800F29C_result name =
             call_unpackVerActorTyAndAIIdx_800F29C(LD16((u32)(uintptr_t)object + oBattleObject_NameID));
-        result.r1 = name.r1;
-        if (name.r0 != 2 && name.r0 != 0 && name.r0 != 1)
+        result.r1 = name.ai_index;
+        if (name.actor_type != 2 && name.actor_type != 0 && name.actor_type != 1)
             continue;
 
         call_get_sqDistToPoint_result candidate = call_get_sqDistToPoint(
@@ -6212,7 +6184,6 @@ Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
 typedef struct {
     u32 sqDist;
     u32 dySq;
-    u32 dy;
 } SqDistResult;
 
 /* Compute the squared distance to a point stored as an (x, y) pair. */
@@ -6224,16 +6195,13 @@ static SqDistResult sq_dist_to_point(u32 x, u32 y, const u32 *point) {
     return (SqDistResult){
         .sqDist = dx * dx + dySq,
         .dySq = dySq,
-        .dy = dy,
     };
 }
 
-/* get_sqDistToPoint(r0 = x, r1 = y, r3 = point pointer) -> r0, r1, r2 */
 Next get_sqDistToPoint(void) {
     SqDistResult d = sq_dist_to_point(R0, R1, G(u32, R3));
     R0 = d.sqDist;
     R1 = d.dySq;
-    R2 = d.dy;
     RETURN_TO_CALLER();
 }
 
@@ -7349,7 +7317,6 @@ ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object) {
  * stat with zero, else what the fallback stat lookup left. */
 Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
     ElementWeaknessSetup setup = apply_navi_element_weakness(G(BattleObject, R5));
-    R2 = setup.set_element_result;
     cpu.c = setup.has_secondary_stat || CARRY_FLAG();
     cpu.v = !setup.has_secondary_stat && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
@@ -8515,7 +8482,6 @@ Next battle_spawnRelatedObject56Variant(void) {
     u32 saved_r4 = R4, owner = R5;
     linked_spawn_result result = spawn_related_object56_variant(R1, R2, R3, G(BattleObject, owner));
     R0 = (u32)(uintptr_t)result.spawned;
-    R1 = result.header_flags;
     R2 = result.r2;
     R4 = saved_r4, R5 = owner;
     SET_FLAGS_ADD(result.nz_value, 0);
@@ -10330,17 +10296,11 @@ LerpedPos lerp_pos(u32 startX, u32 startY, u32 endX, u32 endY,
     return pos;
 }
 
-/* object_lerpPos(r0 = start X, r1 = start Y, r2 = end X, r3 = end Y,
- *                r6 = current step, r7 = total steps)
- *   -> r0 = X, r1 = Y, r2 = X offset, r3 = Y offset; flags from the final Y add */
 Next object_lerpPos(void) {
     LerpedPos pos = lerp_pos(R0, R1, R2, R3, R6, R7);
     /* flags of (start Y + Y offset); the divides have overwritten R1 by now */
-    SET_FLAGS_ADD(pos.y - pos.offsetY, pos.offsetY);
     R0 = pos.x;
     R1 = pos.y;
-    R2 = pos.offsetX;
-    R3 = pos.offsetY;
     RETURN_TO_CALLER();
 }
 
@@ -10644,7 +10604,6 @@ Next object_exitAttackState(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, R5));
     R0 = 0;
     R1 = result.ai_or_collision_data;
-    R2 = (R2 & result.keep_mask) | result.object_flags;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     SET_FLAGS_ADD(0u - result.carry, result.carry);
     RETURN_TO_CALLER();
@@ -10698,7 +10657,6 @@ Next object_exitAttackState_801171C(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
     R1 = result.ai_or_collision_data;
-    R2 = (R2 & result.keep_mask) | result.object_flags;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     SET_FLAGS_ADD(0u - result.carry, result.carry);
     RETURN_TO_CALLER();

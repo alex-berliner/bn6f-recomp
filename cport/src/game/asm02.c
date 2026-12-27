@@ -222,7 +222,6 @@ PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 
 Next pack_addChipByIdSetLibraryFlag_8021B2A(void) {
     PackAddResult res = pack_add_chip(R0, R1, R2, R3);
     R2 = res.count;
-    R3 = res.status;
     RETURN_TO_CALLER();
 }
 
@@ -357,11 +356,8 @@ struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount) {
     return result;
 }
 
-/* TakeChips(r0 = chip index, r1 = chip code, r2 = amount)
- * -> r0/r3 = status, r1 = new count (or the lookup's empty value), r2 kept intact */
 Next TakeChips(void) {
     struct TakeChipsResult result = take_chips(R0, R1, R2);
-    R0 = result.status;
     R1 = result.count;
     R2 = result.amount;
     R3 = result.status;

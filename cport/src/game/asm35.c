@@ -514,11 +514,6 @@ static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCur
     return cursor_info;
 }
 
-/* The submenu tick for C callers that do not use the cursor handler's extra results. */
-void submenu_tick_sub_812ECAC(u32 prior_delta, SubMenu *item) {
-    SubmenuCursorInfo unused = { 0, 0 };
-    tick_submenu(prior_delta, item, unused);
-}
 
 /* submenu_handleCursorAndABInput_812ECAC: r2 = prior scroll delta, r5 = item. The original pops r4-r7 back to their
  * entry values on every return path, so the adapter restores them. r9 and r12 come from the cursor handler. */

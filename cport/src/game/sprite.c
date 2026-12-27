@@ -17,14 +17,12 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
     return load_animation_frame(object_sprite(object));
 }
 
-/* sprite_loadAnimationData(r5 = object) -> r0-r3 and the flags, as the loader leaves them */
 Next sprite_loadAnimationData(void) {
     AnimLoadResult res = load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, R5));
     R0 = res.palette_offset;
     R1 = res.palette_row;
     R2 = res.sum;
     R3 = res.subframe;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -1108,9 +1106,6 @@ ObjWindowModeResult set_obj_window_mode(ObjectHeader *object) {
 
 Next sprite_setObjWindowMode(void) {
     ObjWindowModeResult result = set_obj_window_mode(G(ObjectHeader, R5));
-    R0 = result.return_value;
-    R1 = result.sprite_flags;
-    R3 = result.sprite_addr;
     RETURN_TO_CALLER();
 }
 
@@ -1142,11 +1137,8 @@ SpriteFlagsResult disable_obj_window_mode(ObjectHeader *object) {
     return result;
 }
 
-/* sprite_disableObjWindowMode(r5 = object) -> r1 (new flags), r3 (sprite) */
 Next sprite_disableObjWindowMode(void) {
     SpriteFlagsResult result = disable_obj_window_mode(G(ObjectHeader, R5));
-    R1 = result.flags;
-    R3 = result.sprite;
     RETURN_TO_CALLER();
 }
 
@@ -1179,10 +1171,6 @@ Next sprite_setAlpha_8002c7a(void) {
 }
 
 /* ── sprite_setAlpha ── */
-/* sprite_setAlpha: 08002C7E-08002CB6 THUMB, bn6f sprite.s:1017
- *   inputs:  r0 r2 r5 r10 lr
- *   outputs: nz c v r0 r1 r2 r3 r7
- *   preserved: r7 (saved and restored by the original's push/pop) */
 
 enum {
     SPRITE_BLEND_FLAGS_MASK = 0x0C,    /* sprite flag bits replaced by the caller's bits */
@@ -1217,10 +1205,8 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
     return res;
 }
 
-/* sprite_setAlpha(r0 = alpha, r2 = sprite flag bits, r5 = object, r10 = toolkit) -> r0..r3, flags */
 Next sprite_setAlpha(void) {
     SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5));
-    R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -1280,7 +1266,6 @@ SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
 /* sprite_disableAlpha(object) -> new sprite flags and sprite address. */
 Next sprite_disableAlpha(void) {
     SpriteAlphaResult res = disable_sprite_alpha(G(ObjectHeader, R5), R5);
-    R1 = res.flags;
     R3 = res.sprite;
     RETURN_TO_CALLER();
 }
@@ -1778,8 +1763,6 @@ SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
 
 Next checkSubEntryHiddenFlag_8002E04(void) {
     SubEntryAttr result = read_sub_entry_attr(G(ObjectHeader, R5));
-    R1 = SUB_ENTRY_HIDDEN;
-    R3 = R5 + result.entry_offset;
     SET_FLAGS_NZ(result.hidden);
     RETURN_TO_CALLER();
 }
@@ -1899,7 +1882,6 @@ ShadowClearResult clear_shadow_flags(ObjectHeader *object) {
 
 Next sprite_removeShadow(void) {
     ShadowClearResult res = clear_shadow_flags(G(ObjectHeader, R5));
-    R1 = res.last_mask;
     R3 = (u32)res.sprite;
     RETURN_TO_CALLER();
 }

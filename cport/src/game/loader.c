@@ -150,11 +150,8 @@ void spawn_acdc_town_map_objects(u32 object)
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* ACDCTown_SpawnMapObjectsForMap(r5) -> r1 and c/v as SpawnObjectsFromList leaves them */
 Next ACDCTown_SpawnMapObjectsForMap(void) {
     spawn_acdc_town_map_objects(R5);
-    R1 = ACDC_SPAWN_LIST_TERMINATOR;
-    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -282,11 +279,9 @@ void spawn_central_town_map_objects(u32 object) {
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* CentralTown_SpawnMapObjectsForMap(r5); r1 and the c/v flags end as the spawner leaves them */
+/* CentralTown_SpawnMapObjectsForMap(r5) */
 Next CentralTown_SpawnMapObjectsForMap(void) {
     spawn_central_town_map_objects(R5);
-    R1 = CENTRAL_TOWN_SPAWN_LIST_END;
-    SET_FLAGS_ADD(0, 0); /* carry and overflow clear */
     RETURN_TO_CALLER();
 }
 
@@ -420,12 +415,8 @@ void spawn_cyber_academy_map_objects(u32 object) {
     spawn_current_map_object_list(object);
 }
 
-/* CyberAcademy_SpawnMapObjectsForMap(r5 passed through to the spawner)
- * r1 and the flags are left as SpawnObjectsFromList leaves them. */
 Next CyberAcademy_SpawnMapObjectsForMap(void) {
     u32 spawned_count = spawn_current_map_object_list(R5);
-    R1 = SPAWN_LIST_END;
-    SET_FLAGS_ADD(spawned_count, 0);
     RETURN_TO_CALLER();
 }
 
@@ -534,8 +525,6 @@ void spawn_seaside_town_map_objects(u32 object) {
 Next SeasideTown_SpawnMapObjectsForMap(void) {
     spawn_seaside_town_map_objects(R5);
     /* left as the list spawner leaves them: the end marker it stopped on, carry and overflow clear */
-    R1 = SPAWN_LIST_END_TYPE;
-    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -650,11 +639,8 @@ void green_town_spawn_map_objects(u32 object) {
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* GreenTown_SpawnMapObjectsForMap(r5) -> r1 = list end type, carry and overflow clear */
 Next GreenTown_SpawnMapObjectsForMap(void) {
     green_town_spawn_map_objects(R5);
-    R1 = SPAWN_LIST_END_TYPE_GreenTown_SpawnMapObjectsForMap;
-    SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -792,7 +778,6 @@ void spawn_sky_town_map_objects(u32 object_ctx) {
 /* SkyTown_SpawnMapObjectsForMap(r5) */
 Next SkyTown_SpawnMapObjectsForMap(void) {
     spawn_sky_town_map_objects(R5);
-    R1 = 0xFF; /* the spawner leaves its list end marker here */
     RETURN_TO_CALLER();
 }
 
@@ -904,7 +889,6 @@ void expo_site_spawn_map_objects(u32 object) {
 /* ExpoSite_SpawnMapObjectsForMap(r5, r10 = toolkit) */
 Next ExpoSite_SpawnMapObjectsForMap(void) {
     expo_site_spawn_map_objects(R5);
-    R1 = SPAWN_LIST_END_ExpoSite_SpawnMapObjectsForMap;    /* left behind by the list spawner */
     RETURN_TO_CALLER();
 }
 
@@ -1139,7 +1123,6 @@ void spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(u32 object
 Next RobotControlComp_SpawnMapObjectsForMap(void) {
     spawn_map_objects_for_map_RobotControlComp_SpawnMapObjectsForMap(R5);
     /* The object spawner finishes holding the list's end marker here. */
-    R1 = OBJECT_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -1418,7 +1401,6 @@ void spawn_aquarium_comp_objects(u32 caller_object) {
 /* AquariumComp_SpawnMapObjectsForMap(r5) */
 Next AquariumComp_SpawnMapObjectsForMap(void) {
     spawn_aquarium_comp_objects(R5);
-    R1 = SPAWN_LIST_TERMINATOR_AquariumComp_SpawnMapObjectsForMap; /* as the object spawner leaves it */
     RETURN_TO_CALLER();
 }
 
@@ -1698,11 +1680,9 @@ void spawn_judge_tree_map_objects(u32 object) {
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* JudgeTreeComp_SpawnMapObjectsForMap(r5 = object handed to the spawner);
- * r1 ends as the spawn-list terminator, as SpawnObjectsFromList leaves it */
+/* JudgeTreeComp_SpawnMapObjectsForMap(r5 = object handed to the spawner) */
 Next JudgeTreeComp_SpawnMapObjectsForMap(void) {
     spawn_judge_tree_map_objects(R5);
-    R1 = SPAWN_LIST_TERMINATOR_JudgeTreeComp_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -1992,7 +1972,6 @@ void spawn_weather_comp_map_objects(u32 object) {
 /* MrWeatherComp_SpawnMapObjectsForMap(r5) */
 Next MrWeatherComp_SpawnMapObjectsForMap(void) {
     spawn_weather_comp_map_objects(R5);
-    R1 = SPAWN_LIST_TERMINATOR_MrWeatherComp_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -2321,7 +2300,6 @@ void spawn_pavilion_comp_map_objects(u32 object) {
 /* PavilionComp_SpawnMapObjectsForMap(r5) */
 Next PavilionComp_SpawnMapObjectsForMap(void) {
     spawn_pavilion_comp_map_objects(R5);
-    R1 = PAVILION_SPAWN_LIST_END;   /* left behind by the spawner: the list's end marker */
     RETURN_TO_CALLER();
 }
 
@@ -2738,7 +2716,6 @@ Next HomePages_SpawnMapObjectsForMap(void) {
     enum { HOME_PAGE_SPAWN_LIST_END = 0xFF };
 
     spawn_home_page_map_objects(R5);
-    R1 = HOME_PAGE_SPAWN_LIST_END; /* left behind by the list walk */
     RETURN_TO_CALLER();
 }
 
@@ -3072,10 +3049,8 @@ void comps1_spawn_map_objects_for_map(u32 object) {
     spawn_objects_from_list(spawnList, object);
 }
 
-/* Comps1_SpawnMapObjectsForMap(r5 = object) -> r1 = the list terminator, as SpawnObjectsFromList leaves it */
 Next Comps1_SpawnMapObjectsForMap(void) {
     comps1_spawn_map_objects_for_map(R5);
-    R1 = SPAWN_LIST_TERMINATOR;
     RETURN_TO_CALLER();
 }
 
@@ -3460,7 +3435,6 @@ void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 object) {
 /* Comps2_SpawnMapObjectsForMap(r5) */
 Next Comps2_SpawnMapObjectsForMap(void) {
     spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(R5);
-    R1 = SPAWN_LIST_TERMINATOR_Comps2_SpawnMapObjectsForMap;    /* the spawner leaves the list's end marker here */
     RETURN_TO_CALLER();
 }
 
@@ -3717,10 +3691,8 @@ void spawn_central_area_map_objects(u32 object) {
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* CentralArea_SpawnMapObjectsForMap(r5 passed on to the spawner) -> r1 = the list's end marker */
 Next CentralArea_SpawnMapObjectsForMap(void) {
     spawn_central_area_map_objects(R5);
-    R1 = SPAWN_LIST_END_TYPE_CentralArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4004,7 +3976,6 @@ void seaside_area_spawn_map_objects(u32 object) {
 /* SeasideArea_SpawnMapObjectsForMap(r5 = object passed through to the spawner) */
 Next SeasideArea_SpawnMapObjectsForMap(void) {
     seaside_area_spawn_map_objects(R5);
-    R1 = SPAWN_LIST_TERMINATOR_SeasideArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4243,7 +4214,6 @@ void spawn_green_area_map_objects(u32 object) {
 /* GreenArea_SpawnMapObjectsForMap(r5 = object handed to the spawner) */
 Next GreenArea_SpawnMapObjectsForMap(void) {
     spawn_green_area_map_objects(R5);
-    R1 = SPAWN_LIST_END_TYPE_GreenArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4480,11 +4450,8 @@ void spawn_underground_map_objects(u32 spawn_context) {
     spawn_objects_from_list(spawn_list, spawn_context);
 }
 
-/* Underground_SpawnMapObjectsForMap(r5 = passed through to the spawner)
- * r1 ends as the spawner leaves it: the list terminator. */
 Next Underground_SpawnMapObjectsForMap(void) {
     spawn_underground_map_objects(R5);
-    R1 = SPAWN_LIST_TERMINATOR_Underground_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }
 
@@ -4807,10 +4774,8 @@ void sky_acdc_spawn_map_objects(u32 object) {
     spawn_objects_from_list(spawnList, object);
 }
 
-/* SkyACDCArea_SpawnMapObjectsForMap(r5) -> r1 = spawn list end marker */
 Next SkyACDCArea_SpawnMapObjectsForMap(void) {
     sky_acdc_spawn_map_objects(R5);
-    R1 = SKY_ACDC_SPAWN_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -5111,10 +5076,8 @@ void undernet_spawn_map_objects(u32 object) {
     spawn_objects_from_list(spawnList, object);
 }
 
-/* Undernet_SpawnMapObjectsForMap(r5 = object handed to the spawners) -> r1 = list terminator */
 Next Undernet_SpawnMapObjectsForMap(void) {
     undernet_spawn_map_objects(R5);
-    R1 = UNDERNET_SPAWN_LIST_END;
     RETURN_TO_CALLER();
 }
 
@@ -5382,9 +5345,7 @@ void spawn_graveyard_map_objects(u32 object) {
     spawn_objects_from_list(spawn_list, object);
 }
 
-/* GraveyardImmortalArea_SpawnMapObjectsForMap(r5) -> r1 = list end type, as the spawner leaves it */
 Next GraveyardImmortalArea_SpawnMapObjectsForMap(void) {
     spawn_graveyard_map_objects(R5);
-    R1 = SPAWN_LIST_END_TYPE_GraveyardImmortalArea_SpawnMapObjectsForMap;
     RETURN_TO_CALLER();
 }

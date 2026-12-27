@@ -98,10 +98,7 @@ static MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 pos
 Next submenu_callThreeWithZeroSetState4_8089160(void) {
     MenuEntryGfxResult result = setup_pet_effect_menu(G(CutsceneState, R5), R1, R3);
     R0 = 1;
-    R1 = result.loaded.r1;
     R2 = result.sound_param;
-    R3 = result.loaded.r3;
-    SET_FLAGS_ADD(result.sound_flags.lhs, result.sound_flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -140,11 +137,10 @@ static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOa
     return (call_sprite_queueIndexedOamEntry_result){ R3, R7 };
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_runFrameAlternatingLists_result;
-/* register form: generated wrapper: sprite_runFrameAlternatingLists has no typed C interface yet */
-static inline call_sprite_runFrameAlternatingLists_result call_sprite_runFrameAlternatingLists(void) {
-    GUEST_CALL(sprite_runFrameAlternatingLists);
-    return (call_sprite_runFrameAlternatingLists_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void);
+/* generated wrapper: sprite_runFrameAlternatingLists calls its typed function run_alternating_lists directly (C values, no guest registers) */
+static inline void call_sprite_runFrameAlternatingLists(void) {
+    run_alternating_lists();
 }
 
 typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_808917C;
@@ -268,7 +264,6 @@ static TargetPlayerPetEffectResult target_player_and_play_pet_effect(void) {
 Next sub_8089234(void) {
     TargetPlayerPetEffectResult result = target_player_and_play_pet_effect();
     R0 = result.status;
-    R1 = 0;
     R2 = result.camera_value;
     cpu.c = result.carry;
     cpu.v = result.overflow;
@@ -331,9 +326,6 @@ enum {
 #define CMP_MOST_NEGATIVE 0x80000000u
 #define CMP_MOST_POSITIVE 0x7FFFFFFFu
 
-/* Operands for a CMP a, b that leave the given carry and overflow flags.
- * Only C and V are reproduced here; N and Z are outside the contract. */
-
 static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overflow(bool carry, bool overflow) {
     CmpOperands_sprite_runFrameAlternatingLists ops;
     if (carry) {
@@ -370,7 +362,6 @@ CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
 
 Next sprite_runFrameAlternatingLists(void) {
     CmpOperands_sprite_runFrameAlternatingLists ops = run_alternating_lists();
-    SET_FLAGS_CMP(ops.a, ops.b);
     RETURN_TO_CALLER();
 }
 
@@ -479,19 +470,17 @@ Next battleObject_runUpdateJumpTable_80895A8(void) {
 
 /* ── owPlayer_beastOutFacingStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r5, r7; bool z, n; } call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep;
-/* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
-static inline call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep(void) {
-    GUEST_CALL(e_scenarioEffectStateCountersAnySet);
-    return (call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep){ R1, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+EffectCounterTotals sum_effect_state_counters(void);
+/* generated wrapper: e_scenarioEffectStateCountersAnySet calls its typed function sum_effect_state_counters directly (C values, no guest registers) */
+static inline bool call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep(void) {
+    EffectCounterTotals result = sum_effect_state_counters();
+    return result.sum == 0;
 }
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_owPlayer_beastOutFacingStep){ R3 };
+u32 set_ow_player_facing_direction(u8 facing);
+/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
+static inline void call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(u32 facing) {
+    set_ow_player_facing_direction((u8)facing);
 }
 
 u32 get_ow_player_facing_direction(u32 unused);
@@ -524,13 +513,10 @@ static inline u32 call_ow_getPlayerTileMapIndex_8142990(void) {
     return get_player_coords_and_process();
 }
 
-typedef struct { u32 r0, r5; } call_getSoulWeaponCursorDir8_result;
-/* register form: generated wrapper: getSoulWeaponCursorDir8 has no typed C interface yet */
-static inline call_getSoulWeaponCursorDir8_result call_getSoulWeaponCursorDir8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getSoulWeaponCursorDir8);
-    return (call_getSoulWeaponCursorDir8_result){ R0, R5 };
+u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry);
+/* generated wrapper: getSoulWeaponCursorDir8 calls its typed function soul_weapon_cursor_dir8 directly (C values, no guest registers) */
+static inline u32 call_getSoulWeaponCursorDir8(u32 cursor_entry, u32 target_entry) {
+    return soul_weapon_cursor_dir8(cursor_entry, target_entry);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_battle_initBeastSpAIChipQueues_result;
@@ -546,12 +532,10 @@ static inline void call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(u3
     set_scenario_effect_state_b((u8)value);
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep;
-/* register form: generated wrapper: cutscene_startCameraScript has no typed C interface yet */
-static inline call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(cutscene_startCameraScript);
-    return (call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep){ R1, R2, R3, R5 };
+CameraScriptStartResult start_camera_script(CutsceneState *cutscene);
+/* generated wrapper: cutscene_startCameraScript calls its typed function start_camera_script directly (C values, no guest registers) */
+static inline void call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(u32 cutscene) {
+    start_camera_script(G(CutsceneState, cutscene));
 }
 
 /* Constants of the beast-out facing step. */
@@ -575,7 +559,7 @@ static void beast_out_fixed_facing(CutsceneState *state_ptr) {
 static void beast_out_cursor_facing(u32 state_ptr) {
     u32 cursor_dir = call_selectSoulWeaponCursorDir();
     u32 tile_index = call_ow_getPlayerTileMapIndex_8142990();
-    u32 facing_dir = call_getSoulWeaponCursorDir8(tile_index, cursor_dir).r0;
+    u32 facing_dir = call_getSoulWeaponCursorDir8(tile_index, cursor_dir);
     call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(facing_dir);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     /* Animation id for this facing, from the byte table. */
@@ -590,8 +574,8 @@ static void beast_out_cursor_facing(u32 state_ptr) {
 /* Picks the path from the scenario check (bne: Z clear takes the cursor path).
  * Always returns 1, which the original leaves in r0. */
 static u32 beast_out_facing_step(CutsceneState *state_ptr) {
-    call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep scen = call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep();
-    if (scen.z)
+    bool scen = call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep();
+    if (scen)
         beast_out_fixed_facing(state_ptr);
     else
         beast_out_cursor_facing((uintptr_t)state_ptr);
@@ -753,7 +737,6 @@ enum {
 
 typedef struct {
     u32 action;
-    u32 lookupDetail;   /* left by the panel chip count */
     u32 soundParam;     /* passed to sound effects; the panel chip count replaces it with the player's Z */
     u32 playerObject;   /* left by the panel chip count */
 } ScenarioInputResult;
@@ -761,8 +744,8 @@ typedef struct {
 /* Handle one frame of the scenario-effect selection input during battle.
  * A confirms the selected effect (if it is active and a matching panel chip exists),
  * B cancels, and Up/Down cycle the selection with wraparound. */
-static ScenarioInputResult process_scenario_effect_input(u32 lookupDetail, u32 soundParam, u32 playerObject) {
-    ScenarioInputResult result = { SCENARIO_INPUT_NONE, lookupDetail, soundParam, playerObject };
+static ScenarioInputResult process_scenario_effect_input(u32 soundParam, u32 playerObject) {
+    ScenarioInputResult result = { SCENARIO_INPUT_NONE, soundParam, playerObject };
     Joypad *joypad = eToolkit.JoypadPtr;
     u16 pressed = joypad->Pressed;
 
@@ -776,7 +759,6 @@ static ScenarioInputResult process_scenario_effect_input(u32 lookupDetail, u32 s
         }
 
         PanelChipCount matches = count_matching_overworld_objects(result.soundParam, result.playerObject);
-        result.lookupDetail = matches.detail;
         result.soundParam = matches.playerZ;
         result.playerObject = matches.playerObject;
         if (matches.count == 0)
@@ -822,17 +804,13 @@ static ScenarioInputResult process_scenario_effect_input(u32 lookupDetail, u32 s
 
 /* The same input handling, for callers that only need the action code. */
 u32 handle_scenario_effect_input(u32 sound_param) {
-    return process_scenario_effect_input(0, sound_param, 0).action;
+    return process_scenario_effect_input(sound_param, 0).action;
 }
 
-/* battleObject_scenarioEffectInputHandler_8089704
- * (r1, r3 = passed through, r2 = sound param) -> r0 = action, r1-r3, nz */
 Next battleObject_scenarioEffectInputHandler_8089704(void) {
-    ScenarioInputResult result = process_scenario_effect_input(R1, R2, R3);
+    ScenarioInputResult result = process_scenario_effect_input(R2, R3);
     R0 = result.action;
-    R1 = result.lookupDetail;
     R2 = result.soundParam;
-    R3 = result.playerObject;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -906,20 +884,16 @@ static inline u32 call_battle_getScenarioEffectStateField_81421D0(void) {
     return read_scenario_effect_state_byte();
 }
 
-typedef struct { u32 r2, r5; } call_battleObject_beastOutTickCountdown_81421B2_result;
-/* register form: generated wrapper: battleObject_beastOutTickCountdown_81421B2 has no typed C interface yet */
-static inline call_battleObject_beastOutTickCountdown_81421B2_result call_battleObject_beastOutTickCountdown_81421B2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_beastOutTickCountdown_81421B2);
-    return (call_battleObject_beastOutTickCountdown_81421B2_result){ R2, R5 };
+u32 decrement_effect_counter(u32 slot);
+/* generated wrapper: battleObject_beastOutTickCountdown_81421B2 calls its typed function decrement_effect_counter directly (C values, no guest registers) */
+static inline void call_battleObject_beastOutTickCountdown_81421B2(u32 slot) {
+    decrement_effect_counter(slot);
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;
-/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
-static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
-    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result){ R1, R2, R3, R5 };
+UnscalableResult clear_entry_flag_and_unscale(u32 index, u32 pass_through);
+/* generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC calls its typed function clear_entry_flag_and_unscale directly (C values, no guest registers) */
+static inline void call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 index) {
+    clear_entry_flag_and_unscale(index, 0);
 }
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
@@ -1025,13 +999,10 @@ static u32 start_fade_if_inactive(CutsceneState *object, u32 objectAddress, u32 
     return 1;
 }
 
-/* battleObject_startFadeIfNoneActive_8089808: r5 = object pointer -> r0 = 1, r1..r3 = fade details */
 Next battleObject_startFadeIfNoneActive_8089808(void) {
     ScreenFadeResult fade;
     R0 = start_fade_if_inactive(G(CutsceneState, R5), R5, R2, &fade);
-    R1 = fade.timer;
     R2 = fade.fade_params;
-    R3 = fade.slot_offset;
     RETURN_TO_CALLER();
 }
 
@@ -1063,13 +1034,11 @@ static u32 chip_lockout_expired_set_state(u32 *last_lookup_value, u32 sound_para
     return 1;
 }
 
-/* sub_8089826(r1, r2, r3, r5) -> r0, r1; r2 and r3 are kept */
 Next battle_chipLockoutExpiredSetState(void) {
     u32 lookup_value = R1;
     u32 sound_param = R2;
     u32 entry_r3 = R3;
     R0 = chip_lockout_expired_set_state(&lookup_value, sound_param, G(CutsceneState, R5));
-    R1 = lookup_value;
     R2 = sound_param;
     R3 = entry_r3;
     RETURN_TO_CALLER();
@@ -1107,26 +1076,23 @@ typedef struct {
     u8 TurnState;
 } BeastOutAiTurnRecord;
 
-/* Returns the value the last of the fade check and the chip queue setup leaves behind. */
-static u32 battle_initBeastOutAiTurn(CutsceneState *turnState, Rec_battle_initBeastOutAiTurn_aiStructAddr *aiState) {
+static void battle_initBeastOutAiTurn(CutsceneState *turnState, Rec_battle_initBeastOutAiTurn_aiStructAddr *aiState) {
     u32 fadeFlag = screen_fade_active_flag();
     if (fadeFlag == 1)
-        return 1;
+        return;
 
-    init_ai_chip_queue_slot3_result chipQueue = init_ai_chip_queue_slot3(turnState);
+    init_ai_chip_queue_slot3(turnState);
 
     aiState->unk_0C = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A();
 
     call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnState);
     ((BeastOutAiTurnRecord *)turnState)->TurnState = BEAST_OUT_TURN_STATE;
-    return chipQueue.queue_result;
 }
 
 /* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
 Next battle_initBeastOutAiTurn_808983A(void) {
     u32 turnState = R5;
-    R3 = 0;
-    R1 = battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
+    battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
     R0 = 1;
     R5 = turnState;
     RETURN_TO_CALLER();
@@ -1160,13 +1126,10 @@ static inline call_sub_8142ADA_result call_sub_8142ADA(void) {
     return (call_sub_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A;
-/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
-static inline call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A call_camera_startCutsceneScript_battle_tickBeastSp_808985A(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(camera_startCutsceneScript);
-    return (call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+init_ai_chip_queue_slot3_result launch_cutscene_camera(CutsceneState *cameraState, const u32 *mapObjects);
+/* generated wrapper: camera_startCutsceneScript calls its typed function launch_cutscene_camera directly (C values, no guest registers) */
+static inline u32 call_camera_startCutsceneScript_battle_tickBeastSp_808985A(u32 cameraState, u32 mapObjects) {
+    return launch_cutscene_camera(G(CutsceneState, cameraState), G(u32, mapObjects)).queue_result;
 }
 
 /* Beast SP state codes written to the byte at the state pointer (r5). */
@@ -1178,13 +1141,11 @@ enum {
 
 typedef struct {
     u32 r0;
-    u32 r1;   /* r1 as the original leaves it on this path */
+    u32 r1;
 } BeastTickResult;
 
-/* One step of the Beast SP handshake. r0 is always 1.
- * state_addr: byte the state machine writes (r5).
- * obj_addr:   object whose word at +0xC must match the scenario effect (r7).
- * r1_in:      r1 on entry, returned unchanged on paths that do not touch it. */
+/* One step of the Beast SP handshake. r0 is always 1. state_addr: byte the state machine writes (r5).
+ * obj_addr: object whose word at +0xC must match the scenario effect (r7). */
 static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_sp_obj_addr *obj_addr, u32 r1_in) {
     BeastTickResult out = { 1, r1_in };
 
@@ -1206,7 +1167,7 @@ static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_s
         return out;
     }
 
-    /* Check readiness; the callee's r1 is what the original leaves behind. */
+    /* Check readiness. */
     call_sub_8142ADA_result ready = call_sub_8142ADA();
     out.r1 = ready.r1;
     if (!ready.z) {
@@ -1215,9 +1176,9 @@ static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_s
     }
 
     /* Ready: start the cutscene and advance the state. */
-    call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A cutscene =
+    u32 cutscene =
         call_camera_startCutsceneScript_battle_tickBeastSp_808985A((uintptr_t)state_addr, (uintptr_t)obj_addr);
-    out.r1 = cutscene.r1;
+    out.r1 = cutscene;
     ST8(state_addr, BEAST_SP_STATE_CUTSCENE);
     return out;
 }
@@ -1225,7 +1186,6 @@ static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_s
 Next battle_tickBeastSp_808985A(void) {
     BeastTickResult out = tick_beast_sp(G(CutsceneState, R5), G(Rec_tick_beast_sp_obj_addr, R7), R1);
     R0 = out.r0;
-    R1 = out.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1283,11 +1243,11 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseI
     set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r7; bool z, n; } call_ow_countEntriesAdjacentToPlayer_8142ADA_result;
-/* register form: generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA has no typed C interface yet */
-static inline call_ow_countEntriesAdjacentToPlayer_8142ADA_result call_ow_countEntriesAdjacentToPlayer_8142ADA(void) {
-    GUEST_CALL(ow_countEntriesAdjacentToPlayer_8142ADA);
-    return (call_ow_countEntriesAdjacentToPlayer_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta);
+/* generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA calls its typed function scan_adjacent_entries directly (C values, no guest registers) */
+static inline bool call_ow_countEntriesAdjacentToPlayer_8142ADA(void) {
+    OwAdjacentScan result = scan_adjacent_entries(0, 0, 0);
+    return result.count == 0;
 }
 
 void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
@@ -1304,7 +1264,7 @@ static u32 init_beast_mode_ai_phase(CutsceneState *aiData, u32 context) {
     if (call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2()) {
         call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(30, (uintptr_t)aiData);
         ST8(aiData, 0x5C);
-    } else if (!call_ow_countEntriesAdjacentToPlayer_8142ADA().z) {
+    } else if (!call_ow_countEntriesAdjacentToPlayer_8142ADA()) {
         ST8(aiData, 0x3C);
     } else {
         call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(aiData, context);
@@ -1385,7 +1345,6 @@ static u32 set_state_if_team_alive(CutsceneState *ai) {
 Next ai_setStateIfTeamAlive(void) {
     u32 entry_r5 = R5;
     u32 entry_r7 = R7;
-    SET_FLAGS_ADD(0, 0);
     R0 = set_state_if_team_alive(G(CutsceneState, R5));
     R5 = entry_r5;
     R7 = entry_r7;
@@ -1527,9 +1486,7 @@ static ChipLockoutResult chip_lockout_expire(CutsceneState *chip, u32 fadeTimer,
 /* battle_chipLockoutExpire: 08089960-0808997E. Always returns r0 = 1. */
 Next battle_chipLockoutExpire(void) {
     ChipLockoutResult r = chip_lockout_expire(G(CutsceneState, R5), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
-    R1 = r.fade.timer;
     R2 = r.fade.fade_params;
-    R3 = r.fade.slot_offset;
     SET_FLAGS_NZ(R0 = r.value);
     cpu.c = r.carry;
     cpu.v = r.overflow;
@@ -1583,10 +1540,7 @@ static FinishScreenFadeResult finish_screen_fade(CutsceneState *cutscene, u32 cu
 Next cutscene_startFade0AndSetState50AfterFadeCheck_808997E(void) {
     FinishScreenFadeResult result = finish_screen_fade(G(CutsceneState, R5), R5, R2);
     R0 = result.value;
-    R1 = result.fade.timer;
     R2 = result.fade.fade_params;
-    R3 = result.fade.slot_offset;
-    SET_FLAGS_CMP(result.fade.cmpLhs, result.fade.cmpRhs);
     RETURN_TO_CALLER();
 }
 
@@ -1683,8 +1637,6 @@ static void wait_fade_and_lockout(CutsceneState *cutscene, u32 saved_rom_data, u
 
 /* sub_80899D8(r4..r7 = pass-through, r5 = cutscene state) -> r0 = 1 always */
 Next sub_80899D8(void) {
-    R1 = 1;
-    R3 = 0;
     cpu.c = true;
     cpu.v = false;
     wait_fade_and_lockout(G(CutsceneState, R5), R4, R5, R6, R7, LR);
@@ -1776,14 +1728,13 @@ typedef struct {
 
 typedef struct {
     u32 handled;
-    u32 cameraInfoAddress;
     u32 cameraScriptResult;
 } BeastOutResult;
 
 /* Once the chip lockout allows it, start the Beast Out camera script and sequence.
  * The camera values are returned unchanged when nothing is started. */
-static BeastOutResult activate_beast_out(CutsceneState *cutscene, u32 cameraInfoAddress, u32 cameraScriptResult) {
-    BeastOutResult result = { 1, cameraInfoAddress, cameraScriptResult };
+static BeastOutResult activate_beast_out(CutsceneState *cutscene, u32 cameraScriptResult) {
+    BeastOutResult result = { 1, cameraScriptResult };
 
     if (call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(cutscene))
         return result;
@@ -1793,7 +1744,6 @@ static BeastOutResult activate_beast_out(CutsceneState *cutscene, u32 cameraInfo
     u32 cameraScript = off_8089A40[mapIndex];
     cutscene->CutsceneCameraScriptPtr = cameraScript;
     result.cameraScriptResult = set_cutscene_camera_script(cameraScript);
-    result.cameraInfoAddress = A_eCutsceneCameraInfo;
 
     /* Begin the Beast Out activation sequence. */
     cutscene->CutsceneCameraScriptActive = 1;
@@ -1803,9 +1753,8 @@ static BeastOutResult activate_beast_out(CutsceneState *cutscene, u32 cameraInfo
 }
 
 Next battleObject_beastOutActivate_8089A10(void) {
-    BeastOutResult result = activate_beast_out(G(CutsceneState, R5), R1, R2);
+    BeastOutResult result = activate_beast_out(G(CutsceneState, R5), R2);
     R0 = result.handled;
-    R1 = result.cameraInfoAddress;
     R2 = result.cameraScriptResult;
     RETURN_TO_CALLER();
 }
@@ -2088,19 +2037,13 @@ typedef struct {
 } BeastOutStateRecord;
 
 /* What the step hands back to its caller. */
-typedef struct {
-    u32 event_mask;      /* bit of the animation event flag within its byte */
-    u32 camera;          /* address of the camera that follows the player */
-    u32 event_flag_byte; /* address of the byte holding the animation event flag */
-} BeastOutStepResult;
 
 /* One step of the beast-out sequence.
  * Waits while the chatbox flag is set or the chip lockout is active. Otherwise it
  * faces the player, sets the animation, and picks the next state from the AI context.
  * While waiting, the values passed in are returned unchanged. */
-static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx,
-                                         u32 event_mask, u32 camera, u32 event_flag_byte) {
-    BeastOutStepResult result = { event_mask, camera, event_flag_byte };
+static u32 beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx, u32 camera) {
+    u32 result = camera;
 
     /* true when the flag is clear */
     if (!call_chatbox_mask_eFlags2009F38(BEAST_OUT_WAIT_CHATBOX_MASK))
@@ -2111,15 +2054,13 @@ static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_
         return result;
 
     CameraFocus focus = focus_camera_on_player();
-    result.camera = (uintptr_t)focus.camera;
+    result = (uintptr_t)focus.camera;
     obj->CutsceneCameraScriptActive = 0;
 
     set_ow_player_facing_direction(BEAST_OUT_FACING);
     u32 facing = call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
     /* where the raised event flag lives, which the step also hands back */
-    result.event_mask = EVENT_FLAG_FIRST_BIT >> (ANIMATION_SELECT_EVENT_FLAG & EVENT_FLAG_BIT_INDEX_MASK);
-    result.event_flag_byte = (uintptr_t)eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
 
     if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
@@ -2133,11 +2074,9 @@ static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_
 
 /* Entry point: r5 = obj, r7 = ai_ctx. Always returns 1 in r0. */
 Next battle_handleBeastOutStep_8089AE8(void) {
-    BeastOutStepResult result = beast_out_step(G(CutsceneState, R5), G(Rec_beast_out_step_ai_ctx, R7), R1, R2, R3);
+    u32 result = beast_out_step(G(CutsceneState, R5), G(Rec_beast_out_step_ai_ctx, R7), R2);
     R0 = 1;
-    R1 = result.event_mask;
-    R2 = result.camera;
-    R3 = result.event_flag_byte;
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -2251,12 +2190,9 @@ static u32 owPlayer_handleBeastSpawnTransition(CutsceneState *cutscene, BbsClear
     return 1;
 }
 
-/* owPlayer_handleBeastSpawnTransition_8089B54(r5 = overworld player state) -> r0 = 1, r1, r3 */
 Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
     BbsClearResult leftovers = { R1, R3 };
     R0 = owPlayer_handleBeastSpawnTransition(G(CutsceneState, R5), &leftovers);
-    R1 = leftovers.cleared_mask;
-    R3 = leftovers.slot_position;
     RETURN_TO_CALLER();
 }
 
@@ -2294,7 +2230,6 @@ static ChipLockoutCheckResult chip_lockout_check(CutsceneState *cutscene) {
  * else as the chat script left them. */
 Next sub_8089B7E(void) {
     u32 kept_r5 = R5;
-    SET_FLAGS_CMP(0, 1);
     ChipLockoutCheckResult check = chip_lockout_check(G(CutsceneState, R5));
     R0 = check.handled;
     cpu.c = check.still_counting || CARRY_FLAG();
@@ -2412,24 +2347,19 @@ typedef struct {
 
 typedef struct {
     u32 value;      /* always 1 */
-    u32 flag_mask;  /* bit of the event flag if it was set here */
-    u32 flag_byte;  /* address of the event flag's byte if it was set here */
     bool carry;
     bool overflow;
 } Event745InitResult;
 
 /* One-time setup for event 745: sets the event flag and resets the AI state,
  * unless the chatbox flag is set. */
-static Event745InitResult ai_event745_once_init(CutsceneState *ai_data, u32 flag_mask, u32 flag_byte,
-                                                bool carry, bool overflow) {
-    Event745InitResult result = { 1, flag_mask, flag_byte, carry, overflow };
+static Event745InitResult ai_event745_once_init(CutsceneState *ai_data, bool carry, bool overflow) {
+    Event745InitResult result = { 1, carry, overflow };
 
     if (chatbox_mask_eFlags(EVENT_745_BLOCKING_CHATBOX_FLAG) != 0)
         return result;
 
-    EventFlagByte event_flag = story_flag_set_from_immediate(EVENT_745_FLAG_HIGH, EVENT_745_FLAG_LOW);
-    result.flag_mask = event_flag.mask;
-    result.flag_byte = event_flag.address;
+    story_flag_set_from_immediate(EVENT_745_FLAG_HIGH, EVENT_745_FLAG_LOW);
     result.carry = false;
     result.overflow = false;
 
@@ -2442,10 +2372,8 @@ static Event745InitResult ai_event745_once_init(CutsceneState *ai_data, u32 flag
 
 /* ai_event745OnceInit: r5 = AI data pointer. Returns r0 = 1. */
 Next ai_event745OnceInit(void) {
-    Event745InitResult r = ai_event745_once_init(G(CutsceneState, R5), R1, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    Event745InitResult r = ai_event745_once_init(G(CutsceneState, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = r.value;
-    R1 = r.flag_mask;
-    R3 = r.flag_byte;
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();
@@ -2461,32 +2389,26 @@ enum {
     AI_STATE_LOCKOUT_SCRIPT_SHOWN = 0x88,
 };
 
-typedef struct {
-    u32 value;          /* always 1 */
-    u32 lockout_tick;   /* what the lockout tick returned */
-} ChipLockoutWaitResult;
-
 u32 tick_chip_lockout(CutsceneState *obj);
 void run_ai_chat_script(CutsceneState *ai, u32 script_index);
 
 /* Ticks the AI's chip-lockout timer. While the lockout is still running, it
  * shows the lockout chat script and marks the AI's state byte.
  * Always returns 1. */
-static ChipLockoutWaitResult ai_chip_lockout_wait(CutsceneState *ai) {
+static u32 ai_chip_lockout_wait(CutsceneState *ai) {
     u32 lockout_tick = tick_chip_lockout(ai);
     if (lockout_tick != 0) {
         run_ai_chat_script(ai, CHIP_LOCKOUT_CHAT_SCRIPT);
         ((ChipLockoutAiData *)ai)->State = AI_STATE_LOCKOUT_SCRIPT_SHOWN;
     }
-    return (ChipLockoutWaitResult){ 1, lockout_tick };
+    return 1;
 }
 
 /* battle_aiChipLockoutWait(r5 = state ptr) -> r0 = 1 */
 Next battle_aiChipLockoutWait(void) {
     u32 kept_r5 = R5;
-    ChipLockoutWaitResult result = ai_chip_lockout_wait(G(CutsceneState, R5));
-    R0 = result.value;
-    SET_FLAGS_CMP(0, result.lockout_tick);
+    u32 result = ai_chip_lockout_wait(G(CutsceneState, R5));
+    R0 = result;
     R5 = kept_r5;
     RETURN_TO_CALLER();
 }
@@ -2541,19 +2463,18 @@ Next ai_setupStateTimer1C(void) {
 
 /* ── beastOverworldAi_decideTransformOrIdle_8089C16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16 call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_beastOverworldAi_decideTransformOrIdle_8089C16){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16(void) {
+    return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; bool c, v; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
-/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R1, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+NaviHp read_max_and_cur_hp(u32 which_navi, u32 *cur_hp_addr);
+/* generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 calls its typed function read_max_and_cur_hp directly (C values, no guest registers) */
+static inline u32 call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 which_navi) {
+    u32 cur_hp_addr;
+    NaviHp result = read_max_and_cur_hp(which_navi, &cur_hp_addr);
+    return result.cur_hp;
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -2581,11 +2502,11 @@ static inline bool call_battleScenarioEffect_isActive_814216E(void) {
     return result == 0;
 }
 
-typedef struct { u32 r5, r7; bool z, n; } call_e_scenarioEffectStateCountersAnySet_result;
-/* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
-static inline call_e_scenarioEffectStateCountersAnySet_result call_e_scenarioEffectStateCountersAnySet(void) {
-    GUEST_CALL(e_scenarioEffectStateCountersAnySet);
-    return (call_e_scenarioEffectStateCountersAnySet_result){ R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+EffectCounterTotals sum_effect_state_counters(void);
+/* generated wrapper: e_scenarioEffectStateCountersAnySet calls its typed function sum_effect_state_counters directly (C values, no guest registers) */
+static inline bool call_e_scenarioEffectStateCountersAnySet(void) {
+    EffectCounterTotals result = sum_effect_state_counters();
+    return result.sum == 0;
 }
 
 /* beastOverworldAi_decideTransformOrIdle_8089C16
@@ -2605,14 +2526,14 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
     /* Mark that a reaction is being handled */
     ST8((uintptr_t)player_obj + 8, 1);
 
-    u32 navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
-    u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi).r0;
+    u32 navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16();
+    u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
 
     if (hp == 0) {
         /* PET-Navi is KO'd */
         ST8((uintptr_t)player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
 
-        navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
+        navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16();
         if (navi == 0)
             call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(0x3A);
 
@@ -2632,10 +2553,10 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
             call_ai_setAIDataUnk18_8089CB0(0, player_obj);
             ST8(player_obj, 0x1C);
         } else {
-            call_e_scenarioEffectStateCountersAnySet_result cnt =
+            bool cnt =
                 call_e_scenarioEffectStateCountersAnySet();
 
-            if (!cnt.z) {
+            if (!cnt) {
                 /* Counters are set → go idle */
                 call_ai_setAIDataUnk18_8089CB0(0, player_obj);
                 ST8(player_obj, 0x1C);
@@ -2696,11 +2617,9 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneStat
     return result;
 }
 
-/* battleObject_clearLockoutSetSoulMapEntry_8089C78(r5 = battle object) -> r0 r1 r2 */
 Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
     ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(G(CutsceneState, R5), R1, R2);
     R0 = res.still_locked;
-    R1 = res.entry_address;
     R2 = res.entry_offset;
     RETURN_TO_CALLER();
 }
@@ -2786,9 +2705,7 @@ void start_cutscene_camera_script(void) {
  * setup values for the caller. */
 Next cutscene_startCameraScript(void) {
     CameraScriptStartResult result = start_camera_script(G(CutsceneState, R5));
-    R1 = A_eCutsceneCameraInfo;
     R2 = result.camera_setup_value;
-    R3 = result.matrix_value;
     RETURN_TO_CALLER();
 }
 
@@ -2815,11 +2732,9 @@ void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio) {
     launch_cutscene_camera(cameraState, mapObjectTrio);
 }
 
-/* Thin adapter: r5 = camera state (kept), r7 = map object trio -> r1 = queue reset result. */
 Next camera_startCutsceneScript(void) {
     u32 cameraStateAddress = R5;
     init_ai_chip_queue_slot3_result result = launch_cutscene_camera(G(CutsceneState, R5), G(u32, R7));
-    R1 = result.queue_result;
     R5 = cameraStateAddress;
     RETURN_TO_CALLER();
 }
@@ -2914,7 +2829,7 @@ u32 init_beast_sp_ai_chip_queues(CutsceneState *cutscene) {
  * restored to the value it had on entry, as the original's stack pop does. */
 Next battle_initBeastSpAIChipQueues(void) {
     u32 caller_value = R5;
-    R1 = init_beast_sp_ai_chip_queues(G(CutsceneState, R5));
+    init_beast_sp_ai_chip_queues(G(CutsceneState, R5));
     R2 = FOLLOWUP_QUEUE_DATA;
     R5 = caller_value;
     RETURN_TO_CALLER();
@@ -2947,14 +2862,10 @@ init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_val
     return result;
 }
 
-/* battle_initAIChipQueueSlot3(void): thin adapter; r1 and r5 come from the typed function,
- * r2 holds the zero object argument of the queue init, and c and v are clear, as the queue
- * init leaves them. */
+/* battle_initAIChipQueueSlot3(void): thin adapter. */
 Next battle_initAIChipQueueSlot3(void) {
     init_ai_chip_queue_slot3_result result = init_ai_chip_queue_slot3(G(CutsceneState, R5));
-    R1 = result.queue_result;
     R2 = 0;
     R5 = result.kept_value;
-    SET_FLAGS_ADD(result.queue_result, 0);
     RETURN_TO_CALLER();
 }

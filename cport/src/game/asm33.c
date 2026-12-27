@@ -3590,16 +3590,14 @@ enum {
  * or the ones it came in with when nothing was done. */
 typedef struct {
     u32 fadeParams;
-    u32 fadeSlotOffset;
     bool carry;
     bool overflow;
 } SubchipExit;
 
 /* Use up one sub-chip, update its count and the key item table, fade the screen
  * and move the submenu to its exit phase. Waits while the chatbox flags are set. */
-static SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress,
-                                   u32 fadeParams, u32 fadeSlotOffset, bool carry, bool overflow) {
-    SubchipExit out = { fadeParams, fadeSlotOffset, carry, overflow };
+static SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress, u32 fadeParams, bool carry, bool overflow) {
+    SubchipExit out = { fadeParams, carry, overflow };
     TakeItemResult taken;
     ScreenFadeResult fade;
     s32 count;
@@ -3622,17 +3620,14 @@ static SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAd
     state->unk_02 = SUBMENU_STATE_EXIT;
 
     out.fadeParams = fade.fade_params;
-    out.fadeSlotOffset = fade.slot_offset;
     out.carry = fade.cmpLhs >= fade.cmpRhs;
     out.overflow = (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ (fade.cmpLhs - fade.cmpRhs))) >> 31) != 0;
     return out;
 }
 
 Next submenu_subchip_8124308(void) {
-    SubchipExit r = submenu_subchip(G(Rec_submenu_subchip_state, R5), R5, R2, R3,
-                                    CARRY_FLAG(), OVERFLOW_FLAG());
+    SubchipExit r = submenu_subchip(G(Rec_submenu_subchip_state, R5), R5, R2, CARRY_FLAG(), OVERFLOW_FLAG());
     R2 = r.fadeParams;
-    R3 = r.fadeSlotOffset;
     cpu.c = r.carry;
     cpu.v = r.overflow;
     RETURN_TO_CALLER();

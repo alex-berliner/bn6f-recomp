@@ -66,10 +66,9 @@ static Indexed20ByteEntry store_table_entry0(CutsceneState *cutscene) {
     return entry;
 }
 
-/* cutscene_storeTableEntry0Ptr_80818C8(r5 = cutscene state) -> nz from 0; r1/r2 = table lookup's base and offset */
+/* cutscene_storeTableEntry0Ptr_80818C8(r5 = cutscene state) -> nz from 0 */
 Next cutscene_storeTableEntry0Ptr_80818C8(void) {
     Indexed20ByteEntry entry = store_table_entry0(G(CutsceneState, R5));
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -91,10 +90,8 @@ static Indexed20ByteEntry load_default_script_table(CutsceneState *cutscene) {
     return entry;
 }
 
-/* cutscene_storeTableEntry2Ptr_80822B8(r5 = cutscene state) -> r1, r2 from the table lookup; Z set */
 Next cutscene_storeTableEntry2Ptr_80822B8(void) {
     Indexed20ByteEntry entry = load_default_script_table(G(CutsceneState, R5));
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
@@ -115,9 +112,7 @@ enum {
  * value, which the original pops back after the call. flag_source is the value the final mov
  * sets the flags from. */
 typedef struct {
-    u32 y_after_call;
     u32 z_after_call;
-    u32 facing_after_call;
     u32 restored_value;
     u32 flag_source;
 } FixedCallResult;
@@ -133,9 +128,7 @@ static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
 
     save_real_world_position(0, y, z, facing, FIXED_MAP_ID);
 
-    result.y_after_call = y;
     result.z_after_call = z;
-    result.facing_after_call = facing;
     result.restored_value = value_to_restore;
     result.flag_source = 0;
     return result;
@@ -146,11 +139,8 @@ static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
  * the restored value is written back, and the other preserved registers are untouched. */
 Next cutscene_saveRealWorldPosFixed_80824C8(void) {
     FixedCallResult result = run_fixed_save_real_world_pos(R4);
-    R1 = result.y_after_call;
     R2 = result.z_after_call;
-    R3 = result.facing_after_call;
     R4 = result.restored_value;
-    R0 = result.flag_source;
     SET_FLAGS_NZ(result.flag_source);
     RETURN_TO_CALLER();
 }
@@ -160,7 +150,7 @@ Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 enum { TABLE_ENTRY_INDEX = 3 };
 
-typedef struct { u32 status; u32 table_base; u32 byte_offset; } SetTableEntryResult;
+typedef struct { u32 status;  u32 byte_offset; } SetTableEntryResult;
 
 /* Point the object's default script table at entry 3 of the 20-byte table.
  * The status is always 0, which callers see as the Z flag set; the table base and
@@ -168,14 +158,13 @@ typedef struct { u32 status; u32 table_base; u32 byte_offset; } SetTableEntryRes
 static SetTableEntryResult set_object_table_entry_3(CutsceneState *object) {
     Indexed20ByteEntry entry = get_indexed_20_byte_entry(TABLE_ENTRY_INDEX);
     object->DefaultScriptTable = entry.entry_address;
-    return (SetTableEntryResult){ 0, entry.table_base, entry.byte_offset };
+    return (SetTableEntryResult){ 0, entry.byte_offset };
 }
 
-/* cutsceneObject_setTableEntry3_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
+/* cutsceneObject_setTableEntry3_8082D38(r5 = object) -> Z set */
 Next cutsceneObject_setTableEntry3_8082D38(void) {
     SetTableEntryResult result = set_object_table_entry_3(G(CutsceneState, R5));
     R0 = result.status;
-    R1 = result.table_base;
     R2 = result.byte_offset;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -346,16 +335,10 @@ enum {
     SFX_TICK_BEAT = 0x12C
 };
 
-typedef struct {
-    u32 beatMask;       /* the beat mask once it was applied, else the value passed in */
-    u32 stillRunning;   /* 0 when the tick countdown expired, else 1; sets the N/Z flags */
-} SoundCountdownResult;
-
 /* previous_mask is handed back unchanged when the main countdown expires. */
-static SoundCountdownResult tick_scenario_countdown(u32 previous_mask, u32 sound_param) {
-
+static u32 tick_scenario_countdown(u32 sound_param) {
     Rec_tick_scenario_countdown_state *state = (Rec_tick_scenario_countdown_state *)scenarioStateBlockPtr_8083C38;
-    SoundCountdownResult result = { previous_mask, 0 };
+    u32 result = 0;
 
     /* Decrement the main countdown. The expiry test is on the full 32-bit
      * result, so a stored 0 (which becomes 0xFF) does not count as expired. */
@@ -370,17 +353,15 @@ static SoundCountdownResult tick_scenario_countdown(u32 previous_mask, u32 sound
         state->unk_0F = extra - 1;
 
     /* Play the tick sound when the low bits of the main countdown are all set. */
-    result.beatMask = TICK_BEAT_MASK;
-    result.stillRunning = 1;
+    result = 1;
     if ((remaining & TICK_BEAT_MASK) == TICK_BEAT_MASK)
         play_sound_effect(SFX_TICK_BEAT, sound_param);
     return result;
 }
 
 Next scenario_tickCountdown_8083D44(void) {
-    SoundCountdownResult r = tick_scenario_countdown(R1, R2);
-    R1 = r.beatMask;
-    SET_FLAGS_NZ(r.stillRunning);
+    u32 r = tick_scenario_countdown(R2);
+    SET_FLAGS_NZ(r);
     RETURN_TO_CALLER();
 }
 
@@ -784,7 +765,6 @@ Next cutscene_runIntroStateMachine_8083DF0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     u32 running = run_intro_state_machine(saved_r7);
     SET_FLAGS_NZ(running);
-    R0 = running;
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
@@ -1480,10 +1460,8 @@ static void drain_navi_hp(u32 sound_param) {
     cap_navi_stat_and_store(0, new_hp);   /* set current HP */
 }
 
-/* battle_drainPetNaviHp_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
 Next battle_drainPetNaviHp_808429C(void) {
     drain_navi_hp(R2);
-    R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1567,10 +1545,8 @@ static Indexed20ByteEntry init_battle_field_table(CutsceneState *cutscene) {
     return entry;
 }
 
-/* initBattleFieldTable(r5 = cutscene state) -> r1, r2 as left by the table lookup; Z set */
 Next initBattleFieldTable(void) {
     Indexed20ByteEntry entry = init_battle_field_table(G(CutsceneState, R5));
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -1582,16 +1558,11 @@ enum {
     ENTER_MAP_FADE_PARAM2 = 0x10  /* second fade parameter stored along with the entry's first one */
 };
 
-typedef struct {
-    u32 fadeParam;        /* ENTER_MAP_FADE_PARAM2 if the fade was set, else NO_ENTER_MAP_FADE */
-    GameState *gameState; /* the current game state */
-} EntrySetupResult;
-
 /* Look up the setup table entry by the object's index, remember the entry
  * and copy three of its bytes into the object. If the entry has a map-enter
  * fade, store both fade parameters in the game state. */
-static EntrySetupResult setup_from_table_entry(CutsceneState *cutscene) {
-    EntrySetupResult result;
+static GameState *setup_from_table_entry(CutsceneState *cutscene) {
+    GameState *result;
     u32 index = cutscene->CutsceneParam32;
     const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
 
@@ -1608,16 +1579,13 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *cutscene) {
         state->EnterMapFadeParam2 = fadeParam;
     }
 
-    result.fadeParam = fadeParam;
-    result.gameState = state;
+    result = state;
     return result;
 }
 
-/* battleObject_setupFromSetupTableEntry_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
 Next battleObject_setupFromSetupTableEntry_8086600(void) {
-    EntrySetupResult result = setup_from_table_entry(G(CutsceneState, R5));
-    R1 = result.fadeParam;
-    R2 = (uintptr_t)result.gameState;
+    GameState *result = setup_from_table_entry(G(CutsceneState, R5));
+    R2 = (uintptr_t)result;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1674,12 +1642,10 @@ static ChatboxBeepResult tick_chatbox_beep(u32 sound_param, u32 *state_addr, boo
     return result;
 }
 
-/* cutscene_tickRepeatingSfxWhileFlag80_8086854(r2) -> r0, r3, nz, c, v */
 Next cutscene_tickRepeatingSfxWhileFlag80_8086854(void) {
     u32 state_addr = R3;
     ChatboxBeepResult result = tick_chatbox_beep(R2, &state_addr, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.active;
-    R3 = state_addr;
     SET_FLAGS_NZ(R0);
     cpu.c = result.carry;
     cpu.v = result.overflow;
@@ -1723,24 +1689,16 @@ Next dead_8086B7C(void) {
 #define UNK_2011A90_STATE_BYTE 0x7
 #define UNK_2011A90_STATE_3    3
 
-typedef struct {
-    u32 state;
-    u32 base;
-} SetStateResult;
-
 /* Set the cutscene state block to state 3. */
-static SetStateResult set_unk_2011A90_state_3(void) {
-    SetStateResult result;
-    result.base = A_unk_2011A90;
-    result.state = UNK_2011A90_STATE_3;
-    ((u8 *)&unk_2011A90)[UNK_2011A90_STATE_BYTE] = result.state;
+static u32 set_unk_2011A90_state_3(void) {
+    u32 result;
+    result = UNK_2011A90_STATE_3;
+    ((u8 *)&unk_2011A90)[UNK_2011A90_STATE_BYTE] = result;
     return result;
 }
 
 Next cutscene_setStateBlockValueThree_8086C08(void) {
-    SetStateResult result = set_unk_2011A90_state_3();
-    R1 = result.state;
-    R3 = result.base;
+    u32 result = set_unk_2011A90_state_3();
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1878,12 +1836,10 @@ static u32 clear_bbs_request_flag(BbsClearResult *cleared) {
     return 0;
 }
 
-/* battleEffect_clearBbsRequestFlag_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3 from callee */
+/* battleEffect_clearBbsRequestFlag_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0 */
 Next battleEffect_clearBbsRequestFlag_8086CE4(void) {
     BbsClearResult cleared;
     R0 = clear_bbs_request_flag(&cleared);
-    R1 = cleared.cleared_mask;
-    R3 = cleared.slot_position;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1961,9 +1917,7 @@ Next cutscene_checkStateBytes5And7_8086D9C(void) {
                                                        (CutsceneSourceRecord *)areaStatePointer_8086D18,
                                                        (CutsceneCopyResult){ R1, R2, R3, R4 });
     R0 = update.busy;
-    R1 = update.copy.srcOffset;
     R2 = update.copy.dstOffset;
-    R3 = update.copy.base;
     R4 = update.copy.wordCount;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

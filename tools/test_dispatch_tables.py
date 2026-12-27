@@ -365,3 +365,21 @@ def test_without_return_address():
     assert "static void run(Obj *o) {" in out and "run(G(Obj, R5));" in out
     used = text.replace("use(o);", "use(return_address);")
     assert dt.without_return_address(used, "run") == used
+
+
+def test_register_a_handler_reads_itself(real_tables, tmp_path, monkeypatch):
+    """A handler whose typed function reads r8 from guest state may be called where the helper leaves r8 alone, one that
+    reads r0 may not: the helper sets it (2026-12-27, object_updateCollisionPanels_300777C's r8)."""
+    import types
+    monkeypatch.setattr(dt, "WIDE", True)
+    hs = {"nullsub_77": handler("phase_wait", ["BattleObject *obj"], ["G(BattleObject, R5)"]),
+          "nullsub_78": handler("phase_end", ["u32 phase"], ["R0"])}
+    ctx = FakeContext(tmp_path, hs, real_tables)
+    reads = lambda *r: types.SimpleNamespace(guest=True, takes=frozenset(r), typed="phase_wait", symbolic=None, writes=False)
+    assert dt.Context.takes_ok(reads("R8")) and not dt.Context.takes_ok(reads("nz")) and not dt.Context.takes_ok(reads())
+    monkeypatch.setattr(sys.modules[__name__], "FakeContext", lambda *a: ctx)
+    ctx.callees = {"nullsub_77": reads("R0")}
+    p = plan_of(PART, hs, real_tables, tmp_path)
+    assert p.kind == "handler uses guest state" and "R0, which the helper sets" in p.reason
+    ctx.callees = {"nullsub_77": reads("R8")}
+    assert plan_of(PART, hs, real_tables, tmp_path).kind != "handler uses guest state"

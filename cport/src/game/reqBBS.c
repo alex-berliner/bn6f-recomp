@@ -1255,7 +1255,6 @@ static void queue_bbs_message_table(void) {
 /* reqBBS_813E660: queue all BBS messages. */
 Next reqBBS_813E660(void) {
     queue_bbs_message_table();
-    R1 = BBS_MESSAGE_GROUPS;
     R2 = BBS_MESSAGES_PER_GROUP;
     R3 = A_byte_813E68C;
     RETURN_TO_CALLER();
@@ -3646,7 +3645,6 @@ enum {
 };
 
 typedef struct {
-    u32 baseCount;     /* base ids processed */
     u32 requestCount;  /* requests queued for the last base id */
     u32 baseTableAddr; /* address of the base id table */
 } RangeResult;
@@ -3656,7 +3654,6 @@ static RangeResult queue_range_requests(u8 *callerData) {
         append_request(dword_813FA50 + i, A_dword_813FA50, callerData);
 
     RangeResult result;
-    result.baseCount = 1;
     result.requestCount = REQUEST_RANGE_COUNT;
     result.baseTableAddr = A_dword_813FA50;
     return result;
@@ -3665,7 +3662,6 @@ static RangeResult queue_range_requests(u8 *callerData) {
 /* reqBBS_addRangeRequests: inputs r10 lr */
 Next reqBBS_addRangeRequests(void) {
     RangeResult result = queue_range_requests(G(u8, R7));
-    R1 = result.baseCount;
     R2 = result.requestCount;
     R3 = result.baseTableAddr;
     RETURN_TO_CALLER();
@@ -5824,7 +5820,6 @@ Next reqBBS_getRequestBBSRank(void)
 {
     struct ReqBBSRankResult res = reqBBS_read_rank();
     R0 = res.rank;
-    R1 = res.rankFieldOffset;
     RETURN_TO_CALLER();
 }
 
@@ -6431,7 +6426,6 @@ static SetFlagRangeResult set_reqbbs_event_flags(void) {
 /* reqBBS_setFlags_8140A24: always returns 0 (success); the flag setter's results are passed on. */
 Next reqBBS_setFlags_8140A24(void) {
     SetFlagRangeResult r = set_reqbbs_event_flags();
-    R0 = 0;
     R1 = r.last_mask;
     R2 = r.remaining;
     R3 = (u32)(uintptr_t)r.last_byte;
@@ -6456,10 +6450,8 @@ static SetFlagRangeResult set_reqbbs_event_flags_reqBBS_setFlags_8140A40(void) {
     return set_event_flag_range_from_immediate(EVENT_16C0_ENTRY_IDX, EVENT_16C0_BYTE_IDX, EVENT_16C0_FLAG_COUNT);
 }
 
-/* reqBBS_setFlags_8140A40: returns 0 in r0; r1 r2 r3 hold the results of the last flag range set. */
 Next reqBBS_setFlags_8140A40(void) {
     SetFlagRangeResult last_range = set_reqbbs_event_flags_reqBBS_setFlags_8140A40();
-    R0 = 0;
     R1 = last_range.last_mask;
     R2 = last_range.remaining;
     R3 = (u32)(uintptr_t)last_range.last_byte;

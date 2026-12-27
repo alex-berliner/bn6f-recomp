@@ -208,64 +208,54 @@ static EventFlagByte award_overflow_hp_stat_once(u32 sound_param) {
     return award_flag;
 }
 
-/* pet_awardOverflowHPStatOnce(r2) -> nz, r1, r3; r0 is always 0 */
 Next pet_awardOverflowHPStatOnce(void) {
     EventFlagByte flag = award_overflow_hp_stat_once(R2);
     R0 = 0;
-    R1 = flag.mask;
-    R3 = flag.address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_runScriptedMove ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+/* generated wrapper: camera_writeUnk03_14_80301b2 calls its typed function set_camera_shake_and_source directly (C values, no guest registers) */
+static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 positionSrcPtr) {
+    set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
-typedef struct { u32 r2, r4, r5, r10; } call_submenu_loadSelectedEntryGfx_result;
-/* register form: generated wrapper: submenu_loadSelectedEntryGfx has no typed C interface yet */
-static inline call_submenu_loadSelectedEntryGfx_result call_submenu_loadSelectedEntryGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_loadSelectedEntryGfx);
-    return (call_submenu_loadSelectedEntryGfx_result){ R2, R4, R5, R10 };
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value);
+/* generated wrapper: submenu_loadSelectedEntryGfx calls its typed function load_menu_entry_gfx directly (C values, no guest registers) */
+static inline u32 call_submenu_loadSelectedEntryGfx(u32 entry_index) {
+    return load_menu_entry_gfx(entry_index, 0).sound_param;
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate_camera_runScriptedMove(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate_camera_runScriptedMove(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
-typedef struct { u32 r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_camera_runScriptedMove;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_camera_runScriptedMove call_PlaySoundEffect_camera_runScriptedMove(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_camera_runScriptedMove){ R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_camera_runScriptedMove(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r1; } call_GetCameraXYZ_result;
-/* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
+void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z);
+typedef struct { u32 value; u32 value2; } call_GetCameraXYZ_result;
+/* generated wrapper: GetCameraXYZ calls its typed function get_camera_xyz directly (C values, no guest registers) */
 static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
-    GUEST_CALL(GetCameraXYZ);
-    return (call_GetCameraXYZ_result){ R0, R1 };
+    u32 x;
+    u32 y;
+    u32 z;
+    get_camera_xyz(&x, &y, &z);
+    return (call_GetCameraXYZ_result){ x, y };
 }
 
-typedef struct { u32 r0, r4, r7, r8, r9; } call_sub_80303FC_result;
-/* register form: generated wrapper: sub_80303FC has no typed C interface yet */
-static inline call_sub_80303FC_result call_sub_80303FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_80303FC);
-    return (call_sub_80303FC_result){ R0, R4, R7, R8, R9 };
+u32 position_outside_map(Rec_position_outside_map_pos *pos);
+/* generated wrapper: sub_80303FC calls its typed function position_outside_map directly (C values, no guest registers) */
+static inline u32 call_sub_80303FC(u32 pos) {
+    return position_outside_map(G(Rec_position_outside_map_pos, pos));
 }
 
 typedef struct { u32 r7; } call_sprite_queueIndexedOamEntry_result;
@@ -276,21 +266,16 @@ static inline call_sprite_queueIndexedOamEntry_result call_sprite_queueIndexedOa
     return (call_sprite_queueIndexedOamEntry_result){ R7 };
 }
 
-typedef struct { u32 r3; } call_SetCameraXYZ_result;
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-    return (call_SetCameraXYZ_result){ R3 };
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
+/* generated wrapper: SetCameraXYZ calls its typed function set_camera_xyz directly (C values, no guest registers) */
+static inline void call_SetCameraXYZ(u32 camera_x, u32 camera_y, u32 camera_z) {
+    set_camera_xyz(camera_x, camera_y, camera_z);
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_sprite_runFrameAlternatingLists_result;
-/* register form: generated wrapper: sprite_runFrameAlternatingLists has no typed C interface yet */
-static inline call_sprite_runFrameAlternatingLists_result call_sprite_runFrameAlternatingLists(void) {
-    GUEST_CALL(sprite_runFrameAlternatingLists);
-    return (call_sprite_runFrameAlternatingLists_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void);
+/* generated wrapper: sprite_runFrameAlternatingLists calls its typed function run_alternating_lists directly (C values, no guest registers) */
+static inline void call_sprite_runFrameAlternatingLists(void) {
+    run_alternating_lists();
 }
 
 #define KEY_B 0x0002   /* keypad bit 1 (B): selects the second move table */
@@ -316,7 +301,7 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     if (phase == 0) {
         /* First frame of the move: reset the camera setup and read the sub-menu gfx. */
         call_camera_writeUnk03_14_80301b2(0, unk_r1);
-        r2_value = call_submenu_loadSelectedEntryGfx(1).r2;
+        r2_value = call_submenu_loadSelectedEntryGfx(1);
         phase = phase + 1;
         ST8(state + 1, phase);
     }
@@ -334,8 +319,8 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     }
 
     call_GetCameraXYZ_result cam = call_GetCameraXYZ();
-    u32 cam_x = cam.r0;
-    u32 cam_y = cam.r1;
+    u32 cam_x = cam.value;
+    u32 cam_y = cam.value2;
 
     /* Pick a scripted direction from the held keys. With no match the target is the
      * current camera position, and the raw key bits are passed on as the queue argument. */
@@ -361,7 +346,7 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     ST32((u32)(uintptr_t)record + 4, target_y);
     ST32((u32)(uintptr_t)record + 8, 0);
 
-    u32 reached = call_sub_80303FC((u32)(uintptr_t)record).r0;
+    u32 reached = call_sub_80303FC((u32)(uintptr_t)record);
     if (reached != 0) {
         /* Target reached: queue the move's sprite and keep the camera where it is. */
         call_sprite_queueIndexedOamEntry(queue_arg);
@@ -500,10 +485,6 @@ Next init_beastSpScenario(void) {
     R2 = result.cleared_table_value;
     R3 = A_eToolkit; /* as the sound call leaves it */
     R5 = result.caller_object;
-    /* The asm ends `mov r0, #0` (movs: r0 = 0, Z set): its caller
-     * CutsceneCmd_call_native_with_return_value branches on that Z (bne .halt),
-     * so without it the script stopped here instead of advancing. */
-    R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -865,14 +846,10 @@ LeaveAreaResult leave_area_event(u32 object_id, bool overflow) {
     return result;
 }
 
-/* overworld_leaveArea_808CBD8(r4 = object id for the spawned map object) -> r0=0, r1, r2, r3, nz.
- * Preserved: r4 r5 r6 r7 r10. */
+/* Preserved: r4 r5 r6 r7 r10. */
 Next overworld_leaveArea_808CBD8(void) {
     LeaveAreaResult result = leave_area_event(R4, OVERFLOW_FLAG());
-    R0 = result.status;
-    R1 = result.map_group_or_sound_arg;
     R2 = result.spawn_y;
-    R3 = result.lock_result_or_toolkit;
     SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }
@@ -1994,7 +1971,6 @@ static u32 register_kind4_stock_entry(void) {
 
 Next shop_registerKind4StockEntry_808D25C(void) {
     u32 result = register_kind4_stock_entry();
-    R0 = result;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }

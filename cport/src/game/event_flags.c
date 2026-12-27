@@ -148,11 +148,6 @@ Next TestEventFlagFromImmediate(void) {
     RETURN_TO_CALLER();
 }
 
-/* What the original's address arithmetic leaves in the flags (see above); N and Z are the caller's to set. */
-static inline void address_flags(u32 array, u32 flag) {
-    SET_FLAGS_ADD(array, flag >> 3);
-    cpu.c = 0;
-}
 
 enum FlagOp { SET, CLEAR, TOGGLE };
 

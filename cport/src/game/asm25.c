@@ -27,9 +27,10 @@ static inline call_thunk_tailLoc808FA90_r0eq0_808FA7C_result call_thunk_tailLoc8
     return (call_thunk_tailLoc808FA90_r0eq0_808FA7C_result){ R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 has no typed C interface yet */
+u32 disablePlayerWallCollision(void);
+/* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function disablePlayerWallCollision directly (C values, no guest registers) */
 static inline void call_owPlayer_disableWallCollision_809e254_weatherComp_putPlayerBack_808F810(void) {
-    GUEST_CALL(owPlayer_disableWallCollision_809e254);
+    disablePlayerWallCollision();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810;
@@ -39,19 +40,16 @@ static inline call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_80
     return (call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
+u32 enable_player_wall_collision(u32 unused);
+/* generated wrapper: owPlayer_enableWallCollision_809e248 calls its typed function enable_player_wall_collision directly (C values, no guest registers) */
 static inline void call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810(void) {
-    GUEST_CALL(owPlayer_enableWallCollision_809e248);
+    enable_player_wall_collision(A_eToolkit);
 }
 
-typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810 call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810){ R7 };
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+/* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
+static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(u32 new_x, u32 new_y, u32 new_z) {
+    move_overworld_player(new_x, new_y, new_z);
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -60,10 +58,10 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weathe
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
+u32 set_ow_player_facing_direction(u8 facing);
+/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
+static inline void call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(u32 facing) {
+    set_ow_player_facing_direction((u8)facing);
 }
 
 typedef struct { u32 r2; } call_weatherComp_spawnPlayerAfterReset_808F8AC_result;
@@ -73,13 +71,10 @@ static inline call_weatherComp_spawnPlayerAfterReset_808F8AC_result call_weather
     return (call_weatherComp_spawnPlayerAfterReset_808F8AC_result){ R2 };
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810 call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA8C_result;
@@ -282,11 +277,10 @@ Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
 
 /* ── busStation_runBusMoveSequence_controller_808F900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA7C_result;
@@ -302,9 +296,9 @@ static inline call_sub_808FA7C_result call_sub_808FA7C(u32 r4, u32 r5, u32 r6, u
 }
 
 u32 owPlayer_clearWallCollision(u32 toolkit);
-/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 runs its typed function owPlayer_clearWallCollision directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function owPlayer_clearWallCollision directly (C values, no guest registers) */
 static inline void call_owPlayer_disableWallCollision_809e254(void) {
-    R3 = owPlayer_clearWallCollision(R10);
+    owPlayer_clearWallCollision(A_eToolkit);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result;
@@ -328,9 +322,9 @@ static inline call_sub_808FA84_result call_sub_808FA84(u32 r4, u32 r5, u32 r6, u
 }
 
 u32 zero_ow_player_navi_palette_index(void);
-/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex runs its typed function zero_ow_player_navi_palette_index directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: ZeroOWPlayerNaviPaletteIndex calls its typed function zero_ow_player_navi_palette_index directly (C values, no guest registers) */
 static inline void call_ZeroOWPlayerNaviPaletteIndex(void) {
-    R3 = zero_ow_player_navi_palette_index();
+    zero_ow_player_navi_palette_index();
 }
 
 SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
@@ -339,11 +333,10 @@ static inline void call_ow_spawnMapObject1b(u32 entry) {
     spawn_map_object_1b(G(Rec_read_map_entry_objPtr, entry), 0, 0);
 }
 
-typedef struct { u32 r2, r3, r4, r5; } call_ow_seatPlayerForBusRide_result;
-/* register form: generated wrapper: ow_seatPlayerForBusRide has no typed C interface yet */
-static inline call_ow_seatPlayerForBusRide_result call_ow_seatPlayerForBusRide(void) {
-    GUEST_CALL(ow_seatPlayerForBusRide);
-    return (call_ow_seatPlayerForBusRide_result){ R2, R3, R4, R5 };
+seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value);
+/* generated wrapper: ow_seatPlayerForBusRide calls its typed function seat_player_for_bus_ride directly (C values, no guest registers) */
+static inline void call_ow_seatPlayerForBusRide(void) {
+    seat_player_for_bus_ride(0);
 }
 
 typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result;
@@ -360,14 +353,10 @@ static inline void call_resetStruct2000aa0State_809E3B2(void) {
     reset_struct2000aa0_state();
 }
 
-typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result){ R7 };
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+/* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
+static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 new_x, u32 new_y, u32 new_z) {
+    move_overworld_player(new_x, new_y, new_z);
 }
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
@@ -376,17 +365,16 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 an
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline void call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
+u32 set_ow_player_facing_direction(u8 facing);
+/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
+static inline void call_SetOWPlayerFacingDirection(u32 facing) {
+    set_ow_player_facing_direction((u8)facing);
 }
 
-typedef struct { u32 r1, r3; } call_reqBBS_clearFlag_8140A0C_result;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R3 };
+BbsClearResult bbs_clear_request_flag(void);
+/* generated wrapper: reqBBS_clearFlag_8140A0C calls its typed function bbs_clear_request_flag directly (C values, no guest registers) */
+static inline void call_reqBBS_clearFlag_8140A0C(void) {
+    bbs_clear_request_flag();
 }
 
 /* Offsets into the bus-ride state block (the struct pointed at by owPlayerStatePtr_808F5D4). */
@@ -516,13 +504,9 @@ enum {
 #define MOST_NEGATIVE_WORD 0x80000000u
 #define MOST_POSITIVE_WORD 0x7FFFFFFFu
 
-/* ow_seatPlayerForBusRide (0x0808F990): seat the overworld player for a bus ride.
- * Locks player interaction, resets the player's sprite to the seated animation, and
- * updates the sprite. Returns the values sprite_update left, the caller's saved value
- * (restored by the original) and the carry/overflow flags that sprite_update left. */
+/* ow_seatPlayerForBusRide (0x0808F990): seat the overworld player for a bus ride. Locks player
+ * interaction, resets the player's sprite to the seated animation, and updates the sprite. */
 
-/* SET_FLAGS_CMP operands whose subtraction leaves the given C and V flags.
- * N and Z are unused here (nz is a clobber). */
 
 static cmp_operands_ow_seatPlayerForBusRide carry_overflow_operands(bool carry, bool overflow) {
     cmp_operands_ow_seatPlayerForBusRide op;
@@ -588,11 +572,8 @@ seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
 
 Next ow_seatPlayerForBusRide(void) {
     seat_bus_result res = seat_player_for_bus_ride(R5);
-    R1 = res.palette_row;
     R2 = res.palette_record;
-    R3 = res.last_sub_frame;
     R5 = res.r5;
-    SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -604,8 +585,6 @@ void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 /* Positions and targets are 16.16 fixed point. */
 #define OW_STEP_UNIT 0x10000u          /* distance moved per axis in one step */
 #define OW_PLAYER_STEP_Z (0x40u << 16) /* height the player is placed at */
-
-typedef struct { u32 moved; u32 y; } OWPlayerStepResult;
 
 /* One axis of the step. Positions are compared as signed values. Moves pos one unit
  * toward target, but only if at least one full unit remains. Sets *stepped when it moves. */
@@ -626,8 +605,7 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
 
 /* Turns the player toward the target, steps X and Y toward it and writes the coordinates
  * back. Reports whether either axis moved, and the new Y. */
-static OWPlayerStepResult step_player_toward_target(void) {
-
+static u32 step_player_toward_target(void) {
     OWPlayerStepState *state = owPlayerStatePtr_808F5D4;
     bool stepped = false;
 
@@ -644,23 +622,20 @@ static OWPlayerStepResult step_player_toward_target(void) {
 
     move_overworld_player(x, y, OW_PLAYER_STEP_Z);
 
-    return (OWPlayerStepResult){ stepped ? 1 : 0, y };
+    return stepped ? 1 : 0;
 }
 
 /* Steps the player toward the target. Returns 1 if either axis moved, else 0. */
 u32 ow_player_step_toward_target(void) {
-    return step_player_toward_target().moved;
+    return step_player_toward_target();
 }
 
-/* owPlayer_stepTowardTarget: r0 = moved flag, NZ set from it; r1 = new Y, r2 = new Z,
- * r3 = the shared overworld player state, as the coordinate write-back leaves them.
- * r4-r7 are restored by the original's pop, so they are not written here. */
+/* owPlayer_stepTowardTarget: r0 = moved flag, NZ set from it. r4-r7 are restored by the original's
+ * pop, so they are not written here. */
 Next owPlayer_stepTowardTarget(void) {
-    OWPlayerStepResult result = step_player_toward_target();
-    R0 = result.moved;
-    R1 = result.y;
+    u32 result = step_player_toward_target();
+    R0 = result;
     R2 = OW_PLAYER_STEP_Z;
-    R3 = A_eStruct200ace0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -868,8 +843,6 @@ seat_bus_result seat_player_for_bus_ride(u32 entry_r5);
 u32 clear_player_interaction_locked(void);
 
 typedef struct {
-    u32 player_state;        /* address of the overworld player state */
-    u32 interaction_value;   /* what clearing the interaction lock leaves behind */
     u32 spawn_value;         /* what spawning the map object hands back */
     u32 caller_object;       /* the caller's object, kept unchanged */
     seat_bus_result seat;    /* values and compare left by seating the player */
@@ -887,22 +860,16 @@ static EndEventResetResult end_event_reset_player(u32 caller_object) {
     result.spawn_value = spawn_map_object_at_player(false);
     zero_ow_player_navi_palette_index();
     result.seat = seat_player_for_bus_ride(caller_object);
-    result.interaction_value = clear_player_interaction_locked();
+    clear_player_interaction_locked();
 
     Rec_end_event_reset_player_player_state *player_state = (Rec_end_event_reset_player_player_state *)owPlayerStatePtr_808F5D4;
     player_state->unk_1C = 0;
-    result.player_state = (uintptr_t)player_state;
     return result;
 }
 
-/* ow_endEventResetPlayer: r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 lr
- * Returns 0 (N/Z set from it) and the player state pointer; C and V are those
- * of the compare made while seating the player. */
 Next ow_endEventResetPlayer(void) {
     EndEventResetResult result = end_event_reset_player(R5);
-    R1 = result.player_state;
     R2 = result.seat.palette_record;
-    R3 = result.interaction_value;
     R4 = result.spawn_value, R5 = result.caller_object;
     SET_FLAGS_CMP(result.seat.flags.a, result.seat.flags.b);
     SET_FLAGS_NZ(R0 = 0);
@@ -919,8 +886,6 @@ EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 typedef struct {
     u32 was_clear;    /* 1 if the flag was already clear, 0 if it was set and got cleared */
-    u32 flag_mask;    /* the flag's bit in its byte */
-    u32 flag_address; /* address of the flag's byte */
     bool carry;       /* clear after either flag access */
     bool overflow;    /* clear after either flag access */
 } CheckEventBE7Result;
@@ -934,7 +899,7 @@ static CheckEventBE7Result check_and_clear_event_be7(void) {
         flag = story_flag_clear_from_immediate(EVENT_BE7_BANK, EVENT_BE7_INDEX);
         was_clear = 0;
     }
-    return (CheckEventBE7Result){ was_clear, flag.mask, flag.address, false, false };
+    return (CheckEventBE7Result){ was_clear, false, false };
 }
 
 /* e_checkAndClearEventBE7(void) -> r0 (1 if the flag was clear, else 0 after clearing it);
@@ -942,8 +907,6 @@ static CheckEventBE7Result check_and_clear_event_be7(void) {
 Next e_checkAndClearEventBE7(void) {
     CheckEventBE7Result result = check_and_clear_event_be7();
     R0 = result.was_clear;
-    R1 = result.flag_mask;
-    R3 = result.flag_address;
     SET_FLAGS_NZ(R0);
     cpu.c = result.carry;
     cpu.v = result.overflow;
@@ -973,7 +936,6 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 typedef struct {
     u32 still_falling;
-    BbsClearResult leftovers;  /* values left over for the caller besides the result */
     u32 height;                /* height the player was moved to */
     SoundQueueFlags flags;     /* addition that yields the final carry and overflow */
 } TryFallResult;
@@ -987,7 +949,6 @@ static TryFallResult try_fall_down_4_tiles(void) {
     if ((s32)new_z > 0) {
         move_overworld_player(pos.x, pos.y, new_z);
         result.still_falling = 1;
-        result.leftovers = (BbsClearResult){ pos.y, A_eStruct200ace0 };
         result.height = new_z;
         /* carry set, overflow clear */
         result.flags = (SoundQueueFlags){ CARRY_OUT_ADDEND, 1 };
@@ -997,7 +958,7 @@ static TryFallResult try_fall_down_4_tiles(void) {
     /* Fall finished: place the player at height 0 and run the fall-end effects. */
     move_overworld_player(pos.x, pos.y, 0);
     owPlayer_lockInteraction();
-    result.leftovers = bbs_clear_request_flag();
+    bbs_clear_request_flag();
     reset_struct2000aa0_state();
     result.flags = play_sound_effect(SFX_OW_FALL, 0);
     result.still_falling = 0;
@@ -1009,9 +970,7 @@ static TryFallResult try_fall_down_4_tiles(void) {
 Next owPlayer_tryFallDown4Tiles(void) {
     TryFallResult r = try_fall_down_4_tiles();
     R0 = r.still_falling;
-    R1 = r.leftovers.cleared_mask;
     R2 = r.height;
-    R3 = r.leftovers.slot_position;
     SET_FLAGS_ADD(r.flags.lhs, r.flags.rhs);  /* sets C and V as the original does */
     SET_FLAGS_NZ(R0);                         /* then N and Z from the result */
     RETURN_TO_CALLER();
@@ -1087,7 +1046,6 @@ typedef struct {
 typedef struct {
     u32 y;              /* 16.16 */
     u32 z;              /* 16.16 */
-    u32 set_xyz_result; /* what set_camera_xyz returned */
 } CameraSnapPos;
 
 /* Move the camera straight to the stored target selected in the overworld player state.
@@ -1100,16 +1058,13 @@ static CameraSnapPos snap_camera_to_indexed_target(const CameraSnapState *state,
     u32 y = state->TargetY[target] << 16;
     CameraSnapPos pos = { y, CAMERA_SNAP_Z };
 
-    pos.set_xyz_result = set_camera_xyz(x, pos.y, pos.z);
+    set_camera_xyz(x, pos.y, pos.z);
     return pos;
 }
 
-/* camera_snapToIndexedTarget(r1) -> r1 = camera Y, r2 = camera Z, r3 from SetCameraXYZ; Z set */
 Next camera_snapToIndexedTarget(void) {
     CameraSnapPos pos = snap_camera_to_indexed_target((CameraSnapState *)owPlayerStatePtr_808F5D4, R1);
-    R1 = pos.y;
     R2 = pos.z;
-    R3 = pos.set_xyz_result;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1125,9 +1080,7 @@ Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 
 typedef struct {
     u32 status;           /* always 0 */
-    u32 camera_y;         /* 16.16 starting Y given to the camera */
     u32 camera_z;         /* starting Z given to the camera */
-    u32 set_xyz_result;   /* what set_camera_xyz returned */
 } LoadMapCameraPosResult;
 
 /* Put the camera at the current map's starting position (Z = 0).
@@ -1150,16 +1103,13 @@ static LoadMapCameraPosResult load_map_camera_pos(u32 position_src) {
     z = 0;
     set_xyz_result = set_camera_xyz(x, y, z);
 
-    return (LoadMapCameraPosResult){ 0, y, z, set_xyz_result };
+    return (LoadMapCameraPosResult){ 0, z};
 }
 
-/* camera_loadMapCameraPos(r1) -> r0 = 0, r1 = camera Y, r2 = camera Z, r3 = set_camera_xyz's result */
 Next camera_loadMapCameraPos(void) {
     LoadMapCameraPosResult result = load_map_camera_pos(R1);
     R0 = result.status;
-    R1 = result.camera_y;
     R2 = result.camera_z;
-    R3 = result.set_xyz_result;
     /* result 0 (N clear, Z set); C and V are clear from the table offset arithmetic */
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
@@ -1172,7 +1122,6 @@ EventFlagByte story_flag_set(u32 flag);
  * The flag ID comes from a table of 16-bit IDs.
  * Returns where the flag lives, as the flag setter reports it. */
 static EventFlagByte set_event_flag_for_player_state(void) {
-
     OWPlayerStepState *playerState = owPlayerStatePtr_808F5D4;
     u32 index = playerState->unk_0C;
     u32 eventFlag = byte_808FC50[index];
@@ -1180,11 +1129,9 @@ static EventFlagByte set_event_flag_for_player_state(void) {
     return story_flag_set(eventFlag);
 }
 
-/* ow_setPlayerStateEventFlag_808FC34() -> nz (always of 0); r1 and r3 as the flag setter leaves them */
+/* ow_setPlayerStateEventFlag_808FC34() -> nz (always of 0) */
 Next ow_setPlayerStateEventFlag_808FC34(void) {
     EventFlagByte flagByte = set_event_flag_for_player_state();
-    R1 = flagByte.mask;
-    R3 = flagByte.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1195,7 +1142,6 @@ EventFlagByte story_flag_clear(u32 flag);
 /* Clear the story event flag selected by the overworld player's current index
  * (looked up in a table of halfword flag IDs). Returns where the flag lives. */
 static EventFlagByte clear_active_event_flag(void) {
-
     OWPlayerStepState *player_state = owPlayerStatePtr_808F5D4;
     u32 flag_index = player_state->unk_0C;
     u32 flag_id = byte_808FC74[flag_index];
@@ -1203,11 +1149,9 @@ static EventFlagByte clear_active_event_flag(void) {
     return story_flag_clear(flag_id);
 }
 
-/* clearActiveEventFlag() -> nz of 0; r1 = the flag's bit mask, r3 = address of the flag's byte */
+/* clearActiveEventFlag() -> nz of 0 */
 Next clearActiveEventFlag(void) {
     EventFlagByte flag = clear_active_event_flag();
-    R1 = flag.mask;
-    R3 = flag.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1235,11 +1179,9 @@ static EventFlagByte clear_scenario_event_flag(void) {
     return story_flag_clear(byte_808FCA8[slot]);
 }
 
-/* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1 = flag bit mask, r3 = flag byte address */
+/* clearScenarioEventFlag(r10 = toolkit) -> Z set */
 Next clearScenarioEventFlag(void) {
     EventFlagByte cleared = clear_scenario_event_flag();
-    R1 = cleared.mask;
-    R3 = cleared.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1270,8 +1212,6 @@ static EventFlagByte set_event_flag_for_current_chapter(void) {
 /* ow_setEventFlagForCurrentChapter(); also leaves the flag's bit mask and the address of its byte */
 Next ow_setEventFlagForCurrentChapter(void) {
     EventFlagByte flag_byte = set_event_flag_for_current_chapter();
-    R1 = flag_byte.mask;
-    R3 = flag_byte.address;
     SET_FLAGS_NZ(0); /* the original sets its return value to 0 */
     RETURN_TO_CALLER();
 }
@@ -1345,7 +1285,6 @@ static void start_beast_out_hit(u32 sound_param) {
 }
 
 Next ow_startBeastOutHit(void) {
-    R1 = A_byte_808FD14;      /* the original leaves the table address in r1 going into the sound call */
     start_beast_out_hit(R2);
     SET_FLAGS_NZ(0);          /* movs r0, #0 before the return */
     RETURN_TO_CALLER();
@@ -1369,13 +1308,11 @@ enum {
 
 typedef struct {
     bool moved;
-    u32 y;              /* stepped Y coordinate, else the value passed in */
     u32 z;              /* Z coordinate of the step, else the value passed in */
-    u32 shared_state;   /* address of the shared overworld player state after a move, else the value passed in */
 } OWStepResult;
 
-static OWStepResult ow_player_step(u32 y_in, u32 z_in, u32 shared_state_in) {
-    OWStepResult result = { false, y_in, z_in, shared_state_in };
+static OWStepResult ow_player_step(u32 z_in) {
+    OWStepResult result = { false, z_in};
 
 
     OWPlayerStepState *state = owPlayerStatePtr_808F5D4;
@@ -1402,18 +1339,13 @@ static OWStepResult ow_player_step(u32 y_in, u32 z_in, u32 shared_state_in) {
     move_overworld_player(x, y, OW_STEP_Z);
 
     result.moved = true;
-    result.y = y;
     result.z = OW_STEP_Z;
-    result.shared_state = A_eStruct200ace0;
     return result;
 }
 
-/* owPlayer_stepOnce_808FD1C(r10, lr) -> nz, r1, r2, r3 */
 Next owPlayer_stepOnce_808FD1C(void) {
-    OWStepResult result = ow_player_step(R1, R2, R3);
-    R1 = result.y;
+    OWStepResult result = ow_player_step(R2);
     R2 = result.z;
-    R3 = result.shared_state;
     SET_FLAGS_NZ(result.moved);
     RETURN_TO_CALLER();
 }
@@ -1461,12 +1393,9 @@ void request_map_params(void)
     send_map_params();
 }
 
-/* weather_requestMapParams_808FD64(r10 = toolkit) -> r1 r2 r3 = the last three parameters requested */
 Next weather_requestMapParams_808FD64(void) {
     SentMapParams sent = send_map_params();
-    R1 = sent.param1;
     R2 = sent.param2;
-    R3 = sent.param3;
     RETURN_TO_CALLER();
 }
 
@@ -1814,7 +1743,6 @@ Next spawnOverworldMapObjects1aLoop(void) {
     R5 = saved5;
     R6 = saved6;
     R7 = saved7;
-    R0 = 0;
     RETURN_TO_CALLER();
 }
 

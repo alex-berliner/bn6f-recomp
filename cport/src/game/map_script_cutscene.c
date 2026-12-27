@@ -465,7 +465,6 @@ typedef struct {
     u32 next_script; /* next script position */
     u32 min_count;   /* lower bound read from the script */
     u32 last_read;   /* last value read from the script: the upper bound or the jump target */
-    u32 last_offset; /* upper bound's argument offset, or the first byte of the jump target */
     u32 flag_lhs;    /* operands of the last add, which decides C and V */
     u32 flag_rhs;
 } KeyItemRangeJump;
@@ -493,26 +492,22 @@ static KeyItemRangeJump jump_if_key_item_in_range(u8 *script, u32 script_address
     if (count < min_count || count > max_count) {
         result.next_script = script_address + CMD_LENGTH_MapScriptCutsceneCmd_jump_if_key_item_in_range;
         result.last_read = max_count;
-        result.last_offset = CMD_ARG_MAX;
         result.flag_lhs = script_address;
         result.flag_rhs = CMD_LENGTH_MapScriptCutsceneCmd_jump_if_key_item_in_range;
     } else {
         MapScriptWord target = map_script_word_at(CMD_ARG_TARGET, script_address);
         result.next_script = target.word;
         result.last_read = target.word;
-        result.last_offset = target.first_byte;
         result.flag_lhs = target.word;
         result.flag_rhs = 0;
     }
     return result;
 }
 
-/* MapScriptCutsceneCmd_jump_if_key_item_in_range(r7 = script) -> r0 = 1, r1, r4, r6, r7, flags */
 Next MapScriptCutsceneCmd_jump_if_key_item_in_range(void) {
     KeyItemRangeJump result = jump_if_key_item_in_range(G(u8, R7), R7);
     R1 = result.min_count;
     R4 = result.last_read;
-    R6 = result.last_offset;
     R7 = result.next_script;
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     SET_FLAGS_NZ(R0 = 1);
@@ -549,7 +544,6 @@ typedef struct {
     u32 cursor;
     u32 min_count;
     u32 last_operand;
-    u32 last_offset_byte;
     u32 flag_lhs;
     u32 flag_rhs;
 } ChipCountJumpResult;
@@ -581,7 +575,6 @@ static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_ad
         /* Out of range: skip the command. */
         result.cursor = script_address + COMMAND_SIZE_MapScriptCutsceneCmd_jump_if_chip_count_in_range;
         result.last_operand = max_count;
-        result.last_offset_byte = MAX_COUNT_OFFSET;
         result.flag_lhs = script_address;
         result.flag_rhs = COMMAND_SIZE_MapScriptCutsceneCmd_jump_if_chip_count_in_range;
         return result;
@@ -591,7 +584,6 @@ static ChipCountJumpResult jump_if_chip_count_in_range(u8 *script, u32 script_ad
     target = map_script_word_at(JUMP_TARGET_OFFSET_MapScriptCutsceneCmd_jump_if_chip_count_in_range, script_address);
     result.cursor = target.word;
     result.last_operand = target.word;
-    result.last_offset_byte = target.first_byte;
     result.flag_lhs = target.word;
     result.flag_rhs = 0;
     return result;
@@ -602,7 +594,6 @@ Next MapScriptCutsceneCmd_jump_if_chip_count_in_range(void) {
     R7 = jump.cursor;
     R1 = jump.min_count;
     R4 = jump.last_operand;
-    R6 = jump.last_offset_byte;
     SET_FLAGS_ADD(jump.flag_lhs, jump.flag_rhs);
     /* The command returns 1; this last flag update sets N and Z, leaving C and V. */
     SET_FLAGS_NZ((R0 = 1));
@@ -847,7 +838,6 @@ enum {
 typedef struct {
     u32 script;
     u32 valueRead;
-    u32 readerScratch;
     u32 addLhs;
     u32 addRhs;
 } CoordJumpResult;
@@ -866,27 +856,21 @@ static CoordJumpResult jump_if_coord_interaction_value_equals(u8 *script) {
         MapScriptWord destination = map_script_word_at(DESTINATION_OFFSET, scriptAddress);
         result.script = destination.word;
         result.valueRead = destination.word;
-        result.readerScratch = destination.first_byte;
         result.addLhs = destination.word;
         result.addRhs = 0;
     } else {
         result.script = scriptAddress + COMMAND_SIZE_MapScriptCmd_jump_if_coord_interaction_value_equals;
         result.valueRead = expectedValue;
-        result.readerScratch = EXPECTED_VALUE_OFFSET;
         result.addLhs = scriptAddress;
         result.addRhs = COMMAND_SIZE_MapScriptCmd_jump_if_coord_interaction_value_equals;
     }
     return result;
 }
 
-/* MapScriptCmd_jump_if_coord_interaction_value_equals(r7 = script pointer)
- * -> r0 = 1 (continue the script), r4 = last value read, r6 = reader leftover,
- *    r7 = new script pointer, flags */
 Next MapScriptCmd_jump_if_coord_interaction_value_equals(void) {
     CoordJumpResult result = jump_if_coord_interaction_value_equals(G(u8, R7));
     R0 = 1;
     R4 = result.valueRead;
-    R6 = result.readerScratch;
     R7 = result.script;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
     SET_FLAGS_NZ(R0);
@@ -1080,7 +1064,6 @@ enum {
 typedef struct {
     u32 nextScript;  /* map script cursor after this command */
     u32 operand;     /* last operand read: the jump target if taken, else the map id */
-    u32 firstByte;   /* first byte of that operand */
     u32 flagBase;    /* operands of the last add, which gives C and V */
     u32 flagAddend;
 } MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals;
@@ -1097,13 +1080,11 @@ static MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals jump_if_sav
         MapScriptWord target = map_script_word_at(JUMP_TARGET_OPERAND_OFFSET_MapScriptCmd_jump_if_game_state_44_equals, (uintptr_t)script);
         result.nextScript = target.word;
         result.operand = target.word;
-        result.firstByte = target.first_byte;
         result.flagBase = target.word;
         result.flagAddend = 0;
     } else {
         result.nextScript = (uintptr_t)script + COMMAND_LENGTH_MapScriptCmd_jump_if_game_state_44_equals;
         result.operand = expected.halfword;
-        result.firstByte = expected.low_byte;
         result.flagBase = (uintptr_t)script;
         result.flagAddend = COMMAND_LENGTH_MapScriptCmd_jump_if_game_state_44_equals;
     }
@@ -1113,7 +1094,6 @@ static MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals jump_if_sav
 Next MapScriptCmd_jump_if_game_state_44_equals(void) {
     MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals result = jump_if_saved_map_id_equals(G(u8, R7));
     R4 = result.operand;
-    R6 = result.firstByte;
     R7 = result.nextScript;
     R0 = 1; /* continue running the script */
     SET_FLAGS_ADD(result.flagBase, result.flagAddend);
@@ -1139,7 +1119,6 @@ typedef struct {
     u32 next_script;
     /* Last operand read from the command, and that operand's first byte. */
     u32 operand;
-    u32 operand_first_byte;
     /* Operands of the last addition, which decides the C and V flags on return. */
     u32 flag_lhs;
     u32 flag_rhs;
@@ -1157,25 +1136,21 @@ static MapScriptJump jump_if_saved_map_differs(const u8 *script, u32 script_addr
     if (saved_map == map_id.halfword) {
         jump.next_script = script_address + CMD_LENGTH;
         jump.operand = map_id.halfword;
-        jump.operand_first_byte = map_id.low_byte;
         jump.flag_lhs = script_address;
         jump.flag_rhs = CMD_LENGTH;
     } else {
         MapScriptWord destination = map_script_word_at(CMD_DESTINATION_OFFSET, script_address);
         jump.next_script = destination.word;
         jump.operand = destination.word;
-        jump.operand_first_byte = destination.first_byte;
         jump.flag_lhs = destination.word;
         jump.flag_rhs = 0; /* copying the destination clears C and V */
     }
     return jump;
 }
 
-/* MapScriptCmd_jump_if_game_state_44_not_equal(r7 = script pointer) -> r0, r4, r6, r7, flags */
 Next MapScriptCmd_jump_if_game_state_44_not_equal(void) {
     MapScriptJump jump = jump_if_saved_map_differs(G(u8, R7), R7);
     R4 = jump.operand;
-    R6 = jump.operand_first_byte;
     R7 = jump.next_script;
     R0 = MAP_SCRIPT_CONTINUE_MapScriptCmd_jump_if_game_state_44_not_equal;
     SET_FLAGS_ADD(jump.flag_lhs, jump.flag_rhs);
@@ -1449,7 +1424,6 @@ typedef struct {
     u32 base;
     u32 step;
     u32 destination;            /* the command's jump target */
-    u32 destination_first_byte; /* left over from reading the jump target */
 } ScriptJump;
 
 enum {
@@ -1466,7 +1440,6 @@ static ScriptJump jump_if_fade_active(u32 script) {
     MapScriptWord operand = map_script_word_at(1, script);
 
     jump.destination = operand.word;
-    jump.destination_first_byte = operand.first_byte;
 
     if (screen_fade_active_flag() == SCREEN_FADE_ACTIVE) {
         jump.base = operand.word;
@@ -1482,7 +1455,6 @@ static ScriptJump jump_if_fade_active(u32 script) {
 Next MapScriptCmd_jump_if_fade_active(void) {
     ScriptJump jump = jump_if_fade_active(R7);
     R3 = 0, R4 = jump.destination;         /* r3: zero left by the fade check */
-    R6 = jump.destination_first_byte;
     R7 = jump.base + jump.step;
     R0 = R1 = MAP_SCRIPT_CONTINUE;         /* r1: the fade check's compare value, also 1 */
     SET_FLAGS_ADD(jump.base, jump.step);   /* C and V come from the position update */
@@ -1971,7 +1943,6 @@ enum {
 
 typedef struct {
     u32 list_end;          /* list position at the terminator */
-    u32 list_address_byte; /* first byte of the list address in the script */
     u32 flag_address;      /* byte of the last flag set; the incoming value if the list is empty */
     u32 cursor_before;     /* script cursor at this command */
     u32 cursor_after;      /* script cursor past this command */
@@ -1992,18 +1963,15 @@ static MapScriptFlagListResult set_event_flag_list(u32 script_cursor, u32 flag_a
 
     MapScriptFlagListResult result;
     result.list_end = (uintptr_t)flag_list;
-    result.list_address_byte = list_address.first_byte;
     result.flag_address = flag_address;
     result.cursor_before = script_cursor;
     result.cursor_after = script_cursor + FLAG_LIST_COMMAND_SIZE;
     return result;
 }
 
-/* MapScriptCutsceneCmd_set_event_flag_list(r7 = script cursor) -> r0 = 1, r1 = 0, r3, r4, r6, r7; flags */
 Next MapScriptCutsceneCmd_set_event_flag_list(void) {
     MapScriptFlagListResult out = set_event_flag_list(R7, R3);
     R3 = out.flag_address, R4 = out.list_end;
-    R6 = out.list_address_byte;
     R7 = out.cursor_after;
     R1 = 0;                                                   /* offset of each halfword read */
     SET_FLAGS_ADD(out.cursor_before, FLAG_LIST_COMMAND_SIZE); /* C and V of the cursor advance */
@@ -2933,9 +2901,8 @@ Next ReadMapScriptSignedByte(void) {
 }
 
 /* ── ReadMapScriptHalfword ── */
-/* ReadMapScriptHalfword: 080360A8-080360B6 THUMB, bn6f map_script_cutscene.s:1580.
- * Reads a little-endian halfword operand of a map script. Returns the halfword in r4 and its
- * low byte in r6; r7 is left as the caller passed it. */
+/* ReadMapScriptHalfword: 080360A8-080360B6 THUMB, bn6f map_script_cutscene.s:1580. Reads a little-
+ * endian halfword operand of a map script. */
 
 
 /* The operand may be unaligned in the script, so it is read one byte at a time. */
@@ -2949,11 +2916,9 @@ MapScriptHalfword read_map_script_halfword(const u8 *operand) {
     return result;
 }
 
-/* ReadMapScriptHalfword(r6 = offset, r7 = script pointer) -> r4 = halfword, r6 = low byte */
 Next ReadMapScriptHalfword(void) {
     MapScriptHalfword value = read_map_script_halfword(G(u8, R7 + R6));
     R4 = value.halfword;
-    R6 = value.low_byte;
     RETURN_TO_CALLER();
 }
 
@@ -3107,12 +3072,11 @@ u32 start_cutscene_StartCutscene(u32 script, u32 param) {
     return A_off_8036EC4;
 }
 
-/* StartCutscene(r0 = script, r1 = param) -> r0 = default Unk_34 table.
- * r1 keeps the param; the flags end as the zero fill leaves them. */
+/* r1 keeps the param; the flags end as the zero fill leaves them. */
 Next StartCutscene(void) {
     u32 script = R0;
     u32 param = R1;
-    R0 = start_cutscene_StartCutscene(script, param);
+    start_cutscene_StartCutscene(script, param);
     R1 = param;
     SET_FLAGS_ADD(0, 0);
     RETURN_TO_CALLER();
@@ -3154,8 +3118,6 @@ void end_cutscene(void) {
 
 Next cutscene_end_8036ED4(void) {
     EventFlagByte flag = reset_cutscene_state();
-    R1 = flag.mask;
-    R3 = flag.address;
     cpu.c = false; /* the flag clear leaves carry and overflow clear for EVENT_1731 */
     cpu.v = false;
     RETURN_TO_CALLER();
@@ -3189,8 +3151,6 @@ EventFlagByte cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE(void) 
 
 Next cutscene_forceEndCurrent_8036EFE(void) {
     EventFlagByte flag = cutscene_force_end_current_cutscene_forceEndCurrent_8036EFE();
-    R1 = flag.mask;
-    R3 = flag.address;
     RETURN_TO_CALLER();
 }
 
@@ -3355,7 +3315,6 @@ u32 set_cutscene_camera_script(u32 script_ptr) {
 /* SetCutsceneCameraScript(script ptr, toolkit kept) -> info block address, callee's camera pointer */
 Next SetCutsceneCameraScript(void) {
     R2 = set_cutscene_camera_script(R0);
-    R1 = A_eCutsceneCameraInfo;
     RETURN_TO_CALLER();
 }
 
@@ -3379,10 +3338,8 @@ u32 focus_camera_on_player_coords(void) {
     return focus_camera_on_player().coords;
 }
 
-/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords), r2 (camera) */
 Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
     CameraFocus focus = focus_camera_on_player();
-    R1 = focus.coords;
     R2 = (uintptr_t)focus.camera;
     RETURN_TO_CALLER();
 }
@@ -4283,12 +4240,11 @@ Next CutsceneCameraCmd_run_text_script(void) {
 
 /* ── CutsceneCameraCmd_wait_chatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
 /* Cutscene camera script command: hold the script here while the chatbox is up.
@@ -4300,7 +4256,7 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
  * them. When advancing, all four come from the pointer increment. The adapter
  * cannot choose between these without branching, so they are set here. */
 static u32 cutscene_camera_wait_chatbox(u32 script) {
-    if (!call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(0x80).z) {
+    if (!call_chatbox_mask_eFlags2009F38_CutsceneCameraCmd_wait_chatbox(0x80)) {
         SET_FLAGS_NZ(1);
         return script;
     }
@@ -4432,33 +4388,25 @@ enum {
 typedef struct {
     u32 result;      /* command result, 1 on both paths */
     u32 script_pos;  /* camera script position after the command */
-    u32 fade_slot;   /* screen fade slot left behind by the fade check */
-    u32 nz_value;    /* value that decides the N and Z flags */
     bool carry;
     bool overflow;
 } ScreenFadeWaitResult;
 
-/* CutsceneCameraCmd_wait_screen_fade: 080373B6-080373CC THUMB, bn6f map_script_cutscene.s:3609
- * While a screen fade is running, the camera script holds its position. Once the fade
- * has finished, it moves past this one-byte command.
- *
- * Flags: while waiting, N and Z come from the result (1), and C and V from the fade
- * check's comparison of equal values. When advancing, all four come from the addition
- * of 1 to the script position. */
+/* CutsceneCameraCmd_wait_screen_fade: 080373B6-080373CC THUMB, bn6f map_script_cutscene.s:3609 While a
+ * screen fade is running, the camera script holds its position. Once the fade has finished, it moves
+ * past this one-byte command. When advancing, all four come from the addition of 1 to the script
+ * position. */
 static ScreenFadeWaitResult cutscene_wait_screen_fade(u32 script_pos) {
     ScreenFadeWaitResult out;
 
     out.result = 1;
-    out.fade_slot = SCREEN_FADE_SLOT;
 
     if (screen_fade_active_flag() == SCREEN_FADE_RUNNING) {
         out.script_pos = script_pos;
-        out.nz_value = out.result;
         out.carry = true;
         out.overflow = false;
     } else {
         out.script_pos = script_pos + 1;
-        out.nz_value = out.script_pos;
         out.carry = out.script_pos == 0;  /* the addition wrapped around */
         out.overflow = script_pos == LARGEST_SIGNED_WORD;
     }
@@ -4469,8 +4417,6 @@ Next CutsceneCameraCmd_wait_screen_fade(void) {
     ScreenFadeWaitResult res = cutscene_wait_screen_fade(R1);
     R0 = res.result;
     R1 = res.script_pos;
-    R3 = res.fade_slot;
-    SET_FLAGS_NZ(res.nz_value);
     cpu.c = res.carry;
     cpu.v = res.overflow;
     RETURN_TO_CALLER();
@@ -4774,13 +4720,11 @@ Next CutsceneCmd_end_for_map_reload_maybe_8037c64(void) {
 
 /* ── CutsceneCmd_end_for_map_reload_maybe_80376dc ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reloadCurNaviStatBoosts_813c3ac_result_CutsceneCmd_end_for_map_reload_maybe_80376dc;
@@ -4808,11 +4752,11 @@ static inline void call_cutscene_end_8036ED4(void) {
 static void cutscene_end_for_map_reload(u32 r4, u32 r5, u32 r6, u32 r7,
                                         u32 r9, u32 r11, u32 r12) {
     /* Event flag 0x1741 is passed as r0 = 0x17, r1 = 0x41. */
-    call_TestEventFlagFromImmediate_result flag =
+    bool flag =
         call_TestEventFlagFromImmediate(0x17, 0x41);
 
     /* Z is clear when the flag is set, so reload only when Z is set. */
-    if (flag.z) {
+    if (flag) {
         call_reloadCurNaviStatBoosts_813c3ac_CutsceneCmd_end_for_map_reload_maybe_80376dc(r4, r5, r6, r7, r9, r11, r12);
     }
     call_cutscene_end_8036ED4();
@@ -4840,12 +4784,12 @@ enum {
 };
 
 /* What one tick of the pause command hands back to the script interpreter. */
-struct PauseCmdResult {
+typedef struct {
     u32 timer_offset;   /* offset of this script's pause timer inside the cutscene state */
     u32 duration;       /* pause length, carried across ticks */
     u8 *command_ptr;    /* script read pointer, moved past the command once it finishes */
     bool finished;      /* true when the pause expired and the script may continue */
-};
+} PauseCmdResult;
 
 /* CutsceneCmd_pause: hold this cutscene script for a number of ticks.
  * On the first tick the script's pause flag is raised and the length operand is read -
@@ -4853,9 +4797,9 @@ struct PauseCmdResult {
  * immediate - and stored as the pause timer. Every tick (the first included) counts
  * that timer down; when it runs past zero the flag is cleared and the read pointer
  * skips the 3-byte command so interpretation continues with the next one. */
-static struct PauseCmdResult cutscene_cmd_pause(CutsceneState *cutscene, u8 *command_ptr, u32 duration)
+static PauseCmdResult cutscene_cmd_pause(CutsceneState *cutscene, u8 *command_ptr, u32 duration)
 {
-    struct PauseCmdResult result;
+    PauseCmdResult result;
 
     /* Which of the script slots this state runs selects both its flag and its timer. */
     u32 which = cutscene->WhichCutsceneScript;
@@ -4899,11 +4843,10 @@ static struct PauseCmdResult cutscene_cmd_pause(CutsceneState *cutscene, u8 *com
 /* CutsceneCmd_pause(r5 = cutscene state, r7 = script read pointer, r4 = carried pause
  * length) -> nz, r1, r4, r7 */
 Next CutsceneCmd_pause(void) {
-    struct PauseCmdResult r = cutscene_cmd_pause(G(CutsceneState, R5), G(u8, R7), R4);
+    PauseCmdResult r = cutscene_cmd_pause(G(CutsceneState, R5), G(u8, R7), R4);
     R1 = r.timer_offset;
     R4 = r.duration;
     R7 = (u32)(uintptr_t)r.command_ptr;
-    R0 = r.finished;
     SET_FLAGS_NZ(r.finished);
     RETURN_TO_CALLER();
 }
@@ -5095,11 +5038,10 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cu
     return (call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe){ result, (u32)(uintptr_t)base };
 }
 
-typedef struct { u32 frame, extra1, extra2, extra3, extra4; } call_getOWPlayerSpriteFrameParameters_809E434_result;
-/* register form: generated wrapper: getOWPlayerSpriteFrameParameters_809E434 has no typed C interface yet */
-static inline call_getOWPlayerSpriteFrameParameters_809E434_result call_getOWPlayerSpriteFrameParameters_809E434(void) {
-    GUEST_CALL(getOWPlayerSpriteFrameParameters_809E434);
-    return (call_getOWPlayerSpriteFrameParameters_809E434_result){ R0, R1, R2, R3, R5 };
+struct sprite_frame_params_sprite_getFrameParameters get_ow_player_frame_params(void);
+/* generated wrapper: getOWPlayerSpriteFrameParameters_809E434 calls its typed function get_ow_player_frame_params directly (C values, no guest registers) */
+static inline u32 call_getOWPlayerSpriteFrameParameters_809E434(void) {
+    return get_ow_player_frame_params().attr_flags;
 }
 
 typedef struct {
@@ -5111,13 +5053,13 @@ typedef struct {
 static FrameWaitResult wait_if_player_frame_matches(u8 *cursor) {
     call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe script =
         call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(1, cursor);
-    call_getOWPlayerSpriteFrameParameters_809E434_result sprite =
+    u32 sprite =
         call_getOWPlayerSpriteFrameParameters_809E434();
 
     FrameWaitResult result;
     result.cursor = script.cursor;
     result.scriptFrame = script.value;
-    if (sprite.frame == script.value) {
+    if (sprite == script.value) {
         result.cursor += FRAME_OPERAND_SIZE;
         result.matched = 1;
     } else {
@@ -5384,11 +5326,8 @@ static WaitIfStruct200a6a0InitializedResult wait_while_struct200a6a0_initialized
     };
 }
 
-/* CutsceneCmd_wait_if_eStruct200a6a0_initialized(r7 = script pointer) -> r0, r1, r7, flags */
 Next CutsceneCmd_wait_if_eStruct200a6a0_initialized(void) {
     WaitIfStruct200a6a0InitializedResult result = wait_while_struct200a6a0_initialized(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.action;
-    R1 = A_eStruct200a6a0;
     R7 = result.script;
     SET_FLAGS_NZ(result.action);
     cpu.c = result.carry;
@@ -5404,7 +5343,6 @@ PetMenuFlagTest test_pet_menu_flag(u32 mask);
 typedef struct {
     u32 status;
     u32 counter;
-    u32 petMenuFlagByte;
     u32 petMenuBase;
 } WaitIfPetMenuResult;
 
@@ -5415,7 +5353,6 @@ static WaitIfPetMenuResult cutscene_wait_if_in_pet_menu(u32 counter) {
     PetMenuFlagTest menu_test = test_pet_menu_flag(1);
     bool in_pet_menu = menu_test.result != 0;
 
-    result.petMenuFlagByte = menu_test.flagByte;
     result.petMenuBase = menu_test.base;
     if (in_pet_menu) {
         result.status = 0;
@@ -5427,11 +5364,9 @@ static WaitIfPetMenuResult cutscene_wait_if_in_pet_menu(u32 counter) {
     return result;
 }
 
-/* CutsceneCmd_wait_if_in_pet_menu(r7 = counter) -> r0 = status, r1, r2 = flag test leftovers, r7 = counter */
 Next CutsceneCmd_wait_if_in_pet_menu(void) {
     WaitIfPetMenuResult result = cutscene_wait_if_in_pet_menu(R7);
     R0 = result.status;
-    R1 = result.petMenuFlagByte;
     R2 = result.petMenuBase;
     R7 = result.counter;
     SET_FLAGS_NZ(R0);
@@ -5559,11 +5494,11 @@ Next CutsceneCmd_wait_if_flag_set(void) {
 
 /* ── CutsceneCmd_wait_if_scenario_effect_state_initialized ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_Is_eScenarioEffectState2000780_Initialized_result;
-/* register form: generated wrapper: Is_eScenarioEffectState2000780_Initialized has no typed C interface yet */
-static inline call_Is_eScenarioEffectState2000780_Initialized_result call_Is_eScenarioEffectState2000780_Initialized(void) {
-    GUEST_CALL(Is_eScenarioEffectState2000780_Initialized);
-    return (call_Is_eScenarioEffectState2000780_Initialized_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 scenario_effect_initialized_flag(void);
+/* generated wrapper: Is_eScenarioEffectState2000780_Initialized calls its typed function scenario_effect_initialized_flag directly (C values, no guest registers) */
+static inline bool call_Is_eScenarioEffectState2000780_Initialized(void) {
+    u32 result = scenario_effect_initialized_flag();
+    return result == 0;
 }
 
 /* Cutscene command: advance to the next script byte once the scenario effect state is
@@ -5571,7 +5506,7 @@ static inline call_Is_eScenarioEffectState2000780_Initialized_result call_Is_eSc
  * initialized (the command stays current and is run again). */
 static u32 wait_if_scenario_effect_state_initialized(u32 *script_ptr) {
     /* Z clear: the effect state is still initialized */
-    if (!call_Is_eScenarioEffectState2000780_Initialized().z)
+    if (!call_Is_eScenarioEffectState2000780_Initialized())
         return 0;
 
     /* register form: C and V come from this pointer increment on this path only and must
@@ -5617,11 +5552,8 @@ static WaitStruct2001010Result wait_while_struct2001010_initialized(u32 script, 
     return result;
 }
 
-/* CutsceneCmd_wait_if_eStruct2001010_initialized(r7 = script pointer) -> r0, r1, r7, nz, c, v */
 Next CutsceneCmd_wait_if_eStruct2001010_initialized(void) {
     WaitStruct2001010Result r = wait_while_struct2001010_initialized(R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = r.advanced;
-    R1 = A_eStruct2001010; /* left behind by the initialization check */
     R7 = r.script;
     SET_FLAGS_NZ(r.advanced);
     cpu.c = r.carry;
@@ -6131,9 +6063,7 @@ enum {
 
 typedef struct {
     u32 next_script;    /* where the script continues */
-    u32 icon_bitmask;   /* which title screen icons have been earned */
     u32 operand;        /* the required count, or the jump target when it is taken */
-    u32 read_scratch;   /* left behind by the last script read */
 } IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals;
 
 /* CutsceneCmd_jump_if_title_screen_icon_count_equals (bn6f map_script_cutscene.s:4718)
@@ -6150,23 +6080,19 @@ static IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals jump_if_
     if (icons.count != required_count) {
         return (IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals){
             script_address + JUMP_COMMAND_LENGTH,
-            icons.bitmask,
             required_count,
-            REQUIRED_COUNT_OFFSET,
         };
     }
 
     MapScriptWord target = map_script_word_at(JUMP_TARGET_OFFSET_CutsceneCmd_jump_if_title_screen_icon_count_equals, script_address);
-    return (IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals){ target.word, icons.bitmask, target.word, target.first_byte };
+    return (IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals){ target.word, target.word};
 }
 
 /* CutsceneCmd_jump_if_title_screen_icon_count_equals: r7 = script pointer -> r7 (new pointer), r0 = 1 */
 Next CutsceneCmd_jump_if_title_screen_icon_count_equals(void) {
     IconCountJump_CutsceneCmd_jump_if_title_screen_icon_count_equals jump = jump_if_title_screen_icon_count_equals(G(u8, R7));
     R0 = 1;
-    R1 = jump.icon_bitmask;
     R4 = jump.operand;
-    R6 = jump.read_scratch;
     R7 = jump.next_script;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -6187,8 +6113,6 @@ enum {
 typedef struct {
     u32 next_script;    /* where the cutscene script continues */
     u32 value_read;     /* last operand read: the icon count, or the jump target */
-    u32 read_cursor;    /* operand offset, or what the word read left of it */
-    u32 icon_bitmask;   /* which title screen icons are earned */
 } IconCountJump;
 
 /* CutsceneCmd_jump_if_title_screen_icon_count_not_equal: 080379E4-08037A06 THUMB, bn6f map_script_cutscene.s:4743
@@ -6201,20 +6125,17 @@ static IconCountJump jump_if_title_screen_icon_count_not_equal(u8 *script) {
     TitleScreenIcons icons = count_title_screen_icons();
 
     if (icons.count == expected_count) {
-        return (IconCountJump){ (uintptr_t)script + COMMAND_SIZE_CutsceneCmd_jump_if_title_screen_icon_count_not_equal, expected_count,
-                                ICON_COUNT_OPERAND, icons.bitmask };
+        return (IconCountJump){ (uintptr_t)script + COMMAND_SIZE_CutsceneCmd_jump_if_title_screen_icon_count_not_equal, expected_count};
     }
 
     MapScriptWord target = map_script_word_at(JUMP_TARGET_OPERAND, (uintptr_t)script);
-    return (IconCountJump){ target.word, target.word, target.first_byte, icons.bitmask };
+    return (IconCountJump){ target.word, target.word};
 }
 
 Next CutsceneCmd_jump_if_title_screen_icon_count_not_equal(void) {
     IconCountJump jump = jump_if_title_screen_icon_count_not_equal(G(u8, R7));
     R0 = 1;
-    R1 = jump.icon_bitmask;
     R4 = jump.value_read;
-    R6 = jump.read_cursor;
     R7 = jump.next_script;
     SET_FLAGS_ADD(0, R0); /* N, Z of the result; C and V clear on both paths */
     RETURN_TO_CALLER();
@@ -6904,11 +6825,9 @@ static CoordSpecialStep coord_special_step(CutsceneState *cutscene, u8 *script) 
     return coord_special_result(1, (u32)(uintptr_t)script + 0xA);
 }
 
-/* CutsceneCmd_ow_player_coord_special(r5 = cutscene state, r7 = script pointer) -> r0, r7, nz */
 Next CutsceneCmd_ow_player_coord_special(void) {
     CoordSpecialStep step = coord_special_step(G(CutsceneState, R5), G(u8, R7));
     R7 = step.script;
-    R0 = step.result;
     SET_FLAGS_NZ(step.result);
     RETURN_TO_CALLER();
 }
@@ -6946,7 +6865,6 @@ typedef struct {
     u32 finished;    /* 1 = command finished, 0 = still waiting */
     u32 yDelta;      /* Y push applied this frame, else the value carried in */
     u32 zDelta;      /* Z push applied this frame (none), else the value carried in */
-    u32 playerZ;     /* result of the position update, else the value carried in */
     u32 stepTable;   /* step-table address once the move has started, else the value carried in */
     u8 *scriptPos;   /* cutscene-script cursor, advanced past the command when it finishes */
 } MovePlayerResult;
@@ -6962,13 +6880,11 @@ typedef struct {
  * coordinates, then count the duration down.  When it runs out, clear the flag,
  * skip the whole 5-byte command in the script and report the command finished.
  */
-static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene, u8 *scriptPos, u32 yDeltaIn,
-                                                        u32 zDeltaIn, u32 playerZIn, u32 stepTableIn) {
+static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene, u8 *scriptPos, u32 yDeltaIn, u32 zDeltaIn, u32 stepTableIn) {
     MovePlayerResult result;
     result.finished = 0;     /* "waiting" unless the move completes below */
     result.yDelta = yDeltaIn;
     result.zDelta = zDeltaIn;
-    result.playerZ = playerZIn;
     result.stepTable = stepTableIn;
     result.scriptPos = scriptPos;
 
@@ -6997,7 +6913,7 @@ static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene,
     s32 stepY = (s8)byte_8037CB4[facing * STEP_COMPONENTS + STEP_Y];
     result.yDelta = speed * stepY;
     result.zDelta = 0;
-    result.playerZ = offset_player_position(speed * stepX, result.yDelta, result.zDelta).z_after;
+    offset_player_position(speed * stepX, result.yDelta, result.zDelta);
     result.stepTable = A_byte_8037CB4;
 
     /* One frame less to go; the command keeps waiting while the count is positive. */
@@ -7013,14 +6929,10 @@ static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene,
     return result;
 }
 
-/* CutsceneCmd_move_player_in_facing_direction(r5 = cutscene state, r7 = script
- * cursor, r1-r4 = values carried in) -> nz (finished), r1, r2, r3, r4, r7. */
 Next CutsceneCmd_move_player_in_facing_direction(void) {
     MovePlayerResult result =
-        move_player_in_facing_direction(G(CutsceneState, R5), G(u8, R7), R1, R2, R3, R4);
-    R1 = result.yDelta;
+        move_player_in_facing_direction(G(CutsceneState, R5), G(u8, R7), R1, R2, R4);
     R2 = result.zDelta;
-    R3 = result.playerZ;
     R4 = result.stepTable;
     R7 = (u32)(uintptr_t)result.scriptPos;
     SET_FLAGS_NZ(result.finished);
@@ -7117,26 +7029,20 @@ enum {
     COMMAND_SIZE_CutsceneCmd_write_S200ace0_unk_20 = 5           /* command byte and one word */
 };
 
-typedef struct {
-    u32 routine;        /* the word read from the script */
-    u32 store_result;   /* as returned by the routine pointer writer */
-} CutsceneRoutineWrite;
-
-static CutsceneRoutineWrite cutscene_write_unk20(u32 script_cursor) {
+static u32 cutscene_write_unk20(u32 script_cursor) {
     MapScriptWord read = map_script_word_at(ROUTINE_WORD_OFFSET, script_cursor);
 
-    CutsceneRoutineWrite written;
-    written.routine = read.word;
-    written.store_result = write_ow_routine_pointer(read.word);
+    u32 written;
+    written = read.word;
+    write_ow_routine_pointer(read.word);
     return written;
 }
 
 /* The script cursor advances past the command and the command returns 1. C and V
  * come from the cursor addition, N and Z from the return value. */
 Next CutsceneCmd_write_S200ace0_unk_20(void) {
-    CutsceneRoutineWrite written = cutscene_write_unk20(R7);
-    R1 = written.store_result;
-    R4 = written.routine;
+    u32 written = cutscene_write_unk20(R7);
+    R4 = written;
     SET_FLAGS_ADD(R7, COMMAND_SIZE_CutsceneCmd_write_S200ace0_unk_20);
     R7 += COMMAND_SIZE_CutsceneCmd_write_S200ace0_unk_20;
     SET_FLAGS_NZ(R0 = 1);
@@ -7315,7 +7221,6 @@ enum {
 
 typedef struct {
     u32 status;          /* command result, always 1 */
-    u32 shader_state;    /* value returned by the shader setter */
     u32 operand;         /* mode byte (default path) or shader color (custom path) */
     u32 byte_value;      /* mode operand offset (default path) or shader color's low byte (custom path) */
     u32 command_length;  /* bytes the script position advances */
@@ -7326,14 +7231,14 @@ static NaviColorShaderCmdResult cutscene_set_ow_player_navi_color_shader(u8 *scr
     u32 mode = read_map_script_byte(script, MODE_OPERAND_OFFSET);
 
     if (mode == NAVI_SHADER_MODE_DEFAULT) {
-        out.shader_state = set_default_ow_player_navi_color_shader();
+        set_default_ow_player_navi_color_shader();
         out.operand = mode;
         out.byte_value = MODE_OPERAND_OFFSET;
         out.command_length = DEFAULT_COMMAND_LENGTH;
     } else {
         /* Custom shader: read the halfword operand and apply it. */
         MapScriptHalfword shader = read_map_script_halfword(script + SHADER_OPERAND_OFFSET);
-        out.shader_state = set_ow_player_navi_color_shader(shader.halfword);
+        set_ow_player_navi_color_shader(shader.halfword);
         out.operand = shader.halfword;
         out.byte_value = shader.low_byte;
         out.command_length = CUSTOM_COMMAND_LENGTH;
@@ -7346,7 +7251,6 @@ static NaviColorShaderCmdResult cutscene_set_ow_player_navi_color_shader(u8 *scr
 Next CutsceneCmd_set_ow_player_navi_color_shader(void) {
     NaviColorShaderCmdResult res = cutscene_set_ow_player_navi_color_shader(G(u8, R7));
     R0 = res.status;
-    R3 = res.shader_state;
     R4 = res.operand, R6 = res.byte_value;
     SET_FLAGS_ADD(R7, res.command_length);  /* C and V from advancing the script position */
     R7 += res.command_length;
@@ -7661,11 +7565,12 @@ Next MapScriptSubCmd_spawn_ow_map_object(void) {
 
 /* ── MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+OWPlayerCoords read_ow_player_coords(void);
+typedef struct { u32 x; u32 y; u32 z; } call_ReadOWPlayerObjectCoords_result;
+/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
 static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2, R3 };
+    OWPlayerCoords result = read_ow_player_coords();
+    return (call_ReadOWPlayerObjectCoords_result){ result.x, result.y, result.z };
 }
 
 typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player;
@@ -7730,9 +7635,9 @@ u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_add
     call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player x_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_X_OFFSET, (u32)(uintptr_t)script);
     call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player y_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Y_OFFSET, x_offset.r7);
     call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player z_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Z_OFFSET, y_offset.r7);
-    u32 x = player.r0 + (x_offset.r4 << 16);
-    u32 y = player.r1 + (y_offset.r4 << 16);
-    u32 z = player.r2 + (z_offset.r4 << 16);
+    u32 x = player.x + (x_offset.r4 << 16);
+    u32 y = player.y + (y_offset.r4 << 16);
+    u32 z = player.z + (z_offset.r4 << 16);
 
     call_ReadMapScriptByte_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player type = call_ReadMapScriptByte_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_OBJECT_TYPE, z_offset.r7);
     call_ReadMapScriptWord_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player param = call_ReadMapScriptWord_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_SPAWN_PARAM, type.r7);
@@ -7903,9 +7808,7 @@ FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, 
  * Flags: nz from the final mov r0, #1 (always nonzero). */
 Next MapScriptSubCmd_free_ow_map_object(void) {
     FreedMapObjectSlot res = free_cutscene_map_object(R4, G(CutsceneState, R5), R7, R2, R3);
-    R1 = res.free_mask;
     R2 = res.free_pass;
-    R3 = res.free_offset;
     R4 = res.slot_offset;
     R7 = res.script_pos;
     SET_FLAGS_NZ(1);
@@ -7952,18 +7855,12 @@ FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_p
     return res;
 }
 
-/* Free all spawned overworld map objects and step the script pointer past this command. */
-FreeMapObjectsResult free_all_spawned_ow_map_objects(CutsceneState *state, u32 script_pos) {
-    return free_map_object_slots(state, script_pos, 0, 0, 0).loop;
-}
 
 /* MapScriptSubCmd_free_all_spawned_ow_map_objects: r5 = cutscene state base, r7 = script pointer.
  * Returns with r0 = 1 and N/Z from that value (N=0, Z=0). */
 Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
     FreeMapObjectsLeftovers res = free_map_object_slots(G(CutsceneState, R5), R7, R1, R2, R3);
-    R1 = res.mask_or_addr;
     R2 = res.pass_or_after;
-    R3 = res.offset_or_mask;
     R4 = res.loop.end_offset;
     R7 = res.loop.script_pos;
     SET_FLAGS_NZ(R0 = 1);
@@ -8198,26 +8095,22 @@ enum {
 };
 
 typedef struct {
-    u32 map_index;
     u32 transition_type;
-    u32 param_or_warp_result;   /* parameter byte, or what the warp call returned */
     u32 last_operand;           /* last value read from the script */
     u32 length;                 /* how far the script cursor moves */
 } WarpCmdResult;
 
 /* Handle one "warp" cutscene command. The map index and transition type are
  * handed back unchanged when the command only stores the pending warp data. */
-static WarpCmdResult cutscene_warp_cmd(CutsceneState *cutscene, u8 *script, u32 script_address,
-                                       u32 map_index, u32 transition_type) {
+static WarpCmdResult cutscene_warp_cmd(CutsceneState *cutscene, u8 *script, u32 script_address, u32 transition_type) {
     WarpCmdResult result;
     u32 param = read_map_script_byte(script, PARAM_OFFSET);
 
     if (param & WARP_PARAM_CURRENT_ENTRY) {
         /* Re-warp to the warp entry the warp system currently holds. */
         WarpEntry entry = get_current_warp_entry();
-        result.param_or_warp_result = arm_pending_warp_and_enter_warp_subsystem(
+        arm_pending_warp_and_enter_warp_subsystem(
             entry.warpData, entry.warpIndex, entry.transitionType);
-        result.map_index = entry.warpIndex;
         result.transition_type = entry.transitionType;
         result.last_operand = param;
         result.length = CURRENT_ENTRY_CMD_LENGTH;
@@ -8228,8 +8121,6 @@ static WarpCmdResult cutscene_warp_cmd(CutsceneState *cutscene, u8 *script, u32 
         /* Remember the following word as the warp data of a later warp. */
         u32 pending = map_script_word_at(PENDING_DATA_OFFSET, script_address).word;
         cutscene->DefaultScriptTable = pending;
-        result.param_or_warp_result = param;
-        result.map_index = map_index;
         result.transition_type = transition_type;
         result.last_operand = pending;
         result.length = STORE_PENDING_CMD_LENGTH;
@@ -8244,25 +8135,21 @@ static WarpCmdResult cutscene_warp_cmd(CutsceneState *cutscene, u8 *script, u32 
     u32 new_transition_type = read_map_script_byte(script, TRANSITION_TYPE_OFFSET);
 
     if (param & WARP_PARAM_SUBSYSTEM_0x14)
-        result.param_or_warp_result = arm_warp_and_set_subsystem_0x14(
+        arm_warp_and_set_subsystem_0x14(
             warp_data, SCRIPT_WARP_MAP_INDEX, new_transition_type);
     else
-        result.param_or_warp_result = arm_pending_warp_and_enter_warp_subsystem(
+        arm_pending_warp_and_enter_warp_subsystem(
             warp_data, SCRIPT_WARP_MAP_INDEX, new_transition_type);
 
-    result.map_index = SCRIPT_WARP_MAP_INDEX;
     result.transition_type = new_transition_type;
     result.last_operand = new_transition_type;
     result.length = WARP_NOW_CMD_LENGTH;
     return result;
 }
 
-/* CutsceneCmd_warp_cmd_8038040(r5 = cutscene state, r7 = script cursor) -> nz r1 r2 r3 r4 r7 */
 Next CutsceneCmd_warp_cmd_8038040(void) {
-    WarpCmdResult result = cutscene_warp_cmd(G(CutsceneState, R5), G(u8, R7), R7, R1, R2);
-    R1 = result.map_index;
+    WarpCmdResult result = cutscene_warp_cmd(G(CutsceneState, R5), G(u8, R7), R7, R2);
     R2 = result.transition_type;
-    R3 = result.param_or_warp_result;
     R4 = result.last_operand;
     R7 += result.length;
     SET_FLAGS_NZ(R0 = SCRIPT_KEEP_RUNNING);
@@ -8595,7 +8482,6 @@ enum {
 /* Result of one camera-script command: what the focus or setup call left
  * behind, the value the command read, and the new script position. */
 typedef struct {
-    u32 camera_data;       /* player's coordinates (stop) or camera script info (start) */
     u32 camera_ref;        /* following camera (stop) or setup's result (start) */
     u32 command_value;     /* command byte (stop) or camera script pointer (start) */
     u32 next_script_pos;
@@ -8615,7 +8501,6 @@ static CutsceneCameraCmdResult run_or_stop_cutscene_camera(CutsceneState *cutsce
         CameraFocus focus = focus_camera_on_player();
         cutscene->CutsceneCameraScriptActive = FALSE;
 
-        out.camera_data = focus.coords;
         out.camera_ref = (uintptr_t)focus.camera;
         out.command_value = byte.result;
         out.next_script_pos = byte.stream_pos + CAMERA_STOP_CMD_SIZE;
@@ -8629,7 +8514,6 @@ static CutsceneCameraCmdResult run_or_stop_cutscene_camera(CutsceneState *cutsce
     call_SetCutsceneCameraScript_result setup = call_SetCutsceneCameraScript(word.script_ptr);
     cutscene->CutsceneCameraScriptActive = TRUE;
 
-    out.camera_data = setup.camera_info;
     out.camera_ref = setup.setup_value;
     out.command_value = word.script_ptr;
     out.next_script_pos = word.stream_pos + CAMERA_START_CMD_SIZE;
@@ -8640,7 +8524,6 @@ static CutsceneCameraCmdResult run_or_stop_cutscene_camera(CutsceneState *cutsce
  * -> camera data, camera reference, command value, script position; flags set from the final MOV, #1 */
 Next CutsceneCmd_run_or_stop_cutscene_camera_script(void) {
     CutsceneCameraCmdResult res = run_or_stop_cutscene_camera(G(CutsceneState, R5), G(u8, R7));
-    R1 = res.camera_data;
     R2 = res.camera_ref;
     R4 = res.command_value;
     R7 = res.next_script_pos;
@@ -8772,13 +8655,10 @@ static inline call_StartBattle_result call_StartBattle(u32 r0, u32 r1, u32 r2) {
     return (call_StartBattle_result){ R2, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_CutsceneCmd_start_random_battle;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_CutsceneCmd_start_random_battle call_SetScreenFade_CutsceneCmd_start_random_battle(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_CutsceneCmd_start_random_battle){ R1, R2, R3, R5 };
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_CutsceneCmd_start_random_battle(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 /* Starts a random encounter battle, then fades the screen with parameters 0x2C / 0x10.
@@ -8864,7 +8744,6 @@ Next MapScriptCutsceneCmd_run_eStruct200a6a0_callback(void) {
     u32 script_counter = R7;
     u32 status = run_cutscene_cmd(R4, R6, &script_counter);
     R7 = script_counter;
-    R0 = status;
     SET_FLAGS_NZ(status);
     R5 = kept_r5;
     RETURN_TO_CALLER();
@@ -9001,25 +8880,20 @@ u32 install_dummy_bg_scroll_callbacks(void);
 
 /* What the terminate command hands back: the install's result, and the script
  * position just past the command byte. */
-typedef struct {
-    u32 install_result;
-    u32 next_script_pos;
-} TerminateBgScrollResult;
 
 /* Cutscene command with no parameters: stop the background scroll effect by
  * installing the dummy scroll callbacks, then step past the command byte. */
-static TerminateBgScrollResult terminate_bg_scroll_effect(u32 script_pos) {
-    TerminateBgScrollResult result;
-    result.install_result = install_dummy_bg_scroll_callbacks();
-    result.next_script_pos = script_pos + 1;
+static u32 terminate_bg_scroll_effect(u32 script_pos) {
+    u32 result;
+    install_dummy_bg_scroll_callbacks();
+    result = script_pos + 1;
     return result;
 }
 
 /* CutsceneCmd_terminate_bg_scroll_effect(R7 = script position) -> R0, R1, R7 */
 Next CutsceneCmd_terminate_bg_scroll_effect(void) {
-    TerminateBgScrollResult result = terminate_bg_scroll_effect(R7);
-    R1 = result.install_result;
-    R7 = result.next_script_pos;
+    u32 result = terminate_bg_scroll_effect(R7);
+    R7 = result;
     R0 = CUTSCENE_CMD_CONTINUE;
     SET_FLAGS_ADD(R7 - 1, 1);   /* C and V come from advancing the script position */
     SET_FLAGS_NZ(R0);           /* N and Z come from loading the result */
@@ -9350,10 +9224,11 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_change_navi_maybe_80382f
 
 /* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
 typedef struct { u32 setter_leftover; } call_SetCurPETNavi_result;
-static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) { /* register form: calls SetCurPETNavi, which has no typed C interface yet (noted by the tool) */
-    R0 = r0;
-    GUEST_CALL(SetCurPETNavi);
-    return (call_SetCurPETNavi_result){ R3 };
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
+/* generated wrapper: SetCurPETNavi calls its typed function set_cur_pet_navi_SetCurPETNavi directly (C values, no guest registers) */
+static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
+    u32 result = set_cur_pet_navi_SetCurPETNavi((u8)r0);
+    return (call_SetCurPETNavi_result){ result };
 }
 
 typedef struct {
@@ -9626,16 +9501,11 @@ static u32 give_or_take_zenny(u32 scriptPtr) {
     return nextPtr;
 }
 
-/* CutsceneCmd_give_or_take_zenny: 08038362-08038386 THUMB, bn6f map_script_cutscene.s:6489
- *   inputs:  r7 r10 lr
- *   outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
- *   preserved: r5 */
 Next CutsceneCmd_give_or_take_zenny(void) {
     u32 ptrAfterCall = give_or_take_zenny(R7);
     R7 = ptrAfterCall + 4;              /* add r7, #4 */
     SET_FLAGS_ADD(ptrAfterCall, 4);     /* ADDS sets C and V; the MOV below sets N and Z */
     SET_FLAGS_NZ(1);
-    R0 = 1;                             /* mov r0, #1 */
     RETURN_TO_CALLER();
 }
 
@@ -9695,14 +9565,12 @@ static u32 cutscene_give_or_take_bugfrags(u32 script_ptr) {
     return give.r7;
 }
 
-/* CutsceneCmd_give_or_take_bugfrags: r7 = script pointer -> r7 + 4, r0 = 1.
- * The add r7, #4 sets C and V. The final mov r0, #1 sets N and Z. */
+/* The add r7, #4 sets C and V. */
 Next CutsceneCmd_give_or_take_bugfrags(void) {
     u32 script_ptr = cutscene_give_or_take_bugfrags(R7);
     SET_FLAGS_ADD(script_ptr, 4);   /* C and V from the advance */
-    SET_FLAGS_NZ(1);                /* N and Z from the result r0 = 1 */
+    SET_FLAGS_NZ(1);
     R7 = script_ptr + 4;
-    R0 = 1;
     RETURN_TO_CALLER();
 }
 
@@ -9733,9 +9601,7 @@ struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
 
 /* What the command leaves behind: the chip pack call's results and the mode byte. */
 typedef struct {
-    u32 entryField;
     u32 countField;
-    u32 status;
     u8 mode;
 } ChipCommandResult;
 
@@ -9749,14 +9615,10 @@ static ChipCommandResult give_or_take_chips(u8 *script, u32 priorStatus) {
     result.mode = read_map_script_byte(script, CHIP_CMD_MODE_OFFSET);
     if (result.mode == CHIP_MODE_TAKE) {
         struct TakeChipsResult taken = take_chips(chipId, chipCode, chipCount);
-        result.entryField = taken.count;
         result.countField = taken.amount;
-        result.status = taken.status;
     } else {
         GiveChipsResult given = give_chips_keeping_status(chipId, chipCode, chipCount, priorStatus);
-        result.entryField = given.entryField;
         result.countField = given.countField;
-        result.status = given.status;
     }
 
     return result;
@@ -9765,9 +9627,7 @@ static ChipCommandResult give_or_take_chips(u8 *script, u32 priorStatus) {
 /* CutsceneCmd_give_or_take_chips(R7 = script pointer) -> R7 = next command. */
 Next CutsceneCmd_give_or_take_chips(void) {
     ChipCommandResult result = give_or_take_chips(G(u8, R7), R3);
-    R1 = result.entryField;
     R2 = result.countField;
-    R3 = result.status;
     R4 = result.mode;
     R7 += CHIP_CMD_SIZE;
     SET_FLAGS_NZ(SCRIPT_CONTINUE);
@@ -9812,7 +9672,6 @@ static u8 give_or_take_navicust_programs(u8 *script, u32 ctx8, u32 ctx9, u32 ctx
 Next CutsceneCmd_give_or_take_navicust_programs(void) {
     u8 operation = give_or_take_navicust_programs(G(u8, R7), R8, R9, R11, R12);
     R4 = operation;
-    R6 = OPERAND_OPERATION;
     SET_FLAGS_ADD(R7, COMMAND_SIZE_CutsceneCmd_give_or_take_navicust_programs);
     R7 += COMMAND_SIZE_CutsceneCmd_give_or_take_navicust_programs;
     R0 = 1;
@@ -9888,7 +9747,6 @@ static ScriptCursorResult run_or_end_secondary_continuous_map_script_CutsceneCmd
 
 Next CutsceneCmd_cutscene_run_or_end_secondary_continuous_map_script(void) {
     ScriptCursorResult res = run_or_end_secondary_continuous_map_script_CutsceneCmd_cutscene_run_or_end_secondary_continuous_map_script(G(u8, R7));
-    R3 = A_eMapScriptState;
     R4 = res.last_value, R6 = res.last_byte, R7 = res.next_cursor;
     R0 = 1;
     SET_FLAGS_ADD(res.flags_src, res.flags_addend);
@@ -9948,11 +9806,9 @@ static ProgressCmdResult execute_progress_cmd(u8 *script) {
     };
 }
 
-/* 0803843C: r7 = script pos -> r2 r3 r4 r5 r7, nz */
 Next CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(void) {
     ProgressCmdResult res = execute_progress_cmd(G(u8, R7));
     R2 = (u32)(uintptr_t)res.game_state;
-    R3 = A_eToolkit;
     R4 = res.selector;
     R7 += PROGRESS_CMD_LENGTH;  /* advance past this command's script bytes */
     SET_FLAGS_NZ(1);  /* result 1: Z=0, N=0 */
@@ -9969,29 +9825,22 @@ enum {
     FLAG_CMD_SIZE = 2
 };
 
-typedef struct {
-    u8 operand;         /* the command's byte: zero syncs the story flags, else resets them */
-    EventFlagByte flag; /* the last flag the sync or reset routine worked on */
-} FlagCmdResult;
-
 /* Synchronize derived story flags for a zero operand, or reset them otherwise. */
-static FlagCmdResult run_flag_cmd(u8 *script) {
-    FlagCmdResult result;
+static u8 run_flag_cmd(u8 *script) {
+    u8 result;
 
-    result.operand = read_map_script_byte(script, FLAG_CMD_OPERAND_OFFSET);
-    if (result.operand == 0)
-        result.flag = synchronize_story_flags();
+    result = read_map_script_byte(script, FLAG_CMD_OPERAND_OFFSET);
+    if (result == 0)
+        synchronize_story_flags();
     else
-        result.flag = reset_flags_and_set_event_120();
+        reset_flags_and_set_event_120();
 
     return result;
 }
 
 Next CutsceneCmd_flag_cmd_8038466(void) {
-    FlagCmdResult result = run_flag_cmd(G(u8, R7));
-    R1 = result.flag.mask;
-    R3 = result.flag.address;
-    R4 = result.operand;
+    u8 result = run_flag_cmd(G(u8, R7));
+    R4 = result;
     R7 += FLAG_CMD_SIZE; /* skip to the next script command */
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
@@ -10078,20 +9927,18 @@ typedef struct {
     u32 script_ptr;       /* new script cursor */
     u32 test_value;       /* left over from the key item check, or the A button mask once the joypad was tested */
     u32 loaded_word;      /* destination read from the script; kept as passed in when nothing is read */
-    u32 loaded_byte;      /* first byte of that read; kept as passed in when nothing is read */
     u32 flags_lhs;        /* operands of the addition that decides carry and overflow */
     u32 flags_rhs;
 } RushFoodStep;
 
 /* If the player has Rush Food and presses A, read the script word that follows
  * this command and continue there. Otherwise skip the 8-byte command. */
-static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word, u32 loaded_byte) {
+static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word) {
     RushFoodStep step;
     call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8 key = call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(KEY_ITEM_RUSH_FOOD);
     bool a_pressed = false;
 
     step.loaded_word = loaded_word;
-    step.loaded_byte = loaded_byte;
 
     if (key.z) {
         /* No Rush Food: the joypad is not read. */
@@ -10106,7 +9953,6 @@ static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word, u32
         /* Read the destination word of this command and continue from it. */
         MapScriptWord destination = map_script_word_at(DESTINATION_WORD_OFFSET, script_ptr);
         step.loaded_word = destination.word;
-        step.loaded_byte = destination.first_byte;
         step.script_ptr = destination.word;
         step.flags_lhs = destination.word;  /* moving the destination clears carry and overflow */
         step.flags_rhs = 0;
@@ -10119,12 +9965,11 @@ static RushFoodStep rush_food_cutscene_step(u32 script_ptr, u32 loaded_word, u32
     return step;
 }
 
-/* sub_80384A8: r7 = script cursor; returns r0 = 1, r7 updated, with r1, r4, r6 and flags as the original leaves them. */
+/* sub_80384A8: r7 = script cursor. */
 Next MapScriptCutsceneCmd_rush_food_cmd_80384A8(void) {
-    RushFoodStep step = rush_food_cutscene_step(R7, R4, R6);
+    RushFoodStep step = rush_food_cutscene_step(R7, R4);
     R1 = step.test_value;
     R4 = step.loaded_word;
-    R6 = step.loaded_byte;
     R7 = step.script_ptr;
     SET_FLAGS_ADD(step.flags_lhs, step.flags_rhs);
     SET_FLAGS_NZ(R0 = 1);
@@ -10150,13 +9995,10 @@ static CutsceneBeastOutCounterResult cutscene_cmd_set_beast_out_counter_to_3(u32
     return result;
 }
 
-/* CutsceneCmd_set_beast_out_counter_to_3(r7 = script counter, lr) -> r7, r0 = 1, r1-r3 from the reset.
- * Flags: C and V come from the ADDS of r7 + 1; N and Z come from the MOVS r0, #1 that follows it. */
+/* Flags: C and V come from the ADDS of r7 + 1; N and Z come from the MOVS r0, #1 that follows it. */
 Next CutsceneCmd_set_beast_out_counter_to_3(void) {
     CutsceneBeastOutCounterResult result = cutscene_cmd_set_beast_out_counter_to_3(R7);
-    R1 = result.counter_reset.first;
     R2 = result.counter_reset.second;
-    R3 = result.counter_reset.third;
     SET_FLAGS_ADD(R7, 1);           /* C and V from the add */
     R7 = result.script_counter;
     SET_FLAGS_NZ(R0 = 1);           /* N and Z from mov r0, #1 (C and V unchanged) */
@@ -10173,7 +10015,6 @@ MapScriptWord map_script_word_at(u32 offset, u32 script);
 typedef struct {
     u32 scriptPos;        /* where the script continues */
     u32 jumpTarget;       /* the jump target if it was read, else the value passed in */
-    u32 rankFieldOffset;  /* where the rank byte sits in the request-BBS GUI work area */
 } JumpIfMasterRankResult;
 
 /* Cutscene command: jump if the Request BBS rank is Master.
@@ -10183,7 +10024,6 @@ static JumpIfMasterRankResult jump_if_request_bbs_master_rank(u32 scriptPos, u32
     struct ReqBBSRankResult bbs = reqBBS_read_rank();
     JumpIfMasterRankResult result;
 
-    result.rankFieldOffset = bbs.rankFieldOffset;
     if (bbs.rank == REQUEST_BBS_MASTER_RANK) {
         result.jumpTarget = map_script_word_at(sizeof(u32), scriptPos).word;
         result.scriptPos = result.jumpTarget;
@@ -10197,7 +10037,6 @@ static JumpIfMasterRankResult jump_if_request_bbs_master_rank(u32 scriptPos, u32
 /* CutsceneCmd_jump_if_req_bbs_master_rank(r7 = script position) -> r7 */
 Next CutsceneCmd_jump_if_req_bbs_master_rank(void) {
     JumpIfMasterRankResult result = jump_if_request_bbs_master_rank(R7, R4);
-    R1 = result.rankFieldOffset;
     R4 = result.jumpTarget;
     R7 = result.scriptPos;
     R0 = 1;             /* both paths return 1 */
@@ -10236,7 +10075,6 @@ static MapScriptWord jump_by_world(u32 script) {
 Next CutsceneCmd_if_in_real_world_jump_else_jump(void) {
     MapScriptWord destination = jump_by_world(R7);
     R4 = destination.word;
-    R6 = destination.first_byte;
     R7 = destination.word;
     R0 = CUTSCENE_CMD_CONTINUE_CutsceneCmd_if_in_real_world_jump_else_jump;
     SET_FLAGS_ADD(R7, 0);   /* mov r7, r4 clears C and V */

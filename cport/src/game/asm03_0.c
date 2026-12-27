@@ -1121,7 +1121,6 @@ u32 object_isInFrontOfCamera(void) {
  * the camera, else 0; the second output is the in-front mask. */
 Next camera_isObjectInFrontOfCamera_80269D0(void) {
     R0 = object_isInFrontOfCamera();
-    R1 = OBJECT_IN_FRONT_MASK;
     RETURN_TO_CALLER();
 }
 
@@ -1302,12 +1301,10 @@ static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWor
     return (call_flags_clearFlagWordBit_802FE6A_result){ R3 };
 }
 
-typedef struct { u32 r5; } call_screenFade_resetSecondSlot_80062EC_result;
-/* register form: generated wrapper: screenFade_resetSecondSlot_80062EC has no typed C interface yet */
-static inline call_screenFade_resetSecondSlot_80062EC_result call_screenFade_resetSecondSlot_80062EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(screenFade_resetSecondSlot_80062EC);
-    return (call_screenFade_resetSecondSlot_80062EC_result){ R5 };
+sub_80062EC_result run_sub_80062EC(u32 slot);
+/* generated wrapper: screenFade_resetSecondSlot_80062EC calls its typed function run_sub_80062EC directly (C values, no guest registers) */
+static inline u32 call_screenFade_resetSecondSlot_80062EC(u32 slot) {
+    return run_sub_80062EC(slot).slot;
 }
 
 typedef struct { u32 r3, r4, r5, r6, r10; } call_sound_playCrossTransformationJingle_802A3CC_result;
@@ -1336,7 +1333,7 @@ static u32 battle_object_frame_update(S20364C0 *object) {
     flagBit = object->ActorIndex;
     call_flags_clearFlagWordBit_802FE6A(flagBit);
 
-    object = G(S20364C0, call_screenFade_resetSecondSlot_80062EC((uintptr_t)object).r5);
+    object = G(S20364C0, call_screenFade_resetSecondSlot_80062EC((uintptr_t)object));
 
     object = G(S20364C0, call_sound_playCrossTransformationJingle_802A3CC().r5);
 
@@ -4831,13 +4828,6 @@ static ScreenFadeResult leave_custom_screen(S20364C0 *battleObj) {
     return fade;
 }
 
-/* Leave the custom screen and hand the two saved values back unchanged. */
-struct ExitRegs_battle_customScreenExitRotateChips_8027796 custom_screen_exit(S20364C0 *battleObj, u32 savedFirst, u32 savedSecond) {
-    leave_custom_screen(battleObj);
-
-    struct ExitRegs_battle_customScreenExitRotateChips_8027796 kept = { savedFirst, savedSecond };
-    return kept;
-}
 
 /* battle_customScreenExitRotateChips_8027796(r5 = battle object, r10 = ...) -> r2 r3 r4 r5 r6 r8 r9 r10 r11 r12 */
 Next battle_customScreenExitRotateChips_8027796(void) {
@@ -8501,7 +8491,6 @@ u32 queue_frame_tiles(S20364C0 *object_ptr) {
 /* Adapter. Inputs: r5 = object pointer, r10 = toolkit pointer. */
 Next battleStreamingGfxTransfer_802899C(void) {
     FrameTileUploadResult result = upload_frame_tiles(G(S20364C0, R5), R2, R3);
-    R0 = result.record_addr;
     R2 = result.record_word2;
     R3 = result.record_word3;
     RETURN_TO_CALLER();

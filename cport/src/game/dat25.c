@@ -11,25 +11,19 @@
 /* ── sub_80922D4 ── */
 CurPETNaviInfo read_cur_pet_navi(void);
 
-typedef struct {
-    u32 status;
-    u32 game_state;
-} RecordPetNaviResult;
-
 /* Record which navi is currently in the PET in the cutscene state's parameter byte.
  * The status is always 0 (callers branch on the resulting Z flag); the game state
  * pointer from the navi lookup is passed on. */
-static RecordPetNaviResult record_cur_pet_navi(CutsceneState *cutscene) {
+static u32 record_cur_pet_navi(CutsceneState *cutscene) {
     CurPETNaviInfo info = read_cur_pet_navi();
     cutscene->CutsceneParam32 = info.navi;
-    return (RecordPetNaviResult){ 0, info.game_state };
+    return 0;
 }
 
-/* sub_80922D4(r5 = cutscene state) -> r0 = 0, Z set; r3 = game state pointer */
+/* sub_80922D4(r5 = cutscene state) -> r0 = 0, Z set */
 Next sub_80922D4(void) {
-    RecordPetNaviResult result = record_cur_pet_navi(G(CutsceneState, R5));
-    R0 = result.status;
-    R3 = result.game_state;
+    u32 result = record_cur_pet_navi(G(CutsceneState, R5));
+    R0 = result;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

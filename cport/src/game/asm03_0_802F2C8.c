@@ -1430,10 +1430,6 @@ Next sprite_setAffineTransform_802FE7A(void) {
     R1 = A_math_sinTable;
     R2 = s.table_index;
     R3 = s.scale_y;
-    /* The original ends on LSRS #4: N and Z come from the result, C is bit 3 of
-     * the product, V is 0 (the last flag-setting NEG cannot overflow).
-     * ADDS of (-carry) and (result + carry) gives the same N, Z, C and V = 0. */
-    SET_FLAGS_ADD(0u - (u32)s.carry, s.result + (u32)s.carry);
     RETURN_TO_CALLER();
 }
 
@@ -1748,14 +1744,10 @@ Next camera_updateDerivedOffsets_803007C(void) {
 }
 
 /* ── battle_clampCameraToBounds_80300AC ── */
-/* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside
- * the stage bounds. The routine ends with the SUBS and ASRS at 080300FC/080300FE, so the
- * final flags come from those. N and Z follow the shifted Y value. C is bit 15 of the
- * unshifted difference, and V is the signed overflow of that subtraction. */
+/* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside the stage
+ * bounds. C is bit 15 of the unshifted difference, and V is the signed overflow of that subtraction. */
 
 
-/* Choose CMP operands whose result sets the carry and overflow flags as requested.
- * SET_FLAGS_NZ afterwards sets N and Z without touching C or V. */
 static void set_carry_overflow_operands(CameraClampResult *out, bool carry, bool overflow) {
     if (carry && !overflow) {
         out->flags_cmp_a = 0;           out->flags_cmp_b = 0;
@@ -1812,11 +1804,11 @@ CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *came
     out.r6 = (s32)diff >> 16;
     camera->CameraYInt = out.r6;
 
-    out.r2 = highZ;   /* r2 still holds the last bound loaded */
+    out.r2 = highZ;
     out.r4 = z;
 
     bool carry = ((diff >> 15) & 1) != 0;                              /* ASRS #16 carry-out */
-    bool overflow = (((clampedY ^ z) & (clampedY ^ diff)) >> 31) != 0; /* SUBS overflow */
+    bool overflow = (((clampedY ^ z) & (clampedY ^ diff)) >> 31) != 0;
     set_carry_overflow_operands(&out, carry, overflow);
     return out;
 }
@@ -1831,11 +1823,8 @@ static void camera_clamp_exit(void) {
 Next battle_clampCameraToBounds_80300AC(void) {
     CameraClampResult result = clamp_camera_to_bounds(G(Rec_clamp_camera_to_bounds_camera, R5));
     R1 = result.r1;
-    R2 = result.r2;
     R4 = result.r4;
     R6 = result.r6;
-    SET_FLAGS_CMP(result.flags_cmp_a, result.flags_cmp_b);  /* sets C and V */
-    SET_FLAGS_NZ(result.r6);                                /* sets N and Z from the shifted Y */
     RETURN_TO_CALLER();
 }
 
@@ -2086,7 +2075,7 @@ u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
 
 /* SetCameraXYZ: x, y, z in; the camera object pointer is returned in the output. */
 Next SetCameraXYZ(void) {
-    R3 = set_camera_xyz(R0, R1, R2);
+    set_camera_xyz(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3331,7 +3320,6 @@ Next redrawBGTileMapWholeWindow_803086C(void) {
     redraw_whole_window(R0, R1, G(MapTilesState200be70, R5));
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     /* the row copier ends on an equal compare */
-    SET_FLAGS_CMP(0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -3526,11 +3514,8 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script,
 Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
     NpcListResult result = load_npc_list(G(u32, R0), R2, R5, R6, R7);
-    R0 = result.cursor;
-    R1 = result.index;
     R2 = result.script;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
-    SET_FLAGS_CMP(0, 0);    /* both exits follow a compare of equal values */
     RETURN_TO_CALLER();
 }
 
@@ -4689,13 +4674,11 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 limits_in, u3
     return (CameraDeltaResult){ 1, A_dword_200F3E0, new_y, y, y_offset };
 }
 
-/* camera_moveByDelta_80310B0: r0 = dx, r1 = dy; outputs r3, r4, r6, C, V */
+/* camera_moveByDelta_80310B0: r0 = dx, r1 = dy */
 Next camera_moveByDelta_80310B0(void) {
     CameraDeltaResult res = camera_move_by_delta(R0, R1, R4, R6);
     R3 = res.r3;
-    R4 = res.r4;
     R6 = res.r6;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -6068,22 +6051,16 @@ static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollS
     return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){ R1, R4, R6, R7, R8, R9 };
 }
 
-/* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E.
- *
- * The original pushes r0, r1, r2 and r5 at entry and pops them before returning, so the
- * adapter writes the entry values back. The shared tail at loc_803150E pops the frame itself.
- *
- * Flags: the typed code returns compare operands for C and V, and the value N and Z follow.
- */
+/* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E. The original
+ * pushes r0, r1, r2 and r5 at entry and pops them before returning, so the adapter writes the entry
+ * values back. The shared tail at loc_803150E pops the frame itself. */
 
-/* Operands for SET_FLAGS_CMP(a, b), which give C and V, and the value N and Z follow. */
 typedef struct {
     u32 a;
     u32 b;
     u32 nz;
 } CmpOperands_battle_scrollStep_80314CC;
 
-/* Compare operands that give C = carry and V = overflow, with N and Z from `result`. */
 static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry, bool overflow) {
     CmpOperands_battle_scrollStep_80314CC o;
 
@@ -6109,10 +6086,8 @@ static CameraOut camera_move(u32 r0, u32 r1) {
     return c;
 }
 
-/* Shared tail, also entered directly at loc_803150E: camera step with r0 = 0 and r1 = the
- * wedge's r1, then scroll_bits |= r3 << 1.
- * Flags: lsl #1 sets C from bit 31 of the camera's r3, orr sets N and Z from the new scroll
- * bits, and V stays as the camera left it. */
+/* Shared tail, also entered directly at loc_803150E: camera step with r0 = 0 and r1 = the wedge's r1,
+ * then scroll_bits |= r3 << 1. */
 typedef struct {
     u32 r3, r4, r6, scroll_bits;
     CmpOperands_battle_scrollStep_80314CC flags;
@@ -6134,7 +6109,6 @@ static TailResult scroll_tail(u32 wedge_r1, u32 scroll_bits) {
 /* Everything battle_scrollStep_80314CC leaves in registers. */
 typedef struct {
     u32 r3, r4, r6, r7, r8, r9, scroll_bits;
-    CmpOperands_battle_scrollStep_80314CC flags;
 } StepResult;
 
 static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits) {
@@ -6157,9 +6131,6 @@ static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits
         s.r4 = first.r4;
         s.r6 = first.r6;
         s.scroll_bits = bits;
-        s.flags.a = 1;
-        s.flags.b = 1;
-        s.flags.nz = 0;
         return s;
     }
 
@@ -6176,7 +6147,6 @@ static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits
     s.r8 = hit.r8;
     s.r9 = hit.r9;
     s.scroll_bits = tail.scroll_bits;
-    s.flags = tail.flags;
     return s;
 }
 
@@ -6187,8 +6157,6 @@ Next battle_scrollStep_80314CC(void) {
     StepResult s = battle_scroll_step(R0, R5, R12);
     R3 = s.r3, R4 = s.r4, R6 = s.r6, R7 = s.r7, R8 = s.r8, R9 = s.r9, R12 = s.scroll_bits;
     R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R5 = entry_r5;
-    SET_FLAGS_CMP(s.flags.a, s.flags.b);
-    SET_FLAGS_NZ(s.flags.nz);
     RETURN_TO_CALLER();
 }
 
@@ -6333,8 +6301,6 @@ PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 battleObject_panelHitHea
 Next battleObject_isHitByPanelRectangle_8031570(void) {
     PanelHitRegs_battleObject_isHitByPanelRectangle_8031570 out = battleObject_panelHitHead(G(Rec_battleObject_panelHitHead_obj, R0), R2, R3, R4, R5);
     R0 = out.hit, R2 = out.cross, R3 = out.edgeSum, R4 = out.edgeB, R5 = out.total, R6 = out.dx, R7 = out.dy;
-    SET_FLAGS_CMP(out.total, 0);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6355,7 +6321,7 @@ Next loc_8031588(void) {
     RETURN_TO_CALLER();
 }
 
-/* Entry at loc_803158C: unconditional hit; C and V pass through from the caller */
+/* Entry at loc_803158C: unconditional hit */
 Next loc_803158C(void) {
     R0 = panel_hit_result();
     SET_FLAGS_NZ(R0);
@@ -6427,12 +6393,9 @@ CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2
     return cursor_blink_advance_tail(cross, a * r6, b * r7, cross, r6, r7);
 }
 
-/* sub_80315B8(r0 = cursor, r2, r3, r4, r5) -> r0 (flags N, Z, C, V) */
 Next textbox_computeCursorBlinkAdvance_80315B8(void) {
     CursorBlinkRegs out = cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, R0), R2, R3, R4, R5);
     R0 = out.above_zero, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
-    SET_FLAGS_CMP(out.r5, 0);
-    SET_FLAGS_NZ(out.above_zero);
     RETURN_TO_CALLER();
 }
 
@@ -6848,9 +6811,6 @@ Next ow_zModifierHalfPlane_803178A(void) {
     R1 = 0;
     R2 = (u32)(uintptr_t)offset.header_ptr;
     R3 = offset.byte1;
-    /* C and V come from the ADDS; the final MOVS #0 sets only N and Z. */
-    SET_FLAGS_ADD(offset.first, offset.second);
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -6906,8 +6866,6 @@ Next ow_zModifierTest80315B8_80317A6(void) {
     R1 = 0;
     R2 = (u32)(uintptr_t)modifier.header_ptr;
     R3 = modifier.byte1;
-    SET_FLAGS_ADD(modifier.base, modifier.offset);  /* C and V come from the add */
-    SET_FLAGS_NZ(R1);                               /* N and Z from the final mov r1, #0 */
     RETURN_TO_CALLER();
 }
 
@@ -6965,17 +6923,14 @@ static EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_re
     return result;
 }
 
-/* textbox_sumCursorEntryHeader_80317C2(r0 = source coords, r5 = scratch) -> r0 = sum, r1 = 0,
- * r2 = entry header address, r3 = header byte 1.
- * Flags: N/Z from the final MOV of r1 = 0, C/V from the add. */
+/* textbox_sumCursorEntryHeader_80317C2(r0 = source coords, r5 = scratch) -> r0 = sum, r1 = 0, r2 =
+ * entry header address, r3 = header byte 1. */
 Next textbox_sumCursorEntryHeader_80317C2(void) {
     EntrySumResult res = compute_cursor_entry_sum(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = res.sum;
     R1 = 0;
     R2 = (u32)(uintptr_t)res.header_ptr;
     R3 = res.header_byte1;
-    SET_FLAGS_ADD(res.lhs, res.rhs);
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -7006,15 +6961,12 @@ static EntryHeaderRegs battle_edgeTest_currentEntryHeader(u32 source, Rec_calc_r
     return get_current_entry_header(edge_test.inside);
 }
 
-/* battle_edgeTestGetCurrentTableEntry: 080317DE-080317FA THUMB
- * inputs: r0 r5 lr; outputs: nz c v r0 r1 r2 r3 lr
- * Returns the sum of header bytes 0 and 2 in r0. r1 is zeroed, so N/Z come from that MOVS and C/V from the ADDS. */
+/* battle_edgeTestGetCurrentTableEntry: 080317DE-080317FA THUMB inputs: r0 r5 lr; outputs: nz c v r0 r1
+ * r2 r3 lr Returns the sum of header bytes 0 and 2 in r0. */
 Next battle_edgeTestGetCurrentTableEntry(void) {
     EntryHeaderRegs header = battle_edgeTest_currentEntryHeader(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = (u32)header.signed_byte0 + header.byte2;
-    SET_FLAGS_ADD((u32)header.signed_byte0, header.byte2);
     R1 = 0;
-    SET_FLAGS_NZ(R1);
     R2 = (u32)(uintptr_t)header.header_ptr;
     R3 = header.byte1;
     RETURN_TO_CALLER();
@@ -7041,17 +6993,14 @@ static EntryColumnCount get_current_entry_column_count(void) {
     return result;
 }
 
-/* table_GetCurrentEntryColumnCount_80317FA: returns the column count, and also leaves the
- * header address and header byte 1 from the header read. The second output is always 0.
- * The final flags are N/Z from that 0 (Z set, N clear); C and V are those of the add. */
+/* table_GetCurrentEntryColumnCount_80317FA: returns the column count, and also leaves the header
+ * address and header byte 1 from the header read. The second output is always 0. */
 Next table_GetCurrentEntryColumnCount_80317FA(void) {
     EntryColumnCount entry = get_current_entry_column_count();
     R0 = entry.column_count;
     R1 = 0;
     R2 = (u32)(uintptr_t)entry.header.header_ptr;
     R3 = entry.header.byte1;
-    SET_FLAGS_ADD((u32)entry.header.signed_byte0, entry.header.byte2);
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -7162,7 +7111,6 @@ enum {
     STEP_BASE = 2           /* scaled by the header shift and returned with the distance */
 };
 
-/* CMP operands (a - b) that produce a wanted carry when the compare must overflow. */
 #define OVERFLOW_CARRY_SET_A   0x80000000u
 #define OVERFLOW_CARRY_SET_B   1u
 #define OVERFLOW_CARRY_CLEAR_A 0x7FFFFFFFu
@@ -7186,21 +7134,17 @@ static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
     return value >> shift;
 }
 
-/* The panel distance and the other values the function leaves behind, plus the
- * operands of a compare whose C and V match the final flags. */
-struct PanelDistanceResult {
+typedef struct {
     u32 distance;
-    u32 step;           /* STEP_BASE >> shift; its N and Z are the final N and Z */
+    u32 step;           /* STEP_BASE >> shift */
     u32 scaled_offset;  /* the relative position value >> shift */
     u32 header_byte1;   /* the entry header's shift byte, as read */
-    u32 flags_cmp_a;
-    u32 flags_cmp_b;
-};
+} PanelDistanceResult;
 
 /* Panel distance from the source entity to its target, adjusted by the current
  * table entry's header. */
-static struct PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    struct PanelDistanceResult out;
+static PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+    PanelDistanceResult out;
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(source, target);
     EntryHeaderRegs header = get_current_entry_header(HEADER_WITH_BYTE2);
     u32 shift = header.byte1 & 0xFF;
@@ -7213,7 +7157,6 @@ static struct PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_p
     u32 scaled_offset = asr_by_reg_battle_calcPanelDistance_803182A(*rel_pos, shift);
     u32 sum = doubled + scaled_offset;
     bool carry;
-    bool overflow;
 
     out.distance = (s32)sum >> 1;
     out.step = lsr_by_reg_battle_calcPanelDistance_803182A(STEP_BASE, shift);
@@ -7221,7 +7164,6 @@ static struct PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_p
     out.header_byte1 = header.byte1;
 
     /* V is the signed overflow of the addition */
-    overflow = ((doubled ^ sum) & (scaled_offset ^ sum)) >> 31;
 
     /* C is the last bit shifted out by the step's shift, or by the halving
      * when the step is not shifted */
@@ -7232,24 +7174,15 @@ static struct PanelDistanceResult calc_panel_distance(u32 source, Rec_calc_rel_p
     else
         carry = (STEP_BASE >> (shift - 1)) & 1;
 
-    if (overflow) {
-        out.flags_cmp_a = carry ? OVERFLOW_CARRY_SET_A : OVERFLOW_CARRY_CLEAR_A;
-        out.flags_cmp_b = carry ? OVERFLOW_CARRY_SET_B : OVERFLOW_CARRY_CLEAR_B;
-    } else {
-        out.flags_cmp_a = carry;
-        out.flags_cmp_b = carry ? 0 : 1;
-    }
     return out;
 }
 
 Next battle_calcPanelDistance_803182A(void) {
-    struct PanelDistanceResult d = calc_panel_distance(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    PanelDistanceResult d = calc_panel_distance(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = d.distance;
     R1 = d.step;
     R2 = d.scaled_offset;
     R3 = d.header_byte1;
-    SET_FLAGS_CMP(d.flags_cmp_a, d.flags_cmp_b);  /* sets C and V */
-    SET_FLAGS_NZ(R1);                             /* sets N and Z; leaves C and V alone */
     RETURN_TO_CALLER();
 }
 

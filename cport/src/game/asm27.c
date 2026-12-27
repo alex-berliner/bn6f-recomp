@@ -22,8 +22,6 @@ static CopyListResult load_init_graphics_80946C4(u32 incoming_first, u32 incomin
 /* cutscene_loadInitGraphics_80946C4() -> nz (always zero) */
 Next cutscene_loadInitGraphics_80946C4(void) {
     CopyListResult copy = load_init_graphics_80946C4(R1, R3);
-    R1 = copy.r1;
-    R3 = copy.r3;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -94,7 +92,6 @@ static u32 clear_and_redraw_overworld_tilemap(void) {
 /* ow_clearAndRedrawTilemap(void) -> r0 = 0, flags N/Z from r0 */
 Next ow_clearAndRedrawTilemap(void) {
     /* what the zero fill leaves behind: its size argument and clear C/V */
-    R1 = OVERWORLD_TILEMAP_BYTES;
     SET_FLAGS_ADD(0, 0);
     R0 = clear_and_redraw_overworld_tilemap();
     SET_FLAGS_NZ(R0);

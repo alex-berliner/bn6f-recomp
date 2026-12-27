@@ -2175,31 +2175,34 @@ Next battle_getPanelDataPtr_800C6E0(void) {
 
 /* ── object_countAllyPanels_800C6F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call_object_getPanelDataOffset_result;
+typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result;
 /* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){ G(PanelData, R0) };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result){ G(PanelData, ((u32)(uintptr_t)result.panelData)) };
 }
 
-/* Panel scan results. The original's push/pop restores r4 and r7 on exit, so the
- * adapter passes their entry values in and writes them back unchanged. */
+enum {
+    FIRST_PANEL_ROW_object_countAllyPanels_800C6F0 = 1,
+    LAST_PANEL_ROW_object_countAllyPanels_800C6F0 = 3
+};
 
 #define PANEL_BLOCKING_FLAGS 0x0F880080u
 
-/* Scan panel slots 1..3 of the object, counting alliance mismatches and the
- * subset of those with no blocking flag set. */
-PanelScanResult_object_countAllyPanels_800C6F0 scan_panel_slots(u32 object, u32 keptR4, u32 keptR7) {
+/* Scan the panels of one column. Counts the panels whose alliance differs from their
+ * status/variant byte, and the subset of those with no blocking flag set, each with a
+ * bitmask of the rows. The two caller values are handed back unchanged. */
+PanelScanResult_object_countAllyPanels_800C6F0 scan_panel_slots(u32 column, u32 callerValueA, u32 callerValueB) {
     u32 mismatchCount = 0;
     u32 unflaggedCount = 0;
-    u32 mismatchSlots = 0;
-    u32 unflaggedSlots = 0;
+    u32 mismatchRows = 0;
+    u32 unflaggedRows = 0;
 
-    for (u32 slot = 1; slot <= 3; slot++) {
-        PanelData *panel = call_object_getPanelDataOffset(object, slot).r0;
-        if (panel == 0)
+    for (u32 row = FIRST_PANEL_ROW_object_countAllyPanels_800C6F0; row <= LAST_PANEL_ROW_object_countAllyPanels_800C6F0; row++) {
+        PanelData *panel = call_object_getPanelDataOffset(column, row).panel;
+        if (panel == NULL)
             continue;
 
         u8 alliance = panel->Alliance;
@@ -2208,22 +2211,22 @@ PanelScanResult_object_countAllyPanels_800C6F0 scan_panel_slots(u32 object, u32 
             continue;
 
         mismatchCount++;
-        mismatchSlots |= 1u << slot;
+        mismatchRows |= 1u << row;
 
         u32 flags = panel->Flags;
         if (flags & PANEL_BLOCKING_FLAGS)
             continue;
 
         unflaggedCount++;
-        unflaggedSlots |= 1u << slot;
+        unflaggedRows |= 1u << row;
     }
 
     return (PanelScanResult_object_countAllyPanels_800C6F0){
-        mismatchCount, unflaggedCount, mismatchSlots, unflaggedSlots, keptR4, keptR7
+        mismatchCount, unflaggedCount, mismatchRows, unflaggedRows, callerValueA, callerValueB
     };
 }
 
-/* object_countAllyPanels_800C6F0(r0 = object) -> r0 r1 r2 r3; r4 and r7 are restored unchanged */
+/* object_countAllyPanels_800C6F0(r0 = panel column) -> r0 r1 r2 r3; r4 and r7 are restored unchanged */
 Next object_countAllyPanels_800C6F0(void) {
     PanelScanResult_object_countAllyPanels_800C6F0 scan = scan_panel_slots(R0, R4, R7);
     R0 = scan.mismatchCount;
@@ -2492,63 +2495,65 @@ static inline Rec_unk_2034010 *call_battle_getPanelEntry_800C8C2_sub_800C878(u32
     return G(Rec_unk_2034010, battle_panel_entry_address(panel_index));
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result;
-/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
-static inline call_object_updatePanelParameters_result call_object_updatePanelParameters_sub_800C878(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_updatePanelParameters);
-    return (call_object_updatePanelParameters_result){ R3, R4, R5, R6, R7 };
+void update_panel_parameters(u32 panel_x, u32 panel_y);
+/* generated wrapper: object_updatePanelParameters calls its typed function update_panel_parameters directly (C values, no guest registers) */
+static inline void call_object_updatePanelParameters_sub_800C878(u32 r0, u32 r1) {
+    update_panel_parameters(r0, r1);
 }
 
-/* Mark the 8-byte slots selected by the bits of (mask >> 1) at A_unk_2034010.
- * For each selected slot: byte +1 = 1, halfword +6 = 0, byte +0 = value.
- * Returns the slot pointer the original leaves in r6 (one step past the last slot). */
-static u32 mark_slots(u32 mask, u32 value) {
-    u32 slot = A_unk_2034010;
+enum {
+    PANEL_ROWS_battle_setPanelEntriesByMaskAndUpdatePanels_800C878 = 5,
+    PANEL_COLUMNS_battle_setPanelEntriesByMaskAndUpdatePanels_800C878 = 8
+};
+
+/* First bytes of an 8-byte panel entry, layout as this function uses it. */
+typedef struct {
+    u8 value;
+    u8 unk_01;
+} PanelEntryHead;
+
+/* Start of a panel's data block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 entry_value;
+} PanelDataHead;
+
+/* For each set bit n (n >= 1) of the mask, give panel entry n the new value,
+ * set its byte 1 and clear its halfword at 6.
+ * Returns the address of the entry one past the last one visited. */
+static u32 mark_panel_entries(u32 mask, u32 value) {
+    u32 index = 0;
     for (u32 bits = mask >> 1; bits != 0; bits >>= 1) {
-        slot += 8;
+        index++;
         if (bits & 1) {
-            ST8(slot + 1, 1);
-            ST16(slot + 6, 0);
-            ST8(slot, value);
+            PanelEntryHead *head = (PanelEntryHead *)&unk_2034010[index];
+            head->unk_01 = 1;
+            unk_2034010[index].unk_06 = 0;
+            head->value = value;
         }
     }
-    return slot + 8;
+    return A_unk_2034010 + (index + 1) * sizeof(Rec_unk_2034010);
 }
 
-/* For every panel (row 0..4, column 0..7): copy the panel's entry byte into its
- * data block and refresh the panel parameters. The loop counters and slot pointer
- * follow the values returned by object_updatePanelParameters, as the original does. */
-static void update_panel_grid(u32 mask, u32 value) {
-    u32 slot = mark_slots(mask, value);
-    u32 row = 0;
-    while (row < 5) {
-        u32 col = 0;
-        while (col < 8) {
-            u32 panel = (u32)(uintptr_t)call_battle_getPanelDataPtr_800C6E0_sub_800C878(col, row);
-            u32 entry = (u32)(uintptr_t)call_battle_getPanelEntry_800C8C2_sub_800C878(col);
-            ST8(panel + 4, LD8(entry));
-            call_object_updatePanelParameters_result r =
-                call_object_updatePanelParameters_sub_800C878(col, row, col, row, slot, panel);
-            col = r.r4 + 1;
-            row = r.r5;
-            slot = r.r6;
+/* Mark the selected entries, then for every panel copy the value of the entry
+ * indexed by its column into its data block and refresh the panel parameters. */
+static void set_panel_entries_and_update_panels(u32 mask, u32 value) {
+    u32 entry_cursor = mark_panel_entries(mask, value);
+    for (u32 row = 0; row < PANEL_ROWS_battle_setPanelEntriesByMaskAndUpdatePanels_800C878; row++) {
+        for (u32 column = 0; column < PANEL_COLUMNS_battle_setPanelEntriesByMaskAndUpdatePanels_800C878; column++) {
+            PanelDataHead *panel = (PanelDataHead *)call_battle_getPanelDataPtr_800C6E0_sub_800C878(column, row);
+            PanelEntryHead *entry = (PanelEntryHead *)call_battle_getPanelEntry_800C8C2_sub_800C878(column);
+            panel->entry_value = entry->value;
+            call_object_updatePanelParameters_sub_800C878(column, row);
         }
-        row = row + 1;
     }
 }
 
-/* battle_setPanelEntriesByMaskAndUpdatePanels_800C878(r0 = slot mask, r1 = value)
- * The callees clobber r4-r7, but the original pushes and pops them, so save
- * the entry values here and restore them before returning. */
+/* battle_setPanelEntriesByMaskAndUpdatePanels_800C878(r0 = entry mask, r1 = value)
+ * The original pushes and pops r4-r7, so hold the entry values across the call. */
 Next battle_setPanelEntriesByMaskAndUpdatePanels_800C878(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    update_panel_grid(R0, R1);
+    set_panel_entries_and_update_panels(R0, R1);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -2822,13 +2827,10 @@ static inline call_object_getPanelDataOffset_result_object_crackPanelDup1 call_o
     return (call_object_getPanelDataOffset_result_object_crackPanelDup1){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_crackPanelDup1;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_crackPanelDup1 call_PlaySoundEffect_object_crackPanelDup1(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_crackPanelDup1){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_object_crackPanelDup1(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 #define PANEL_FLAG_SOLID_object_crackPanelDup1      0x10
@@ -2840,10 +2842,9 @@ static inline call_PlaySoundEffect_result_object_crackPanelDup1 call_PlaySoundEf
 #define PANEL_TYPE_CRACKED_object_crackPanelDup1    3
 #define SOUND_PANEL_CRACK_object_crackPanelDup1     0x97
 
-/* changed is the result in r0; r1 and r2 are what the original leaves in those registers. */
+/* changed is the result in r0. */
 
-/* Store the panel's new flags and type, then play the cracking sound.
- * The new flags and type are what remain in r1 and r2 afterwards. */
+/* Store the panel's new flags and type, then play the cracking sound. */
 static CrackPanelResult_object_crackPanelDup1 change_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
@@ -2882,20 +2883,17 @@ Next object_crackPanelDup1(void) {
     CrackPanelResult_object_crackPanelDup1 result = crack_panel_object_crackPanelDup1(R0, R1);
     R0 = result.changed;
     R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── object_breakPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_breakPanel;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panel; u32 second, leftover, fourth; bool carry, overflow; } call_object_getPanelDataOffset_result_object_breakPanel;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result_object_breakPanel call_object_getPanelDataOffset_object_breakPanel(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_breakPanel){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result_object_breakPanel){ G(PanelData, ((u32)(uintptr_t)result.panelData)), result.auxValue, (A__object_getPanelDataOffset + 1), result.checkedIndex, ((u32)result.flagLhs + (u32)result.flagRhs < (u32)result.flagLhs), (((~((u32)result.flagLhs ^ (u32)result.flagRhs) & ((u32)result.flagLhs ^ ((u32)result.flagLhs + (u32)result.flagRhs))) >> 31) != 0) };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -2905,7 +2903,8 @@ static inline u32 call_PlaySoundEffect_object_breakPanel(u32 sound_id, u32 sound
     return sound_param;
 }
 
-/* Returns 1 on success, 0 otherwise. r2 is returned as the original leaves it on each path. */
+/* Breaks the panel at the given position. Returns 1 on success, 0 otherwise, together with
+ * the secondary value the original hands back on each path. */
 
 #define PANEL_FLAG_BREAKABLE   0x10u
 #define PANEL_FLAG_BLOCK_MASK  0xF880080u   /* any of these bits blocks breaking */
@@ -2914,21 +2913,21 @@ static inline u32 call_PlaySoundEffect_object_breakPanel(u32 sound_id, u32 sound
 #define SFX_PANEL_BREAK_object_breakPanel        0x97u
 
 
-PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
-    call_object_getPanelDataOffset_result_object_breakPanel lookup = call_object_getPanelDataOffset_object_breakPanel(arg0, arg1);
-    PanelData *panel = lookup.r0;
+PanelBreakResult break_panel_object_breakPanel(u32 panel_x, u32 panel_y) {
+    call_object_getPanelDataOffset_result_object_breakPanel lookup = call_object_getPanelDataOffset_object_breakPanel(panel_x, panel_y);
+    PanelData *panel = lookup.panel;
 
-    /* No panel data: fail. r2 is whatever the lookup left behind. */
-    if (panel == 0)
-        return (PanelBreakResult){ 0, lookup.r2 };
+    /* No panel data: fail, passing on what the lookup left behind. */
+    if (panel == NULL)
+        return (PanelBreakResult){ 0, lookup.leftover };
 
     u32 flags = panel->Flags;
 
-    /* Panel is not breakable: fail, with r2 holding the tested mask. */
+    /* Panel is not breakable: fail, handing back the tested mask. */
     if ((flags & PANEL_FLAG_BREAKABLE) == 0)
         return (PanelBreakResult){ 0, PANEL_FLAG_BREAKABLE };
 
-    /* Panel is locked: fail, with r2 holding the blocking mask. */
+    /* Panel is locked: fail, handing back the blocking mask. */
     if ((flags & PANEL_FLAG_BLOCK_MASK) != 0)
         return (PanelBreakResult){ 0, PANEL_FLAG_BLOCK_MASK };
 
@@ -2938,7 +2937,7 @@ PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
     panel->Type = PANEL_TYPE_BROKEN_object_breakPanel;
     panel->CachedType = PANEL_TYPE_BROKEN_object_breakPanel;
 
-    /* Play the break sound. Its r2 is what the sound routine left behind. */
+    /* Play the break sound and pass on the value it leaves behind. */
     u32 sfx = call_PlaySoundEffect_object_breakPanel(SFX_PANEL_BREAK_object_breakPanel, PANEL_TYPE_BROKEN_object_breakPanel);
     return (PanelBreakResult){ 1, sfx };
 }
@@ -2953,13 +2952,12 @@ Next object_breakPanel(void) {
 
 /* ── object_breakPanel_dup1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r3; } call_object_getPanelDataOffset_result_object_breakPanel_dup1;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result_object_breakPanel_dup1;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result_object_breakPanel_dup1 call_object_getPanelDataOffset_object_breakPanel_dup1(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_breakPanel_dup1){ G(PanelData, R0), R3 };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result_object_breakPanel_dup1){ result.panelData };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -2968,41 +2966,46 @@ static inline void call_PlaySoundEffect_object_breakPanel_dup1(u32 sound_id, u32
     play_sound_effect(sound_id, sound_param);
 }
 
-/* object_breakPanel_dup1 (0800CA34): break the panel found by object_getPanelDataOffset. Returns 1 if
- * the panel was broken (normal path), 0 otherwise. */
+/* object_breakPanel_dup1 (0800CA34): damage the panel at the given position one stage. A plain panel
+ * becomes broken, one with any of the blocking flags only becomes cracked; both play the break sound. */
 
-#define PANEL_ACTIVE_FLAG      0x10u
-#define PANEL_BLOCK_FLAGS      0xF080080u
-#define PANEL_CLEAR_MASK_NORM  0x3F5Fu
-#define PANEL_CLEAR_MASK_BLOCK 0x3F0Fu
-#define PANEL_BLOCK_BIT        0x40u
-#define PANEL_BREAK_SOUND      0x97u
+#define BREAK_PANEL_ACTIVE_FLAG         0x10u
+#define BREAK_PANEL_BLOCK_FLAGS         0xF080080u
+#define BREAK_PANEL_CLEAR_MASK_BROKEN   0x3F5Fu
+#define BREAK_PANEL_CLEAR_MASK_CRACKED  0x3F0Fu
+#define BREAK_PANEL_CRACKED_KEEP_BIT    0x40u
+#define BREAK_PANEL_SOUND               0x97u
 
-void break_panel_object_breakPanel_dup1(u32 object, u32 panelKey) {
-    PanelData *panel = call_object_getPanelDataOffset_object_breakPanel_dup1(object, panelKey).r0;
-    if (panel == 0)
+enum {
+    BREAK_PANEL_TYPE_BROKEN = 1,
+    BREAK_PANEL_TYPE_CRACKED = 3
+};
+
+void break_panel_object_breakPanel_dup1(u32 panel_x, u32 panel_y) {
+    PanelData *panel = call_object_getPanelDataOffset_object_breakPanel_dup1(panel_x, panel_y).panel;
+    if (panel == NULL)
         return;
 
     u32 flags = panel->Flags;
-    if ((flags & PANEL_ACTIVE_FLAG) == 0)
+    if ((flags & BREAK_PANEL_ACTIVE_FLAG) == 0)
         return;
 
-    if ((flags & PANEL_BLOCK_FLAGS) == 0) {
-        /* Plain break: clear the state bits, advance the counter, play the break sound. */
-        flags = (flags & ~PANEL_CLEAR_MASK_NORM) + 1;
+    if ((flags & BREAK_PANEL_BLOCK_FLAGS) == 0) {
+        /* Break: clear the state bits and put the new panel type in the low bits of the flags. */
+        flags = (flags & ~BREAK_PANEL_CLEAR_MASK_BROKEN) + BREAK_PANEL_TYPE_BROKEN;
         panel->Flags = flags;
-        panel->Type = 1;
-        panel->CachedType = 1;
-        call_PlaySoundEffect_object_breakPanel_dup1(PANEL_BREAK_SOUND, 1);
+        panel->Type = BREAK_PANEL_TYPE_BROKEN;
+        panel->CachedType = BREAK_PANEL_TYPE_BROKEN;
+        call_PlaySoundEffect_object_breakPanel_dup1(BREAK_PANEL_SOUND, BREAK_PANEL_TYPE_BROKEN);
         return;
     }
 
-    /* Blocked variant: set the block bit, clear the other state bits, advance by 3. */
-    flags = ((flags | PANEL_BLOCK_BIT) & ~PANEL_CLEAR_MASK_BLOCK) + 3;
+    /* Blocked panel: set the extra bit, clear the other state bits and only crack it. */
+    flags = ((flags | BREAK_PANEL_CRACKED_KEEP_BIT) & ~BREAK_PANEL_CLEAR_MASK_CRACKED) + BREAK_PANEL_TYPE_CRACKED;
     panel->Flags = flags;
-    panel->Type = 3;
-    panel->CachedType = 3;
-    call_PlaySoundEffect_object_breakPanel_dup1(PANEL_BREAK_SOUND, 3);
+    panel->Type = BREAK_PANEL_TYPE_CRACKED;
+    panel->CachedType = BREAK_PANEL_TYPE_CRACKED;
+    call_PlaySoundEffect_object_breakPanel_dup1(BREAK_PANEL_SOUND, BREAK_PANEL_TYPE_CRACKED);
 }
 
 Next object_breakPanel_dup1(void) {
@@ -3167,8 +3170,6 @@ Next object_breakPanel_dup3(void) {
     BreakPanelResult result = break_or_crack_panel(R0, R1);
     R0 = result.changed;
     R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_ADD(result.flag_a, result.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -3249,13 +3250,11 @@ static inline call_object_getPanelDataOffset_result_object_panel_setPoison call_
     return (call_object_getPanelDataOffset_result_object_panel_setPoison){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_panel_setPoison;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_panel_setPoison call_PlaySoundEffect_object_panel_setPoison(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_panel_setPoison){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline u32 call_PlaySoundEffect_object_panel_setPoison(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+    return sound_param;
 }
 
 #define POISON_PANEL_DATA_TYPE          0x02  /* panel's current type */
@@ -3270,7 +3269,7 @@ static inline call_PlaySoundEffect_result_object_panel_setPoison call_PlaySoundE
 
 typedef struct {
     u32 changed;  /* 1 if the panel became poison, else 0 */
-    u32 r1, r2;   /* values left in r1/r2, which differ per path */
+    u32 r1;
 } SetPoisonResult;
 
 /* Turn the panel at (panelX, panelY) into a poison panel, with its sound effect.
@@ -3279,11 +3278,11 @@ static SetPoisonResult set_panel_poison(u32 panelX, u32 panelY) {
     call_object_getPanelDataOffset_result_object_panel_setPoison lookup = call_object_getPanelDataOffset_object_panel_setPoison(panelX, panelY);
     u32 panel = lookup.r0;
     if (panel == 0)
-        return (SetPoisonResult){ 0, lookup.r1, lookup.r2 };
+        return (SetPoisonResult){ 0, lookup.r1};
 
     u32 flags = LD32(panel + POISON_PANEL_DATA_FLAGS);
     if (!(flags & POISON_PANEL_FLAG_CHANGEABLE))
-        return (SetPoisonResult){ 0, flags, POISON_PANEL_FLAG_CHANGEABLE };
+        return (SetPoisonResult){ 0, flags};
 
     flags = (flags & ~(u32)POISON_PANEL_FLAGS_CLEARED) | POISON_PANEL_FLAGS_SET;
     ST32(panel + POISON_PANEL_DATA_FLAGS, flags);
@@ -3291,17 +3290,14 @@ static SetPoisonResult set_panel_poison(u32 panelX, u32 panelY) {
     ST8(panel + POISON_PANEL_DATA_TYPE_COPY, POISON_PANEL_TYPE);
 
     /* the sound call leaves r1 alone, so the new flags stay in it */
-    call_PlaySoundEffect_result_object_panel_setPoison sound = call_PlaySoundEffect_object_panel_setPoison(POISON_PANEL_SOUND, POISON_PANEL_TYPE);
-    return (SetPoisonResult){ 1, flags, sound.r2 };
+    call_PlaySoundEffect_object_panel_setPoison(POISON_PANEL_SOUND, POISON_PANEL_TYPE);
+    return (SetPoisonResult){ 1, flags};
 }
 
-/* object_panel_setPoison(r0 = panel X, r1 = panel Y) -> r0 = changed, N/Z from r0 */
 Next object_panel_setPoison(void) {
     SetPoisonResult result = set_panel_poison(R0, R1);
     R0 = result.changed;
     R1 = result.r1;
-    R2 = result.r2;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3350,33 +3346,37 @@ static inline bool call_object_isValidPanel_object_highlightPanelBlue(u32 column
     return result.valid == 0;
 }
 
-typedef struct { PanelData *r0; u32 r2, r3; } call_object_getPanelDataOffset_result_object_highlightPanelBlue;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panelData; } call_object_getPanelDataOffset_result_object_highlightPanelBlue;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result_object_highlightPanelBlue call_object_getPanelDataOffset_object_highlightPanelBlue(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_highlightPanelBlue){ G(PanelData, R0), R2, R3 };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result_object_highlightPanelBlue){ result.panelData };
 }
+
+enum {
+    PANEL_HIGHLIGHT_KEPT = 1,   /* a panel in this highlight state is left as it is */
+    PANEL_HIGHLIGHT_BLUE = 2
+};
 
 /* object_highlightPanelBlue: 0800CBEE-0800CC0A THUMB, bn6f object.s:2779.
- * Turns a valid panel's highlight state blue (2) unless it is already 1.
- * Returns the panel's resulting highlight state, or `slot` unchanged if the
- * panel is invalid (the original restores r1 from the stack on that path). */
-u32 highlight_panel_blue(u32 panel, u32 slot) {
-    if (call_object_isValidPanel_object_highlightPanelBlue(panel, slot))
-        return slot;
+ * Turns a valid panel's highlight state blue unless it is in the kept state.
+ * Returns the panel's resulting highlight state, or `row` unchanged if the
+ * panel is outside the battle grid. */
+u32 highlight_panel_blue(u32 column, u32 row) {
+    if (call_object_isValidPanel_object_highlightPanelBlue(column, row))
+        return row;
 
-    PanelData *panelData = call_object_getPanelDataOffset_object_highlightPanelBlue(panel, slot).r0;
-    u32 highlightState = panelData->HighlightState;
-    if (highlightState == 1)
+    PanelData *panel = call_object_getPanelDataOffset_object_highlightPanelBlue(column, row).panelData;
+    u32 highlightState = panel->HighlightState;
+    if (highlightState == PANEL_HIGHLIGHT_KEPT)
         return highlightState;
 
-    panelData->HighlightState = 2;
-    return 2;
+    panel->HighlightState = PANEL_HIGHLIGHT_BLUE;
+    return PANEL_HIGHLIGHT_BLUE;
 }
 
-/* object_highlightPanelBlue(r0 = panel, r1 = slot) -> r1 */
+/* object_highlightPanelBlue(r0 = column, r1 = row) -> r1 */
 Next object_highlightPanelBlue(void) {
     R1 = highlight_panel_blue(R0, R1);
     RETURN_TO_CALLER();
@@ -3694,10 +3694,8 @@ u32 check_current_panel_solid(BattleObject *obj) {
     return object_panelSolidBits(obj->PanelX, obj->PanelY);
 }
 
-/* object_isCurrentPanelSolid(r5 = battle object) -> r0 = solid bit or 0, r1 = the bit's mask */
 Next object_isCurrentPanelSolid(void) {
     R0 = check_current_panel_solid(G(BattleObject, R5));
-    R1 = CURRENT_PANEL_SOLID_BIT;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3718,10 +3716,8 @@ u32 object_panelSolidBits(u32 object, u32 position) {
     return panel_status & PANEL_SOLID_BIT;
 }
 
-/* object_isPanelSolid(r0 = object, r1 = position) -> r0 = solid bit or 0, r1 = PANEL_SOLID_BIT */
 Next object_isPanelSolid(void) {
     R0 = object_panelSolidBits(R0, R1);
-    R1 = PANEL_SOLID_BIT;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3750,17 +3746,12 @@ void highlight_current_collision_panels(BattleObject *object) {
     highlight_collision_region(object);
 }
 
-/* Entry point: object in r5. The values and flags left behind are those of the
- * panel region highlight: the list terminator and its leftovers. */
+/* Entry point: object in r5. */
 Next object_highlightCurrentCollisionPanels(void) {
     u32 saved_lr = LR;
     HighlightRegionLeftovers leftovers = highlight_collision_region(G(BattleObject, R5));
 
     LR = saved_lr;
-    R0 = PANEL_REGION_LIST_END;
-    R2 = leftovers.row_or_lookup_address;
-    R3 = leftovers.row_index_or_flip_mode;
-    SET_FLAGS_CMP(R0, PANEL_REGION_LIST_END);
     RETURN_TO_CALLER();
 }
 
@@ -4095,7 +4086,6 @@ Next object_getPanelsExceptCurrentFiltered(void) {
     R2 = required;              /* kept across the panel lookups */
     R3 = forbidden;
     R7 = panel_list;
-    SET_FLAGS_ADD(R0, 0);       /* clears C and V */
     RETURN_TO_CALLER();
 }
 
@@ -4644,7 +4634,6 @@ Next object_getFirstPanelInDirectionFiltered(void) {
     R1 = search.panelY;
     R2 = search.requiredFlags;
     R3 = search.forbiddenFlags;
-    SET_FLAGS_NZ(search.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -5130,7 +5119,6 @@ Next object_getPanelRegion(void) {
     PanelRegion region = get_panel_region(R0, R1, R2, R3, R4, R6, G(u8, R7));
     R0 = region.count;
     R1 = region.r1_left;
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -6780,24 +6768,19 @@ Next object_getDirDelta(void) {
 
 /* ── battle_getPanelSlideDelta ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r3; bool c, v; } call_object_getPanelDataOffset_result_battle_getPanelSlideDelta;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panel; u32 scratch; bool c, v; } call_object_getPanelDataOffset_result_battle_getPanelSlideDelta;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result_battle_getPanelSlideDelta call_object_getPanelDataOffset_battle_getPanelSlideDelta(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battle_getPanelSlideDelta){ G(PanelData, R0), R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result_battle_getPanelSlideDelta){ G(PanelData, ((u32)(uintptr_t)result.panelData)), result.checkedIndex, ((u32)result.flagLhs + (u32)result.flagRhs < (u32)result.flagLhs), (((~((u32)result.flagLhs ^ (u32)result.flagRhs) & ((u32)result.flagLhs ^ ((u32)result.flagLhs + (u32)result.flagRhs))) >> 31) != 0) };
 }
 
 /* Panel types 9..12 are the road panels that push whatever stands on them. */
-#define FIRST_SLIDE_PANEL_TYPE 9
-#define LAST_SLIDE_PANEL_TYPE  0xC
-
-/* Layout of one entry of byte_800E538 (one per slide panel type: up, down, left, right) */
-#define SLIDE_ENTRY_SIZE 4
-#define SLIDE_DELTA_X    0
-#define SLIDE_DELTA_Y    1
-#define SLIDE_ACTIVE     2
+enum {
+    FIRST_SLIDE_PANEL_TYPE = 9,
+    LAST_SLIDE_PANEL_TYPE = 0xC
+};
 
 typedef struct {
     s32 deltaX;   /* panels moved horizontally */
@@ -6809,20 +6792,21 @@ typedef struct {
 static void get_panel_slide_delta(BattleObject *object, PanelSlide *slide) {
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
-    PanelData *panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).r0;
+    PanelData *panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).panel;
 
     slide->deltaX = 0;
     slide->deltaY = 0;
     slide->slides = 0;
 
-    if (panel == 0)
+    if (panel == NULL)
         return;
 
     u32 type = panel->Type;
     if (type < FIRST_SLIDE_PANEL_TYPE || type > LAST_SLIDE_PANEL_TYPE)
         return;
 
-    const Rec_byte_800E538 *entry = &byte_800E538[(type - FIRST_SLIDE_PANEL_TYPE)];
+    /* one table entry per slide panel type: up, down, left, right */
+    const Rec_byte_800E538 *entry = &byte_800E538[type - FIRST_SLIDE_PANEL_TYPE];
     slide->deltaX = entry->unk_00;
     slide->deltaY = entry->unk_01;
     slide->slides = entry->unk_02;
@@ -6832,8 +6816,8 @@ static void get_panel_slide_delta(BattleObject *object, PanelSlide *slide) {
 Next battle_getPanelSlideDelta(void) {
     PanelSlide slide;
     get_panel_slide_delta(G(BattleObject, R5), &slide);
-    R0 = (u32)slide.deltaX;
-    R1 = (u32)slide.deltaY;
+    R0 = slide.deltaX;
+    R1 = slide.deltaY;
     R2 = slide.slides;
     RETURN_TO_CALLER();
 }
@@ -7555,7 +7539,6 @@ Next object_setCounterTime(void) {
     R1 = res.actor_type_or_mask;
     R2 = (uintptr_t)res.ai_data;
     R3 = res.collision_address;
-    SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -7789,7 +7772,7 @@ u32 clear_object_flag_0x301FE(BattleObject *object) {
 }
 
 Next battleObject_clearFlag2Bits301FE_800EABA(void) {
-    R0 = clear_object_flag_0x301FE(G(BattleObject, R5));
+    clear_object_flag_0x301FE(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8186,7 +8169,6 @@ HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool over
 Next object_spawnHiteffect(void) {
     u32 savedR4 = R4, savedR6 = R6;   /* the callees overwrite these */
     HitEffectResult result = spawn_hit_effect(R5, R2, CARRY_FLAG(), OVERFLOW_FLAG());
-    R1 = result.r1;
     R4 = savedR4, R6 = savedR6;
     cpu.c = result.carry; cpu.v = result.overflow;
     RETURN_TO_CALLER();
@@ -8450,7 +8432,6 @@ static u32 reset_ai_data_slots(void) {
 
 Next ai_resetAIDataSlots_800ED00(void) {
     u32 result = reset_ai_data_slots();
-    R3 = result;
     RETURN_TO_CALLER();
 }
 

@@ -519,7 +519,6 @@ Next object_reservePanel(void) {
     R0 = res.result;
     R1 = res.object_flags;
     R2 = res.panel_flags_or_reserver;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -669,13 +668,12 @@ Next object_getPanelDataField1C(void) {
 
 /* ── RemoveBattleObjectPanelReserves ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r2, r3; } call_object_getPanelDataOffset_result;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+/* generated wrapper: object_getPanelDataOffset calls its typed function panel_data_lookup directly (C values, no guest registers) */
 static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result){ G(PanelData, R0), R2, R3 };
+    PanelDataLookup result = panel_data_lookup(r0, r1);
+    return (call_object_getPanelDataOffset_result){ result.panelData };
 }
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -697,7 +695,7 @@ void remove_battle_object_panel_reserves(ObjectHeader *object) {
 
     for (u32 y = LAST_PANEL_Y; y != 0; y--) {
         for (u32 x = LAST_PANEL_X; x != 0; x--) {
-            PanelData *panel = call_object_getPanelDataOffset(x, y).r0;
+            PanelData *panel = call_object_getPanelDataOffset(x, y).panel;
 
             if (panel != 0 && (uintptr_t)panel->ReserverObjectPtr == (uintptr_t)object)
                 call_object_removePanelReserve(x, y, (uintptr_t)object);
@@ -1053,11 +1051,6 @@ Next UpdateBattleObjectSprite(void) {
 }
 
 /* ── object_updateSpritePaused ── */
-/* object_updateSpritePaused: 0801BCA6-0801BCD0 THUMB (bn6f asm00_2.s:25827)
- *   inputs:  r5 r10 lr
- *   outputs: nz c v r0 r1 r2 r3 r4 r5 lr
- *   clobbers (unused by callers): -
- *   preserved: r4 r5 */
 
 u32 battle_time_stop_flag(void);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -1068,7 +1061,6 @@ enum {
     TIME_STOP_BATTLE_FLAG_object_updateSpritePaused = 0x4    /* battle flags bit 2: a time-stop holds the battle */
 };
 
-/* N/Z mask that lets the whole palette row value decide the flags. */
 #define NZ_FROM_WHOLE_VALUE 0xFFFFFFFF
 
 
@@ -1123,12 +1115,6 @@ void update_paused_object_sprite(BattleObject *obj) {
 
 Next object_updateSpritePaused(void) {
     PausedSpriteResult result = step_paused_sprite(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.sprite.sub_frame_offset;
-    R1 = result.sprite.palette_row;
-    R2 = result.sprite.palette_record;
-    R3 = result.sprite.last_sub_frame;
-    SET_FLAGS_ADD(result.sprite.carry_overflow, result.sprite.carry_overflow);
-    SET_FLAGS_NZ(result.sprite.palette_row & result.nz_mask);
     RETURN_TO_CALLER();
 }
 
@@ -6799,7 +6785,6 @@ Next dispatch_801DACC(void) {
     DispatchResult_dispatch_801DACC result = run_update_handlers_dispatch_801DACC(R0, OVERFLOW_FLAG());
     R0 = result.r0;
     SET_FLAGS_ADD(result.overflow_seed, result.overflow_seed & 1); /* C = 0, V */
-    SET_FLAGS_NZ(0);                                               /* Z set, N clear */
     RETURN_TO_CALLER();
 }
 
@@ -7082,8 +7067,7 @@ GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
         }
     }
 
-    /* Not found: param B is handed back unchanged, with the last slot's in-use flag and
-     * no slots left. The flags come from the loop count reaching zero (1 - 1). */
+    /* The flags come from the loop count reaching zero (1 - 1). */
     return (GaugeAnimResult){ param_b, in_use, 0, 1, 1 };
 }
 
@@ -7094,7 +7078,6 @@ Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
     R1 = res.panel_index_or_param_b;
     R2 = res.in_use;
     R3 = res.slots_left;
-    SET_FLAGS_CMP(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -7133,7 +7116,6 @@ SlotReleaseResult release_slot_by_value(u32 value) {
 
 Next releaseSlotByValue_801DC36(void) {
     SlotReleaseResult result = release_slot_by_value(R5);
-    R0 = result.status;
     R2 = result.last_flag;
     R3 = result.remaining;
     RETURN_TO_CALLER();
@@ -7294,7 +7276,6 @@ Next battle_statusListClaimSlot_801DC7C(void) {
     StatusSlotClaim out = claim_status_slot(R0, R1, G(BattleObject, R5));
     R0 = out.status.added;
     R1 = out.request_base;
-    R2 = out.status.r2;
     R3 = out.status.slots_left_or_new_kind;
     SET_FLAGS_CMP(out.status.cmp_a, out.status.cmp_b);
     RETURN_TO_CALLER();

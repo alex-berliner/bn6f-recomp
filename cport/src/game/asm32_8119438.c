@@ -771,16 +771,10 @@ SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b,
     return (SetFieldsResult){ last_value, index, end_index };
 }
 
-/* setFieldsInThreeTableEntries_811980C(r0 = field_a, r1 = field_b, r2 = first index, r3 = field_c)
- * -> r0; flags from the loop's final compare. r1 and r2 hold the address and array offset of the
- * last entry looked up; the lookup only reads, so repeating it gives the same values. */
 Next setFieldsInThreeTableEntries_811980C(void) {
     SetFieldsResult res = set_fields_in_three_entries(R0, R1, R2, R3);
     StructEntryLookup last = lookup_struct_entry(res.cmp_lhs - 1);
-    R0 = res.r0;
-    R1 = (u32)(uintptr_t)last.address;
     R2 = last.offset;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -862,11 +856,7 @@ IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedVa
 /* sprite_setPositionForIdRange3_8119854(r0 = x, r1 = y, r2 = firstId, r5 preserved) */
 Next sprite_setPositionForIdRange3_8119854(void) {
     IdRangePlacement placement = place_id_range(R0, R1, R2, R5, R3);
-    R0 = placement.xOrFlagByte;
-    R1 = placement.yOrEntryAddress;
     R2 = placement.entryOffset;
-    R3 = placement.spriteBlock;
-    SET_FLAGS_CMP(placement.loop.counter, placement.loop.end);
     RETURN_TO_CALLER();
 }
 
@@ -2880,10 +2870,6 @@ static void move_live_slots(u32 x, u32 y, u32 first_slot) {
     } while (slot < end);
 }
 
-/* Move the group of sprite slots starting at first_slot to (x, y). */
-void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
-    move_live_slots(x, y, first_slot);
-}
 
 /* sprite_moveSlotGroupXY_811A220(x, y, first slot) -> sprite sub-block of the last slot moved */
 Next sprite_moveSlotGroupXY_811A220(void) {
@@ -3236,7 +3222,6 @@ static SpriteUpdateResult sprite_advancePaletteAnim(S2008450 *sprite) {
 /* sprite_cyclePaletteAnim: r5 = sprite. Returns through the caller's lr. */
 Next sprite_cyclePaletteAnim(void) {
     SpriteUpdateResult update = sprite_advancePaletteAnim(G(S2008450, R5));
-    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -4592,20 +4577,16 @@ static inline call_sprite_setPriority_8002E14_result_initSpriteObj23 call_sprite
     return (call_sprite_setPriority_8002E14_result_initSpriteObj23){ R1, R2 };
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_initSpriteObj23(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+    slot_store_halfword_and_clear_field(r0, r5);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteObj23;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteObj23 call_sprite_setSubEntryPaletteBank_800304A_initSpriteObj23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteObj23){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_initSpriteObj23(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
 typedef struct { u32 r3; } call_sprite_setSubRecordFieldA_8003060_result_initSpriteObj23;
@@ -4694,10 +4675,8 @@ SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header) {
     return sprite_update_frame(header);
 }
 
-/* gui_syncFlagBitFromEvent_811A8D0: r5 = sprite object header -> r0, r2, r3 from the sprite update. */
 Next gui_syncFlagBitFromEvent_811A8D0(void) {
     SpriteUpdateResult update = sync_flag_bit_from_event(G(ObjectHeader, R5));
-    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -6648,24 +6627,40 @@ Next battle_petNaviDisplaySetEntryStatus_811B48C(void) {
 }
 
 /* ── object_runCurStateHandler_811B4AC ── */
-/* Calls through a code address read from a jump table, with r0 = the address and r1 = the table index. */
-/* register form: the call target comes from memory, so it is made through a code address. */
-static void call_table_handler(u32 target, u32 index) {
-    GUEST_CALL_ADDR(target);
-}
+/* the handlers of jt_811B4C0 (typed functions, called directly) */
+void init_variant_row_sprite(S2008450 *obj, u32 r7_in, u32 r8_in, u32 r9_in, u32 r11_in, u32 r12_in);
+void sprite_run_state(S2008450 *sprite);
+void forward_to_sprite_clear(S2008450 *sprite);
+/* Selectors of jt_811B4C0 (a byte offset; the ROM words, in order: 0x0811b4cd, 0x0811b571, 0x0811b6d9). */
+enum {
+    RUN_OBJECT_INIT_VARIANT_ROW_SPRITE = 0,
+    RUN_SPRITE_UPDATE_STATE_DISPATCH = 4,
+    RUN_SPRITE_MAKE_OBJECT_UNSCALABLE_811B6D8 = 8,
+};
 
 /* Picks the handler from A_jt_811B4C0 using the byte at +8 of the object, then calls it.
  * The handler returns straight to our caller, so nothing is done afterwards. */
-static void dispatch_object_handler_sub_811B4AC(S2008450 *object) {
+static void dispatch_object_handler_sub_811B4AC(S2008450 *object, u32 r8_in, u32 r9_in, u32 r11_in) {
     u32 index = object->CurState;
-    u32 target = jt_811B4C0[index / sizeof(*jt_811B4C0)];
-    call_table_handler(target, index);
+    switch (index) {
+    case RUN_OBJECT_INIT_VARIANT_ROW_SPRITE:
+        init_variant_row_sprite(object, 0, r8_in, r9_in, r11_in, 0);
+        break;
+    case RUN_SPRITE_UPDATE_STATE_DISPATCH:
+        sprite_run_state(object);
+        break;
+    case RUN_SPRITE_MAKE_OBJECT_UNSCALABLE_811B6D8:
+        forward_to_sprite_clear(object);
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2023b500) */
+        break;
+    }
 }
 
 /* object_runCurStateHandler_811B4AC: 0811B4AC-0811B4CC THUMB, bn6f asm32.s:29362
  * Dispatches on the object in r5. Results and flags come from the handler's own return. */
 Next object_runCurStateHandler_811B4AC(void) {
-    dispatch_object_handler_sub_811B4AC(G(S2008450, R5));
+    dispatch_object_handler_sub_811B4AC(G(S2008450, R5), R8, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -6765,7 +6760,7 @@ static inline call_sprite_updateStateDispatch_result call_sprite_updateStateDisp
  * the slot list entry, the palette bank, and the X offset for the sprite.
  * The original leaves r7..r12 untouched, so the adapter passes them through
  * to sprite_updateStateDispatch. */
-static void init_variant_row_sprite(S2008450 *obj, u32 r7_in, u32 r8_in,
+void init_variant_row_sprite(S2008450 *obj, u32 r7_in, u32 r8_in,
                                     u32 r9_in, u32 r11_in, u32 r12_in) {
     call_initGuiSprite_8002770_result_object_initVariantRowSprite gui;
     call_sprite_loadAnimationData_result_object_initVariantRowSprite anim;
@@ -6855,7 +6850,7 @@ static void call_state_handler_sprite_updateStateDispatch(u32 handler) { /* regi
  * shader update and the generic sprite update. The index is a byte offset into
  * the jump table, not a scaled entry number. The results come from
  * sprite_update, which its wrapper leaves in the output registers. */
-static void sprite_run_state(S2008450 *sprite) {
+void sprite_run_state(S2008450 *sprite) {
     u32 state_index = sprite->CurAction;
     u32 handler = jt_811B58C[state_index / sizeof(*jt_811B58C)];
 
@@ -7099,25 +7094,19 @@ static inline call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep
     return (call_battle_setupObjectSpriteFromEntry_result_object_scaleGrowStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* object_scaleGrowStep: 0811B648-0811B6B8 THUMB (bn6f).
- * Entries: object_scaleGrowStep (grow, head at 0811B648) and loc_811B66C (shrink).
- *
- * There is no raw N/Z/C/V setter, so each result carries two operands:
- *   SET_FLAGS_CMP(cmp_a, cmp_b) fixes C and V, then SET_FLAGS_NZ(nz_value)
- *   overwrites N and Z. Together they reproduce the flags the original's last
- *   flag-setting instruction left. */
+/* object_scaleGrowStep: 0811B648-0811B6B8 THUMB (bn6f). Entries: object_scaleGrowStep (grow, head at
+ * 0811B648) and loc_811B66C (shrink). */
 
 typedef struct {
     u32 r0;
-    u32 cmp_a, cmp_b;   /* SET_FLAGS_CMP operands: give C and V */
-    u32 nz_value;       /* SET_FLAGS_NZ operand: gives N and Z */
+    u32 cmp_a, cmp_b;
+    u32 nz_value;
 } ScaleStepResult;
 
 typedef struct {
     u32 a, b;
 } CmpOperands_object_scaleGrowStep;
 
-/* CMP operands whose subtraction has the requested C and V. */
 static CmpOperands_object_scaleGrowStep cmp_operands_for_cv_object_scaleGrowStep(bool c, bool v) {
     CmpOperands_object_scaleGrowStep o;
     if (c) {
@@ -7161,15 +7150,12 @@ static ScaleStepResult scale_grow_step(S2008450 *obj) {
     u32 now = apply_object_scale(obj, scale);
     res.r0 = now;
     if (now != 0xFF) {
-        /* Still growing: flags as CMP now, 0xFF. N and Z of that CMP equal those of now - 0xFF. */
         res.cmp_a = now;
         res.cmp_b = 0xFF;
         res.nz_value = now - 0xFF;
         return res;
     }
 
-    /* Fully grown: the CMP 0xFF,0xFF left C=1 and V=0. MOVS r0,#0x10 then
-     * leaves N=0 and Z=0. */
     obj->CurPhase = 0x10;
     res.r0 = 0x10;
     res.cmp_a = 0xFF;
@@ -7189,7 +7175,6 @@ static ScaleStepResult scale_shrink_step(S2008450 *obj) {
     u32 now = apply_object_scale(obj, (u32)scale);
     res.r0 = now;
     if (now != 0x40) {
-        /* Still shrinking: flags as CMP now, 0x40. */
         res.cmp_a = now;
         res.cmp_b = 0x40;
         res.nz_value = now - 0x40;
@@ -7218,8 +7203,6 @@ static ScaleStepResult scale_shrink_step(S2008450 *obj) {
 Next object_scaleGrowStep(void) {
     ScaleStepResult res = scale_grow_step(G(S2008450, R5));
     R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
-    SET_FLAGS_NZ(res.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -7266,7 +7249,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
 
 /* Make a sprite object unscalable: its scale counter is zeroed and the sprite
  * is rebuilt as unscalable. A pure pass-through to the sprite routine. */
-static void forward_to_sprite_clear(S2008450 *sprite) {
+void forward_to_sprite_clear(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811B6D8(sprite);
 }
 
@@ -7312,7 +7295,7 @@ u32 update_object_state_sub_811B6E0(S2008450 *obj) {
 }
 
 Next battle_setObjectByte0ByCountAndPos_811B6E0(void) {
-    R2 = update_object_state_sub_811B6E0(G(S2008450, R5));
+    update_object_state_sub_811B6E0(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8012,7 +7995,6 @@ SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *ob
 Next object_updateStateAndSprite(void) {
     SpriteUpdateResult update = update_object_sprite_object_updateStateAndSprite(
         G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
-    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -9207,15 +9189,12 @@ static inline u32 call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
     return set_sprite_coordinates(x, y, G(BattleObject, sprite)).block;
 }
 
-/* Initialize (or stamp) the GUI sprite for the given slot.
- *  r0 = slot index, r5 = sprite record, r3_in = caller's r3, returned unchanged on early return.
- *  Returns r3 set by sprite_setCoordinates on the full path. */
+/* Initialize (or stamp) the GUI sprite for the given slot. */
 u32 init_pet_navi_sprite(u32 slot_index, S2008450 *sprite_record, u32 r3_in) {
     /* Mark the sprite record as "entered" (state 1). */
     sprite_record->Flags = 1;
 
-    /* Look up the sprite-type table for this slot. If zero, the slot has no entry;
-     * return with r3 preserved from the caller. */
+    /* Look up the sprite-type table for this slot. If zero, the slot has no entry. */
     u32 table_val = byte_811BF94[slot_index];
     if (table_val == 0)
         return r3_in;
@@ -9271,7 +9250,7 @@ u32 init_pet_navi_sprite(u32 slot_index, S2008450 *sprite_record, u32 r3_in) {
 }
 
 Next petSprite_setVisualForSelectedNavi_811BE1C(void) {
-    R3 = init_pet_navi_sprite(R0, G(S2008450, R5), R3);
+    init_pet_navi_sprite(R0, G(S2008450, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -9510,15 +9489,11 @@ SpriteUpdateResult update_sprite_and_pass_results(ObjectHeader *sprite) {
     return sprite_update_frame(sprite);
 }
 
-/* sprite_callUpdate_811C07C(r5 = object) -> r0..r3 and flags as left by sprite_update */
 Next sprite_callUpdate_811C07C(void) {
     SpriteUpdateResult result = update_sprite_and_pass_results(G(ObjectHeader, R5));
     R0 = result.sub_frame_offset;
     R1 = result.palette_row;
-    R2 = result.palette_record;
     R3 = result.last_sub_frame;
-    SET_FLAGS_ADD(result.carry_overflow, result.carry_overflow);
-    SET_FLAGS_NZ(result.palette_row);
     RETURN_TO_CALLER();
 }
 
@@ -10180,10 +10155,8 @@ static SpriteUpdateResult init_sprite_object(S2008450 *object) {
     return update_object_sprite_sprite_updateCurrentObject_811C298((ObjectHeader *)object);
 }
 
-/* sprite_setCoordsAndUpdate_811C27C(r5 = sprite object) -> r0, r2, r3 as the sprite update leaves them */
 Next sprite_setCoordsAndUpdate_811C27C(void) {
     SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
-    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -10198,10 +10171,8 @@ SpriteUpdateResult update_object_sprite_sprite_updateCurrentObject_811C298(Objec
     return sprite_update_frame(object);
 }
 
-/* sprite_updateCurrentObject_811C298(r5 = object) -> r0, r2, r3 */
 Next sprite_updateCurrentObject_811C298(void) {
     SpriteUpdateResult result = update_object_sprite_sprite_updateCurrentObject_811C298(G(ObjectHeader, R5));
-    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();

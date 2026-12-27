@@ -25,12 +25,7 @@ typedef struct {
     u8 Step;
 } AcceleratingCounter;
 
-typedef struct {
-    u32 sum;      /* position + step before the limit check, used for the flags */
-    u32 counter;  /* step after the update, returned to the caller */
-} CounterTick;
-
-static CounterTick tick_counters(void) {
+static u32 tick_counters(void) {
     AcceleratingCounter *accel = (AcceleratingCounter *)&eStruct200a6a0;
 
     u32 next_step = accel->Step + 1;
@@ -41,19 +36,16 @@ static CounterTick tick_counters(void) {
     if (sum < COUNTER_POSITION_LIMIT)
         accel->Position = sum;
 
-    CounterTick result;
-    result.sum = sum;
-    result.counter = accel->Step;
+    u32 result;
+    result = sum;
     return result;
 }
 
 Next cutscene_stepAcceleratingCounter_808E798(void) {
-    CounterTick tick = tick_counters();
-    R1 = tick.counter;
-    R0 = 0;
+    u32 tick = tick_counters();
     /* The last flag-setting instruction that touches C and V is the CMP against the limit.
      * The MOVS of 0 afterwards sets only N and Z, so set those last. */
-    SET_FLAGS_CMP(tick.sum, COUNTER_POSITION_LIMIT);
+    SET_FLAGS_CMP(tick, COUNTER_POSITION_LIMIT);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -73,11 +65,8 @@ static Indexed20ByteEntry store_default_script_table(CutsceneState *cutscene) {
     return entry;
 }
 
-/* cutscene_storeIndexedTableEntryPtr_808EA78(r5 = cutscene state) -> r1 = table base, r2 = byte offset,
- * flags from "mov r0, #0" */
 Next cutscene_storeIndexedTableEntryPtr_808EA78(void) {
     Indexed20ByteEntry entry = store_default_script_table(G(CutsceneState, R5));
-    R1 = entry.table_base;
     R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();

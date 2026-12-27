@@ -11310,9 +11310,6 @@ static NpcTalkOutcome run_npc_talk(u32 script_arg, SubMenu *npc) {
     return (NpcTalkOutcome){ { 1, menu_flags, menu_flags }, false };
 }
 
-TalkResult talk_if_flag_set(u32 script_arg, SubMenu *npc) {
-    return run_npc_talk(script_arg, npc).talk;
-}
 
 Next npc_talkIfFlagSet(void) {
     NpcTalkOutcome outcome = run_npc_talk(R4, G(SubMenu, R5));
@@ -12988,8 +12985,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;                /* left in r0; N/Z follow it */
-    u32 cmpLhs, cmpRhs;    /* a comparison that yields the final C and V flags */
+    u32 r0;
+    u32 cmpLhs, cmpRhs;
 } CommStepResult;
 
 /* Express C/V left by a callee as the operands of a subtraction that produces them. */
@@ -13071,10 +13068,7 @@ static CommStepResult start_comm_step(u32 r2, u32 r3, u32 r4, u8 *comm, u32 r6, 
 Next link_stepCommState(void) {
     u32 savedR7 = R7;
     CommStepResult result = start_comm_step(R2, R3, R4, G(u8, R5), R6, R7, R8, R9, R11, R12);
-    R0 = result.r0;
     R7 = savedR7;
-    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(result.r0);
     RETURN_TO_CALLER();
 }
 
@@ -13597,19 +13591,17 @@ Next commMenu_runStateHandlerAndDraw_812ADFC(void) {
 
 /* ── chatbox_dispatchEventByOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
 }
 
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_chatbox_dispatchEventByOffset;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_chatbox_dispatchEventByOffset call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_chatbox_dispatchEventByOffset){ R0 };
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset(void) {
+    return read_jump_offset00().offset_byte;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_chatbox_dispatchEventByOffset;
@@ -13634,13 +13626,13 @@ static inline call_sub_8132614_result_chatbox_dispatchEventByOffset call_sub_813
  * registers and flags are whatever the last callee left behind, as in the original. */
 static void dispatch_event_by_offset(SubMenu *target) {
     /* If flag 0x80 is set and flag 0x08 is clear, there is nothing to dispatch. */
-    if (!call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x80).z) {
-        if (call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x08).z)
+    if (!call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x80)) {
+        if (call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x08))
             return;
     }
 
     /* Otherwise, dispatch on the jump offset. */
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset().r0;
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset();
     if (jump_offset == 0) {
         call_sub_8132614_chatbox_dispatchEventByOffset((uintptr_t)target);
         return;
@@ -13663,11 +13655,11 @@ Next chatbox_dispatchEventByOffset(void) {
 
 /* ── battle_initSceneFromFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_initSceneFromFade;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_initSceneFromFade call_IsScreenFadeActive_battle_initSceneFromFade(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_initSceneFromFade){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_battle_initSceneFromFade(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_initScene_8129248_result_battle_initSceneFromFade;
@@ -13701,11 +13693,10 @@ static inline call_sub_8132614_result_battle_initSceneFromFade call_sub_8132614_
     return (call_sub_8132614_result_battle_initSceneFromFade){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_battle_initSceneFromFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_battle_initSceneFromFade(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_screens3_loadBackgroundTiles_result_battle_initSceneFromFade;
@@ -13723,11 +13714,10 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_ini
     return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_initSceneFromFade){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00_battle_initSceneFromFade(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result){ R0, R1 };
+JumpOffsetResult read_jump_offset00(void);
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getJumpOffset00_battle_initSceneFromFade(void) {
+    return read_jump_offset00().offset_byte;
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result_battle_initSceneFromFade;
@@ -13751,7 +13741,7 @@ static inline call_rfu_waitREQComplete_result_battle_initSceneFromFade call_rfu_
 }
 
 static void init_battle_scene_from_fade(SubMenu *scene) {
-    if (call_IsScreenFadeActive_battle_initSceneFromFade().z)
+    if (call_IsScreenFadeActive_battle_initSceneFromFade())
         return;
 
     scene = G(SubMenu, call_battle_initScene_8129248_battle_initSceneFromFade((u32)(uintptr_t)scene).r5);
@@ -13771,7 +13761,7 @@ static void init_battle_scene_from_fade(SubMenu *scene) {
         call_battle_spawnEStructRecordsFromTable_80465A0_battle_initSceneFromFade(A_byte_8129150);
 
     /* Stop wireless communication if the entity has an active state. */
-    u32 state = call_eStruct200BC30_getJumpOffset00_battle_initSceneFromFade().r0;
+    u32 state = call_eStruct200BC30_getJumpOffset00_battle_initSceneFromFade();
     /* register form: Only this return path supplies comparison flags.
      * Both other paths must retain all four flags from their last callee. */
     SET_FLAGS_CMP(state, 0);
@@ -14879,11 +14869,6 @@ u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 ex
 
 /* Carry and overflow as the caller finds them. */
 
-u32 nz_source_from_flags(bool z, bool n) {
-    if (n)
-        return NZ_SOURCE_NEGATIVE;
-    return z ? 0 : 1;
-}
 
 /* `row` and `table` change only when the sprite is drawn: they are left for the
  * caller unless the queueing code replaces them. */
@@ -16444,7 +16429,6 @@ typedef struct {
     u32 flagValue;
 } LinkMatchResult;
 
-/* Keep the comparison's carry and overflow when a later move changes N/Z. */
 static LinkMatchResult link_matchResult(u32 value, u32 left, u32 right,
                                         u32 flagValue) {
     return (LinkMatchResult){ value, left, right, flagValue };
@@ -16571,9 +16555,6 @@ static LinkMatchResult link_matchPartner(SubMenu *state, u32 handlerArg,
 Next link_verifyChecksumAndMatchPartner(void) {
     LinkMatchResult result = link_matchPartner(
         G(SubMenu, R5), R6, R8, R9, R11, R12, false, &R1, &R2, &R3, &R4, &R6);
-    R0 = result.value;
-    SET_FLAGS_CMP(result.left, result.right);
-    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -17424,8 +17405,6 @@ enum {
 };
 
 typedef struct {
-    u32 value;
-    u32 flagValue;
     bool carry;
     bool overflow;
     bool keepCalleeFlags;
@@ -17458,8 +17437,6 @@ static CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr,
     if ((buttons & cancelButtons) == 0) {
         *detail = buttons;
         return (CancelButtonResult){
-            .value = cancelButtons,
-            .flagValue = 0,
             .carry = carry,
             .overflow = overflow
         };
@@ -17477,8 +17454,6 @@ static CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr,
             *fadeParams = fade.fade_params;
             *fadeSlot = fade.slot_offset;
             return (CancelButtonResult){
-                .value = wireless.offset_byte,
-                .flagValue = wireless.offset_byte,
                 .carry = true,
                 .overflow = false
             };
@@ -17494,8 +17469,6 @@ static CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr,
             u32 difference = choice.cmpLhs - choice.cmpRhs;
             *menuAddr = (uintptr_t)choice.objectAddr;
             return (CancelButtonResult){
-                .value = choice.value,
-                .flagValue = choice.value,
                 .carry = choice.cmpLhs >= choice.cmpRhs,
                 .overflow = (((choice.cmpLhs ^ choice.cmpRhs) &
                               (choice.cmpLhs ^ difference)) >> 31) != 0
@@ -17509,7 +17482,6 @@ static CancelButtonResult handle_cancel_button(SubMenu *menu, u32 *menuAddr,
     RfuWaitResult request = stop_rfu_session(chatboxContext, requestContext, waitReturn);
     *detail = request.return_addr;
     return (CancelButtonResult){
-        .value = request.status,
         .keepCalleeFlags = true
     };
 }
@@ -17518,9 +17490,7 @@ Next rfu_menuHandleCancelBtn(void) {
     CancelButtonResult result = handle_cancel_button(G(SubMenu, R5), &R5, &R1, &R2,
                                                       &R3, R9, R11, CARRY_FLAG(),
                                                       OVERFLOW_FLAG());
-    R0 = result.value;
     u32 savedFlags = ((u32)NEGATIVE_FLAG() << 31) | !ZERO_FLAG();
-    SET_FLAGS_NZ(result.flagValue | (savedFlags & -result.keepCalleeFlags));
     cpu.c = result.carry | (result.keepCalleeFlags & CARRY_FLAG());
     cpu.v = result.overflow | (result.keepCalleeFlags & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
@@ -18296,7 +18266,6 @@ u32 set_link_state_fields(SubMenu *linkState) {
 }
 
 Next link_setStateFields(void) {
-    R0 = set_link_state_fields(G(SubMenu, R5));
-    SET_FLAGS_NZ(R0);
+    set_link_state_fields(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }

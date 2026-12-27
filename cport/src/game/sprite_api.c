@@ -12,17 +12,11 @@
 /* ── sprite_setPalette ── */
 enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHeader.inc: high nibble = sprite struct offset / 16 */
 
-/* sprite_setFlip(r0 = flip mode, r5 = object header):
- * Applies the requested flip mode to an object's sprite. The sprite block
- * lives at header + (sprite-offset byte at header+0x02, rounded down to a
- * 16-byte boundary). The two flip bits (mask 0x30) are written into sprite
- * byte 0x13 and mirrored into sprite byte 0x16.
- * Leaves r0 = 0x30 (the flip mask), r1 = new byte 0x16 value,
- * r2 = extracted flip bits, r3 = pointer to the sprite block.
- * Flags: N/Z from the new byte 0x16 value, C from the carry-out of
- * "lsl flipMode, #4" (bit 28 of the flip mode), V from the sprite-address
- * addition "add r3, r3, r5" (the last instruction on this path that
- * affects V; the later ALU ops only overwrite N/Z/C). */
+/* sprite_setFlip(r0 = flip mode, r5 = object header): Applies the requested flip mode to an object's
+ * sprite. The sprite block lives at header + (sprite-offset byte at header+0x02, rounded down to a
+ * 16-byte boundary). The two flip bits (mask 0x30) are written into sprite byte 0x13 and mirrored into
+ * sprite byte 0x16. Leaves r0 = 0x30 (the flip mask), r1 = new byte 0x16 value, r2 = extracted flip
+ * bits, r3 = pointer to the sprite block. */
 #define FLIP_BITS 0x30u
 
 SpriteFlip set_sprite_flip(u32 flipMode, ObjectHeader *header) {
@@ -49,7 +43,6 @@ u32 set_sprite_palette(u32 palette, ObjectHeader *header) {
 Next sprite_setPalette(void) {
     u32 spriteOffset = set_sprite_palette(R0, G(ObjectHeader, R5));
     R3 = spriteOffset + R5;
-    SET_FLAGS_ADD(spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -70,7 +63,7 @@ u32 record_palette_count(u32 slot) {
 }
 
 Next sprite_recordPaletteCountToGroupSlot_80028C0(void) {
-    R1 = record_palette_count(R0);
+    record_palette_count(R0);
     R2 = 0x0200F389u;
     RETURN_TO_CALLER();
 }
