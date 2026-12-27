@@ -4122,7 +4122,7 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_
  * values are passed through to the loader unchanged. */
 NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
                                           u32 free_context_b, u32 free_context_c) {
-    return load_npc_list((u32 *)empty_list, entry_script, free_context_a, free_context_b, free_context_c);
+    return load_npc_list(empty_list, entry_script, free_context_a, free_context_b, free_context_c);
 }
 
 /* npc_freeAllObjectsIfDifferentMap_80351b4: the list is the single 0xFF word at dword_80351C4. */

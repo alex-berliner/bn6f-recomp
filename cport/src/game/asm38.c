@@ -1956,7 +1956,7 @@ static TakeOrPadResult chatbox_take_pending_or_pad_rows(u32 value, u32 *dstRow, 
     out.value = value;
     out.rowCount = state->Unk_01;
     while (out.row < (s32)out.rowCount) {
-        out.lastPixelWord = chatbox_add_offset_to_row((u32 *)srcRow, out.dstRow);
+        out.lastPixelWord = chatbox_add_offset_to_row(srcRow, out.dstRow);
         out.dstRow += WORDS_PER_ROW;
         out.cursor++;
         out.row++;
@@ -2003,7 +2003,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
 
     /* Signed compare: keep skipping while the row index is below the count. */
     while (rowIndex < rowCount) {
-        lastRowValue = chatbox_add_offset_to_row((u32 *)srcRow, dstRow);
+        lastRowValue = chatbox_add_offset_to_row(srcRow, dstRow);
         dstRow += CHATBOX_ROW_WORDS_chatbox_skipRows;
         dstAdvance += CHATBOX_ROW_BYTES;
         rowIndex++;

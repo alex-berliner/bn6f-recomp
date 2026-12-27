@@ -6223,7 +6223,7 @@ u32 run_dim_screen_action(BattleObject *obj,
         chip_name_dispatch(obj);
         break;
     case RUN_OBJECT_SET_HAZE_COVER_GFX:
-        update_haze_cover(obj, (Rec_queue_haze_gfx_table *)first_haze_transfer, (Rec_queue_haze_gfx_table *)second_haze_transfer);
+        update_haze_cover(obj, first_haze_transfer, second_haze_transfer);
         break;
     case RUN_OBJECT_UNDIM_SCREEN_80E23C4:
         return undim_battle_object(obj);
@@ -6339,8 +6339,8 @@ static void start_haze_cover(BattleObject *obj,
         set_haze_entry(entry, HAZE_OTHER_SIDE_VALUE, obj->Param1);
     }
 
-    queue_haze_gfx((Rec_queue_haze_gfx_table *)first_transfer);
-    queue_haze_gfx((Rec_queue_haze_gfx_table *)second_transfer);
+    queue_haze_gfx(first_transfer);
+    queue_haze_gfx(second_transfer);
 
     obj->Timer = HAZE_DURATION;
     obj->PhaseInitialized = HAZE_PHASE_STARTED;
@@ -6362,7 +6362,7 @@ void update_haze_cover(BattleObject *obj,
                               const Rec_queue_haze_gfx_table *first_transfer,
                               const Rec_queue_haze_gfx_table *second_transfer) {
     if (obj->PhaseInitialized == 0)
-        start_haze_cover(obj, (Rec_queue_haze_gfx_table *)first_transfer, (Rec_queue_haze_gfx_table *)second_transfer);
+        start_haze_cover(obj, first_transfer, second_transfer);
 
     if (!haze_hides_hp_gauge(obj))
         call_sprite_queueHpGaugeEntry(HP_GAUGE_X, HP_GAUGE_Y);

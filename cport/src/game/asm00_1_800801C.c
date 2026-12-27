@@ -1789,7 +1789,7 @@ static bool dispatch_update_by_state(Rec_dispatch_update_by_state_object *object
                                      u32 carried_d, u32 carried_e) {
     switch (object->unk_02) {
     case STATE_WINNER_ANNOUNCE:
-        winner_announce_state((u32)(uintptr_t)object_address);
+        winner_announce_state((uintptr_t)object_address);
         return true;
     case STATE_TIMED_WAIT:
         step_timer((Rec_step_timer_obj *)object);
@@ -3607,7 +3607,7 @@ static void step_battle_effect(Rec_step_battle_effect_effect *effect, CrossNetWa
 
     switch (step_offset) {
     case STEP_CROSS_NET_BATTLE_START:
-        cross_net_battle_start_step((u32)(uintptr_t)effect_addr);
+        cross_net_battle_start_step((uintptr_t)effect_addr);
         break;
     case STEP_WAIT_THEN_SET_TYPE:
         tick_state_timer_sub_8008CAC((Rec_tick_state_timer_obj *)effect);
@@ -4219,7 +4219,7 @@ static u32 dispatch_battle_state_update(BattleState *battleState, LinkIntroState
 
     switch (stateOffset) {
     case STATE_PHASE_DEFEAT_SEQUENCE:
-        step_defeat_sequence((u32)(uintptr_t)stateAddress);
+        step_defeat_sequence((uintptr_t)stateAddress);
         return -1;
     case STATE_PHASE_TIMER_STEP:
         timer_step_sub_8008F10(timerRecord);

@@ -520,7 +520,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 
 /* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes). */
 void zero_toolkit_buffer(void) {
-    u32 buffer = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
+    u32 buffer = (uintptr_t)eToolkit.Unk2002230_Ptr;
     call_ZeroFillByWord(buffer, ZERO_FILL_BYTES);
 }
 
@@ -614,7 +614,7 @@ static inline bool call_chip_pack_eligible(s32 chip_index) {
  * the subtotal type, but the original discards that (it lands in clobbered r1).
  * Returns the grand total. */
 s32 count_valid_chip_slots(void) {
-    u32 chip_count_table = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
+    u32 chip_count_table = (uintptr_t)eToolkit.Unk2002230_Ptr;
     s32 total = 0;
     s32 type_subtotal = 0;
 

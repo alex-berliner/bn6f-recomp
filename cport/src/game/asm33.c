@@ -2465,7 +2465,7 @@ static u32 lookup_spawn_offset(const u32 *spawnOffsets, u32 statusIndex) {
 
 BattleObject *refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *spawnOffsets) {
     u32 statusIndex = call_sub_8123E08_sub_8123D70(objectAddr);
-    u32 spawnOffset = lookup_spawn_offset((u32 *)spawnOffsets, statusIndex);
+    u32 spawnOffset = lookup_spawn_offset(spawnOffsets, statusIndex);
 
     call_sub_8123D98(0, spawnOffset, SPAWN_TABLE_INDEX, SPAWN_SLOT_OFFSET,
                      A_byte_81233CC, objectAddr, SPAWN_REFRESH_FLAG);
@@ -2925,7 +2925,7 @@ static void submenu_subchip_init(SubMenu *state) {
                                                                  BOTTOM_STRIP_FIRST_TILE);
     update_score_tilemap((Rec_update_score_tilemap_scoreboard *)state);
 
-    spawn_emotion_records((EmotionRecord *)byte_8123F40);
+    spawn_emotion_records(byte_8123F40);
 
     {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_submenu_subchip_init_8123F7C anim =
@@ -3828,7 +3828,7 @@ void subchip_initGfx_init(void) {
     process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
     process_copy_list(A_byte_8124488, 0, 0);
 
-    decompress_navi_graphic((u32 *)off_8124410, eTextScript201C100, (u32 *)eDecompBuffer2013A00);
+    decompress_navi_graphic(off_8124410, eTextScript201C100, (u32 *)eDecompBuffer2013A00);
 
     copy_background_tile_block(0, 0, SUBCHIP_TILE_BLOCK, (u16 *)eTextScript201BA00,
                                SUBCHIP_MAP_WIDTH, SUBCHIP_MAP_HEIGHT);
@@ -3882,7 +3882,7 @@ u32 tick_subchip_oam_and_anim(SubMenu *obj) {
         CURSOR_OAM_X_BITS | (obj->SelectedIndex * CURSOR_OAM_ROW_HEIGHT + CURSOR_OAM_TOP_Y),
         CURSOR_OAM_PACKED,
         obj->YesNoCursor,
-        (u16 *)byte_8123F34,
+        byte_8123F34,
         CURSOR_OAM_EXTRA_ATTR,
         &unused_leftover);
 
@@ -6532,8 +6532,8 @@ static u32 battle_transitionAnimUpdate_impl(SubMenu *transitionObj, u32 keptFirs
     SubMenu *objectAddress = transitionObj;
 
     /* Queue the sprites and draw each layer of the transition. */
-    queue_status_oam_entries(keptFirst, (u32)(uintptr_t)objectAddress, keptSecond, keptThird);
-    queue_battle_oam_entry((u32)(uintptr_t)objectAddress, oamDetail);
+    queue_status_oam_entries(keptFirst, (uintptr_t)objectAddress, keptSecond, keptThird);
+    queue_battle_oam_entry((uintptr_t)objectAddress, oamDetail);
     battle_runTransition(objectAddress);
     redraw_chip_select_scroll_column(transitionObj);
     u32 animOamResult = queue_transition_anim_oam(transitionObj);
@@ -8624,10 +8624,10 @@ static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32
     u32 nameLayout = showNumbers ? NAME_LAYOUT_WITH_NUMBERS : NAME_LAYOUT_PLAIN_bg_drawArenaTiles_8125E78;
 
     if (showNumbers) {
-        draw_bcd_rows(arena->PieceY, (u32)(uintptr_t)tiles, arena);
+        draw_bcd_rows(arena->PieceY, tiles, arena);
         draw_tile_strip_3_wide(
             arena->FrameTimer - SCROLL_ORIGIN + NUMBER_STRIP_COLUMN_bg_drawArenaTiles_8125E78, LIST_TOP_ROW_bg_drawArenaTiles_8125E78,
-            (u32)(uintptr_t)tiles, NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78);
+            tiles, NUMBER_STRIP_TILE_COUNT_bg_drawArenaTiles_8125E78);
     }
 
     /* Draw the chip names. */
@@ -8642,12 +8642,12 @@ static u32 draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 prior_result, u32
         arena->PieceY, (Rec_run_chip_row_r5 *)dword_201EC20, (Rec_run_chip_row_r2 *)byte_2017A00, byte_8124A14, iconVram,
         nameLayout, carried_value, (uintptr_t)arena);
     draw_tile_region_2x14(
-        arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, (u32)(uintptr_t)tiles);
+        arena->FrameTimer - SCROLL_ORIGIN + ICON_REGION_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 
     /* Draw the selection slots beside the chip names. */
     fill_chip_slots(arena->PieceY, (ChipListEntry *)dword_201EC20, (SelectionSlot *)byte_2017A00);
     return copy_tile_patch_block2(
-        arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, (u32)(uintptr_t)tiles);
+        arena->FrameTimer - SCROLL_ORIGIN + SLOT_PATCH_COLUMN + columnOffset, LIST_TOP_ROW_bg_drawArenaTiles_8125E78, tiles);
 }
 
 Next bg_drawArenaTiles_8125E78(void) {

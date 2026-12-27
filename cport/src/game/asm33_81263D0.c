@@ -328,7 +328,7 @@ AnimOamResult queue_animated_oam_entry(u32 attr01, u32 attr1_base, u32 row_offse
 AnimOamResult queue_fixed_animated_oam_wrapper_sub8126570_fixedArgs_812650C(u32 submenu) {
     return queue_animated_oam_entry(FIXED_ANIM_ATTR01_wrapper_sub8126570_fixedArgs_812650C, FIXED_ANIM_ATTR1_BASE,
                                     FIXED_ANIM_ROW_OFFSET, FIXED_ANIM_SLOT_OFFSET,
-                                    (u16 *)byte_8124A84, submenu,
+                                    byte_8124A84, submenu,
                                     ANIM_QUEUE_FLAG_BIT30);
 }
 
@@ -362,7 +362,7 @@ enum {
 AnimOamResult queue_fixed_anim_entry(u32 anim_buffer) {
     return queue_animated_oam_entry(OVERLAY_ATTR01, OVERLAY_ATTR1_BASE,
                                     OVERLAY_ROW_OFFSET, OVERLAY_SLOT_OFFSET,
-                                    (u16 *)byte_8124A84, anim_buffer, OVERLAY_ANIM_FLAGS);
+                                    byte_8124A84, anim_buffer, OVERLAY_ANIM_FLAGS);
 }
 
 /* battle_queueFixedAnimOamEntry28_8126524(r5 = animation buffer) -> r2 from the queued entry; r4-r7 preserved */
@@ -2658,7 +2658,7 @@ void build_dispatch_table_and_init(void) {
     process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
     process_copy_list(A_byte_8127188, 0, 0);
 
-    decompress_navi_graphic((u32 *)off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
+    decompress_navi_graphic(off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
 }
 
 /* initTitleScreens_81270D0: initialize the unknown_20096E0 dispatch table and the
@@ -4782,7 +4782,7 @@ static void run_closing_scene(SubMenu *work, SubMenu *work_address) {
     show_icon_sprites((Rec_show_icon_sprites_state *)work);
     tick_field_tile_anim(work_address);
     queue_object_oam_entry_sub_8127FE4(work_address);
-    tick_unflagged_sub_flag_slots((u32)(uintptr_t)work_address);
+    tick_unflagged_sub_flag_slots((uintptr_t)work_address);
     run_all_update_handlers();
     update_estruct_sprites();
 
@@ -5105,7 +5105,7 @@ void battleObject_animateAndQueueOam_impl(SubMenu *menu) {
     u32 unused_leftover;
 
     u32 next_row = queue_oam_from_table_row(
-        coords, SPRITE_QUEUE_PACKED_ARG, menu->FrameCounter, (u16 *)byte_8127978,
+        coords, SPRITE_QUEUE_PACKED_ARG, menu->FrameCounter, byte_8127978,
         SPRITE_EXTRA_ATTR, &unused_leftover);
 
     /* byte timer: a stored 0 wraps to 0xFF and does not count as expired */
@@ -5594,7 +5594,7 @@ void tick_oam_anim_slot(u32 slot) {
 
     /* The advance routine takes the queue call's result and returns the new frame and duration. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, (u8 *)&byte_812798A);
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, &byte_812798A);
     state->unk_00 = next.index;
     state->unk_01 = next.byte;
 }
@@ -14153,7 +14153,7 @@ static u32 poll_menu_sub_state(u32 menu_addr, BattleObject *menu) {
     if (chatbox_mask_eFlags(CHATBOX_FLAG_GATE) != 0 && chatbox_mask_eFlags(CHATBOX_FLAG_ALLOW) == 0)
         return menu_addr;
 
-    return (u32)(uintptr_t)update_menu_sub_state(menu_addr, menu).objectAddr;
+    return (uintptr_t)update_menu_sub_state(menu_addr, menu).objectAddr;
 }
 
 /* chatbox_checkMaskPollInputs_812AEFC(r5 = menu record) -> r5 */
@@ -14309,7 +14309,7 @@ TextScriptLoadResult load_and_run_embedded_archive(void) {
     /* the two extra arguments only pass through to results that are not used here */
     process_copy_list(A_byte_812B168, 0, 0);
     /* the text-script buffer has no typed global, only its address label */
-    decompress_navi_graphic((u32 *)off_812AFE4,
+    decompress_navi_graphic(off_812AFE4,
                             (u8 *)eTextScript201BA20,
                             (u32 *)eDecompBuffer2013A00);
     return unused;
@@ -14458,11 +14458,11 @@ void load_entry_pair_table(const u8 *list) {
     u32 slot = 0;
 
     call_ZeroFillByWord(A_unk_20251A0, ZERO_FILL_PAIR_TABLE);
-    init_emotion_entry((u8 *)list, 0);
+    init_emotion_entry(list, 0);
     list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
 
     do {
-        u32 result = init_emotion_entry((u8 *)list, slot);
+        u32 result = init_emotion_entry(list, slot);
         unk_20251A0[slot] = result;
         slot++;
         list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
@@ -15150,7 +15150,7 @@ SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overf
 
         *row = 0;
         *table = A_dword_8129184;
-        queue_oam_from_table_row(OAM_DRAW_ATTR01, OAM_DRAW_ATTR2, 0, (u16 *)dword_8129184, OAM_DRAW_EXTRA, &leftover);
+        queue_oam_from_table_row(OAM_DRAW_ATTR01, OAM_DRAW_ATTR2, 0, dword_8129184, OAM_DRAW_EXTRA, &leftover);
         flags.carry = false;
         flags.overflow = false;
     }
@@ -17460,7 +17460,7 @@ static LinkAbPressResult handle_link_ab_press(SubMenu *menu, u32 menu_addr, Batt
             return (LinkAbPressResult){
                 .value = step.value,
                 .keep_detail = true,
-                .menu_addr = (u32)(uintptr_t)step.objectAddr,
+                .menu_addr = (uintptr_t)step.objectAddr,
                 .nz_value_link_handleAbPress_812BD60 = step.value,
                 .carry = step.cmpLhs >= step.cmpRhs,
                 .overflow = (((step.cmpLhs ^ step.cmpRhs) & (step.cmpLhs ^ difference)) >> 31) != 0,

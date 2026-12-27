@@ -4329,7 +4329,7 @@ Next battle_shakeRenderCoords(void) {
 /* Each enemy entry holds its version, actor type and AI index. */
 EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset) {
     *offset = enemy_idx * ENEMY_VER_ACTOR_TY_AI_IDX_ENTRY_SIZE;
-    return (EnemyActorRecord *)&EnemyVerActorTyAndAIIdxTable[enemy_idx];
+    return &EnemyVerActorTyAndAIIdxTable[enemy_idx];
 }
 
 Next GetVerActorTyAndAIIdx_80182B4(void) {

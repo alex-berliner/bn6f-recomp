@@ -259,7 +259,7 @@ enum {
  * mugshot starting value. */
 static void init_mugshot_sprite(u32 mugshot_index, S2008450 *sprite_obj) {
     ObjectSprite *mugshot = &sprite_obj->SpriteData;
-    u32 sprite_data = (u32)(uintptr_t)mugshotSpritePtrs[mugshot_index];
+    u32 sprite_data = (uintptr_t)mugshotSpritePtrs[mugshot_index];
 
     call_sprite_initialize_sprite_initMugshot(sprite_data, mugshot);
     mugshot->CurFrame = MUGSHOT_INITIAL_FRAME;

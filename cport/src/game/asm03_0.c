@@ -6691,7 +6691,7 @@ void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *
     }
 
     u8 offset = byte_8028028[slot];
-    u32 regularSlot = find_first_regular_chip_slot((u8 *)&searchTable[offset]);
+    u32 regularSlot = find_first_regular_chip_slot(&searchTable[offset]);
 
     /* Clear the selection if the search returns the same slot. */
     if (regularSlot == slot)

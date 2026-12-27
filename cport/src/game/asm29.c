@@ -11252,8 +11252,8 @@ void npc_stepTowardTarget(OverworldMapObject *npc, Rec_get_dir_scale_mover *args
     u32 step = get_dir_scale(npc, args);
 
     /* Both axes can advance during the same frame. */
-    bool movedX = npc_stepAxis((u32 *)&npc->X, &args->unk_1A, step);
-    bool movedY = npc_stepAxis((u32 *)&npc->Y, &args->unk_1C, step);
+    bool movedX = npc_stepAxis(&npc->X, &args->unk_1A, step);
+    bool movedY = npc_stepAxis(&npc->Y, &args->unk_1C, step);
     args->unk_0C = movedX || movedY;
 }
 

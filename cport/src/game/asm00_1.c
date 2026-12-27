@@ -650,7 +650,7 @@ static inline void call_battle_objectListPushFront(u32 battleObject) {
  * slot was free. Returns the object unchanged. */
 static BattleObject *link_spawned_battle_object(BattleObject *battleObject) {
     if (battleObject != 0)
-        call_battle_objectListPushFront((u32)(uintptr_t)battleObject);
+        call_battle_objectListPushFront((uintptr_t)battleObject);
     return battleObject;
 }
 

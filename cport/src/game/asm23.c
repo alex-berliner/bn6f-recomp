@@ -2202,7 +2202,7 @@ static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
     /* where the raised event flag lives, which the step also hands back */
     result.event_mask = EVENT_FLAG_FIRST_BIT >> (ANIMATION_SELECT_EVENT_FLAG & EVENT_FLAG_BIT_INDEX_MASK);
-    result.event_flag_byte = (u32)(uintptr_t)eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
+    result.event_flag_byte = (uintptr_t)eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
 
     if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);

@@ -248,7 +248,7 @@ static void run_state_handler(S203CBE0 *mode, Struct203F7D8 *link, u32 *handlerS
     switch (jumpOffset) {
     case HANDLER_EXCHANGE:
     case HANDLER_EXCHANGE_ALT:
-        battle_link_exchange((u32)(uintptr_t)mode);
+        battle_link_exchange((uintptr_t)mode);
         break;
     case HANDLER_UPDATE:
     case HANDLER_UPDATE_ALT:

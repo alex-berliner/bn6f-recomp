@@ -1727,7 +1727,7 @@ static NPCJumpIfFlagSetResult npc_jump_if_flag_set(NPCJumpIfFlagSetCommand *comm
 
     struct NPCScriptWord target =
         read_npc_script_word_ReadNPCScriptWord(script + NPC_JUMP_IF_FLAG_SET_TARGET_OFFSET);
-    return (NPCJumpIfFlagSetResult){ (u32)(uintptr_t)target.value, target.byte1 };
+    return (NPCJumpIfFlagSetResult){ (uintptr_t)target.value, target.byte1 };
 }
 
 /* NPCCommand_jump_if_flag_set(r6 = script pointer) -> r6 = next script pointer */
@@ -1776,7 +1776,7 @@ static NpcJumpIfFlagClearResult npc_jump_if_flag_clear(
         struct NPCScriptWord target =
             read_npc_script_word_ReadNPCScriptWord(script_ptr + NPC_JUMP_IF_FLAG_CLEAR_TARGET_OFFSET);
 
-        result.script_ptr = (u32)(uintptr_t)target.value;
+        result.script_ptr = (uintptr_t)target.value;
         result.target_byte1 = target.byte1;
     }
     return result;
@@ -2374,7 +2374,7 @@ typedef struct { u32 script_pos, operand_byte1; } WriteHiddenOamPiecesResult;
  * NPC's hidden OAM piece count. The script position advances past the command. */
 static WriteHiddenOamPiecesResult npc_command_write_hidden_oam_pieces(OverworldNPCObject *npc, u32 script_pos) {
     struct NPCScriptWord operand = read_npc_script_word_ReadNPCScriptWord(script_pos + 1);
-    npc->HiddenOAMPieces = (u32)(uintptr_t)operand.value;
+    npc->HiddenOAMPieces = (uintptr_t)operand.value;
     return (WriteHiddenOamPiecesResult){ script_pos + WRITE_HIDDEN_OAM_PIECES_BYTES, operand.byte1 };
 }
 
@@ -3047,7 +3047,7 @@ typedef struct {
  * Returns the advanced script pointer along with the byte left over from the read. */
 static SecondaryScriptCommandResult npc_run_secondary_script(OverworldNPCObject *npc, u32 script_ptr) {
     struct NPCScriptWord word = read_npc_script_word_ReadNPCScriptWord(script_ptr + 1);
-    npc->UnkNPCScriptPtr_5c = (u32)(uintptr_t)word.value;
+    npc->UnkNPCScriptPtr_5c = (uintptr_t)word.value;
     return (SecondaryScriptCommandResult){ script_ptr + SECONDARY_SCRIPT_COMMAND_SIZE, word.byte1 };
 }
 
@@ -3204,7 +3204,7 @@ static NativeCallbackInit init_native_callback_command(OverworldNPCObject *npc, 
 
     /* The 32-bit word that follows is read from the script stream. */
     callback = read_npc_script_word_ReadNPCScriptWord((uintptr_t)script + CALLBACK_POINTER_OFFSET);
-    npc->NativeCallbackPtr = (u32)(uintptr_t)callback.value;
+    npc->NativeCallbackPtr = (uintptr_t)callback.value;
 
     /* Mark the NPC as running a native callback and reset its movement flag. */
     npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
@@ -3464,7 +3464,7 @@ static CutsceneJumpResult_NPCCommand_jump_if_cutscene_var_equals jump_if_cutscen
 
     struct NPCScriptWord target =
         read_npc_script_word_ReadNPCScriptWord((uintptr_t)&script[CUTSCENE_JUMP_TARGET]);
-    return (CutsceneJumpResult_NPCCommand_jump_if_cutscene_var_equals){ (u32)(uintptr_t)target.value, target.byte1 };
+    return (CutsceneJumpResult_NPCCommand_jump_if_cutscene_var_equals){ (uintptr_t)target.value, target.byte1 };
 }
 
 /* NPCCommand_jump_if_cutscene_var_equals: 0809F2A2-0809F2C0 THUMB */
@@ -4211,7 +4211,7 @@ static u8 *init_groundman_minigame_prog(OverworldNPCObject *npc, u8 *script, u32
     }
 
     npc->TextScriptIndex = textScriptIndex;
-    npc->TextScriptPtr = (u16 *)TextScriptGroundmanMinigame;
+    npc->TextScriptPtr = TextScriptGroundmanMinigame;
 
     MapCoords pos = convert_groundman_grid_to_map(gridCoords);
     u32 mapZ = 0;
@@ -4335,12 +4335,12 @@ static ScreenFadeJumpResult npc_jump_if_screen_fade_active(u32 script_pos, u32 s
 
     /* Fade running: jump to the address stored after the command. */
     struct NPCScriptWord target = read_npc_script_word_ReadNPCScriptWord(script_pos + 1);
-    res.script_pos = (u32)(uintptr_t)target.value;
-    res.value = (u32)(uintptr_t)target.value;
+    res.script_pos = (uintptr_t)target.value;
+    res.value = (uintptr_t)target.value;
     res.detail = target.byte0;
     res.second_byte = target.byte1;
     res.third_byte = target.byte2;
-    res.flag_a = (u32)(uintptr_t)target.value;
+    res.flag_a = (uintptr_t)target.value;
     res.flag_b = 0;
     return res;
 }

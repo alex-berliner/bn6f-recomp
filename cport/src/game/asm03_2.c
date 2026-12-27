@@ -4958,13 +4958,13 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u8 *src, u8 *dst,
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
 void shop_reset_stock_table(void) {
-    u32 stock = (u32)(uintptr_t)eToolkit.ShopDataPtr;
+    u32 stock = (uintptr_t)eToolkit.ShopDataPtr;
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
     /* Reload the table pointer after the clear, as the original does. */
     const Rec_byte_8047DA0 *src = byte_8047DA0;
     /* ShopDataPtr holds the shop's stock table address; the table is byte-addressed here. */
-    u8 *dest = (u8 *)eToolkit.ShopDataPtr;
+    u8 *dest = eToolkit.ShopDataPtr;
 
     for (u32 entry = 0; entry < SHOP_STOCK_ENTRY_COUNT; entry++) {
         if (src->unk_01 != 0)
@@ -5003,7 +5003,7 @@ void shop_copyItemTableToShopData(void) {
     Rec_copy_shop_item_entry_dst *shop_data = (Rec_copy_shop_item_entry_dst *)eToolkit.ShopDataPtr;
 
     for (s32 slot = 0; slot < SHOP_ITEM_SLOT_COUNT; slot++)
-        copy_shop_item_entry((Rec_copy_shop_item_entry_src *)&items[slot], &shop_data[slot]);
+        copy_shop_item_entry(&items[slot], &shop_data[slot]);
 }
 
 /* shop_copyItemTableToShopData_8048C98: inputs r10 (toolkit), lr; no outputs */
@@ -5042,7 +5042,7 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
     const Rec_dword_8046B98 *tableEntry = &dword_8046B98[tableIndex];
     u32 slotCount = tableEntry->unk_0C;
     /* pointer field ShopDataPtr is still u32 */
-    u8 *stockBase = (u8 *)(uintptr_t)(tableEntry->unk_08 + (u32)(uintptr_t)eToolkit.ShopDataPtr);
+    u8 *stockBase = (u8 *)(uintptr_t)(tableEntry->unk_08 + (uintptr_t)eToolkit.ShopDataPtr);
     u32 processed = 0;
     u32 slotIndex = STOCK_TABLE_ENTRY_SIZE;
     u32 remainingBytes = initialRemainingBytes;
@@ -5168,7 +5168,7 @@ Next shop_incrementPurchaseCount(void) {
 static u32 shop_entry_data_ptr(u32 index) {
     const Rec_dword_8046B98 *entry = &dword_8046B98[index];
     u32 entry_offset = entry->unk_08;
-    u32 shop_data = (u32)(uintptr_t)eToolkit.ShopDataPtr;
+    u32 shop_data = (uintptr_t)eToolkit.ShopDataPtr;
     return entry_offset + shop_data;
 }
 
@@ -5293,7 +5293,7 @@ static void compact_chip_list(ShopChipEntry *dst, const ShopChipEntry *end) {
         if (dst->InUse == 0) {
             ShopChipEntry *src = dst + 1;
             while (src->InUse == 0) {
-                if (++src >= (ShopChipEntry *)end)
+                if (++src >= end)
                     return;
             }
             /* Slide the occupied slot down. */
@@ -5311,7 +5311,7 @@ static void compact_chip_list(ShopChipEntry *dst, const ShopChipEntry *end) {
             src->NotSpecial = 0;
             src->unk_06 = 0;
         }
-        if (++dst >= (ShopChipEntry *)end)
+        if (++dst >= end)
             return;
     }
 }
@@ -9863,10 +9863,10 @@ static u8 copy_palette_slices(void) {
     const u8 *source = &eS200A290;
     u8 *buffer = (u8 *)&word_2001800;
 
-    copy_bytes_backward((u8 *)source + SLICE_A_SOURCE_OFFSET,
+    copy_bytes_backward(source + SLICE_A_SOURCE_OFFSET,
                         buffer + SLICE_A_BUFFER_OFFSET,
                         PALETTE_SLICE_BYTES);
-    return copy_bytes_backward((u8 *)source + SLICE_B_SOURCE_OFFSET,
+    return copy_bytes_backward(source + SLICE_B_SOURCE_OFFSET,
                                buffer + SLICE_B_BUFFER_OFFSET,
                                PALETTE_SLICE_BYTES);
 }
@@ -13664,7 +13664,7 @@ void queue_anim_frame(Rec_queue_anim_frame_battle_object *battle_object) {
     u32 coords = (FRAME_SPRITE_X << 16) | (battle_object->unk_34 * FRAME_SPRITE_Y_STEP + FRAME_SPRITE_FIRST_Y);
     u32 unused_leftover;
     u32 next_row = queue_oam_from_table_row(coords, FRAME_SPRITE_PACKED_ATTR, state & ANIM_ROW_MASK,
-                                            (u16 *)byte_804A29C, FRAME_SPRITE_EXTRA_ATTR, &unused_leftover);
+                                            byte_804A29C, FRAME_SPRITE_EXTRA_ATTR, &unused_leftover);
 
     u32 next_counter;
 

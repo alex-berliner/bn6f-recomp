@@ -4389,7 +4389,7 @@ void queue_four_fixed_oam(S20364C0 *object) {
         next_frame = queue_oam_from_table_row(position,
                                               FOUR_OAM_PACKED_ATTR,
                                               object->PulsePhase,
-                                              (u16 *)byte_802A848,
+                                              byte_802A848,
                                               row->unk_08,
                                               &unused_leftover);
 
@@ -19503,7 +19503,7 @@ static inline void call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(u3
 
 /* Zero the whole event-flag block of the toolkit. */
 void clear_all_event_flags(void) {
-    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
+    u32 event_flags = (uintptr_t)eToolkit.EventFlagsPtr;
     call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(event_flags, EVENT_FLAG_BLOCK_BYTES);
 }
 
@@ -19533,7 +19533,7 @@ static inline void call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802
  * pointed to by the toolkit. */
 void clear_two_halfwords_at_2de(void) {
     call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(
-        (u32)(uintptr_t)eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
+        (uintptr_t)eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
         EVENT_FLAGS_CLEAR_HALFWORDS_eventflags_ClearTwoHalfwordsAt2DE_802F0D8);
 }
 
@@ -19557,7 +19557,7 @@ static inline void call_ZeroFillByHalfword(u32 dest, u32 size) {
 #define EVENT_FLAGS_CLEAR_HALFWORDS 0x16
 
 void clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4(void) {
-    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
+    u32 event_flags = (uintptr_t)eToolkit.EventFlagsPtr;
     call_ZeroFillByHalfword(event_flags + EVENT_FLAGS_CLEAR_OFFSET,
                             EVENT_FLAGS_CLEAR_HALFWORDS);
 }

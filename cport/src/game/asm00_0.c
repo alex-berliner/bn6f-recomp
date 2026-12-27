@@ -3147,7 +3147,7 @@ static ScriptListRun walk_script_list(const u32 *list, u32 attr2, u32 layer, u32
 /* Queues every sprite of the list and returns the index of the last entry
  * queued, or 0 if the list is empty. */
 u32 run_script_list(const u32 *list) {
-    return walk_script_list((u32 *)list, 0, 0, 0).last_index;
+    return walk_script_list(list, 0, 0, 0).last_index;
 }
 
 /* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
@@ -3792,8 +3792,8 @@ static u32 copy_words_backward(const u32 *src, u32 *dst, u32 size) {
  * Returns the count before the final decrement. */
 u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
     if (dst_above_src)
-        return copy_words_backward((u32 *)src, dst, size);
-    return copy_words_forward((u32 *)src, dst, size);
+        return copy_words_backward(src, dst, size);
+    return copy_words_forward(src, dst, size);
 }
 
 /* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
@@ -5096,7 +5096,7 @@ Next zeroFill_e20094C0(void) {
 /* ── getWordFromTable8001AB8_8001B0C ── */
 /* Table lookup: returns the word-sized entry at `index` in the table at off_8001AB8. */
 static u32 lookup_table_entry(u32 index) {
-    return (u32)(uintptr_t)off_8001AB8[index];
+    return (uintptr_t)off_8001AB8[index];
 }
 
 /* getWordFromTable8001AB8_8001B0C(r0 = index) -> r0 = table[index] */

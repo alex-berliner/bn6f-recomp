@@ -65435,7 +65435,7 @@ static void update_collision_object_sub_80D53F4(BattleObject *object, const Debr
     /* Burst into debris if anything has collided with the object. */
     CollisionData *collision = object->CollisionDataPtr;
     if (collision->FlagsFromCollision != 0)
-        spawn_debris_burst(object, (DebrisVelocity *)debris_velocities);
+        spawn_debris_burst(object, debris_velocities);
 
     u32 collision_flags = TIME_STOP_BATTLE_FLAG_sub_80D53F4;
     bool run_action = object->Param2 == 1;
@@ -90291,9 +90291,9 @@ PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y
 PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check_by_alliance(u32 panelX, u32 panelY, BattleObject *object,
                                                                     const u32 *allianceParams,
                                                                     const s8 *candidates) {
-    PanelParamPair flagArgs = get_alliance_dependent_panel_param_args((u32 *)allianceParams, object);
+    PanelParamPair flagArgs = get_alliance_dependent_panel_param_args(allianceParams, object);
 
-    return panel_flag_check(panelX, panelY, flagArgs.param, flagArgs.args, (s8 *)candidates, object);
+    return panel_flag_check(panelX, panelY, flagArgs.param, flagArgs.args, candidates, object);
 }
 
 /* battle_panelFlagCheckByAlliance(panel X, panel Y, battle object) -> result */
@@ -117195,10 +117195,10 @@ void slide_and_free(BattleObject *obj) {
 
     /* Clear the owner's reference if it still points at this object. */
     u32 *owner_slot = obj->ExtraWords64;
-    if (*owner_slot == (u32)(uintptr_t)obj)
+    if (*owner_slot == obj)
         *owner_slot = 0;
 
-    call_object_freeMemory_object_slideAndFree((u32)(uintptr_t)obj);
+    call_object_freeMemory_object_slideAndFree((uintptr_t)obj);
 }
 
 /* object_slideAndFree(r5 = battle object) */

@@ -680,7 +680,7 @@ void draw_submenu_sprite(void) {
 
     queue_oam_frame_and_advance_anim(
         SUBMENU_SPRITE_X, SUBMENU_SPRITE_Y, SUBMENU_SPRITE_FRAME_INDEX, SUBMENU_SPRITE_ANIM_OFFSET,
-        (u16 *)byte_8129178, work, SUBMENU_SPRITE_ATTR_FLAGS, SUBMENU_SPRITE_LAYER);
+        byte_8129178, work, SUBMENU_SPRITE_ATTR_FLAGS, SUBMENU_SPRITE_LAYER);
 }
 
 Next submenu_queueFixedOamFrame_812D668(void) {

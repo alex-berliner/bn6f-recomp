@@ -2975,8 +2975,8 @@ static CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s
     cell.row_offset = y * cell.row_bytes;
 
     tilemap = cell.tilemap;
-    cell.second = layer_tile_id((TilemapHeader *)tilemap, tilemap->SecondLayerOffset, x, cell.row_offset);
-    cell.first = layer_tile_id((TilemapHeader *)tilemap, tilemap->FirstLayerOffset, x, cell.row_offset);
+    cell.second = layer_tile_id(tilemap, tilemap->SecondLayerOffset, x, cell.row_offset);
+    cell.first = layer_tile_id(tilemap, tilemap->FirstLayerOffset, x, cell.row_offset);
     return cell;
 }
 
@@ -6815,7 +6815,7 @@ typedef struct {
 
 static EntryOffsetResult compute_entry_offset(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(source, target);
-    u32 inside = half_plane_test((u32 *)rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
+    u32 inside = half_plane_test(rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
     EntryHeaderRegs header = get_current_entry_header(inside);
 
     EntryOffsetResult out;
@@ -8205,7 +8205,7 @@ enum {
  * then pass the side flag on as the mode of the cursor blink state query. */
 static ChatboxBlinkResult battleObject_checkCollisionWithTarget(u32 object, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
-    struct HalfPlaneTest sideTest = half_plane_test((u32 *)relativePoint,
+    struct HalfPlaneTest sideTest = half_plane_test(relativePoint,
                                                     HIT_EDGE_LINE_P,
                                                     HIT_EDGE_LINE_Q,
                                                     HIT_EDGE_LINE_R,
@@ -8617,7 +8617,7 @@ static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Re
      * the header names it after a register, so it is read through the result's address. */
     const u32 *rel_pos_block = *(u32 **)&rel_pos;
     struct HalfPlaneTest test = half_plane_test(
-        (u32 *)rel_pos_block,
+        rel_pos_block,
         HALF_PLANE_EDGE_START_X,
         HALF_PLANE_EDGE_START_Y,
         HALF_PLANE_EDGE_END_X,

@@ -1636,7 +1636,7 @@ enum { WORK_AREA_SIZE = 0x80 };
 
 /* Clear the work area whose address is stored in dword_808FDBC. */
 void clear_work_area_clearWorkArea_808FE64(void) {
-    u32 area = (u32)(uintptr_t)dword_808FDBC;
+    u32 area = (uintptr_t)dword_808FDBC;
     call_ZeroFillByWord_sub_808FE64(area, WORK_AREA_SIZE);
 }
 

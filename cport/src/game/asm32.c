@@ -640,7 +640,7 @@ PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 a
 
 /* True if the object may step onto the panel at (x, y), using the panel requirements of its alliance. */
 static bool can_step_to_panel(BattleObject *battle_obj, const u32 *param_table, u32 x, u32 y) {
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)param_table, battle_obj);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, battle_obj);
 
     return check_panel_flags(x, y, params.param, params.args).result != 0;
 }
@@ -663,7 +663,7 @@ PanelStepResult_aiStepPanelTowardTarget_810DB20 ai_step_panel_toward_target(Batt
         u32 next_y = (panel_y < target_y) ? (panel_y + 1) : (panel_y - 1);
         u32 current_x = battle_obj->PanelX;
 
-        if (can_step_to_panel(battle_obj, (u32 *)param_table, current_x, next_y)) {
+        if (can_step_to_panel(battle_obj, param_table, current_x, next_y)) {
             PanelStepResult_aiStepPanelTowardTarget_810DB20 step = { current_x, next_y };
             return step;
         }
@@ -684,7 +684,7 @@ PanelStepResult_aiStepPanelTowardTarget_810DB20 ai_step_panel_toward_target(Batt
     u32 next_x = (panel_x < target_x) ? (panel_x + 1) : (panel_x - 1);
     u32 current_y = battle_obj->PanelY;
 
-    if (can_step_to_panel(battle_obj, (u32 *)param_table, next_x, current_y)) {
+    if (can_step_to_panel(battle_obj, param_table, next_x, current_y)) {
         PanelStepResult_aiStepPanelTowardTarget_810DB20 step = { next_x, current_y };
         return step;
     }
@@ -719,7 +719,7 @@ void pick_random_rel_panel_by_alliance(BattleObject *object, const u32 *param_ta
     u32 alliance = object->Alliance;
 
     /* Get the alliance-specific panel filter flags from the table. */
-    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)param_table, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
 
     /* Pick a random panel from the offset list that passes the alliance's filter. */
     pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, PANEL_OFFSET_LIST_INDEX, alliance);
@@ -3880,7 +3880,7 @@ typedef struct {
  * results are handed on to the caller unchanged. */
 static PanelXy get_obj_panel_xy(const u32 *panel_param_table, BattleObject *obj) {
     PanelPickResult_battle_pickRandomPanelForObject_810EB86 picked =
-        pick_random_panel_for_object_battle_pickRandomPanelForObject_810EB86((u32 *)panel_param_table, obj);
+        pick_random_panel_for_object_battle_pickRandomPanelForObject_810EB86(panel_param_table, obj);
     PanelXy panel = { picked.panel, picked.picked_index, picked.picked_arg, picked.picked_extra };
 
     if (picked.panel == 0) {
@@ -3911,7 +3911,7 @@ PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forb
  * and the object. Returns the picker's four results. */
 
 PanelPickResult_battle_pickRandomPanelForObject_810EB86 pick_random_panel_for_object_battle_pickRandomPanelForObject_810EB86(const u32 *panel_param_table, BattleObject *object) {
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panel_param_table, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, object);
     PanelPick_sub_8015C94 pick = pick_random_other_panel_sub_8015C94(params.param, params.args, object);
 
     PanelPickResult_battle_pickRandomPanelForObject_810EB86 result = {
@@ -4026,7 +4026,7 @@ static void apply_panel_flag_for_object(BattleObject *object, const u32 *param_t
             search_side, PANEL_SEARCH_ROW_dead_810EBF4, 0, PANEL_SEARCH_FILTER_ARG, 0, object);
     if (found.position == 0)
         return;
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)param_table, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, object);
     panel_flag_check(found.position, found.filterArg1, params.param, params.args, byte_810EC24, object);
 }
 
@@ -7515,7 +7515,7 @@ PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forb
  * from the table according to its alliance, then pick a random other panel that
  * matches them. */
 PanelPick_sub_8015C94 pick_panel_by_alliance(const u32 *param_table, BattleObject *object) {
-    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)param_table, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
 
     return pick_random_other_panel_sub_8015C94(filter.param, filter.args, object);
 }
@@ -10734,9 +10734,9 @@ PanelFlagResult_panelFlagCheck_8015D80 check_adjacent_neighbor_panels(BattleObje
     u32 panelY = obj->PanelY;
 
     /* Parameter entry for this object's alliance. */
-    PanelParamPair entry = get_alliance_dependent_panel_param_args((u32 *)paramTable, obj);
+    PanelParamPair entry = get_alliance_dependent_panel_param_args(paramTable, obj);
 
-    return panel_flag_check(panelX, panelY, entry.param, entry.args, (s8 *)neighborOffsets, obj);
+    return panel_flag_check(panelX, panelY, entry.param, entry.args, neighborOffsets, obj);
 }
 
 Next ai_pickAdjacentNeighborPanel(void) {
@@ -11550,7 +11550,7 @@ void pick_random_panel_facing_adjacent(BattleObject *object, const u32 *panel_pa
     u32 panel_y = object->PanelY + dy;
 
     /* Alliance-dependent panel parameters for this object. */
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panel_param_table, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, object);
 
     /* Random panel near that spot for this object's alliance. */
     pick_random_panel_from_offset_list(panel_x, panel_y, params.param, params.args,
@@ -11896,7 +11896,7 @@ PanelArmStepResult panel_arm_attack_step(const u32 *panel_params, BattleObject *
         break;
     }
     case STEP_PICK_PANEL: {
-        PanelPick_sub_8015C94 pick = pick_random_panel_arm_attack_cycle((u32 *)panel_params, obj, attack_vars);
+        PanelPick_sub_8015C94 pick = pick_random_panel_arm_attack_cycle(panel_params, obj, attack_vars);
         result.panel_x = pick.panel_x;
         result.panel_y = pick.panel_y;
         result.quotient_or_forbidden = pick.quotient_or_forbidden;
@@ -11965,7 +11965,7 @@ PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forb
  * and flag_value saying whether it was. */
 PanelPick_sub_8015C94 pick_random_panel_arm_attack_cycle(const u32 *panel_params, BattleObject *obj,
                                                          AIAttackVars *attack_vars) {
-    PanelParamPair masks = get_alliance_dependent_panel_param_args((u32 *)panel_params, obj);
+    PanelParamPair masks = get_alliance_dependent_panel_param_args(panel_params, obj);
     PanelPick_sub_8015C94 pick = pick_random_other_panel_sub_8015C94(masks.param, masks.args, obj);
 
     pick.flag_value = pick.panel_x;
@@ -13244,7 +13244,7 @@ static ai_target_result ai_setClosestEnemyPanelTarget_body(u8 *target_panel_xy, 
     u32 enemy_y = enemy->PanelY;
 
     /* Get the alliance-dependent panel flag masks */
-    PanelParamPair masks = get_alliance_dependent_panel_param_args((u32 *)panel_param_table, attacker);
+    PanelParamPair masks = get_alliance_dependent_panel_param_args(panel_param_table, attacker);
 
     /* Verify the enemy's panel is a legal target position */
     PanelCheckResult_object_checkPanelParameters check =
@@ -13305,7 +13305,7 @@ static u32 get_enemy_column_panels(u8 *panelList, BattleObject *object, AIAttack
         return 0;
     }
 
-    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)filterTable, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(filterTable, object);
     *filterSet = filter.param;
     *filterClear = filter.args;
     PanelColumnScan scan = scan_panel_column(enemyColumn, panelList, *filterSet, *filterClear);
@@ -13352,7 +13352,7 @@ static EnemyPanelCountResult count_enemy_filtered_panels(u8 *panelList,
     if (column == excludedColumn)
         return (EnemyPanelCountResult){0, excludedColumn};
 
-    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)filterTable, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(filterTable, object);
     PanelColumnScan scan = scan_panel_column(column, panelList, filter.param, filter.args);
 
     return (EnemyPanelCountResult){scan.count, scan.last_row_value};
@@ -13387,7 +13387,7 @@ static PanelRegion enemy_side_panel_region(const u32 *panel_param_table, BattleO
     /* The center column is derived from the alliance before the first call. */
     u32 center_column = (battle_object->Alliance ^ 1) + REGION_CENTER_COLUMN_BASE;
 
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panel_param_table, battle_object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, battle_object);
 
     /* The alliance is read again after the first call. */
     u32 enemy_alliance = battle_object->Alliance ^ 1;
@@ -13468,7 +13468,7 @@ enum {
 static PanelRegion get_panel_region_from_alliance_param(const u32 *panel_param_table, BattleObject *object,
                                                         u8 *out_list) {
     u32 column = object->Alliance * BACK_COLUMN_SPACING + LEFT_BACK_COLUMN;
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panel_param_table, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panel_param_table, object);
 
     return get_panel_region(column, MIDDLE_ROW, params.param, params.args,
                             SEARCH_REGION_SHAPE, object->Alliance, out_list);
@@ -15319,9 +15319,9 @@ PanelFlagResult_panelFlagCheck_8015D80 pick_random_panel_by_alliance(const u32 *
     u32 panel_x = obj->PanelX;
     u32 panel_y = obj->PanelY;
 
-    PanelParamPair window = get_alliance_dependent_panel_param_args((u32 *)alliance_params, obj);
+    PanelParamPair window = get_alliance_dependent_panel_param_args(alliance_params, obj);
 
-    return panel_flag_check(panel_x, panel_y, window.param, window.args, (s8 *)candidates, obj);
+    return panel_flag_check(panel_x, panel_y, window.param, window.args, candidates, obj);
 }
 
 /* battle_pickRandomPanelByAlliance(r4 = candidate offset list, r5 = battle object)
@@ -17449,7 +17449,7 @@ AttackTargetPanelCheck check_attack_target_panel(AIAttackVars *attackVars, Battl
     u32 targetX = attackVars->TargetPanelX + (attackVars->AiAttackParam | (offsetHigh << 16));
     u32 targetY = attackVars->TargetPanelY;
 
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)paramTable, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(paramTable, object);
 
     PanelCheckResult_object_checkPanelParameters check =
         check_panel_flags(targetX, targetY, params.param, params.args);
@@ -20684,7 +20684,7 @@ static PanelPos_ai_pickMoveTargetPanel pick_move_target_panel(BattleObject *obje
         target.panelY = effect.pickedY;
     } else {
         PanelFlagResult_panelFlagCheck_8015D80 alliance =
-            pick_alliance_param_panel(object, (u32 *)alliance_param_table, (s8 *)panel_offsets);
+            pick_alliance_param_panel(object, alliance_param_table, panel_offsets);
         if (alliance.resultBits != 0) {
             target.panelX = alliance.resultBits;
             /* Bits outside the keep mask stay as the effect picker left them. */
@@ -21054,9 +21054,9 @@ PanelFlagResult_panelFlagCheck_8015D80 pick_alliance_param_panel(BattleObject *o
     u32 panel_y = object->PanelY;
 
     /* choose the parameter arguments according to the object's alliance */
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)alliance_param_table, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(alliance_param_table, object);
 
-    return panel_flag_check(panel_x, panel_y, params.param, params.args, (s8 *)panel_offsets, object);
+    return panel_flag_check(panel_x, panel_y, params.param, params.args, panel_offsets, object);
 }
 
 /* battle_pickAllianceParamPanel(r5 = battle object) -> r0 = chosen panel, r1 = picked row */
@@ -22435,7 +22435,7 @@ static u32 snakearm_choose_script(AIData *ai, BattleObject *actor, AIState *aiSt
     actor->ExtraWord7c = 0;
     actor->ExtraWord80 = 0;
 
-    SnakeArmAIResult decision = snakearm_update_ai(ai, actor, (u8 *)flipTable, *rngSeedSign);
+    SnakeArmAIResult decision = snakearm_update_ai(ai, actor, flipTable, *rngSeedSign);
     *rngSeedSign = decision.rng_seed_sign;
     u32 detail = decision.detail;
 
@@ -23015,9 +23015,9 @@ SnakeArmPanelPick snakearm_pick_adjacent_panel(BattleObject *snake_arm, const u3
                                                const s8 *adjacent_offsets) {
     u32 panel_x = snake_arm->PanelX;
     u32 panel_y = snake_arm->PanelY;
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)param_table, snake_arm);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, snake_arm);
     PanelFlagResult_panelFlagCheck_8015D80 check =
-        panel_flag_check(panel_x, panel_y, params.param, params.args, (s8 *)adjacent_offsets, snake_arm);
+        panel_flag_check(panel_x, panel_y, params.param, params.args, adjacent_offsets, snake_arm);
 
     SnakeArmPanelPick pick;
     pick.result_bits = check.resultBits;
@@ -23204,11 +23204,11 @@ PanelFlagResult_panelFlagCheck_8015D80 snakearm_test_panels(
     const s8 *backEdgeOffsets, const s8 *normalOffsets, const u32 *panelParamTable) {
     /* Check two panels away at the back edge, otherwise one panel away. */
     u32 backColumn = BACK_COLUMN_BASE + BACK_COLUMN_STEP * alliance;
-    const s8 *offsets = panelX == backColumn ? (s8 *)backEdgeOffsets : (s8 *)normalOffsets;
+    const s8 *offsets = panelX == backColumn ? backEdgeOffsets : normalOffsets;
 
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panelParamTable, snakearm);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panelParamTable, snakearm);
 
-    return panel_flag_check(panelX, panelY, params.param, params.args, (s8 *)offsets, snakearm);
+    return panel_flag_check(panelX, panelY, params.param, params.args, offsets, snakearm);
 }
 
 Next snakearmAI_panelTest_8114BB4(void) {
@@ -23445,7 +23445,7 @@ SnakeArmAIResult snakearm_update_ai(AIData *ai, BattleObject *object, const u8 *
     case VERSION_RANDOM_A:
     case VERSION_RANDOM_B:
     case VERSION_RANDOM_C: {
-        SnakeArmFlipRoll roll = snakearm_roll_random_flip_bit((u8 *)flip_table);
+        SnakeArmFlipRoll roll = snakearm_roll_random_flip_bit(flip_table);
         result.decision = roll.flip_bit;
         result.detail = A_byte_8114D64; /* the roll leaves its table's address */
         result.rng_seed_sign = roll.rng_seed_sign;
@@ -25580,10 +25580,10 @@ PanelFlagResult_panelFlagCheck_8015D80 select_adjacent_panel(const u32 *alliance
     u32 panel_y = battle_object->PanelY;
 
     PanelParamPair panel_params =
-        get_alliance_dependent_panel_param_args((u32 *)alliance_panel_flags, battle_object);
+        get_alliance_dependent_panel_param_args(alliance_panel_flags, battle_object);
 
     return panel_flag_check(panel_x, panel_y, panel_params.param, panel_params.args,
-                            (s8 *)adjacent_offsets, battle_object);
+                            adjacent_offsets, battle_object);
 }
 
 /* ai_selectAdjacentPanel: r5 = battle object -> r0, r1, r3 (r4-r7 preserved). */
@@ -25647,7 +25647,7 @@ static void dispatch_attack_by_hit_element_ai_attackDispatchByHitElement6(Battle
         *handlerValue = update_attack_step_sub_81158DC(attacker, attackVars, handler);
         break;
     case ATTACK_EXIT_AFTER_DELAY:
-        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA((u32)(uintptr_t)attackerAddr, useAltExit, attackVars);
+        exit_attack_state_after_delay_genericAI_exitAttackStateAfterDelay_81097BA((uintptr_t)attackerAddr, useAltExit, attackVars);
         break;
     default: /* past the end of the handler table: out of domain */
         break;
@@ -27508,10 +27508,10 @@ PickedPanelNearEnemy pick_panel_near_closest_enemy_battle_pickPanelNearClosestEn
     u32 enemyY = enemy->PanelY;
     u32 enemyX = enemy->PanelX;
 
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panelParamTable, object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(panelParamTable, object);
 
     PanelFlagResult_panelFlagCheck_8015D80 picked = panel_flag_check(
-        enemyX, enemyY, params.param, params.args, (s8 *)panelOffsetList, object);
+        enemyX, enemyY, params.param, params.args, panelOffsetList, object);
 
     /* keepMask is all ones when the picker produced a y coordinate, else zero */
     return (PickedPanelNearEnemy){ picked.resultBits, picked.keepMask ? picked.pickedY : enemyY };
@@ -33958,7 +33958,7 @@ SpriteUpdateResult init_beast_out_actor(BattleObject *actor, BattleObject *sourc
     actor->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
 
     /* Attach the GUI sprite and configure how it is drawn. */
-    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID_battle_beastOut_initActor_8118368, A_unk_201F6F0, (u32)(uintptr_t)actor_address,
+    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID_battle_beastOut_initActor_8118368, A_unk_201F6F0, (uintptr_t)actor_address,
                                           BEAST_OUT_GUI_SPRITE_BYTE3);
     set_sprite_animation_sprite_setAnimation(header, BEAST_OUT_ANIM_ID);
     load_sprite_animation_data_sprite_loadAnimationData(header);
@@ -33966,7 +33966,7 @@ SpriteUpdateResult init_beast_out_actor(BattleObject *actor, BattleObject *sourc
     set_sprite_priority_sprite_setPriority_8002E14(BEAST_OUT_PRIORITY, actor_address);
     slot_store_halfword_and_clear_field(BEAST_OUT_SLOT_LIST_VALUE, ((S2008450 *)actor_address));
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, BEAST_OUT_SUB_RECORD_FIELD);
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(BEAST_OUT_PALETTE_BANK, header, (u32)(uintptr_t)actor_address);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(BEAST_OUT_PALETTE_BANK, header, (uintptr_t)actor_address);
 
     actor->CurState = BEAST_OUT_INITIAL_STATE;
 

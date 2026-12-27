@@ -10815,7 +10815,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
     LinkedSpawnRegs_battle_spawnLinkedType4Object linked;
 
     set_ai_data_flag_bits(AI_DATA_FLAG_BEAST_TRANSFORM, obj);
-    version = actor_info_for_alliance((AIData *)actorRecords, obj->Alliance).actor_type - FIRST_BEAST_ACTOR_TYPE;
+    version = actor_info_for_alliance(actorRecords, obj->Alliance).actor_type - FIRST_BEAST_ACTOR_TYPE;
     effectVariant = version << 17;
 
     effectParam = (FIRST_EFFECT_PARAM + version) | (obj->Alliance << 8);
@@ -10844,7 +10844,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
             obj->YCoord += TRANSFORM_LIFT_Y;
 
             set_indexed_table_byte(obj->Alliance, TRANSFORM_TABLE_OFFSET, 1);
-            actor = actor_info_for_alliance((AIData *)actorRecords, obj->Alliance);
+            actor = actor_info_for_alliance(actorRecords, obj->Alliance);
             sound = (actor.actor_type == FIRST_BEAST_ACTOR_TYPE) ? SOUND_TRANSFORM_FIRST_VERSION
                                                                  : SOUND_TRANSFORM_OTHER_VERSION;
             play_sound_effect(sound, 1);
@@ -10872,7 +10872,7 @@ static void update_attack(u32 soundParam, BattleObject *obj, AIAttackVars *attac
         if (attackVars->StepTimer-- != 0) {
             return;
         }
-        soundParam = start_attack(obj, attackVars, (AIData *)actorRecords);
+        soundParam = start_attack(obj, attackVars, actorRecords);
     }
 
     /* the pulse check compares the whole word that starts at the step timer */
@@ -11446,7 +11446,7 @@ static CollisionPanelsResult finish_panel_emerge(BattleObject *obj, AIAttackVars
 
     /* reset the attack's animation frame from the AI script offset */
     aiData = obj->AIDataPtr;
-    call_object_resetAnimFrame_ai_finishPanelEmerge((u32)(uintptr_t)aiData->AIScriptOffset);
+    call_object_resetAnimFrame_ai_finishPanelEmerge((uintptr_t)aiData->AIScriptOffset);
     call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanelEmerge((uintptr_t)obj);
 
     /* signal the second related object, if there is one */

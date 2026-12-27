@@ -9192,7 +9192,7 @@ static void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *b
 
     switch (substate_table_offset(battle_obj->unk_08)) {
     case HANDLER_PET_MENU_JACK_IN:
-        jack_in_pet_menu_select(sound_arg, (u32)(uintptr_t)object);
+        jack_in_pet_menu_select(sound_arg, (uintptr_t)object);
         break;
     case HANDLER_NETWORK_RESULT_TEXT:
         show_network_result_text(sound_arg, (Rec_show_network_result_text_menu_state *)battle_obj);
@@ -9201,7 +9201,7 @@ static void dispatch_substate(u32 sound_arg, Rec_dispatch_substate_battle_obj *b
         toggle_submenu_mode(sound_arg, object);
         break;
     case HANDLER_ATTEMPT_JACK_IN:
-        battleObject_attemptJackIn((u32)(uintptr_t)object);
+        battleObject_attemptJackIn((uintptr_t)object);
         break;
     case HANDLER_TRY_JACK_IN:
         try_jack_in_battle_tryJackIn((BattleObject *)battle_obj);
@@ -15449,7 +15449,7 @@ LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRec
     if (!byte_2010280)
         return result;
 
-    RfuStateBytes state = read_rfu_state_bytes((RfuSavedRecord *)saved);
+    RfuStateBytes state = read_rfu_state_bytes(saved);
     result.link_flag_address = A_byte_2010280;
     result.carry = state.current_state >= state.saved_state;
     result.overflow = false;    /* comparing two bytes cannot overflow */

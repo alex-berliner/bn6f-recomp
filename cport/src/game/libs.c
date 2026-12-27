@@ -1732,7 +1732,7 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
     if ((u8)call_rfu_getMasterSlave_sub_8144EF8() == 0)
         return report_status(LINK_ERROR_SLAVE);
 
-    u32 terminator_index = find_list_terminator((u16 *)list);
+    u32 terminator_index = find_list_terminator(list);
     if (terminator_index == LIST_MAX_ENTRIES)
         return report_status(LINK_ERROR_NO_TERMINATOR);
 
@@ -23305,7 +23305,7 @@ static void play_music_id(u32 music_id, u32 carried_a, u32 carried_b, u32 carrie
 
     /* A different song is loaded: start the wanted one. */
     if (loaded_song != wanted_song) {
-        sound_814F104_body((Rec_channel_is_busy_ch *)player, wanted_song, (u32)(uintptr_t)wanted_song,
+        sound_814F104_body((Rec_channel_is_busy_ch *)player, wanted_song, (uintptr_t)wanted_song,
                            carried_a, carried_b, carried_c, carried_d, carried_e);
         return;
     }
@@ -23368,7 +23368,7 @@ static MusicStopResult stop_track_if_matched(u32 song, u32 carried_a, u32 carrie
     result.player_address = (uintptr_t)player;
     result.table_address = A_gMPlayTable;
 
-    if (result.last_value == (u32)(uintptr_t)entry->MusicTable_Tup_Ptr_00) {
+    if (result.last_value == entry->MusicTable_Tup_Ptr_00) {
         result.last_value = stop_music_player(player, result.player_address,
                                               carried_a, carried_b, carried_c, carried_d, carried_e);
     }
@@ -23407,7 +23407,7 @@ static void resume_music_track(u16 trackId) {
     Rec_mplay_continue_player *player = players[track->MusicTable_Tup_Unk_04].player;
     u32 currentSongHeader = *(const u32 *)player;
 
-    if (currentSongHeader == (u32)(uintptr_t)track->MusicTable_Tup_Ptr_00)
+    if (currentSongHeader == track->MusicTable_Tup_Ptr_00)
         call_sound_m4aMPlayContinue_sub_814EA24(player);
 }
 

@@ -5056,7 +5056,7 @@ static u32 dispatch_ai_state(Rec_dispatch_ai_state_obj *obj, BattleObject *objec
     default:
         break; /* past the end of the handler table: out of domain */
     }
-    return (u32)(uintptr_t)object_addr;
+    return (uintptr_t)object_addr;
 }
 
 /* battle_aiState_dispatchStateMachine_811E168(r5 = battle object) -> r5 */
@@ -6403,8 +6403,8 @@ static inline SpriteUpdateResult call_sprite_update_gui_tickTopRightSprite_811E5
 /* Advance the top-right GUI sprite: refresh its flag mask, then run the
  * sprite update. Returns the sprite state that sprite_update leaves behind. */
 SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState) {
-    spriteState = call_sub_811E600((u32)(uintptr_t)spriteState);
-    return call_sprite_update_gui_tickTopRightSprite_811E5EC((u32)(uintptr_t)spriteState);
+    spriteState = call_sub_811E600((uintptr_t)spriteState);
+    return call_sprite_update_gui_tickTopRightSprite_811E5EC((uintptr_t)spriteState);
 }
 
 /* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
@@ -6656,7 +6656,7 @@ static inline SpriteUpdateResult call_sprite_update_object_initSpriteType23Tail(
  * Returns the object pointer that sprite_update leaves behind. The extra results
  * from sprite_update stay in the registers from the wrapper call. */
 SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr) {
-    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0((u32)(uintptr_t)object_addr);
+    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0((uintptr_t)object_addr);
     return call_sprite_update_object_initSpriteType23Tail(masked_object);
 }
 
@@ -8553,7 +8553,7 @@ static void process_battle_state_tick(Rec_process_battle_state_tick_state *state
         }
     }
 
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, (Rec_sub_811F0C8_impl_table *)cursor_table->table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, cursor_table->table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)state);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)state);
     navi_select_scroll_background((Rec_navi_select_scroll_background_work *)state);
@@ -8668,9 +8668,9 @@ static void naviSelect_setupBackgrounds(Rec_navi_select_scroll_background_work *
                                         const CornerArrowOam *top_arrows,
                                         const CornerArrowOam *bottom_arrows,
                                         const Rec_sub_811F0C8_impl_table *pulse_table) {
-    queue_four_corner_arrows((CornerArrowOam *)top_arrows, (CornerArrowOam *)bottom_arrows);
+    queue_four_corner_arrows(top_arrows, bottom_arrows);
     queue_fixed_oam_entries();
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, (Rec_sub_811F0C8_impl_table *)pulse_table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, pulse_table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)work);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)work);
     navi_select_scroll_background(work);
@@ -9234,8 +9234,8 @@ static void queue_arrow_block(const CornerArrowOam *block) {
 /* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
                                      const CornerArrowOam *bottom_arrows) {
-    queue_arrow_block((CornerArrowOam *)top_arrows);
-    queue_arrow_block((CornerArrowOam *)bottom_arrows);
+    queue_arrow_block(top_arrows);
+    queue_arrow_block(bottom_arrows);
 }
 
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
@@ -12399,7 +12399,7 @@ void decode_panels(u32 first, ChipFolderEntry *table_base, u32 *dst, u32 src_bas
     const ChipFolderEntry *panel = table_base + first;
     u32 i = 0;
     do {
-        convert_panel((ChipFolderEntry *)panel, src_base, dst);
+        convert_panel(panel, src_base, dst);
         panel++;
         dst += PANEL_OUTPUT_WORDS;
         i++;

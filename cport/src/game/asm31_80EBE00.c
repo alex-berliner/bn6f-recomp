@@ -5046,7 +5046,7 @@ PanelColumnSearch find_filtered_panel_column_ahead(BattleObject *object, const u
     PanelColumnSearch result;
 
     while (column != 0 && (s32)column < FIELD_LAST_COLUMN + 1) {
-        PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)filter_table, object);
+        PanelParamPair filter = get_alliance_dependent_panel_param_args(filter_table, object);
 
         if (count_filtered_panels_in_column(column, filter) != 0) {
             result.column = column;
@@ -17034,7 +17034,7 @@ AttackStepShootOutputs ai_attackStepShoot_body(BattleObject *battleObj, AIAttack
 
     /* Shot frame: aim at the target panel and spawn the projectile. */
     if (attackVars->StepTimer == AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER) {
-        PanelColumnSearch search = find_filtered_panel_column_ahead(battleObj, (u32 *)panelFilter);
+        PanelColumnSearch search = find_filtered_panel_column_ahead(battleObj, panelFilter);
         u32 targetColumn = search.column;
 
         /* No matching panel ahead: shoot at the panel directly in front. */
@@ -19675,7 +19675,7 @@ enum {
  * the ScratchVar field (start of the 16-byte block to clear). */
 void reset_attack_vars(u32 scratchVarAddr, AIAttackVars *attackVars, BattleObject *object) {
     /* Set bit 22 of the object's flags */
-    call_object_setFlag1_ai_resetAttackVars(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)object);
+    call_object_setFlag1_ai_resetAttackVars(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (uintptr_t)object);
 
     /* The original stores one byte here; ChargeCycles is a u16, so only its low byte is cleared */
     attackVars->ChargeCycles &= AI_CHARGE_CYCLES_KEEP_HIGH_BYTE_MASK;
@@ -37065,7 +37065,7 @@ static inline u32 call_object_getFlag_sub_80F3BD4(BattleObject *object_addr) {
 /* Pick the object's value from the byte table by enemy AI difficulty tier
  * (40, 30, 25, 20), and add 60 if the object has either of the 0xA000 flags. */
 u32 get_flag_adjusted_value_sub_80F3BD4(const u8 *values_by_tier, BattleObject *object, BattleObject *tier_source) {
-    u32 value = read_ai_tier_byte((u8 *)values_by_tier, tier_source);
+    u32 value = read_ai_tier_byte(values_by_tier, tier_source);
 
     if (call_object_getFlag_sub_80F3BD4(object) & BONUS_OBJECT_FLAGS)
         value += FLAGGED_BONUS;
@@ -40794,7 +40794,7 @@ static inline u32 call_object_getFlag_sub_80F49D4(BattleObject *object_addr) {
  * (0x1E, 0x1E, 0x18, 0x12), then add the bonus if the object has either of the
  * 0xA000 flags set. */
 u32 get_flag_adjusted_value_sub_80F49D4(BattleObject *object, const u8 *values_by_tier) {
-    u32 value = read_ai_tier_byte((u8 *)values_by_tier, object);
+    u32 value = read_ai_tier_byte(values_by_tier, object);
 
     if (call_object_getFlag_sub_80F49D4(object) & BONUS_OBJECT_FLAGS_sub_80F49D4)
         value += BONUS_AMOUNT;
@@ -41078,7 +41078,7 @@ StartAiAttackResult start_ai_attack_a(BattleObject *battle_object, AIAttackVars 
     result.damage_vars = load_attack_damage(0, battle_object);
 
     /* Attack duration, then the boost and timer/cycle values for this tier. */
-    ai_vars->AttackDuration = get_flag_adjusted_value_sub_80F49D4(battle_object, (u8 *)duration_by_tier);
+    ai_vars->AttackDuration = get_flag_adjusted_value_sub_80F49D4(battle_object, duration_by_tier);
 
     tier_bytes = lookup_two_table_entries((uintptr_t)battle_object);
     ai_vars->AttackBoost2 = tier_bytes.first_tier_byte;
@@ -58602,7 +58602,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* Look up the duration of TenguMan's Tengu Roll attack for this battle object:
  * the table entry for the enemy AI's difficulty tier. */
 u32 tengu_roll_attack_duration(const u8 *duration_by_tier, BattleObject *battle_object) {
-    return read_ai_tier_byte((u8 *)duration_by_tier, battle_object);
+    return read_ai_tier_byte(duration_by_tier, battle_object);
 }
 
 /* ai_tenguRollAttackDuration(battle object) -> attack duration */
@@ -58713,7 +58713,7 @@ void init_tengu_attack(BattleObject *attacker, AIAttackVars *vars, const u8 *dur
 
     tenguLoadAttackDamage(TENGU_DAMAGE_SLOT, attacker);
 
-    vars->AttackDuration = tengu_roll_attack_duration((u8 *)durationByTier, attacker);
+    vars->AttackDuration = tengu_roll_attack_duration(durationByTier, attacker);
     /* the boost is written as a halfword */
     *(u16 *)&vars->AttackBoost2 = read_attack_difficulty_byte((uintptr_t)attacker);
 
@@ -67767,7 +67767,7 @@ void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handler
  * is set. The handler's value is replaced with 0 only when the word is cleared. */
 static void dispatch_phase_and_clear_extra_var(BattleObject *object, const u32 *phase_handlers,
                                                u32 handler_context, u32 *handler_value) {
-    dispatch_phase_unless_paused(object, (u32 *)phase_handlers, handler_context);
+    dispatch_phase_unless_paused(object, phase_handlers, handler_context);
 
     if (object->CurAnim == CUR_ANIM_SETTLE && object->ExtraWord64 != 0) {
         object->ExtraWord64 = 0;
@@ -78840,7 +78840,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 static TierTriple fetch_table_triple(const u8 *tierTable, BattleObject *tierSource) {
     TierTriple triple;
     for (u32 row = 0; row < TIER_TRIPLE_COUNT; row++) {
-        triple.values[row] = read_ai_tier_byte((u8 *)&tierTable[row * TIER_ROW_SIZE], tierSource);
+        triple.values[row] = read_ai_tier_byte(&tierTable[row * TIER_ROW_SIZE], tierSource);
     }
     return triple;
 }
@@ -85123,7 +85123,7 @@ u32 hp_threshold_action(BattleObject *battle_object) {
     u32 half_max_hp = battle_object->MaxHP >> 1;
     bool is_low_hp = half_max_hp > battle_object->HP;
 
-    return read_ai_tier_byte((u8 *)byte_8100464 + (is_low_hp ? AI_DIFFICULTY_TIER_COUNT : 0), battle_object);
+    return read_ai_tier_byte(byte_8100464 + (is_low_hp ? AI_DIFFICULTY_TIER_COUNT : 0), battle_object);
 }
 
 Next ai_getLowHpTierByte_8100444(void) {
@@ -85190,8 +85190,8 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
  * adjacent per-tier tables. */
 EntryPair read_table_entry_pair(const u8 *tier_tables, BattleObject *tier_source) {
     EntryPair pair;
-    pair.first = read_ai_tier_byte((u8 *)tier_tables, tier_source);
-    pair.second = read_ai_tier_byte((u8 *)tier_tables + TIER_PAIR_SECOND_OFFSET, tier_source);
+    pair.first = read_ai_tier_byte(tier_tables, tier_source);
+    pair.second = read_ai_tier_byte(tier_tables + TIER_PAIR_SECOND_OFFSET, tier_source);
     return pair;
 }
 
@@ -89264,7 +89264,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* Colonel's attack duration: the duration table (one byte per enemy AI difficulty
  * tier: 0x14, 0x10, 0x0C, 0x0A) is read at the tier of the attacking battle object. */
 u32 get_colonel_attack_duration(const u8 *durationByTier, BattleObject *attacker) {
-    return read_ai_tier_byte((u8 *)durationByTier, attacker);
+    return read_ai_tier_byte(durationByTier, attacker);
 }
 
 /* ai_getColonelAttackDuration(r5 = battle object) -> r0 = duration */
@@ -89279,7 +89279,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* Return the object's byte from a four-entry difficulty tier table (30, 26, 22, 18),
  * picked by the enemy AI difficulty tier of the object. */
 u32 select_table_value_8101510(const u8 *values_by_tier, BattleObject *object) {
-    return read_ai_tier_byte((u8 *)values_by_tier, object);
+    return read_ai_tier_byte(values_by_tier, object);
 }
 
 /* ai_lookupDifficultyTierByteB_8101510(object) -> the tier byte */
@@ -89314,7 +89314,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* Return the Colonel attack's byte for the object's enemy AI difficulty tier,
  * taken from the given 4-entry table. */
 u32 lookup_with_table_8101548(const u8 *values_by_tier, BattleObject *object) {
-    return read_ai_tier_byte((u8 *)values_by_tier, object);
+    return read_ai_tier_byte(values_by_tier, object);
 }
 
 /* ai_readColonelAttackTierByte_8101538(object) -> the tier byte */
@@ -89758,7 +89758,7 @@ static ColonelAttackInitResult init_colonel_attack(BattleObject *battle_obj, AIA
     result.loaded_params = load_colonel_attack_params(COLONEL_PARAMS_ATTACK_ID, battle_obj);
 
     ai_vars->AttackDuration = colonel_attack_tier_byte((uintptr_t)battle_obj);
-    ai_vars->AttackBoost2 = lookup_with_table_8101548((u8 *)boost_by_tier, battle_obj);
+    ai_vars->AttackBoost2 = lookup_with_table_8101548(boost_by_tier, battle_obj);
 
     /* The literal pool holds battle_pickRandomPanelInEndColumn_81038FE+1 (the Thumb callback address). */
     ai_vars->PanelChooseCallback = A_battle_pickRandomPanelInEndColumn_81038FE + 1;
@@ -107493,8 +107493,8 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 Attack4Timing get_attack4_timing(const u8 *timing_tables, BattleObject *battle_object) {
     Attack4Timing timing;
 
-    timing.duration = read_ai_tier_byte((u8 *)timing_tables, battle_object);
-    timing.boost = read_ai_tier_byte((u8 *)timing_tables + ATTACK4_TIMING_TABLE_SIZE, battle_object);
+    timing.duration = read_ai_tier_byte(timing_tables, battle_object);
+    timing.boost = read_ai_tier_byte(timing_tables + ATTACK4_TIMING_TABLE_SIZE, battle_object);
     return timing;
 }
 
@@ -107827,7 +107827,7 @@ AIAttackVars *start_ai_attack_battle_aiStartAttack(BattleObject *object, AIAttac
 
     /* Attack parameters and timing */
     AIAttackVars *paramSlot = battle_ai_store_attack_damage(AI_ATTACK_PARAM_SET, object);
-    Attack4Timing timing = get_attack4_timing((u8 *)timingTables, object);
+    Attack4Timing timing = get_attack4_timing(timingTables, object);
     aiVars->AttackDuration = timing.duration;
     aiVars->AttackBoost2 = timing.boost;
 
@@ -112440,7 +112440,7 @@ u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* Return the byte of this routine's 4-byte tier table (14 14 10 10 in hex)
  * that matches the enemy AI difficulty tier of the object. */
 u32 lookup_difficulty_tier(const u8 *valuesByTier, BattleObject *object) {
-    return read_ai_tier_byte((u8 *)valuesByTier, object);
+    return read_ai_tier_byte(valuesByTier, object);
 }
 
 /* ai_getDifficultyTierSingleByte_8106B0C(r5 = object) -> r0 */
@@ -112460,8 +112460,8 @@ enum { AI_TIER_COUNT = 4 };
 BytePair_sub_8106B20 read_byte_pair(const u8 *tier_table, BattleObject *tier_source) {
     BytePair_sub_8106B20 pair;
 
-    pair.first_tier = read_ai_tier_byte((u8 *)tier_table, tier_source);
-    pair.second_tier = read_ai_tier_byte((u8 *)tier_table + AI_TIER_COUNT, tier_source);
+    pair.first_tier = read_ai_tier_byte(tier_table, tier_source);
+    pair.second_tier = read_ai_tier_byte(tier_table + AI_TIER_COUNT, tier_source);
     return pair;
 }
 
@@ -118797,7 +118797,7 @@ static inline u32 call_sub_800FE28_ai_getAttack0DurationFromData(const u8 *value
  * here and not read through a guest-address cast. */
 u32 get_attack0_duration(u32 battleObject) {
     const u8 *attack0DurationTable = (const u8 *)A_dword_8107EF8; /* ROM table of attack-0 durations by AI tier */
-    return call_sub_800FE28_ai_getAttack0DurationFromData((u8 *)attack0DurationTable, battleObject);
+    return call_sub_800FE28_ai_getAttack0DurationFromData(attack0DurationTable, battleObject);
 }
 
 Next ai_getAttack0DurationFromData(void) {
@@ -123200,7 +123200,7 @@ void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_f
 void pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(u32 panel_x, u32 panel_y, u32 list_index,
                                                                     const u32 *param_table, BattleObject *object) {
     u32 alliance = object->Alliance;
-    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)param_table, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
 
     pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, list_index, alliance);
 }
@@ -126281,7 +126281,7 @@ static PanelSearchResult_sub_810A254 find_acceptable_panel_in_column(BattleObjec
         u32 panelX = battleObject->PanelX;
         u32 panelY = battleObject->PanelY + rowDelta;
 
-        PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panelParamTable, battleObject);
+        PanelParamPair params = get_alliance_dependent_panel_param_args(panelParamTable, battleObject);
 
         PanelCheckResult_object_checkPanelParameters check =
             check_panel_flags(panelX, panelY, params.param, params.args);
@@ -128909,7 +128909,7 @@ static void pick_random_panel_from_effect_param(BattleObject *effect, const u32 
     u32 panel_x = effect->PanelX;
     u32 panel_y = effect->PanelY;
 
-    PanelParamPair panel_flags = get_alliance_dependent_panel_param_args((u32 *)param_table, effect);
+    PanelParamPair panel_flags = get_alliance_dependent_panel_param_args(param_table, effect);
 
     pick_random_panel_from_offset_list(panel_x, panel_y, panel_flags.param, panel_flags.args,
                                        PANEL_OFFSET_LIST_INDEX, effect->Alliance);
@@ -128934,7 +128934,7 @@ PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forb
  * and run the random panel picker with them. The picker's result is this function's result. */
 PanelPick_sub_8015C94 pick_random_panel_for_alliance(const u32 *alliance_params_table,
                                                             BattleObject *object) {
-    PanelParamPair panel_params = get_alliance_dependent_panel_param_args((u32 *)alliance_params_table, object);
+    PanelParamPair panel_params = get_alliance_dependent_panel_param_args(alliance_params_table, object);
 
     return pick_random_other_panel_sub_8015C94(panel_params.param, panel_params.args, object);
 }
@@ -131631,10 +131631,10 @@ PanelFlagResult_panelFlagCheck_8015D80 ai_pick_panel_by_team_flag(BattleObject *
     u32 panel_y = battle_object->PanelY;
 
     /* Team-dependent panel parameters, chosen by the object's alliance. */
-    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)param_table, battle_object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, battle_object);
 
     /* Pick a panel from the relative-offset candidate list, filtered by those parameters. */
-    return panel_flag_check(panel_x, panel_y, params.param, params.args, (s8 *)panel_offsets, battle_object);
+    return panel_flag_check(panel_x, panel_y, params.param, params.args, panel_offsets, battle_object);
 }
 
 /* Thin adapter: r5 = battle object. Returns the flag check's result and flags. */

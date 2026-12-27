@@ -398,7 +398,7 @@ enum {
 /* Reset this scenario's state block and clear its seven progress flags
  * (EVENT_445, 447, 449, 44B, 44D, 44F, 451). Returns the flag byte of the last clear. */
 static EventFlagByte clear_scenario_state(void) {
-    u32 state_block = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
+    u32 state_block = (uintptr_t)scenarioStateBlockPtr_8083C38;
     zero_fill_by_word(state_block, STATE_BLOCK_SIZE);
 
     EventFlagByte last_flag;
@@ -452,7 +452,7 @@ static inline void call_chatbox_startDispatchEntry(void) {
 static void apply_scenario_state_8083dc4(u32 *flag_mask_out, u32 *flag_address_out) {
     story_flag_set_from_immediate(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
 
-    u32 scenario_state_block = (u32)(uintptr_t)scenarioStateBlockPtr_8083C38;
+    u32 scenario_state_block = (uintptr_t)scenarioStateBlockPtr_8083C38;
     call_struct_copy_8084120(scenario_state_block);
     call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4();
 

@@ -3023,7 +3023,7 @@ static u32 setup_scene_on_event_f5(Rec_setup_scene_on_event_f5_object *object, u
     }
 
     object->unk_04 = 0;
-    spawn_emotion_records((EmotionRecord *)byte_809A898);
+    spawn_emotion_records(byte_809A898);
     set_fields_in_three_entries(object->unk_7C, object->unk_80,
                                 SCENE_FIRST_ENTRY, SCENE_ENTRY_THIRD_VALUE);
     setPositionForIdRange3(SCENE_SPRITES_X, SCENE_SPRITES_Y, SCENE_FIRST_SPRITE_ID, objectAddress);
@@ -4566,7 +4566,7 @@ static struct PhaseStepOut step_phase_table(CutsceneState *state, const Rec_add_
     }
 
     /* Apply this phase's movement step. */
-    step = add_phase_table_step((Rec_add_phase_table_step_entry *)stepTable, phase, &mover->position);
+    step = add_phase_table_step(stepTable, phase, &mover->position);
     out.queued = 1;
     out.xOrHiddenMask = step.x;
     out.yDelta = step.dy;
@@ -4984,7 +4984,7 @@ static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const R
     for (u32 phase = 0; phase < PHASE_COUNT; phase++) {
         if ((s32)counter < table->PhaseEndFrame[phase]) {
             StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
-                add_phase_table_step((Rec_add_phase_table_step_entry *)steps, phase, (Rec_add_phase_table_step_obj *)mover);
+                add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
             return (PhaseStepResult){ 1, step.x, step.dy, step.y };
         }
     }

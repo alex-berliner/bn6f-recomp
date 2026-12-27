@@ -212,7 +212,7 @@ typedef struct {
 static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
                                                    const Rec_offset_ow_player_coords_params *params,
                                                    const u32 *goal_cell_ptr) {
-    OWPlayerShift shift = offset_ow_player_coords((Rec_offset_ow_player_coords_params *)params);
+    OWPlayerShift shift = offset_ow_player_coords(params);
 
     /* Still counting down: only the shift happens this frame. */
     if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0)
@@ -236,7 +236,7 @@ static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
 
     /* Setting the animation raised its event flag, which leaves the flag's bit and byte address behind. */
     u32 flag_mask = EVENT_FLAG_FIRST_BIT >> (FIXED_ANIMATION_EVENT_FLAG % EVENT_FLAGS_PER_BYTE);
-    u32 flag_byte_addr = (u32)(uintptr_t)eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
+    u32 flag_byte_addr = (uintptr_t)eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
     return (PlayerStepLeftovers){ flag_mask, toward_goal.dx_hi, flag_byte_addr };
 }
 
@@ -549,7 +549,7 @@ typedef struct { u8 State; } CutsceneStateHeader_owPlayer_shiftByOffsetThenSetSt
  * switch the state byte to STATE_SHIFT_FINISHED. */
 static OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscene,
                                                           const Rec_offset_ow_player_coords_params *params) {
-    OWPlayerShift shift = offset_ow_player_coords((Rec_offset_ow_player_coords_params *)params);
+    OWPlayerShift shift = offset_ow_player_coords(params);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
     if (countdown.result != 0)

@@ -4482,7 +4482,7 @@ AiTierByte look_up_ai_tier_byte(const u8 *valuesByTier, BattleObject *enemy, u32
 /* The same lookup for callers that only want the byte; the lookup's difficulty value is not used. */
 u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source) {
     /* the callers hand over the enemy object as its address */
-    return look_up_ai_tier_byte((u8 *)valuesByTier, tier_source, 0).value;
+    return look_up_ai_tier_byte(valuesByTier, tier_source, 0).value;
 }
 
 /* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = enemy object) -> r0 = table byte, r1 = table.

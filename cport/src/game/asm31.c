@@ -6053,7 +6053,7 @@ u32 diveman_dispatch_action_step(BattleObject *object, BattleObject *object_addr
     default:
         break; /* past the handler table: out of domain */
     }
-    return (u32)(uintptr_t)object_address;
+    return (uintptr_t)object_address;
 }
 
 /* battle_divemanDispatchActionStep(r5 = DiveMan battle object, r2 = sound argument) -> r5 */
@@ -16334,7 +16334,7 @@ enum {
 /* Handle a partner's death, update the battle object's sprite, then run the handler for its
  * current phase. Either of the first two steps can end the update by returning 0. */
 void dispatch_phase_after_sprite_update(u32 spawnArg1, u32 spawnArg2, BattleObject *spawnArg3, BattleObject *object) {
-    if (spawn_on_partner_death(object, spawnArg1, spawnArg2, (u32)(uintptr_t)spawnArg3) == 0)
+    if (spawn_on_partner_death(object, spawnArg1, spawnArg2, (uintptr_t)spawnArg3) == 0)
         return;
 
     if (try_update_object_sprite(object, spawnArg1, spawnArg3).updated == 0)
@@ -54751,7 +54751,7 @@ static u32 run_state_handler_t3_0x2_80C51AC(BattleObject *object, BattleObject *
     default:
         break; /* past the table: not a valid state */
     }
-    return (u32)(uintptr_t)object_addr;
+    return (uintptr_t)object_addr;
 }
 
 /* Entry point: the object pointer arrives in r5. */

@@ -6990,7 +6990,7 @@ OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbo
     /* Copy into the next free slot, then advance the counter. */
     slot_no = chatbox->TextScriptTimer;
     slot_address = A_chatboxTextSlots + slot_no * TEXT_SLOT_BYTES;
-    out.last_copied_byte = copy_bytes_backward((u8 *)(const u8 *)text_base + text_base[text_index],
+    out.last_copied_byte = copy_bytes_backward((const u8 *)text_base + text_base[text_index],
                                                &chatboxTextSlots[slot_no * TEXT_SLOT_BYTES],
                                                TEXT_SLOT_BYTES);
     chatbox->TextScriptTimer++;
@@ -7064,7 +7064,7 @@ u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chat
 
     /* Copy one block of text into the next free slot */
     u8 *slot = &chatboxTextSlots[chatbox->TextScriptTimer * CHATBOX_TEXT_BLOCK_SIZE];
-    u8 copied = copy_bytes_backward((u8 *)text, slot, CHATBOX_TEXT_BLOCK_SIZE);
+    u8 copied = copy_bytes_backward(text, slot, CHATBOX_TEXT_BLOCK_SIZE);
 
     chatbox->TextScriptTimer++;
 
@@ -7229,7 +7229,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_command *
                           formatterLeftSecond, formatterLeftThird);
 
     u32 nextCommand = (uintptr_t)(command + 1);
-    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)numberSlot;
+    chatbox->TextScriptCursorPtr = (uintptr_t)numberSlot;
     chatbox->ReturnScriptPtr = nextCommand;
 
     /* also remember where to resume at the parent's depth level */
@@ -7238,7 +7238,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_command *
     stack->ReturnCursors[parentDepth] = nextCommand;
 
     result.returnCursorOffset = (uintptr_t)&stack->ReturnCursors[parentDepth] - (uintptr_t)chatbox;
-    result.textSlot = (u32)(uintptr_t)numberSlot;
+    result.textSlot = (uintptr_t)numberSlot;
     return result;
 }
 
@@ -9101,7 +9101,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
 
     switch (script[1]) {
     case F7_SET_CHOICE_CURSOR_GEOMETRY: {
-        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry((u8 *)script, chatbox, (u32 *)cursorSizeTable);
+        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry(script, chatbox, cursorSizeTable);
         result.status = cursor.continueScript;
         result.detail = cursor.height;
         result.position = cursor.entryOffset;
@@ -9113,7 +9113,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_INIT_FROM_ENTRY: {
-        ChatboxInitResult init = chatbox_init_from_script_entry((u8 *)script, chatbox);
+        ChatboxInitResult init = chatbox_init_from_script_entry(script, chatbox);
         result.status = init.status;
         result.detail = init.columnOffset;
         result.position = init.cursorColumn;
@@ -9125,7 +9125,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_COPY_CURSOR_ENTRY:
-        result.nextCommand = scriptAddress + copy_cursor_entry((u8 *)script, chatbox);
+        result.nextCommand = scriptAddress + copy_cursor_entry(script, chatbox);
         result.status = 1;
         break;
     case F7_COPY_RECORD_PAIR: {
@@ -9159,7 +9159,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         break;
     }
     case F7_ADD_HALF_REMAINDER_OFFSET: {
-        ChatboxStep step = advance_chatbox_text((u8 *)script, chatbox);
+        ChatboxStep step = advance_chatbox_text(script, chatbox);
         result.status = 1;
         result.detail = step.accum_step;
         result.position = step.char_slot;

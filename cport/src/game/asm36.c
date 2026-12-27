@@ -4972,7 +4972,7 @@ StepAnimResult queue_battle_sprite(void) {
     return step_anim_and_queue_oam(object,
                                    SPRITE_ATTR0_HI, SPRITE_ATTR1_BASE,
                                    SPRITE_INDEX_OFFSET, SPRITE_STATE_OFFSET,
-                                   (u16 *)byte_8129178,    /* data table */
+                                   byte_8129178,    /* data table */
                                    SPRITE_GATE, SPRITE_ATTR2);
 }
 
@@ -7622,17 +7622,17 @@ static void load_record(u32 address, const LinkRecord_sub_81323B0 *record, u32 h
 SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj) {
     const LinkRecord_sub_81323B0 *records = record;
 
-    if (record_is_valid((LinkRecord_sub_81323B0 *)&records[FIRST_HALF]))
-        load_record((uintptr_t)record, (LinkRecord_sub_81323B0 *)&records[FIRST_HALF], FIRST_HALF);
+    if (record_is_valid(&records[FIRST_HALF]))
+        load_record((uintptr_t)record, &records[FIRST_HALF], FIRST_HALF);
 
-    if (!record_is_valid((LinkRecord_sub_81323B0 *)&records[SECOND_HALF])) {
+    if (!record_is_valid(&records[SECOND_HALF])) {
         /* No second record: count it. There is no counter value to hand back. */
         SlotScanResult_sub_81323B0 missing = { SLOT_NOT_FOUND, RECORD_VALID_BITS, 0, 0 };
         obj->FrameCounter++;
         return missing;
     }
 
-    load_record((uintptr_t)record + sizeof(LinkRecord_sub_81323B0), (LinkRecord_sub_81323B0 *)&records[SECOND_HALF], SECOND_HALF);
+    load_record((uintptr_t)record + sizeof(LinkRecord_sub_81323B0), &records[SECOND_HALF], SECOND_HALF);
 
     /* The counter selects the slot; both records in it must carry the counter as id. */
     u32 counter = obj->FrameCounter;
@@ -8877,7 +8877,7 @@ u32 dispatch_save_menu_phase(SubMenu *state, SubMenu *menu_state) {
     default: /* past the handler table: not a valid menu state */
         break;
     }
-    return (u32)(uintptr_t)menu_state;
+    return (uintptr_t)menu_state;
 }
 
 /* HandleSaveMenu8132B88(r5 = menu state) -> r5 */
@@ -11779,9 +11779,9 @@ static u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_va
     }
 
     /* submenu update pipeline */
-    reload_background_tiles(obj, caller_value_a, caller_value_b, (u32)(uintptr_t)address);
-    ensure_submenu_cleared((u32)(uintptr_t)address);
-    apply_beast_status_effect((u32)(uintptr_t)address);
+    reload_background_tiles(obj, caller_value_a, caller_value_b, (uintptr_t)address);
+    ensure_submenu_cleared((uintptr_t)address);
+    apply_beast_status_effect((uintptr_t)address);
     resolve_table_entry_by_index(obj);
     resolve_table_entry_fixed_args(address);
     render_folder_and_chips(obj);
@@ -11790,7 +11790,7 @@ static u32 submenuFolderEditTick(SubMenu *obj, u32 caller_value_a, u32 caller_va
     battle_ai_run_turn(FOLDER_TURN_FIRST_ACTION, 0, obj);
     battle_ai_run_turn(FOLDER_TURN_SECOND_ACTION, 1, obj);
 
-    return (u32)(uintptr_t)address;
+    return (uintptr_t)address;
 }
 
 Next battleObject_submenuFolderEditTick_81338D4(void) {
@@ -14300,7 +14300,7 @@ static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 unchanged_row, u32
     u32 queue_leftover;
     *leftover = A_byte_81331F4;   /* stays unless the queueing overwrites it */
     u32 next_index = queue_oam_from_table_row(attr01, PANEL_GRID_OAM_ATTR2, frame,
-                                              (u16 *)byte_81331F4, PANEL_GRID_OAM_FLAGS, &queue_leftover);
+                                              byte_81331F4, PANEL_GRID_OAM_FLAGS, &queue_leftover);
 
     /* Count the frame timer down; when it expires, advance to the next frame. */
     u32 timer = (anim >> 4) - 1;
@@ -20895,7 +20895,7 @@ static SubMenu *battle_beastOutAdvanceCell(SubMenu *obj) {
     obj->SavedIndex = entryValue >> 2;
 
     clear_sprite_slot_scale(BEASTOUT_SPRITE_SLOT, cell);
-    spawn_emotion_records((EmotionRecord *)byte_8136834);
+    spawn_emotion_records(byte_8136834);
 
     /* Once the cell column reaches this row's threshold, draw the background strip. */
     u32 threshold = byte_81369B5[obj->FrameCounter];

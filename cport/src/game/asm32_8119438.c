@@ -3443,7 +3443,7 @@ static u32 dispatch_object_state(S2008450 *icon, ObjectHeader *icon_addr) {
     case STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414:
         return setup_submenu_sprite(icon);
     case STATE_UPDATE_SPRITE:
-        update_object_by_state_sub_811A4DC((u32)(uintptr_t)icon_addr);
+        update_object_by_state_sub_811A4DC((uintptr_t)icon_addr);
         break;
     case STATE_CLEAR_SPRITE_SCALE:
         clear_sprite_scale_and_unscalable(icon_addr);
@@ -3451,7 +3451,7 @@ static u32 dispatch_object_state(S2008450 *icon, ObjectHeader *icon_addr) {
     default:
         break; /* past the end of the handler table: not a valid state */
     }
-    return (u32)(uintptr_t)icon_addr;
+    return (uintptr_t)icon_addr;
 }
 
 Next battle_objDispatchStateHandler_811A414(void) {
@@ -9848,12 +9848,12 @@ SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObjec
     ObjectHeader *object_addr = (ObjectHeader *)object;
 
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
-    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID, fallback_sprite, (u32)(uintptr_t)object_addr,
+    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID, fallback_sprite, (uintptr_t)object_addr,
                                           BEAST_OUT_GUI_SPRITE_BYTE3);
     set_sprite_animation_sprite_setAnimation(header, 0);
     load_sprite_animation_data_sprite_loadAnimationData(header);
     set_sprite_no_shadow(header);
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(0, header, (u32)(uintptr_t)object_addr);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(0, header, (uintptr_t)object_addr);
     set_sprite_palette(0, header);
     set_sprite_priority_sprite_setPriority_8002E14(BEAST_OUT_GUI_PRIORITY, object_addr);
     slot_store_halfword_and_clear_field(BEAST_OUT_GUI_SLOT_HALFWORD, ((S2008450 *)object_addr));
@@ -11413,13 +11413,13 @@ static void install_object_state_handler(S2008450 *obj, ObjectHeader *obj_addr) 
 
     obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-    init_gui_sprite_initGuiSprite_8002770(OBJECT_SPRITE_ID, A_unk_201BA04, (u32)(uintptr_t)obj_addr, OBJECT_SPRITE_BYTE3);
+    init_gui_sprite_initGuiSprite_8002770(OBJECT_SPRITE_ID, A_unk_201BA04, (uintptr_t)obj_addr, OBJECT_SPRITE_BYTE3);
     set_sprite_animation_sprite_setAnimation(header, 0);
     load_sprite_animation_data_sprite_loadAnimationData(header);
     set_sprite_no_shadow(header);
-    sprite_make_scalable(header, (u32)(uintptr_t)obj_addr);
+    sprite_make_scalable(header, (uintptr_t)obj_addr);
     apply_scale_parameters(0, SPRITE_INITIAL_SCALE, SPRITE_INITIAL_SCALE, header);
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(obj->Param1, header, (u32)(uintptr_t)obj_addr);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(obj->Param1, header, (uintptr_t)obj_addr);
     slot_store_halfword_and_clear_field(obj->Param1 * SLOT_VALUE_PALETTE_STRIDE + SLOT_VALUE_BASE, obj);
     set_sprite_priority_sprite_setPriority_8002E14(0, header);
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
