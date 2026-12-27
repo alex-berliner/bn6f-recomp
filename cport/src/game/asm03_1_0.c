@@ -2087,34 +2087,39 @@ Next fadeTimerTick_80342A4(void) {
 
 /* ── ow_worldMapTick ── */
 u32 screen_fade_active_flag(void);
+UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline bool call_IsScreenFadeActive(void) {
     u32 result = screen_fade_active_flag();
     return (u32)result == (u32)1;
 }
 
-typedef struct {
-    u32 state, savedContextA, savedContextB, toolkit, updateContext, savedScratch;
-} call_sub_80343B0_result_ow_worldMapTick;
-/* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
-static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(Rec_update_world_map_state *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
-    return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
-}
+enum {
+    WORLD_MAP_STATE_FADE_OVER = 8   /* state entered when the fade check does not report 1 */
+};
 
-static void world_map_tick(ObjectHeader *state, Rec_update_world_map_state *stateAddress) {
-    /* Reset the map state when the fade flag differs from 1. */
+/* Start of the world-map state record, layout as this function uses it. */
+typedef struct {
+    u8 state;
+    u8 step;
+} WorldMapStateHeader;
+
+/* Move the world-map screen to its post-fade state when the fade check does not report 1,
+ * then advance the map's animation table. */
+static UpdateWorldResult world_map_tick(Rec_update_world_map_state *state) {
     if (!call_IsScreenFadeActive()) {
-        state->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE;
-        state->Index = 0;
+        WorldMapStateHeader *header = (WorldMapStateHeader *)state;
+
+        header->state = WORLD_MAP_STATE_FADE_OVER;
+        header->step = 0;
     }
 
-    call_sub_80343B0_ow_worldMapTick(stateAddress);
+    return update_world_map(state, A_eToolkit);
 }
 
 Next ow_worldMapTick(void) {
-    world_map_tick(G(ObjectHeader, R5), G(Rec_update_world_map_state, R5));
+    UpdateWorldResult res = world_map_tick(G(Rec_update_world_map_state, R5));
+    R11 = res.r11;
     RETURN_TO_CALLER();
 }
 

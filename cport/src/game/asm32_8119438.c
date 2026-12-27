@@ -826,17 +826,10 @@ SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 enum { SPRITES_PER_GROUP = 3 };
 
 /* The loop's end state and the values the last lookups and moves leave behind. */
-typedef struct {
-    IdRangeLoopEnd loop;
-    u32 xOrFlagByte;     /* x if the last id was moved, else its in-use byte */
-    u32 yOrEntryAddress; /* y if the last id was moved, else its entry address */
-    u32 entryOffset;     /* table offset of the last id's entry */
-    u32 spriteBlock;     /* sprite sub-block of the last entry moved */
-} IdRangePlacement;
 
 /* Sets the position of the three sprites with ids firstId, firstId+1, firstId+2.
  * Ids whose entry is not in use are skipped. The preserved value is handed back unchanged. */
-static IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock) {
+IdRangePlacement place_id_range(u32 x, u32 y, u32 firstId, u32 preservedValue, u32 spriteBlock) {
     IdRangePlacement placement;
     u32 id = firstId;
     u32 end = firstId + SPRITES_PER_GROUP;
@@ -3256,7 +3249,7 @@ static SpriteUpdateResult sprite_advancePaletteAnim(S2008450 *sprite) {
 /* sprite_cyclePaletteAnim: r5 = sprite. Returns through the caller's lr. */
 Next sprite_cyclePaletteAnim(void) {
     SpriteUpdateResult update = sprite_advancePaletteAnim(G(S2008450, R5));
-    R0 = update.r0;
+    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -4724,7 +4717,7 @@ SpriteUpdateResult sync_flag_bit_from_event(ObjectHeader *header) {
 /* gui_syncFlagBitFromEvent_811A8D0: r5 = sprite object header -> r0, r2, r3 from the sprite update. */
 Next gui_syncFlagBitFromEvent_811A8D0(void) {
     SpriteUpdateResult update = sync_flag_bit_from_event(G(ObjectHeader, R5));
-    R0 = update.r0;
+    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -7844,31 +7837,57 @@ Next eEaseToward(void) {
 }
 
 /* ── object_runGuiSpriteStateHandler_811B9B4 ── */
-/* Handler table entries are Thumb code addresses (with the +1 bit already set),
- * indexed by the byte at object+8. */
-static u32 state_handler_address(S2008450 *object) {
-    u32 state = object->CurState;
-    return off_811B9C8[state / sizeof(*off_811B9C8)];
-}
+u32 init_gui_sprite_object_initGuiSprite(u32 entry_r4, S2008450 *obj, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 caller_r11, u32 caller_r12);
+SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj, Rec_counter_with_target_bonus_entity *entity);
+void tail_clear_scale_counter_and_make_unscalable(u32 sprite_addr);
 
-/* register form: the handler is entered through a code address with lr set to return here.
- * It reads the object from r5 and the shared state pointer from r6. */
-static void call_state_handler_sub_811B9B4(u32 handler, u32 object) {
-    R5 = object;
-    R6 = A_unk_2037780;
-    GUEST_CALL_ADDR(handler);
-}
+/* The object's state byte is a byte offset into the handler table. */
+enum {
+    STATE_INIT = 0,
+    STATE_UPDATE_object_runGuiSpriteStateHandler_811B9B4 = 4,
+    STATE_MAKE_UNSCALABLE = 8
+};
 
-/* Run the handler selected by the object's state byte. */
-static void run_state_handler_sub_811B9B4(S2008450 *object) {
-    u32 handler = state_handler_address(object);
-    call_state_handler_sub_811B9B4(handler, (uintptr_t)object);
+/* Run the GUI sprite handler selected by the object's state byte.
+ * Each output is written only by the handler that produces it; otherwise it keeps
+ * whatever the handler's own calls left there. */
+static void run_state_handler_sub_811B9B4(S2008450 *object,
+                                          u32 *resource_offset,
+                                          u32 *palette_record,
+                                          u32 *last_value,
+                                          u32 *carried_value,
+                                          u32 init_context_a,
+                                          u32 init_context_b,
+                                          u32 init_context_c,
+                                          u32 init_context_d,
+                                          u32 init_context_e) {
+    switch (object->CurState) {
+    case STATE_INIT:
+        *carried_value = init_gui_sprite_object_initGuiSprite(*carried_value, object, init_context_a, init_context_b,
+                                                              init_context_c, init_context_d, init_context_e);
+        break;
+    case STATE_UPDATE_object_runGuiSpriteStateHandler_811B9B4: {
+        SpriteUpdateResult update;
+        update = update_object_sprite_object_updateStateAndSprite(
+            object, (Rec_counter_with_target_bonus_entity *)&unk_2037780);
+        *resource_offset = update.sub_frame_offset;
+        *palette_record = update.palette_record;
+        *last_value = update.last_sub_frame;
+        break;
+    }
+    case STATE_MAKE_UNSCALABLE:
+        tail_clear_scale_counter_and_make_unscalable((uintptr_t)object);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
 }
 
 /* object_runGuiSpriteStateHandler_811B9B4(r5 = object) -> returns to the original caller's lr */
 Next object_runGuiSpriteStateHandler_811B9B4(void) {
     u32 return_address = LR;
-    run_state_handler_sub_811B9B4(G(S2008450, R5));
+    R6 = A_unk_2037780;
+    run_state_handler_sub_811B9B4(G(S2008450, R5), &R0, &R2, &R3, &R4, R7, R8, R9, R11, R12);
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -8055,7 +8074,7 @@ SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *ob
 Next object_updateStateAndSprite(void) {
     SpriteUpdateResult update = update_object_sprite_object_updateStateAndSprite(
         G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
-    R0 = update.r0;
+    R0 = update.sub_frame_offset;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -9562,12 +9581,12 @@ SpriteUpdateResult update_sprite_and_pass_results(ObjectHeader *sprite) {
 /* sprite_callUpdate_811C07C(r5 = object) -> r0..r3 and flags as left by sprite_update */
 Next sprite_callUpdate_811C07C(void) {
     SpriteUpdateResult result = update_sprite_and_pass_results(G(ObjectHeader, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.sub_frame_offset;
+    R1 = result.palette_row;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     SET_FLAGS_ADD(result.carry_overflow, result.carry_overflow);
-    SET_FLAGS_NZ(result.r1);
+    SET_FLAGS_NZ(result.palette_row);
     RETURN_TO_CALLER();
 }
 
@@ -10211,7 +10230,7 @@ static SpriteUpdateResult init_sprite_object(S2008450 *object) {
 /* sprite_setCoordsAndUpdate_811C27C(r5 = sprite object) -> r0, r2, r3 as the sprite update leaves them */
 Next sprite_setCoordsAndUpdate_811C27C(void) {
     SpriteUpdateResult result = init_sprite_object(G(S2008450, R5));
-    R0 = result.r0;
+    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -10229,7 +10248,7 @@ SpriteUpdateResult update_object_sprite_sprite_updateCurrentObject_811C298(Objec
 /* sprite_updateCurrentObject_811C298(r5 = object) -> r0, r2, r3 */
 Next sprite_updateCurrentObject_811C298(void) {
     SpriteUpdateResult result = update_object_sprite_sprite_updateCurrentObject_811C298(G(ObjectHeader, R5));
-    R0 = result.r0;
+    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();

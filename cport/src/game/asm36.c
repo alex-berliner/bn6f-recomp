@@ -18894,13 +18894,7 @@ static inline void call_navicust_setObjPoseFromTable_81362F8(BattleObject *obj_a
     set_pose_from_table(obj_addr);
 }
 
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result_navicust_exitBoardScreen;
-/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
-static inline call_navicust_getCellProgramId_result_navicust_exitBoardScreen call_navicust_getCellProgramId_navicust_exitBoardScreen(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_getCellProgramId);
-    return (call_navicust_getCellProgramId_result_navicust_exitBoardScreen){ R4, R5, R8, R9, R10, R11, R12 };
-}
+call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell);
 
 call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
 /* generated wrapper: battle_beastOut_uploadSprites_813660C calls its typed function upload_beast_sprites directly (C values, no guest registers) */
@@ -18921,27 +18915,37 @@ static inline void call_PlaySoundEffect_navicust_exitBoardScreen(u32 sound_id, u
 }
 
 enum {
-    NAVICUST_MENU_STATE_OFFSET = 0x2,  /* state byte in the NaviCust menu struct */
-    NAVICUST_STATE_EXIT_BOARD  = 0xC
+    NAVICUST_STATE_EXIT_BOARD = 0xC
 };
 
 /* Leave the NaviCust board screen: switch the menu to its exit state,
- * restore the object pose and board graphics, and play the exit sound. */
-void exit_navicust_board_screen(BattleObject *menu) {
-    menu->SpriteOffset = NAVICUST_STATE_EXIT_BOARD;
+ * restore the object pose and board graphics, and play the exit sound.
+ * Returns what the lookup of the program under the cursor left behind. */
+static call_sub_8135F34_result leave_board_screen(BattleObject *menu) {
+    ((SubMenu *)menu)->JumpOffset02 = NAVICUST_STATE_EXIT_BOARD;
 
     call_navicust_setObjPoseFromTable_81362F8(menu);
-    call_navicust_getCellProgramId_navicust_exitBoardScreen(menu);
+    call_sub_8135F34_result cell_program =
+        navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)menu);
     call_battle_beastOut_uploadSprites_813660C(0);
 
-    /* PlaySoundEffect also takes r2, which is whatever the tilemap draw left there. */
+    /* The sound's second parameter is whatever the tilemap draw returned. */
     u32 tilemap = call_navicust_drawBoardTilemap_navicust_exitBoardScreen(0);
     call_PlaySoundEffect_navicust_exitBoardScreen(SOUND_EXIT_SUBMENU, tilemap);
+    return cell_program;
+}
+
+void exit_navicust_board_screen(BattleObject *menu) {
+    leave_board_screen(menu);
 }
 
 /* navicust_exitBoardScreen(r5 = NaviCust menu struct) */
 Next navicust_exitBoardScreen(void) {
-    exit_navicust_board_screen(G(BattleObject, R5));
+    u32 menu = R5;
+    call_sub_8135F34_result res = leave_board_screen(G(BattleObject, menu));
+    R5 = menu;
+    R11 = res.r11;
+    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 
@@ -21353,25 +21357,29 @@ Next renderTextBoxToBg3(void) {
 }
 
 /* ── navicust_setByte2To4AndGetCellProgramId_8136BDC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_navicust_getCellProgramId_result_sub_8136BDC;
-/* register form: generated wrapper: navicust_getCellProgramId has no typed C interface yet */
-static inline call_navicust_getCellProgramId_result_sub_8136BDC call_navicust_getCellProgramId_sub_8136BDC(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_getCellProgramId);
-    return (call_navicust_getCellProgramId_result_sub_8136BDC){ R4, R5, R8, R9, R10, R11, R12 };
+call_sub_8135F34_result navicust_program_for_cell(Rec_navicust_program_for_cell_cell *cell);
+
+enum {
+    SUBMENU_STATE_PROGRAM_LOOKUP = 4, /* jump offset stored before the program is looked up */
+};
+
+/* Set the submenu's jump offset, then look up and label the program of the selected list entry.
+ * Returns what the lookup leaves behind. */
+static call_sub_8135F34_result mark_cell_and_look_up_program(SubMenu *cell_ptr) {
+    cell_ptr->JumpOffset02 = SUBMENU_STATE_PROGRAM_LOOKUP;
+    return navicust_program_for_cell((Rec_navicust_program_for_cell_cell *)cell_ptr);
 }
 
-/* Mark the navicust cell at cell_ptr with state 4 (byte at +2), then look up its program ID.
- * The lookup's results are left in the registers by the wrapper call. */
+/* Same, for callers that do not use the lookup's leftovers. */
 void mark_cell_and_get_program_id(SubMenu *cell_ptr) {
-    cell_ptr->JumpOffset02 = 4;
-    call_navicust_getCellProgramId_sub_8136BDC(cell_ptr);
+    mark_cell_and_look_up_program(cell_ptr);
 }
 
-/* navicust_setByte2To4AndGetCellProgramId_8136BDC(r5 = cell pointer) -> r5 r8-r12 (left by navicust_getCellProgramId) */
+/* navicust_setByte2To4AndGetCellProgramId_8136BDC(r5 = cell pointer) -> r10-r12 (left by navicust_getCellProgramId) */
 Next navicust_setByte2To4AndGetCellProgramId_8136BDC(void) {
-    mark_cell_and_get_program_id(G(SubMenu, R5));
+    call_sub_8135F34_result res = mark_cell_and_look_up_program(G(SubMenu, R5));
+    R11 = res.r11;
+    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 

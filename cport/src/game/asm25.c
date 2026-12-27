@@ -504,7 +504,7 @@ typedef struct { u32 palette_row, palette_record, last_value, carry_overflow; } 
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *object) {
     SpriteUpdateResult result = sprite_update_frame(object);
-    return (call_sprite_update_result){ result.r1, result.palette_record, result.last_sub_frame, result.carry_overflow };
+    return (call_sprite_update_result){ result.palette_row, result.palette_record, result.last_sub_frame, result.carry_overflow };
 }
 
 enum {
@@ -588,9 +588,9 @@ seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
 
 Next ow_seatPlayerForBusRide(void) {
     seat_bus_result res = seat_player_for_bus_ride(R5);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R1 = res.palette_row;
+    R2 = res.palette_record;
+    R3 = res.last_sub_frame;
     R5 = res.r5;
     SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
@@ -901,7 +901,7 @@ static EndEventResetResult end_event_reset_player(u32 caller_object) {
 Next ow_endEventResetPlayer(void) {
     EndEventResetResult result = end_event_reset_player(R5);
     R1 = result.player_state;
-    R2 = result.seat.r2;
+    R2 = result.seat.palette_record;
     R3 = result.interaction_value;
     R4 = result.spawn_value, R5 = result.caller_object;
     SET_FLAGS_CMP(result.seat.flags.a, result.seat.flags.b);

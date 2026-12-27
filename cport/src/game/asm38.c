@@ -1562,12 +1562,12 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_i
 /* _sprite_update(r5 = sprite) -> r0, r1, r2, r3, flags */
 Next _sprite_update(void) {
     SpriteUpdateResult regs = update_sprite_animation(G(ObjectSprite, R5), R3);
-    R0 = regs.r0;
-    R1 = regs.r1;
+    R0 = regs.sub_frame_offset;
+    R1 = regs.palette_row;
     R2 = regs.palette_record;
     R3 = regs.last_sub_frame;
     SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow);  /* C and V */
-    SET_FLAGS_NZ(regs.r1);
+    SET_FLAGS_NZ(regs.palette_row);
     RETURN_TO_CALLER();
 }
 
@@ -2510,11 +2510,12 @@ Next sprite_skipDescriptorHeader_3006F20(void) {
 }
 
 /* ── getOffsetTableEntryOrInlinePtr_3006F24 ── */
-/* Entry layout: byte +2 is an index into a table of 16-bit offsets, found at
- * BattleState+0x40 via the toolkit. Index 0xFF means "no table entry". */
-#define TOOLKIT_BATTLE_STATE_PTR    0x38
-#define BATTLE_STATE_OFFSET_TABLE   0x40
-#define NO_TABLE_INDEX              0xFF
+/* A command entry either names a slot in the text archive's table of 16-bit
+ * offsets (byte +2), or carries its data inline right after that byte. */
+enum {
+    NO_TABLE_INDEX = 0xFF,   /* the entry has no table slot: its data is inline */
+    INLINE_DATA_OFFSET = 3   /* inline data starts just past the index byte */
+};
 
 /* The sum the original computes with ADDS, plus its two operands so the
  * adapter can set N, Z, C and V from that same add. */
@@ -2524,27 +2525,26 @@ typedef struct {
     u32 rhs;
 } EntryAddress;
 
-/* Resolve a relative entry pointer to an absolute address. */
+/* Resolve an entry to the absolute address of its data. */
 static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry) {
     EntryAddress out;
     u32 index = entry->unk_02;
 
     if (index == NO_TABLE_INDEX) {
-        /* No table entry: the result is the entry plus 3. */
-        out.address = (u32)(uintptr_t)entry + 3;
-        out.lhs = (u32)(uintptr_t)entry;
-        out.rhs = 3;
+        out.lhs = (uintptr_t)entry;
+        out.rhs = INLINE_DATA_OFFSET;
+        out.address = out.lhs + out.rhs;
         return out;
     }
 
-    S200A220 *battle_state = eToolkit.Unk200a220_Ptr;
-    Rec_resolve_entry_address_entry *table = G(Rec_resolve_entry_address_entry, battle_state->TextArchivePtr);
-    u32 offset = LD16((u32)(uintptr_t)table + (index << 1));
+    u16 *archive_address = eToolkit.Unk200a220_Ptr->TextArchivePtr;
+    const u16 *offset_table = archive_address;
+    u32 offset = offset_table[index];
 
-    /* Result is the table base plus the 16-bit offset for this slot. */
-    out.address = (u32)(uintptr_t)table + offset;
-    out.lhs = (u32)(uintptr_t)table;
+    /* The offset is relative to the start of the table. */
+    out.lhs = (uintptr_t)archive_address;
     out.rhs = offset;
+    out.address = out.lhs + out.rhs;
     return out;
 }
 

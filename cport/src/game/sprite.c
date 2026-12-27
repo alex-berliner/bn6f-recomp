@@ -58,12 +58,12 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
 /* sprite_update(r5 = object) -> r0-r3 and the flags, as _sprite_update leaves them */
 Next sprite_update(void) {
     SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
-    R0 = update.r0;
-    R1 = update.r1;
+    R0 = update.sub_frame_offset;
+    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);  /* C and V */
-    SET_FLAGS_NZ(update.r1);
+    SET_FLAGS_NZ(update.palette_row);
     RETURN_TO_CALLER();
 }
 
@@ -479,27 +479,26 @@ Next sprite_loadAnimFrameTiles_8002874(void) {
 }
 
 /* ── sprite_resetObjVars_800289C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; bool v; } call_WordFill_result;
-/* register form: generated wrapper: WordFill has no typed C interface yet */
-static inline call_WordFill_result call_WordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(WordFill);
-    return (call_WordFill_result){ R2, R3, OVERFLOW_FLAG() };
-}
+void word_fill_WordFill(u32 dest, u32 size, u32 value);
 
-/* Clear the sprite object-variable counter, then fill the object table with
- * 0xFFFFFFFF words (0x388 words starting at dword_200A890). */
+#define WORD_ALL_ONES 0xFFFFFFFF   /* a word with every bit set */
+
+enum {
+    SPRITE_OBJ_TABLE_FILL_SIZE = 0x388 /* size of the object table, as handed to WordFill */
+};
+
+/* Clear the sprite object-variable counter, then mark the whole object table
+ * at dword_200A890 as unused (every word 0xFFFFFFFF). */
 void reset_sprite_obj_vars(void) {
     dword_20093A8 = 0;
-    call_WordFill(A_dword_200A890, 0x388, 0xFFFFFFFFu);
+    word_fill_WordFill(A_dword_200A890, SPRITE_OBJ_TABLE_FILL_SIZE, WORD_ALL_ONES);
 }
 
 /* sprite_resetObjVars_800289C: no inputs beyond lr, no outputs, no flags. */
 Next sprite_resetObjVars_800289C(void) {
+    u32 saved_r3 = R3;
     reset_sprite_obj_vars();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

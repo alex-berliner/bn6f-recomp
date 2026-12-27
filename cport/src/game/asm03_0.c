@@ -19,17 +19,15 @@ enum {
 };
 
 /* One candidate panel relative to the origin; layout as this function uses it. */
-typedef struct { s8 dx; s8 dy; } PanelOffset;
 
 /* The panel found. When none matches, column is 0 and row holds the last value
  * the search worked out, which the original also hands back. */
-typedef struct { u32 column; u32 row; } TargetablePanel;
 
 /* Scans the offset table for a panel that passes the enemy/ally check.
  * The x offsets are mirrored by the unit's facing; the column must stay on the grid
  * and must not lie past the limit column in the facing direction, and the row must
  * stay on the grid. */
-TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset *offset,
+TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offset,
                                       BattleObject *unit, u32 unit_address, u32 limit_column) {
     TargetablePanel result;
     FrontDirection front = front_direction_of(unit);
@@ -65,7 +63,7 @@ TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const P
 }
 
 Next battle_findTargetablePanelInOffsets_8026450(void) {
-    TargetablePanel panel = find_targetable_panel(R0, R1, G(PanelOffset, R2), G(BattleObject, R5), R5, R6);
+    TargetablePanel panel = find_targetable_panel(R0, R1, G(PanelOffset_battle_findTargetablePanelInOffsets_8026450, R2), G(BattleObject, R5), R5, R6);
     R0 = panel.column;
     R1 = panel.row;
     RETURN_TO_CALLER();
@@ -460,81 +458,24 @@ Next battle_beastJumpCheckFacingTableA_8026650(void) {
 }
 
 /* ── battle_runFacingOffsetCheck_802665A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 hitPosition;
-    u32 hitOffset;
-    u32 scanTemp2;
-    u32 scanTemp3;
-    u32 scanCtx4;
-    u32 hitTarget;
-    u32 scanCtx6;
-    u32 scanCtx7;
-} call_battle_checkFacingOffsets_result_sub_802665A;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_802665A call_battle_checkFacingOffsets_sub_802665A(u32 offsetTable, u32 ctxA, u32 ctxB, u32 ctxC, u32 ctxD) {
-    R0 = offsetTable;
-    R4 = ctxA;
-    R5 = ctxB;
-    R6 = ctxC;
-    R7 = ctxD;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_802665A){ R0, R1, R2, R3, R4, R5, R6, R7 };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
+
+/* battle_runFacingOffsetCheck_802665A: scan the facing-offset table at byte_802675A for the current
+ * battle object, then run the enemy/ally panel check on the scan's result. */
+static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE run_facing_offset_check(
+    BattleObject *obj, BattleObject *objectAddress, u32 basePosition, u32 frontDirection) {
+    facing_offsets_result record = scan_facing_offsets(A_byte_802675A, obj, basePosition, frontDirection);
+
+    return check_enemy_or_ally_panel(record.found, record.offset, objectAddress);
 }
 
-typedef struct {
-    u32 panelPosition;
-    u32 panelResult;
-    u32 validateTemp2;
-    u32 validateTemp3;
-    u32 validateTemp4;
-    u32 panelActor;
-    u32 validateTemp6;
-    u32 validateTemp7;
-    bool z, n, c, v;
-} call_sub_80265FE_result;
-/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
-static inline call_sub_80265FE_result call_sub_80265FE(u32 panelPosition, u32 panelResultIn, u32 actor) {
-    R0 = panelPosition;
-    R1 = panelResultIn;
-    R5 = actor;
-    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
-    return (call_sub_80265FE_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* battle_runFacingOffsetCheck_802665A: run the facing-offset check for the current actor against the
- * table at byte_802675A, then post-process the result with battle_validateFacingPanelAlliance_80265FE.
- * The battle-context words are the values both callees expect; the position, panel result and actor
- * coming back from the panel validation are the results callers use. */
-
-typedef struct {
-    u32 position;
-    u32 panelResult;
-    u32 actor;
-} FacingCheckResult;
-
-static FacingCheckResult sub_802665A_body(u32 ctxA, u32 ctxB, u32 ctxC, u32 ctxD) {
-    /* Run the shared facing-offset check; it reads the battle context passed in. */
-    call_battle_checkFacingOffsets_result_sub_802665A facing =
-        call_battle_checkFacingOffsets_sub_802665A(A_byte_802675A, ctxA, ctxB, ctxC, ctxD);
-
-    /* Post-process the hit with the panel alliance check. */
-    call_sub_80265FE_result panel =
-        call_sub_80265FE(facing.hitPosition, facing.hitOffset, facing.hitTarget);
-
-    FacingCheckResult out;
-    out.position = panel.panelPosition;
-    out.panelResult = panel.panelResult;
-    out.actor = panel.panelActor;
-    return out;
-}
-
-/* battle_runFacingOffsetCheck_802665A() -> position, panel result and actor (other registers and flags are scratch for callers) */
+/* battle_runFacingOffsetCheck_802665A() -> facing panel and the panel check's second value */
 Next battle_runFacingOffsetCheck_802665A(void) {
-    FacingCheckResult result = sub_802665A_body(R4, R5, R6, R7);
-    R0 = result.position;
-    R1 = result.panelResult;
-    R5 = result.actor;
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result =
+        run_facing_offset_check(G(BattleObject, R5), G(BattleObject, R5), R6, R7);
+    R0 = result.facing_panel;
+    R1 = result.second_value;
     RETURN_TO_CALLER();
 }
 
@@ -573,44 +514,29 @@ Next battle_checkFacingOffsets_table_8026672(void) {
 }
 
 /* ── battle_checkFacingPanelAlliance_802667C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 panelPos, panelOffset, spare2, spare3, frontDirection, object, baseCol, baseRow; } call_battle_checkFacingOffsets_result_sub_802667C;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_802667C call_battle_checkFacingOffsets_sub_802667C(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_802667C){ R0, R1, R2, R3, R4, R5, R6, R7 };
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Scan the facing-relative offsets listed at byte_8026781 for a panel, then check the
+ * panel found against the battle object's alliance. Returns what the alliance check
+ * returns: the panel position and the second check value. */
+static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_panel_alliance(
+    BattleObject *object, BattleObject *objectAddress, u32 base, u32 dir) {
+    /* the scan hands back the same two words that the alliance check takes */
+    facing_offsets_result found;
+
+    found = scan_facing_offsets(A_byte_8026781, object, base, dir);
+
+    return check_enemy_or_ally_panel(found.found, found.offset, objectAddress);
 }
 
-typedef struct { u32 panelPos, allianceCheck, spare2, spare3, spare4, spare5, spare6, spare7; bool z, n, c, v; } call_sub_80265FE_result_sub_802667C;
-/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
-static inline call_sub_80265FE_result_sub_802667C call_sub_80265FE_sub_802667C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
-    return (call_sub_80265FE_result_sub_802667C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Run the facing-relative offset check with the table at byte_8026781, then hand its
- * results (panel position, panel offset and the battle object) to
- * battle_validateFacingPanelAlliance_80265FE. The final panel position, panel offset and
- * object are whatever that last call leaves. */
-static void check_facing_offsets_and_apply(u32 frontDirection, u32 object, u32 baseCol, u32 baseRow) {
-    call_battle_checkFacingOffsets_result_sub_802667C check =
-        call_battle_checkFacingOffsets_sub_802667C(A_byte_8026781, frontDirection, object, baseCol, baseRow);
-
-    call_sub_80265FE_sub_802667C(check.panelPos, check.panelOffset, check.object);
-}
-
-/* battle_checkFacingPanelAlliance_802667C(frontDirection, battle object, baseCol, baseRow) ->
- * panel position, panel offset and battle object (left by battle_validateFacingPanelAlliance_80265FE) */
+/* battle_checkFacingPanelAlliance_802667C(battle object, base, dir) ->
+ * panel position and second value of the alliance check */
 Next battle_checkFacingPanelAlliance_802667C(void) {
-    check_facing_offsets_and_apply(R4, R5, R6, R7);
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result =
+        check_facing_panel_alliance(G(BattleObject, R5), G(BattleObject, R5), R6, R7);
+    R0 = result.facing_panel;
+    R1 = result.second_value;
     RETURN_TO_CALLER();
 }
 
@@ -843,41 +769,25 @@ Next battle_beastJumpLockOnFacingCheck_8026704(void) {
 }
 
 /* ── battle_beastJumpCheckFacingAndValidate_802670E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 found_panel, found_offset, out2, out3, out4, object, out6, out7; } call_battle_checkFacingOffsets_result_sub_802670E;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_802670E call_battle_checkFacingOffsets_sub_802670E(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_802670E){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 checked_panel, checked_value, out2, out3, out4, out5, out6, out7; bool z, n, c, v; } call_sub_80265FE_result_sub_802670E;
-/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
-static inline call_sub_80265FE_result_sub_802670E call_sub_80265FE_sub_802670E(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
-    return (call_sub_80265FE_result_sub_802670E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
 
 /* Run the facing-relative offset check over the offset table at byte_8026791 for the battle object,
- * then validate the panel it finds for that same object. All outputs, including the flags,
- * are the ones the callees leave behind. */
-static void check_facing_offsets_and_apply_sub_802670E(u32 front_direction, u32 object, u32 base_position, u32 target_position) {
-    call_battle_checkFacingOffsets_result_sub_802670E check =
-        call_battle_checkFacingOffsets_sub_802670E(A_byte_8026791, front_direction, object, base_position, target_position);
+ * then validate that the panel it finds is on the right side for that same object. */
+static PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_facing_offsets_and_apply_sub_802670E(
+    BattleObject *object, BattleObject *object_address, u32 base_position, u32 front_direction) {
+    facing_offsets_result result;
 
-    call_sub_80265FE_sub_802670E(check.found_panel, check.found_offset, check.object);
+    result = scan_facing_offsets(A_byte_8026791, object, base_position, front_direction);
+
+    return check_enemy_or_ally_panel(result.found, result.offset, object_address);
 }
 
 Next battle_beastJumpCheckFacingAndValidate_802670E(void) {
-    check_facing_offsets_and_apply_sub_802670E(R4, R5, R6, R7);
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result =
+        check_facing_offsets_and_apply_sub_802670E(G(BattleObject, R5), G(BattleObject, R5), R6, R7);
+    R0 = result.facing_panel;
+    R1 = result.second_value;
     RETURN_TO_CALLER();
 }
 
@@ -2938,59 +2848,44 @@ Next battleObject_chipSelectWait16ThenState8_80270D0(void) {
 }
 
 /* ── object_timerFadeStateTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_object_timerFadeStateTick;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_object_timerFadeStateTick call_SetScreenFade_object_timerFadeStateTick(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_object_timerFadeStateTick){ R1, R2, R3, R5 };
-}
-
-typedef struct { u32 r4; S20364C0 *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_object_timerFadeStateTick;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_timerFadeStateTick call_PlaySoundEffect_object_timerFadeStateTick(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_timerFadeStateTick){ R4, G(S20364C0, R5), R6, R7, R10 };
-}
-
 void push_object_record(S20364C0 *object);
 /* generated wrapper: battle_pushFifoRecordD796_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
 static inline void call_sub_80298D8_object_timerFadeStateTick(S20364C0 *object) {
     push_object_record(object);
 }
 
-#define OBJ_FADE_OFFSET   0x44   /* counter stepped down by 2 each tick */
-#define OBJ_FADE_FRAME    0x40   /* frame counter, reset when it reaches the limit */
-#define OBJ_STATE_object_timerFadeStateTick         0x02   /* object state halfword */
-#define FADE_FRAME_LIMIT  8
-#define STATE_FADE_DONE   0x0C
-#define SCREEN_FADE_ARG_A_object_timerFadeStateTick 0x34
-#define SCREEN_FADE_ARG_B_object_timerFadeStateTick 0x20
-#define SOUND_FADE_CUE    0x91
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Advance the fade step and frame counter. When the frame counter reaches the
- * limit, restart it, start the screen fade and sound cue, and move the object
- * to its fade-done state. The sprite-state update always runs afterwards. */
-void tick_fade_state(S20364C0 *object) {
+enum {
+    FADE_OFFSET_STEP       = 2,     /* amount StepTimer2 drops each tick */
+    FADE_FRAME_LIMIT       = 8,     /* ticks before the screen fade starts */
+    STATE_FADE_DONE        = 0x0C,  /* object state once the fade has started */
+    FADE_OUT_TYPE_object_timerFadeStateTick          = 0x34,  /* screen fade type used here */
+    FADE_OUT_TIMER_STEP    = 0x20,  /* step value of that fade */
+    FIRST_FADE_SLOT_OFFSET_object_timerFadeStateTick = 0,
+    SOUND_FADE_CUE         = 0x91   /* sound effect played with the fade */
+};
+
+/* Lower the fade offset and count the frame. When the frame counter reaches the
+ * limit, restart it, start the screen fade and its sound cue, and move the object
+ * to its fade-done state. The object's record is pushed on every tick.
+ * carried_value and object_address are handed on to the screen fade setup. */
+void tick_fade_state(S20364C0 *object, u32 carried_value, u32 object_address) {
     u32 frame;
 
-    object->StepTimer2 = object->StepTimer2 - 2;
+    object->StepTimer2 -= FADE_OFFSET_STEP;
     frame = object->StepTimer + 1;
     object->StepTimer = frame;
 
     if ((s32)frame >= FADE_FRAME_LIMIT) {
-        call_SetScreenFade_result_object_timerFadeStateTick fade;
-        call_PlaySoundEffect_result_object_timerFadeStateTick sound;
+        ScreenFadeResult fade;
 
         object->StepTimer = 0;
-        fade = call_SetScreenFade_object_timerFadeStateTick(SCREEN_FADE_ARG_A_object_timerFadeStateTick, SCREEN_FADE_ARG_B_object_timerFadeStateTick);
-        /* The original passes along the r2 left by SetScreenFade. */
-        sound = call_PlaySoundEffect_object_timerFadeStateTick(SOUND_FADE_CUE, fade.r2);
-        object = sound.r5;
+        fade = set_screen_fade(FADE_OUT_TYPE_object_timerFadeStateTick, FADE_OUT_TIMER_STEP, carried_value,
+                                      object_address, FIRST_FADE_SLOT_OFFSET_object_timerFadeStateTick);
+        /* The sound request takes the fade parameters' address as its parameter. */
+        play_sound_effect(SOUND_FADE_CUE, fade.fade_params);
         object->StateHandledAndCustMenuStep = STATE_FADE_DONE;
     }
 
@@ -2999,7 +2894,7 @@ void tick_fade_state(S20364C0 *object) {
 
 /* object_timerFadeStateTick: THUMB 080270EA-08027118, bn6f asm03_0.s:1865 */
 Next object_timerFadeStateTick(void) {
-    tick_fade_state(G(S20364C0, R5));
+    tick_fade_state(G(S20364C0, R5), R2, R5);
     RETURN_TO_CALLER();
 }
 

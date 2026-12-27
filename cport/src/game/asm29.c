@@ -8191,7 +8191,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_ow_objectBrightenToWhiteUpdate call_sprite_update_ow_objectBrightenToWhiteUpdate(OverworldMapObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_ow_objectBrightenToWhiteUpdate){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_ow_objectBrightenToWhiteUpdate){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame, (result.palette_row == 0), ((s32)result.palette_row < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 enum {
@@ -8909,26 +8909,32 @@ Next battle_isInputAllowedOrBattleBusy_80A7C58(void) {
 }
 
 /* ── battleObject_dispatchCurAction_80A7C84 ── */
-/* Entry registers the dispatcher must hand back unchanged: the original
- * restores r4-r7 and lr from its push/pop around the handler call. */
-typedef struct {
-    u32 r4, r5, r6, r7, lr;
-} ActionRegs;
+u32 spawn_beast_sp_encounter_object(ObjectHeader *obj, u32 saved_r4);
+SpriteUpdateResult update_beast_sp_encounter(OverworldMapObject *object);
+UnscalableResult release_map_object_ow_releaseMapObjectCallback(OverworldMapObject *object);
 
-/* Jump to a battle-object action handler through its code address.
- * Handlers may change any register, so the caller restores what it needs. */
-static void call_action_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
-}
+/* CurState is the byte offset of the handler in the table of three. */
+enum {
+    ACTION_SPAWN_ENCOUNTER = 0,
+    ACTION_UPDATE_ENCOUNTER = 4,
+    ACTION_RELEASE_OBJECT = 8
+};
 
-/* Look up the current action handler for this object and run it.
- * The action index is an unscaled byte at object offset 8, as in the original. */
-static ActionRegs dispatch_cur_action(u32 r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 lr) {
-    u32 action = r5->CurState;
-    u32 handler = off_80A7C98[action / sizeof(*off_80A7C98)];
-    ActionRegs saved = { r4, (uintptr_t)r5, r6, r7, lr };
-    call_action_handler(handler);
-    return saved;
+/* Run the Beast SP encounter object's current action (spawn, update or release)
+ * and return the value that handler hands on to the caller. */
+static u32 dispatch_cur_action(OverworldMapObject *object, u32 spawn_context) {
+    switch (object->CurState) {
+    case ACTION_SPAWN_ENCOUNTER:
+        return spawn_beast_sp_encounter_object((ObjectHeader *)object, spawn_context);
+    case ACTION_UPDATE_ENCOUNTER:
+        /* the address of the palette record */
+        return update_beast_sp_encounter(object).palette_record;
+    case ACTION_RELEASE_OBJECT:
+        return release_map_object_ow_releaseMapObjectCallback(object).pass_or_after;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
+    return 0;
 }
 
 /* battleObject_dispatchCurAction_80A7C84: 080A7C84-080A7CA4 THUMB
@@ -8937,12 +8943,9 @@ static ActionRegs dispatch_cur_action(u32 r4, OverworldMapObject *r5, u32 r6, u3
  *   clobbers (unused by callers): nz c v r0 r1 r3 r8 r9 r12 lr
  *   preserved: r4 r5 r6 r7 */
 Next battleObject_dispatchCurAction_80A7C84(void) {
-    ActionRegs saved = dispatch_cur_action(R4, G(OverworldMapObject, R5), R6, R7, LR);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
-    LR = saved.lr;
+    u32 return_address = LR;
+    R2 = dispatch_cur_action(G(OverworldMapObject, R5), R4);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -10228,7 +10231,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C call_sprite_update_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(BattleObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_battleObject_updateSpriteAndMaybeReloadAnim_80A827C){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame, (result.palette_row == 0), ((s32)result.palette_row < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* Update a battle object's sprite. If the event-flag-driven priority differs
@@ -11794,7 +11797,7 @@ SpriteUpdateResult ow_npc_load_sprite_and_init(OverworldMapObject *obj) {
 /* Adapter: r5 = object pointer. The flags are clobbered by this function, so they are not set here. */
 Next ow_npcLoadSpriteAndInit_80A8814(void) {
     SpriteUpdateResult done = ow_npc_load_sprite_and_init(G(OverworldMapObject, R5));
-    R1 = done.r1;
+    R1 = done.palette_row;
     R2 = done.palette_record;
     R3 = done.last_sub_frame;
     RETURN_TO_CALLER();
@@ -11822,7 +11825,7 @@ SpriteUpdateResult finish_sprite_load(OverworldMapObject *sprite) {
 
 Next sprite_finishLoad(void) {
     SpriteUpdateResult update = finish_sprite_load(G(OverworldMapObject, R5));
-    R1 = update.r1;
+    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -12809,7 +12812,7 @@ typedef struct { u32 value; u32 value2; u32 value3; u32 value4; } call_sprite_up
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sub_80A8BBC call_sprite_update_sub_80A8BBC(u32 header) {
     SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, header));
-    return (call_sprite_update_result_sub_80A8BBC){ result.r0, result.r1, result.palette_record, result.last_sub_frame };
+    return (call_sprite_update_result_sub_80A8BBC){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame };
 }
 
 /* Turn limit from the literal at off_80A8C04: the turn step is compared against it after << 8. */
@@ -14772,7 +14775,7 @@ void refresh_overworld_sprite(ObjectHeader *sprite) {
 /* ow_sprite_refreshLayerAndPriority_80A9360(r5 = sprite) -> r1-r3 (left by the sprite update) */
 Next ow_sprite_refreshLayerAndPriority_80A9360(void) {
     SpriteUpdateResult update = refresh_layer_and_sprite(G(ObjectHeader, R5));
-    R1 = update.r1;
+    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -15226,7 +15229,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_object_fadeSpriteToWhiteStep call_sprite_update_object_fadeSpriteToWhiteStep(OverworldMapObject *r5) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
-    return (call_sprite_update_result_object_fadeSpriteToWhiteStep){ result.r0, result.r1, result.palette_record, result.last_sub_frame, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result_object_fadeSpriteToWhiteStep){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame, (result.palette_row == 0), ((s32)result.palette_row < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* Per-frame data for the "fade to white" sprite effect. */
@@ -18615,7 +18618,7 @@ void update_sprite_frame_sub_80AA282(OverworldMapObject *sprite) {
 /* sub_80AA282(r5 = sprite) -> r1..r3: left by sprite_update */
 Next sub_80AA282(void) {
     SpriteUpdateResult update = arm_landing_wait_and_update_sprite(G(OverworldMapObject, R5));
-    R1 = update.r1;
+    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
@@ -18668,7 +18671,7 @@ void wait_timer_step_object_waitTimerUpdate(OverworldMapObject *object) {
 /* object_waitTimerUpdate(r5 = object) -> r1, r2, r3 as sprite_update leaves them */
 Next object_waitTimerUpdate(void) {
     SpriteUpdateResult update = run_wait_timer(G(OverworldMapObject, R5));
-    R1 = update.r1;
+    R1 = update.palette_row;
     R2 = update.palette_record;
     R3 = update.last_sub_frame;
     RETURN_TO_CALLER();

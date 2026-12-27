@@ -8805,7 +8805,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(ObjectHeader *r5) {
     SpriteUpdateResult result = sprite_update_frame(r5);
-    return (call_sprite_update_result){ result.r1, result.palette_record, result.last_sub_frame };
+    return (call_sprite_update_result){ result.palette_row, result.palette_record, result.last_sub_frame };
 }
 
 enum {

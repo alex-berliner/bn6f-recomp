@@ -8478,10 +8478,10 @@ void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, Rec
     if (ctrl->unk_03 == 0) {
         /* Phase 0: clear the AI flag on each live slot's object, then advance to phase 4. */
         if (slot_a->unk_00 != 0xFF) {
-            ctrl = call_battle_clearAIFlag4000_801596E(slot_a->unk_08).r5;
+            ctrl = call_battle_clearAIFlag4000_801596E((u32)(uintptr_t)slot_a->unk_08).r5;
         }
         if (slot_b->unk_00 != 0xFF) {
-            ctrl = call_battle_clearAIFlag4000_801596E(slot_b->unk_08).r5;
+            ctrl = call_battle_clearAIFlag4000_801596E((u32)(uintptr_t)slot_b->unk_08).r5;
         }
         ctrl->unk_03 = 4;
         return;
@@ -8490,13 +8490,13 @@ void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, Rec
     /* Phase 1: wait until neither object still carries the AI flag, then reset both slots. */
     call_battleObject_checkAIUnk0x48Flag0x80_801597C_result res;
 
-    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C(slot_a->unk_08);
+    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C((u32)(uintptr_t)slot_a->unk_08);
     ctrl = res.r5;
     if (res.r0 != 0) {
         return;
     }
 
-    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C(slot_b->unk_08);
+    res = call_battleObject_checkAIUnk0x48Flag0x80_801597C((u32)(uintptr_t)slot_b->unk_08);
     ctrl = res.r5;
     if (res.r0 != 0) {
         return;
@@ -8618,63 +8618,49 @@ Next battle_runBeastOutIntro_801498E(void) {
 }
 
 /* ── battle_clearObjectActionIfNoAiFlags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; Rec_clear_object_action_if_no_ai_flags_c *r5; Rec_clear_object_action_if_no_ai_flags_b *r7; } call_battle_isObjectInSpecialAiState_80159A2_result;
-/* register form: generated wrapper: battle_isObjectInSpecialAiState_80159A2 has no typed C interface yet */
-static inline call_battle_isObjectInSpecialAiState_80159A2_result call_battle_isObjectInSpecialAiState_80159A2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_isObjectInSpecialAiState_80159A2);
-    return (call_battle_isObjectInSpecialAiState_80159A2_result){ R0, R3, G(Rec_clear_object_action_if_no_ai_flags_c, R5), G(Rec_clear_object_action_if_no_ai_flags_b, R7) };
-}
+SpecialAiStateResult is_object_in_special_ai_state(BattleObject *object, AIData *ai_data);
+SpecialFlagPairCheck check_special_flag_pair(BattleObject *battle_object, AIData *ai_data);
 
-typedef struct { u32 r0, r3; Rec_clear_object_action_if_no_ai_flags_c *r5; Rec_clear_object_action_if_no_ai_flags_b *r7; } call_ai_CheckSpecialFlagPair_802DCEC_result;
-/* register form: generated wrapper: ai_CheckSpecialFlagPair_802DCEC has no typed C interface yet */
-static inline call_ai_CheckSpecialFlagPair_802DCEC_result call_ai_CheckSpecialFlagPair_802DCEC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_CheckSpecialFlagPair_802DCEC);
-    return (call_ai_CheckSpecialFlagPair_802DCEC_result){ R0, R3, G(Rec_clear_object_action_if_no_ai_flags_c, R5), G(Rec_clear_object_action_if_no_ai_flags_b, R7) };
-}
+/* Each record's +4 byte is its pending action and its +8 word is the battle object
+ * that the AI checks read. */
+enum { NO_ACTION = 0xFF };
 
-/* Guest-side notes: the object pointers are in r6 (obj_a), r7 (obj_b) and r5 (obj_c).
- * The +8 field of an object is the pointer that the AI checks read, and the +4 byte
- * is the object's pending action. Callees may return new r5/r7, so the latest values
- * are kept for the later loads and stores. */
-#define NO_ACTION 0xFF
-
-void clear_object_action_if_no_ai_flags(Rec_clear_object_action_if_no_ai_flags_obj_a *obj_a, Rec_clear_object_action_if_no_ai_flags_b *obj_b, Rec_clear_object_action_if_no_ai_flags_c *obj_c) {
-    Rec_clear_object_action_if_no_ai_flags_b *b = obj_b; Rec_clear_object_action_if_no_ai_flags_c *c = obj_c;
-    call_battle_isObjectInSpecialAiState_80159A2_result s;
-    call_ai_CheckSpecialFlagPair_802DCEC_result f;
+/* Clear the pending actions of two records unless a special AI flag is set on their
+ * battle objects. Returns the AI data of the last flag lookup. */
+AIData *clear_object_action_if_no_ai_flags(Rec_clear_object_action_if_no_ai_flags_obj_a *first,
+                                           Rec_clear_object_action_if_no_ai_flags_b *second,
+                                           Rec_clear_object_action_if_no_ai_flags_c *owner,
+                                           AIData *ai_data) {
+    SpecialAiStateResult state;
+    SpecialFlagPairCheck flags;
 
     /* Leave everything alone if either object is in a special AI state. */
-    s = call_battle_isObjectInSpecialAiState_80159A2(obj_a->unk_08);
-    b = s.r7; c = s.r5;
-    if (s.r0 != 0)
-        return;
+    state = is_object_in_special_ai_state(first->unk_08, ai_data);
+    if (state.is_special)
+        return state.ai_data;
 
-    s = call_battle_isObjectInSpecialAiState_80159A2(b->unk_08);
-    b = s.r7; c = s.r5;
-    if (s.r0 != 0)
-        return;
+    state = is_object_in_special_ai_state(second->unk_08, state.ai_data);
+    if (state.is_special)
+        return state.ai_data;
 
-    /* Object A must also pass the flag-pair check before its action is cleared. */
-    f = call_ai_CheckSpecialFlagPair_802DCEC(obj_a->unk_08);
-    b = f.r7; c = f.r5;
-    if (f.r0 != 0)
-        return;
-    obj_a->unk_04 = NO_ACTION;
+    /* The first object must also pass the flag-pair check before its action is cleared. */
+    flags = check_special_flag_pair(first->unk_08, state.ai_data);
+    if (flags.has_flag != 0)
+        return flags.ai_data;
+    first->unk_04 = NO_ACTION;
 
-    /* Object B must pass the same check; then clear B's action and C's action byte. */
-    f = call_ai_CheckSpecialFlagPair_802DCEC(b->unk_08);
-    b = f.r7; c = f.r5;
-    if (f.r0 != 0)
-        return;
-    b->unk_04 = NO_ACTION;
-    c->unk_04 = 0;
+    /* The second object must pass the same check; then clear its action and the owner's action byte. */
+    flags = check_special_flag_pair(second->unk_08, flags.ai_data);
+    if (flags.has_flag != 0)
+        return flags.ai_data;
+    second->unk_04 = NO_ACTION;
+    owner->unk_04 = 0;
+    return flags.ai_data;
 }
 
 Next battle_clearObjectActionIfNoAiFlags(void) {
-    clear_object_action_if_no_ai_flags(G(Rec_clear_object_action_if_no_ai_flags_obj_a, R6), G(Rec_clear_object_action_if_no_ai_flags_b, R7), G(Rec_clear_object_action_if_no_ai_flags_c, R5));
+    AIData *ai_data = clear_object_action_if_no_ai_flags(G(Rec_clear_object_action_if_no_ai_flags_obj_a, R6), G(Rec_clear_object_action_if_no_ai_flags_b, R7), G(Rec_clear_object_action_if_no_ai_flags_c, R5), G(AIData, R3));
+    R3 = (u32)(uintptr_t)ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -13996,15 +13982,8 @@ enum {
     PACKED_BITS_MASK = 7           /* low bits of the picked entry returned as the result */
 };
 
-typedef struct {
-    PanelFlagResult_panelFlagCheck_8015D80 panel;
-    u32 second_value;              /* picked y, or the last panel check's second result */
-    u32 second_mask;               /* all ones when second_value is to be written */
-    u32 seed_shl1;                 /* left by the RNG step; only meaningful after a draw */
-    bool overflow;                 /* final V flag */
-} PanelDraw;
 
-static PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
+PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3,
                                     const s8 *table, BattleObject *enemy_object) {
     PanelDraw draw;
     u32 direction = get_alliance_direction_object_getEnemyDirection(enemy_object).direction;
@@ -14252,6 +14231,8 @@ Next GetRandomRelativePanelFiltered(void) {
 }
 
 /* ── _GetRandomRelativePanelFiltered ── */
+#define KEEP_ALL_BITS 0xFFFFFFFF
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 alliance_direction_offset(u32 alliance);
 /* generated wrapper: object_getAllianceDirection calls its typed function alliance_direction_offset directly (C values, no guest registers) */
@@ -14260,16 +14241,7 @@ static inline u32 call_object_getAllianceDirection(u32 alliance) {
     return 0u - result;
 }
 
-typedef struct { u32 matched, left_y, left_clear_params, left_list, left_extra; } call_object_checkPanelParameters_result;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result call_object_checkPanelParameters(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result){ R0, R1, R3, R4, R5 };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
 PositiveRngResult step_positive_rng(void);
 /* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
@@ -14285,63 +14257,66 @@ static inline u32 call_GetPositiveSignedRNG(void) {
 #define PACKED_PANEL_X_MASK 0x7
 #define PACKED_PANEL_Y_SHIFT 4
 
-/* Word indices of the scratch values in the frame on the guest stack.
- * The byte buffer of matching panels starts at the base of the frame. */
-#define FRAME_PANEL_X       7
-#define FRAME_PANEL_Y       8
-#define FRAME_SET_PARAMS    9
-#define FRAME_CLEAR_PARAMS  10
-#define FRAME_DIRECTION     11
-#define FRAME_REL_PANEL_X   12
-#define FRAME_REL_PANEL_Y   13
+/* Room for the list of matching panels at the base of the scratch frame. */
+#define MATCH_BUFFER_BYTES 0x1C
 
 /* Size of the frame, including the room for the values the original saves on entry. */
 #define FRAME_BYTES 0x44
 
+/* Scratch frame on the guest stack, layout as this function uses it. */
+typedef struct {
+    u8 matches[MATCH_BUFFER_BYTES];  /* packed matching panels */
+    u32 panel_x;
+    u32 panel_y;
+    u32 set_params;
+    u32 clear_params;
+    u32 direction;
+    u32 rel_panel_x;
+    u32 rel_panel_y;
+} RelativePanelFrame;
+
 /* What the picker leaves for its caller. The match count also sets the flags:
  * the original's last flag-setting instruction is a move of the count. */
 typedef struct {
-    u32 panel_x;       /* picked panel x, or the count (zero) if nothing matched */
-    u32 panel_y;       /* picked panel y, or what the last panel check left */
+    u32 panel_x;          /* picked panel x, or the count (zero) if nothing matched */
+    u32 panel_y;          /* picked panel y, or what the last panel check left */
     u32 match_count;
-    u32 abs_quotient;  /* |RNG / count|, or what the last panel check left */
+    u32 last_check_mask;  /* all ones if nothing matched: the last panel check's leftover stays */
+    u32 abs_quotient;     /* |RNG / count|, or zero if nothing matched */
 } RelativePanelResult;
 
 /* Check every panel in the list, mirrored to the alliance's facing direction,
  * and pick one of the matching panels at random. */
 static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, u32 set_params,
                                                       u32 clear_params, const s8 *offsets,
-                                                      u32 alliance, u32 *frame) {
-    u8 *matches = (u8 *)frame;
+                                                      u32 alliance, RelativePanelFrame *frame) {
     u32 match_count = 0;
-    /* Values the last panel check leaves behind, returned when nothing matched. */
+    /* The last panel check's second result, returned when nothing matched. */
     u32 left_y = panel_y;
-    u32 left_clear_params = clear_params;
 
     /* Scratch copies the original leaves on the guest stack. */
-    frame[FRAME_PANEL_X] = panel_x;
-    frame[FRAME_PANEL_Y] = panel_y;
-    frame[FRAME_SET_PARAMS] = set_params;
-    frame[FRAME_CLEAR_PARAMS] = clear_params;
+    frame->panel_x = panel_x;
+    frame->panel_y = panel_y;
+    frame->set_params = set_params;
+    frame->clear_params = clear_params;
 
     u32 direction = call_object_getAllianceDirection(alliance);   /* +1 or -1 */
-    frame[FRAME_DIRECTION] = direction;
+    frame->direction = direction;
 
     s32 dx = offsets[0];
     while (dx != RELATIVE_PANEL_LIST_END) {
         s32 dy = offsets[1];
         u32 rel_x = panel_x + dx * direction;
         u32 rel_y = panel_y + dy;
-        frame[FRAME_REL_PANEL_X] = rel_x;
-        frame[FRAME_REL_PANEL_Y] = rel_y;
+        frame->rel_panel_x = rel_x;
+        frame->rel_panel_y = rel_y;
 
-        call_object_checkPanelParameters_result check =
-            call_object_checkPanelParameters(rel_x, rel_y, set_params, clear_params);
-        left_y = check.left_y;
-        left_clear_params = check.left_clear_params;
+        PanelCheckResult_object_checkPanelParameters check =
+            check_panel_flags(rel_x, rel_y, set_params, clear_params);
+        left_y = check.panel_aux;
 
-        if (check.matched != 0) {
-            matches[match_count] = (rel_y << PACKED_PANEL_Y_SHIFT) | rel_x;
+        if (check.result != 0) {
+            frame->matches[match_count] = (rel_y << PACKED_PANEL_Y_SHIFT) | rel_x;
             match_count++;
         }
 
@@ -14354,7 +14329,8 @@ static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, 
         none.panel_x = match_count;
         none.panel_y = left_y;
         none.match_count = match_count;
-        none.abs_quotient = left_clear_params;
+        none.last_check_mask = KEEP_ALL_BITS;
+        none.abs_quotient = 0;
         return none;
     }
 
@@ -14364,12 +14340,13 @@ static RelativePanelResult pick_random_relative_panel(u32 panel_x, u32 panel_y, 
     s32 quotient = rng / (s32)match_count;
     s32 remainder = rng % (s32)match_count;
 
-    u32 packed = matches[remainder];
+    u32 packed = frame->matches[remainder];
 
     RelativePanelResult picked;
     picked.panel_x = packed & PACKED_PANEL_X_MASK;
     picked.panel_y = packed >> PACKED_PANEL_Y_SHIFT;
     picked.match_count = match_count;
+    picked.last_check_mask = 0;
     picked.abs_quotient = quotient < 0 ? -quotient : quotient;
     return picked;
 }
@@ -14379,12 +14356,12 @@ Next _GetRandomRelativePanelFiltered(void) {
     /* register form: the original keeps its scratch frame on the guest stack, so the
      * frame is placed at SP - FRAME_BYTES during the call and SP is restored after it. */
     RelativePanelResult res = pick_random_relative_panel(R0, R1, R2, R3, G(const s8, R4), R6,
-                                                         G(u32, (SP -= FRAME_BYTES)));
+                                                         G(RelativePanelFrame, (SP -= FRAME_BYTES)));
     SP += FRAME_BYTES;
     R0 = res.panel_x;
     R1 = res.panel_y;
     R2 = res.match_count;
-    R3 = res.abs_quotient;
+    R3 = (R3 & res.last_check_mask) | res.abs_quotient;
     SET_FLAGS_ADD(res.match_count, 0);
     RETURN_TO_CALLER();
 }
@@ -15331,51 +15308,31 @@ Next object_spawnAnimFlashStep_8016520(void) {
 }
 
 /* ── battle_resetObjectToIdle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_battle_resetObjectToIdle(void) {
-    return get_battle_mode();
-}
-
-typedef struct { u32 r3, r4, r6, r7; bool c, v; } call_battle_statusListClaimSlot_801DC7C_result;
-/* register form: generated wrapper: battle_statusListClaimSlot_801DC7C has no typed C interface yet */
-static inline call_battle_statusListClaimSlot_801DC7C_result call_battle_statusListClaimSlot_801DC7C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_statusListClaimSlot_801DC7C);
-    return (call_battle_statusListClaimSlot_801DC7C_result){ R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+AddStatusResult status_list_add(u32 param0, u32 param1, BattleObject *object);
 void clear_invulnerable_time(BattleObject *object);
-/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
-static inline void call_object_clearInvulnerableTime_battle_resetObjectToIdle(u32 object) {
-    clear_invulnerable_time(G(BattleObject, object));
-}
-
-typedef struct { u32 r2, r3; bool c, v; } call_object_removePanelReserve_result_battle_resetObjectToIdle;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_battle_resetObjectToIdle call_object_removePanelReserve_battle_resetObjectToIdle(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_battle_resetObjectToIdle){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline u32 call_object_setCollisionRegion_battle_resetObjectToIdle(u32 region, u32 object) {
-    return set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
-}
 
-/* battle_resetObjectToIdle: returns r1, the value left by object_setCollisionRegion.
- * The claim step runs when the battle mode is 6, or when the object's alliance differs
- * from the player side. */
-u32 reset_object_to_idle(BattleObject *obj) {
-    u32 battleMode = call_GetBattleMode_battle_resetObjectToIdle();
-    bool needsSlotClaim = (battleMode == 6);
+enum {
+    /* In this battle mode every object being reset gets a status list entry. */
+    BATTLE_MODE_LIST_ALL_OBJECTS = 6,
+    IDLE_COLLISION_REGION = 1
+};
+
+typedef struct {
+    u32 collisionData;    /* left by the collision region setter */
+    u32 reserve_flag_or_lookup_address;    /* left by the panel reservation release */
+    u32 compareLeft;      /* operands of the panel release's last compare */
+    u32 compareRight;
+} ResetToIdleResult;
+
+/* Put a battle object back into its neutral standing state.
+ * A status list slot is claimed when the battle mode lists all objects, or when the
+ * object's alliance differs from the player side. */
+static ResetToIdleResult reset_object_state(BattleObject *obj) {
+    ResetToIdleResult result;
+    bool needsSlotClaim = (get_battle_mode() == BATTLE_MODE_LIST_ALL_OBJECTS);
 
     if (!needsSlotClaim) {
         u8 playerSide = eToolkit.BattleStatePtr->PlayerSide;
@@ -15383,31 +15340,41 @@ u32 reset_object_to_idle(BattleObject *obj) {
         needsSlotClaim = (alliance != playerSide);
     }
     if (needsSlotClaim)
-        call_battle_statusListClaimSlot_801DC7C(0, 0, (u32)(uintptr_t)obj);
+        status_list_add(0, 0, obj);
 
-    call_object_clearInvulnerableTime_battle_resetObjectToIdle((u32)(uintptr_t)obj);
+    clear_invulnerable_time(obj);
 
     /* Release the reservation on the object's future panel. */
     {
         u8 futurePanelX = obj->FuturePanelX;
         u8 futurePanelY = obj->FuturePanelY;
-        call_object_removePanelReserve_battle_resetObjectToIdle(futurePanelX, futurePanelY, (u32)(uintptr_t)obj);
+        RemovePanelReserveResult release =
+            remove_panel_reserve(futurePanelX, futurePanelY, (uintptr_t)obj);
+        result.reserve_flag_or_lookup_address = release.reserve_flag_or_lookup_address;
+        result.compareLeft = release.cmp_a;
+        result.compareRight = release.cmp_b;
     }
 
-    /* Argument 1 selects the collision region used for an idle object. */
-    u32 collisionRegion = call_object_setCollisionRegion_battle_resetObjectToIdle(1, (u32)(uintptr_t)obj);
+    result.collisionData = set_collision_region_object_setCollisionRegion(obj, IDLE_COLLISION_REGION);
 
-    obj->CurAction = 1;
+    obj->CurAction = 1; /* action: idle */
     obj->CurPhaseAndPhaseInitialized = 0;
-    return collisionRegion;
+    return result;
 }
 
-/* battle_resetObjectToIdle(r5 = object) -> r0 = 0, r1 = collision region.
- * The last flag-setting instruction is the `mov r0, #0`, so only N and Z are set here.
- * C and V stay as the last callee left them. */
+/* Reset the object to idle and return its collision data pointer. */
+u32 reset_object_to_idle(BattleObject *obj) {
+    return reset_object_state(obj).collisionData;
+}
+
+/* battle_resetObjectToIdle(r5 = object) -> r0 = 0, r1 = collision data.
+ * C and V come from the panel release's compare; N and Z from the final zero. */
 Next battle_resetObjectToIdle(void) {
-    R1 = reset_object_to_idle(G(BattleObject, R5));
+    ResetToIdleResult result = reset_object_state(G(BattleObject, R5));
+    R1 = result.collisionData;
+    R2 = result.reserve_flag_or_lookup_address;
     R0 = 0;
+    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

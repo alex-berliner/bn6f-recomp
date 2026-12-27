@@ -370,21 +370,40 @@ FIELD_TYPES: dict[str, str] = {
     "Toolkit.iBGTileIdBlocks_Ptr": "u16",
     "Warp2011bb0.WarpDataPtr": "WarpDataEntry",
 }
+
+
+def pointer(pointee: str, name: str) -> str:
+    """The declarator of a pointer to POINTEE: `BattleObject *` gives `BattleObject **name`."""
+    return f"{pointee}{'' if pointee.endswith('*') else ' '}*{name}"
+
+
 # Words that hold a different address in each kind of object: the word keeps its name, and a union gives it one more name per
 # pointer type, `STRUCT.FIELD` -> [(type, name)]. Code uses the member of the type that its object keeps there.
 FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
-    "BattleObject.ExtraWord60": [("BattleObject", "ExtraObject60"), ("u8", "ExtraBytes60"), ("u32", "ExtraWords60")],
-    "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64"), ("u32", "ExtraWords64")],
+    # the records: an object's parameters in ROM, one layout for each object that has them
+    "BattleObject.ExtraWord60": [("BattleObject", "ExtraObject60"), ("u8", "ExtraBytes60"), ("u32", "ExtraWords60"),
+                                 ("Rec_destroy_object_with_panel_effect_extra_vars", "PanelEffectParams"),
+                                 ("Rec_begin_phase_with_owned_object_params", "OwnedObjectParams"),
+                                 ("Rec_falling_object_impact_vars", "FallingImpactParams"),
+                                 ("Rec_refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8_extraVars", "CollisionRefreshParams"),
+                                 ("Rec_step_reappear_extra_vars", "ReappearParams"),
+                                 ("Rec_tick_battle_object_extra", "PanelHighlightParams"),
+                                 ("Rec_tick_phase_timer_sub_80CDB50_extra_vars", "PhaseTimerParams"),
+                                 ("Rec_byte_80CF0C0", "EnemyInitParams"),
+                                 ("Rec_collect_shuffled_matching_panels_extra_vars", "PanelFilterParams")],
+    "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64"), ("u16", "ExtraHalfwords64"), ("u32", "ExtraWords64")],
     "BattleObject.ExtraWord68": [("BattleObject", "ExtraObject68"), ("u8", "ExtraBytes68"), ("u32", "ExtraWords68")],
-    "BattleObject.ExtraWord6c": [("BattleObject", "ExtraObject6c")],
+    "BattleObject.ExtraWord6c": [("BattleObject", "ExtraObject6c"), ("u32", "ExtraWords6c"), ("BattleObject *", "ExtraObjects6c")],
+    "BattleObject.XVelocity": [("u8", "XVelocityBytes")],
     "BattleObject.ExtraWord70": [("BattleObject", "ExtraObject70"), ("u32", "ExtraWords70")],
     "BattleObject.ExtraWord78": [("BattleObject", "ExtraObject78")],
     "BattleObject.ExtraWord74": [("BattleObject", "ExtraObject74")],
     "BattleObject.ExtraWord84": [("u32", "ExtraWords84")],
-    "AIAttackVars.ScratchVarWord": [("u32", "ScratchWords"), ("BattleObject", "ScratchObject")],
+    "AIAttackVars.ScratchVarWord": [("u32", "ScratchWords"), ("BattleObject", "ScratchObject"), ("BattleObject *", "ScratchObjects")],
+    "AIAttackVars.PanelParamFlags2": [("BattleObject", "PanelParamObject")],
     "AIAttackVars.ScratchPointerOrPanel": [("BattleObject", "ScratchObjectPtr")],
-    "AIAttackVars.PanelChooseCallback": [("BattleObject", "PanelChooseObject")],
-    "AIAttackVars.AiAttackParamWord": [("u32", "AiAttackParams"), ("BattleObject", "AiAttackParamObject")],
+    "AIAttackVars.PanelChooseCallback": [("BattleObject", "PanelChooseObject"), ("BattleObject *", "PanelChooseObjects"), ("u32", "PanelChooseWords")],
+    "AIAttackVars.AiAttackParamWord": [("u32", "AiAttackParams"), ("BattleObject", "AiAttackParamObject"), ("BattleObject *", "AiAttackParamObjects")],
     "CutsceneState.DefaultScriptTable": [("Rec_step_phase_table_table", "DefaultPhaseTable")],
     "CutsceneState.TextArchivePtr": [("u16", "TextArchive")],
     "Camera.PositionSrcPtr": [("Rec_camera_load_position_from_source_source", "PositionSrc")],
@@ -636,7 +655,7 @@ class Layout:
                 if views := FIELD_VIEWS.get(f"{name}.{item.name}"):  # type: ignore[union-attr]
                     word = ct.lines.pop().strip()
                     ct.lines += ["    union {", "        " + word]
-                    ct.lines += [f"        {t + ' *' + n + ';':<36} /* 0x{off:02X}: the same word */" for t, n in views]
+                    ct.lines += [f"        {pointer(t, n) + ';':<36} /* 0x{off:02X}: the same word */" for t, n in views]
                     ct.lines.append("    };")
                     ct.asserts += [(n, off) for _, n in views]
                 ct.asserts.append((item.name, off))  # type: ignore[union-attr]
@@ -680,7 +699,7 @@ class Layout:
                 text, a = self.decl(fs[0], un.base, un.size)
                 ct.lines.append(f"        {text:<36} /* 0x{fs[0].offset:02X} */")
                 for t, n in FIELD_VIEWS.get(f"{ct.name}.{fs[0].name}", ()):
-                    ct.lines.append(f"        {t + ' *' + n + ';':<36} /* 0x{fs[0].offset:02X}: the same word */")
+                    ct.lines.append(f"        {pointer(t, n) + ';':<36} /* 0x{fs[0].offset:02X}: the same word */")
                     ct.asserts.append((n, fs[0].offset))
                 ct.align = max(ct.align, a)
             else:
@@ -692,7 +711,7 @@ class Layout:
                     text, a = self.decl(f, un.base, un.size)
                     if views := FIELD_VIEWS.get(f"{ct.name}.{f.name}"):
                         ct.lines += ["            union {", f"                {text:<28} /* 0x{f.offset:02X} */"]
-                        ct.lines += [f"                {t + ' *' + n + ';':<28} /* 0x{f.offset:02X}: the same word */" for t, n in views]
+                        ct.lines += [f"                {pointer(t, n) + ';':<28} /* 0x{f.offset:02X}: the same word */" for t, n in views]
                         ct.lines.append("            };")
                         ct.asserts += [(n, f.offset) for _, n in views]
                     else:
@@ -842,7 +861,7 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
     out.append("/* Forward declarations: pointer fields name structs defined later. */")
     for ct in types:
         out.append(f"typedef struct {ct.name} {ct.name};")
-    records = {t for t in FIELD_TYPES.values()} | {t for vs in FIELD_VIEWS.values() for t, _ in vs}
+    records = {t for t in FIELD_TYPES.values()} | {t.rstrip(' *') for vs in FIELD_VIEWS.values() for t, _ in vs}
     for t in sorted(records - names - set(aliases) - {"u8", "s8", "u16", "s16", "u32", "s32"}):
         out.append(f"typedef struct {t} {t};   /* bn6f_records.h */")
     out.append("")

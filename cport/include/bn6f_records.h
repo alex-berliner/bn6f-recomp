@@ -441,7 +441,7 @@ _Static_assert(sizeof(Rec_action_index_for_entity_entity) == 9, "Rec_action_inde
 typedef struct Rec_activate_cross_happens_here_slot_a {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[7];   /* 0x01 */
-    u32 unk_08;   /* 0x08 */
+    BattleObject *unk_08;   /* 0x08 -> BattleObject */
 } Rec_activate_cross_happens_here_slot_a;
 _Static_assert(sizeof(Rec_activate_cross_happens_here_slot_a) == 12, "Rec_activate_cross_happens_here_slot_a");
 
@@ -449,7 +449,7 @@ _Static_assert(sizeof(Rec_activate_cross_happens_here_slot_a) == 12, "Rec_activa
 typedef struct Rec_activate_cross_happens_here_slot_b {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[7];   /* 0x01 */
-    u32 unk_08;   /* 0x08 */
+    BattleObject *unk_08;   /* 0x08 -> BattleObject */
 } Rec_activate_cross_happens_here_slot_b;
 _Static_assert(sizeof(Rec_activate_cross_happens_here_slot_b) == 12, "Rec_activate_cross_happens_here_slot_b");
 
@@ -2606,7 +2606,7 @@ typedef struct Rec_clear_object_action_if_no_ai_flags_obj_a {
     u8 pad_00[4];   /* 0x00 */
     u8 unk_04;   /* 0x04 */
     u8 pad_05[3];   /* 0x05 */
-    u32 unk_08;   /* 0x08 */
+    BattleObject *unk_08;   /* 0x08 -> BattleObject */
 } Rec_clear_object_action_if_no_ai_flags_obj_a;
 _Static_assert(sizeof(Rec_clear_object_action_if_no_ai_flags_obj_a) == 12, "Rec_clear_object_action_if_no_ai_flags_obj_a");
 
@@ -11475,7 +11475,7 @@ typedef struct Rec_clear_object_action_if_no_ai_flags_b {
     u8 pad_00[4];   /* 0x00 */
     u8 unk_04;   /* 0x04 */
     u8 pad_05[3];   /* 0x05 */
-    u32 unk_08;   /* 0x08 */
+    BattleObject *unk_08;   /* 0x08 -> BattleObject */
 } Rec_clear_object_action_if_no_ai_flags_b;
 _Static_assert(sizeof(Rec_clear_object_action_if_no_ai_flags_b) == 12, "Rec_clear_object_action_if_no_ai_flags_b");
 

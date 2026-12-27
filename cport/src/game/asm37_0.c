@@ -800,7 +800,7 @@ Next navicust_checkPieceOverlap(void) {
     R5 = saved_r5;
     overlap_result res = check_piece_overlap(G(const u8, R0), column, row);
     R0 = res.found;
-    R1 = res.r1, R2 = res.board_y;
+    R1 = res.occupant_or_board_x, R2 = res.board_y;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6378,24 +6378,26 @@ Next sub_813D598(void) {
 }
 
 /* ── rfu_callVBlankHandler_813D5DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814692C_result;
-/* register form: generated wrapper: rfu_vblankTrampoline_814692C has no typed C interface yet */
-static inline call_sub_814692C_result call_sub_814692C(void) {
-    GUEST_CALL(rfu_vblankTrampoline_814692C);
-    return (call_sub_814692C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+call_rfu_handleVBlank_81453D4_result run_rfu_vblank(u32 return_address);
+
+enum {
+    /* Thumb return address of the handler call inside rfu_callVBlankHandler_813D5DC */
+    VBLANK_CALL_RETURN_ADDRESS = 0x0813D5E3
+};
+
+/* Run the RFU (wireless) VBlank handler and hand back the values it leaves for the caller. */
+static call_rfu_handleVBlank_81453D4_result run_vblank_handler(void) {
+    return run_rfu_vblank(VBLANK_CALL_RETURN_ADDRESS);
 }
 
-/* Runs rfu_vblankTrampoline_814692C. Its results (r4-r12) stay in the guest registers,
- * so this function only needs to make the call. */
-static void run_sub_814692C(void) {
-    call_sub_814692C();
-}
-
-/* rfu_callVBlankHandler_813D5DC: no arguments. Calls rfu_vblankTrampoline_814692C and returns to the caller,
- * leaving whatever registers rfu_vblankTrampoline_814692C set. */
+/* rfu_callVBlankHandler_813D5DC: no arguments. Runs the RFU VBlank handler and returns to the caller,
+ * passing on what the handler left behind. */
 Next rfu_callVBlankHandler_813D5DC(void) {
-    run_sub_814692C();
+    u32 preserved = R4;
+    call_rfu_handleVBlank_81453D4_result res = run_vblank_handler();
+    R4 = preserved;
+    R5 = res.r5, R6 = res.r6, R7 = res.r7;
+    R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12;
     RETURN_TO_CALLER();
 }
 

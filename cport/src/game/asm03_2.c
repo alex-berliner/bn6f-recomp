@@ -1705,7 +1705,7 @@ enum {
 
 /* Clear the flag byte of one battle entry, then mark its sprite unscalable.
  * Returns what sprite_makeUnscalable reports; pass_through is the value it may hand back. */
-static UnscalableResult clear_entry_flag_and_unscale(u32 index, u32 pass_through) {
+UnscalableResult clear_entry_flag_and_unscale(u32 index, u32 pass_through) {
     ObjectHeader *entry = (ObjectHeader *)&byte_2011860[index * BATTLE_ENTRY_SIZE];
 
     entry->Flags = 0;

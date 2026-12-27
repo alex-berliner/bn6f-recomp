@@ -659,25 +659,89 @@ Next object_blinkThenSetState8_811CD60(void) {
 }
 
 /* ── object_runSubStateHandler_811CD94 ── */
-/* Byte at object+9 is the byte offset of this object's update handler in the table
- * at A_off_811CDA8 (4 bytes per entry). */
-#define OBJECT_HANDLER_INDEX_OFFSET 9
+/* Table offsets of the eight sub-state handlers (table off_811CDA8), as stored in the object's byte at 0x09. */
+enum {
+    SUB_STATE_TIMER_CLEAR_SHADER = 0,
+    SUB_STATE_TIMER_SFX = 0x04,
+    SUB_STATE_EMOTION_UPDATE = 0x08,
+    SUB_STATE_TIMER_BEEP = 0x0C,
+    SUB_STATE_CYCLE_ANIMATION = 0x10,
+    SUB_STATE_ANIM_SOUND = 0x14,
+    SUB_STATE_COUNTDOWN = 0x18,
+    SUB_STATE_FADE_COLOR = 0x1C
+};
 
-/* Calls the guest update handler at `handler`. The handler expects the table offset in r1
- * and the object in r5 (r5 is already set and is not touched here). */
-/* register form: the handler reads its table offset from r1, which no typed parameter can supply */
-static u32 call_object_handler_sub_811CD94(u32 handler, u32 offset) {
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* Mask for a handler value that must be handed back to the caller. */
+#define WRITE_BACK 0xFFFFFFFF
 
-/* Looks up the object's update handler from its table index and runs it. */
-static void run_object_handler_sub_811CD94(Rec_run_object_handler_sub_811CD94_object *object) {
-    u32 offset = object->unk_09;
-    u32 handler = off_811CDA8[offset / sizeof(*off_811CDA8)];
-    call_object_handler_sub_811CD94(handler, offset);
+u32 countdown_step(S2008450 *obj, u32 object_address, u32 sound_param, u32 unchanged);
+void timer_sfx_tick(Rec_timer_sfx_tick_obj *obj, u32 objectRef, u32 soundParam);
+bool update_emotion(S2008450 *state);
+void timer_beep_tick(S2008450 *object, u32 sound_r2);
+CycleAnimationLeftovers cycle_animation_timer(S2008450 *obj, u32 palette_table, u32 sprite_block);
+AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2);
+void countdown_tick_sub_811CF44(Rec_countdown_tick_obj *obj);
+u32 fade_color_step(S2008450 *object);
+
+/* Values a handler hands back to the caller. Each mask is all ones when the value must be
+ * written, and 0 when whatever the handler's own calls left behind stays. */
+typedef struct {
+    u32 sound_param;
+    u32 sound_param_mask;
+    u32 sprite_block;
+    u32 sprite_block_mask;
+} SubStateLeftovers;
+
+/* Runs the handler selected by the object's sub-state byte (a byte offset into the handler table). */
+static SubStateLeftovers run_sub_state_handler(S2008450 *object, u32 object_address,
+                                               u32 sound_param, u32 sprite_block) {
+    SubStateLeftovers leftovers = { sound_param, 0, sprite_block, 0 };
+    u32 sub_state = object->CurAction;
+
+    switch (sub_state) {
+    case SUB_STATE_TIMER_CLEAR_SHADER:
+        leftovers.sprite_block = countdown_step(object, object_address, sound_param, sprite_block);
+        leftovers.sprite_block_mask = WRITE_BACK;
+        break;
+    case SUB_STATE_TIMER_SFX:
+        timer_sfx_tick((Rec_timer_sfx_tick_obj *)object, object_address, sound_param);
+        break;
+    case SUB_STATE_EMOTION_UPDATE: {
+        bool setup_skipped = update_emotion(object);
+        /* only a skipped setup replaces the sound parameter */
+        leftovers.sound_param = A_byte_811D7B0;
+        leftovers.sound_param_mask = 0u - setup_skipped;
+        break;
+    }
+    case SUB_STATE_TIMER_BEEP:
+        timer_beep_tick(object, sound_param);
+        break;
+    case SUB_STATE_CYCLE_ANIMATION: {
+        CycleAnimationLeftovers animation = cycle_animation_timer(object, sound_param, sprite_block);
+        leftovers.sound_param = animation.palette_table;
+        leftovers.sound_param_mask = WRITE_BACK;
+        leftovers.sprite_block = animation.sprite_block;
+        leftovers.sprite_block_mask = WRITE_BACK;
+        break;
+    }
+    case SUB_STATE_ANIM_SOUND: {
+        AnimSoundResult anim_sound;
+        anim_sound = tick_anim_sound((ObjectHeader *)object, sub_state, sound_param);
+        leftovers.sound_param = anim_sound.sound_param;
+        leftovers.sound_param_mask = WRITE_BACK;
+        break;
+    }
+    case SUB_STATE_COUNTDOWN:
+        countdown_tick_sub_811CF44((Rec_countdown_tick_obj *)object);
+        break;
+    case SUB_STATE_FADE_COLOR:
+        leftovers.sprite_block = object_address + fade_color_step(object);
+        leftovers.sprite_block_mask = WRITE_BACK;
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
+    return leftovers;
 }
 
 /* object_runSubStateHandler_811CD94: 0811CD94-0811CDC8 THUMB, bn6f asm32.s:32415
@@ -686,8 +750,10 @@ static void run_object_handler_sub_811CD94(Rec_run_object_handler_sub_811CD94_ob
  * outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
  * clobbers: - ; preserved: - */
 Next object_runSubStateHandler_811CD94(void) {
-    u32 caller_lr = LR;   /* the handler call overwrites LR, so keep the caller's return address */
-    run_object_handler_sub_811CD94(G(Rec_run_object_handler_sub_811CD94_object, R5));
+    u32 caller_lr = LR;   /* the handler's calls overwrite LR, so keep the caller's return address */
+    SubStateLeftovers leftovers = run_sub_state_handler(G(S2008450, R5), R5, R2, R3);
+    R2 = (R2 & ~leftovers.sound_param_mask) | (leftovers.sound_param & leftovers.sound_param_mask);
+    R3 = (R3 & ~leftovers.sprite_block_mask) | (leftovers.sprite_block & leftovers.sprite_block_mask);
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -1042,8 +1108,8 @@ AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 shadowResult, u32 soun
 Next object_tickAnimSound(void) {
     u32 spriteAddress = R3;
     AnimSoundResult result = tick_anim_sound_and_sprite(G(ObjectHeader, R5), R1, R2, &spriteAddress);
-    R0 = result.r0;
-    R2 = result.r2;
+    R0 = result.timer_or_next_action;
+    R2 = result.sound_param;
     R3 = spriteAddress;
     SET_FLAGS_ADD(result.carryOverflowA, result.carryOverflowB);
     SET_FLAGS_NZ(R0);
@@ -2924,7 +2990,7 @@ Next e_setEntryField14Signed(void) {
     SetEntryField14Result r = set_entry_field14_signed(R0, R1, R3);
     R0 = r.r0;
     R1 = r.r1;
-    R3 = r.r3;
+    R3 = r.magnitude;
     RETURN_TO_CALLER();
 }
 
@@ -4092,7 +4158,7 @@ SpriteUpdateResult init_sprite_object_at_fixed_position(BattleObject *object, u3
 /* sprite_initStateAndCoordinates_811DC54(r5 = object, r2 = palette record) -> r0, r2, r3 as the sprite update leaves them */
 Next sprite_initStateAndCoordinates_811DC54(void) {
     SpriteUpdateResult result = init_sprite_object_at_fixed_position(G(BattleObject, R5), R2);
-    R0 = result.r0;
+    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -4120,7 +4186,7 @@ SpriteUpdateResult update_sprite_if_flagged(ObjectHeader *object, u32 palette_re
 
 Next sprite_updateIfFlagSet(void) {
     SpriteUpdateResult result = update_sprite_if_flagged(G(ObjectHeader, R5), R2, R3);
-    R0 = result.r0;
+    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -4497,7 +4563,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(BattleObject *sprite) {
     SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
-    return (call_sprite_update_result){ result.r0, result.r1, result.palette_record, result.last_sub_frame, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
+    return (call_sprite_update_result){ result.sub_frame_offset, result.palette_row, result.palette_record, result.last_sub_frame, ((u32)(uintptr_t)sprite), (result.palette_row == 0), ((s32)result.palette_row < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* EVENT_BF2 flag constants (disassembled from "movflag EVENT_BF2"). */
@@ -5844,39 +5910,51 @@ Next sprite_clearScenarioEffectScale(void) {
 /* ── object_dispatchModeHandler ── */
 /* object_dispatchModeHandler: 0811E418-0811E438 THUMB, bn6f asm32.s:35335
  *
- * Calls the handler for the object's current mode. The mode is a byte at
- * object+8, used directly as a byte offset into a table of Thumb handler
- * addresses. The index is not scaled, so only mode 0 reads a whole entry
- * aligned to the table start. The original's push/pop is replaced by saving
- * and restoring the return address around the call. */
+ * Calls the handler for the object's current mode. The mode is a byte of the
+ * object, used directly as a byte offset into a table of three handlers
+ * (off_811E42C). */
 
-#define OBJECT_MODE_OFFSET 8
+void init_sprite_obj_a1(u32 r1, BattleObject *object);
+void update_sprite_obj_a1(ObjectHeader *obj);
+SpriteUpdateResult step_color_fade_in_and_update(ObjectHeader *object);
 
-/* mov lr, pc; bx r0: call the guest code at `address` (Thumb address, bit 0 set),
- * with the address in r0. */
-static void call_mode_handler(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = address;
-    GUEST_CALL_ADDR(address);
-}
+/* Byte offsets into the handler table. */
+enum {
+    MODE_INIT = 0,
+    MODE_UPDATE = 4,
+    MODE_FADE_IN = 8
+};
 
-/* The same call, with the mode in r1 as well, as this dispatcher's handlers receive it. */
-static void call_mode_handler_with_mode(u32 address, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = address;
-    R1 = mode;
-    GUEST_CALL_ADDR(address);
-}
+/* Run the handler for the object's mode on the same object. Only the fade-in
+ * handler hands values back; they are stored through the three pointers. */
+static void run_object_mode_handler(BattleObject *object, u32 *frame_offset,
+                                    u32 *palette_record, u32 *last_value) {
+    u32 mode = object->CurState;
 
-/* Look up the handler for the object's mode and run it on the same object. */
-static void run_object_mode_handler(Rec_run_object_mode_handler_object *object) {
-    u32 mode = object->unk_08;
-    u32 handler = off_811E42C[mode / sizeof(*off_811E42C)];
-    call_mode_handler_with_mode(handler, mode);
+    switch (mode) {
+    case MODE_INIT:
+        init_sprite_obj_a1(mode, object);
+        break;
+    case MODE_UPDATE:
+        update_sprite_obj_a1((ObjectHeader *)object);
+        break;
+    case MODE_FADE_IN: {
+        SpriteUpdateResult fade;
+        fade = step_color_fade_in_and_update((ObjectHeader *)object);
+        *frame_offset = fade.sub_frame_offset;
+        *palette_record = fade.palette_record;
+        *last_value = fade.last_sub_frame;
+        break;
+    }
+    default: /* past the table: out of domain */
+        break;
+    }
 }
 
 Next object_dispatchModeHandler(void) {
     /* The original pushes LR and pops it as the return address, so keep the entry LR. */
     u32 return_addr = LR;
-    run_object_mode_handler(G(Rec_run_object_mode_handler_object, R5));
+    run_object_mode_handler(G(BattleObject, R5), &R0, &R2, &R3);
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -6134,7 +6212,7 @@ SpriteUpdateResult step_color_fade_in_and_update(ObjectHeader *object) {
 /* object_stepColorFadeInAndUpdate(r5 = object) -> r0, r2, r3 from the sprite update */
 Next object_stepColorFadeInAndUpdate(void) {
     SpriteUpdateResult result = step_color_fade_in_and_update(G(ObjectHeader, R5));
-    R0 = result.r0;
+    R0 = result.sub_frame_offset;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();

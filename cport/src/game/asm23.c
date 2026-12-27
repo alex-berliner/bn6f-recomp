@@ -2838,10 +2838,6 @@ Next battle_tickChipLockout_8089CB4(void) {
 u32 init_player_offset_matrix(void);
 u32 set_cutscene_camera_script(u32 script_ptr);
 
-typedef struct {
-    u32 matrix_value;
-    u32 camera_setup_value;
-} CameraScriptStartResult;
 
 /* cutscene_startCameraScript: 08089CC4-08089CDC THUMB, bn6f asm23.s:1861
  *
@@ -2850,7 +2846,7 @@ typedef struct {
  * the offset matrix setup and the camera script setup, which the caller
  * expects as results.
  */
-static CameraScriptStartResult start_camera_script(CutsceneState *cutscene) {
+CameraScriptStartResult start_camera_script(CutsceneState *cutscene) {
     CameraScriptStartResult result;
 
     result.matrix_value = init_player_offset_matrix();
@@ -2884,7 +2880,7 @@ init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_val
 /* Point the camera state at the fixed cutscene camera script, mark it active,
  * free the map object trio, and reset the AI chip queue. Returns the queue
  * reset's result. */
-static init_ai_chip_queue_slot3_result launch_cutscene_camera(CutsceneState *cameraState, const u32 *mapObjects) {
+init_ai_chip_queue_slot3_result launch_cutscene_camera(CutsceneState *cameraState, const u32 *mapObjects) {
     cameraState->CutsceneCameraScriptPtr = A_byte_808948A;
     set_cutscene_camera_script(A_byte_808948A);
     cameraState->CutsceneCameraScriptActive = 1;

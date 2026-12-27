@@ -3575,23 +3575,9 @@ Next submenu_subchip_81242D8(void) {
 }
 
 /* ── submenu_subchip_8124308 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308 call_chatbox_mask_eFlags2009F38_submenu_subchip_8124308(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_TakeItem_result_submenu_subchip_8124308;
-/* register form: generated wrapper: TakeItem has no typed C interface yet */
-static inline call_TakeItem_result_submenu_subchip_8124308 call_TakeItem_submenu_subchip_8124308(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TakeItem);
-    return (call_TakeItem_result_submenu_subchip_8124308){ R2, R3, R4, R5, R6, R7 };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+TakeItemResult take_item(u32 index, u32 amount);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 void fill_key_item_table(void);
 /* generated wrapper: buildKeyItemFlagsTable_8124384 calls its typed function fill_key_item_table directly (C values, no guest registers) */
@@ -3599,57 +3585,64 @@ static inline void call_buildKeyItemFlagsTable_8124384_submenu_subchip_8124308(v
     fill_key_item_table();
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_submenu_subchip_8124308;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_submenu_subchip_8124308 call_SetScreenFade_submenu_subchip_8124308(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_submenu_subchip_8124308){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 enum {
-    SUBMENU_CHATBOX_MASK   = 0x80,  /* flag checked by chatbox_mask_eFlags2009F38 */
-    SUBMENU_ITEM_ID        = 0x10,  /* u16: item to take from the inventory */
-    SUBMENU_COUNT          = 0x0C,  /* u8: count, decremented on success */
-    SUBMENU_LIMIT          = 0x14,  /* u8: upper bound for the decremented count */
-    SUBMENU_FLAGS_submenu_subchip_8124308          = 0x11,  /* u8: bit 1 set on success */
-    SUBMENU_STATE_submenu_subchip_8124308          = 0x02   /* u8: next menu state, set to 0x18 on success */
+    SUBCHIP_CHATBOX_FLAGS    = 0x80,  /* chatbox event flags that hold the sub-chip use back */
+    SUBCHIP_SCREEN_FADE      = 0x0C,  /* fade id started after using the sub-chip */
+    SUBCHIP_SCREEN_FADE_TIME = 0x0C,  /* timer of that fade */
+    SUBCHIP_FADE_SLOT_OFFSET = 0,     /* that fade runs in the first fade slot */
+    SUBMENU_EXIT_USED_ITEM   = 0x02,  /* exit flag: a sub-chip was used */
+    SUBMENU_STATE_EXIT       = 0x18   /* menu state of the exit phase */
 };
 
-/* submenu_subchip_8124308 body. state = the submenu struct pointer (r5). */
-static void submenu_subchip(Rec_submenu_subchip_state *state) {
-    call_chatbox_mask_eFlags2009F38_result_submenu_subchip_8124308 mask;
-    s32 count;
-    s32 limit;
-    u8 flags;
+/* What the caller finds besides the memory writes: the values left by the screen fade,
+ * or the ones it came in with when nothing was done. */
+typedef struct {
+    u32 fadeParams;
+    u32 fadeSlotOffset;
+    bool carry;
+    bool overflow;
+} SubchipExit;
 
-    mask = call_chatbox_mask_eFlags2009F38_submenu_subchip_8124308(SUBMENU_CHATBOX_MASK);
-    if (!mask.z) {
-        /* Z is clear here, so N alone decides the value. */
-        return;
-    }
+/* Use up one sub-chip, update its count and the key item table, fade the screen
+ * and move the submenu to its exit phase. Waits while the chatbox flags are set. */
+static SubchipExit submenu_subchip(Rec_submenu_subchip_state *state, u32 stateAddress,
+                                   u32 fadeParams, u32 fadeSlotOffset, bool carry, bool overflow) {
+    SubchipExit out = { fadeParams, fadeSlotOffset, carry, overflow };
+    TakeItemResult taken;
+    ScreenFadeResult fade;
+    s32 count;
+
+    if (chatbox_mask_eFlags(SUBCHIP_CHATBOX_FLAGS) != 0)
+        return out;
 
     /* Take one of the item and refresh the key item flag table. */
-    call_TakeItem_submenu_subchip_8124308(state->unk_10, 1);
+    taken = take_item(state->unk_10, 1);
     call_buildKeyItemFlagsTable_8124384_submenu_subchip_8124308();
 
-    /* Decrement the count, and clamp it down to the limit if it is below it. */
-    count = (u32)state->unk_0C - 1;
-    limit = state->unk_14;
-    if (count < limit)
+    /* The count after this use lowers the stored limit if it is below it. */
+    count = state->unk_0C - 1;
+    if (count < state->unk_14)
         state->unk_14 = count;
 
-    /* Fade the screen, then mark the flag bit and set the next state. */
-    call_SetScreenFade_submenu_subchip_8124308(0x0C, 0x0C);
-    flags = state->unk_11;
-    flags |= 2;
-    state->unk_11 = flags;
-    state->unk_02 = 0x18;
+    fade = set_screen_fade(SUBCHIP_SCREEN_FADE, SUBCHIP_SCREEN_FADE_TIME,
+                           taken.keyItems, stateAddress, SUBCHIP_FADE_SLOT_OFFSET);
+    state->unk_11 |= SUBMENU_EXIT_USED_ITEM;
+    state->unk_02 = SUBMENU_STATE_EXIT;
+
+    out.fadeParams = fade.fade_params;
+    out.fadeSlotOffset = fade.slot_offset;
+    out.carry = fade.cmpLhs >= fade.cmpRhs;
+    out.overflow = (((fade.cmpLhs ^ fade.cmpRhs) & (fade.cmpLhs ^ (fade.cmpLhs - fade.cmpRhs))) >> 31) != 0;
+    return out;
 }
 
 Next submenu_subchip_8124308(void) {
-    submenu_subchip(G(Rec_submenu_subchip_state, R5));
+    SubchipExit r = submenu_subchip(G(Rec_submenu_subchip_state, R5), R5, R2, R3,
+                                    CARRY_FLAG(), OVERFLOW_FLAG());
+    R2 = r.fadeParams;
+    R3 = r.fadeSlotOffset;
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -7128,81 +7121,81 @@ Next battle_drawLabelTextStrips_81254FC(void) {
 }
 
 /* ── menu_handleStartAndDpad_8125594 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base);
-/* generated wrapper: menu_confirmExitAndFade_812580C calls its typed function menu_confirmExitAndFade directly (C values, no guest registers) */
-static inline void call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(u32 exitState, u32 soundArg, u32 base) {
-    menu_confirmExitAndFade(exitState, soundArg, G(SubMenu, base));
-}
-
 u32 play_sound_effect_7a(u32 caller_arg);
-/* generated wrapper: playSoundEffect_7A_81258E8 calls its typed function play_sound_effect_7a directly (C values, no guest registers) */
-static inline void call_playSoundEffect_7A_81258E8_menu_handleStartAndDpad_8125594(u32 caller_arg) {
-    play_sound_effect_7a(caller_arg);
-}
+SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on, SubMenu *base, u32 obj_off);
 
-typedef struct { u32 r5, r7, r9, r10, r12; } call_submenu_moveListCursor_result;
-/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
-static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32 r0, u32 r1, u32 r2, SubMenu *r5, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    GUEST_CALL(submenu_moveListCursor);
-    return (call_submenu_moveListCursor_result){ R5, R7, R9, R10, R12 };
-}
+enum {
+    EXIT_CONFIRM_STATE = 0x34,                      /* submenu selection recorded on exit */
+    JUMP_STATE_RIGHT = 4,                           /* menu state entered by pressing Right */
+    MENU_LIST_INDEX = 7,                            /* list index argument of the cursor move */
+    MENU_LIST_WRAP = 0,                             /* the cursor does not wrap around */
+    SHOULDER_BUTTONS = JOYPAD_L | JOYPAD_R,         /* page jumps */
+    VERTICAL_KEYS = JOYPAD_UP | JOYPAD_DOWN         /* single-row moves */
+};
 
-/* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
- * sound and sets state 4, otherwise the D-pad moves the list cursor.
- * Returns the incoming r0 unchanged; the caller needs it in r8. */
-u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5) {
+/* What the menu input handler leaves for its caller. */
+typedef struct {
+    u32 obj_off;       /* the value the handler was entered with */
+    SubMenu *menu;     /* the menu object the handler was entered with */
+    u32 list_index;    /* selected list index, if the cursor routine ran */
+    u32 wrap_flag;     /* wrap setting, if the cursor routine ran */
+} MenuInputResult;
+
+/* Menu input: START/B confirms exit, Right in the repeat/held word sets the
+ * menu state and plays a sound, otherwise the D-pad and L/R move the list cursor. */
+static MenuInputResult menu_handle_start_and_dpad(u32 obj_off, u32 sound_arg, SubMenu *menu,
+                                                  u32 list_index, u32 wrap_flag) {
+    MenuInputResult result = { obj_off, menu, list_index, wrap_flag };
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
 
     /* START or B: confirm exit and fade */
     if (pressed & (JOYPAD_START | JOYPAD_B)) {
-        call_menu_confirmExitAndFade_812580C_menu_handleStartAndDpad_8125594(0x34, r2, (uintptr_t)r5);
-        return r0;
+        menu_confirmExitAndFade(EXIT_CONFIRM_STATE, sound_arg, menu);
+        return result;
     }
 
-    /* Bit 4 of the word at +4: set state 4 and play the sound */
-    if (joypad->LowSensitivityHeld & 0x10) {
-        r5->JumpOffset02 = 4;
-        call_playSoundEffect_7A_81258E8_menu_handleStartAndDpad_8125594(r2);
-        return r0;
+    /* Right: change the menu state and play the sound */
+    if (joypad->LowSensitivityHeld & JOYPAD_RIGHT) {
+        menu->JumpOffset02 = JUMP_STATE_RIGHT;
+        play_sound_effect_7a(sound_arg);
+        return result;
     }
 
     /* Nothing to scroll if the list is empty */
-    if (r5->TileAttr12 == 0)
-        return r0;
+    if (menu->TileAttr12 == 0)
+        return result;
 
     u32 keys = joypad->LowSensitivityHeld;
     u32 held = joypad->Held;
 
-    if (keys & 0x300) {
+    if (keys & SHOULDER_BUTTONS) {
         /* Shoulder-button page move: ignore the up/down bits */
-        call_submenu_moveListCursor_result res =
-            call_submenu_moveListCursor(keys & ~0xC0u, 7, 0, r5, r0);
-        r5->CursorMoved = res.r7;
-    } else if (!(held & 0x300) && (keys & 0xC0)) {
-        /* Up/down move */
-        call_submenu_moveListCursor_result res =
-            call_submenu_moveListCursor(keys, 7, 0, r5, r0);
-        r5->CursorMoved = res.r7;
+        keys &= ~VERTICAL_KEYS;
+    } else if ((held & SHOULDER_BUTTONS) || !(keys & VERTICAL_KEYS)) {
+        /* No up/down move while a shoulder button is held, or without up/down */
+        return result;
     }
-    return r0;
+
+    SubmenuCursorMove move =
+        submenu_move_list_cursor(keys, MENU_LIST_INDEX, MENU_LIST_WRAP, menu, obj_off);
+    move.base->CursorMoved = move.cursor_sound;
+    result.list_index = move.index;
+    result.wrap_flag = move.wrap_flag;
+    return result;
 }
 
 /* menu_handleStartAndDpad_8125594(r0, r2, r5, r10) -> r5 r8 r9 r10 r12
- * The original pushes and pops r4-r7, so they are saved and restored here
- * (the callee wrappers leave them changed). */
+ * The original pushes and pops r4-r7, so they keep their entry values;
+ * r10 is returned as it was on entry. */
 Next menu_handleStartAndDpad_8125594(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R8 = menu_handle_start_and_dpad(R0, R2, G(SubMenu, R5));
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    MenuInputResult res = menu_handle_start_and_dpad(R0, R2, G(SubMenu, R5), R9, R12);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    R5 = (u32)(uintptr_t)res.menu;
+    R8 = res.obj_off;
+    R9 = res.list_index, R12 = res.wrap_flag;
     RETURN_TO_CALLER();
 }
 

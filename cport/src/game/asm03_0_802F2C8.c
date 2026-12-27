@@ -1600,7 +1600,7 @@ CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_num
 Next camera_init_802FF4C(void) {
     CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4,
         (CameraSavedRegisters){ G(GameState, R5), R6, R7, R8, R9, R12 });
-    R5 = (u32)(uintptr_t)saved.r5; R6 = saved.r6; R7 = saved.r7;
+    R5 = (u32)(uintptr_t)saved.game_state; R6 = saved.r6; R7 = saved.r7;
     R8 = saved.r8; R9 = saved.r9; R12 = saved.r12;
     RETURN_TO_CALLER();
 }
@@ -6410,9 +6410,9 @@ static CursorBlinkRegs cursor_blink_advance_tail(u32 r2, u32 r3, u32 r4, u32 r5,
     r3 = r3 + r4;
     r5 = r5 + r3;
     if ((s32)r5 > 0)
-        out.r0 = 1;
+        out.above_zero = 1;
     else
-        out.r0 = 0;
+        out.above_zero = 0;
     out.r2 = r2;
     out.r3 = r3;
     out.r4 = r4;
@@ -6437,18 +6437,18 @@ CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2
 /* sub_80315B8(r0 = cursor, r2, r3, r4, r5) -> r0 (flags N, Z, C, V) */
 Next textbox_computeCursorBlinkAdvance_80315B8(void) {
     CursorBlinkRegs out = cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, R0), R2, R3, R4, R5);
-    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    R0 = out.above_zero, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     SET_FLAGS_CMP(out.r5, 0);
-    SET_FLAGS_NZ(out.r0);
+    SET_FLAGS_NZ(out.above_zero);
     RETURN_TO_CALLER();
 }
 
 /* Entry at loc_80315CC: r2..r7 as the caller left them (r3/r4 already products). */
 Next loc_80315CC(void) {
     CursorBlinkRegs out = cursor_blink_advance_tail(R2, R3, R4, R5, R6, R7);
-    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    R0 = out.above_zero, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     SET_FLAGS_CMP(out.r5, 0);
-    SET_FLAGS_NZ(out.r0);
+    SET_FLAGS_NZ(out.above_zero);
     RETURN_TO_CALLER();
 }
 
@@ -6874,7 +6874,7 @@ static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 sourc
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80317A6(Rec_cursor_blink_setup_cursor *cursor, u32 first_extent, u32 second_extent, u32 start, u32 limit) {
-    return cursor_blink_setup(cursor, first_extent, second_extent, start, limit).r0;
+    return cursor_blink_setup(cursor, first_extent, second_extent, start, limit).above_zero;
 }
 
 /* Settings of the Z-coordinate test run on the relative position. */
@@ -6938,7 +6938,7 @@ static inline Rec_cursor_blink_setup_cursor *call_battle_calcRelPosToTarget_8031
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8(Rec_cursor_blink_setup_cursor *point, u32 start_x, u32 end_x, u32 start_y, u32 end_y) {
-    return cursor_blink_setup(point, start_x, end_x, start_y, end_y).r0;
+    return cursor_blink_setup(point, start_x, end_x, start_y, end_y).above_zero;
 }
 
 /* Sum of two bytes of the current table entry header, with the operands of the
@@ -7671,7 +7671,7 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(u32 source
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(cursor, r2, r3, r4, r5).r0;
+    return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
 u32 actor_count_for_ai_index(u32 aiIndex);
@@ -7716,7 +7716,7 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(u32 source
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(cursor, r2, r3, r4, r5).r0;
+    return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
 u32 actor_count_for_ai_index(u32 aiIndex);
@@ -7890,7 +7890,7 @@ static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(u32 source
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(cursor, r2, r3, r4, r5).r0;
+    return cursor_blink_setup(cursor, r2, r3, r4, r5).above_zero;
 }
 
 u32 actor_count_for_ai_index(u32 aiIndex);
@@ -8256,7 +8256,7 @@ static inline u32 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndSta
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_text_setupTextboxAndStartPrint_8031BB2(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).r0;
+    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
@@ -8320,7 +8320,7 @@ static inline u32 call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshW
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_textbox_StepAndRefreshWindow_8031BCA(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).r0;
+    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
@@ -8514,50 +8514,26 @@ Next map_coordTriggerEdgeTest_8031C12(void) {
 /* Cursor blink period in frames, passed to the textbox blink advance. */
 enum { CURSOR_BLINK_PERIOD = 0x10 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 relPos; } call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
-/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
-static inline call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_battle_calcRelPosToTarget_803172E_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_calcRelPosToTarget_803172E);
-    return (call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0 };
-}
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
-typedef struct { u32 blinkAdvance, scratchA, scratchB, scratchC, scratchD, scratchE; } call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
-/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
-static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_textbox_computeCursorBlinkAdvance_80315B8_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
-    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0, R2, R3, R4, R6, R7 };
-}
-
-typedef struct { u32 blinkState, blinkStateExtra; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_chatbox_getCursorBlinkState_8031B7C_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0, R5 };
-}
-
-/* Relative position of `target` from `entity`, then advance the textbox cursor blink
- * with fixed parameters (advance step 1, period CURSOR_BLINK_PERIOD). The blink state
- * from the final call is left in the guest registers, as the original leaves it. */
-static void calc_rel_pos_and_advance_textbox_blink(u32 entity, u32 target) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(entity, target).relPos;
-    u32 blinkAdvance = call_textbox_computeCursorBlinkAdvance_80315B8_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(relPos, 1, CURSOR_BLINK_PERIOD, 1, CURSOR_BLINK_PERIOD).blinkAdvance;
-    /* Its results stay in the guest registers, so they are not read here. */
-    call_chatbox_getCursorBlinkState_8031B7C_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(blinkAdvance);
+/* Relative position of `target` from `source`, then advance the textbox cursor blink
+ * with fixed parameters (advance step 1, period CURSOR_BLINK_PERIOD) and return the
+ * resulting chatbox blink state. */
+static ChatboxBlinkResult calc_rel_pos_and_advance_textbox_blink(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+    RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
+    CursorBlinkRegs blink = cursor_blink_setup((Rec_cursor_blink_setup_cursor *)rel_pos.relative_position,
+                                                  1, CURSOR_BLINK_PERIOD, 1, CURSOR_BLINK_PERIOD);
+    return chatbox_getCursorBlinkState(blink.above_zero);
 }
 
 /* battle_calcRelPosAndAdvanceTextboxBlink_8031C2A: 08031C2A-08031C42 THUMB
- * entity, target -> blink state (from the blink state call) */
+ * source, target -> blink state and chatbox state base (from the blink state call) */
 Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
-    calc_rel_pos_and_advance_textbox_blink(R0, R5);
+    ChatboxBlinkResult result = calc_rel_pos_and_advance_textbox_blink(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 
@@ -8669,7 +8645,7 @@ static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCur
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).r0;
+    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
@@ -8709,7 +8685,7 @@ static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
 static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
-    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).r0;
+    return cursor_blink_setup(G(Rec_cursor_blink_setup_cursor, cursor), r2, r3, r4, r5).above_zero;
 }
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);

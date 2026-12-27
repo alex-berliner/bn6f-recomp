@@ -159,56 +159,14 @@ Next ACDCTown_SpawnMapObjectsForMap(void) {
 }
 
 /* ── CentralTown_EnterMapGroup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
-
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; } call_decompressCoordEventData_8030aa4_result_CentralTown_EnterMapGroup;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result_CentralTown_EnterMapGroup call_decompressCoordEventData_8030aa4_CentralTown_EnterMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_CentralTown_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
-}
-
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i; } call_camera_init_802FF4C_result_CentralTown_EnterMapGroup;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result_CentralTown_EnterMapGroup call_camera_init_802FF4C_CentralTown_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_CentralTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 void decomp_and_copy_map_tiles(void);
-/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
-static inline void call_decompAndCopyMapTiles_8030472_CentralTown_EnterMapGroup(void) {
-    decomp_and_copy_map_tiles();
-}
-
 void init_uncomp_sprite_state(u32 slot_value);
-
 u32 uncomp_sprite_list(u32 sprite_load);
-/* generated wrapper: uncompSprite_8002906 calls its typed function uncomp_sprite_list directly (C values, no guest registers) */
-static inline void call_uncompSprite_8002906_CentralTown_EnterMapGroup(u32 sprite_load) {
-    uncomp_sprite_list(sprite_load);
-}
-
-typedef struct { u32 out_a; } call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_EnterMapGroup;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_CentralTown_EnterMapGroup(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_CentralTown_EnterMapGroup){ R5 };
-}
-
-void spawn_central_town_map_objects(u32 r5);
-/* generated wrapper: CentralTown_SpawnMapObjectsForMap calls its typed function spawn_central_town_map_objects directly (C values, no guest registers) */
-static inline void call_CentralTown_SpawnMapObjectsForMap(u32 r5) {
-    spawn_central_town_map_objects(r5);
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
+void spawn_central_town_map_objects(u32 state_address);
 
 /* Per-map-number ROM tables for the Central Town map group (word entries). */
 #define CENTRAL_TOWN_WARP_DATA    asm04                              /* off_804E38C */
@@ -217,9 +175,11 @@ static inline void call_CentralTown_SpawnMapObjectsForMap(u32 r5) {
 #define MAP_SPRITE_STATE_BUFFER   A_eT4BattleObject20_LinkedList_Prev  /* unk_2037800 */
 
 /* Load everything needed to enter a Central Town map: warp data, tiles,
- * collision/event data, camera, sprites, text and map objects. */
-static void central_town_enter_map(GameState *state) {
-
+ * collision/event data, camera, sprites, text and map objects.
+ * The carried values are only handed on to the loaders; the result holds what
+ * the camera setup hands back. */
+static CameraSavedRegisters central_town_enter_map(GameState *state, u32 carried_a, u32 carried_b,
+                                                   u32 carried_c, u32 carried_d) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map = state->MapNumber;
     warp->WarpDataPtr = CENTRAL_TOWN_WARP_DATA[warp_map];
@@ -232,7 +192,9 @@ static void central_town_enter_map(GameState *state) {
     /* collision and event data */
     u32 event_group = state->MapGroup;
     u32 event_map = state->MapNumber;
-    call_decompressCoordEventData_8030aa4_CentralTown_EnterMapGroup(event_group, event_map);
+    u32 warp_table_offset = warp_map << 2;
+    decompress_coord_event(event_group, event_map, warp_table_offset, (uintptr_t)state,
+                           carried_a, A_eToolkit, carried_b, carried_c, carried_d);
 
     /* camera on the player */
     u32 player_x = state->PlayerX;
@@ -240,27 +202,35 @@ static void central_town_enter_map(GameState *state) {
     u32 player_z = state->PlayerZ;
     u32 map_group = state->MapGroup;
     u32 map_number = state->MapNumber;
-    call_camera_init_802FF4C_CentralTown_EnterMapGroup(player_x, player_y, player_z, map_group, map_number);
+    CameraSavedRegisters loaded = camera_init(player_x, player_y, player_z, map_group, map_number,
+        (CameraSavedRegisters){ state, carried_a, A_eToolkit, carried_b, carried_c, carried_d });
+    state = loaded.game_state;
 
-    call_decompAndCopyMapTiles_8030472_CentralTown_EnterMapGroup();
+    decomp_and_copy_map_tiles();
 
     /* sprites used by this map */
     init_uncomp_sprite_state(MAP_SPRITE_STATE_BUFFER);
     u32 sprite_map = state->MapNumber;
-    call_uncompSprite_8002906_CentralTown_EnterMapGroup(CENTRAL_TOWN_SPRITE_LISTS[sprite_map]);
+    uncomp_sprite_list(CENTRAL_TOWN_SPRITE_LISTS[sprite_map]);
 
-    call_chatbox_uncompMapTextArchives_803FD08_CentralTown_EnterMapGroup();
-    call_CentralTown_SpawnMapObjectsForMap((uintptr_t)state);
+    state = chatbox_uncomp_map_text_archives(state);
+    spawn_central_town_map_objects((uintptr_t)state);
 
     u32 table_map = state->MapNumber;
     state->Unk_64 = CENTRAL_TOWN_UNK_64_TABLE[table_map];
+
+    return loaded;
 }
 
-/* CentralTown_EnterMapGroup(r5 = game state, r10 = toolkit); r4 is preserved. */
+/* CentralTown_EnterMapGroup(r5 = game state, r10 = toolkit); r4 to r7 are preserved. */
 Next CentralTown_EnterMapGroup(void) {
-    u32 saved_r4 = R4;
-    central_town_enter_map(G(GameState, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    CameraSavedRegisters loaded = central_town_enter_map(G(GameState, R5), R6, R8, R9, R12);
+    R8 = loaded.r8, R9 = loaded.r9, R12 = loaded.r12;
     R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -5283,7 +5283,7 @@ link_init_result init_link_session(u32 saved_lr) {
     /* Only the low 16 bits of the API result are checked. */
     if ((u16)init.r0 != 0) {
         /* Failure: the closing CMP r0, #0 always leaves C=1, V=0. */
-        res.r0 = 0;
+        res.started = 0;
         set_cmp_operands_for_cv(&res, true, false);
         return res;
     }
@@ -5295,7 +5295,7 @@ link_init_result init_link_session(u32 saved_lr) {
         call_eLinkState_ResetForNewUse_803DE88(4);
 
     /* Success: the flags come from the last callee, eLinkState_ResetForNewUse. */
-    res.r0 = 1;
+    res.started = 1;
     set_cmp_operands_for_cv(&res, link.c, link.v);
     return res;
 }
@@ -5303,7 +5303,7 @@ link_init_result init_link_session(u32 saved_lr) {
 /* Thin adapter: rfu_initLinkSession has no register arguments. */
 Next rfu_initLinkSession(void) {
     link_init_result res = init_link_session(LR);
-    R0 = res.r0;
+    R0 = res.started;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -22018,27 +22018,26 @@ Next battleObj_runUpdateAndSetActive_814E1C0(void) {
 }
 
 /* ── sprite_moveYUp64AndMarkDirty_814E1D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4;
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sprite_moveYUp64AndMarkDirty_814E1D4(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4){ R0, R3 };
-}
+void read_next_script_byte(BattleObject *object);
 
-/* Moves a battle object's Y position up by 0x40 and sets the low two bits of its
- * flag byte (bits 0-1, the "dirty" marker). Runs the object's update routine first,
- * which returns the object's current Y in r3. */
-static void sprite_moveYUp64AndMarkDirty(BattleObject *battleObject) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sprite_moveYUp64AndMarkDirty_814E1D4 update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sprite_moveYUp64AndMarkDirty_814E1D4((u32)(uintptr_t)battleObject);
+enum {
+    SCRIPT_COORDINATE_BIAS = 0x40 /* the script stores the coordinate with this added */
+};
 
-    /* Store the new Y (current Y - 0x40) as a byte at offset 0x14. */
-    battleObject->FuturePanelX = update.r3 - 0x40;
+/* Script command: reads the next script byte, removes its bias and stores it as
+ * the object's new coordinate, then marks the object active and visible. */
+static void sprite_moveYUp64AndMarkDirty(BattleObject *object) {
+    const u8 *scriptCursor;
+    u8 argument;
 
-    /* Set the dirty bits (0x3) in the object's first flag byte. */
-    battleObject->Flags = battleObject->Flags | 3;
+    read_next_script_byte(object);
+    /* In these objects the XVelocity slot holds the script cursor, which now
+     * points just past the byte that was read. */
+    scriptCursor = object->XVelocityBytes;
+    argument = scriptCursor[-1];
+
+    object->FuturePanelX = argument - SCRIPT_COORDINATE_BIAS;
+    object->Flags |= OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 }
 
 /* sprite_moveYUp64AndMarkDirty_814E1D4(r1 = battle object) -> none.
@@ -22052,27 +22051,20 @@ Next sprite_moveYUp64AndMarkDirty_814E1D4(void) {
 }
 
 /* ── battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 ── */
-typedef struct {
-    u32 validationResult, commandByte;
-} call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8;
-
-/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
-static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
-    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8){ R0, R3 };
-}
+void read_next_script_byte(BattleObject *object);
 
 enum {
     ELEMENT_COMMAND_BASE = 0x40,
-    };
+};
 
 /* Decode the element from the next script command and finish the update. */
 static u32 battleObject_clearElementAndSetFlags(BattleObject *object, u32 return_addr) {
-    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 update =
-        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8((u32)(uintptr_t)object);
+    /* the command byte at the update script cursor, taken before the cursor advances */
+    u8 command = *object->XVelocityBytes;
 
-    object->Element = update.commandByte - ELEMENT_COMMAND_BASE;
+    read_next_script_byte(object);
+
+    object->Element = command - ELEMENT_COMMAND_BASE;
     object->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
     return return_addr;
 }

@@ -570,7 +570,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
         /* No panel here: flags are the lookup's own. */
         res.released = 0;
         res.panel_flags_or_owner = lookup.r1;
-        res.r2 = lookup.r2;
+        res.reserve_flag_or_lookup_address = lookup.r2;
         cmp_operands_for_cv(lookup.c, lookup.v, &res.cmp_a, &res.cmp_b);
         return res;
     }
@@ -580,7 +580,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
         /* Another object holds the panel: compare flags as the original does. */
         res.released = 0;
         res.panel_flags_or_owner = (uintptr_t)reserverPtr;
-        res.r2 = lookup.r2;
+        res.reserve_flag_or_lookup_address = lookup.r2;
         res.cmp_a = (uintptr_t)reserverPtr;
         res.cmp_b = reserver;
         return res;
@@ -593,7 +593,7 @@ RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver
 
     res.released = 1;
     res.panel_flags_or_owner = flags;
-    res.r2 = 0x80;
+    res.reserve_flag_or_lookup_address = 0x80;
     res.cmp_a = (uintptr_t)reserverPtr;   /* equal operands: C = 1, V = 0 */
     res.cmp_b = reserver;
     return res;
@@ -604,7 +604,7 @@ Next object_removePanelReserve(void) {
     RemovePanelReserveResult res = remove_panel_reserve(R0, R1, R5);
     R0 = res.released;
     R1 = res.panel_flags_or_owner;
-    R2 = res.r2;
+    R2 = res.reserve_flag_or_lookup_address;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -850,88 +850,76 @@ Next object_updateSprite(void) {
 }
 
 /* ── object_updateSpriteTimestop ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 pauseState, pauseDetail; bool z, n; } call_battle_isPaused_result_object_updateSpriteTimestop;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_object_updateSpriteTimestop call_battle_isPaused_object_updateSpriteTimestop(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_object_updateSpriteTimestop){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_updateSpriteTimestop(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 animData, object; } call_sprite_loadAnimationData_result_object_updateSpriteTimestop;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_updateSpriteTimestop call_sprite_loadAnimationData_object_updateSpriteTimestop(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_updateSpriteTimestop){ R4, R5 };
-}
-
-typedef struct { u32 status, detail, scratchA, scratchB, spriteData, object; bool z, n, c, v; } call_sprite_update_result_object_updateSpriteTimestop;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_updateSpriteTimestop call_sprite_update_object_updateSpriteTimestop(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_object_updateSpriteTimestop){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BattlePauseQuery query_battle_paused(void);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* object_updateSpriteTimestop (0801BBF4): advance a battle object's sprite unless the
  * battle is paused or the object's header flags say to skip it.
- * Header flag bits: bit 0 must be set, bit 3 must be clear. */
-#define HEADER_FLAG_ACTIVE 0x01 /* bit 0 */
-#define HEADER_FLAG_SKIP   0x08 /* bit 3 */
+ * The object must be active and must not have the skip bit (bit 3) set. */
+#define HEADER_FLAG_SKIP 0x08 /* bit 3 */
 
-/* A value with only the sign bit set, which reads as negative and non-zero. */
-#define NEGATIVE_NZ_SOURCE 0x80000000u
+/* What one update hands back: the public result, plus the values and carry/overflow
+ * flags that only the entry point passes on. */
+typedef struct {
+    TimestopResult timestop;
+    u32 palette_record;
+    u32 last_value;
+    bool carry;
+    bool overflow;
+} SpriteTimestopOutcome;
 
-/* Value for SET_FLAGS_NZ that gives the requested N/Z:
- * 0 sets Z, the sign bit sets N, 1 sets neither. */
-static u32 nz_source(bool isZero, bool isNegative) {
-    if (isZero)
-        return 0;
-    return isNegative ? NEGATIVE_NZ_SOURCE : 1u;
-}
+/* The palette record, last value, carry and overflow passed in are returned unchanged
+ * when the sprite is not advanced. */
+static SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj,
+                                                     u32 palette_record, u32 last_value, bool carry, bool overflow) {
+    /* Battle paused: the result is the pause check's. */
+    BattlePauseQuery query = query_battle_paused();
+    if (query.paused != 0)
+        return (SpriteTimestopOutcome){ { query.paused, (uintptr_t)query.game_state, query.paused },
+                                        palette_record, last_value, carry, overflow };
 
-
-TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj) {
-    /* Battle paused: return the pause check's values and flags.
-     * The adapter cannot tell the paths apart, so callee results are carried through here. */
-    call_battle_isPaused_result_object_updateSpriteTimestop paused = call_battle_isPaused_object_updateSpriteTimestop();
-    if (!paused.z)
-        return (TimestopResult){ paused.pauseState, paused.pauseDetail, nz_source(paused.z, paused.n) };
-
-    /* Header flags: the bit tests give the flags, and the flag byte and mask are returned. */
+    /* Header flags: the result is the flag byte, the tested mask and the outcome of the bit test. */
     u32 headerFlags = header->Flags;
-    if ((headerFlags & HEADER_FLAG_ACTIVE) == 0)
-        return (TimestopResult){ headerFlags, HEADER_FLAG_ACTIVE, headerFlags & HEADER_FLAG_ACTIVE };
+    if ((headerFlags & OBJECT_FLAG_ACTIVE) == 0)
+        return (SpriteTimestopOutcome){ { headerFlags, OBJECT_FLAG_ACTIVE, headerFlags & OBJECT_FLAG_ACTIVE },
+                                        palette_record, last_value, carry, overflow };
     if (headerFlags & HEADER_FLAG_SKIP)
-        return (TimestopResult){ headerFlags, HEADER_FLAG_SKIP, headerFlags & HEADER_FLAG_SKIP };
+        return (SpriteTimestopOutcome){ { headerFlags, HEADER_FLAG_SKIP, headerFlags & HEADER_FLAG_SKIP },
+                                        palette_record, last_value, carry, overflow };
 
     /* Switch animation if the requested one differs from the one on screen. */
-    u32 anim = obj->CurAnim;
-    u32 animCopy = obj->CurAnimCopy;
-    if (anim != animCopy) {
-        call_sprite_setAnimation_object_updateSpriteTimestop(anim, objectAddr);
-        call_sprite_loadAnimationData_object_updateSpriteTimestop((uintptr_t)objectAddr);
+    u8 anim = obj->CurAnim;
+    if (anim != obj->CurAnimCopy) {
+        set_sprite_animation_sprite_setAnimation(objectAddr, anim);
+        load_sprite_animation_data_sprite_loadAnimationData(objectAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    /* Advance the sprite. Its values and flags are the result of this path. */
-    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop(objectAddr);
-    return (TimestopResult){ updated.status, updated.detail, nz_source(updated.z, updated.n) };
+    /* Advance the sprite. Its values and flags are the result of this path:
+     * carry and overflow are those of adding carry_overflow to itself. */
+    SpriteUpdateResult update = sprite_update_frame(objectAddr);
+    u32 addend = update.carry_overflow;
+    return (SpriteTimestopOutcome){ { update.sub_frame_offset, update.palette_row, update.palette_row },
+                                    update.palette_record, update.last_sub_frame,
+                                    (addend >> 31) != 0,
+                                    ((addend ^ (addend + addend)) >> 31) != 0 };
 }
 
-/* object_updateSpriteTimestop(r5 = obj) -> r0 r1 nz (r2-r5 and c/v come from the callees) */
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj) {
+    return advance_sprite_timestop(objectAddr, header, obj, 0, 0, false, false).timestop;
+}
+
+/* object_updateSpriteTimestop(r5 = obj) -> r0 r1 r2 r3 nz c v */
 Next object_updateSpriteTimestop(void) {
-    TimestopResult result = update_sprite_timestop_object_updateSpriteTimestop(G(ObjectHeader, R5), G(ObjectHeader, R5), G(BattleObject, R5));
-    R0 = result.status;
-    R1 = result.detail;
-    SET_FLAGS_NZ(result.nz_source);
+    SpriteTimestopOutcome result = advance_sprite_timestop(G(ObjectHeader, R5), G(ObjectHeader, R5), G(BattleObject, R5),
+                                                           R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.timestop.status, R1 = result.timestop.detail;
+    R2 = result.palette_record, R3 = result.last_value;
+    SET_FLAGS_NZ(result.timestop.nz_source);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -968,7 +956,7 @@ static inline u32 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801B
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline u32 call_sprite_update(u32 header) {
-    return sprite_update_frame(G(ObjectHeader, header)).r1;
+    return sprite_update_frame(G(ObjectHeader, header)).palette_row;
 }
 
 #define OBJ_FLAG_HIDDEN            0x08  /* this bit set: the object is not animated */
@@ -1073,7 +1061,7 @@ SpriteUpdateResult update_battle_object_sprite_UpdateBattleObjectSprite(BattleOb
 /* UpdateBattleObjectSprite(r5 = battle object) -> r1, r2, r3 */
 Next UpdateBattleObjectSprite(void) {
     SpriteUpdateResult result = update_battle_object_sprite_UpdateBattleObjectSprite(G(BattleObject, R5), R2, R3);
-    R1 = result.r1;
+    R1 = result.palette_row;
     R2 = result.palette_record;
     R3 = result.last_sub_frame;
     RETURN_TO_CALLER();
@@ -1150,64 +1138,63 @@ void update_paused_object_sprite(BattleObject *obj) {
 
 Next object_updateSpritePaused(void) {
     PausedSpriteResult result = step_paused_sprite(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.sprite.r0;
-    R1 = result.sprite.r1;
+    R0 = result.sprite.sub_frame_offset;
+    R1 = result.sprite.palette_row;
     R2 = result.sprite.palette_record;
     R3 = result.sprite.last_sub_frame;
     SET_FLAGS_ADD(result.sprite.carry_overflow, result.sprite.carry_overflow);
-    SET_FLAGS_NZ(result.sprite.r1 & result.nz_mask);
+    SET_FLAGS_NZ(result.sprite.palette_row & result.nz_mask);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_updateSpriteAnimIfChanged_801BCD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 spriteDataPtr, objAddr; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 objAddr) {
-    R5 = objAddr;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R4, R5 };
-}
-
-typedef struct { u32 value0, value1, value2, value3, value4, value5; bool zeroFlag, negativeFlag, carryFlag, overflowFlag; } call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(ObjectHeader *objAddr) {
-    R5 = (u32)(uintptr_t)objAddr;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 /* battleObject_updateSpriteAnimIfChanged_801BCD0: 0801BCD0-0801BCF4 THUMB, bn6f asm00_2.s:27348
  *
  * If the object's header flag bit 3 is set, skip the animation work. Otherwise, when the
  * current animation differs from the last one applied, load the new animation, remember it,
  * and then update the sprite.
- *
- * Returns two values and a flagResult whose N and Z match the last flag-setting instruction.
- * C and V are not set here: the early path leaves them as they were on entry, and the update
- * path leaves them as sprite_update left them.
  */
 
-#define OBJECT_FLAG_SKIP_ANIM 0x08  /* header flag bit: skip the animation update */
-#define NEGATIVE_BIT 0x80000000u    /* bit 31: the N flag of a result */
+#define OBJECT_FLAG_SKIP_ANIM 0x08    /* header flag bit: skip the animation update */
+#define ADDEND_CARRY_BIT (1u << 31)   /* x + x carries out when this bit of x is set */
+#define ADDEND_SIGN_BIT (1u << 30)    /* this bit of x becomes the sign of x + x */
 
+/* what the sprite update reports, member for member the layout of SpriteUpdateResult */
+typedef struct {
+    u32 resourceOffset;  /* sub-frame resource offset */
+    u32 paletteRow;      /* palette row index, also the source of N and Z */
+    u32 paletteRecord;   /* address of the palette record */
+    u32 lastValue;       /* last value the sprite update leaves */
+    u32 carryAddend;     /* x such that x + x gives the C and V it leaves */
+} SpriteFrameInfo;
 
-/* obj and objAddr are the same object: obj for its fields, objAddr for the sprite calls */
-AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, ObjectHeader *objAddr) {
-    AnimUpdateResult res;
+typedef struct {
+    AnimUpdateResult update;  /* the two values and the N/Z source */
+    u32 paletteRecord;        /* address of the palette record from the sprite update */
+    u32 lastUpdateValue;      /* last value the sprite update leaves */
+    u32 carryAddend;          /* x such that x + x gives the final C and V */
+} SpriteAnimRefresh;
+
+/* obj and objAddr are the same object: obj for its fields, objAddr for the sprite calls.
+ * The palette record, last value, carry and overflow passed in are kept when skipping. */
+static SpriteAnimRefresh refresh_sprite_animation(BattleObject *obj, ObjectHeader *objAddr,
+                                                  u32 paletteRecord, u32 lastUpdateValue,
+                                                  bool carry, bool overflow) {
+    SpriteAnimRefresh res;
     u8 objFlags = obj->Flags;
 
-    /* Skip path: the flag test left a nonzero result (bit 3 set), so N=0 and Z=0. */
+    /* Skip path: the flag test left a nonzero result, and C and V stay as they were. */
     if (objFlags & OBJECT_FLAG_SKIP_ANIM) {
-        res.firstValue = objFlags;
-        res.secondValue = OBJECT_FLAG_SKIP_ANIM;
-        res.flagResult = OBJECT_FLAG_SKIP_ANIM;
+        res.update.firstValue = objFlags;
+        res.update.secondValue = OBJECT_FLAG_SKIP_ANIM;
+        res.update.flagResult = OBJECT_FLAG_SKIP_ANIM;
+        res.paletteRecord = paletteRecord;
+        res.lastUpdateValue = lastUpdateValue;
+        res.carryAddend = (carry ? ADDEND_CARRY_BIT : 0) | (carry != overflow ? ADDEND_SIGN_BIT : 0);
         return res;
     }
 
@@ -1215,31 +1202,36 @@ AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, Objec
     u8 curAnim = obj->CurAnim;
     u8 curAnimCopy = obj->CurAnimCopy;
     if (curAnim != curAnimCopy) {
-        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, objAddr);
-        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0((uintptr_t)objAddr);
+        set_sprite_animation_sprite_setAnimation(objAddr, curAnim);
+        load_sprite_animation_data_sprite_loadAnimationData(objAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(objAddr);
-    res.firstValue = upd.value0;
-    res.secondValue = upd.value1;
-    /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
-     * N set gives bit 31; Z set gives zero; neither gives a nonzero value with bit 31 clear. */
-    if (upd.negativeFlag)
-        res.flagResult = NEGATIVE_BIT;
-    else if (upd.zeroFlag)
-        res.flagResult = 0;
-    else
-        res.flagResult = 1;
+    SpriteUpdateResult frame;
+    frame = sprite_update_frame(objAddr);
+    res.update.firstValue = frame.sub_frame_offset;
+    res.update.secondValue = frame.palette_row;
+    res.update.flagResult = frame.palette_row;
+    res.paletteRecord = frame.palette_record;
+    res.lastUpdateValue = frame.last_sub_frame;
+    res.carryAddend = frame.carry_overflow;
     return res;
 }
 
-/* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 nz c v */
+AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, ObjectHeader *objAddr) {
+    return refresh_sprite_animation(obj, objAddr, 0, 0, false, false).update;
+}
+
+/* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 r2 r3 nz c v */
 Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
-    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(G(BattleObject, R5), G(ObjectHeader, R5));
-    R0 = res.firstValue;
-    R1 = res.secondValue;
-    SET_FLAGS_NZ(res.flagResult);
+    SpriteAnimRefresh res = refresh_sprite_animation(G(BattleObject, R5), G(ObjectHeader, R5), R2, R3,
+                                                     CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = res.update.firstValue;
+    R1 = res.update.secondValue;
+    R2 = res.paletteRecord;
+    R3 = res.lastUpdateValue;
+    SET_FLAGS_ADD(res.carryAddend, res.carryAddend);
+    SET_FLAGS_NZ(res.update.flagResult);
     RETURN_TO_CALLER();
 }
 
@@ -7289,9 +7281,9 @@ GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
  * r0 is clobbered and r4, r6, r7 are restored by the original's pop. */
 Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
     GaugeAnimResult res = set_gauge_anim_for_key(R0, R1, R5);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R1 = res.panel_index_or_param_b;
+    R2 = res.in_use;
+    R3 = res.slots_left;
     SET_FLAGS_CMP(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
@@ -7493,7 +7485,7 @@ Next battle_statusListClaimSlot_801DC7C(void) {
     R0 = out.status.added;
     R1 = out.request_base;
     R2 = out.status.r2;
-    R3 = out.status.r3;
+    R3 = out.status.slots_left_or_new_kind;
     SET_FLAGS_CMP(out.status.cmp_a, out.status.cmp_b);
     RETURN_TO_CALLER();
 }

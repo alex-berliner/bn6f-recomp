@@ -2100,11 +2100,13 @@ Next screenFade_stepGrayTwoSlots_800647C(void) {
 }
 
 /* ── fade_tick_80064BE ── */
+#define KEEP_ALL_BITS 0xFFFFFFFF
+
 /*
  * Color-fade stepper (fade_tick_80064BE).
  *
- * The state block arrived in r5 describes a fade that repaints two palette
- * slots a little further every tick:
+ * The fade state block describes a fade that repaints two palette slots a
+ * little further every tick:
  *   +0x03 u8   running flag, cleared once the fade has finished
  *   +0x04 u16  step added to the position every tick
  *   +0x06 u16  current fade position
@@ -2114,79 +2116,78 @@ Next screenFade_stepGrayTwoSlots_800647C(void) {
  *   +0x10 u32 / +0x18 u16  description of the first palette slot to repaint
  *   +0x14 u32 / +0x1C u16  description of the second palette slot to repaint
  *
- * After the position is updated and the palettes repainted via palette_fillSoftwareSlot_8002378
- * (slots base+0x12 and base+0x13), one of the two handlers in the table at
- * off_8006510 is invoked: e_stepColorCycle while the fade is still running
- * (table index 0), effectTransformTeardown_8006580 once it finished (table index 4).
+ * After the position is updated and the two palette slots are repainted, the
+ * color cycle is stepped while the fade is still running, or the transform
+ * effect is torn down once it has finished.
  */
 
-/* register form: calls palette_fillSoftwareSlot_8002378 outside this file, which has no typed C interface yet.
- * Besides its five arguments, the original keeps the fade color in r6 and the
- * handler-table index in r7 live across this call, so set those too. */
-static void set_palette_color(u32 arg0, u32 color, u32 arg2, u32 slot, u32 arg4, u32 index) {
-    R0 = arg0;
-    R1 = color;
-    R2 = arg2;
-    R3 = slot;
-    R4 = arg4;
-    R6 = color;
-    R7 = index;
-    GUEST_CALL(palette_fillSoftwareSlot_8002378);
-}
+u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
+u32 step_color_cycle(Rec_step_color_cycle_object *object);
+u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect);
 
-/* register form: calls e_stepColorCycle outside this file, which has no typed C interface yet.
- * The original reaches it through the table at off_8006510 and enters it with the
- * fetched table entry in r0; r1-r7 still hold the values set up for palette_fillSoftwareSlot_8002378
- * (r3 deliberately keeps whatever palette_fillSoftwareSlot_8002378 left behind, as in the original). */
-static void call_fade_step_handler(u32 handler) {
-    R0 = handler;
-    GUEST_CALL(e_stepColorCycle);
-}
+enum {
+    /* byte offsets of the handlers in the original's jump table */
+    FADE_HANDLER_STEP = 0,
+    FADE_HANDLER_END = 4,
 
-/* register form: calls effectTransformTeardown_8006580 outside this file, which has no typed C interface yet.
- * Same entry state as the step handler above. */
-static void call_fade_end_handler(u32 handler) {
-    R0 = handler;
-    GUEST_CALL(effectTransformTeardown_8006580);
-}
+    /* palette slots repainted by the fade, counted from the base slot */
+    FIRST_FADE_SLOT_fade_tick_80064BE = 0x12,
+    SECOND_FADE_SLOT = 0x13
+};
 
-static void fade_tick(Rec_fade_tick_state *state) {
+typedef struct {
+    u32 handler_value;     /* what the step or teardown handler returned */
+    u32 slot_kept_mask;    /* all ones when the handler's own slot result stands */
+    u32 slot_value;        /* otherwise: what the second palette fill returned */
+} FadeTickResult;
+
+static FadeTickResult fade_tick(Rec_fade_tick_state *state) {
+    FadeTickResult result = { 0, 0, 0 };
     u32 end = state->unk_0A;
     u32 pos = state->unk_06 + (u32)state->unk_04;
-    u32 index = 0;                    /* table entry of the "still running" handler */
+    u32 handler = FADE_HANDLER_STEP;
 
     if ((s32)pos >= (s32)end) {
         state->unk_03 = 0;            /* fade finished: clear the running flag ... */
         pos = end;                    /* ... and clamp the position at the end value */
-        index = 4;                    /* table entry of the "finished" handler */
+        handler = FADE_HANDLER_END;
     }
     state->unk_06 = pos;
 
-    /* Broadcast the position's top 4 bits as one gray level to the R, G and B
-     * halves of an RGB555 color. */
+    /* Broadcast the position's top bits as one gray level to the R, G and B
+     * parts of an RGB555 color. */
     u32 level = pos >> 4;
     u32 color = level | (level << 5) | (level << 10);
 
-    set_palette_color(state->unk_08, color, state->unk_18,
-                      state->unk_0C + 0x12, state->unk_10, index);
-    set_palette_color(state->unk_08, color, state->unk_1C,
-                      state->unk_0C + 0x13, state->unk_14, index);
+    set_palette_slot((Palette20097a0 *)ePalette20097a0 + state->unk_0C + FIRST_FADE_SLOT_fade_tick_80064BE,
+                     state->unk_08, color, state->unk_18, state->unk_10);
+    u32 second_fill = set_palette_slot(
+        (Palette20097a0 *)ePalette20097a0 + state->unk_0C + SECOND_FADE_SLOT,
+        state->unk_08, color, state->unk_1C, state->unk_14);
 
-    u32 handler = off_8006510[index / sizeof(*off_8006510)];
-    if (index == 0)
-        call_fade_step_handler(handler);
-    else
-        call_fade_end_handler(handler);
+    switch (handler) {
+    case FADE_HANDLER_STEP:
+        result.handler_value = step_color_cycle((Rec_step_color_cycle_object *)state);
+        result.slot_kept_mask = KEEP_ALL_BITS;    /* the step repaints its own slots */
+        break;
+    case FADE_HANDLER_END:
+        result.handler_value = teardown_transform_effect((Rec_teardown_transform_effect_effect *)state);
+        result.slot_value = second_fill;       /* the teardown fills no slot */
+        break;
+    default:                          /* no other table entry is selected */
+        break;
+    }
+    return result;
 }
 
 /* fade_tick_80064BE(r5 = fade state block) */
 Next fade_tick_80064BE(void) {
-    /* The original body runs between push {r4-r7,lr} / pop {r4-r7,pc}: the calls
-     * inside clobber r4/r6/r7, but the caller's copies must survive.  r0-r3 and
-     * the condition flags are whatever the dispatched handler leaves behind, so
-     * the adapter does not write them. */
+    /* The original body runs between push {r4-r7,lr} / pop {r4-r7,pc}, so the
+     * caller's r4, r6 and r7 must survive the calls inside. */
     u32 r4 = R4, r6 = R6, r7 = R7;
-    fade_tick(G(Rec_fade_tick_state, R5));
+    FadeTickResult result = fade_tick(G(Rec_fade_tick_state, R5));
+    R2 = result.handler_value;
+    R3 = (R3 & result.slot_kept_mask) | result.slot_value;
     R4 = r4;
     R6 = r6;
     R7 = r7;

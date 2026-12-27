@@ -100,10 +100,19 @@ typedef struct BattleObject BattleObject;
 typedef struct T4BattleObject T4BattleObject;
 typedef struct BattleSettingsRecord BattleSettingsRecord;   /* bn6f_records.h */
 typedef struct ChipCountRow ChipCountRow;   /* bn6f_records.h */
+typedef struct Rec_begin_phase_with_owned_object_params Rec_begin_phase_with_owned_object_params;   /* bn6f_records.h */
+typedef struct Rec_byte_80CF0C0 Rec_byte_80CF0C0;   /* bn6f_records.h */
 typedef struct Rec_camera_load_position_from_source_source Rec_camera_load_position_from_source_source;   /* bn6f_records.h */
+typedef struct Rec_collect_shuffled_matching_panels_extra_vars Rec_collect_shuffled_matching_panels_extra_vars;   /* bn6f_records.h */
+typedef struct Rec_destroy_object_with_panel_effect_extra_vars Rec_destroy_object_with_panel_effect_extra_vars;   /* bn6f_records.h */
+typedef struct Rec_falling_object_impact_vars Rec_falling_object_impact_vars;   /* bn6f_records.h */
 typedef struct Rec_get_shadow_offset_subframe Rec_get_shadow_offset_subframe;   /* bn6f_records.h */
 typedef struct Rec_object_reset_anim_frame_obj Rec_object_reset_anim_frame_obj;   /* bn6f_records.h */
+typedef struct Rec_refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8_extraVars Rec_refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8_extraVars;   /* bn6f_records.h */
 typedef struct Rec_step_phase_table_table Rec_step_phase_table_table;   /* bn6f_records.h */
+typedef struct Rec_step_reappear_extra_vars Rec_step_reappear_extra_vars;   /* bn6f_records.h */
+typedef struct Rec_tick_battle_object_extra Rec_tick_battle_object_extra;   /* bn6f_records.h */
+typedef struct Rec_tick_phase_timer_sub_80CDB50_extra_vars Rec_tick_phase_timer_sub_80CDB50_extra_vars;   /* bn6f_records.h */
 typedef struct ReqBBSTextPointers ReqBBSTextPointers;   /* bn6f_records.h */
 typedef struct TilemapHeader TilemapHeader;   /* bn6f_records.h */
 typedef struct WarpDataEntry WarpDataEntry;   /* bn6f_records.h */
@@ -1605,6 +1614,8 @@ struct AIAttackVars {
     union {
         u32 PanelChooseCallback;                 /* 0x28 */
         BattleObject *PanelChooseObject;     /* 0x28: the same word */
+        BattleObject **PanelChooseObjects;   /* 0x28: the same word */
+        u32 *PanelChooseWords;               /* 0x28: the same word */
     };
     BattleObject *TargetObjectPtr;           /* 0x2C -> BattleObject */
     union {
@@ -1615,6 +1626,7 @@ struct AIAttackVars {
         u32 ScratchVarWord;                  /* 0x30 */
         u32 *ScratchWords;                   /* 0x30: the same word */
         BattleObject *ScratchObject;         /* 0x30: the same word */
+        BattleObject **ScratchObjects;       /* 0x30: the same word */
     };
     union {
         struct {
@@ -1624,8 +1636,12 @@ struct AIAttackVars {
         u32 AiAttackParamWord;               /* 0x34 */
         u32 *AiAttackParams;                 /* 0x34: the same word */
         BattleObject *AiAttackParamObject;   /* 0x34: the same word */
+        BattleObject **AiAttackParamObjects; /* 0x34: the same word */
     };
-    u32 PanelParamFlags2;                    /* 0x38 */
+    union {
+        u32 PanelParamFlags2;                    /* 0x38 */
+        BattleObject *PanelParamObject;      /* 0x38: the same word */
+    };
     union {
         u32 ScratchPointerOrPanel;               /* 0x3C */
         BattleObject *ScratchObjectPtr;      /* 0x3C: the same word */
@@ -1662,18 +1678,23 @@ _Static_assert(offsetof(AIAttackVars, Unk_1c) == 0x1C, "AIAttackVars.Unk_1c");
 _Static_assert(offsetof(AIAttackVars, PwrAtkState) == 0x1D, "AIAttackVars.PwrAtkState");
 _Static_assert(offsetof(AIAttackVars, Unk_1e) == 0x1E, "AIAttackVars.Unk_1e");
 _Static_assert(offsetof(AIAttackVars, PanelChooseObject) == 0x28, "AIAttackVars.PanelChooseObject");
+_Static_assert(offsetof(AIAttackVars, PanelChooseObjects) == 0x28, "AIAttackVars.PanelChooseObjects");
+_Static_assert(offsetof(AIAttackVars, PanelChooseWords) == 0x28, "AIAttackVars.PanelChooseWords");
 _Static_assert(offsetof(AIAttackVars, PanelChooseCallback) == 0x28, "AIAttackVars.PanelChooseCallback");
 _Static_assert(offsetof(AIAttackVars, TargetObjectPtr) == 0x2C, "AIAttackVars.TargetObjectPtr");
 _Static_assert(offsetof(AIAttackVars, ScratchVar) == 0x30, "AIAttackVars.ScratchVar");
 _Static_assert(offsetof(AIAttackVars, Unk_32) == 0x32, "AIAttackVars.Unk_32");
 _Static_assert(offsetof(AIAttackVars, ScratchWords) == 0x30, "AIAttackVars.ScratchWords");
 _Static_assert(offsetof(AIAttackVars, ScratchObject) == 0x30, "AIAttackVars.ScratchObject");
+_Static_assert(offsetof(AIAttackVars, ScratchObjects) == 0x30, "AIAttackVars.ScratchObjects");
 _Static_assert(offsetof(AIAttackVars, ScratchVarWord) == 0x30, "AIAttackVars.ScratchVarWord");
 _Static_assert(offsetof(AIAttackVars, AiAttackParam) == 0x34, "AIAttackVars.AiAttackParam");
 _Static_assert(offsetof(AIAttackVars, Unk_36) == 0x36, "AIAttackVars.Unk_36");
 _Static_assert(offsetof(AIAttackVars, AiAttackParams) == 0x34, "AIAttackVars.AiAttackParams");
 _Static_assert(offsetof(AIAttackVars, AiAttackParamObject) == 0x34, "AIAttackVars.AiAttackParamObject");
+_Static_assert(offsetof(AIAttackVars, AiAttackParamObjects) == 0x34, "AIAttackVars.AiAttackParamObjects");
 _Static_assert(offsetof(AIAttackVars, AiAttackParamWord) == 0x34, "AIAttackVars.AiAttackParamWord");
+_Static_assert(offsetof(AIAttackVars, PanelParamObject) == 0x38, "AIAttackVars.PanelParamObject");
 _Static_assert(offsetof(AIAttackVars, PanelParamFlags2) == 0x38, "AIAttackVars.PanelParamFlags2");
 _Static_assert(offsetof(AIAttackVars, ScratchObjectPtr) == 0x3C, "AIAttackVars.ScratchObjectPtr");
 _Static_assert(offsetof(AIAttackVars, ScratchPointerOrPanel) == 0x3C, "AIAttackVars.ScratchPointerOrPanel");
@@ -4604,7 +4625,10 @@ struct BattleObject {
         };
         u32 ZCoord;                          /* 0x3C */
     };
-    u32 XVelocity;                           /* 0x40 */
+    union {
+        u32 XVelocity;                           /* 0x40 */
+        u8 *XVelocityBytes;                  /* 0x40: the same word */
+    };
     u32 YVelocity;                           /* 0x44 */
     u32 ZVelocity;                           /* 0x48 */
     BattleObject *RelatedObject1Ptr;          /* 0x4C -> BattleObject */
@@ -4620,11 +4644,21 @@ struct BattleObject {
                 BattleObject *ExtraObject60; /* 0x60: the same word */
                 u8 *ExtraBytes60;            /* 0x60: the same word */
                 u32 *ExtraWords60;           /* 0x60: the same word */
+                Rec_destroy_object_with_panel_effect_extra_vars *PanelEffectParams; /* 0x60: the same word */
+                Rec_begin_phase_with_owned_object_params *OwnedObjectParams; /* 0x60: the same word */
+                Rec_falling_object_impact_vars *FallingImpactParams; /* 0x60: the same word */
+                Rec_refresh_object_collision_battle_refreshObjectCollisionFromExtraVars_80C6AB8_extraVars *CollisionRefreshParams; /* 0x60: the same word */
+                Rec_step_reappear_extra_vars *ReappearParams; /* 0x60: the same word */
+                Rec_tick_battle_object_extra *PanelHighlightParams; /* 0x60: the same word */
+                Rec_tick_phase_timer_sub_80CDB50_extra_vars *PhaseTimerParams; /* 0x60: the same word */
+                Rec_byte_80CF0C0 *EnemyInitParams; /* 0x60: the same word */
+                Rec_collect_shuffled_matching_panels_extra_vars *PanelFilterParams; /* 0x60: the same word */
             };
             union {
                 u32 ExtraWord64;             /* 0x64 */
                 BattleObject *ExtraObject64; /* 0x64: the same word */
                 u8 *ExtraBytes64;            /* 0x64: the same word */
+                u16 *ExtraHalfwords64;       /* 0x64: the same word */
                 u32 *ExtraWords64;           /* 0x64: the same word */
             };
             union {
@@ -4636,6 +4670,8 @@ struct BattleObject {
             union {
                 u32 ExtraWord6c;             /* 0x6C */
                 BattleObject *ExtraObject6c; /* 0x6C: the same word */
+                u32 *ExtraWords6c;           /* 0x6C: the same word */
+                BattleObject **ExtraObjects6c; /* 0x6C: the same word */
             };
             union {
                 u32 ExtraWord70;             /* 0x70 */
@@ -4775,6 +4811,7 @@ _Static_assert(offsetof(BattleObject, YCoord) == 0x38, "BattleObject.YCoord");
 _Static_assert(offsetof(BattleObject, Z) == 0x3C, "BattleObject.Z");
 _Static_assert(offsetof(BattleObject, Z16) == 0x3E, "BattleObject.Z16");
 _Static_assert(offsetof(BattleObject, ZCoord) == 0x3C, "BattleObject.ZCoord");
+_Static_assert(offsetof(BattleObject, XVelocityBytes) == 0x40, "BattleObject.XVelocityBytes");
 _Static_assert(offsetof(BattleObject, XVelocity) == 0x40, "BattleObject.XVelocity");
 _Static_assert(offsetof(BattleObject, YVelocity) == 0x44, "BattleObject.YVelocity");
 _Static_assert(offsetof(BattleObject, ZVelocity) == 0x48, "BattleObject.ZVelocity");
@@ -4787,13 +4824,25 @@ _Static_assert(offsetof(BattleObject, ExtraVars) == 0x60, "BattleObject.ExtraVar
 _Static_assert(offsetof(BattleObject, ExtraObject60) == 0x60, "BattleObject.ExtraObject60");
 _Static_assert(offsetof(BattleObject, ExtraBytes60) == 0x60, "BattleObject.ExtraBytes60");
 _Static_assert(offsetof(BattleObject, ExtraWords60) == 0x60, "BattleObject.ExtraWords60");
+_Static_assert(offsetof(BattleObject, PanelEffectParams) == 0x60, "BattleObject.PanelEffectParams");
+_Static_assert(offsetof(BattleObject, OwnedObjectParams) == 0x60, "BattleObject.OwnedObjectParams");
+_Static_assert(offsetof(BattleObject, FallingImpactParams) == 0x60, "BattleObject.FallingImpactParams");
+_Static_assert(offsetof(BattleObject, CollisionRefreshParams) == 0x60, "BattleObject.CollisionRefreshParams");
+_Static_assert(offsetof(BattleObject, ReappearParams) == 0x60, "BattleObject.ReappearParams");
+_Static_assert(offsetof(BattleObject, PanelHighlightParams) == 0x60, "BattleObject.PanelHighlightParams");
+_Static_assert(offsetof(BattleObject, PhaseTimerParams) == 0x60, "BattleObject.PhaseTimerParams");
+_Static_assert(offsetof(BattleObject, EnemyInitParams) == 0x60, "BattleObject.EnemyInitParams");
+_Static_assert(offsetof(BattleObject, PanelFilterParams) == 0x60, "BattleObject.PanelFilterParams");
 _Static_assert(offsetof(BattleObject, ExtraObject64) == 0x64, "BattleObject.ExtraObject64");
 _Static_assert(offsetof(BattleObject, ExtraBytes64) == 0x64, "BattleObject.ExtraBytes64");
+_Static_assert(offsetof(BattleObject, ExtraHalfwords64) == 0x64, "BattleObject.ExtraHalfwords64");
 _Static_assert(offsetof(BattleObject, ExtraWords64) == 0x64, "BattleObject.ExtraWords64");
 _Static_assert(offsetof(BattleObject, ExtraObject68) == 0x68, "BattleObject.ExtraObject68");
 _Static_assert(offsetof(BattleObject, ExtraBytes68) == 0x68, "BattleObject.ExtraBytes68");
 _Static_assert(offsetof(BattleObject, ExtraWords68) == 0x68, "BattleObject.ExtraWords68");
 _Static_assert(offsetof(BattleObject, ExtraObject6c) == 0x6C, "BattleObject.ExtraObject6c");
+_Static_assert(offsetof(BattleObject, ExtraWords6c) == 0x6C, "BattleObject.ExtraWords6c");
+_Static_assert(offsetof(BattleObject, ExtraObjects6c) == 0x6C, "BattleObject.ExtraObjects6c");
 _Static_assert(offsetof(BattleObject, ExtraObject70) == 0x70, "BattleObject.ExtraObject70");
 _Static_assert(offsetof(BattleObject, ExtraWords70) == 0x70, "BattleObject.ExtraWords70");
 _Static_assert(offsetof(BattleObject, ExtraObject74) == 0x74, "BattleObject.ExtraObject74");

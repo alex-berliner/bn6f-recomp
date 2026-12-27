@@ -5961,85 +5961,55 @@ Next rfu_startLinkSessionStep_8039FEC(void) {
 }
 
 /* ── battle_waitSubStateFadeOutStep_803A03A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_803A5DC_result;
-/* register form: generated wrapper: rfu_stepLinkAndCheckFlagClear_803A5DC has no typed C interface yet */
-static inline call_sub_803A5DC_result call_sub_803A5DC(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_stepLinkAndCheckFlagClear_803A5DC);
-    return (call_sub_803A5DC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+connection_check_result_t check_connection_and_tick(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_battle_waitSubStateFadeOutStep_803A03A;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_waitSubStateFadeOutStep_803A03A call_SetScreenFade_battle_waitSubStateFadeOutStep_803A03A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_waitSubStateFadeOutStep_803A03A){ R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_OUT_TYPE = 0xC,           /* screen fade type started by this step */
+    FADE_OUT_STEP = 0x10,          /* step value of that fade */
+    FIRST_FADE_SLOT_OFFSET_battle_waitSubStateFadeOutStep_803A03A = 0,
+    SUB_STATE_FADING_OUT = 0x54    /* sub-state entered once the fade has started */
+};
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_battle_waitSubStateFadeOutStep_803A03A;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_waitSubStateFadeOutStep_803A03A call_battle_stepFrame_battle_waitSubStateFadeOutStep_803A03A(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_waitSubStateFadeOutStep_803A03A){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* battle_waitSubStateFadeOutStep_803A03A: wait for the fade-out step, then step the battle frame.
- * If rfu_stepLinkAndCheckFlagClear_803A5DC reports not-done (Z clear), start the screen fade and mark the fade state 0x54
- * at [r5+1]. Either way, finish by running battle_stepFrame. The original's push/pop restores
- * r4-r7 to their entry values, which the adapter reproduces. */
+/* battle_waitSubStateFadeOutStep_803A03A: run the link check; if it reports a non-zero result, start the
+ * screen fade and move to the fading-out sub-state. Either way, finish by stepping the battle frame.
+ * The other arguments are the caller's values, handed on to the callees. */
 
 typedef struct {
     u32 r4, r5, r6, r7;
 } PreservedRegs;
 
-static void wait_sub_state_fade_out_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
-                                         u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_sub_803A5DC_result check = call_sub_803A5DC(r2, r4, r5, r6, r7, r8, r9, r11, r12);
+static StepFrameRegs wait_sub_state_fade_out_step(SubMenu *menu, u32 menu_address,
+                                                  u32 fade_params, u32 fade_slot,
+                                                  u32 saved_a, u32 saved_c, u32 saved_d,
+                                                  u32 high_a, u32 high_b, u32 high_d, u32 high_e) {
+    connection_check_result_t check;
+    check = check_connection_and_tick(fade_params, saved_a, menu_address, saved_c, saved_d,
+                                             high_a, high_b, high_d, high_e);
 
-    if (!check.z) {
-        /* Fade not finished yet: start the fade-out and set the sub-state byte. */
-        call_SetScreenFade_result_battle_waitSubStateFadeOutStep_803A03A fade = call_SetScreenFade_battle_waitSubStateFadeOutStep_803A03A(0xC, 0x10);
-        fade.r5->JumpOffset01 = 0x54;
+    if (check.connection_ready != 0) {
+        ScreenFadeResult fade;
+        fade = set_screen_fade(FADE_OUT_TYPE, FADE_OUT_STEP, fade_params, menu_address,
+                                      FIRST_FADE_SLOT_OFFSET_battle_waitSubStateFadeOutStep_803A03A);
+        menu->JumpOffset01 = SUB_STATE_FADING_OUT;
 
-        /* The fade call leaves r2, r3 and r5 changed; the rest carry over from the check. */
-        check.r2 = fade.r2;
-        check.r3 = fade.r3;
-        check.r5 = (u32)(uintptr_t)fade.r5;
+        /* the battle frame step receives what the fade setup left behind */
+        fade_params = fade.fade_params;
+        fade_slot = fade.slot_offset;
     }
 
-    call_battle_stepFrame_battle_waitSubStateFadeOutStep_803A03A(check.r2, check.r3, check.r4, check.r5, check.r6,
-                          check.r7, check.r8, check.r9, check.r11, check.r12);
+    return battle_stepFrame_body(fade_params, fade_slot, saved_a, menu_address, saved_c, saved_d,
+                                 high_a, high_b, high_d, high_e);
 }
 
 /* 0803A03A: push {r4-r7,lr} ... pop {r4-r7,pc} */
 Next battle_waitSubStateFadeOutStep_803A03A(void) {
     PreservedRegs saved = { R4, R5, R6, R7 };
-    wait_sub_state_fade_out_step(R2, R4, R5, R6, R7, R8, R9, R11, R12);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    StepFrameRegs res = wait_sub_state_fade_out_step(G(SubMenu, R5), R5, R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    (R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7);
     RETURN_TO_CALLER();
 }
 
@@ -8003,21 +7973,21 @@ connection_check_result_t check_connection_and_tick(u32 r2, u32 r4, u32 r5, u32 
     result.r7 = r7;
 
     if (test.z) {
-        result.r0 = 1;
+        result.connection_ready = 1;
         return result;
     }
 
     /* Pass on the register values that dispatch_803C620 left behind, as the original does. */
     call_rfu_tickConnectionContext_8148214(dispatch.r4, dispatch.r5, dispatch.r6, dispatch.r7,
                                            dispatch.r8, dispatch.r9, dispatch.r11, dispatch.r12);
-    result.r0 = 0;
+    result.connection_ready = 0;
     return result;
 }
 
 /* rfu_stepLinkAndCheckFlagClear_803A5DC(r2, r4..r7, r8, r9, r11, r12) -> r0 = 1 if the test passed, else 0 */
 Next rfu_stepLinkAndCheckFlagClear_803A5DC(void) {
     connection_check_result_t res = check_connection_and_tick(R2, R4, R5, R6, R7, R8, R9, R11, R12);
-    R0 = res.r0;
+    R0 = res.connection_ready;
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -9103,24 +9073,8 @@ Next submenu_chipSelectFrameUpdate(void) {
 
 /* ── handleExitSubmenu_803AA24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_chatbox_stackPop_result;
-/* register form: generated wrapper: chatbox_stackPop has no typed C interface yet */
-static inline call_chatbox_stackPop_result call_chatbox_stackPop(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_stackPop);
-    return (call_chatbox_stackPop_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3; Rec_battler_finish_action_battler *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_handleExitSubmenu_803AA24;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_handleExitSubmenu_803AA24 call_PlaySoundEffect_handleExitSubmenu_803AA24(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_handleExitSubmenu_803AA24){ R1, R2, R3, G(Rec_battler_finish_action_battler, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset, u8 *chatbox, u32 r2);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 void battler_finish_action(Rec_battler_finish_action_battler *battler);
 /* generated wrapper: battlerFinishAction_803A84E calls its typed function battler_finish_action directly (C values, no guest registers) */
@@ -9128,22 +9082,29 @@ static inline void call_battlerFinishAction_803A84E(Rec_battler_finish_action_ba
     battler_finish_action(battler);
 }
 
-/* Exit the submenu: pop the chatbox stack, and if that succeeded, clear the
+enum {
+    SUBMENU_STACK_DEPTH_OFFSET = 0x10,   /* where the submenu stack's depth sits in the object */
+    SUBMENU_STACK_OFFSET = 0x30          /* where the submenu stack's entries sit in the object */
+};
+
+/* Exit the submenu: pop the submenu stack, and if that succeeded, clear the
  * submenu-open byte in the battler object, play the exit sound, and finish
- * the battler's action. Leaves r5 unchanged. */
-static void exit_submenu_after_stack_pop(Rec_reset_object_state_sub_803A86A_object *battler) {
-    call_chatbox_stackPop_result pop = call_chatbox_stackPop(0x10, 0x30, (uintptr_t)battler);
-    if (pop.z)
+ * the battler's action. */
+static void exit_submenu_after_stack_pop(Rec_reset_object_state_sub_803A86A_object *battler, u32 sound_param) {
+    ChatboxStackPopResult pop;
+    pop = chatbox_stack_pop(SUBMENU_STACK_DEPTH_OFFSET, SUBMENU_STACK_OFFSET,
+                                   (u8 *)battler, sound_param);
+    if (pop.popped == 0)
         return;                              /* stack pop failed: nothing to exit */
 
-    battler->unk_13 = 0;                  /* clear the submenu-open flag */
-    call_PlaySoundEffect_result_handleExitSubmenu_803AA24 sound = call_PlaySoundEffect_handleExitSubmenu_803AA24(SOUND_EXIT_SUBMENU, pop.r2);
-    call_battlerFinishAction_803A84E(sound.r5);
+    battler->unk_13 = 0;                     /* clear the submenu-open flag */
+    play_sound_effect(SOUND_EXIT_SUBMENU, pop.end_byte);   /* the pop may have replaced the sound parameter */
+    call_battlerFinishAction_803A84E((Rec_battler_finish_action_battler *)battler);
 }
 
-/* handleExitSubmenu_803AA24: r5 = battler; the original's push/pop restores r5 and r4-r7. */
+/* handleExitSubmenu_803AA24: r5 = battler, r2 = sound parameter; the original's push/pop restores r4-r7. */
 Next handleExitSubmenu_803AA24(void) {
-    exit_submenu_after_stack_pop(G(Rec_reset_object_state_sub_803A86A_object, R5));
+    exit_submenu_after_stack_pop(G(Rec_reset_object_state_sub_803A86A_object, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -10063,80 +10024,33 @@ Next submenu_guestLibraryFrameUpdate(void) {
 }
 
 /* ── submenu_tryExit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_chatbox_stackPop_result_submenu_tryExit;
-/* register form: generated wrapper: chatbox_stackPop has no typed C interface yet */
-static inline call_chatbox_stackPop_result_submenu_tryExit call_chatbox_stackPop_submenu_tryExit(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_stackPop);
-    return (call_chatbox_stackPop_result_submenu_tryExit){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset, u8 *chatbox, u32 r2);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { bool c; bool v; } call_PlaySoundEffect_result_submenu_tryExit;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_submenu_tryExit call_PlaySoundEffect_submenu_tryExit(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_submenu_tryExit){ (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
-}
-
 u32 reset_object_state_sub_803A86A(Rec_reset_object_state_sub_803A86A_object *object);
-typedef struct { u32 result; bool z; bool n; } call_sub_803A86A_result;
-/* generated wrapper: submenu_resetStateBytes_803A86A calls its typed function reset_object_state_sub_803A86A directly (C values, no guest registers) */
-static inline call_sub_803A86A_result call_sub_803A86A(Rec_reset_object_state_sub_803A86A_object *object) {
-    u32 result = reset_object_state_sub_803A86A(object);
-    return (call_sub_803A86A_result){ result, result == 0, (s32)result < 0 };
-}
 
-/* submenu_tryExit: 0803AD04-0803AD20 THUMB, bn6f asm03_1_1.s:4811. Otherwise the exit sound plays, the
- * menu's flag byte at +0x13 is cleared, and submenu_resetStateBytes_803A86A runs. */
+/* submenu_tryExit: 0803AD04-0803AD20 THUMB, bn6f asm03_1_1.s:4811. Pops the menu's chatbox stack; if there
+ * was an entry to pop, clears the menu's flag byte at +0x13, plays the exit sound and resets the
+ * submenu's state bytes. */
 
-typedef struct {
-    u32 cmp_a, cmp_b;
-} SubmenuExitResult;
+enum {
+    MENU_STACK_DEPTH_OFFSET = 0x11,  /* where the menu keeps the depth of its chatbox stack */
+    MENU_STACK_OFFSET = 0x90         /* where the menu keeps the stack entries */
+};
 
-static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
-    if (c && !v) {
-        *a = 5;  *b = 3;               /* 5 - 3: no borrow, no overflow */
-    } else if (c && v) {
-        *a = 0x80000000u; *b = 1;      /* -2^31 - 1: no borrow, overflow */
-    } else if (!c && v) {
-        *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu;  /* borrow, overflow */
-    } else {
-        *a = 0; *b = 0x80000001u;      /* borrow, no overflow */
-    }
-}
+static void submenu_try_exit(Rec_reset_object_state_sub_803A86A_object *menu, u32 end_marker) {
+    ChatboxStackPopResult pop;
+    pop = chatbox_stack_pop(MENU_STACK_DEPTH_OFFSET, MENU_STACK_OFFSET, (u8 *)menu, end_marker);
+    if (pop.popped == 0)
+        return;
 
-static SubmenuExitResult pack_result(u32 r0, bool z, bool n, bool c, bool v) {
-    SubmenuExitResult res;
-    cmp_operands_for_cv(c, v, &res.cmp_a, &res.cmp_b);
-    /* Z set means N is clear for a flag-setting result. */
-    if (z)
-        { }
-    else if (n)
-        { }
-    return res;
-}
-
-static SubmenuExitResult submenu_tryExit_impl(Rec_reset_object_state_sub_803A86A_object *menu) {
-    /* Nothing to pop: return as chatbox_stackPop left it. */
-    call_chatbox_stackPop_result_submenu_tryExit pop = call_chatbox_stackPop_submenu_tryExit(0x11, 0x90, (uintptr_t)menu);
-    if (pop.z)
-        return pack_result(pop.r0, pop.z, pop.n, pop.c, pop.v);
-
-    /* Clear the menu's flag byte, play the exit sound, then run the cleanup. */
     menu->unk_13 = 0;
-    call_PlaySoundEffect_result_submenu_tryExit sound = call_PlaySoundEffect_submenu_tryExit(SOUND_EXIT_SUBMENU, pop.r2);
-    call_sub_803A86A_result menu_exit = call_sub_803A86A(menu);
-
-    /* Z and N come from submenu_resetStateBytes_803A86A. */
-    return pack_result(menu_exit.result, menu_exit.z, menu_exit.n, sound.c, sound.v);
+    /* The sound's second argument is the marker the stack pop left behind. */
+    play_sound_effect(SOUND_EXIT_SUBMENU, pop.end_byte);
+    reset_object_state_sub_803A86A(menu);
 }
 
 Next submenu_tryExit(void) {
-    SubmenuExitResult res = submenu_tryExit_impl(G(Rec_reset_object_state_sub_803A86A_object, R5));
+    submenu_try_exit(G(Rec_reset_object_state_sub_803A86A_object, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -13008,7 +12922,7 @@ ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset,
 
 Next chatbox_stackPop(void) {
     ChatboxStackPopResult result = chatbox_stack_pop(R0, R1, G(u8, R5), R2);
-    R2 = result.r2;
+    R2 = result.end_byte;
     SET_FLAGS_ADD(result.popped, 0);
     RETURN_TO_CALLER();
 }
@@ -13415,13 +13329,9 @@ enum {
 };
 
 /* The RFU flags word after the update, and what the sound request reports for the C and V flags. */
-typedef struct {
-    u32 rfuFlags;
-    SoundQueueFlags sound;
-} EndLinkSfxResult;
 
 /* Ends the RFU link state, flags it as ended, then plays the sound effect. */
-static EndLinkSfxResult end_link_state_then_play(u32 sfxId) {
+EndLinkSfxResult end_link_state_then_play(u32 sfxId) {
     EndLinkSfxResult result;
 
     set_rfu_state_ended();
@@ -17845,7 +17755,7 @@ TakeItemResult take_item(u32 index, u32 amount);
 /* Take `count` NaviCust programs from the player's inventory.
  * The (program, variant) pair is looked up to get the key item slot, and `count` items are removed from it.
  * Returns what the removal reports: its result code and the key item table. */
-static TakeItemResult remove_program_items(u32 program, u32 variant, u32 count) {
+TakeItemResult remove_program_items(u32 program, u32 variant, u32 count) {
     u32 item = find_battle_object_by_alliance(program, variant);
     return take_item(item, count);
 }

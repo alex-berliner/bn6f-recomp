@@ -3324,15 +3324,10 @@ PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* The highlight result, plus the two values the panel data lookup leaves behind
  * (both stay as they were when the panel is off the grid). */
-typedef struct {
-    highlight_result highlight;
-    u32 lookupRoutine;
-    u32 checkedIndex;
-} PanelHighlight;
 
 /* Mark the panel at (column, row) as highlighted if it is on the battle grid.
  * The highlight result holds the row and 0 for an off-grid panel, else 1 and 1. */
-static PanelHighlight highlight_panel_with_lookup(u32 column, u32 row, u32 lookupRoutine, u32 checkedIndex) {
+PanelHighlight highlight_panel_with_lookup(u32 column, u32 row, u32 lookupRoutine, u32 checkedIndex) {
     PanelOnGrid onGrid = panel_on_grid(column, row);
 
     if (onGrid.valid == 0) {
@@ -3783,8 +3778,8 @@ Next object_highlightCurrentCollisionPanels(void) {
 
     LR = saved_lr;
     R0 = PANEL_REGION_LIST_END;
-    R2 = leftovers.r2;
-    R3 = leftovers.r3;
+    R2 = leftovers.row_or_lookup_address;
+    R3 = leftovers.row_index_or_flip_mode;
     SET_FLAGS_CMP(R0, PANEL_REGION_LIST_END);
     RETURN_TO_CALLER();
 }
@@ -3843,10 +3838,10 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY,
         u32 x = panelX + LDS8(offset) * xDirection;
         u32 y = LDS8(offset + 1) + panelY;
         call_object_highlightPanel_result highlighted =
-            highlight_panel_keeping(x, y, panelY, leftovers.r3);
+            highlight_panel_keeping(x, y, panelY, leftovers.row_index_or_flip_mode);
 
-        leftovers.r2 = highlighted.r2;
-        leftovers.r3 = highlighted.r3;
+        leftovers.row_or_lookup_address = highlighted.r2;
+        leftovers.row_index_or_flip_mode = highlighted.r3;
         offset += 2;
     }
     return leftovers;
@@ -3856,8 +3851,8 @@ HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY,
 Next object_highlightPanelRegion(void) {
     HighlightRegionLeftovers leftovers = highlight_panel_region(R0, R1, R2, R3);
     R0 = PANEL_LIST_END_object_highlightPanelRegion;            /* the terminator that ended the loop */
-    R2 = leftovers.r2;
-    R3 = leftovers.r3;
+    R2 = leftovers.row_or_lookup_address;
+    R3 = leftovers.row_index_or_flip_mode;
     SET_FLAGS_CMP(R0, PANEL_LIST_END_object_highlightPanelRegion);
     RETURN_TO_CALLER();
 }

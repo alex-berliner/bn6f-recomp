@@ -3135,8 +3135,8 @@ PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_ind
 
     u32 object_flags = call_object_getFlag_sub_800F998(object);
     if (object_flags & OBJECT_FLAG_SKIP_PANEL_SEARCH) {
-        out.r0 = 0;
-        out.r1 = OBJECT_FLAG_SKIP_PANEL_SEARCH;
+        out.panel_x = 0;
+        out.panel_y_or_skip_flag = OBJECT_FLAG_SKIP_PANEL_SEARCH;
         out.r2 = pattern;
         out.r3 = A_byte_800FA00;
         return out;
@@ -3157,22 +3157,22 @@ PanelSearchResult_sub_800F998 find_reachable_panel(u32 x, u32 y, u32 pattern_ind
         out.r2 = check.r2;
         out.r3 = check.r3;
         if (!check.z) {                 /* panel is valid: this step succeeds */
-            out.r0 = px;
-            out.r1 = py;
+            out.panel_x = px;
+            out.panel_y_or_skip_flag = py;
             return out;
         }
     }
 
-    out.r0 = 0;                         /* no valid step found */
-    out.r1 = py;
+    out.panel_x = 0;                         /* no valid step found */
+    out.panel_y_or_skip_flag = py;
     return out;
 }
 
 /* battle_findFirstValidAdjacentPanel_800F998(r0 = x, r1 = y, r2 = pattern index, r5 = object) -> r0 r1 r2 r3 */
 Next battle_findFirstValidAdjacentPanel_800F998(void) {
     PanelSearchResult_sub_800F998 result = find_reachable_panel(R0, R1, R2, G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.panel_x;
+    R1 = result.panel_y_or_skip_flag;
     R2 = result.r2;
     R3 = result.r3;
     RETURN_TO_CALLER();
@@ -7141,11 +7141,6 @@ typedef struct {
 } StealableChipRecord;
 
 /* Outcome of a steal attempt: whether a chip was taken, and the carry and overflow flags. */
-typedef struct {
-    u32 stolen;
-    bool carry;
-    bool overflow;
-} ChipStealOutcome;
 
 /* Steal a chip from the opposing navi: needs the steal effect enabled, a pending
  * steal bit on the opponent's navi, and a stealable chip. Clears the steal bit
@@ -10203,20 +10198,20 @@ static DamageOutcome hit_battle_object(u32 kind, u32 damage, u32 object) {
 
     clear = call_sprite_clearFinalPalette(object);
     out.result = 0;
-    out.r2 = kind;
+    out.kind_or_palette_mask = kind;
     out.flags = cmp_operands_for_cv(clear.c, clear.v);
     if (damage == 0)
         return out;
 
     white = call_sprite_forceWhitePalette(object);
-    out.r2 = white.r2;
+    out.kind_or_palette_mask = white.r2;
     if (kind == 0) {
         sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(SOUND_UNK_85, white.r2);
-        out.r2 = sound.sound_param;
+        out.kind_or_palette_mask = sound.sound_param;
         out.flags = cmp_operands_for_cv(sound.c, sound.v);
     } else if (kind == 2) {
         sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(0x6D, white.r2);
-        out.r2 = sound.sound_param;
+        out.kind_or_palette_mask = sound.sound_param;
         out.flags = cmp_operands_for_cv(sound.c, sound.v);
     } else {
         /* No sound: the last flag setter is the kind-vs-2 comparison */
@@ -10242,7 +10237,7 @@ DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, BattleO
         if ((s32)hp <= (s32)damage) {
             /* HP ran out: report -1, with C and V clear (from 0 - 1) */
             out.result = 0xFFFFFFFFu;
-            out.r2 = kind;
+            out.kind_or_palette_mask = kind;
             out.flags = cmp_operands_for_cv(false, false);
             return out;
         }
@@ -10253,7 +10248,7 @@ DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, BattleO
 Next basicHandleBattleObjectDamage_801156A(void) {
     DamageOutcome out = basic_handle_battle_object_damage(R0, R2, G(BattleObject, R5));
     R0 = out.result;
-    R2 = out.r2;
+    R2 = out.kind_or_palette_mask;
     SET_FLAGS_CMP(out.flags.a, out.flags.b);
     RETURN_TO_CALLER();
 }
@@ -10445,7 +10440,7 @@ DamageResult object_apply_damage(u32 r0, u32 r2, BattleObject *r5, u32 r4) {
         call_basicHandleBattleObjectDamage_801156A(r0, r2, r5);
 
     DamageResult out;
-    out.r0 = hit.r0;
+    out.check_result = hit.r0;
     out.r4 = r4;
 
     if (hit.r0 == 0) {
@@ -10470,7 +10465,7 @@ DamageResult object_apply_damage(u32 r0, u32 r2, BattleObject *r5, u32 r4) {
 /* object_applyDamage (0x0801162A): r0 r2 r5 r10 lr in, c v r0 r2 r3 r4 r5 r6 r7 r10 out. */
 Next object_applyDamage(void) {
     DamageResult res = object_apply_damage(R0, R2, G(BattleObject, R5), R4);
-    R0 = res.r0;
+    R0 = res.check_result;
     R4 = res.r4;
     SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
