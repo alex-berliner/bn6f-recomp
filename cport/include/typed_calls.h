@@ -14219,4 +14219,97 @@ typedef struct {
     bool overflow;
 } SetupRfuTransferResult;
 
+/* background_LoadAreaTiles_8047800 */
+typedef struct {
+    u8 pad_00[8];
+    u8 RightColumn; /* tile column just past the right edge of the first tile map */
+} AreaBackgroundState;
+
+/* battleObject_chipSelectOverlayTick */
+typedef struct {
+    u32 r0;
+    u32 r3;
+    u32 carryA, carryB; /* operands of an ADD that gives the final C and V */
+    u32 nzValue;        /* value that gives the final N and Z */
+} OverlayResult;
+
+/* battleObject_spawnChildOnPanel_80BD9A2 */
+typedef struct {
+    BattleObject *object;  /* the new child, or NULL */
+    u32 flagsOrPanelY;     /* the child's header flags, or the panel Y if nothing was spawned */
+    u32 element;
+} PanelChildSpawn_80BD9A2;
+
+/* battle_collectMatchingPatternTiles */
+typedef struct {
+    u32 count;    /* number of tiles written */
+    u32 leftover; /* second value left for the caller */
+} PatternTilesResult;
+
+/* battle_loadChipIconSlots_8120458 */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 ChipAndCode; /* chip ID and chip code packed together */
+    u8 pad_1E[2];
+} ChipIconListEntry;
+
+/* battle_setWindowStateIfInUse_811BC00 */
+typedef struct {
+    u32 value;               /* the state byte if the entry was written, else its in-use byte */
+    BattleObject *entry;     /* address of the looked-up entry */
+    u32 entryOffset;         /* byte offset of the entry from the array base */
+    u32 inUseByte;           /* first byte of the entry */
+} WindowStateUpdate;
+
+/* battle_spawnObject49 */
+typedef struct {
+    u32 object;               /* address of the new battle object, 0 if none was created */
+    u32 flag_value;           /* the panel column, or 1 once the caller's flag byte has been set */
+    u32 panel_y;
+    u32 alliance;
+    BattleObject *owner;      /* the caller's own object, handed back unchanged */
+} SpawnObject49Outcome;
+
+/* battle_statusListClaimSlot_801DC7C */
+typedef struct {
+    AddStatusResult status;
+    u32 request_base;       /* eStruct2035280 after a claim, else the second caller value */
+} StatusSlotClaim;
+
+/* countChipsInFolderById_8135184 */
+typedef struct {
+    u32 matches;
+    u32 chip_data_stride; /* bytes per chip data entry, as left by the last chip lookup */
+} ChipClassCount;
+
+/* getFolderMegaChipCount */
+typedef struct {
+    u32 mega_count;
+    u32 chip_record_stride; /* bytes per chip record, as the last chip lookup reported it */
+} FolderMegaChipCount;
+
+/* replaySpriteFrames_811F24C */
+typedef struct {
+    u8 pad_00[0xC];
+    u8 RevealedFrameCount; /* number of sprite frames to draw */
+} SpriteReplayState;
+
+/* replaySpriteFrames_811F24C */
+typedef struct {
+    u32 Attr01;
+    u32 Attr2;
+} SpriteReplayFrame;
+
+/* shopBuyMenu_queueScrollArrowOam_804722C */
+typedef struct {
+    u8 pad_00[5];
+    u8 HideScrollArrow; /* nonzero while the scroll arrows are not drawn */
+} ShopMenuState;
+
+/* sprite_renderGlyphStack7 */
+typedef struct {
+    u8 present;     /* nonzero: the line is drawn */
+    u8 glyph_index;
+} GlyphStackEntry;
+
 #endif

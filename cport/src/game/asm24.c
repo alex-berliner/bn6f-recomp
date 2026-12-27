@@ -422,44 +422,10 @@ Next camera_runScriptedMove(void) {
 }
 
 /* ── init_beastSpScenario ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ZeroFillByWord_result_init_beastSpScenario;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_init_beastSpScenario call_ZeroFillByWord_init_beastSpScenario(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_init_beastSpScenario){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void store_player_pos(Rec_store_player_pos_playerObj *playerObj);
 /* generated wrapper: ow_storePlayerPosDup calls its typed function store_player_pos directly (C values, no guest registers) */
 static inline void call_ow_storePlayerPosDup(Rec_store_player_pos_playerObj *playerObj) {
     store_player_pos(playerObj);
-}
-
-typedef struct { u32 r1; bool c, v; } call_ClearEventFlagFromImmediate_result_init_beastSpScenario;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_init_beastSpScenario call_ClearEventFlagFromImmediate_init_beastSpScenario(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_init_beastSpScenario){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline void call_gameState_setUnk09_8001172(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
-}
-
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_init_beastSpScenario;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_init_beastSpScenario call_TestEventFlagFromImmediate_init_beastSpScenario(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_init_beastSpScenario){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 void sync_ai_mode_flags(void);
@@ -474,13 +440,6 @@ static inline void call_init_queueBeastSpGfx(void) {
     queue_beast_sp_gfx();
 }
 
-typedef struct { u32 r2, r4, r7; } call_sub_808CBA0_result;
-/* register form: generated wrapper: spawnOverworldMapObjects_808CBA0 has no typed C interface yet */
-static inline call_sub_808CBA0_result call_sub_808CBA0(void) {
-    GUEST_CALL(spawnOverworldMapObjects_808CBA0);
-    return (call_sub_808CBA0_result){ R2, R4, R7 };
-}
-
 u32 test_map_group_event_flag(void);
 /* generated wrapper: ai_testMapGroupEventFlag calls its typed function test_map_group_event_flag directly (C values, no guest registers) */
 static inline u32 call_ai_testMapGroupEventFlag(void) {
@@ -493,83 +452,88 @@ static inline void call_init_applyBeastSpScenarioEventFlags(void) {
     apply_beast_sp_scenario_event_flags();
 }
 
-typedef struct { u32 r2, r7; } call_init_clearBeastSpEventFlagTable_result;
-/* register form: generated wrapper: init_clearBeastSpEventFlagTable has no typed C interface yet */
-static inline call_init_clearBeastSpEventFlagTable_result call_init_clearBeastSpEventFlagTable(void) {
-    GUEST_CALL(init_clearBeastSpEventFlagTable);
-    return (call_init_clearBeastSpEventFlagTable_result){ R2, R7 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 set_jack_out_lock_state(u8 lock_state);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 spawn_overworld_map_objects(void);
+u32 clear_beast_sp_event_flags(void);
+SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
 
-typedef struct { u32 r3, r4, r6, r7, r10; bool c, v; } call_sound_8000672_result_init_beastSpScenario;
-/* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_8000672_result_init_beastSpScenario call_sound_8000672_init_beastSpScenario(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_8000672_result_init_beastSpScenario){ R3, R4, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCENARIO_BUFFER_BYTES = 0x98,
+    SCENARIO_INITIAL_BYTE_03 = 0x20,
 
-/* Event flag identifiers used during beast-sp scenario initialization. */
-#define EVT_GROUP      9
-#define EVT_FLAG_9D8   0xD8
-#define EVT_FLAG_9D9   0xD9
-#define EVT_FLAG_9D3   0xD3
+    /* event flags, as group and number within the group */
+    SCENARIO_FLAG_GROUP = 9,
+    SCENARIO_START_FLAG_FIRST = 0xD8,
+    SCENARIO_START_FLAG_SECOND = 0xD9,
+    SCENARIO_MODE_SYNC_FLAG = 0xD3,
 
-/* Initialize the beast-sp scenario: zero the per-encounter buffer, clear
- * flags, queue graphics, and play the start sound.
- * saved_r5 is the caller's original r5, preserved through the sequence
- * (the wrapper for ow_storePlayerPosDup overwrites R5 with the buffer
- * pointer; the original restores r5 from the stack). */
-static u32 init_beastSpScenario_impl(u32 saved_r5) {
-    /* Load the scenario buffer pointer and clear 0x98 bytes of state. */
-    u32 scenario_buf = (u32)(uintptr_t)dword_808CA44;
-    call_ZeroFillByWord_init_beastSpScenario(scenario_buf, 0x98);
+    SCENARIO_START_SOUND = 0x1F,
+    SCENARIO_START_SOUND_PARAM = 0x100
+};
 
-    /* Mark byte 3 as initialized (sentinel value 0x20). */
-    ST8(scenario_buf + 3, 0x20);
+/* Beast-sp scenario buffer; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 unk_03;
+} BeastSpScenario;
 
-    /* Snapshot the player position into the duplicate slot. */
-    call_ow_storePlayerPosDup(G(Rec_store_player_pos_playerObj, scenario_buf));
+/* What the initialization leaves behind for its caller. */
+typedef struct {
+    u32 sound_param;
+    u32 cleared_table_value;
+    u32 caller_object;
+} BeastSpScenarioResult;
 
-    /* Clear the two beast-sp encounter-start flags. */
-    call_ClearEventFlagFromImmediate_init_beastSpScenario(EVT_GROUP, EVT_FLAG_9D8);
-    call_ClearEventFlagFromImmediate_init_beastSpScenario(EVT_GROUP, EVT_FLAG_9D9);
+/* Initialize the beast-sp scenario: zero the per-encounter buffer, record the
+ * player position, clear flags, queue graphics, spawn the map objects and play
+ * the start sound. The caller's object is handed back unchanged. */
+static BeastSpScenarioResult init_beast_sp_scenario(u32 caller_object) {
+    BeastSpScenario *scenario = (BeastSpScenario *)dword_808CA44;
+    zero_fill_by_word((uintptr_t)scenario, SCENARIO_BUFFER_BYTES);
+    scenario->unk_03 = SCENARIO_INITIAL_BYTE_03;
 
-    /* Reset game-state sub-mode to 0. */
-    call_gameState_setUnk09_8001172(0);
+    /* Snapshot the player position into the buffer. */
+    call_ow_storePlayerPosDup((Rec_store_player_pos_playerObj *)scenario);
 
-    /* If flag 9D3 is still set (Z flag set → flag absent → not yet handled),
-     * run the extra scenario sub-initialization. */
-    if (call_TestEventFlagFromImmediate_init_beastSpScenario(EVT_GROUP, EVT_FLAG_9D3).z)
+    /* Clear the two encounter-start flags. */
+    story_flag_clear_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_START_FLAG_FIRST);
+    story_flag_clear_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_START_FLAG_SECOND);
+
+    set_jack_out_lock_state(0);
+
+    /* If the mode-sync flag is clear, sync the AI mode flags first. */
+    EventFlagByte sync_flag = story_flag_test_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_MODE_SYNC_FLAG);
+    if ((sync_flag.value & sync_flag.mask) == 0)
         call_sub_808CF50();
 
-    /* Unconditionally clear flag 9D3 after the conditional init. */
-    call_ClearEventFlagFromImmediate_init_beastSpScenario(EVT_GROUP, EVT_FLAG_9D3);
+    /* The mode-sync flag ends up clear either way. */
+    story_flag_clear_from_immediate(SCENARIO_FLAG_GROUP, SCENARIO_MODE_SYNC_FLAG);
 
-    /* Queue beast-sp graphics and run core scenario setup. */
     call_init_queueBeastSpGfx();
-    call_sub_808CBA0();
+    spawn_overworld_map_objects();
 
-    /* Apply scenario event flags only when the map-group test indicates
-     * a new encounter (result != 1). */
+    /* Apply the scenario event flags unless the map group's flag is set. */
     if (call_ai_testMapGroupEventFlag() != 1)
         call_init_applyBeastSpScenarioEventFlags();
 
-    /* Clear the event-flag table; its r2 feeds the sound call. */
-    call_init_clearBeastSpEventFlagTable_result table = call_init_clearBeastSpEventFlagTable();
+    /* The value left by the flag clearing is also passed to the sound call. */
+    u32 cleared_table_value = clear_beast_sp_event_flags();
 
-    /* Play the scenario-start sound effect (SFX 0x1F, volume 0x100). */
-    call_sound_8000672_init_beastSpScenario(0x1F, 0x100, table.r2);
+    sound_8000672_impl(SCENARIO_START_SOUND, SCENARIO_START_SOUND_PARAM, cleared_table_value);
 
-    /* Return original r5: ow_storePlayerPosDup's wrapper left scenario_buf
-     * in R5; the original restores it from the saved register on pop. */
-    return saved_r5;
+    return (BeastSpScenarioResult){ SCENARIO_START_SOUND_PARAM, cleared_table_value, caller_object };
 }
 
-/* init_beastSpScenario (0x0808CA68): r10 lr in; r2 r3 r5 r7 r10 out. */
+/* init_beastSpScenario (0x0808CA68): r10 lr in; r1 r2 r3 r5 out, Z set. */
 Next init_beastSpScenario(void) {
-    R5 = init_beastSpScenario_impl(R5);
+    BeastSpScenarioResult result = init_beast_sp_scenario(R5);
+    R1 = result.sound_param;
+    R2 = result.cleared_table_value;
+    R3 = A_eToolkit; /* as the sound call leaves it */
+    R5 = result.caller_object;
     /* The asm ends `mov r0, #0` (movs: r0 = 0, Z set): its caller
      * CutsceneCmd_call_native_with_return_value branches on that Z (bne .halt),
      * so without it the script stopped here instead of advancing. */

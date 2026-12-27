@@ -1488,7 +1488,7 @@ typedef struct {
 /* battle_DispatchPendingEvent_802A0F8: 0802A0F8-0802A11C THUMB.
  * If a battle event is pending, run its update handler.
  * Then always clear the pending-event flag, and return what the clear leaves behind. */
-static u32 dispatch_pending_event(void) {
+u32 dispatch_pending_event(void) {
     const PendingEventRecord_battle_DispatchPendingEvent_802A0F8 *record = (const PendingEventRecord_battle_DispatchPendingEvent_802A0F8 *)&eStruct2035280;
 
     if (record->PendingEvent != 0)
@@ -5640,79 +5640,81 @@ Next chip_drawNameGlyphStrip_802B8B0(void) {
 }
 
 /* ── chip_previewPlaySoundAfterDelay_802B8E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_sub_802B8E0;
-/* register form: generated wrapper: chip_queueVariantGfxCopy_802B9E4 has no typed C interface yet */
-static inline call_sub_802B9E4_result_sub_802B8E0 call_sub_802B9E4_sub_802B8E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chip_queueVariantGfxCopy_802B9E4);
-    return (call_sub_802B9E4_result_sub_802B8E0){ R1, R2, R3, R4, R5, R6 };
-}
-
+void queue_copy_for_state(Rec_queue_copy_for_state_object *object);
 u32 bg2_scroll_x_tile(void);
-/* generated wrapper: get_bg2ScrollXTile calls its typed function bg2_scroll_x_tile directly (C values, no guest registers) */
-static inline u32 call_get_bg2ScrollXTile_sub_802B8E0(void) {
-    return bg2_scroll_x_tile();
-}
+PreviewFillResult sound_preview_play_if_ready(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
-typedef struct { u32 r1, r2; } call_sound_previewPlayIfReady_result_sub_802B8E0;
-/* register form: generated wrapper: sound_previewPlayIfReady has no typed C interface yet */
-static inline call_sound_previewPlayIfReady_result_sub_802B8E0 call_sound_previewPlayIfReady_sub_802B8E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(sound_previewPlayIfReady);
-    return (call_sound_previewPlayIfReady_result_sub_802B8E0){ R1, R2 };
-}
+/* layout as this function uses it: the object of one chip preview step */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u16 Substate;
+    u8 pad_04[2];
+    u8 TopCell;
+    u8 RowCount;
+    u8 pad_08[8];
+    s32 Timer;
+} ChipPreviewStepObject;
 
-/* Fields of the effect/state object in r5 (offsets as used by this routine) */
-#define OBJ_STATE      0x01
-#define OBJ_SUBSTATE   0x02
-#define OBJ_COLUMN     0x06
-#define OBJ_ROW        0x07
-#define OBJ_TIMER      0x10
-
-#define WAIT_FRAMES    0x18
-#define NEXT_STATE     0x10
-
-/* Registers that must be put back after the preview call overwrites them */
-struct wait_regs {
-    u32 r4, r5, r6;
+enum {
+    PREVIEW_WAIT_FRAMES = 0x18,
+    STATE_AFTER_PREVIEW_SOUND = 0x10,
+    TILES_PER_CELL = 3,
+    PREVIEW_TOP_TILE = 5,
+    PREVIEW_BACKGROUND = 3,
+    PREVIEW_TILE = 0,
+    PREVIEW_WIDTH_TILES = 9
 };
 
-/* Run the per-frame update (chip_queueVariantGfxCopy_802B9E4) and count frames. After 0x18 frames,
- * call sound_previewPlayIfReady at a position derived from the object's column
- * and row, then move the object to state 0x10 with substate and timer reset. */
-static struct wait_regs update_and_wait(u32 object) {
-    call_sub_802B9E4_result_sub_802B8E0 update = call_sub_802B9E4_sub_802B8E0(object);
-    struct wait_regs regs = { update.r4, update.r5, update.r6 };
-    u32 obj = update.r5;
+/* Values left behind for the caller: the preview's Y edge, background and tile */
+typedef struct {
+    u32 y_edge;
+    u32 background;
+    u32 tile;
+} PreviewWaitResult;
 
-    u32 timer = LD32(obj + OBJ_TIMER) + 1;
-    ST32(obj + OBJ_TIMER, timer);
-    if ((s32)timer < WAIT_FRAMES)
-        return regs;
+/* Run the per-frame graphics copy and count frames. Once the wait is over, call the preview
+ * sound hook with a rectangle derived from the object's cells, then move the object to its
+ * next state with substate and timer reset. While still waiting, the incoming values are
+ * returned unchanged. */
+static PreviewWaitResult update_and_wait(ChipPreviewStepObject *object, u32 y_edge, u32 background, u32 tile) {
+    PreviewWaitResult result = { y_edge, background, tile };
 
-    u32 column_pos = LD8(obj + OBJ_COLUMN) * 3 + 5;
-    u32 row_pos = LD8(obj + OBJ_ROW) * 3 - 1;
-    u32 scroll_x_tile = call_get_bg2ScrollXTile_sub_802B8E0();
-    call_sound_previewPlayIfReady_sub_802B8E0(scroll_x_tile, column_pos, 3, 0, 9, row_pos);
+    queue_copy_for_state((Rec_queue_copy_for_state_object *)object);
 
-    ST8(obj + OBJ_STATE, NEXT_STATE);
-    ST16(obj + OBJ_SUBSTATE, 0);
-    ST32(obj + OBJ_TIMER, 0);
-    return regs;
+    if (++object->Timer < PREVIEW_WAIT_FRAMES)
+        return result;
+
+    u32 top = object->TopCell * TILES_PER_CELL + PREVIEW_TOP_TILE;
+    u32 height = object->RowCount * TILES_PER_CELL - 1;
+    u32 scroll_x_tile = bg2_scroll_x_tile();
+    PreviewFillResult fill = sound_preview_play_if_ready(scroll_x_tile, top, PREVIEW_BACKGROUND,
+                                                         PREVIEW_TILE, PREVIEW_WIDTH_TILES, height);
+
+    object->State = STATE_AFTER_PREVIEW_SOUND;
+    object->Substate = 0;
+    object->Timer = 0;
+
+    /* the hook leaves the bottom edge if it drew the rectangle (the right edge then differs
+     * from the width), else the top */
+    if (fill.right != PREVIEW_WIDTH_TILES)
+        result.y_edge = top + height;
+    else
+        result.y_edge = top;
+    result.background = fill.background;
+    result.tile = PREVIEW_TILE;
+    return result;
 }
 
-/* chip_previewPlaySoundAfterDelay_802B8E0(r5 = object); r1-r3 are left as the last callee set them */
+/* chip_previewPlaySoundAfterDelay_802B8E0(r5 = object) -> r1, r2, r3 */
 Next chip_previewPlaySoundAfterDelay_802B8E0(void) {
-    struct wait_regs regs = update_and_wait(R5);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
+    u32 saved_r4 = R4, object = R5;
+    PreviewWaitResult result = update_and_wait(G(ChipPreviewStepObject, object), R1, R2, R3);
+    R1 = result.y_edge;
+    R2 = result.background;
+    R3 = result.tile;
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -7238,81 +7240,73 @@ Next battle_chipSelectWaitButtonThenBranch_802C280(void) {
 }
 
 /* ── battle_newVirusDataMessageStep_802C2D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ByteRowLookup get_byte_in_row(u32 row, u32 index);
-/* generated wrapper: table_GetByte16Row_203EAE0_800AB3A calls its typed function get_byte_in_row directly (C values, no guest registers) */
-static inline u32 call_table_GetByte16Row_203EAE0_800AB3A_sub_802C2D0(u32 row, u32 index) {
-    return get_byte_in_row(row, index).byte_value;
-}
-
-typedef struct { u32 r1, r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result_sub_802C2D0;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_802C2D0 call_chatbox_runScript_sub_802C2D0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_802C2D0){ R1, R2, R3, R4, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r4, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_802C2D0;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_802C2D0 call_call_sub_3005EBA_sub_802C2D0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_802C2D0){ R1, R2, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline u32 call_chatbox_mask_eFlags2009F38_sub_802C2D0(u32 flag_mask) {
-    return chatbox_mask_eFlags(flag_mask);
-}
 
-/* Delay (in timer steps) before the "new virus data" notice script plays. */
-#define NEW_VIRUS_NOTICE_DELAY 0x1E
+enum {
+    /* steps of the notice, kept in StateHandled */
+    NOTICE_STEP_WAIT_CHATBOX = 1,
 
-/* Wait for the chatbox to be free, then arm the notice's follow-up step.
- * Flag 0x80 still set means busy: try again on a later frame. */
-static void wait_for_chatbox_clear(Rec_wait_for_chatbox_clear_obj *obj) {
-    call_call_sub_3005EBA_sub_802C2D0(0x1D, 2, 3, 0, 1, 0x12);
-    if (call_chatbox_mask_eFlags2009F38_sub_802C2D0(0x80) != 0)
+    /* delay before the "new virus data" notice script plays */
+    NOTICE_DELAY_PER_CALL = 2,
+    NOTICE_DELAY_END = 0x1E,
+
+    /* cell of the byte table that holds the notice's script index */
+    NOTICE_SCRIPT_ROW = 0,
+    NOTICE_SCRIPT_COLUMN = 0xA,
+
+    /* one-tile-wide background strip cleared while waiting */
+    CLEAR_STRIP_X = 0x1D,
+    CLEAR_STRIP_Y = 2,
+    CLEAR_STRIP_BACKGROUND = 3,
+    CLEAR_STRIP_HEIGHT = 0x12,
+
+    CHATBOX_FLAG_BUSY_battle_newVirusDataMessageStep_802C2D0 = 0x80,
+    CUST_STATE_AFTER_NOTICE = 0x10
+};
+
+/* Wait for the chatbox to be free, then move the menu on.
+ * While the chatbox is busy, try again on a later frame. */
+static void wait_for_chatbox_clear(S20364C0 *menu) {
+    fill_background_rect(CLEAR_STRIP_X, CLEAR_STRIP_Y, CLEAR_STRIP_BACKGROUND, 0, 1, CLEAR_STRIP_HEIGHT);
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BUSY_battle_newVirusDataMessageStep_802C2D0) != 0)
         return;
-    obj->unk_01 = 0x10;
-    obj->unk_02 = 0;
+    menu->CustMenuState = CUST_STATE_AFTER_NOTICE;
+    menu->StateHandledAndCustMenuStep = 0;
 }
 
-/* Notice state machine on the object at obj (r5). State 0 counts a timer up by 2
- * per call; once it reaches the delay, the table row is looked up and the script
- * runs, then the state moves to 1. Returns the object pointer: the script call may
- * leave a different r5 behind, and the original keeps that value. */
-static u32 advance_new_virus_notice(u32 obj) {
+/* "New virus data" notice step. First counts a delay timer up on each call; once
+ * it reaches the end, looks up the script index and runs the notice script.
+ * Later calls wait for the chatbox to clear. */
+static void advance_new_virus_notice(S20364C0 *menu, u16 *notice_archive) {
     s32 timer;
     u32 script_index;
 
-    if (LD8(obj + 2) == 1) {
-        wait_for_chatbox_clear(G(Rec_wait_for_chatbox_clear_obj, obj));
-        return obj;
+    if (menu->StateHandled == NOTICE_STEP_WAIT_CHATBOX) {
+        wait_for_chatbox_clear(menu);
+        return;
     }
 
-    timer = LDS8(obj + 6) + 2;
-    ST8(obj + 6, (u8)timer);
-    if (timer < NEW_VIRUS_NOTICE_DELAY)
-        return obj;
+    /* the timer byte is read as signed */
+    timer = (s8)menu->Unk_06 + NOTICE_DELAY_PER_CALL;
+    menu->Unk_06 = timer;
+    if (timer < NOTICE_DELAY_END)
+        return;
 
-    script_index = call_table_GetByte16Row_203EAE0_800AB3A_sub_802C2D0(0, 0xA);
-    obj = (u32)(uintptr_t)call_chatbox_runScript_sub_802C2D0(A_TextScriptYouGotNewVirusData, script_index).r5;
-    ST8(obj + 2, 1);
-    return obj;
+    script_index = get_byte_in_row(NOTICE_SCRIPT_ROW, NOTICE_SCRIPT_COLUMN).byte_value;
+    chatbox_runScript_impl(notice_archive, script_index);
+    menu->StateHandled = NOTICE_STEP_WAIT_CHATBOX;
 }
 
-/* battle_newVirusDataMessageStep_802C2D0: r5 = notice object; r5 is the only input and output used here. */
+/* battle_newVirusDataMessageStep_802C2D0: r5 = menu state object; r5, r6 and r7 are kept. */
 Next battle_newVirusDataMessageStep_802C2D0(void) {
-    R5 = advance_new_virus_notice(R5);
+    u32 menu = R5, saved_r6 = R6, saved_r7 = R7;
+    advance_new_virus_notice(G(S20364C0, menu), G(u16, A_TextScriptYouGotNewVirusData));
+    R5 = menu;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -11457,83 +11451,56 @@ Next battle_aiPickRandomRowObject(void) {
 }
 
 /* ── ai_pickTargetPanelAndStartAttack ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
+u32 object_read_flags(BattleObject *object);
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+TargetPanel_battle_pickRandomTargetPanel pick_random_target_panel_battle_pickRandomTargetPanel(BattleObject *object, u32 requiredFlags, u32 forbiddenFlags);
+SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier, BattleObject *battleObject, u32 r6, u32 savedR4, u32 savedR7);
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result){ R2, R3 };
-}
+enum {
+    TARGETING_ALT_FLAG = 0x10,   /* object flag that selects the second targeting table */
+    PANEL_ATTACK_BOOST = 5,      /* AttackBoost2 of the started attack */
+    PANEL_ATTACK_DURATION = 8,   /* AttackDuration of the started attack */
+    PANEL_ATTACK_TIER = 2        /* difficulty tier, stored as AttackVariant */
+};
 
-typedef struct { u32 r0, r1, r3, r4, r5, r6; AIAttackVars *r7; } call_battle_pickRandomTargetPanel_result;
-/* register form: generated wrapper: battle_pickRandomTargetPanel has no typed C interface yet */
-static inline call_battle_pickRandomTargetPanel_result call_battle_pickRandomTargetPanel(u32 r2, u32 r3, BattleObject *r5) {
-    R2 = r2;
-    R3 = r3;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_pickRandomTargetPanel);
-    return (call_battle_pickRandomTargetPanel_result){ R0, R1, R3, R4, R5, R6, G(AIAttackVars, R7) };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5; Rec_pick_target_panel_and_start_attack_ai_state *r6; u32 r7, r8, r9, r10, r11, r12; } call_aiAttack_initVarsAndStart_80116AE_result;
-/* register form: generated wrapper: aiAttack_initVarsAndStart_80116AE has no typed C interface yet */
-static inline call_aiAttack_initVarsAndStart_80116AE_result call_aiAttack_initVarsAndStart_80116AE(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(aiAttack_initVarsAndStart_80116AE);
-    return (call_aiAttack_initVarsAndStart_80116AE_result){ R1, R2, R3, R4, R5, G(Rec_pick_target_panel_and_start_attack_ai_state, R6), R7, R8, R9, R10, R11, R12 };
-}
-
-/* Object flag (from object_getFlag) that selects the second targeting table. */
-#define TARGETING_ALT_FLAG 0x10
-
-/* Pick a random target panel and start attack 5 against it.
- * Returns the AI step counter as it was before being advanced (for the flags). */
-u16 pick_target_panel_and_start_attack(BattleObject *user) {
-    u32 object_flags = call_object_getFlag((uintptr_t)user);
+/* Pick a random target panel and start an attack against it, then advance the AI to its next step.
+ * carried_value is handed on to the attack setup. */
+void pick_target_panel_and_start_attack(
+    BattleObject *user, Rec_pick_target_panel_and_start_attack_ai_state *ai_state, AIAttackVars *attack_vars,
+    const u32 *default_filters, const u32 *alt_filters, u32 carried_value) {
+    u32 object_flags = object_read_flags(user);
 
     /* Panel requirements for the random pick; they depend on the object's flags and alliance. */
-    u32 panel_params = A_byte_802D410;
+    const u32 *filter_table = default_filters;
     if (object_flags & TARGETING_ALT_FLAG)
-        panel_params = A_byte_802D420;
+        filter_table = alt_filters;
 
-    call_GetAllianceDependentPanelParamArgs_result args =
-        call_GetAllianceDependentPanelParamArgs(panel_params, (uintptr_t)user);
-    call_battle_pickRandomTargetPanel_result target =
-        call_battle_pickRandomTargetPanel(args.r2, args.r3, user);
+    PanelParamPair filters = get_alliance_dependent_panel_param_args(filter_table, user);
+    TargetPanel_battle_pickRandomTargetPanel target =
+        pick_random_target_panel_battle_pickRandomTargetPanel(user, filters.param, filters.args);
 
-    AIAttackVars *attack_vars = target.r7;
-    attack_vars->TargetPanelX = target.r0;
-    attack_vars->TargetPanelY = target.r1;
+    attack_vars->TargetPanelX = target.x;
+    attack_vars->TargetPanelY = target.y;
     attack_vars->TargetObjectPtr = NULL;
     attack_vars->ScratchVarWord = 0;
 
-    call_aiAttack_initVarsAndStart_80116AE_result attack =
-        call_aiAttack_initVarsAndStart_80116AE(5, 8, 2, target.r5, target.r6);
+    init_attack_vars_and_start(
+        PANEL_ATTACK_BOOST, PANEL_ATTACK_DURATION, PANEL_ATTACK_TIER, user,
+        (uintptr_t)ai_state, carried_value, (uintptr_t)attack_vars);
 
     /* Advance the AI to its next step and reset the halfword at the start of its state. */
-    Rec_pick_target_panel_and_start_attack_ai_state *ai_state = attack.r6;
-    u16 step = ai_state->unk_04;
-    ai_state->unk_04 = step + 1;
+    ai_state->unk_04++;
     ai_state->unk_00 = 0;
-    return step;
 }
 
 /* ai_pickTargetPanelAndStartAttack(r5 = object, r6 = AI state, r7 = attack vars) -> r0 = 3 */
 Next ai_pickTargetPanelAndStartAttack(void) {
-    u16 previous_step = pick_target_panel_and_start_attack(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r7 = R7;
+    pick_target_panel_and_start_attack(
+        G(BattleObject, R5), G(Rec_pick_target_panel_and_start_attack_ai_state, R6), G(AIAttackVars, R7),
+        G(u32, A_byte_802D410), G(u32, A_byte_802D420), R4);
+    R4 = saved_r4;
+    R7 = saved_r7;
     R0 = 3;
     RETURN_TO_CALLER();
 }

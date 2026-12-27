@@ -2770,111 +2770,50 @@ Next object_runUpdateDispatch_811A190(void) {
 }
 
 /* ── submenu_updateChipPreviewSprite_811A1B0 ── */
-#define oCursorByte         0x0C   /* u8  current cursor byte */
-#define oCursorByteBak      0x0D   /* u8  backup cursor byte */
-#define oChipIndex          0x0E   /* u16 selected chip id */
-#define oChipIndexBak       0x10   /* u16 backup chip id */
-#define oFlagsPtr           0x14   /* u32 ptr to gate-flags byte */
-#define oChipData_Palette   0x07   /* u8  palette field inside ChipData */
+/* layout as this function uses it: the palette selector inside a chip data record */
+typedef struct {
+    u8 pad_00[7];
+    u8 paletteIndex;
+} ChipPreviewRecord;
 
-/* register form: calls submenu_compareCursorBytes_811A24C outside this file,
- * which has no typed C interface yet. Z is set when the two byte sequences match. */
-static bool cursor_bytes_match(void) {
-    GUEST_CALL(submenu_compareCursorBytes_811A24C);
-    return ZERO_FLAG();
-}
-
-/* register form: calls getChip8021DA8 outside this file, which has no typed C
- * interface yet. Preserves r4, r5, r6 across the call. */
-static u32 get_chip_ptr(u32 chip_index) {
-    R0 = chip_index;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
-}
-
-/* register form: calls sprite_setPalette outside this file, which has no typed
- * C interface yet. Preserves r1, r4, r5, r6; clobbers r0, r2, r3, lr.
- * After the call cpu.nz/c/v hold the callee's flags. */
-static u32 sprite_set_palette(u32 palette) {
-    R0 = palette;
-    GUEST_CALL(sprite_setPalette);
-    return R0;
-}
-
-/* Result struct for the chip-preview handler. */
-struct ChipPreviewResult {
-    u32 r0;
-    u32 r1;
-    u32 r4;
-    u32 r6;
-    u32 nz_val;   /* passed to SET_FLAGS_NZ in the adapter */
+enum {
+    PREVIEW_HOLD_FLAG = 1 << 1   /* gate flag: keep the current preview while the cursor is unchanged */
 };
 
-/*
- * One per-line chip-preview routine.
- *
- * If the two cursor byte sequences match AND gate-bit-1 of the flags byte
- * is set, we bail early: r0/r1 hold the loaded values, r4/r6 pass through
- * from the callee, and the adapter sets N,Z from the TST result (C,V
- * stay from submenu_compareCursorBytes).
- *
- * Otherwise we load the selected chip index and cursor byte, look up the
- * chip's palette, remap it through the ROM constant table at
- * byte_811A1E0, call sprite_setPalette, and save the current selection
- * as the new backup.
- */
-static struct ChipPreviewResult chip_preview(Rec_chip_preview_menu *menu, u32 r4_in, u32 r6_in) {
-    struct ChipPreviewResult res;
-    res.r4 = r4_in;
-    res.r6 = r6_in;
+CursorCompare compare_cursor_bytes(S2008450 *cursorBlock);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 
-    if (cursor_bytes_match()) {
-        u32 flags_byte = *menu->unk_14;
-        u32 tst = flags_byte & 2;
-        if (tst != 0) {
-            /* Gate bit set – skip preview, return early. */
-            res.r0  = flags_byte;
-            res.r1  = 2;
-            res.nz_val = tst;
-            return res;
-        }
+/*
+ * Update the chip-preview sprite palette of a submenu line.
+ *
+ * Nothing happens when the cursor bytes match and the hold flag is set.
+ * Otherwise the selected chip's palette is looked up, remapped through
+ * byte_811A1E0 and applied to the sprite, and the current selection is
+ * saved as the previous one.
+ */
+static void update_chip_preview_sprite(S2008450 *menu, ObjectHeader *sprite) {
+    CursorCompare cursor = compare_cursor_bytes(menu);
+
+    if (cursor.paletteStep == cursor.frameCounter) {
+        if ((*menu->FlagBytes & PREVIEW_HOLD_FLAG) != 0)
+            return;
     }
 
-    /* Normal preview path. */
-    u16 chip_idx = menu->unk_0E;
-    u8  cur_byte = menu->unk_0C;
-    res.r4 = chip_idx;
-    res.r6 = cur_byte;
+    u16 chip_index = menu->ChipIndex;
+    u8 cursor_byte = menu->Animation;
 
-    u32 chip_ptr = get_chip_ptr(chip_idx);
-    u8  raw_pal  = LD8(chip_ptr + oChipData_Palette);
-    u8  mapped   = byte_811A1E0[raw_pal];
+    ChipDataPtr chip = chip_data_ptr_getChip8021DA8(chip_index);
+    const ChipPreviewRecord *record = (const ChipPreviewRecord *)chip.addr;
+    set_sprite_palette(byte_811A1E0[record->paletteIndex], sprite);
 
-    /* Load remap table address into r1 (preserved by sprite_setPalette). */
-    res.r1 = A_byte_811A1E0;
-
-    u32 r0 = sprite_set_palette(mapped);
-    res.r0     = r0;
-    res.nz_val = r0;   /* sprite_setPalette flags approximate sign/zero of r0 */
-
-    /* Stash current values so the next comparison detects changes. */
-    menu->unk_10 = chip_idx;
-    menu->unk_0D = cur_byte;
-
-    return res;
+    /* Remember what is shown now. */
+    menu->Unk_10 = chip_index;
+    menu->AnimationLoaded = cursor_byte;
 }
 
-/* submenu_updateChipPreviewSprite_811A1B0(r5 = cursor-line struct ptr, lr = return addr)
- * outputs: nz c v r0 r1 r2 r3 r4 r6 lr
- * r2, r3, lr are only ever left behind by callees (GUEST_CALLs);
- * the adapter writes only what chip_preview computes. */
 Next submenu_updateChipPreviewSprite_811A1B0(void) {
-    struct ChipPreviewResult res = chip_preview(G(Rec_chip_preview_menu, R5), R4, R6);
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R6 = res.r6;
-    SET_FLAGS_NZ(res.nz_val);
+    update_chip_preview_sprite(G(S2008450, R5), G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7725,73 +7664,51 @@ Next sprite_updateFlashShader(void) {
 }
 
 /* ── sprite_applyStateSpriteTransform ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NibbleAddress nibble_address(const ObjectHeader *obj, u32 obj_address);
-/* generated wrapper: object_getSubRecordFromByte2_811B984 calls its typed function nibble_address directly (C values, no guest registers) */
-static inline Rec_copy_record_position_record *call_sub_811B984(ObjectHeader *r5) {
-    return nibble_address(r5, (u32)(uintptr_t)r5).sum;
-}
-
-typedef struct { ObjectHeader *r5; u32 r7; } call_sprite_makeScalable_result_sprite_applyStateSpriteTransform;
-/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
-static inline call_sprite_makeScalable_result_sprite_applyStateSpriteTransform call_sprite_makeScalable_sprite_applyStateSpriteTransform(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeScalable);
-    return (call_sprite_makeScalable_result_sprite_applyStateSpriteTransform){ G(ObjectHeader, R5), R7 };
-}
-
-typedef struct { u32 r1, r2, r4; ObjectHeader *r5; u32 r6, r7; } call_sprite_setScaleParameters_result_sprite_applyStateSpriteTransform;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result_sprite_applyStateSpriteTransform call_sprite_setScaleParameters_sprite_applyStateSpriteTransform(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result_sprite_applyStateSpriteTransform){ R1, R2, R4, G(ObjectHeader, R5), R6, R7 };
-}
-
+void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-typedef struct { u32 sprite_addr; bool c; bool v; } call_sprite_setUnk0x2c_result_sprite_applyStateSpriteTransform;
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline call_sprite_setUnk0x2c_result_sprite_applyStateSpriteTransform call_sprite_setUnk0x2c_sprite_applyStateSpriteTransform(u32 script_param, ObjectHeader *header) {
-    SpriteSlot result = store_script_param(header, script_param);
-    return (call_sprite_setUnk0x2c_result_sprite_applyStateSpriteTransform){ result.sprite_addr, (u32)result.sprite_offset + (u32)(u32)(uintptr_t)header < (u32)result.sprite_offset, ((~((u32)result.sprite_offset ^ (u32)(u32)(uintptr_t)header) & ((u32)result.sprite_offset ^ ((u32)result.sprite_offset + (u32)(u32)(uintptr_t)header))) >> 31) != 0 };
-}
 
 /* sprite_applyStateSpriteTransform (0811B914).
  *
- * Picks a transform from the sprite's state byte and applies it. The original pops
- * r4-r7 on exit, so those come back as they went in. r5 comes back as the sprite
- * pointer that was passed in, not the re-targeted one.
+ * Picks a transform from the current transform kind and applies it to the sprite,
+ * then stores the next phase in the sprite.
  *
- * Flags: each path's last flag-setting instruction fixes C and V:
- *   idle        mov r3, r0 (flag-setting ADDS #0)   C = 0, V = 0
- *   state 0x10  cmp r4, #0x10 (equal operands)      C = 1, V = 0
- *   offset      adds r0, r0, r1                     C and V from the addition
- *   scaled      sprite_setUnk0x2c's C and V
- * N and Z come from the final state value (tst or mov). */
+ * Flags: each path's last flag-setting instruction fixes carry and overflow:
+ *   idle        copy of the record address        carry clear, overflow clear
+ *   copy        compare of equal values           carry set, overflow clear
+ *   offset      the position addition             from the addition
+ *   scaled      sprite_setUnk0x2c's address sum
+ * N and Z come from the final phase value. */
 
-#define XFORM_KIND_IDLE      0x00u
-#define XFORM_KIND_COPY      0x10u   /* copy the record's position into the sprite */
-#define XFORM_KIND_SCALED    0x0Cu   /* scale the sprite */
-#define XFORM_RECORD_POS     0x0Eu   /* signed halfword: record position */
-#define XFORM_RECORD_FLAG    0x0Cu   /* halfword set to 0xB0 */
-#define XFORM_SPRITE_STATE   0x0Au   /* byte: state written by this function */
-#define XFORM_SPRITE_SCALE   0x12u   /* halfword: scale value */
-#define XFORM_SPRITE_POS0    0x10u   /* halfword: position (copy path) */
-#define XFORM_SPRITE_POS1    0x14u   /* halfword: position (copy and offset paths) */
-#define XFORM_SPRITE_OFFSET  0x16u   /* halfword: position plus table offset */
+enum {
+    XFORM_KIND_IDLE = 0x00,
+    XFORM_KIND_SCALED = 0x0C,     /* scale the sprite */
+    XFORM_KIND_COPY = 0x10,       /* copy the record's position into the sprite */
+    XFORM_KIND_STEP = 4,          /* the other kinds are byte offsets into the offset table */
 
+    PHASE_NONE = 0,
+    PHASE_OFFSET_APPLIED = 0x04,
+    PHASE_SCALED = 0x0C,
+    PHASE_COPIED = 0x14,
 
-/* CMP operands that produce carry c and overflow v. */
+    RECORD_MARK = 0xB0,           /* written to the record when its position is taken */
+    SPRITE_SCALE = 0x40
+};
+
+#define SCALED_SPRITE_PARAM (~(0xFCu << 24))   /* stored by sprite_setUnk0x2c */
+#define SIGN_BIT 0x80000000u
+#define LARGEST_POSITIVE 0x7FFFFFFFu
+#define ALL_BITS_SET 0xFFFFFFFFu
+
+/* Compare operands that produce the given carry and overflow. */
 static void cv_operands(bool c, bool v, u32 *a, u32 *b) {
     if (!v) {
         *a = 0;
         *b = c ? 0u : 1u;
     } else {
-        *a = c ? 0x80000000u : 0x7FFFFFFFu;
-        *b = c ? 1u : 0xFFFFFFFFu;
+        *a = c ? SIGN_BIT : LARGEST_POSITIVE;
+        *b = c ? 1u : ALL_BITS_SET;
     }
 }
 
@@ -7799,81 +7716,83 @@ static void cv_operands(bool c, bool v, u32 *a, u32 *b) {
  * and returns the position. */
 static s32 copy_record_position(Rec_copy_record_position_record *record, S2008450 *sprite) {
     s32 pos = record->unk_0E;
-    record->unk_0C = 0xB0;
-    ST16((u32)(uintptr_t)sprite + XFORM_SPRITE_POS0, pos);
+    record->unk_0C = RECORD_MARK;
+    sprite->PosX = pos;
     sprite->PosY = pos;
     return pos;
 }
 
 SpriteTransformResult apply_state_sprite_transform(S2008450 *sprite,
-                                                          u32 entryR1, u32 entryR2,
-                                                          u32 entryR4, u32 entryR6,
-                                                          u32 entryR7) {
-    SpriteTransformResult t;
-    Rec_copy_record_position_record *record = call_sub_811B984((ObjectHeader *)sprite);    /* this sprite's record */
+                                                          u32 second_value, u32 third_value,
+                                                          u32 kept_first, u32 kept_second,
+                                                          u32 kept_third) {
+    /* this sprite's record */
+    Rec_copy_record_position_record *record =
+        nibble_address((ObjectHeader *)sprite, (uintptr_t)sprite).sum;
     u32 kind = unk_2037780.unk_0C;
 
-    S2008450 *target = sprite;   /* the sprite that gets the state byte */
-    u32 state = 0;
-    bool carry = false;    /* idle path: mov r3, r0 leaves C = 0 */
-    bool overflow = false; /* and V = 0 */
+    u32 phase = PHASE_NONE;
+    bool carry = false;
+    bool overflow = false;
 
-    /* Registers a path does not touch keep their entry values. */
-    t.r0 = A_unk_2037780;
-    t.r1 = entryR1;
-    t.r2 = entryR2;
-    t.r3 = (u32)(uintptr_t)record;
+    /* Values a path does not change are handed back as they are. */
+    u32 value = A_unk_2037780;
+    u32 extra = second_value;
+    u32 spare = third_value;
+    u32 address = (uintptr_t)record;
 
     if (kind == XFORM_KIND_IDLE) {
         /* Nothing to apply. */
     } else if (kind == XFORM_KIND_COPY) {
-        t.r0 = (u16)record->unk_0E;
-        sprite->PosY = t.r0;
-        state = 0x14;
-        carry = true;          /* cmp r4, #0x10 with equal operands */
+        value = (u16)record->unk_0E;
+        sprite->PosY = value;
+        phase = PHASE_COPIED;
+        carry = true;          /* the kind compared equal */
         overflow = false;
     } else {
         s32 pos = copy_record_position(record, sprite);
-        t.r0 = pos;
+        value = pos;
 
         if (kind == XFORM_KIND_SCALED) {
-            /* Retarget to the scalable sprite, then scale it. */
-            u32 scaled = (u32)(uintptr_t)call_sprite_makeScalable_sprite_applyStateSpriteTransform((u32)(uintptr_t)sprite).r5;
-            ST16(scaled + XFORM_SPRITE_SCALE, 0x40);
+            sprite_make_scalable((ObjectHeader *)sprite, (uintptr_t)sprite);
+            sprite->StepTimer = SPRITE_SCALE;     /* holds the scale value on this path */
 
-            call_sprite_setScaleParameters_result_sprite_applyStateSpriteTransform scale =
-                call_sprite_setScaleParameters_sprite_applyStateSpriteTransform(0, 0x40, 0x40, scaled);
-            target = (S2008450 *)scale.r5;
-            t.r1 = scale.r1;
-            t.r2 = scale.r2;
+            ScaleParameters scale =
+                apply_scale_parameters(0, SPRITE_SCALE, SPRITE_SCALE, (ObjectHeader *)sprite);
+            extra = scale.x_after;
+            spare = scale.y_after;
 
-            t.r0 = ~(0xFCu << 24);   /* mvn of (0xFC << 24) = 0x03FFFFFF */
-            call_sprite_setUnk0x2c_result_sprite_applyStateSpriteTransform unk = call_sprite_setUnk0x2c_sprite_applyStateSpriteTransform(t.r0, ((ObjectHeader *)target));
-            t.r3 = unk.sprite_addr;
-            carry = unk.c;
-            overflow = unk.v;
-            state = 0xC;
+            value = SCALED_SPRITE_PARAM;
+            SpriteSlot slot = store_script_param((ObjectHeader *)sprite, value);
+            address = slot.sprite_addr;
+
+            u32 offset = slot.sprite_offset;
+            u32 base = (uintptr_t)sprite;
+            u32 end = offset + base;
+            carry = end < offset;
+            overflow = ((~(offset ^ base) & (offset ^ end)) >> 31) != 0;
+            phase = PHASE_SCALED;
         } else {
-            /* Add the per-state table entry to the position. */
-            u32 addend = LD32(A_byte_811B974 + kind);
+            /* Add the table entry for this kind to the position. */
+            u32 addend = byte_811B974[kind / XFORM_KIND_STEP];
             u32 sum = pos + addend;
             sprite->TargetPos = sum;
 
-            t.r0 = sum;
-            t.r1 = addend;
+            value = sum;
+            extra = addend;
             carry = sum < pos;
             overflow = (((pos ^ sum) & (addend ^ sum)) >> 31) != 0;
-            state = 4;
+            phase = PHASE_OFFSET_APPLIED;
         }
     }
 
-    target->CurPhase = state;
+    sprite->CurPhase = phase;
 
-    t.r4 = entryR4;
-    t.r5 = sprite;         /* popped back to the entry value */
-    t.r6 = entryR6;
-    t.r7 = entryR7;
-    t.state = state;
+    SpriteTransformResult t = {
+        value, extra, spare, address,
+        kept_first, sprite, kept_second, kept_third,
+        phase
+    };
     cv_operands(carry, overflow, &t.cmpA, &t.cmpB);
     return t;
 }
@@ -8572,17 +8491,11 @@ Next sprite_setUnk2cMaskFromObjectTable_811BBB8(void) {
 typedef struct { u8 InUse; u8 pad_01[8]; u8 State; u8 pad_0A[4]; u16 unk_0E; u8 pad_10[8]; u16 unk_18; } WindowRecord;
 
 /* What the window update leaves behind: the result value and what the entry lookup found. */
-typedef struct {
-    u32 value;               /* the state byte if the entry was written, else its in-use byte */
-    BattleObject *entry;     /* address of the looked-up entry */
-    u32 entryOffset;         /* byte offset of the entry from the array base */
-    u32 inUseByte;           /* first byte of the entry */
-} WindowStateUpdate;
 
 StructEntryLookup lookup_struct_entry(u32 index);
 
 /* Look up the window entry for lookupKey and, if it is in use, store its state values. */
-static WindowStateUpdate update_window_state(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord) {
+WindowStateUpdate update_window_state(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord) {
     StructEntryLookup found = lookup_struct_entry(lookupKey);
     WindowStateUpdate update = { found.flagByte, found.address, found.offset, found.flagByte };
 

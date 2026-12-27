@@ -2190,17 +2190,19 @@ Next battleObject_updateHPMeters_801C168(void) {
 }
 
 /* ── easeStepTowardTarget_801C1D0 ── */
-/* Snap a value toward a target by 1/8 of the remaining distance (plus 2),
- * and record "state 2, counter 10" in the battle object.
- * Returns the adjusted value, clamped so it never passes the target. */
-u32 step_toward_target_easeStepTowardTarget_801C1D0(u32 value, u32 target, BattleObject *object) {
-    /* The struct is inferred from the summary (a battle object with a state
-     * byte and a counter byte). The counter byte is at the CurAction offset. */
-    object->CurState = BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET;   /* state = 2 */
-    object->CurAction = CUR_ACTION_STEP_TOWARD; /* counter = 10 */
+enum {
+    EASING_STEP_BONUS = 2
+};
 
-    s32 diff = target - value;
-    u32 result = value + ((diff >> 3) + 2);
+/* Advance by one eighth of the remaining gap plus a fixed bonus,
+ * clamping the result at the target. */
+u32 step_toward_target_easeStepTowardTarget_801C1D0(u32 value, u32 target, BattleObject *object) {
+    /* Enter the easing state and set its counter. */
+    object->CurState = BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET;
+    object->CurAction = CUR_ACTION_STEP_TOWARD;
+
+    s32 gap = target - value;
+    u32 result = value + ((gap >> 3) + EASING_STEP_BONUS);
 
     if ((s32)result > (s32)target)
         result = target;
@@ -7431,10 +7433,6 @@ typedef struct {
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
 /* The claim's result, plus the address the UI request leaves behind. */
-typedef struct {
-    AddStatusResult status;
-    u32 request_base;       /* eStruct2035280 after a claim, else the second caller value */
-} StatusSlotClaim;
 
 /* Claim a status slot for `object`, storing the two caller bytes beside it.
  * The first free slot wins; if the object already owns a slot, or all four
@@ -7443,7 +7441,7 @@ typedef struct {
  * The status holds, in order: 1 if nothing was claimed (else 0); the last
  * owner scanned (on a claim, the request word); the number of slots left to
  * scan (on a claim, the slot kind); and the two sides of the last compare. */
-static StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object)
+StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object)
 {
     u32 slot = 0;
     BattleObject *owner = NULL;     /* owner of the last occupied slot looked at */
@@ -8632,57 +8630,58 @@ Next battle_spawnObjectFromRecord_801E022(void) {
 }
 
 /* ── background_applyFixedTilePatch_801E03E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_background_applyFixedTilePatch_801E03E){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E;
-/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
-static inline call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E call_flagSetBits_eStruct2035280_801BEB8_background_applyFixedTilePatch_801E03E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-    return (call_flagSetBits_eStruct2035280_801BEB8_result_background_applyFixedTilePatch_801E03E){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 /* background_applyFixedTilePatch_801E03E: 0801E03E-0801E060 THUMB, bn6f asm00_2.s:32455
- * Copies the 6x2 tile block at (j, i) of eStruct2035280 from hudFixedTileBlock_801EDFC, then sets
- * flag bit 0x80 via flagSetBits. The caller's r4 and r5 are restored on return. */
+ * Copies the fixed 6x2 tile patch from hudFixedTileBlock_801EDFC into background tile block 3,
+ * at the position stored in eStruct2035280, then flags the background update. */
+
+enum {
+    PATCH_TILE_BLOCK_background_applyFixedTilePatch_801E03E = 3,
+    PATCH_WIDTH_TILES = 6,
+    PATCH_HEIGHT_TILES = 2,
+    PATCH_UPDATE_FLAG = 1 << 7
+};
+
+/* Start of eStruct2035280, layout as this function uses it: where the tile patch goes. */
+typedef struct {
+    u8 unk_00;
+    u8 PatchColumn;
+    u8 PatchRow;
+} TilePatchPosition;
 
 typedef struct {
-    u32 r4;
-    u32 r5;
-} SavedTilePatchRegs;
+    u32 flag_bits;       /* bits that were set in the flag word */
+    u32 status_flags;    /* flag word after setting them */
+    u32 tile_source_end; /* tile id source pointer after the copy */
+    u32 kept_first;      /* caller's values, handed back unchanged */
+    u32 kept_second;
+} TilePatchResult_background_applyFixedTilePatch_801E03E;
 
-static SavedTilePatchRegs apply_fixed_tile_patch(u32 saved_r4, u32 saved_r5) {
-    /* j and i are the tile-block coordinates stored in eStruct2035280. */
-    u32 j = LD8(A_eStruct2035280 + 0x1);
-    u32 i = LD8(A_eStruct2035280 + 0x2);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-    /* Tile block index 3, 6 x 2 tiles, ids from hudFixedTileBlock_801EDFC. */
-    call_CopyBackgroundTiles(j, i, 3, A_hudFixedTileBlock_801EDFC, 6, 2);
+static TilePatchResult_background_applyFixedTilePatch_801E03E apply_fixed_tile_patch(u32 kept_first, u32 kept_second) {
+    const TilePatchPosition *position = (const TilePatchPosition *)&eStruct2035280;
+    u32 column = position->PatchColumn;
+    u32 row = position->PatchRow;
 
-    /* Set bit 7 in the patch flag word. */
-    call_flagSetBits_eStruct2035280_801BEB8_background_applyFixedTilePatch_801E03E(1u << 7);
+    CopyTilesResult copy = copy_background_tile_block(column, row, PATCH_TILE_BLOCK_background_applyFixedTilePatch_801E03E,
+                                                      hudFixedTileBlock_801EDFC,
+                                                      PATCH_WIDTH_TILES, PATCH_HEIGHT_TILES);
 
-    /* The original pops r4 and r5 back to their entry values. */
-    SavedTilePatchRegs restored = { saved_r4, saved_r5 };
-    return restored;
+    u32 status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(PATCH_UPDATE_FLAG);
+
+    TilePatchResult_background_applyFixedTilePatch_801E03E result = { PATCH_UPDATE_FLAG, status_flags, copy.tile_ptr, kept_first, kept_second };
+    return result;
 }
 
 Next background_applyFixedTilePatch_801E03E(void) {
-    SavedTilePatchRegs regs = apply_fixed_tile_patch(R4, R5);
-    R4 = regs.r4;
-    R5 = regs.r5;
+    TilePatchResult_background_applyFixedTilePatch_801E03E patch = apply_fixed_tile_patch(R4, R5);
+    R0 = patch.flag_bits;
+    R1 = A_eStruct2035280;
+    R2 = patch.status_flags;
+    R3 = patch.tile_source_end;
+    R4 = patch.kept_first;
+    R5 = patch.kept_second;
     RETURN_TO_CALLER();
 }
 
@@ -9394,28 +9393,8 @@ static inline void call_dispatch_801DACC_sub_801E2BA(u32 requested) {
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_sub_801E2BA;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_sub_801E2BA call_renderTextGfx_8045F8C_sub_801E2BA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_sub_801E2BA){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA call_eStruct2035280_SetRequestBits_801BECC_sub_801E2BA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_sub_801E2BA){ R1, R2 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
 void run_selected_routines(u32 mask);
 /* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
@@ -9423,35 +9402,52 @@ static inline void call_dispatch_801DA48_sub_801E2BA(u32 mask) {
     run_selected_routines(mask);
 }
 
-void show_timed_message(u32 value) {
-    const u32 request = 1u << 8;
-    const u32 state = A_eStruct2035280;
+enum {
+    REQUEST_TIMED_MESSAGE = 1 << 8,
+    TIMED_MESSAGE_FRAMES = 60,
+    MESSAGE_TYPE_VALUE = 2,                 /* a type 0 message cannot be interrupted */
+    TEXT_ENTRY_NONZERO_VALUE = 0xF,
+    TEXT_ENTRY_ZERO_VALUE = 0x10,
+    MESSAGE_TILES_VRAM = 0x06009560,
+    MESSAGE_WIDTH = 10
+};
 
-    if (LD32(state + 0x40) & request) {
-        /* A type 0 message cannot be interrupted. */
-        if (LD8(state + 0xC) == 0)
+/* The message fields of eStruct2035280, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 MessageTimer;
+    u8 MessageType;
+    u8 pad_0D[0x33];
+    u32 RequestFlags;
+} BattleMessageState;
+
+/* Show a timed battle message about a value, unless a type 0 message is already requested. */
+void show_timed_message(u16 *text_archive, u32 value) {
+    BattleMessageState *state = (BattleMessageState *)&eStruct2035280;
+
+    if (state->RequestFlags & REQUEST_TIMED_MESSAGE) {
+        if (state->MessageType == 0)
             return;
-        call_dispatch_801DACC_sub_801E2BA(request);
+        call_dispatch_801DACC_sub_801E2BA(REQUEST_TIMED_MESSAGE);
     }
 
-    ST8(state + 0xB, 60);
-    ST8(state + 0xC, 2);
+    state->MessageTimer = TIMED_MESSAGE_FRAMES;
+    state->MessageType = MESSAGE_TYPE_VALUE;
 
     S200A220 *messageData = eToolkit.Unk200a220_Ptr;
     messageData->Unk_08 = value;
 
-    u32 script = value != 0 ? 0xF : 0x10;
-    call_renderTextGfx_8045F8C_sub_801E2BA(A_TextScript86F0374, script,
-                                A_byte_203C4E0, 0x06009560,
-                                10, 1, A_dword_86B7AE0, 0);
+    u32 entry = value != 0 ? TEXT_ENTRY_NONZERO_VALUE : TEXT_ENTRY_ZERO_VALUE;
+    render_text_entry(text_archive, entry, A_byte_203C4E0, MESSAGE_TILES_VRAM,
+                      MESSAGE_WIDTH, 1, A_dword_86B7AE0, 0);
 
-    call_eStruct2035280_SetRequestBits_801BECC_sub_801E2BA(request);
-    call_dispatch_801DA48_sub_801E2BA(request);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(REQUEST_TIMED_MESSAGE);
+    call_dispatch_801DA48_sub_801E2BA(REQUEST_TIMED_MESSAGE);
 }
 
 Next battle_showTextWithValue_801E2BA(void) {
     u32 value = R0, saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    show_timed_message(value);
+    show_timed_message(G(u16, A_TextScript86F0374), value);
     R0 = value;
     R4 = saved4;
     R5 = saved5;
@@ -9814,88 +9810,74 @@ Next battle_setHudVariant(void) {
 }
 
 /* ── sub_801E4B0 ── */
-/* sub_801E4B0: scan the four u16 slots at +0x28 of the struct passed in r5
- * (0xFF marks the end of the used slots; values above 8 count as 8). Each
- * filled slot is handed to the IWRAM handler call_sub_3005EBA twice - first
- * with mode 0 and a five-word parameter block on the stack, then with mode 3,
- * keeping only the saved slot offset on the stack. Afterwards bit 0x2000 is
- * cleared in the state flag word at 0x20352C4; r0-r3 end up as that flag
- * helper leaves them, exactly like the original. */
+/* Erases the right-aligned labels listed in the owner's four halfword slots
+ * (0xFF ends the list, values above 8 count as 8): each label's rectangle is
+ * blanked on two backgrounds, then the flag that marks the labels as shown is
+ * cleared. */
 
-#define SLOT_TABLE_OFFSET 0x28   /* four u16 slots in the struct from r5 */
-#define SLOT_TABLE_ENTRIES 4
-#define SLOT_EMPTY 0xFF
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-/* register form: calls call_sub_3005EBA outside this file, which has no typed C
- * interface yet. It is invoked twice per slot: besides r0-r3 it is handed
- * further values in r4-r6 and reads a parameter block that the original builds
- * by hand on the guest stack, with the slot offset saved just above that block
- * so the second call finds it as its only stack word - so the whole call
- * sequence, including the SP pushes, is staged here. */
-static void dispatch_slot_pair(u32 pos, u32 slot_offset, u32 level, u32 slot_addr) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+enum {
+    LABEL_SLOTS_OFFSET = 0x28,          /* position of the slot list in the owner */
+    LABEL_SLOT_COUNT = 4,
+    LABEL_SLOT_END = 0xFF,              /* first unused slot */
+    LABEL_MAX_VALUE = 8,
+    LABEL_RIGHT_COLUMN = 0x1D,          /* every label ends at this tile column */
+    LABEL_HEIGHT_sub_801E4B0 = 2,                   /* tiles; labels are stacked from row 0 */
+    LABEL_FIRST_BACKGROUND = 0,
+    LABEL_SECOND_BACKGROUND = 3,
+    BLANK_TILE = 0,
+    SLOT_LABELS_SHOWN_FLAG = 1 << 13
+};
 
-    SP -= 24;                        /* parameter block plus saved slot offset */
-    ST32(SP, pos);
-    ST32(SP + 4, slot_offset);
-    ST32(SP + 8, 0);
-    ST32(SP + 12, level + 1);
-    ST32(SP + 16, 2);
-    ST32(SP + 20, slot_offset);
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[LABEL_SLOTS_OFFSET];
+    u16 LabelValues[LABEL_SLOT_COUNT];
+} CustomSlotLabels;
 
-    R0 = pos;                        /* first call: mode 0 */
-    R1 = slot_offset;
-    R2 = 0;
-    R3 = 0;
-    R4 = level + 1;
-    R5 = 2;
-    R6 = slot_addr;
-    GUEST_CALL(call_sub_3005EBA);
+typedef struct {
+    u32 cleared_mask;
+    u32 flag_result;
+    u32 last_tile;
+} EraseLabelsResult;
 
-    SP += 20;                        /* drop the block, keep the saved offset */
-    R0 = pos;                        /* second call: mode 3 */
-    R1 = slot_offset;
-    R2 = 3;
-    R3 = 0;
-    R4 = level + 1;
-    R5 = 2;
-    R6 = slot_addr;
-    GUEST_CALL(call_sub_3005EBA);
+/* last_tile is returned unchanged when no label is listed. */
+static EraseLabelsResult erase_slot_labels(const Struct2035280 *owner, u32 last_tile) {
+    const CustomSlotLabels *labels = (const CustomSlotLabels *)owner;
 
-    SP += 4;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-}
+    for (u32 slot = 0; slot < LABEL_SLOT_COUNT; slot++) {
+        u32 value = labels->LabelValues[slot];
+        if (value == LABEL_SLOT_END)
+            break;
+        if (value > LABEL_MAX_VALUE)
+            value = LABEL_MAX_VALUE;
 
-/* register form: calls flags_clearBits_20352C4_801BEC2 outside this file,
- * which has no typed C interface yet. */
-static void clear_state_flag_bits(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-}
+        u32 column = LABEL_RIGHT_COLUMN - value;
+        u32 row = slot * LABEL_HEIGHT_sub_801E4B0;
+        u32 width = value + 1;
 
-/* Fire the handler for every filled slot of the table, then clear the flag
- * bit that gates this whole feature. */
-static void run_slot_table(u32 owner) {
-    u32 slot_addr = owner + SLOT_TABLE_OFFSET;
-    for (u32 slot_offset = 0; slot_offset < SLOT_TABLE_ENTRIES * 2;
-         slot_offset += 2, slot_addr += 2) {
-        u32 value = LD16(slot_addr);
-        if (value == SLOT_EMPTY)
-            break;                   /* first unused slot ends the scan */
-        u32 level = value;
-        if (level >= 9)
-            level = 8;               /* slot values are meant to stay in 0..8 */
-        dispatch_slot_pair(0x1D - level, slot_offset, level, slot_addr);
+        last_tile = BLANK_TILE;
+        fill_background_rect(column, row, LABEL_FIRST_BACKGROUND, last_tile, width, LABEL_HEIGHT_sub_801E4B0);
+        fill_background_rect(column, row, LABEL_SECOND_BACKGROUND, last_tile, width, LABEL_HEIGHT_sub_801E4B0);
     }
-    clear_state_flag_bits(1u << 13);
+
+    EraseLabelsResult result;
+    result.cleared_mask = SLOT_LABELS_SHOWN_FLAG;
+    result.flag_result = clear_flag_bits(result.cleared_mask);
+    result.last_tile = last_tile;
+    return result;
 }
 
-/* sub_801E4B0(r5 = owner struct; lr is the return address, r10 passes through,
- * r0-r3 are whatever the flag helper last left in them). */
+/* sub_801E4B0(r5 = owner of the label slots) -> r0 = cleared mask, r1 = flag struct,
+ * r2 = flag helper's result, r3 = tile of the last fill (else unchanged) */
 Next sub_801E4B0(void) {
-    run_slot_table(R5);
+    EraseLabelsResult result = erase_slot_labels(G(Struct2035280, R5), R3);
+    R0 = result.cleared_mask;
+    R1 = A_eStruct2035280;
+    R2 = result.flag_result;
+    R3 = result.last_tile;
     RETURN_TO_CALLER();
 }
 
@@ -11737,48 +11719,41 @@ Next battle_setSceneFlagBit21_801EC38(void) {
 }
 
 /* ── battle_hudQueueGfxLoadAndStartTimer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_hudQueueGfxLoadAndStartTimer){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+void run_selected_routines(u32 mask);
 
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer call_eStruct2035280_SetRequestBits_801BECC_battle_hudQueueGfxLoadAndStartTimer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_hudQueueGfxLoadAndStartTimer){ R1, R2 };
-}
+enum {
+    HUD_TILES_VRAM_DEST = 0x06016D00,
+    HUD_TILES_SIZE = 0xC0,
+    HUD_WORK_DATA_SIZE = 0x20,
+    HUD_REQUEST_BIT = 21,
+    HUD_TIMER_FRAMES = 60
+};
 
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; bool v; } call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer call_dispatch_801DA48_battle_hudQueueGfxLoadAndStartTimer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
+/* eStruct2035280, layout as this function uses it: the HUD request timer. */
+typedef struct {
+    u8 pad_00[0x1B];
+    u8 HudTimer;
+} BattleHudTimerRecord;
 
 void queue_battle_hud_gfx_and_start_timer(void) {
-    const u32 hudRequest = 1u << 21;
+    const u32 hud_request = 1u << HUD_REQUEST_BIT;
 
     /* Queue the HUD tiles and supporting graphics data. */
-    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_battleHudGfxTiles, 0x06016D00, 0xC0);
-    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_gfxData_86E9A0C, A_gfxDecompressWorkBuffer, 0x20);
+    queue_eight_word_transfer(A_battleHudGfxTiles, HUD_TILES_VRAM_DEST, HUD_TILES_SIZE);
+    queue_eight_word_transfer(A_gfxData_86E9A0C, A_gfxDecompressWorkBuffer, HUD_WORK_DATA_SIZE);
 
-    /* Activate the HUD request and start its 60-frame timer. */
-    call_eStruct2035280_SetRequestBits_801BECC_battle_hudQueueGfxLoadAndStartTimer(hudRequest);
-    call_dispatch_801DA48_battle_hudQueueGfxLoadAndStartTimer(hudRequest);
-    ST8(A_eStruct2035280 + 0x1B, 60);
+    /* Activate the HUD request and start its timer. */
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(hud_request);
+    run_selected_routines(hud_request);
+    ((BattleHudTimerRecord *)&eStruct2035280)->HudTimer = HUD_TIMER_FRAMES;
 }
 
 Next battle_hudQueueGfxLoadAndStartTimer(void) {
+    u32 saved_value = R4;
     queue_battle_hud_gfx_and_start_timer();
+    R4 = saved_value;
     RETURN_TO_CALLER();
 }
 

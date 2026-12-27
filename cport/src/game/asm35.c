@@ -350,37 +350,50 @@ Next e_spawnFromTableAndPlaceByAltY(void) {
 }
 
 /* ── submenu_loadSelectedEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: submenu_getStatePtr has no typed C interface yet */
-static inline Rec_unk_2037780 *call_submenu_getStatePtr_submenu_loadSelectedEntry(void) {
-    GUEST_CALL(submenu_getStatePtr);
-    return G(Rec_unk_2037780, R0);
-}
+enum {
+    ENTRY_WINDOW_STATE_BYTE = 0,   /* state byte stored in the window record */
+    ENTRY_WINDOW_RECORD = 9        /* which window record receives the selected entry */
+};
 
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry;
-/* register form: generated wrapper: battle_setWindowStateIfInUse_811BC00 has no typed C interface yet */
-static inline call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_setWindowStateIfInUse_811BC00);
-    return (call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelectedEntry){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Submenu list state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x20];
+    u16 Cursor;
+    u8 pad_22[2];
+    u16 ScrollOffset;
+} SubmenuListState_submenu_loadSelectedEntry;
+
+typedef struct {
+    u32 windowResult;
+    u32 slot;
+} LoadedEntry;
+
+Rec_unk_2037780 *submenu_state_address(void);
+u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord);
 
 /* Look up the selected submenu entry and load its window state.
- * The entry index is the sum of two 16-bit fields in the submenu state;
- * each table slot is 4 bytes, and the entry's first halfword is the window id. */
-void load_selected_entry(void) {
-    u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_submenu_loadSelectedEntry();
-    u32 slot = LD16(state + 0x20) + LD16(state + 0x24);
-    u16 window_id = word_2023FA0[slot].unk_00;
-    call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(window_id, 0, 9, slot);
+ * The entry index is cursor + scroll offset; the entry's first halfword is the window id. */
+static LoadedEntry load_entry_window(void) {
+    SubmenuListState_submenu_loadSelectedEntry *state = (SubmenuListState_submenu_loadSelectedEntry *)submenu_state_address();
+    LoadedEntry entry;
+
+    entry.slot = state->Cursor + state->ScrollOffset;
+    entry.windowResult = set_window_state_if_in_use(word_2023FA0[entry.slot].unk_00, ENTRY_WINDOW_STATE_BYTE,
+                                                    ENTRY_WINDOW_RECORD, entry.slot);
+    return entry;
 }
 
-/* submenu_loadSelectedEntry: no arguments; the callee's results and flags are left in place. */
+void load_selected_entry(void) {
+    load_entry_window();
+}
+
+/* submenu_loadSelectedEntry: no arguments; leaves the window call's result and its arguments behind. */
 Next submenu_loadSelectedEntry(void) {
-    load_selected_entry();
+    R1 = ENTRY_WINDOW_STATE_BYTE;
+    R2 = ENTRY_WINDOW_RECORD;
+    LoadedEntry entry = load_entry_window();
+    R0 = entry.windowResult;
+    R3 = entry.slot;
     RETURN_TO_CALLER();
 }
 

@@ -5538,27 +5538,23 @@ Next battle_startHitCountdown(void) {
 }
 
 /* ── battle_resetCollisionState_80101C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_object_clearFlag_result;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result){ R1, R2 };
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 
 /* Clear a battle object's collision hit countdown, then clear its flag 4.
- * object_clearFlag leaves r2 set; the adapter does not write it. */
-void battle_resetCollisionState(BattleObject *battleObject) {
+ * Returns the object's flags as clear_object_flags reports them. */
+static u32 reset_collision_and_get_flags(BattleObject *battleObject) {
     CollisionData *collisionData = battleObject->CollisionDataPtr;
     collisionData->HitCountdown = 0;
-    call_object_clearFlag(OBJ_CLEAR_FLAG_COLLISION_RESET, (uintptr_t)battleObject);
+    return clear_object_flags(OBJ_CLEAR_FLAG_COLLISION_RESET, battleObject).flags;
 }
 
-/* battle_resetCollisionState_80101C4(r5 = battle object) -> r2 (left by object_clearFlag) */
+void battle_resetCollisionState(BattleObject *battleObject) {
+    reset_collision_and_get_flags(battleObject);
+}
+
+/* battle_resetCollisionState_80101C4(r5 = battle object) -> r2 (the object's flags) */
 Next battle_resetCollisionState_80101C4(void) {
-    battle_resetCollisionState(G(BattleObject, R5));
+    R2 = reset_collision_and_get_flags(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

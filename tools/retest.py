@@ -20,6 +20,7 @@ Exit 1 when something fails anew. tools/claude_batch.py settle() runs it after t
 from __future__ import annotations
 
 import argparse
+import collections
 import concurrent.futures as cf
 import os
 import re
@@ -87,28 +88,36 @@ def with_callers(names: Iterable[str], files: dict[str, str]) -> set[str]:
     return out
 
 
-def callees(name: str, among: set[str], files: dict[str, str]) -> set[str]:
-    """The functions AMONG that NAME's part calls directly."""
-    text = next((t for o, t in units(files) if o == name or name in _ENTRY.findall(t)), "")
-    words = set(re.findall(r"\w+", _CODE_ONLY.sub(" ", text)))
-    return {o for o, t in units(files) if o in among and o != name
-            and words & ({o} | set(_GLOBAL.findall(_CODE_ONLY.sub(" ", t))))}
+def callees(names: Iterable[str], among: set[str], files: dict[str, str]) -> dict[str, set[str]]:
+    """NAME -> the functions AMONG that its part calls directly, for every one of NAMES."""
+    names, words, owner_of, gives = set(names), {}, {}, collections.defaultdict(set)
+    for owner, text in units(files):
+        code = _CODE_ONLY.sub(" ", text)
+        own = {owner, *_ENTRY.findall(code)}
+        for n in own & names:
+            owner_of[n], words[owner] = owner, set(re.findall(r"\w+", code))
+        for f in own & among:
+            for w in own | set(_GLOBAL.findall(code)):
+                gives[w].add(f)
+    return {n: {f for w in words.get(owner_of.get(n, ""), ()) for f in gives.get(w, ())} - {n, owner_of.get(n)} for n in names}
 
 
 def blame(failing: set[str], batch: set[str], files: dict[str, str]) -> dict[str, str]:
-    """{batch function to take out: why} for the functions that fail anew. A failing function of the batch goes unless a
-    callee of it in the batch fails too (that one goes first; the next round shows whether it was the cause). A failing
-    function outside the batch blames the batch functions it calls."""
-    out: dict[str, str] = {}
-    for n in sorted(failing):
-        below = callees(n, batch, files)
-        if below & failing:
-            continue
-        for c in [n] if n in batch else sorted(below):
-            out.setdefault(c, "differs in the finished program" if c == n else f"{n}, which calls it, differs in the finished program")
-    if not out:             # they only call each other
-        out = {n: "differs in the finished program" for n in sorted(failing & batch)}
-    return out
+    """{batch function to take out: why} for the functions that fail anew. A function that calls another failing one waits:
+    that one goes first, and the next round shows whether it was the cause. Of the rest, a function of the batch goes itself;
+    one outside the batch blames a batch function it calls: the only one, else the one that explains most of the failures."""
+    below = callees(failing, batch | failing, files)
+    roots = {n for n in failing if not below[n] & failing} or failing
+    out = {n: "differs in the finished program" for n in sorted(roots & batch)}
+    left = {n: below[n] & batch for n in sorted(roots - batch) if below[n] & batch and not below[n] & out.keys()}
+    while left:
+        count = collections.Counter(c for cs in left.values() for c in cs)
+        alone = {c for cs in left.values() if len(cs) == 1 for c in cs}
+        pick = min(alone or count, key=lambda c: (-count[c], c))
+        why = next(n for n, cs in left.items() if pick in cs)
+        out[pick] = f"{why}, which calls it, differs in the finished program" + (f" ({count[pick]} callers do)" if count[pick] > 1 else "")
+        left = {n: cs for n, cs in left.items() if pick not in cs}
+    return out or {n: "differs in the finished program" for n in sorted(failing & batch)}
 
 
 # ── the program ───────────────────────────────────────────────────────────────────────────────────────────

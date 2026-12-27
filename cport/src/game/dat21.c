@@ -1045,50 +1045,65 @@ Next load_gfx_anim_8083FC0(void) {
 }
 
 /* ── load_gfx_anim_8083FFC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_load_gfx_anim_8083FFC;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_load_gfx_anim_8083FFC call_LoadGFXAnim_load_gfx_anim_8083FFC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_load_gfx_anim_8083FFC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* Fields of the state block in r5 */
-#define STATE_TIMER_STARTED 0x01 /* 0 until the step delay has been armed */
-#define STATE_STEP          0x07 /* animation step, counts down to 0 */
-#define STATE_STEP_DELAY    0x10 /* calls left before the step is shown */
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
 
 #define STEP_DELAY_FRAMES 5
 
+/* The two values that loading a step's graphics animations leaves for the caller. */
+typedef struct {
+    u32 first;
+    u32 second;
+} StepGfxAnimLeftovers;
+
 /* After a delay of STEP_DELAY_FRAMES calls, load the current step's pair of
- * graphics animations and move on to the next lower step (stays at step 0). */
-void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state) {
+ * graphics animations and move on to the next lower step (stays at step 0).
+ * Returns true on the call that loads them.
+ * unk_01: 0 until the delay has been armed; unk_07: animation step;
+ * unk_10: calls left before the step is shown. */
+static bool advance_gfx_anim_step(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state) {
     u32 started = state->unk_01;
     if (started == 0) {
         state->unk_10 = STEP_DELAY_FRAMES;
         state->unk_01 = started + 1;
     }
 
-    u32 delay = state->unk_10 - 1;
-    state->unk_10 = delay;
-    if (delay != 0)
-        return;
+    if (--state->unk_10 != 0)
+        return false;
 
     u32 step = state->unk_07;
-    u32 table_offset = step * 4;
-    call_LoadGFXAnim_load_gfx_anim_8083FFC((u32)(uintptr_t)gfxAnimStagePtrsA_8084040[table_offset / sizeof(*gfxAnimStagePtrsA_8084040)]);
-    call_LoadGFXAnim_load_gfx_anim_8083FFC((u32)(uintptr_t)gfxAnimStagePtrsB_8084054[table_offset / sizeof(*gfxAnimStagePtrsB_8084054)]);
+    /* the table entries are script addresses stored as plain numbers */
+    load_gfx_anim(gfxAnimStagePtrsA_8084040[step]);
+    load_gfx_anim(gfxAnimStagePtrsB_8084054[step]);
 
     /* re-arm the delay on the next call */
     state->unk_01 = 0;
     if (step != 0)
         state->unk_07 = step - 1;
+    return true;
+}
+
+void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state) {
+    advance_gfx_anim_step(state);
+}
+
+/* Run one call of the step timer. The leftover values stay as they were unless
+ * the animations were loaded, which replaces them with the loader's values. */
+static StepGfxAnimLeftovers step_gfx_anim_with_leftovers(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state,
+                                                         StepGfxAnimLeftovers current,
+                                                         StepGfxAnimLeftovers after_load) {
+    if (advance_gfx_anim_step(state))
+        return after_load;
+    return current;
 }
 
 /* load_gfx_anim_8083FFC(r5 = animation state) */
 Next load_gfx_anim_8083FFC(void) {
-    step_gfx_anim_load_gfx_anim_8083FFC(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
+    StepGfxAnimLeftovers result = step_gfx_anim_with_leftovers(
+        G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5),
+        (StepGfxAnimLeftovers){ R2, R3 },
+        (StepGfxAnimLeftovers){ R9, R12 });
+    R2 = result.first;
+    R3 = result.second;
     RETURN_TO_CALLER();
 }
 
@@ -1182,37 +1197,39 @@ Next sub_8084080(void) {
 }
 
 /* ── struct_copy_80840C4 ── */
-/* Copy the 0x1D-byte game record at `src` into the staging buffer at unk_2000AC0.
- * The record is treated as a battle object: the staging buffer keeps the record's
- * layout for bytes 0x00-0x0E, and the named battle object fields give the moved bytes.
- * Bytes 0x00-0x05 and 0x07-0x0E keep their offsets (byte 0x06 is skipped);
- * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
- * words 0x18/0x1C go to 0x28/0x2C.
+enum {
+    LEADING_BYTES_struct_copy_80840C4 = 0x0F,     /* byte run at the start of the record */
+    SKIPPED_BYTE = 0x06,      /* the one byte of that run that is not copied */
+};
+
+/* Copy the game record at `src` into the staging buffer at unk_2000AC0.
+ * The record is treated as a battle object. The leading bytes keep their offsets
+ * (one byte is skipped); the later bytes, halfwords and words move further into
+ * the buffer.
  * Returns the last word copied. */
 u32 copy_record_to_staging(BattleObject *src) {
-    const u32 dst = A_unk_2000AC0;
-    u32 offset;
+    BattleObject *staging = (BattleObject *)&unk_2000AC0;
+    const u8 *src_bytes = (const u8 *)src;
+    u8 *staging_bytes = (u8 *)staging;
+    u32 i;
 
-    for (offset = 0x00; offset <= 0x05; offset++)
-        ST8(dst + offset, LD8((uintptr_t)src + offset));
-    for (offset = 0x07; offset <= 0x0E; offset++)
-        ST8(dst + offset, LD8((uintptr_t)src + offset));
+    for (i = 0; i < SKIPPED_BYTE; i++)
+        staging_bytes[i] = src_bytes[i];
+    for (i = SKIPPED_BYTE + 1; i < LEADING_BYTES_struct_copy_80840C4; i++)
+        staging_bytes[i] = src_bytes[i];
 
-    /* Bytes 0x0F/0x10 of the record go to staging 0x1E/0x1F. */
-    G(BattleObject, dst)->MoveToFuturePanelStepTimer = src->ContactState;
-    G(BattleObject, dst)->AIType = src->CurAnim;
+    staging->MoveToFuturePanelStepTimer = src->ContactState;
+    staging->AIType = src->CurAnim;
 
-    /* Halfwords 0x12/0x14/0x16 of the record go to staging 0x20/0x22/0x24. */
-    G(BattleObject, dst)->Timer = src->PanelXY;
-    G(BattleObject, dst)->Timer2 = src->FuturePanelXY;
-    G(BattleObject, dst)->HP = src->AllianceAndDirectionFlip;
+    staging->Timer = src->PanelXY;
+    staging->Timer2 = src->FuturePanelXY;
+    staging->HP = src->AllianceAndDirectionFlip;
 
-    /* Word 0x18 of the record goes to staging 0x28. */
-    G(BattleObject, dst)->NameIDAndChip = LD32((uintptr_t)src + oBattleObject_PreventAnim);
+    /* These two are copied as whole words, starting at byte-sized members. */
+    staging->NameIDAndChip = *(const u32 *)&src->PreventAnim;
 
-    /* Word 0x1C of the record is the last word copied; it goes to staging 0x2C. */
-    u32 last_word = LD32((uintptr_t)src + oBattleObject_ContactPanelOffsetX);
-    G(BattleObject, dst)->DamageAndStaminaDamageCounterDisabler = last_word;
+    u32 last_word = *(const u32 *)&src->ContactPanelOffsetX;
+    staging->DamageAndStaminaDamageCounterDisabler = last_word;
     return last_word;
 }
 

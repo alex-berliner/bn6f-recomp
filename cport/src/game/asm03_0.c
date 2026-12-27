@@ -2167,12 +2167,6 @@ enum {
 #define SAVED_R3_SIZE     4
 #define SAVED_R4_R5_SIZE  8
 
-typedef struct {
-    u32 r0;
-    u32 r3;
-    u32 carryA, carryB; /* operands of an ADD that gives the final C and V */
-    u32 nzValue;        /* value that gives the final N and Z */
-} OverlayResult;
 
 static OverlayResult overlay_result(u32 r0, u32 r3, bool n, bool z, bool c, bool v) {
     OverlayResult result;
@@ -2269,7 +2263,7 @@ static OverlayResult chip_select_overlay_tick(u32 entryR2, S20364C0 *self) {
 /* register form: callees can leave stack addresses in r3 (an output), so SP must
  * match the original; the calls also overwrite r4 and r5, which are preserved */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static OverlayResult tick_in_original_frame(u32 entryR2, S20364C0 *self, u32 entry_r4) {
+OverlayResult tick_in_original_frame(u32 entryR2, S20364C0 *self, u32 entry_r4) {
     u32 kept_r4 = R4, kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -2932,7 +2926,7 @@ static void call_chip_select_state_handler(u32 state, u32 handler, u32 battle_ob
 
 /* One tick of the chip-select state machine: run the current state's handler,
  * then advance the chip-select animation and stream the chip graphics. */
-static void tick_chip_select_state(S20364C0 *battle_object) {
+void tick_chip_select_state(S20364C0 *battle_object) {
     /* The state byte lives at object+2 and selects the handler from the table */
     u32 state = battle_object->StateHandled;
     u32 handler = off_8027060[state / sizeof(*off_8027060)];
@@ -6637,62 +6631,41 @@ Next battle_initBeastOutChipEntry(void) {
 }
 
 /* ── battle_initActiveChipEntries ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ActiveChipLoc locate_active_chip(u32 slot);
-/* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
-static inline u32 call_getLocOfActiveChips_8027E1C_battle_initActiveChipEntries(u32 slot) {
-    return (u32)(uintptr_t)locate_active_chip(slot).entry;
-}
+void clear_active_chip_if_mega_giga(u32 object);
+void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chip_ptr);
+void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *selection);
 
-typedef struct { u32 r7; } call_battle_clearActiveChipIfMegaGiga_8027F6A_result;
-/* register form: generated wrapper: battle_clearActiveChipIfMegaGiga_8027F6A has no typed C interface yet */
-static inline call_battle_clearActiveChipIfMegaGiga_8027F6A_result call_battle_clearActiveChipIfMegaGiga_8027F6A(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(battle_clearActiveChipIfMegaGiga_8027F6A);
-    return (call_battle_clearActiveChipIfMegaGiga_8027F6A_result){ R7 };
-}
+enum {
+    LAST_ACTIVE_CHIP_SLOT = 11,
+    ACTIVE_CHIP_TYPE_MEGA = 0x0A,
+    ACTIVE_CHIP_TYPE_GIGA = 0x0B
+};
 
-typedef struct { u32 r6, r7; } call_battle_updateActiveChipSlotId_8027F84_result;
-/* register form: generated wrapper: battle_updateActiveChipSlotId_8027F84 has no typed C interface yet */
-static inline call_battle_updateActiveChipSlotId_8027F84_result call_battle_updateActiveChipSlotId_8027F84(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_updateActiveChipSlotId_8027F84);
-    return (call_battle_updateActiveChipSlotId_8027F84_result){ R6, R7 };
-}
+/* One 12-byte active-chip entry, layout as this function uses it. */
+typedef struct {
+    u8 Type;
+    u8 pad_01[11];
+} InitActiveChipRecord;
 
-typedef struct { u32 r6; } call_sub_8027FDC_result;
-/* register form: generated wrapper: battle_replaceSpecialChipSelection_8027FDC has no typed C interface yet */
-static inline call_sub_8027FDC_result call_sub_8027FDC(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_replaceSpecialChipSelection_8027FDC);
-    return (call_sub_8027FDC_result){ R6 };
-}
-
-/* Walks the active-chip slots from 11 down to 0. Entries whose chip type is 0x0A
- * or 0x0B are skipped. Every other entry is cleared if it is Mega/Giga, has its
- * slot id updated, and is then passed to battle_replaceSpecialChipSelection_8027FDC. */
+/* Walks the active-chip slots from the last one down to the first. Entries holding
+ * a Mega or Giga chip type are skipped. For every other entry, the Mega/Giga
+ * active-chip selection is cleared if needed, then the remembered chip-select
+ * slots are updated so they point at usable chips. */
 void init_active_chip_entries(void) {
-    u32 slot = 11;
-    do {
-        u32 chip_entry = call_getLocOfActiveChips_8027E1C_battle_initActiveChipEntries(slot);
-        u8 chip_type = LD8(chip_entry);
-        if (chip_type != 0xA && chip_type != 0xB) {
-            chip_entry = call_battle_clearActiveChipIfMegaGiga_8027F6A(chip_entry).r7;
-            call_battle_updateActiveChipSlotId_8027F84_result updated =
-                call_battle_updateActiveChipSlotId_8027F84(slot, chip_entry);
-            slot = updated.r6;
-            chip_entry = updated.r7;
-            slot = call_sub_8027FDC(slot, chip_entry).r6;
+    for (s32 slot = LAST_ACTIVE_CHIP_SLOT; slot >= 0; slot--) {
+        InitActiveChipRecord *entry = (InitActiveChipRecord *)locate_active_chip(slot).entry;
+        u8 chip_type = entry->Type;
+        if (chip_type != ACTIVE_CHIP_TYPE_MEGA && chip_type != ACTIVE_CHIP_TYPE_GIGA) {
+            clear_active_chip_if_mega_giga((uintptr_t)entry);
+            update_active_chip_slot(slot, (Rec_update_active_chip_slot_chip_ptr *)entry);
+            update_regular_chip_slot(slot, (Rec_update_regular_chip_slot_selection *)entry);
         }
-        slot -= 1;
-    } while ((s32)slot >= 0);
+    }
 }
 
-/* Entry point. The callees overwrite r6 and r7, but the original restores them
- * from the stack on return, so the caller's values are put back here. r4 is
- * never touched. */
+/* Entry point. The original restores r6 and r7 from the stack on return, so the
+ * caller's values are put back here. r4 is never touched. */
 Next battle_initActiveChipEntries(void) {
     u32 entry_r6 = R6;
     u32 entry_r7 = R7;
@@ -8991,139 +8964,145 @@ static inline void call_PlaySoundEffect_sub_8028A78(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r0, r2, r4, r5, r6; } call_custMenu_80298F4_result_sub_8028A78;
-/* register form: generated wrapper: custMenu_80298F4 has no typed C interface yet */
-static inline call_custMenu_80298F4_result_sub_8028A78 call_custMenu_80298F4_sub_8028A78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(custMenu_80298F4);
-    return (call_custMenu_80298F4_result_sub_8028A78){ R0, R2, R4, R5, R6 };
-}
-
-typedef struct { u32 r0, r2, r5, r6; } call_battleTutorial_first_checkTextStep_8029B1C_result_sub_8028A78;
-/* register form: generated wrapper: battleTutorial_first_checkTextStep_8029B1C has no typed C interface yet */
-static inline call_battleTutorial_first_checkTextStep_8029B1C_result_sub_8028A78 call_battleTutorial_first_checkTextStep_8029B1C_sub_8028A78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleTutorial_first_checkTextStep_8029B1C);
-    return (call_battleTutorial_first_checkTextStep_8029B1C_result_sub_8028A78){ R0, R2, R5, R6 };
-}
-
 ActiveChipLoc locate_active_chip(u32 slot);
 /* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
 static inline void call_getLocOfActiveChips_8027E1C_sub_8028A78(u32 slot) {
     locate_active_chip(slot);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_8028A78;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_8028A78 call_chatbox_runScript_sub_8028A78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_8028A78){ R1, R2, R3, R4, R5, R6, R7 };
-}
+u32 first_battle_tutorial_menu(S20364C0 *menu);
+u32 tutorial_text_update(S20364C0 *work);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-/* Chip-select menu: one frame of input handling.
- * menu (r5): menu state struct. pad (r7): input state, +2 pressed, +4 held.
- * sound_arg (r2): the value the sound routine receives, as on entry. */
+enum {
+    CROSS_KEY_CONFIRM = 0x1,       /* A */
+    CROSS_KEY_BACK = 0x2,          /* B */
+    CROSS_KEY_SELECT = 0x4,
+    CROSS_KEY_START = 0x8,
+    CROSS_KEY_UP = 0x40,
+    CROSS_KEY_DOWN = 0x80,
+    CROSS_KEY_DESCRIPTION = 0x100, /* R */
 
-/* Choose the item at index `cursor`. If it was already chosen, play the "can't jack in" sound. */
+    MENU_STATE_LEAVE_CROSS_LIST = 0x50,
+    MENU_STATE_CROSS_DESCRIPTION = 0x58,
+    MENU_STATE_CROSS_CHOSEN = 0x5C,
+
+    CHIP_CURSOR_OK_BUTTON = 0xA,
+    CROSS_SLOTS = 5,
+    CROSS_DESCRIPTION_FIRST_SCRIPT = 5,
+    CROSS_DESCRIPTION_SOUND = 0x9C,
+    /* sound parameter in effect once the chatbox has been set up for a description */
+    CROSS_DESCRIPTION_SOUND_PARAM = 0x20
+};
+
+/* Cross selection list inside the custom screen state; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x50];
+    u8 CrossIds[CROSS_SLOTS];         /* Cross offered in each row */
+    u8 CrossChosenFlags[CROSS_SLOTS]; /* 1 once the Cross of that row has been chosen */
+} CrossListRecord;
+
+/* Chip-select menu: one frame of input handling for the Cross list.
+ * sound_arg: the value the sound routine receives, as on entry. */
+
+/* Choose the Cross in row `cursor`. If it was already chosen, play the "can't jack in" sound. */
 static void chip_select_choose(S20364C0 *menu, u32 cursor, u32 sound_arg) {
-    if (LD8((u32)(uintptr_t)menu + 0x55 + cursor) == 1) {
+    CrossListRecord *list = (CrossListRecord *)menu;
+
+    if (list->CrossChosenFlags[cursor] == 1) {
         call_PlaySoundEffect_sub_8028A78(SOUND_CANT_JACK_IN, sound_arg);
         return;
     }
-    ST8((u32)(uintptr_t)menu + 0x55 + cursor, 1);
-    menu->EmotionSpriteVariant = LD8((u32)(uintptr_t)menu + 0x50 + cursor);
+    list->CrossChosenFlags[cursor] = 1;
+    menu->EmotionSpriteVariant = list->CrossIds[cursor];
     menu->CrossChosen = 1;
     call_PlaySoundEffect_sub_8028A78(SOUND_MENU_SELECT, sound_arg);
-    menu->CustMenuState = 0x5C;
+    menu->CustMenuState = MENU_STATE_CROSS_CHOSEN;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
-/* Button handling when no cursor movement or selection is pending: B, the 0x8 and 0x100 buttons. */
-static void chip_select_secondary(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
+/* Button handling when no cursor movement or selection is pending: B, Start and R. */
+static void chip_select_secondary(S20364C0 *menu, Joypad *pad, u32 sound_arg, u16 *description_archive) {
     u32 pressed = pad->Pressed;
 
-    if (pressed & 2) {
-        /* B: run the tutorial check; only leave the menu if it passes */
-        call_battleTutorial_first_checkTextStep_8029B1C_result_sub_8028A78 tutorial =
-            call_battleTutorial_first_checkTextStep_8029B1C_sub_8028A78((u32)(uintptr_t)menu);
-        if (tutorial.r0 != 0)
+    if (pressed & CROSS_KEY_BACK) {
+        /* B: run the tutorial check; only leave the list if it passes */
+        if (tutorial_text_update(menu) != 0)
             return;
-        menu->CustMenuState = 0x50;
+        menu->CustMenuState = MENU_STATE_LEAVE_CROSS_LIST;
         menu->StateHandledAndCustMenuStep = 0;
         return;
     }
-    if (pressed & 8) {
-        menu->ChipSelectCursorPos = 0xA;
-        menu->CustMenuState = 0x50;
+    if (pressed & CROSS_KEY_START) {
+        menu->ChipSelectCursorPos = CHIP_CURSOR_OK_BUTTON;
+        menu->CustMenuState = MENU_STATE_LEAVE_CROSS_LIST;
         menu->StateHandledAndCustMenuStep = 0;
         call_PlaySoundEffect_sub_8028A78(SOUND_MENU_CUR_MOVE, sound_arg);
         return;
     }
-    if (pressed & 4)
+    if (pressed & CROSS_KEY_SELECT)
         return;
-    if (!(pressed & 0x100))
+    if (!(pressed & CROSS_KEY_DESCRIPTION))
         return;
 
-    /* 0x100: show the chip description for the item under the cursor */
+    /* R: show the description of the Cross under the cursor */
     call_getLocOfActiveChips_8027E1C_sub_8028A78(menu->ChipSelectCursorPos);
     {
-        u32 script_idx = LD8((u32)(uintptr_t)menu + 0x50 + (u32)menu->SelectedColumn) + 5;
-        call_chatbox_runScript_result_sub_8028A78 script =
-            call_chatbox_runScript_sub_8028A78(A_TextScriptChipDesc86EF4D4, script_idx);
-        call_PlaySoundEffect_sub_8028A78(0x9C, script.r2);
+        CrossListRecord *list = (CrossListRecord *)menu;
+        u32 script_idx = list->CrossIds[menu->SelectedColumn] + CROSS_DESCRIPTION_FIRST_SCRIPT;
+        chatbox_runScript_impl(description_archive, script_idx);
+        call_PlaySoundEffect_sub_8028A78(CROSS_DESCRIPTION_SOUND, CROSS_DESCRIPTION_SOUND_PARAM);
     }
-    menu->CustMenuState = 0x58;
+    menu->CustMenuState = MENU_STATE_CROSS_DESCRIPTION;
     menu->StateHandledAndCustMenuStep = 0;
 }
 
 /* One frame of cursor movement, selection and button input. */
-static void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg) {
+static void chip_select_update(S20364C0 *menu, Joypad *pad, u32 sound_arg, u16 *description_archive) {
     u32 held = pad->LowSensitivityHeld;
-    /* The cursor as it was on entry. Read it before any call: the original
-     * keeps it in a register across the custMenu call, and the wrapper does
-     * not supply that register, so the memory value is the one to use. */
-    u32 cursor = menu->SelectedColumn;
-    u32 entry_cursor = cursor;
-    s32 last_index = (s32)menu->CrossChoiceCount - 1;
+    s32 cursor = menu->SelectedColumn;
+    s32 last_index = menu->CrossChoiceCount - 1;
 
     if (menu->CrossChosen != 0) {
         /* A choice is already in progress */
-        chip_select_secondary(menu, pad, sound_arg);
+        chip_select_secondary(menu, pad, sound_arg, description_archive);
         return;
     }
-    if (held & 0x40) {
-        /* Up: wrap from the first item to the last */
-        cursor = cursor - 1;
-        if ((s32)cursor < 0)
+    if (held & CROSS_KEY_UP) {
+        /* Up: wrap from the first row to the last */
+        cursor--;
+        if (cursor < 0)
             cursor = last_index;
-    } else if (held & 0x80) {
-        /* Down: wrap from the last item to the first */
-        cursor = cursor + 1;
-        if ((s32)cursor > last_index)
+    } else if (held & CROSS_KEY_DOWN) {
+        /* Down: wrap from the last row to the first */
+        cursor++;
+        if (cursor > last_index)
             cursor = 0;
     } else {
-        if (!(pad->Pressed & 1)) {
-            chip_select_secondary(menu, pad, sound_arg);
+        if (!(pad->Pressed & CROSS_KEY_CONFIRM)) {
+            chip_select_secondary(menu, pad, sound_arg, description_archive);
             return;
         }
-        /* A: confirm the menu page; the callee may change the sound arg */
-        call_custMenu_80298F4_result_sub_8028A78 custom = call_custMenu_80298F4_sub_8028A78((u32)(uintptr_t)menu);
-        if (custom.r0 != 0)
+        /* A: choose the Cross, unless the tutorial takes over the menu */
+        if (first_battle_tutorial_menu(menu) != 0)
             return;
-        chip_select_choose(menu, entry_cursor, custom.r2);
+        chip_select_choose(menu, cursor, sound_arg);
         return;
     }
 
-    /* Cursor moved: store it and play the move sound if there is more than one item */
+    /* Cursor moved: store it and play the move sound if there is more than one row */
     menu->SelectedColumn = cursor;
-    if ((u32)menu->CrossChoiceCount > 1)
+    if (menu->CrossChoiceCount > 1)
         call_PlaySoundEffect_sub_8028A78(SOUND_MENU_CUR_MOVE, sound_arg);
 }
 
 Next chipSelect_handleInputTick_8028A78(void) {
-    chip_select_update(G(S20364C0, R5), G(Joypad, R7), R2);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    chip_select_update(G(S20364C0, R5), G(Joypad, R7), R2, G(u16, A_TextScriptChipDesc86EF4D4));
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9545,86 +9524,54 @@ Next custMenuPressOK_8028D3A(void) {
 }
 
 /* ── customScreen_confirmChipSelect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; Rec_sub_802A034_result_customScreen_confirmChipSelect_r5 *r5; u32 r6; } call_sub_802A034_result_customScreen_confirmChipSelect;
-/* register form: generated wrapper: customScreen_getConstant13F_802A034 has no typed C interface yet */
-static inline call_sub_802A034_result_customScreen_confirmChipSelect call_sub_802A034_customScreen_confirmChipSelect(void) {
-    GUEST_CALL(customScreen_getConstant13F_802A034);
-    return (call_sub_802A034_result_customScreen_confirmChipSelect){ R0, G(Rec_sub_802A034_result_customScreen_confirmChipSelect_r5, R5), R6 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_confirmChipSelect;
-/* register form: generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 has no typed C interface yet */
-static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_confirmChipSelect call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmChipSelect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_CopyObjTilesToVramSlot_80281D4);
-    return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_confirmChipSelect){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_customScreen_redrawChipSlot_8029CD4_result;
-/* register form: generated wrapper: customScreen_redrawChipSlot_8029CD4 has no typed C interface yet */
-static inline call_customScreen_redrawChipSlot_8029CD4_result call_customScreen_redrawChipSlot_8029CD4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(customScreen_redrawChipSlot_8029CD4);
-    return (call_customScreen_redrawChipSlot_8029CD4_result){ R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; S20364C0 *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_customScreen_confirmChipSelect;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_customScreen_confirmChipSelect call_PlaySoundEffect_customScreen_confirmChipSelect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_customScreen_confirmChipSelect){ R1, R2, R3, R4, G(S20364C0, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 get_fixed_result(void);
+call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot);
+ChipSlotRedraw redraw_chip_slot(u32 slot, u32 graphic, u32 skip_upload);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* customScreen_confirmChipSelect at 0x08028D6C */
 
+enum {
+    MAX_SELECTED_CHIPS = 5,
+    CUST_MENU_STATE_CHIP_SELECT_ANIM = 0x48  /* custom menu state that runs the chip-select animation tick */
+};
+
 /* Confirm adding the chip under the cursor to the selection list.
- * Returns 0 on success (chip added), 1 on rejection (pending anim or 5 slots full). */
-static u32 confirm_chip_select(u32 r2_in, Rec_confirm_chip_select_r4 *r4, S20364C0 *r5) {
-    /* A chip-select animation is already in progress – refuse */
-    if (r4->unk_07 != 0) {
-        call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_CANT_JACK_IN, r2_in);
+ * Returns 0 on success (chip added), 1 on rejection (pending animation or list full). */
+static u32 confirm_chip_select(u32 sound_param, Rec_confirm_chip_select_r4 *cursor_chip, S20364C0 *menu) {
+    /* A chip-select animation is already in progress: refuse */
+    if (cursor_chip->unk_07 != 0) {
+        play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
         return 1;
     }
 
-    /* The selection list holds at most 5 chips */
-    u32 count = r5->NumChipsSelected;
-    if (count >= 5) {
-        call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_CANT_JACK_IN, r2_in);
+    /* The selection list is full */
+    u32 selected_count = menu->NumChipsSelected;
+    if (selected_count >= MAX_SELECTED_CHIPS) {
+        play_sound_effect(SOUND_CANT_JACK_IN, sound_param);
         return 1;
     }
 
-    /* Append the cursor chip: store cursor pos into slot array at offset (count + 0x48) */
-    r5->NumChipsSelected = count + 1;
-    ST8((u32)(uintptr_t)r5 + count + 0x48, r5->ChipSelectCursorPos);
+    /* Append the cursor position to the selection list */
+    menu->NumChipsSelected = selected_count + 1;
+    (&menu->Unk_48)[selected_count] = menu->ChipSelectCursorPos;
 
-    /* Resolve the 16-bit chip ID from the toolkit pointer */
-    u32 chip_id = *r4->unk_08;
+    /* The chip ID is read, but nothing below uses it */
+    u32 chip_id = *cursor_chip->unk_08;
 
-    /* Process the selection (updates internal list, returns modified r5/r6) */
-    call_sub_802A034_result_customScreen_confirmChipSelect a034 = call_sub_802A034_customScreen_confirmChipSelect();
-
-    /* Copy the chip's tile pattern into its VRAM object slot */
-    u32 slot1 = (u32)a034.r5->unk_08 - 1;
-    call_sprite_CopyObjTilesToVramSlot_80281D4_result_customScreen_confirmChipSelect spr =
-        call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmChipSelect(a034.r0, slot1);
+    /* Copy the tiles into the VRAM object slot of the newly selected entry */
+    u32 tile_source = get_fixed_result();
+    copy_obj_tiles_to_vram_slot(tile_source, menu->NumChipsSelected - 1);
 
     /* Redraw the chip slot on screen */
-    u32 slot2 = LD8(spr.r5 + 8) - 1;
-    call_customScreen_redrawChipSlot_8029CD4_result red =
-        call_customScreen_redrawChipSlot_8029CD4(slot2, 1, 0);
+    ChipSlotRedraw redraw = redraw_chip_slot(menu->NumChipsSelected - 1, 1, 0);
 
     /* Confirmation blip */
-    call_PlaySoundEffect_result_customScreen_confirmChipSelect snd = call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_MENU_SELECT, red.r2);
+    play_sound_effect(SOUND_MENU_SELECT, redraw.offset_or_flag);
 
-    /* Arm the chip-select animation tick (offset 0x48 triggers handler) */
-    snd.r5->CustMenuState = 0x48;
-    snd.r5->StateHandledAndCustMenuStep = 0;
+    /* Arm the chip-select animation tick */
+    menu->CustMenuState = CUST_MENU_STATE_CHIP_SELECT_ANIM;
+    menu->StateHandledAndCustMenuStep = 0;
 
     return 0;
 }
@@ -11820,14 +11767,8 @@ Next custMenu_markIdSeenIfNew_8029652(void) {
 }
 
 /* ── customScreen_shuffleBattleFolderStep_8029688 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_active_slot_is_shuffled_chip *r0; } call_getLocOfActiveChips_8027E1C_result_sub_8029688;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_8029688 call_getLocOfActiveChips_8027E1C_sub_8029688(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_8029688){ G(Rec_active_slot_is_shuffled_chip, R0) };
-}
+/* prototype of the callee */
+ActiveChipLoc locate_active_chip(u32 slot);
 
 u32 shuffle_hword_list(u16 *list, u32 count, u32 divisor);
 /* generated wrapper: ShuffleHwordList_SecondaryRNG calls its typed function shuffle_hword_list directly (C values, no guest registers) */
@@ -11835,55 +11776,68 @@ static inline void call_ShuffleHwordList_SecondaryRNG(u16 *list, u32 divisor, u3
     shuffle_hword_list(list, count, divisor);
 }
 
-#define SHUFFLE_LIST A_dword_2033000 /* scratch list of the chip ids being shuffled */
+enum {
+    ACTIVE_SLOT_STATE_FIXED = 2,  /* slot state that keeps the chip in place */
+    ACTIVE_SLOT_FLAG_FIXED = 1,   /* flag bit that keeps the chip in place */
+    TAG_PAIR_SLOTS_customScreen_shuffleBattleFolderStep_8029688 = 2            /* folder slots taken by the tag chip and the one after it */
+};
 
-/* An active-chip slot takes part in the shuffle unless its byte 7 is 2 or bit 0 of byte 4 is set. */
-static bool active_slot_is_shuffled(Rec_active_slot_is_shuffled_chip *chip) {
-    return chip->unk_07 != 2 && !(chip->unk_04 & 1);
+/* Active-chip entry, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 pad_01[3];
+    u8 flags;
+    u8 pad_05[2];
+    u8 state;
+} ActiveChipSlot_customScreen_shuffleBattleFolderStep_8029688;
+
+/* An active-chip slot takes part in the shuffle unless its state or its flag keeps it in place. */
+static bool active_slot_is_shuffled(const ActiveChipSlot_customScreen_shuffleBattleFolderStep_8029688 *chip) {
+    return chip->state != ACTIVE_SLOT_STATE_FIXED && !(chip->flags & ACTIVE_SLOT_FLAG_FIXED);
 }
 
 /* Walk the first `active` chip locations. Each one whose first byte is 0 takes up a folder slot;
  * the shufflable ones are copied folder -> list (gathering) or list -> folder (writing back).
  * Returns how many chips were copied. */
-static u32 copy_active_slots(u32 *folder, u32 list, u32 active, bool gathering) {
+static u32 copy_active_slots(u16 **folder, u16 *list, u32 active, bool gathering) {
     u32 copied = 0;
 
     for (u32 i = 0; i < active; i++) {
-        u32 chip = (u32)(uintptr_t)call_getLocOfActiveChips_8027E1C_sub_8029688(i).r0;
+        const ActiveChipSlot_customScreen_shuffleBattleFolderStep_8029688 *chip = (const ActiveChipSlot_customScreen_shuffleBattleFolderStep_8029688 *)locate_active_chip(i).entry;
 
-        if (LD8(chip) != 0)
+        if (chip->unk_00 != 0)
             continue;
-        if (active_slot_is_shuffled(G(Rec_active_slot_is_shuffled_chip, chip))) {
+        if (active_slot_is_shuffled(chip)) {
             if (gathering)
-                ST16(list, LD16(*folder));
+                *list = **folder;
             else
-                ST16(*folder, LD16(list));
-            list += 2;
+                **folder = *list;
+            list++;
             copied++;
         }
-        *folder += 2;
+        (*folder)++;
     }
     return copied;
 }
 
 /* Same copy for the rest of the folder. The tag chip slot (if any) and the one after it
  * stay where they are. Returns how many chips were copied. */
-static u32 copy_remaining_slots(u32 *folder, u32 list, s32 remaining, u32 tag_slot, bool gathering) {
+static u32 copy_remaining_slots(u16 **folder, u16 *list, s32 remaining, u32 tag_slot, bool gathering) {
     u32 copied = 0;
 
     if (remaining <= 0)
         return 0;
     do {
-        if (tag_slot != 0 && A_eBattleFolder + tag_slot * 2 == *folder) {
-            *folder += 4;
-            remaining -= 2;
+        if (tag_slot != 0 && &eBattleFolder[tag_slot] == *folder) {
+            *folder += TAG_PAIR_SLOTS_customScreen_shuffleBattleFolderStep_8029688;
+            remaining -= TAG_PAIR_SLOTS_customScreen_shuffleBattleFolderStep_8029688;
         } else {
             if (gathering)
-                ST16(list, LD16(*folder));
+                *list = **folder;
             else
-                ST16(*folder, LD16(list));
-            *folder += 2;
-            list += 2;
+                **folder = *list;
+            (*folder)++;
+            list++;
             copied++;
             remaining--;
         }
@@ -11901,12 +11855,12 @@ void shuffle_battle_folder(u32 count, S20364C0 *hand) {
         tag_slot = battle_state->TagChipFolderIndex;
 
     /* Gather the shufflable chips into the scratch list. */
-    u32 folder = A_eBattleFolder;
-    u32 list = SHUFFLE_LIST;
+    u16 *folder = eBattleFolder;
+    u16 *list = dword_2033000;
     u32 active = hand->Unk_06;
     if (active != 0) {
         count = copy_active_slots(&folder, list, active, true);
-        list += count * 2;
+        list += count;
     }
     s32 remaining = hand->Unk_05 - hand->Unk_06;
     count += copy_remaining_slots(&folder, list, remaining, tag_slot, true);
@@ -11916,11 +11870,11 @@ void shuffle_battle_folder(u32 count, S20364C0 *hand) {
     call_ShuffleHwordList_SecondaryRNG(dword_2033000, count, count);
 
     /* Write the shuffled chips back into the same folder slots. */
-    list = SHUFFLE_LIST;
+    list = dword_2033000;
     active = hand->Unk_06;
     if (active != 0) {
-        folder = A_eBattleFolder;
-        list += copy_active_slots(&folder, list, active, false) * 2;
+        folder = eBattleFolder;
+        list += copy_active_slots(&folder, list, active, false);
     }
     remaining = hand->Unk_05 - hand->Unk_06;
     copy_remaining_slots(&folder, list, remaining, tag_slot, false);

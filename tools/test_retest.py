@@ -61,6 +61,15 @@ def test_blame():
     assert retest.blame({"bystander"}, {"callee"}, FILES) == {}
 
 
+def test_blame_takes_the_callee_that_explains_most():
+    part = "/* ── {0} ── */\nu32 t_{0}(u32 x) {{\n    return {1};\n}}\n\nNext {0}(void) {{\n    R0 = t_{0}(R0);\n    RETURN_TO_CALLER();\n}}\n\n"
+    files = {"a.c": '#include "game.h"\n\n' + "".join(part.format(n, "+".join(f"t_{c}(x)" for c in cs.split()) or "x") for n, cs in (
+        ("low", ""), ("other", ""), ("f1", "low other"), ("f2", "low"), ("f3", "other low"), ("top", "f1 other")))}
+    batch = {"low", "other"}
+    assert set(retest.blame({"f1", "f2", "f3"}, batch, files)) == {"low"}
+    assert set(retest.blame({"f1", "top"}, batch, files)) in ({"low"}, {"other"})      # top waits for f1
+
+
 def test_failure_counts():
     ok = "f ok (10 snapshots, 10 runs, 0 failures, 0 out-of-domain)\n1 functions, 0 failing"
     bad = "f FAIL (10 snapshots, 10 runs, 3 failures, 0 out-of-domain)\n1 functions, 1 failing"

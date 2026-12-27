@@ -8715,27 +8715,25 @@ Next rfu_pollSlotDisconnect(void) {
 }
 
 /* ── rfu_initCommStateCall ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_initCommState_result;
-/* register form: generated wrapper: rfu_initCommState has no typed C interface yet */
-static inline call_rfu_initCommState_result call_rfu_initCommState(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(rfu_initCommState);
-    return (call_rfu_initCommState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10 };
-}
+enum {
+    RFU_RECV_BYTES = 0xC, /* size handed to the comm state reset for the RFU receive buffer */
+};
 
-/* rfu_initCommStateCall (0x08147B24): calls rfu_initCommState with the RFU comm
- * buffers (r0, r1) and size 0xC (r2). The original pushes LR, makes the call, then
- * pops the saved LR into r0 and returns through it. The wrapper's call leaves
- * r2..r10 as rfu_initCommState returns them. */
+void init_comm_state(u32 buf_a, u32 buf_b, u32 recv_bytes);
+
+/* rfu_initCommStateCall (0x08147B24): resets the wireless-adapter link state
+ * using the game's RFU comm buffers. */
 void init_rfu_comm_state(void) {
-    call_rfu_initCommState(A_byte_2010390, A_unk_20103A0, 0xC);
+    init_comm_state(A_byte_2010390, A_unk_20103A0, RFU_RECV_BYTES);
 }
 
 Next rfu_initCommStateCall(void) {
+    /* As the original call leaves them: the size stays in r2, and r3 and r8 end as r8 was on entry. */
+    u32 entry_r8 = R8;
+    R2 = RFU_RECV_BYTES;
     init_rfu_comm_state();
+    R3 = entry_r8;
+    R8 = entry_r8;
     RETURN_TO_CALLER();
 }
 
@@ -10111,167 +10109,203 @@ Next rfu_startLinkTransfer(void) {
 }
 
 /* ── rfu_handleLinkEventCode_8148738 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_rfu_link_state(void);
-/* generated wrapper: rfu_mergeBitsAndCheckRequiredMask_8148B80 calls its typed function update_rfu_link_state directly (C values, no guest registers) */
-static inline void call_sub_8148B80(void) {
-    update_rfu_link_state();
-}
+u32 poll_peer_value_changes(u32 peer_mask);
+LinkCommandChange set_link_command(u32 command);
 
-typedef struct { u32 r3, r5, r6, r7; } call_rfu_uniPollPeerValueChanges_result;
-/* register form: generated wrapper: rfu_uniPollPeerValueChanges has no typed C interface yet */
-static inline call_rfu_uniPollPeerValueChanges_result call_rfu_uniPollPeerValueChanges(void) {
-    GUEST_CALL(rfu_uniPollPeerValueChanges);
-    return (call_rfu_uniPollPeerValueChanges_result){ R3, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result_rfu_handleLinkEventCode_8148738;
-/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result_rfu_handleLinkEventCode_8148738 call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result_rfu_handleLinkEventCode_8148738){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* rfu_handleLinkEventCode_8148738: dispatch one RFU link event code.
- * r0 = event code (low byte used), r2 passed through.
- * The flags the original leaves are rebuilt in two steps: SET_FLAGS_CMP gives
- * C and V (and N and Z from its difference), then SET_FLAGS_NZ overwrites
- * N and Z only, as a MOVS does, so C and V stay as the CMP left them. */
+/* RFU session block: layout as this function uses it. */
 typedef struct {
-    u32 r1, r2;
-    u32 cmp_a, cmp_b;
-    u32 flag_result;   /* value whose N and Z the final MOVS-style flags show */
+    u8 pad_00[8];
+    u16 LinkState;
+} RfuSessionRecord;
+
+enum {
+    /* link event codes */
+    EVENT_LINK_LOST_DISCONNECTED = 0x30,
+    EVENT_LINK_LOST_RECOVERING = 0x31,
+    EVENT_LINK_RECOVERED = 0x32,
+    EVENT_LINK_RECOVERY_FAILED = 0x33,
+    EVENT_IGNORED_FIRST_MANAGER_MESSAGE = 0x40,
+    EVENT_IGNORED_SECOND_MANAGER_MESSAGE = 0x41,
+    EVENT_MANAGER_STOPPED = 0x42,
+    EVENT_IGNORED_LAST_MANAGER_MESSAGE = 0x43,
+    EVENT_MANAGER_FORCE_STOPPED = 0x44,
+    EVENT_PEERS_CHANGED = 0x50,
+    EVENT_REQUEST_ERROR = 0xF0,
+    EVENT_WATCHDOG_ERROR = 0xF1,
+    EVENT_CLOCK_SLAVE_ERROR = 0xF2,
+    EVENT_MANAGER_ERROR = 0xFF,
+
+    /* link commands */
+    COMMAND_ON_MANAGER_ERROR = 1,
+    COMMAND_ON_WATCHDOG_ERROR = 0xD,
+    COMMAND_RESUME_LINK = 0xE,
+    COMMAND_BECOME_PARENT = 0xF,
+    COMMAND_ON_CLOCK_SLAVE_ERROR = 0x13,
+    COMMAND_RETRY_PENDING_REQUEST = 0x15,
+
+    /* values of the session's link state */
+    LINK_STATE_FORCE_STOPPED = 0xB,
+    LINK_STATE_RETRY_REQUEST = 0x32,
+    LINK_STATE_STOPPED = 0x34,
+    LINK_STATE_ERROR = 0x3F,
+
+    REQUEST_CONNECTING = 0x26,        /* failed request that only needs its error cleared */
+    CONNECTION_ESTABLISHED = 0x8F
+};
+
+/* What the dispatch leaves behind for its caller. */
+typedef struct {
+    u32 return_address;
+    u32 work_value;       /* event code, or the address of the block last worked on */
+    u32 carried_value;    /* passed through, or the previous link command */
+    u32 peer_mask;
+    u32 cmp_a, cmp_b;     /* last compare: gives C and V */
+    u32 flag_result;      /* value whose N and Z the final flags show */
 } LinkEventExit;
 
-/* Last flag-setting op was CMP a, b. */
-static LinkEventExit after_cmp(u32 r1, u32 r2, u32 a, u32 b) {
-    LinkEventExit e = { r1, r2, a, b, a - b };
-    return e;
+/* The last flag-setting step was a compare of a with b. */
+static void end_with_compare(LinkEventExit *result, u32 a, u32 b) {
+    result->cmp_a = a;
+    result->cmp_b = b;
+    result->flag_result = a - b;
 }
 
-/* Last flag-setting ops were CMP a, b and then MOVS value. */
-static LinkEventExit after_mov(u32 r1, u32 r2, u32 a, u32 b, u32 value) {
-    LinkEventExit e = { r1, r2, a, b, value };
-    return e;
+/* The last flag-setting steps were a compare of a with b and then a move of value. */
+static void end_with_move(LinkEventExit *result, u32 a, u32 b, u32 value) {
+    result->cmp_a = a;
+    result->cmp_b = b;
+    result->flag_result = value;
 }
 
-/* rfu_setLinkCommand was the last flag-setting op: reproduce its N, Z, C, V.
- * C and V come from a CMP with operands that give exactly those bits;
- * N and Z come from the final MOVS-style value. */
-static LinkEventExit exit_from_link_command(call_rfu_setLinkCommand_result_rfu_handleLinkEventCode_8148738 w) {
-    LinkEventExit e;
-    e.r1 = w.r1;
-    e.r2 = w.r2;
-    if (w.c) {
-        e.cmp_a = w.v ? 0x80000000u : 1u;
-        e.cmp_b = w.v ? 1u : 0u;
-    } else {
-        e.cmp_a = w.v ? 0x7FFFFFFFu : 0u;
-        e.cmp_b = w.v ? 0xFFFFFFFFu : 1u;
-    }
-    e.flag_result = (w.n ? 0x80000000u : 0u) | (w.z ? 0u : 1u);
-    return e;
+/* Send a link command. */
+static void send_link_command_rfu_handleLinkEventCode_8148738(LinkEventExit *result, u32 command) {
+    LinkCommandChange change = set_link_command(command);
+
+    result->work_value = A_eS200BC50;
+    result->carried_value = change.previous_command;
+    end_with_move(result, command, change.previous_command, 0);
 }
 
 /* Send a link command, then clear the link state change flag. */
-static LinkEventExit command_then_clear_flag(u32 command) {
-    call_rfu_setLinkCommand_result_rfu_handleLinkEventCode_8148738 w = call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(command);
+static void command_then_clear_flag(LinkEventExit *result, u32 command) {
+    send_link_command_rfu_handleLinkEventCode_8148738(result, command);
     rfuLinkStateChangeFlag = 0;
-    return exit_from_link_command(w);
 }
 
-/* Mark this unit as the parent (ready), clear the change flag, send 0xF. */
-static LinkEventExit become_parent_ready(void) {
+/* Mark this unit as the parent (ready), clear the change flag, send the command. */
+static void become_parent_ready(LinkEventExit *result) {
     eRfuParentReadyFlag = 1;
     rfuLinkStateChangeFlag = 0;
-    return exit_from_link_command(call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(0xF));
+    send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_BECOME_PARENT);
 }
 
-/* Event 0xF0: check the link status struct and maybe start the next link step. */
-static LinkEventExit handle_event_f0(u32 r2) {
-    Rec_eStruct200FE00 *state = &eStruct200FE00;
+/* Request error: check the link status and maybe start the next link step. */
+static void handle_request_error(LinkEventExit *result) {
+    Rec_eStruct200FE00 *status = &eStruct200FE00;
 
-    if (state->unk_14 != 0x26) {
-        u32 pending = state->unk_16;
-        if (pending == 0)
-            return after_cmp((u32)(uintptr_t)state, r2, pending, 0);
-        ST16(A_eS200BC50 + 0x8, 0x32);
+    result->work_value = A_eStruct200FE00;
+
+    if (status->unk_14 != REQUEST_CONNECTING) {
+        u32 pending = status->unk_16;
+        if (pending == 0) {
+            end_with_compare(result, pending, 0);
+            return;
+        }
+        ((RfuSessionRecord *)&eS200BC50)->LinkState = LINK_STATE_RETRY_REQUEST;
         rfuLinkStateChangeFlag = 0;
-        return exit_from_link_command(call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(0x15));
+        send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_RETRY_PENDING_REQUEST);
+        return;
     }
 
     u32 connection = uniConnectionState;
-    if (connection == 0x8F) {
-        state->unk_16 = 0;
-        return after_mov((u32)(uintptr_t)state, r2, connection, 0x8F, 0);
+    if (connection == CONNECTION_ESTABLISHED) {
+        status->unk_16 = 0;
+        end_with_move(result, connection, CONNECTION_ESTABLISHED, 0);
+        return;
     }
 
-    u32 v2 = byte_2010290.unk_02;
-    if (v2 != 1)
-        return after_cmp((u32)(uintptr_t)state, r2, v2, 1);
-    state->unk_16 = 0;
-    return after_mov((u32)(uintptr_t)state, r2, v2, 1, 0);
+    u32 ready = byte_2010290.unk_02;
+    if (ready != 1) {
+        end_with_compare(result, ready, 1);
+        return;
+    }
+    status->unk_16 = 0;
+    end_with_move(result, ready, 1, 0);
 }
 
-static LinkEventExit handle_link_event_code(u32 r0_in, u32 r2) {
-    u32 code = r0_in & 0xFF;   /* lsl/lsr #24: the event code is the low byte */
-
-    /* 0x43 and 0x32: nothing to do */
-    if (code == 0x43 || code == 0x32)
-        return after_cmp(code, r2, code, code);
-
-    if (code < 0x32) {
-        if (code == 0x30)
-            return become_parent_ready();
-        if (code == 0x31)
-            return exit_from_link_command(call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(0xE));
-        return after_cmp(code, r2, code, 0x31);
+static void dispatch_link_event_rfu_handleLinkEventCode_8148738(LinkEventExit *result, u32 code) {
+    /* nothing to do */
+    if (code == EVENT_IGNORED_LAST_MANAGER_MESSAGE || code == EVENT_LINK_RECOVERED) {
+        end_with_compare(result, code, code);
+        return;
     }
 
-    if (code < 0x43) {
-        if (code == 0x33)
-            return become_parent_ready();
-        if (code == 0x40)
-            return after_cmp(code, r2, code, code);
-        if (code == 0x41)
-            return after_cmp(code, r2, code, 0x42);
-        if (code == 0x42) {
-            ST16(A_eS200BC50 + 0x8, 0x34);
-            return after_mov(A_eS200BC50, r2, code, code, 0x34);
-        }
-        return after_cmp(code, r2, code, 0x33);   /* 0x34..0x3F */
+    if (code < EVENT_LINK_RECOVERED) {
+        if (code == EVENT_LINK_LOST_DISCONNECTED)
+            become_parent_ready(result);
+        else if (code == EVENT_LINK_LOST_RECOVERING)
+            send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_RESUME_LINK);
+        else
+            end_with_compare(result, code, EVENT_LINK_LOST_RECOVERING);
+        return;
     }
 
-    if (code < 0xF0) {
-        if (code == 0x44) {
-            ST16(A_eS200BC50 + 0x8, 0xB);
-            return after_mov(A_eS200BC50, r2, code, code, 0xB);
+    if (code < EVENT_IGNORED_LAST_MANAGER_MESSAGE) {
+        if (code == EVENT_LINK_RECOVERY_FAILED) {
+            become_parent_ready(result);
+        } else if (code == EVENT_IGNORED_FIRST_MANAGER_MESSAGE) {
+            end_with_compare(result, code, code);
+        } else if (code == EVENT_IGNORED_SECOND_MANAGER_MESSAGE) {
+            end_with_compare(result, code, EVENT_MANAGER_STOPPED);
+        } else if (code == EVENT_MANAGER_STOPPED) {
+            ((RfuSessionRecord *)&eS200BC50)->LinkState = LINK_STATE_STOPPED;
+            result->work_value = A_eS200BC50;
+            end_with_move(result, code, code, LINK_STATE_STOPPED);
+        } else {
+            end_with_compare(result, code, EVENT_LINK_RECOVERY_FAILED);
         }
-        if (code == 0x50) {
-            call_sub_8148B80();
-            call_rfu_uniPollPeerValueChanges();
+        return;
+    }
+
+    if (code < EVENT_REQUEST_ERROR) {
+        if (code == EVENT_MANAGER_FORCE_STOPPED) {
+            ((RfuSessionRecord *)&eS200BC50)->LinkState = LINK_STATE_FORCE_STOPPED;
+            result->work_value = A_eS200BC50;
+            end_with_move(result, code, code, LINK_STATE_FORCE_STOPPED);
+        } else if (code == EVENT_PEERS_CHANGED) {
+            update_rfu_link_state();
+            result->peer_mask = poll_peer_value_changes(result->peer_mask);
             rfuLinkStateChangeFlag = 0;
-            return exit_from_link_command(call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(0xE));
+            send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_RESUME_LINK);
+        } else {
+            end_with_compare(result, code, EVENT_PEERS_CHANGED);
         }
-        return after_cmp(code, r2, code, 0x50);   /* other codes: nothing to do */
+        return;
     }
 
-    if (code == 0xF0)
-        return handle_event_f0(r2);
-    if (code == 0xF1) {
-        ST16(A_eS200BC50 + 0x8, 0x3F);
-        return command_then_clear_flag(0xD);
-    }
-    if (code == 0xF2) {
+    if (code == EVENT_REQUEST_ERROR) {
+        handle_request_error(result);
+    } else if (code == EVENT_WATCHDOG_ERROR) {
+        ((RfuSessionRecord *)&eS200BC50)->LinkState = LINK_STATE_ERROR;
+        command_then_clear_flag(result, COMMAND_ON_WATCHDOG_ERROR);
+    } else if (code == EVENT_CLOCK_SLAVE_ERROR) {
         rfuLinkStateChangeFlag = 0;
-        return exit_from_link_command(call_rfu_setLinkCommand_rfu_handleLinkEventCode_8148738(0x13));
+        send_link_command_rfu_handleLinkEventCode_8148738(result, COMMAND_ON_CLOCK_SLAVE_ERROR);
+    } else if (code == EVENT_MANAGER_ERROR) {
+        ((RfuSessionRecord *)&eS200BC50)->LinkState = LINK_STATE_ERROR;
+        command_then_clear_flag(result, COMMAND_ON_MANAGER_ERROR);
+    } else {
+        end_with_compare(result, code, EVENT_MANAGER_ERROR);
     }
-    if (code == 0xFF) {
-        ST16(A_eS200BC50 + 0x8, 0x3F);
-        return command_then_clear_flag(1);
-    }
-    return after_cmp(code, r2, code, 0xFF);   /* 0xF3..0xFE: nothing to do */
+}
+
+static LinkEventExit handle_link_event_code(u32 event, u32 carried_value, u32 peer_mask, u32 return_address) {
+    u32 code = event & 0xFF;   /* the event code is the low byte */
+    LinkEventExit result = { return_address, code, carried_value, peer_mask, 0, 0, 0 };
+
+    dispatch_link_event_rfu_handleLinkEventCode_8148738(&result, code);
+    return result;
 }
 
 /* rfu_handleLinkEventCode_8148738: 08148738-08148878 THUMB
@@ -10279,11 +10313,11 @@ static LinkEventExit handle_link_event_code(u32 r0_in, u32 r2) {
  *   outputs: N Z C V r0 r1 r2 r3 r4 r5 r6 r7 lr
  *   preserved: r4 r5 r6 r7 */
 Next rfu_handleLinkEventCode_8148738(void) {
-    u32 return_address = LR;   /* the original pops its saved lr into r0 and returns through it */
-    LinkEventExit res = handle_link_event_code(R0, R2);
-    R0 = return_address;
-    R1 = res.r1;
-    R2 = res.r2;
+    LinkEventExit res = handle_link_event_code(R0, R2, R3, LR);
+    R0 = res.return_address;   /* the original pops its saved lr into r0 and returns through it */
+    R1 = res.work_value;
+    R2 = res.carried_value;
+    R3 = res.peer_mask;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     SET_FLAGS_NZ(res.flag_result);
     RETURN_TO_CALLER();
@@ -11047,39 +11081,60 @@ Next rfu_initWirelessSession(void) {
 }
 
 /* ── rfu_handleLinkCallbackCode_8148E74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_readyUniSendIfFlagged_result;
-/* register form: generated wrapper: rfu_readyUniSendIfFlagged has no typed C interface yet */
-static inline call_rfu_readyUniSendIfFlagged_result call_rfu_readyUniSendIfFlagged(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_readyUniSendIfFlagged);
-    return (call_rfu_readyUniSendIfFlagged_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void ready_uni_send_if_flagged(u32 r8, u32 r9, u32 r11, u32 r12);
+LinkCommandChange set_link_command(u32 command);
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result;
-/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
-static inline call_rfu_setLinkCommand_result call_rfu_setLinkCommand(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setLinkCommand);
-    return (call_rfu_setLinkCommand_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Link command dispatcher (rfu_handleLinkCallbackCode_8148E74). Maps the command byte to the RFU call it
- * needs and the value it stages in the link command slot. The result carries the
- * r1/r2 values and the flags the original leaves behind.
+/* Link command dispatcher (rfu_handleLinkCallbackCode_8148E74). Maps the event byte to the RFU call it
+ * needs and the value it stages in the link command slot. The result carries the two values and the
+ * flags the original leaves behind.
  *
  * Flags are described as "CMP(cmp_lhs, cmp_rhs) for C and V, then N and Z from
  * nz_value", which covers both a compare and a MOVS that follows one. */
 
-#define LINK_CMD_SLOT      (A_eS200BC50 + 0x8)   /* halfword the link state machine reads */
-#define SAVED_LINK_CMD     A_word_2010338        /* holds the slot value saved by command 0x31 */
-#define LINK_STATUS_BASE   A_eStruct200FE00
-#define LINK_STATUS_14     word_200FE14
-#define LINK_STATUS_16     word_200FE16
+enum {
+    /* event codes */
+    EVENT_SEND_COMMAND_F = 0x30,
+    EVENT_SAVE_AND_SEND_COMMAND_E = 0x31,
+    EVENT_RESTORE_SAVED = 0x32,
+    EVENT_SEND_COMMAND_F_ALT = 0x33,
+    EVENT_RANGE_40 = 0x40,               /* 0x40 and 0x41 do nothing */
+    EVENT_RANGE_40_LAST = 0x41,
+    EVENT_STAGE_34 = 0x42,
+    EVENT_IGNORED_43 = 0x43,
+    EVENT_STAGE_B = 0x44,
+    EVENT_READY_UNI_SEND = 0x50,
+    EVENT_CHECK_HANDSHAKE = 0xF0,
+    EVENT_SEND_COMMAND_D = 0xF1,
+    EVENT_SEND_COMMAND_13 = 0xF2,
+    EVENT_SEND_COMMAND_1 = 0xFF,
+
+    /* values staged in the link command slot */
+    SLOT_PENDING = 0x32,
+    SLOT_AFTER_EVENT_42 = 0x34,
+    SLOT_AFTER_EVENT_44 = 0xB,
+    SLOT_AFTER_EVENT_31 = 0xE,
+    SLOT_AFTER_EVENT_FF = 0x3F,
+
+    /* link commands sent to the RFU */
+    LINK_COMMAND_FOR_EVENT_30 = 0xF,
+    LINK_COMMAND_FOR_EVENT_31 = 0xE,
+    LINK_COMMAND_FOR_EVENT_F0 = 0x15,
+    LINK_COMMAND_FOR_EVENT_F1 = 0xD,
+    LINK_COMMAND_FOR_EVENT_F2 = 0x13,
+    LINK_COMMAND_FOR_EVENT_FF = 1,
+
+    /* state that completes the handshake */
+    HANDSHAKE_STATUS_READY = 0x30,
+    HANDSHAKE_CONNECTION_STATE = 0x8F,
+    HANDSHAKE_COUNT_COMPLETE = 3
+};
+
+/* layout as this function uses it: the halfword the link state machine reads */
+typedef struct {
+    u8 LinkStep;
+    u8 pad_01[7];
+    u16 LinkCommand;
+} LinkCommandSlotRecord;
 
 typedef struct {
     u32 cmp_lhs;
@@ -11088,9 +11143,10 @@ typedef struct {
 } CondFlags;
 
 typedef struct {
-    u32 r1;
-    u32 r2;
+    u32 first_value;
+    u32 second_value;
     CondFlags flags;
+    bool left_by_callee;    /* the values and flags are whatever the UNI send call left */
 } LinkCmdOutcome;
 
 static CondFlags flags_from_compare(u32 lhs, u32 rhs) {
@@ -11104,137 +11160,139 @@ static CondFlags flags_after_move(CondFlags before, u32 value) {
     return before;
 }
 
-/* Flags left by a callee, rebuilt from its Z, N, C, V. */
-static CondFlags flags_from_call(bool z, bool n, bool c, bool v) {
-    CondFlags f;
-    f.cmp_lhs = c ? (v ? 0x80000000u : 1u) : (v ? 0x7FFFFFFFu : 0u);
-    f.cmp_rhs = c ? (v ? 1u : 0u) : (v ? 0xFFFFFFFFu : 1u);
-    f.nz_value = z ? 0u : (n ? 0x80000000u : 1u);
-    return f;
-}
-
-static LinkCmdOutcome make_outcome(u32 r1, u32 r2, CondFlags flags) {
+static LinkCmdOutcome make_outcome(u32 first_value, u32 second_value, CondFlags flags) {
     LinkCmdOutcome out;
-    out.r1 = r1;
-    out.r2 = r2;
+    out.first_value = first_value;
+    out.second_value = second_value;
     out.flags = flags;
+    out.left_by_callee = false;
     return out;
 }
 
-static LinkCmdOutcome outcome_of_link_call(call_rfu_setLinkCommand_result link) {
-    return make_outcome(link.r1, link.r2, flags_from_call(link.z, link.n, link.c, link.v));
+/* Sends a link command: leaves the session address, the previous command and the flags of the send. */
+static LinkCmdOutcome send_link_command(u32 link_command) {
+    LinkCommandChange change = set_link_command(link_command);
+    return make_outcome(A_eS200BC50, change.previous_command,
+                        flags_after_move(flags_from_compare(link_command, change.previous_command), 0));
 }
 
 /* The value the dispatch last compared against for commands that do nothing. */
 static u32 idle_compare_value(u32 command) {
-    if (command < 0x30) return 0x30;
-    if (command < 0x40) return 0x33;
-    if (command <= 0x41) return 0x40;
-    if (command == 0x43) return 0x43;
-    if (command < 0x50) return 0x44;
-    if (command < 0xF0) return 0xF0;
-    return 0xFF;
+    if (command < EVENT_SEND_COMMAND_F) return EVENT_SEND_COMMAND_F;
+    if (command < EVENT_RANGE_40) return EVENT_SEND_COMMAND_F_ALT;
+    if (command <= EVENT_RANGE_40_LAST) return EVENT_RANGE_40;
+    if (command == EVENT_IGNORED_43) return EVENT_IGNORED_43;
+    if (command < EVENT_READY_UNI_SEND) return EVENT_STAGE_B;
+    if (command < EVENT_CHECK_HANDSHAKE) return EVENT_CHECK_HANDSHAKE;
+    return EVENT_SEND_COMMAND_1;
 }
 
-static LinkCmdOutcome handle_link_command(u32 command, u32 r2_in,
-                                          u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_rfu_readyUniSendIfFlagged_result ready;
-    call_rfu_setLinkCommand_result link;
+static LinkCmdOutcome handle_link_command(u32 command, u32 untouched_value,
+                                          u32 send_context_a, u32 send_context_b,
+                                          u32 send_context_c, u32 send_context_d) {
+    LinkCommandSlotRecord *slot = (LinkCommandSlotRecord *)&eS200BC50;
+    LinkCmdOutcome out;
 
-    if (command == 0x50) {
+    if (command == EVENT_READY_UNI_SEND) {
         /* Ask the RFU whether a send is ready. */
-        ready = call_rfu_readyUniSendIfFlagged(r7, r8, r9, r11, r12);
-        return make_outcome(ready.r1, ready.r2,
-                            flags_from_call(ready.z, ready.n, ready.c, ready.v));
+        ready_uni_send_if_flagged(send_context_a, send_context_b, send_context_c, send_context_d);
+        out = make_outcome(0, 0, flags_from_compare(0, 0));
+        out.left_by_callee = true;
+        return out;
     }
 
-    if (command == 0x30 || command == 0x33) {
-        /* Stage 0x32 in the slot, then send link command 0x0F. */
-        ST16(LINK_CMD_SLOT, 0x32);
-        link = call_rfu_setLinkCommand(0xF);
-        return outcome_of_link_call(link);
+    if (command == EVENT_SEND_COMMAND_F || command == EVENT_SEND_COMMAND_F_ALT) {
+        slot->LinkCommand = SLOT_PENDING;
+        return send_link_command(LINK_COMMAND_FOR_EVENT_30);
     }
 
-    if (command == 0x31) {
-        /* Send link command 0x0E, saving the old slot value first. */
-        link = call_rfu_setLinkCommand(0xE);
-        word_2010338 = LD16(LINK_CMD_SLOT);
-        ST16(LINK_CMD_SLOT, 0xE);
-        return make_outcome(A_eS200BC50, SAVED_LINK_CMD,
-                            flags_after_move(flags_from_call(link.z, link.n, link.c, link.v), 0xE));
+    if (command == EVENT_SAVE_AND_SEND_COMMAND_E) {
+        /* Send the link command, then save the old slot value. */
+        out = send_link_command(LINK_COMMAND_FOR_EVENT_31);
+        word_2010338 = slot->LinkCommand;
+        slot->LinkCommand = SLOT_AFTER_EVENT_31;
+        return make_outcome(A_eS200BC50, A_word_2010338,
+                            flags_after_move(out.flags, SLOT_AFTER_EVENT_31));
     }
 
-    if (command == 0x32) {
+    if (command == EVENT_RESTORE_SAVED) {
         /* Restore the saved slot value. */
         u32 saved = word_2010338;
-        ST16(LINK_CMD_SLOT, saved);
-        return make_outcome(saved, r2_in, flags_from_compare(command, 0x32));
+        slot->LinkCommand = saved;
+        return make_outcome(saved, untouched_value,
+                            flags_from_compare(command, EVENT_RESTORE_SAVED));
     }
 
-    if (command == 0x42) {
-        ST16(LINK_CMD_SLOT, 0x34);
-        return make_outcome(A_eS200BC50, r2_in,
-                            flags_after_move(flags_from_compare(command, 0x43), 0x34));
+    if (command == EVENT_STAGE_34) {
+        slot->LinkCommand = SLOT_AFTER_EVENT_42;
+        return make_outcome(A_eS200BC50, untouched_value,
+                            flags_after_move(flags_from_compare(command, EVENT_IGNORED_43),
+                                             SLOT_AFTER_EVENT_42));
     }
 
-    if (command == 0x44) {
-        ST16(LINK_CMD_SLOT, 0xB);
-        return make_outcome(A_eS200BC50, r2_in,
-                            flags_after_move(flags_from_compare(command, 0x44), 0xB));
+    if (command == EVENT_STAGE_B) {
+        slot->LinkCommand = SLOT_AFTER_EVENT_44;
+        return make_outcome(A_eS200BC50, untouched_value,
+                            flags_after_move(flags_from_compare(command, EVENT_STAGE_B),
+                                             SLOT_AFTER_EVENT_44));
     }
 
-    if (command == 0xF0) {
-        if (LINK_STATUS_14.unk_00 == 0x30 && uniConnectionState == 0x8F &&
-            LINK_STATUS_16 == 3) {
-            /* Handshake complete: clear the counter, stage 0x32, send 0x15. */
-            LINK_STATUS_16 = 0;
-            ST16(LINK_CMD_SLOT, 0x32);
-            link = call_rfu_setLinkCommand(0x15);
+    if (command == EVENT_CHECK_HANDSHAKE) {
+        if (eStruct200FE00.unk_14 == HANDSHAKE_STATUS_READY &&
+            uniConnectionState == HANDSHAKE_CONNECTION_STATE &&
+            eStruct200FE00.unk_16 == HANDSHAKE_COUNT_COMPLETE) {
+            /* Handshake complete: clear the counter, stage the pending value, send. */
+            eStruct200FE00.unk_16 = 0;
+            slot->LinkCommand = SLOT_PENDING;
+            out = send_link_command(LINK_COMMAND_FOR_EVENT_F0);
             /* The original re-tests the counter afterwards; it is now 0. */
-            return make_outcome(link.r1, link.r2, flags_from_compare(0, 0));
+            out.flags = flags_from_compare(0, 0);
+            return out;
         }
-        if (LINK_STATUS_16 != 0) {
-            ST16(LINK_CMD_SLOT, 0x32);
-            link = call_rfu_setLinkCommand(0x15);
-            return outcome_of_link_call(link);
+        if (eStruct200FE00.unk_16 != 0) {
+            slot->LinkCommand = SLOT_PENDING;
+            return send_link_command(LINK_COMMAND_FOR_EVENT_F0);
         }
-        return make_outcome(LINK_STATUS_BASE, r2_in, flags_from_compare(0, 0));
+        return make_outcome(A_eStruct200FE00, untouched_value, flags_from_compare(0, 0));
     }
 
-    if (command == 0xF1) {
-        ST16(LINK_CMD_SLOT, 0x32);
-        link = call_rfu_setLinkCommand(0xD);
-        return outcome_of_link_call(link);
+    if (command == EVENT_SEND_COMMAND_D) {
+        slot->LinkCommand = SLOT_PENDING;
+        return send_link_command(LINK_COMMAND_FOR_EVENT_F1);
     }
 
-    if (command == 0xF2) {
-        ST16(LINK_CMD_SLOT, 0x32);
-        link = call_rfu_setLinkCommand(0x13);
-        return outcome_of_link_call(link);
+    if (command == EVENT_SEND_COMMAND_13) {
+        slot->LinkCommand = SLOT_PENDING;
+        return send_link_command(LINK_COMMAND_FOR_EVENT_F2);
     }
 
-    if (command == 0xFF) {
-        ST16(LINK_CMD_SLOT, 0x3F);
-        link = call_rfu_setLinkCommand(1);
-        return outcome_of_link_call(link);
+    if (command == EVENT_SEND_COMMAND_1) {
+        slot->LinkCommand = SLOT_AFTER_EVENT_FF;
+        return send_link_command(LINK_COMMAND_FOR_EVENT_FF);
     }
 
-    /* Nothing to do: r1 still holds the command, r2 is untouched, and the
+    /* Nothing to do: the command is left over, the second value is untouched, and the
      * flags come from the last compare the dispatch made. */
-    return make_outcome(command, r2_in,
+    return make_outcome(command, untouched_value,
                         flags_from_compare(command, idle_compare_value(command)));
 }
 
-/* rfu_handleLinkCallbackCode_8148E74(r0 = command, r2, r7, r8, r9, r11, r12) -> r0 = return address,
+/* register form: on the UNI send event the output values and flags are whatever the register code
+ * under ready_uni_send_if_flagged leaves; its typed function returns nothing, so C cannot hand them
+ * back and they must be left unwritten on that path only.
+ *
+ * rfu_handleLinkCallbackCode_8148E74(r0 = command, r2, r8, r9, r11, r12) -> r0 = return address,
  * r1, r2, flags. The final pop in the original puts the saved LR into r0. */
 Next rfu_handleLinkCallbackCode_8148E74(void) {
     u32 return_address = LR;
-    LinkCmdOutcome out = handle_link_command(R0 & 0xFF, R2, R7, R8, R9, R11, R12);
+    LinkCmdOutcome out = handle_link_command(R0 & 0xFF, R2, R8, R9, R11, R12);
     R0 = return_address;
-    R1 = out.r1;
-    R2 = out.r2;
-    SET_FLAGS_CMP(out.flags.cmp_lhs, out.flags.cmp_rhs);
-    SET_FLAGS_NZ(out.flags.nz_value);
+    if (!out.left_by_callee) {
+        R1 = out.first_value;
+        R2 = out.second_value;
+        SET_FLAGS_CMP(out.flags.cmp_lhs, out.flags.cmp_rhs);
+        SET_FLAGS_NZ(out.flags.nz_value);
+    }
     RETURN_TO_CALLER();
 }
 
@@ -11799,37 +11857,45 @@ static inline Rec_read_drac_ack_recv *call_rfu_getSTWIRecvBuffer(void) {
     return rfu_get_stwi_recv_buffer();
 }
 
-#define DRAC_STATE_READY      1
-#define DRAC_STATUS_NOT_READY (0xC0u << 2)   /* 0x300 */
-#define DRAC_STATUS_BAD_CMD   0x10
+enum {
+    DRAC_STATE_READY = 1,
+    DRAC_STATUS_NOT_READY = 0x300,
+    DRAC_STATUS_BAD_CMD = 0x10,
+    DRAC_CMD_DATA_READY_AND_CHANGE = 0x28,
+    DRAC_CMD_RESUME_RETRANSMIT_AND_CHANGE = 0x36
+};
 
-/* Clears the DRAC ACK byte at out_ptr, then fills it from the receive buffer
- * when the DRAC is ready and the received command is an ACK (0x28 or 0x36).
- * Returns 0 when a status was read, else a not-ready or bad-command code. */
+/* Wireless link state layout as used by the parent DRAC ACK reader. */
+typedef struct {
+    u8 State;
+    u8 pad_01[1];
+    u8 Ack;
+} DracLinkState;
+
+/* Clear the caller's ACK byte, then read the ACK from a valid wireless reply.
+ * Returns zero on success or an error code for the link state or command. */
 u32 read_drac_ack(u8 *out_ptr) {
-    ST8((u32)(uintptr_t)out_ptr, 0);
+    *out_ptr = 0;
 
-    /* The DRAC state byte must be READY before we look at the receive buffer. */
-    if (LD8(LD32(A_dword_2010CC0)) != DRAC_STATE_READY)
+    if (((DracLinkState *)dword_2010CC0)->State != DRAC_STATE_READY)
         return DRAC_STATUS_NOT_READY;
 
     Rec_read_drac_ack_recv *recv = call_rfu_getSTWIRecvBuffer();
+    u8 command = recv->unk_00;
 
-    /* Only command 0x28 or 0x36 carries an ACK. */
-    u8 command = LD8((u32)(uintptr_t)recv);
-    if (command != 0x28 && command != 0x36)
+    if (command != DRAC_CMD_DATA_READY_AND_CHANGE &&
+        command != DRAC_CMD_RESUME_RETRANSMIT_AND_CHANGE)
         return DRAC_STATUS_BAD_CMD;
 
-    /* Sub-field 1 == 0 takes the status from the state block; otherwise from the packet. */
-    if (LD8((u32)(uintptr_t)recv + 1) == 0)
-        ST8((u32)(uintptr_t)out_ptr, LD8(LD32(A_dword_2010CC0) + 2));
+    /* Replies without payload data use the ACK from the link state. */
+    if (recv->unk_01 == 0)
+        *out_ptr = ((DracLinkState *)dword_2010CC0)->Ack;
     else
-        ST8((u32)(uintptr_t)out_ptr, LD8((u32)(uintptr_t)recv + 4));
+        *out_ptr = recv->unk_04;
+
     return 0;
 }
 
-/* rfu_UNI_PARENT_getDRAC_ACK(r0 = out pointer) -> r0 result.
- * r4 is not written: the original saves and restores it, so it is preserved. */
 Next rfu_UNI_PARENT_getDRAC_ACK(void) {
     R0 = read_drac_ack(G(u8, R0));
     RETURN_TO_CALLER();

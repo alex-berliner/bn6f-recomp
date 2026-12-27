@@ -6443,57 +6443,7 @@ Next battleObject_applyHPAndHandleSpecial_800E2FC(void) {
 
 /* ── battle_applyHPRecovery ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3; } call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery;
-/* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
-static inline call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery call_getTable2036720EntryFields_802CE78_battle_applyHPRecovery(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getTable2036720EntryFields_802CE78);
-    return (call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery){ R0, R2, R3 };
-}
-
 void object_add_hp(BattleObject *object, s32 amount);
-/* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
-static inline void call_object_addHP_battle_applyHPRecovery(u32 r0, u32 object) {
-    object_add_hp(G(BattleObject, object), (s32)r0);
-}
-
-typedef struct { u32 r3, r5; } call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_applyHPRecovery){ R3, R5 };
-}
-
-typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result_battle_applyHPRecovery;
-/* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
-static inline call_sub_80E37D2_result_battle_applyHPRecovery call_sub_80E37D2_battle_applyHPRecovery(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
-    return (call_sub_80E37D2_result_battle_applyHPRecovery){ R0, R3, R4, R5, R6 };
-}
-
-typedef struct { u32 r3, r4; } call_battle_queueEffectRequest_result_battle_applyHPRecovery;
-/* register form: generated wrapper: battle_queueEffectRequest has no typed C interface yet */
-static inline call_battle_queueEffectRequest_result_battle_applyHPRecovery call_battle_queueEffectRequest_battle_applyHPRecovery(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_queueEffectRequest);
-    return (call_battle_queueEffectRequest_result_battle_applyHPRecovery){ R3, R4 };
-}
 
 void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
 /* generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 calls its typed function spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6 directly (C values, no guest registers) */
@@ -6507,53 +6457,62 @@ static inline void call_battle_clearImpactSlot_battle_applyHPRecovery(u32 slotIn
     clear_impact_slot(slotIndex, 0);
 }
 
+TableEntryFields read_table_entry(u32 index);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SpawnRelatedResult_sub_80E37D2 spawn_related_object_sub_80E37D2(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *related, u32 damage, u32 chip_id_word);
+QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux);
+
 #define ANTI_RECOVERY_ID      0xBD        /* opponent's entry that turns healing into damage */
 #define ANTI_RECOVERY_FLAGS   0x1E0000    /* added to the amount when it is dealt as damage */
 #define RECOVERY_EFFECT_ID    6
-#define OBJECT_POSITION       0x34        /* x, y, z words of a battle object */
 
 /* Heal the battle object `object` by `amount`, with a recovery effect. If `can_be_countered` and the
- * opposing side has AntiRecovery set, the heal is turned into an attack on the healer instead. `r4` is
- * the caller's r4, which is handed on to the attack. */
-void apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, BattleObject *object) {
+ * opposing side has AntiRecovery set, the heal is turned into an attack on the healer instead.
+ * `attack_params` is handed on to that attack.
+ * The second word of the returned pair is what the caller gets back: the one left by the effect
+ * request on the counter path, else the object's height. */
+static QueueResult apply_hp_recovery(u32 amount, u32 can_be_countered, u32 attack_params,
+                                     BattleObject *object) {
     if (can_be_countered != 0) {
         u32 opponent = object->Alliance ^ 1;
-        call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery trap =
-            call_getTable2036720EntryFields_802CE78_battle_applyHPRecovery(opponent);
+        TableEntryFields trap = read_table_entry(opponent);
 
-        if (trap.r0 == ANTI_RECOVERY_ID) {
+        if (trap.hw_00 == ANTI_RECOVERY_ID) {
             /* spawn the counter-attack on the healer's panel */
-            call_sub_80E37D2_result_battle_applyHPRecovery attack = call_sub_80E37D2_battle_applyHPRecovery(
+            SpawnRelatedResult_sub_80E37D2 attack = spawn_related_object_sub_80E37D2(
                 object->PanelX,
                 object->PanelY,
                 0,
-                trap.r3,
-                r4,
-                (uintptr_t)object,
+                trap.word_08,
+                attack_params,
+                object,
                 amount + ANTI_RECOVERY_FLAGS,
-                trap.r0);
+                trap.hw_00);
 
-            call_battle_queueEffectRequest_battle_applyHPRecovery(object->Alliance, 1,
-                                           attack.r0, attack.r4, attack.r5);
+            QueueResult queued = queue_effect_with_head(object->Alliance, 1, attack.object,
+                                                        (uintptr_t)object);
             call_sub_800ABC6_battle_applyHPRecovery(object->PanelX,
                              object->PanelY);
             call_battle_clearImpactSlot_battle_applyHPRecovery(object->Alliance ^ 1);
-            return;
+            return queued;
         }
     }
 
     /* normal recovery: add the HP and show the effect at the object's position */
-    call_object_addHP_battle_applyHPRecovery(amount, (uintptr_t)object);
-    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(object->XCoord,
-                                   object->YCoord,
-                                   object->ZCoord,
-                                   RECOVERY_EFFECT_ID);
+    object_add_hp(object, amount);
+
+    u32 x = object->XCoord;
+    u32 y = object->YCoord;
+    u32 z = object->ZCoord;
+    spawn_effect_object_0(x, y, z, RECOVERY_EFFECT_ID);
+    return (QueueResult){ 0, z };
 }
 
 Next battle_applyHPRecovery(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    apply_hp_recovery(R0, R1, R4, G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R3 = apply_hp_recovery(R0, R1, R4, G(BattleObject, R5)).r3;
     R4 = saved_r4;
+    R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();

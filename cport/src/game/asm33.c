@@ -1271,7 +1271,7 @@ static inline call_sub_8123D70_result call_sub_8123D70(BattleObject *object) {
 
 /* If the sprite's current frame has the tested status bits set, put the object in the
  * advanced state and refresh the spawn slot for its status index. Otherwise do nothing. */
-static void advance_state_if_sprite_flagged(BattleObject *object) {
+void advance_state_if_sprite_flagged(BattleObject *object) {
     frame_mask_result test = test_frame_params_mask_c0(0, (uintptr_t)object);
 
     if (test.flag == 0)
@@ -1415,7 +1415,7 @@ static u16 move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor, u32 r4_val
 /* Handle one frame of the PET navi sub-menu.
  * menu_ptr (r5) -> sub-menu state; toolkit_ptr (r10) -> toolkit;
  * r3-r7 carried through to callees as preserved arguments. */
-static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
+void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
                                 u32 r6, u32 r7, Toolkit *toolkit_ptr) {
 
     /* --- B pressed: go back --- */
@@ -3528,60 +3528,41 @@ Next submenu_subchip_81242AC(void) {
 }
 
 /* ── submenu_subchip_81242D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline u32 call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
-    return chatbox_mask_eFlags(flag_mask);
-}
-
-typedef struct { u32 r2, r3, r4; Rec_update_score_tilemap_scoreboard *r5; u32 r6, r7; } call_TakeItem_result;
-/* register form: generated wrapper: TakeItem has no typed C interface yet */
-static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TakeItem);
-    return (call_TakeItem_result){ R2, R3, R4, G(Rec_update_score_tilemap_scoreboard, R5), R6, R7 };
-}
-
-typedef struct { u32 r4; Rec_update_score_tilemap_scoreboard *r5; u32 r6, r7; } call_buildKeyItemFlagsTable_8124384_result;
-/* register form: generated wrapper: buildKeyItemFlagsTable_8124384 has no typed C interface yet */
-static inline call_buildKeyItemFlagsTable_8124384_result call_buildKeyItemFlagsTable_8124384(void) {
-    GUEST_CALL(buildKeyItemFlagsTable_8124384);
-    return (call_buildKeyItemFlagsTable_8124384_result){ R4, G(Rec_update_score_tilemap_scoreboard, R5), R6, R7 };
-}
-
+TakeItemResult take_item(u32 index, u32 amount);
+void fill_key_item_table(void);
 void update_score_tilemap(Rec_update_score_tilemap_scoreboard *scoreboard);
-/* generated wrapper: submenu_subchip_drawNumberPair_8124870 calls its typed function update_score_tilemap directly (C values, no guest registers) */
-static inline u32 call_sub_8124870(u32 scoreboard) {
-    update_score_tilemap(G(Rec_update_score_tilemap_scoreboard, scoreboard));
-    return scoreboard;
-}
 
-/* Submenu subchip update. If the chatbox mask flag 0x80 is clear, set the
- * submenu state to 4, take the selected item, and step the cursor index down
- * by one unless it would drop below the stored limit. Then run the closing
- * update. Returns the state pointer as the final update leaves it in r5. */
-static u32 submenu_subchip_update(u32 state) {
-    if (call_chatbox_mask_eFlags2009F38(0x80) == 0) {
-        ST8(state + 2, 4);
+enum {
+    CHATBOX_HOLD_FLAG = 0x80,       /* while set, the sub-chip is not consumed yet */
+    SUBMENU_STEP_AFTER_USE = 4      /* submenu step entered once the sub-chip is used */
+};
 
-        u32 selectedItem = LD16(state + 0x10);
-        state = (u32)(uintptr_t)call_TakeItem(selectedItem, 1).r5;
-        state = (u32)(uintptr_t)call_buildKeyItemFlagsTable_8124384().r5;
+/* Sub-chip submenu update. Once the chatbox flag is clear, advance the submenu,
+ * take one of the selected sub-chip, refresh the key item table and pull the
+ * cursor back if the list shrank below it. The number pair is redrawn either way. */
+static void submenu_subchip_update(SubMenu *menu) {
+    if (chatbox_mask_eFlags(CHATBOX_HOLD_FLAG) == 0) {
+        menu->JumpOffset02 = SUBMENU_STEP_AFTER_USE;
 
-        s32 cursor = LD8(state + 0xC) - 1;
-        s32 limit = LD8(state + 0x14);
-        if (cursor < limit) {
-            ST8(state + 0x14, cursor);
+        /* the selected item is read as a halfword */
+        u32 selected_item = *(const u16 *)&menu->TextParam;
+        take_item(selected_item, 1);
+        fill_key_item_table();
+
+        s32 last_index = menu->SubStateOffset - 1;
+        if (last_index < menu->PetSlot) {
+            menu->PetSlot = last_index;
         }
     }
-    return call_sub_8124870(state);
+    update_score_tilemap((Rec_update_score_tilemap_scoreboard *)menu);
 }
 
-/* submenu_subchip_81242D8: r5 = state pointer -> r5 */
+/* submenu_subchip_81242D8: r5 = submenu state -> r5 (unchanged) */
 Next submenu_subchip_81242D8(void) {
-    R5 = submenu_subchip_update(R5);
+    u32 menu = R5;
+    submenu_subchip_update(G(SubMenu, menu));
+    R5 = menu;
     RETURN_TO_CALLER();
 }
 

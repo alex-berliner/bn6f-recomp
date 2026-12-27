@@ -9289,71 +9289,55 @@ Next battle_stateChipSelectOpen(void) {
 }
 
 /* ── battle_fadeOutPhase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_battle_fadeOutPhase;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_fadeOutPhase call_SetScreenFade_battle_fadeOutPhase(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_fadeOutPhase){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
+u32 free_object_types(u32 type_mask);
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_fadeOutPhase;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_fadeOutPhase call_IsScreenFadeActive_battle_fadeOutPhase(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_fadeOutPhase){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r10; bool c, v; } call_musicGameState_8000784_result_battle_fadeOutPhase;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result_battle_fadeOutPhase call_musicGameState_8000784_battle_fadeOutPhase(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result_battle_fadeOutPhase){ R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase call_FreeAllObjectsOfSpecifiedTypes_battle_fadeOutPhase(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_OUT_TYPE = 0xC,                /* screen fade type used to leave the battle */
+    FADE_OUT_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0,
+    BATTLE_OBJECT_TYPES_MASK = 0x1A,    /* object types freed once the screen has faded */
+    BATTLE_STATE_AFTER_FADE_OUT = 8     /* battle_dispatchStateHandler_8007B80, via battle_main_8007800 */
+};
 
 /* Battle fade-out phase: start the screen fade, wait for it to finish, then
  * free the battle objects and advance the battle state machine.
- * state is the BattleState; entry_r2 is only forwarded to the music call. */
-static void fade_out_phase(BattleState *state, u32 entry_r2) {
+ * callerData is only forwarded to the fade and music calls.
+ * The result has the shape of the fade call's result; callers can see only its
+ * third value (a data address) and fourth value (a slot offset or address). */
+static ScreenFadeResult fade_out_phase(BattleState *state, u32 stateAddress, u32 callerData) {
     if (state->SubPhaseInitFlag == 0) {
         /* first frame: start the fade */
-        call_SetScreenFade_battle_fadeOutPhase(0xC, 0x10);
+        ScreenFadeResult fade = set_screen_fade(FADE_OUT_TYPE, FADE_OUT_STEP, callerData,
+                                                stateAddress, FIRST_FADE_SLOT_OFFSET);
         state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
-        return;
+        return fade;
     }
 
-    call_IsScreenFadeActive_result_battle_fadeOutPhase fade = call_IsScreenFadeActive_battle_fadeOutPhase();
-    if (fade.z)
-        return;   /* keep waiting */
+    u32 fadeFlag = screen_fade_active_flag();
+    if (fadeFlag == 1)
+        return (ScreenFadeResult){ 0, 0, callerData, 0, 0, 0, 0, 0 };   /* keep waiting */
 
-    call_musicGameState_8000784_result_battle_fadeOutPhase music =
-        call_musicGameState_8000784_battle_fadeOutPhase(fade.r0, entry_r2);
-    call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase freed =
-        call_FreeAllObjectsOfSpecifiedTypes_battle_fadeOutPhase(0x1A, music.r4, music.r5, music.r6, music.r7);
+    music_game_state_tick(fadeFlag, callerData);
+    u32 tableOffset = free_object_types(BATTLE_OBJECT_TYPES_MASK);
 
-    /* next state: battle_dispatchStateHandler_8007B80, via battle_main_8007800 */
-    ST32(freed.r5 + oBattleState_StateIndex, 8);
+    /* the original stores a whole word over the state index and the bytes after it */
+    *(u32 *)&state->StateIndex = BATTLE_STATE_AFTER_FADE_OUT;
+
+    /* left behind by the object freeing: its object memory and active bitfield table entries */
+    return (ScreenFadeResult){ 0, 0,
+                               A_ObjectMemoryPointers + tableOffset,
+                               A_ActiveObjectBitfieldPointers + tableOffset,
+                               0, 0, 0, 0 };
 }
 
-/* battle_fadeOutPhase(r5 = battle state, r2) */
+/* battle_fadeOutPhase(r5 = battle state, r2) -> r2, r3 */
 Next battle_fadeOutPhase(void) {
-    fade_out_phase(G(BattleState, R5), R2);
+    ScreenFadeResult left = fade_out_phase(G(BattleState, R5), R5, R2);
+    R2 = left.r2;
+    R3 = left.r3;
     RETURN_TO_CALLER();
 }
 
@@ -10284,74 +10268,87 @@ static inline bool call_battle_isTimeStop_sub_800A244(void) {
     return result == 0;
 }
 
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_sub_800A244;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_sub_800A244 call_battle_isBattleOver_sub_800A244(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_sub_800A244){ R0, R1, R3 };
-}
-
-typedef struct { Rec_entry_status_byte_entry *r0; bool c, v; } call_getEntryPtr_2036120_1D0_802E070_result_sub_800A244;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_sub_800A244 call_getEntryPtr_2036120_1D0_802E070_sub_800A244(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_sub_800A244){ G(Rec_entry_status_byte_entry, R0), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r2, r4; } call_sub_800A29A_result;
-/* register form: generated wrapper: battle_getIndexBitIfHalf28AndFlags300_800A29A has no typed C interface yet */
-static inline call_sub_800A29A_result call_sub_800A29A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getIndexBitIfHalf28AndFlags300_800A29A);
-    return (call_sub_800A29A_result){ R0, R2, R4 };
-}
-
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_sub_800A244(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-/* Byte at +0x50 of a battle entry (the field's name is not known yet). */
-#define ENTRY_STATUS_OFFSET 0x50
+BattleOverResult check_battle_over(void);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+EntryBitResult check_entry_bit(u32 index);
+
+enum {
+    EFFECT_INCLUDE_SECOND_ENTRY = 0x8, /* battle-effects bit: entry 1's bit counts too */
+    ENTRY_BIT_TEST_FLAGS = 0x300       /* flag bits the per-entry check tests once it reads its table */
+};
+
+typedef struct {
+    u32 flags;                /* the gated index bits */
+    u32 tested_flags;         /* test mask left behind by the per-entry check */
+    BattleState *battle_state; /* state pointer left behind by the battle-over check */
+} GatedFlagsResult;
 
 /* Reads the status byte of battle entry `entry_index`. */
 static u32 entry_status_byte(u32 entry_index) {
-    Rec_entry_status_byte_entry *entry = call_getEntryPtr_2036120_1D0_802E070_sub_800A244(entry_index).r0;
+    Rec_entry_status_byte_entry *entry =
+        (Rec_entry_status_byte_entry *)entry_slot_address(entry_index, (u8 *)&unk_2036120).sum;
     return entry->unk_50;
 }
 
-/* Returns the active-battle flag bits, or 0 when the battle is not in a state
- * where they apply (flag 0x40 not exactly 1, time stopped, battle over, or
- * either entry busy). Otherwise returns battle_getIndexBitIfHalf28AndFlags300_800A29A(0), OR'd with
- * battle_getIndexBitIfHalf28AndFlags300_800A29A(1) when the battle-effects bit 0x8 is set. */
-u32 active_battle_flags(void) {
+/* Gives no flag bits when the battle is not in a state where they apply (flag 0x40
+ * not exactly 1, time stopped, battle over, or either entry busy). Otherwise gives
+ * entry 0's bit, OR'd with entry 1's bit when the battle effects ask for it.
+ * The test mask and state pointer are returned as passed in unless a check replaces them. */
+static GatedFlagsResult check_gated_flags(u32 tested_flags, BattleState *battle_state) {
+    GatedFlagsResult result = { 0, tested_flags, battle_state };
+    BattleOverResult battle;
+    EntryBitResult entry_bit;
     u32 status0;
     u32 status1;
-    u32 flags;
 
     if (call_battle_testFlag0x40_800A8F8_sub_800A244() != 1)
-        return 0;
+        return result;
     if (!call_battle_isTimeStop_sub_800A244())
-        return 0;
-    if (call_battle_isBattleOver_sub_800A244().r0 != 0)
-        return 0;
+        return result;
+
+    battle = check_battle_over();
+    result.battle_state = battle.battleState;
+    if (battle.result != 0)
+        return result;
 
     status0 = entry_status_byte(0);
     status1 = entry_status_byte(1);
     if ((status0 | status1) != 0)
-        return 0;
+        return result;
 
-    flags = call_sub_800A29A(0).r0;
-    if (call_GetBattleEffects_sub_800A244() & 8)
-        flags |= call_sub_800A29A(1).r0;
-    return flags;
+    entry_bit = check_entry_bit(0);
+    result.flags = entry_bit.bit;
+    if (entry_bit.table_read)
+        result.tested_flags = ENTRY_BIT_TEST_FLAGS;
+
+    if (call_GetBattleEffects_sub_800A244() & EFFECT_INCLUDE_SECOND_ENTRY) {
+        entry_bit = check_entry_bit(1);
+        result.flags |= entry_bit.bit;
+        if (entry_bit.table_read)
+            result.tested_flags = ENTRY_BIT_TEST_FLAGS;
+    }
+    return result;
+}
+
+/* Returns only the active-battle flag bits. */
+u32 active_battle_flags(void) {
+    return check_gated_flags(0, NULL).flags;
 }
 
 /* battle_getGatedIndexMask_800A244(r10 = toolkit) -> r0 = flags, nz from r0 */
 Next battle_getGatedIndexMask_800A244(void) {
-    R0 = active_battle_flags();
+    u32 saved_r4 = R4;
+    GatedFlagsResult result = check_gated_flags(R2, G(BattleState, R3));
+    R0 = result.flags;
+    R2 = result.tested_flags;
+    R3 = (u32)(uintptr_t)result.battle_state;
+    R4 = saved_r4;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -10964,70 +10961,61 @@ Next pet_getCurNaviChainedLookup_800A4E0(void) {
 }
 
 /* ── pet_getCurNaviStatusPair_800A506 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_GetBattleMode_pet_getCurNaviStatusPair_800A506(void) {
-    return get_battle_mode();
-}
-
-typedef struct { u32 navi, game_state; } call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506 call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506){ R0, R3 };
-}
-
-typedef struct { u32 stat_value, scratch, kept_first, kept_second; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506;
-/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
-static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506 call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_getNaviStatsByte_800A540);
-    return (call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506){ R0, R3, R4, R6 };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex);
 
 /* pet_getCurNaviStatusPair_800A506: 0800A506-0800A540 THUMB, bn6f asm00_1.s:16760
  *
  * In battle mode 1 both status bytes are 0xFF. Otherwise it reads which status
  * pair the current PET navi has selected and returns that pair's two stat bytes.
  *
- * Flags: N and Z follow the second status byte on both paths. The original sets
- * C and V from the battle mode comparison on the battle-mode-1 path. On the other
- * path its last `mov r1, r0` clears both. */
+ * Flags: N and Z follow the second status byte on both paths. C is set and V
+ * clear in battle mode 1; both are clear on the other path. */
 
-#define BATTLE_MODE_SPECIAL   1
-#define NO_NAVI_STAT          0xFF
-#define STAT_INDEX_SLOT       0x2D
-#define STAT_INDEX_PAIR_A     0x56
-#define STAT_INDEX_PAIR_B     0x57
+enum {
+    BATTLE_MODE_SPECIAL = 1,
+    NO_NAVI_STAT        = 0xFF,
+    STAT_INDEX_SLOT     = 0x2D,  /* which status pair the navi has selected */
+    STAT_INDEX_PAIR_A   = 0x56,  /* first byte of pair 0 */
+    STAT_INDEX_PAIR_B   = 0x57   /* second byte of pair 0 */
+};
 
-
-struct navi_status_pair get_navi_status_pair(void) {
+/* game_state receives the game state pointer as soon as the PET navi lookup
+ * returns it, before the stat reads; it is left alone when no lookup is made. */
+static struct navi_status_pair read_navi_status_pair(u32 *game_state) {
     struct navi_status_pair pair;
 
-    pair.battle_mode = call_GetBattleMode_pet_getCurNaviStatusPair_800A506();
+    pair.battle_mode = get_battle_mode();
     if (pair.battle_mode == BATTLE_MODE_SPECIAL) {
         pair.low = NO_NAVI_STAT;
         pair.high = NO_NAVI_STAT;
         return pair;
     }
 
-    u32 navi = call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506().navi;
-    u32 slot = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_SLOT).stat_value;
+    CurPETNaviInfo info = read_cur_pet_navi();
+    *game_state = info.game_state;
+
+    u32 navi = info.navi;
+    u32 slot = battle_getNaviStatsByte(navi, STAT_INDEX_SLOT);
     u32 offset = slot << 1;  /* each slot holds two stat bytes */
 
-    pair.low = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_A + offset).stat_value;
-    pair.high = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_B + offset).stat_value;
+    pair.low = battle_getNaviStatsByte(navi, STAT_INDEX_PAIR_A + offset);
+    pair.high = battle_getNaviStatsByte(navi, STAT_INDEX_PAIR_B + offset);
     return pair;
 }
 
-/* sub_800A506(r10 = context) -> r0, r1; flags from r1 */
+struct navi_status_pair get_navi_status_pair(void) {
+    u32 unused_game_state = 0;
+    return read_navi_status_pair(&unused_game_state);
+}
+
+/* sub_800A506(r10 = context) -> r0, r1, r3; flags from r1 */
 Next pet_getCurNaviStatusPair_800A506(void) {
-    struct navi_status_pair pair = get_navi_status_pair();
+    struct navi_status_pair pair = read_navi_status_pair(&R3);
     R0 = pair.low;
     R1 = pair.high;
-    SET_FLAGS_CMP(pair.battle_mode == BATTLE_MODE_SPECIAL, 1);   /* C set in that mode, else clear (`mov r1, r0`); V clear */
+    SET_FLAGS_CMP(pair.battle_mode == BATTLE_MODE_SPECIAL, 1);   /* C set in that mode, else clear; V clear */
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }

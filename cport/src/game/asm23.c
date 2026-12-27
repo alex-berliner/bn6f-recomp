@@ -848,65 +848,37 @@ Next battleObject_scenarioEffectInputHandler_8089704(void) {
 }
 
 /* ── ai_startChatScriptAtScenarioState2_8089792 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_81421D0_result;
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 has no typed C interface yet */
-static inline call_sub_81421D0_result call_sub_81421D0(void) {
-    GUEST_CALL(battle_getScenarioEffectStateField_81421D0);
-    return (call_sub_81421D0_result){ R0, R4, R5, R6, R7 };
-}
+u32 read_scenario_effect_state_byte(void);
+void run_ai_chat_script(CutsceneState *ai, u32 script_index);
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_8089CA4_result_sub_8089792;
-/* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
-static inline call_sub_8089CA4_result_sub_8089792 call_sub_8089CA4_sub_8089792(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ai_runChatScript);
-    return (call_sub_8089CA4_result_sub_8089792){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* layout as this function uses it: the first byte of the cutscene state, which holds its phase */
+typedef struct { u8 Phase; } CutsceneStatePhaseRecord;
 
-/* ai_startChatScriptAtScenarioState2_8089792 -- runs battle_getScenarioEffectStateField_81421D0, passes its result (+2) and its r5 to
- * ai_runChatScript, then stores the marker byte 0x14 at the address ai_runChatScript
- * leaves in r5. Returns 1 in r0; r2/r3 are simply whatever ai_runChatScript left
- * behind. r4-r7 must be preserved: battle_getScenarioEffectStateField_81421D0 clobbers them, and the
- * original pushes/pops them around the calls, so the entry values are handed
- * through and written back by the adapter. */
-typedef struct {
-    u32 r0;
-    u32 r4, r5, r6, r7;
-} sub_8089792_out;
+enum {
+    SCENARIO_CHAT_SCRIPT_OFFSET = 2,   /* added to the scenario state byte to get the chat script index */
+    PHASE_CHAT_SCRIPT_STARTED = 0x14
+};
 
-static sub_8089792_out sub_8089792_body(u32 r4, u32 r5, u32 r6, u32 r7)
+/* Run the chat script picked by the scenario-effect state byte (two entries past it),
+ * then advance the cutscene state's phase. Always reports success. */
+static u32 start_chat_script_at_scenario_state(CutsceneState *cutscene)
 {
-    /* First helper produces a value in r0 and the r5 the second one wants. */
-    call_sub_81421D0_result setup = call_sub_81421D0();
+    u32 scenario_state = read_scenario_effect_state_byte();
 
-    /* Second helper resolves the target (r0 = setup value + 2, r5 = setup r5;
-     * r10 passes through untouched inside the wrapper). */
-    call_sub_8089CA4_result_sub_8089792 target = call_sub_8089CA4_sub_8089792(setup.r0 + 2, setup.r5);
-
-    /* Store the marker byte 0x14 at the address the helper returned in r5. */
-    ST8(target.r5, 0x14);
-
-    sub_8089792_out out;
-    out.r0 = 1;                 /* the function's return value */
-    out.r4 = r4;                /* preserved saved registers */
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
-    return out;
+    run_ai_chat_script(cutscene, scenario_state + SCENARIO_CHAT_SCRIPT_OFFSET);
+    ((CutsceneStatePhaseRecord *)cutscene)->Phase = PHASE_CHAT_SCRIPT_STARTED;
+    return 1;
 }
 
-/* inputs: r5 r10 lr; outputs: r0 r2 r3; preserved: r4-r7.
- * r2/r3 are left in place by the call_sub_8089CA4_sub_8089792 wrapper, so the adapter
- * does not touch them; it only writes r0 and restores r4-r7. */
+/* inputs: r5 r10 lr; outputs: r0 r1 r2 r3; preserved: r4-r7.
+ * r1-r3 are left as the chat script run leaves them. */
 Next ai_startChatScriptAtScenarioState2_8089792(void) {
-    sub_8089792_out out = sub_8089792_body(R4, R5, R6, R7);
-    R0 = out.r0;
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = start_chat_script_at_scenario_state(G(CutsceneState, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1421,57 +1393,40 @@ Next battle_processChipLockout(void) {
 }
 
 /* ── ai_setStateIfTeamAlive ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r7; bool c, v; } call_battle_countAliveActorsOnTeam_8142C20_result;
-/* register form: generated wrapper: battle_countAliveActorsOnTeam_8142C20 has no typed C interface yet */
-static inline call_battle_countAliveActorsOnTeam_8142C20_result call_battle_countAliveActorsOnTeam_8142C20_ai_setStateIfTeamAlive(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_countAliveActorsOnTeam_8142C20);
-    return (call_battle_countAliveActorsOnTeam_8142C20_result){ R0, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result_ai_setStateIfTeamAlive;
-/* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
-static inline call_ai_runChatScript_result_ai_setStateIfTeamAlive call_ai_runChatScript_ai_setStateIfTeamAlive(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ai_runChatScript);
-    return (call_ai_runChatScript_result_ai_setStateIfTeamAlive){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void run_ai_chat_script(CutsceneState *ai, u32 script_index);
+u32 count_alive_actors_on_team(u32 team);
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
-/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(u32 value, CutsceneState *aiData) {
-    set_ai_data_unk18(aiData, (u16)value);
-}
 
-/* ai_setStateIfTeamAlive: if team 0x10 still has living actors, run chat script 8,
- * call ai_setAIDataUnk18 with 0x1E, then store 0x44 to the state byte at the
- * current r5. The callees change r5 and r7, so the store uses the r5 returned by
- * ai_runChatScript. The adapter restores r5 and r7 afterwards, as the original's pop does. */
-#define ALIVE_CHECK_TEAM      0x10
-#define ALIVE_CHAT_SCRIPT_ID  8
-#define ALIVE_UNK18_PARAM     0x1E
-#define ALIVE_STATE_VALUE     0x44
+enum {
+    CHECKED_TEAM           = 0x10,
+    TEAM_ALIVE_CHAT_SCRIPT = 8,
+    TEAM_ALIVE_WAIT_FRAMES = 30,
+    AI_STATE_TEAM_ALIVE    = 0x44
+};
 
-/* Returns 1: the original always leaves r0 = 1. */
-static u32 set_state_if_team_alive(void) {
-    call_battle_countAliveActorsOnTeam_8142C20_result count =
-        call_battle_countAliveActorsOnTeam_8142C20_ai_setStateIfTeamAlive(ALIVE_CHECK_TEAM);
-    if (count.r0 != 0) {
-        call_ai_runChatScript_result_ai_setStateIfTeamAlive chat =
-            call_ai_runChatScript_ai_setStateIfTeamAlive(ALIVE_CHAT_SCRIPT_ID, count.r5);
-        call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(ALIVE_UNK18_PARAM, G(CutsceneState, chat.r5));
-        ST8(chat.r5, ALIVE_STATE_VALUE);
+/* layout as this function uses it: the AI state byte at the start of the AI data */
+typedef struct {
+    u8 State;
+} AiStateRecord_ai_setStateIfTeamAlive;
+
+/* If team 0x10 still has living actors, run the AI chat script, load a 30-frame
+ * value into the AI data and switch the AI state. Always returns 1. */
+static u32 set_state_if_team_alive(CutsceneState *ai) {
+    if (count_alive_actors_on_team(CHECKED_TEAM) != 0) {
+        run_ai_chat_script(ai, TEAM_ALIVE_CHAT_SCRIPT);
+        set_ai_data_unk18(ai, TEAM_ALIVE_WAIT_FRAMES);
+        ((AiStateRecord_ai_setStateIfTeamAlive *)ai)->State = AI_STATE_TEAM_ALIVE;
     }
     return 1;
 }
 
-/* Only r5 and r7 are changed by the callees, so only those are restored from entry. */
+/* Carry and overflow start out clear, as the alive count leaves them; r5 and r7
+ * are restored from entry, as the original's pop does. */
 Next ai_setStateIfTeamAlive(void) {
     u32 entry_r5 = R5;
     u32 entry_r7 = R7;
-    R0 = set_state_if_team_alive();
+    SET_FLAGS_ADD(0, 0);
+    R0 = set_state_if_team_alive(G(CutsceneState, R5));
     R5 = entry_r5;
     R7 = entry_r7;
     SET_FLAGS_NZ(R0);
@@ -1479,37 +1434,11 @@ Next ai_setStateIfTeamAlive(void) {
 }
 
 /* ── owPlayer_cutsceneTurnAnimStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_owPlayer_cutsceneTurnAnimStep;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_owPlayer_cutsceneTurnAnimStep call_chatbox_mask_eFlags2009F38_owPlayer_cutsceneTurnAnimStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_owPlayer_cutsceneTurnAnimStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_owPlayer_cutsceneTurnAnimStep;
-/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
-static inline call_battle_tickChipLockout_8089CB4_result_owPlayer_cutsceneTurnAnimStep call_battle_tickChipLockout_8089CB4_owPlayer_cutsceneTurnAnimStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_tickChipLockout_8089CB4);
-    return (call_battle_tickChipLockout_8089CB4_result_owPlayer_cutsceneTurnAnimStep){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r5, r7; } call_getSoulWeaponCursorDir8ByEffect_result;
-/* register form: generated wrapper: getSoulWeaponCursorDir8ByEffect has no typed C interface yet */
-static inline call_getSoulWeaponCursorDir8ByEffect_result call_getSoulWeaponCursorDir8ByEffect(void) {
-    GUEST_CALL(getSoulWeaponCursorDir8ByEffect);
-    return (call_getSoulWeaponCursorDir8ByEffect_result){ R0, R5, R7 };
-}
-
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_owPlayer_cutsceneTurnAnimStep;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_owPlayer_cutsceneTurnAnimStep call_SetOWPlayerFacingDirection_owPlayer_cutsceneTurnAnimStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_owPlayer_cutsceneTurnAnimStep){ R3 };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 tick_chip_lockout(CutsceneState *obj);
+u32 soul_weapon_cursor_dir_by_effect(void);
+u32 set_ow_player_facing_direction(u8 facing);
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -1523,68 +1452,60 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlay
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimStep;
-/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
-static inline call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimStep call_camera_startCutsceneScript_owPlayer_cutsceneTurnAnimStep(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(camera_startCutsceneScript);
-    return (call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimStep){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
 static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(u32 value, CutsceneState *aiData) {
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-/* Result of the cutscene turn step. r0 is the returned value; r5 and r7 are
- * the values the original restores from the stack when it pops on exit. */
+enum {
+    CHATBOX_FLAG_BLOCKS_TURN = 0x80,     /* chatbox event flag that holds the step back */
+    AFTER_TURN_PAUSE_FRAMES = 30,        /* pause stored once the turn has started */
+    CUTSCENE_STATE_AFTER_TURN = 0x48     /* stored in the first byte of the cutscene state */
+};
+
 typedef struct {
-    u32 r0;
-    u32 r5;
-    u32 r7;
+    u32 value;
+    bool lockout_waiting;    /* the step stopped at the chip lockout check */
 } CutsceneTurnResult;
 
 /* Turns the overworld player toward the cutscene direction and starts the cutscene
- * script. Does nothing while chatbox flag 0x80 is set or the chip lockout is active.
- * Always returns 1. */
-static CutsceneTurnResult run_cutscene_turn_anim_step(u32 r5_entry, u32 r7_entry) {
-    CutsceneTurnResult result = { 1, r5_entry, r7_entry };
+ * script. Does nothing while the blocking chatbox flag is set or while the chip
+ * lockout check returns 0. Always returns 1. */
+static CutsceneTurnResult run_cutscene_turn_anim_step(CutsceneState *cutscene, u32 *map_object_trio) {
+    CutsceneTurnResult result = { 1, false };
 
-    /* Chatbox flag 0x80 set: skip the whole step. */
-    if (!call_chatbox_mask_eFlags2009F38_owPlayer_cutsceneTurnAnimStep(0x80).z)
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCKS_TURN) != 0)
         return result;
 
-    /* Chip lockout active: skip the whole step. */
-    if (call_battle_tickChipLockout_8089CB4_owPlayer_cutsceneTurnAnimStep(r5_entry).z)
+    if (tick_chip_lockout(cutscene) == 0) {
+        result.lockout_waiting = true;
         return result;
+    }
 
     /* Face the direction chosen by the soul weapon cursor. */
-    call_getSoulWeaponCursorDir8ByEffect_result soul = call_getSoulWeaponCursorDir8ByEffect();
-    call_SetOWPlayerFacingDirection_owPlayer_cutsceneTurnAnimStep(soul.r0);
+    set_ow_player_facing_direction(soul_weapon_cursor_dir_by_effect());
 
     /* Pick the turn animation for the resulting facing direction. */
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_cutsceneTurnAnimStep();
-    u32 anim = byte_8089958[facing];
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_cutsceneTurnAnimStep(anim);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_cutsceneTurnAnimStep(byte_8089958[facing]);
 
-    /* Start the cutscene script; the store below goes through the r5 it returns. */
-    call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimStep cam = call_camera_startCutsceneScript_owPlayer_cutsceneTurnAnimStep(soul.r5, soul.r7);
-    call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(0x1E, G(CutsceneState, cam.r5));
-    ST8(cam.r5, 0x48);
+    start_cutscene_script(cutscene, map_object_trio);
+    call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(AFTER_TURN_PAUSE_FRAMES, cutscene);
+    /* The header has no member for the first byte. */
+    *(u8 *)cutscene = CUTSCENE_STATE_AFTER_TURN;
 
     return result;
 }
 
-/* owPlayer_cutsceneTurnAnimStep (0x0808991C): r5 and r7 in, r0 = 1 out.
- * r5 and r7 come back unchanged, as the original pops them. */
+/* owPlayer_cutsceneTurnAnimStep (0x0808991C): cutscene state and map object trio in,
+ * 1 out. Stopping at the lockout check leaves carry set and overflow clear. */
 Next owPlayer_cutsceneTurnAnimStep(void) {
-    CutsceneTurnResult result = run_cutscene_turn_anim_step(R5, R7);
-    R0 = result.r0;
-    R5 = result.r5;
-    R7 = result.r7;
+    CutsceneTurnResult result = run_cutscene_turn_anim_step(G(CutsceneState, R5), G(u32, R7));
+    R0 = result.value;
     SET_FLAGS_NZ(R0);
+    cpu.c = CARRY_FLAG() || result.lockout_waiting;
+    cpu.v = OVERFLOW_FLAG() && !result.lockout_waiting;
     RETURN_TO_CALLER();
 }
 
@@ -1854,78 +1775,52 @@ Next sub_80899D8(void) {
 }
 
 /* ── object_stepRunCameraScriptOnLastActor ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 count_alive_actors_on_team(u32 team);
-/* generated wrapper: battle_countAliveActorsOnTeam_8142C20 calls its typed function count_alive_actors_on_team directly (C values, no guest registers) */
-static inline u32 call_battle_countAliveActorsOnTeam_8142C20_object_stepRunCameraScriptOnLastActor(u32 team) {
-    return count_alive_actors_on_team(team);
-}
+u32 scenario_effect_is_active(void);
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
 
-typedef struct { u32 r0, r4, r5, r7; } call_battleScenarioEffect_isActive_814216E_result;
-/* register form: generated wrapper: battleScenarioEffect_isActive_814216E has no typed C interface yet */
-static inline call_battleScenarioEffect_isActive_814216E_result call_battleScenarioEffect_isActive_814216E_object_stepRunCameraScriptOnLastActor(void) {
-    GUEST_CALL(battleScenarioEffect_isActive_814216E);
-    return (call_battleScenarioEffect_isActive_814216E_result){ R0, R4, R5, R7 };
-}
+enum {
+    COUNTED_TEAM = 0,
+    CUTSCENE_STATE_AFTER_CAMERA_START = 0x18
+};
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_camera_startCutsceneScript_result;
-/* register form: generated wrapper: camera_startCutsceneScript has no typed C interface yet */
-static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript_object_stepRunCameraScriptOnLastActor(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(camera_startCutsceneScript);
-    return (call_camera_startCutsceneScript_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Operands for the compare whose C and V flags the original leaves behind.
- * The adapter sets them with SET_FLAGS_CMP(lhs, rhs). */
+/* How the step ended. When the camera script was not started, carry and overflow
+ * are those of comparing the scenario effect state with the alive count.
+ * When it was started, both are false here and the callee's flags stand. */
 typedef struct {
-    u32 lhs;
-    u32 rhs;
-} FlagCompare;
+    bool scriptStarted;
+    bool carry;
+    bool overflow;
+} CameraStepResult;
 
-/* Returns a compare whose C and V match the given values. */
-static FlagCompare compare_for_cv(bool c, bool v) {
-    FlagCompare f;
-    if (c) {
-        if (v) { f.lhs = 0x80000000u; f.rhs = 1; }          /* C=1 V=1 */
-        else   { f.lhs = 1;           f.rhs = 0; }          /* C=1 V=0 */
-    } else {
-        if (v) { f.lhs = 0x7FFFFFFFu; f.rhs = 0x80000000u; } /* C=0 V=1 */
-        else   { f.lhs = 0;           f.rhs = 1; }          /* C=0 V=0 */
-    }
-    return f;
-}
+/* If the scenario effect state equals the number of live actors on the team,
+ * start the fixed camera script and advance the cutscene state byte. */
+static CameraStepResult run_camera_script_on_last_actor(CutsceneState *cutscene, u32 *mapObjectTrio) {
+    u32 aliveCount = count_alive_actors_on_team(COUNTED_TEAM);
+    u32 effectState = scenario_effect_is_active();
+    CameraStepResult result = { false, false, false };
 
-/* If the scenario effect is not active, the flags come from comparing its
- * result with the alive count. Otherwise the camera script starts on the
- * last actor, its state byte becomes 0x18, and the flags come from that call.
- * The camera call takes r5/r7 as left by battleScenarioEffect_isActive. */
-static FlagCompare run_camera_script_on_last_actor(void) {
-    /* The alive count lives in r4 across the isActive call in the original. */
-    u32 alive_count = call_battle_countAliveActorsOnTeam_8142C20_object_stepRunCameraScriptOnLastActor(0);
-    call_battleScenarioEffect_isActive_814216E_result active =
-        call_battleScenarioEffect_isActive_814216E_object_stepRunCameraScriptOnLastActor();
-
-    if (active.r0 != alive_count) {
-        FlagCompare f;
-        f.lhs = active.r0;
-        f.rhs = alive_count;
-        return f;
+    if (effectState != aliveCount) {
+        u32 difference = effectState - aliveCount;
+        result.carry = effectState >= aliveCount;
+        result.overflow = (((effectState ^ aliveCount) & (effectState ^ difference)) >> 31) != 0;
+        return result;
     }
 
-    call_camera_startCutsceneScript_result camera =
-        call_camera_startCutsceneScript_object_stepRunCameraScriptOnLastActor(active.r5, active.r7);
-    ST8(camera.r5, 0x18);
-    return compare_for_cv(camera.c, camera.v);
+    start_cutscene_script(cutscene, mapObjectTrio);
+    /* the first byte of the cutscene state has no member in the header struct */
+    *(u8 *)cutscene = CUTSCENE_STATE_AFTER_CAMERA_START;
+    result.scriptStarted = true;
+    return result;
 }
 
-/* object_stepRunCameraScriptOnLastActor() -> r0 = 1, flags from the compare */
+/* object_stepRunCameraScriptOnLastActor(r5 = cutscene state, r7 = map object trio) -> r0 = 1, flags */
 Next object_stepRunCameraScriptOnLastActor(void) {
-    FlagCompare f = run_camera_script_on_last_actor();
+    CameraStepResult result = run_camera_script_on_last_actor(G(CutsceneState, R5), G(u32, R7));
     R0 = 1;
-    SET_FLAGS_CMP(f.lhs, f.rhs);
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry || (result.scriptStarted && CARRY_FLAG());
+    cpu.v = result.overflow || (result.scriptStarted && OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -2330,57 +2225,38 @@ Next battle_handleBeastOutStep_8089AE8(void) {
 }
 
 /* ── battle_tickChipLockoutLockoutAndAttack_8089B2E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
-/* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(CutsceneState *obj) {
-    u32 result = tick_chip_lockout(obj);
-    return result == 0;
-}
-
-typedef struct { CutsceneState *r5; } call_chatbox_storeWord_8045EDC_result;
-/* register form: generated wrapper: chatbox_storeWord_8045EDC has no typed C interface yet */
-static inline call_chatbox_storeWord_8045EDC_result call_chatbox_storeWord_8045EDC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_storeWord_8045EDC);
-    return (call_chatbox_storeWord_8045EDC_result){ G(CutsceneState, R5) };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result;
-/* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
-static inline call_ai_runChatScript_result call_ai_runChatScript(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ai_runChatScript);
-    return (call_ai_runChatScript_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+CutsceneState *chatbox_store_word(u32 slot_index, u32 value, CutsceneState *caller_state);
+void run_ai_chat_script(CutsceneState *ai, u32 script_index);
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
-/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 value, CutsceneState *aiData) {
-    set_ai_data_unk18(aiData, (u16)value);
-}
+
+enum {
+    MESSAGE_WORD_SLOT = 2,                /* chatbox word buffer slot the message reads */
+    CHIP_LOCKOUT_CHAT_SCRIPT_battle_tickChipLockoutLockoutAndAttack_8089B2E = 0x11,      /* AI chat script run when the delay has expired */
+    CHIP_LOCKOUT_DELAY_FRAMES = 0x1E,     /* delay reloaded after the chat script */
+    STATE_CHIP_LOCKOUT_SCRIPT_RUN = 0x70  /* state byte after the chat script has been run */
+};
+
+/* layout as this function uses it: the state byte at the start of the AI data */
+typedef struct {
+    u8 State;
+} ChipLockoutRecord_battle_tickChipLockoutLockoutAndAttack_8089B2E;
 
 /* battle_tickChipLockoutLockoutAndAttack_8089B2E: 08089B2E-08089B54 THUMB
- * Unless the chip lockout check reports Z (the chip is locked out), show a
- * chatbox message, run the attack chat script, set the attack AI data, and
- * mark the entry as 0x70. Always returns 1. */
+ * Ticks the chip lockout delay. Once it has expired, stores the owner's word
+ * in the chatbox, runs the AI chat script, reloads the delay and updates the
+ * state byte. Always returns 1. */
 static u32 chip_lockout_lockout_and_attack(CutsceneState *entry, Rec_chip_lockout_lockout_and_attack_owner *owner) {
-    /* Z set means the chip is locked out: nothing to do. */
-    if (call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(entry))
+    /* A zero result from the tick means there is nothing to do yet. */
+    if (tick_chip_lockout(entry) == 0)
         return 1;
 
-    /* Show the message whose id is stored at owner+0x10. */
-    u32 message_id = owner->unk_10;
-    u32 state_ptr = (uintptr_t)call_chatbox_storeWord_8045EDC(2, message_id).r5;
+    CutsceneState *state = chatbox_store_word(MESSAGE_WORD_SLOT, owner->unk_10, entry);
 
-    /* Run the attack chat script, then set the attack AI data. */
-    state_ptr = call_ai_runChatScript(0x11, state_ptr).r5;
-    call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(0x1E, G(CutsceneState, state_ptr));
+    run_ai_chat_script(state, CHIP_LOCKOUT_CHAT_SCRIPT_battle_tickChipLockoutLockoutAndAttack_8089B2E);
+    set_ai_data_unk18(state, CHIP_LOCKOUT_DELAY_FRAMES);
 
-    /* Mark the state byte as 0x70. */
-    ST8(state_ptr, 0x70);
+    ((ChipLockoutRecord_battle_tickChipLockoutLockoutAndAttack_8089B2E *)state)->State = STATE_CHIP_LOCKOUT_SCRIPT_RUN;
     return 1;
 }
 

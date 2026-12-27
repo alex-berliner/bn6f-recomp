@@ -76,66 +76,70 @@ Next ai_dispatchFromGlobalByte(void) {
 }
 
 /* ── battleObject_runAIDispatchTable_813B7A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0;
-/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
-static inline call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0 call_battleObject_getByIndex_813B780_battleObject_runAIDispatchTable_813B7A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result_battleObject_runAIDispatchTable_813B7A0){ R0 };
-}
-
-typedef struct { u32 r3; bool z, n, v; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
-}
+u8 *battle_object_slot_address(u32 index);
+EventFlagByte story_flag_test(u32 flag);
+void copy_beast_sp_chip_data(u8 *src, u8 *dest);
+void load_mask_column_major(u8 *mask, const u8 *stream);
+void copy_grid_7x7_reversed(u8 *dest, const u8 *src);
+void rotate_grid_counterclockwise(u8 *dest, const u8 *src);
 
 #define CHIP_DATA_EVENT_FLAG_BASE 0x2660 /* one event flag per object index */
 
-/* register form: the table's handlers take their source pointer in r7 and their buffer in r4
- * (read back afterwards), outside the normal argument registers. r4, r6 and r7 are restored
- * because this function preserves them for its caller. */
-static u32 run_ai_handler(u32 handler, u32 action, u32 data_offset, u32 source, u32 buffer) {
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+/* how the object's 7x7 grid data is copied into the work buffer */
+enum {
+    GRID_COPY_STRAIGHT = 0,
+    GRID_COPY_COLUMNS_LAST_FIRST = 1,
+    GRID_COPY_REVERSED = 2,
+    GRID_COPY_ROTATED_CCW = 3
+};
 
-    R0 = handler;
-    R1 = action << 2;
-    R2 = data_offset;
-    R4 = buffer;
-    R6 = action;
-    R7 = source;
-    GUEST_CALL_ADDR(handler);
+/* one 0x10-byte per-object slot, layout as this function uses it */
+typedef struct {
+    u8 pad_00[8];
+    u8 *Data;        /* used while the object's event flag is clear */
+    u8 *FlaggedData; /* used once the object's event flag is set */
+} ObjectGridSlot;
 
-    u32 result = R4;
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return result;
-}
+/* Copy an object's grid data into the work buffer in the layout chosen by `action`.
+ * The object's event flag selects which of its two data sets is used. Returns the buffer. */
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer) {
+    ObjectGridSlot *slot = (ObjectGridSlot *)battle_object_slot_address(object_index);
+    EventFlagByte flag = story_flag_test(CHIP_DATA_EVENT_FLAG_BASE + object_index);
+    u8 *source;
 
-/* Run one of the four AI data handlers on an object's data. The object's event flag selects
- * which of its two data pointers (+0x8 or +0xC) is used. Returns the handler's final buffer
- * pointer (it starts at unk_2009F00). */
-u32 run_object_ai_action(u32 object_index, u32 action) {
-    u32 entry = call_battleObject_getByIndex_813B780_battleObject_runAIDispatchTable_813B7A0(object_index).r0;
+    if (flag.value & flag.mask)
+        source = slot->FlaggedData;
+    else
+        source = slot->Data;
 
-    u32 data_offset = 8;
-    if (!call_TestEventFlag(CHIP_DATA_EVENT_FLAG_BASE + object_index).z) /* flag set */
-        data_offset = 0xC;
-
-    u32 source = LD32(entry + data_offset);
-    u32 handler = off_813B7D4[action];
-    return run_ai_handler(handler, action, data_offset, source, A_unk_2009F00);
+    switch (action) {
+    case GRID_COPY_STRAIGHT:
+        copy_beast_sp_chip_data(source, buffer);
+        break;
+    case GRID_COPY_COLUMNS_LAST_FIRST:
+        load_mask_column_major(buffer, source);
+        break;
+    case GRID_COPY_REVERSED:
+        copy_grid_7x7_reversed(buffer, source);
+        break;
+    case GRID_COPY_ROTATED_CCW:
+        rotate_grid_counterclockwise(buffer, source);
+        break;
+    default: /* past the end of the handler table: not used by the game */
+        break;
+    }
+    return buffer;
 }
 
 /* battleObject_runAIDispatchTable_813B7A0(r0 = object index, r1 = action) -> r0 */
 Next battleObject_runAIDispatchTable_813B7A0(void) {
-    R0 = run_object_ai_action(R0, R1);
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+    R0 = (u32)(uintptr_t)run_object_ai_action(R0, R1, G(u8, A_unk_2009F00));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -790,6 +794,11 @@ Next navicust_checkPieceOverlap(void) {
 }
 
 /* ── battle_initState_813BBD4 ── */
+enum {
+    BUG_COUNTERS_SIZE = 0x10,   /* one counter per NaviCust bug category */
+    NAVICUST_LIST_SIZE_battle_initState_813BBD4 = 0x31   /* one byte per entry of each run list */
+};
+
 void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
 static inline void call_zero_fill(u8 *addr, u32 num_bytes) {
@@ -808,10 +817,7 @@ static inline void call_sub_813BC98(u8 *p) {
     scan_entries_and_count_ranks(p);
 }
 
-/* register form: calls battle_updateTargetPanelsAllRows_813BD24 outside this file, which has no typed C interface yet */
-static void call_sub_813BD24(void) {
-    GUEST_CALL(battle_updateTargetPanelsAllRows_813BD24);
-}
+void update_target_panels_all_rows(void);
 
 u32 battle_resetIOPadScratchEntries(u32 passed_through_value);
 /* generated wrapper: battle_resetIOPadScratchEntries_813BE8C calls its typed function battle_resetIOPadScratchEntries directly (C values, no guest registers) */
@@ -831,25 +837,29 @@ static inline void call_sub_813C584(u8 *p) {
     gather_and_count_items(p);
 }
 
-/* Initialize the toolkit's battle-related state: zero several buffers, then run the
- * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
+/* NaviCust rebuild: zero the bug counters and the run lists, then fill them from the
+ * board and the placed programs. */
 void init_battle_state_battle_initState_813BBD4(void) {
-    u8 *state_ptr = eToolkit.Unk200431c_Ptr;
-    call_zero_fill(state_ptr, 0x10);
-    call_zero_fill(unk_2006CF8, 0x31);
-    call_zero_fill(unk_2006C88, 0x31);
-    call_zero_fill(unk_2006CC0, 0x31);
-    call_sub_813BC1C(state_ptr);
-    call_sub_813BC98(state_ptr);
-    call_sub_813BD24();
+    u8 *bug_counters = eToolkit.Unk200431c_Ptr;
+    call_zero_fill(bug_counters, BUG_COUNTERS_SIZE);
+    call_zero_fill(unk_2006CF8, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
+    call_zero_fill(unk_2006C88, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
+    call_zero_fill(unk_2006CC0, NAVICUST_LIST_SIZE_battle_initState_813BBD4);
+    call_sub_813BC1C(bug_counters);           /* command line */
+    call_sub_813BC98(bug_counters);           /* off-line programs */
+    update_target_panels_all_rows();          /* same-colour neighbours */
     call_sub_813BE8C();
-    call_sub_813BEA8();
-    call_sub_813C584(state_ptr);
+    call_sub_813BEA8();                       /* colour count */
+    call_sub_813C584(bug_counters);           /* border cells */
 }
 
 /* battle_initState_813BBD4(r10 -> toolkit_ptr) -> r0..r12 unchanged */
 Next battle_initState_813BBD4(void) {
+    u32 saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
     init_battle_state_battle_initState_813BBD4();
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -1546,64 +1556,62 @@ Next pet_zeroStatSlotBuffer(void) {
 }
 
 /* ── navicust_grantProgramsFromTable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6; u8 *r7; u32 r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
-/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
-static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveNaviCustPrograms);
-    return (call_GiveNaviCustPrograms_result){ R1, R2, R3, R4, R5, R6, G(u8, R7), R8, R9, R10, R11, R12 };
-}
+u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 ctx8, u32 ctx9, u32 ctx11, u32 ctx12);
 
-/* Grants the programs listed in StructArr_813944C. Records 1..46 sit 0x40 bytes apart,
- * with four slots 0x10 apart starting at +3. Each nonzero slot byte calls
- * GiveNaviCustPrograms(table_id, slot_value, 9). table_id runs 0x94, 0x98, ... while below 0x14C.
- * Returns r1 as the original leaves it: 0 if the last slot was empty, otherwise the callee's r1.
- * r9, r11 and r12 are passed through to each call and carry the callee's values forward. */
-u32 grant_programs_from_table(u32 r9, u32 r11, u32 r12) {
-    u32 table_id = 0x94;
+enum {
+    FIRST_PROGRAM_KEY = 0x94,     /* lookup key of the first program record */
+    PROGRAM_KEY_STEP = 4,         /* one program's keys are this far apart */
+    PROGRAM_KEY_END = 0x14C,      /* first key past the last program */
+    VARIANTS_PER_PROGRAM = 4,
+    GRANT_QUANTITY = 9,
+    UNUSED_GRANT_CONTEXT = 0      /* this function has no value of its own for that argument */
+};
+
+/* One variant of a NaviCust program; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 GrantCode;                 /* 0 if the variant is not granted */
+    u8 pad_04[0xC];
+} NaviCustProgramVariant;
+
+typedef struct {
+    NaviCustProgramVariant Variants[VARIANTS_PER_PROGRAM];
+} NaviCustProgramRecord;
+
+/* Gives the player GRANT_QUANTITY of every NaviCust program variant listed in StructArr_813944C.
+ * Record 0 is skipped. The three context values are handed on to each grant.
+ * Returns the last grant code read: 0 as long as the table's final variant is empty. */
+u32 grant_programs_from_table(u32 chatbox, u32 carried_value, u32 carried_scratch) {
+    const NaviCustProgramRecord *records = (const NaviCustProgramRecord *)StructArr_813944C;
+    u32 program_key = FIRST_PROGRAM_KEY;
     u32 record = 1;
-    u32 last_r1 = 0;
-    u8 *slot_base;
-    call_GiveNaviCustPrograms_result res;
+    u32 grant_code = 0;
 
     do {
-        slot_base = &StructArr_813944C[0x40 * record + 3];
-        for (u32 slot = 0; slot < 0x40; slot += 0x10) {
-            last_r1 = slot_base[slot];
-            if (last_r1 != 0) {
-                res = call_GiveNaviCustPrograms(table_id, last_r1, 9, table_id, (u32)(uintptr_t)slot_base, r9, r11, r12);
-                last_r1 = res.r1;
-                table_id = res.r5;
-                slot_base = res.r7;
-                r9 = res.r9;
-                r11 = res.r11;
-                r12 = res.r12;
+        for (u32 variant = 0; variant < VARIANTS_PER_PROGRAM; variant++) {
+            grant_code = records[record].Variants[variant].GrantCode;
+            if (grant_code != 0) {
+                give_navi_cust_programs(program_key, grant_code, GRANT_QUANTITY, UNUSED_GRANT_CONTEXT,
+                                        chatbox, carried_value, carried_scratch);
             }
         }
-        record += 1;
-        table_id += 4;
-    } while ((s32)table_id < 0x14C);
+        record++;
+        program_key += PROGRAM_KEY_STEP;
+    } while (program_key < PROGRAM_KEY_END);
 
-    return last_r1;
+    return grant_code;
 }
 
 /* navicust_grantProgramsFromTable: 0813C030-0813C06C THUMB.
- * Restores r4-r7 to their entry values, as the original's pop does. */
+ * Restores r4-r7 to their entry values, as the original's pop does, and keeps r8. */
 Next navicust_grantProgramsFromTable(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
     R1 = grant_programs_from_table(R9, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -2559,45 +2567,40 @@ Next navicust_NCP_Custom2(void) {
 }
 
 /* ── navicust_NCP_MegFldr1 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value, scratch; } call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1 call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1){ R0, R3 };
-}
-
-typedef struct { u32 arg0, arg1, arg2, scratch; bool z, n, c, v; } call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1;
-/* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1 call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsByte);
-    return (call_SetCurPETNaviStatsByte_result_navicust_NCP_MegFldr1){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
 
 enum {
     MEG_FOLDER_STAT = 0xB,    /* navi stat: number of MegaChips the folder may hold */
     MEG_FOLDER_STAT_MAX = 10
 };
 
-/* NaviCust program MegFldr1: raise the current navi's MegaChip folder limit by one,
- * capped at 10. */
-void apply_meg_folder_1(void) {
-    s32 limit = call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT).value + 1;
+typedef struct {
+    s32 limit;          /* the new MegaChip folder limit */
+    u8 *stats_entry;    /* the current navi's stats record */
+} MegFolderResult;
+
+/* Raise the current navi's MegaChip folder limit by one, capped at 10. */
+static MegFolderResult raise_meg_folder_limit(void) {
+    s32 limit = find_curpet_navi_stats_byte(0, MEG_FOLDER_STAT).value + 1;
 
     if (limit > MEG_FOLDER_STAT_MAX)
         limit = MEG_FOLDER_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT, limit);
+    NaviStatsSlot slot = store_cur_pet_navi_stats_byte(0, MEG_FOLDER_STAT, limit);
+    return (MegFolderResult){ limit, slot.entry };
 }
 
-/* navicust_NCP_MegFldr1(): the result registers and flags are left as SetCurPETNaviStatsByte returns them */
+/* NaviCust program MegFldr1. */
+void apply_meg_folder_1(void) {
+    raise_meg_folder_limit();
+}
+
+/* navicust_NCP_MegFldr1() -> r2 = new limit, r3 = the navi's stats record */
 Next navicust_NCP_MegFldr1(void) {
-    apply_meg_folder_1();
+    MegFolderResult result = raise_meg_folder_limit();
+    R2 = result.limit;
+    R3 = (u32)(uintptr_t)result.stats_entry;
     RETURN_TO_CALLER();
 }
 

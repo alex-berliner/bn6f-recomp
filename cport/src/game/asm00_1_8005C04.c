@@ -3029,7 +3029,7 @@ static u32 extra_toolkit_memory_base(void) {
 
 /* Point each of the toolkit's extra pointers, starting at GameStatePtr, at its own
  * place in the extra toolkit memory. */
-static void set_extra_toolkit_pointers(void) {
+void set_extra_toolkit_pointers(void) {
     u32 base = extra_toolkit_memory_base();
     u32 *pointer_slots = (u32 *)&eToolkit.GameStatePtr;
     s32 i;
@@ -3359,22 +3359,8 @@ static inline bool call_encryption_testPack_8006e84_pack_hasChipOfCode_8006EA4(u
     return result.flag_result == 0;
 }
 
-typedef struct { u32 r0; } call_getChip8021DA8_result;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result){ R0 };
-}
-
-typedef struct { u32 r0; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
-/* register form: generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c has no typed C interface yet */
-static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ R0 };
-}
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 
 /* The game code a chip may carry: 0xFF stands for "any code". */
 #define CHIP_CODE_ANY 0xFF
@@ -3391,10 +3377,11 @@ static u32 pack_has_chip_of_code(u32 chip, u32 code) {
         return 0;
 
     /* The chip must be able to come in this code at all. */
-    u32 chip_data = call_getChip8021DA8(chip).r0;
+    ChipDataPtr chip_data = chip_data_ptr_getChip8021DA8(chip);
+    const u8 *possible_codes = (const u8 *)chip_data.addr;
     bool code_valid = false;
     for (u32 slot = 0; slot < CHIP_CODE_SLOTS; slot++) {
-        if (LD8(chip_data + slot) == code) {
+        if (possible_codes[slot] == code) {
             code_valid = true;
             break;
         }
@@ -3403,33 +3390,18 @@ static u32 pack_has_chip_of_code(u32 chip, u32 code) {
         return 1;
 
     /* And the pack must hold at least one copy in that code. */
-    u32 quantity_ptr = call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(chip, code).r0;
-    return LD8(quantity_ptr) != 0 ? 0 : 1;
+    ChipCodeLookup stock = lookup_chip_code_entry(chip, code);
+    return *stock.entry_address != 0 ? 0 : 1;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } SavedRegs_pack_hasChipOfCode_8006EA4;
-
-/* register form: the original pushes r1-r7 on entry and pops them on return, so callers
- * see them unchanged although the callees (encryption_testPack overwrites r3-r7) do not
- * preserve them; these registers must be captured and restored around the typed call. */
-static SavedRegs_pack_hasChipOfCode_8006EA4 save_r1_to_r7(void) {
-    SavedRegs_pack_hasChipOfCode_8006EA4 saved = { R1, R2, R3, R4, R5, R6, R7 };
-    return saved;
-}
-
-/* register form: restores r1-r7 as the original's `pop {r1-r7,pc}` does. */
-static void restore_r1_to_r7(SavedRegs_pack_hasChipOfCode_8006EA4 saved) {
-    R1 = saved.r1; R2 = saved.r2; R3 = saved.r3; R4 = saved.r4;
-    R5 = saved.r5; R6 = saved.r6; R7 = saved.r7;
-}
-
-/* pack_hasChipOfCode_8006EA4(r0 = chip, r1 = code) -> r0 / Z set when the chip is held */
+/* pack_hasChipOfCode_8006EA4(r0 = chip, r1 = code) -> r0 / Z set when the chip is held
+ * r1-r7 end as they were on entry. */
 Next pack_hasChipOfCode_8006EA4(void) {
-    SavedRegs_pack_hasChipOfCode_8006EA4 saved = save_r1_to_r7();
-    u32 result = pack_has_chip_of_code(R0, R1);
-    restore_r1_to_r7(saved);
-    R0 = result;
-    SET_FLAGS_NZ(result);
+    u32 code = R1, held_r2 = R2, held_r3 = R3, held_r4 = R4, held_r5 = R5, held_r6 = R6, held_r7 = R7;
+    R0 = pack_has_chip_of_code(R0, code);
+    R1 = code, R2 = held_r2, R3 = held_r3;
+    R4 = held_r4, R5 = held_r5, R6 = held_r6, R7 = held_r7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4653,72 +4625,62 @@ Next spawnMysteryData_8007424(void) {
 }
 
 /* ── spawnRock_8007450 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_object_getPanelParameters_result_spawnRock_8007450;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_spawnRock_8007450 call_object_getPanelParameters_spawnRock_8007450(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_spawnRock_8007450){ R0, R3 };
-}
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+u32 spawn_panel_object_sub_80D2430(const u8 *flags_source, u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 damage, u32 extra_vars);
 
-typedef struct { u32 r0, r5; u32 *r7; } call_sub_80D2430_result;
-/* register form: generated wrapper: battle_spawnRockObject_80D2430 has no typed C interface yet */
-static inline call_sub_80D2430_result call_sub_80D2430(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnRockObject_80D2430);
-    return (call_sub_80D2430_result){ R0, R5, G(u32, R7) };
-}
+enum {
+    ROCK_SLOTS_OFFSET = 0xB8,       /* the two rock slots within the battle data */
+    ROCK_SLOT_COUNT = 2,
+    PANEL_COLUMN_MASK = 7,          /* setup position byte: column in bits 0-2, row in bits 4-7 */
+    PANEL_ALLIANCE_FLAG = 0x20,     /* panel parameter bit that gives the rock its alliance */
+    ROCK_DAMAGE = 0xC8
+};
 
-/* Note on the failed check: both captured calls were "out of domain", so nothing
- * was compared and no difference in behaviour was reported. Rechecking against
- * the assembly turned up no mismatch in the code, so its logic is unchanged.
- * It is still unverified: it needs an in-domain snapshot, or a look at why the
- * harness rejected these two. */
-
-#define ROCK_SLOTS_OFFSET   0xB8        /* two object pointers in the r5 struct */
-#define ROCK_PANEL_BYTE     1           /* setup byte: panel x (bits 0-2), y (bits 4-7) */
-#define ROCK_PANEL_FLAG     0x20        /* panel parameter bit handed to the rock */
-#define ROCK_SPAWN_ARG_R6   0xC8
+/* layout as this function uses it: the battle state with its two rock object slots */
+typedef struct {
+    u8 pad_00[ROCK_SLOTS_OFFSET];
+    u32 RockSlots[ROCK_SLOT_COUNT];
+} SpawnRockBattleData;
 
 /* Spawn a rock on the panel given by the enemy setup entry and store the new
- * object in a rock slot. Nothing is spawned if both slots are in use. */
-static void spawn_rock(u32 battle_data, Rec_spawn_rock_enemy_setup *enemy_setup) {
-    u32 slot = battle_data + ROCK_SLOTS_OFFSET;
-    if (LD32(slot) != 0) {
-        slot += 4;
-        if (LD32(slot) != 0)
+ * object in a rock slot. Nothing is spawned if both slots are in use.
+ * battle_address is the game address of the battle state, which the rock needs
+ * to find its slot. spawn_z is read only after the panel lookup: the rock's
+ * height is the value the lookup leaves there. low_memory is the start of the
+ * address space; the spawn routine's flags source is the address equal to the
+ * column number. */
+static void spawn_rock(BattleState *battle, u32 battle_address,
+                       Rec_spawn_rock_enemy_setup *enemy_setup,
+                       const u32 *spawn_z, const u8 *low_memory) {
+    SpawnRockBattleData *data = (SpawnRockBattleData *)battle;
+    u32 slot = 0;
+    if (data->RockSlots[slot] != 0) {
+        slot++;
+        if (data->RockSlots[slot] != 0)
             return;
     }
 
-    u32 panel = enemy_setup->unk_01;
-    call_object_getPanelParameters_result_spawnRock_8007450 params =
-        call_object_getPanelParameters_spawnRock_8007450(panel & 7, panel >> 4);
-    u32 panel_flag = (params.r0 & ROCK_PANEL_FLAG) >> 5;
+    u32 position = enemy_setup->unk_01;
+    PanelLookup_object_getPanelParameters panel =
+        find_panel_parameters(position & PANEL_COLUMN_MASK, position >> 4);
+    u32 alliance = (panel.flags & PANEL_ALLIANCE_FLAG) >> 5;
 
-    /* the setup byte is read again, as in the original */
-    panel = enemy_setup->unk_01;
-    call_sub_80D2430_result rock =
-        call_sub_80D2430(panel & 7, panel >> 4, 0, params.r3,
-                         panel_flag, ROCK_SPAWN_ARG_R6, slot);
-
-    /* the slot address comes back from the spawn routine in r7 */
-    *rock.r7 = rock.r0;
+    /* the position byte is read again, as in the original */
+    position = enemy_setup->unk_01;
+    u32 column = position & PANEL_COLUMN_MASK;
+    u32 slot_address = battle_address + ROCK_SLOTS_OFFSET + slot * sizeof(data->RockSlots[0]);
+    data->RockSlots[slot] =
+        spawn_panel_object_sub_80D2430(low_memory + column, column, position >> 4, 0,
+                                       *spawn_z, alliance, ROCK_DAMAGE, slot_address);
 }
 
 /* spawnRock_8007450(r5 = battle data, r6 = enemy setup entry)
- * r4, r6 and r7 are preserved across the call. */
+ * r4, r5, r6 and r7 are preserved across the call. */
 Next spawnRock_8007450(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_rock(R5, G(Rec_spawn_rock_enemy_setup, R6));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    spawn_rock(G(BattleState, R5), R5, G(Rec_spawn_rock_enemy_setup, R6), &R3, G(u8, 0));
     R4 = saved_r4;
+    R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -7814,38 +7776,10 @@ Next battle_runFrame(void) {
 
 /* ── battle_showCommError ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: PauseBattle has no typed C interface yet */
-static inline void call_PauseBattle_battle_showCommError(void) {
-    GUEST_CALL(PauseBattle);
-}
-
-typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_showCommError;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_showCommError call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_showCommError(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_showCommError){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 clear_substate_flag(void);
 /* generated wrapper: battle_clearSubstateFlag_801FE64 calls its typed function clear_substate_flag directly (C values, no guest registers) */
 static inline void call_battle_clearSubstateFlag_801FE64_battle_showCommError(void) {
     clear_substate_flag();
-}
-
-typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 void store_battle_result(u32 battle_result);
@@ -7854,35 +7788,19 @@ static inline void call_setTwoStructs_800A840_battle_showCommError(u32 battle_re
     store_battle_result(battle_result);
 }
 
-typedef struct { u32 r2, r5; } call_screenFade_resetSecondSlot_80062EC_result_battle_showCommError;
-/* register form: generated wrapper: screenFade_resetSecondSlot_80062EC has no typed C interface yet */
-static inline call_screenFade_resetSecondSlot_80062EC_result_battle_showCommError call_screenFade_resetSecondSlot_80062EC_battle_showCommError(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(screenFade_resetSecondSlot_80062EC);
-    return (call_screenFade_resetSecondSlot_80062EC_result_battle_showCommError){ R2, R5 };
-}
-
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_battle_showCommError;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_battle_showCommError call_GetCurPETNavi_battle_showCommError(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_battle_showCommError){ R0, R3 };
-}
-
 u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_showCommError(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r1, r2, r3; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R1, R2, R3, G(OverworldNPCObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PauseBattleResult pause_battle(void);
+call_SWI_CpuSet_result reset_comm_hardware(void);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+sub_80062EC_result run_sub_80062EC(u32 slot);
+CurPETNaviInfo read_cur_pet_navi(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* battle_showCommError (0x08007EB8): shows the comm-error text box and moves the
  * battle state to index 4. The script depends on the pet navi and battle effect bits. */
@@ -7891,8 +7809,14 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
 #define BATTLE_EFFECT_SUPPRESS_PET      0x200000u  /* effect bit 21: pet navi ignored */
 #define BATTLE_EFFECT_ALT_SCRIPT        0x8u       /* effect bit 3: use the 0x5C script range */
 #define BATTLE_EFFECT_SLOT_BONUS        0x20u      /* effect bit 5: no +3 script offset */
-#define COMM_ERROR_SCRIPT_BASE          0x5Cu
-#define BATTLE_STATE_AFTER_COMM_ERROR   4u
+
+enum {
+    COMM_ERROR_SCRIPT_BASE = 0x5C,
+    SCRIPTS_PER_PET_NAVI = 4,
+    DEFAULT_SCRIPT_OFFSET = 3,      /* added within a navi's scripts without the effect bit 5 */
+    BATTLE_RESULT_COMM_ERROR = 5,
+    BATTLE_STATE_AFTER_COMM_ERROR = 4
+};
 
 /* Pick the text script number from the effect bits and the current pet navi. */
 static u32 comm_error_script_index(u32 effects, u32 petNavi) {
@@ -7901,35 +7825,41 @@ static u32 comm_error_script_index(u32 effects, u32 petNavi) {
         pet = 0;
     if ((effects & BATTLE_EFFECT_ALT_SCRIPT) != 0)
         return COMM_ERROR_SCRIPT_BASE + pet;
-    pet *= 4;
+    pet *= SCRIPTS_PER_PET_NAVI;
     if ((effects & BATTLE_EFFECT_SLOT_BONUS) == 0)
-        pet += 3;
+        pet += DEFAULT_SCRIPT_OFFSET;
     return pet;
 }
 
-void show_comm_error(u32 battleState) {
-    call_PauseBattle_battle_showCommError();
-    call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_showCommError();
+/* Abort the battle with the comm-error message.
+ * Returns the value the screen fade reset hands back for the battle state address. */
+static u32 show_comm_error(BattleState *state, u16 *script_archive) {
+    pause_battle();
+    reset_comm_hardware();
     call_battle_clearSubstateFlag_801FE64_battle_showCommError();
-    call_flags_clearBits_eStruct2035280_801BED6(COMM_ERROR_FLAG_BITS);
-    call_dispatch_801DACC(COMM_ERROR_FLAG_BITS);
-    call_setTwoStructs_800A840_battle_showCommError(5);
-    call_screenFade_resetSecondSlot_80062EC_battle_showCommError(battleState);
+    flags_clear_bits_eStruct2035280(COMM_ERROR_FLAG_BITS);
+    /* The hardware reset leaves the overflow flag clear. */
+    run_update_handlers_dispatch_801DACC(COMM_ERROR_FLAG_BITS, false);
+    call_setTwoStructs_800A840_battle_showCommError(BATTLE_RESULT_COMM_ERROR);
+    sub_80062EC_result fade = run_sub_80062EC((uintptr_t)state);
 
-    u32 petNavi = call_GetCurPETNavi_battle_showCommError().r0;
+    u32 petNavi = read_cur_pet_navi().navi;
     u32 effects = call_GetBattleEffects_battle_showCommError();
     u32 scriptIndex = comm_error_script_index(effects, petNavi);
 
-    /* The original stores through the r5 that chatbox_runScript leaves behind. */
-    call_chatbox_runScript_result chat =
-        call_chatbox_runScript(A_TextScriptCommError87370C0, scriptIndex);
-    ST8((u32)(uintptr_t)chat.r5 + oBattleState_PhaseIndex, BATTLE_STATE_AFTER_COMM_ERROR);
+    chatbox_runScript_impl(script_archive, scriptIndex);
+    state->PhaseIndex = BATTLE_STATE_AFTER_COMM_ERROR;
+    return fade.slot;
 }
 
 Next battle_showCommError(void) {
-    show_comm_error(R5);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = show_comm_error(G(BattleState, R5), G(u16, A_TextScriptCommError87370C0));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     R0 = BATTLE_STATE_AFTER_COMM_ERROR;
-    /* Only N and Z are set here; C and V stay as chatbox_runScript left them. */
+    /* Only N and Z are set here; C and V stay as the chatbox script start left them. */
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

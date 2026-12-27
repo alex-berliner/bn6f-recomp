@@ -2165,33 +2165,39 @@ Next SetBattleNaviStatsHword(void) {
 }
 
 /* ── GetBattleNaviStatsByte ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+
+/* A byte of a Navi's stats, with the parts of the table address computation
+ * that the original leaves behind for its caller. */
 typedef struct {
-    NaviStats *stats;   /* the navi's entry in the battle navi stats table */
-    u32 second_result;  /* second result of the call, not used here */
-    bool carry;
-    bool overflow;
-} call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte){ G(NaviStats, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 value;          /* the stats byte */
+    u32 entry_offset;   /* offset of the Navi's entry in the stats table */
+    u32 table_base;     /* address of the stats table */
+} NaviStatsByte;
+
+/* Reads the byte at `offset` within the NaviStats record for `alliance`. The
+ * offset is chosen by the caller at run time, so there is no field name for it;
+ * the record is indexed as bytes. */
+static NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset) {
+    NaviStatsAddr entry = navi_stats_addr(alliance);
+
+    u8 *stats = entry.entry_address;
+    return (NaviStatsByte){ stats[offset], entry.entry_offset, entry.table_base };
 }
 
-/* Returns one byte of a Navi's stats block: the byte at `offset` within the
- * NaviStats record for `alliance`. The offset is chosen by the caller at run
- * time, so there is no field name for it; the byte is indexed from the record. */
+/* Returns one byte of a Navi's stats block. */
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
-    NaviStats *stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte(alliance).stats;
-    return ((u8 *)stats)[offset];
+    return read_navi_stats_byte(alliance, offset).value;
 }
 
 /* Adapter: alliance and offset arrive in the first two argument registers,
  * the stats byte is returned in the first. The second register and the flags
- * are left as the stats-address call leaves them. */
+ * are left as the stats-address computation leaves them. */
 Next GetBattleNaviStatsByte(void) {
-    R0 = get_navi_stats_byte_GetBattleNaviStatsByte(R0, R1);
+    NaviStatsByte read = read_navi_stats_byte(R0, R1);
+    R0 = read.value;
+    R1 = read.table_base;
+    SET_FLAGS_ADD(read.entry_offset, read.table_base);
     RETURN_TO_CALLER();
 }
 
@@ -2423,7 +2429,7 @@ NaviStatsAddr navi_stats_addr(u32 navi_index);
 
 /* Store `value` in byte `offset` of the NaviStats entry that belongs to the battle
  * object's alliance. Returns where that entry was found. */
-static NaviStatsAddr write_navi_stats_byte(BattleObject *battle_object, u32 offset, u8 value) {
+NaviStatsAddr write_navi_stats_byte(BattleObject *battle_object, u32 offset, u8 value) {
     NaviStatsAddr navi = navi_stats_addr(battle_object->Alliance);
     navi.entry_address[offset] = value;
     return navi;
@@ -6186,57 +6192,47 @@ Next battle_updatePlayerAngerState_8014326(void) {
 }
 
 /* ── battleObject_markUsedAction_80143A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; bool v; } call_GetBattleNaviStatsAddr_result_battleObject_markUsedAction_80143A6;
-/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
-static inline call_GetBattleNaviStatsAddr_result_battleObject_markUsedAction_80143A6 call_GetBattleNaviStatsAddr_battleObject_markUsedAction_80143A6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStatsAddr);
-    return (call_GetBattleNaviStatsAddr_result_battleObject_markUsedAction_80143A6){ R0, OVERFLOW_FLAG() };
-}
+NaviStatsAddr navi_stats_addr(u32 navi_index);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
-/* Clear the transient action flags on a battle object: Flags1 bit 0x200000 (1 << 0x15)
- * and Flags2 bit 0x200. Both helpers set R0 and make one call to the game routine. */
-static void object_clearFlag_call(u32 flagBits) { /* register form: calls object_clearFlag, which has no typed C interface yet (noted by the tool) */
-    R0 = flagBits;
-    GUEST_CALL(object_clearFlag);
-}
+enum {
+    MOOD_AFTER_ACTION = 0x80,            /* navi stats mood byte once the action is used */
+    ACTION_DONE_CLEAR_FLAGS1 = 0x200000, /* object flags 1: using action */
+    ACTION_DONE_CLEAR_FLAGS2 = 0x200     /* object flags 2: flinching */
+};
 
-static void object_clearFlag2_call(u32 flagBits) { /* register form: calls object_clearFlag2, which has no typed C interface yet (noted by the tool) */
-    R0 = flagBits;
-    GUEST_CALL(object_clearFlag2);
-}
-
-/* Mark the battle object's navi stats as having used its action (byte +0xE = 0x80). */
+/* Mark the battle object's navi stats as having used its action. */
 static void markNaviActionUsed(BattleObject *battleObject) {
-    u8 alliance = battleObject->Alliance;
-    call_GetBattleNaviStatsAddr_result_battleObject_markUsedAction_80143A6 navi = call_GetBattleNaviStatsAddr_battleObject_markUsedAction_80143A6(alliance);
-    ST8(navi.r0 + 0xE, 0x80);
+    NaviStatsAddr navi = navi_stats_addr(battleObject->Alliance);
+    NaviStats *stats = (NaviStats *)navi.entry_address;
+    stats->Mood = MOOD_AFTER_ACTION;
 }
 
 /* End-of-AI-step cleanup: clear the transient action flags, then zero the
- * AI anger and AI script counter. */
-static void resetAIState(BattleObject *battleObject) {
-    object_clearFlag_call(0x200000);
-    object_clearFlag2_call(0x200);
+ * AI anger and AI script counter. Returns the object's flags 2 after clearing. */
+static u32 resetAIState(BattleObject *battleObject) {
+    clear_object_flags(ACTION_DONE_CLEAR_FLAGS1, battleObject);
+    FlagUpdate update = clear_object_flags2(ACTION_DONE_CLEAR_FLAGS2, battleObject);
     AIData *aiData = battleObject->AIDataPtr;
     aiData->AngerTimer = 0;
     aiData->AIScriptCounter = 0;
+    return update.flags;
 }
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void battleObject_markUsedAction(BattleObject *battleObject) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)battleObject;
+/* Finish a used action: mark the navi stats, then reset the AI state. */
+static u32 mark_used_action(BattleObject *battleObject) {
     markNaviActionUsed(battleObject);
-    resetAIState(battleObject);
-    R5 = kept_r5;
+    return resetAIState(battleObject);
 }
 
-/* Thin adapter. R2 is not written here: it is left as the callees leave it. */
+void battleObject_markUsedAction(BattleObject *battleObject) {
+    mark_used_action(battleObject);
+}
+
+/* Thin adapter. */
 Next battleObject_markUsedAction_80143A6(void) {
-    battleObject_markUsedAction(G(BattleObject, R5));
+    R2 = mark_used_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8277,65 +8273,43 @@ Next battle_applySuperArmorInvulnerability(void) {
 }
 
 /* ── battle_applyInvulnerableAndResetAi_80147B2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_object_setFlag1_result_battle_applyInvulnerableAndResetAi_80147B2;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_battle_applyInvulnerableAndResetAi_80147B2 call_object_setFlag1_battle_applyInvulnerableAndResetAi_80147B2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_battle_applyInvulnerableAndResetAi_80147B2){ R2 };
-}
-
-typedef struct { u32 r3; } call_battle_IsNoCustomPlusActive_80107C0_result_battle_applyInvulnerableAndResetAi_80147B2;
-/* register form: generated wrapper: battle_IsNoCustomPlusActive_80107C0 has no typed C interface yet */
-static inline call_battle_IsNoCustomPlusActive_80107C0_result_battle_applyInvulnerableAndResetAi_80147B2 call_battle_IsNoCustomPlusActive_80107C0_battle_applyInvulnerableAndResetAi_80147B2(void) {
-    GUEST_CALL(battle_IsNoCustomPlusActive_80107C0);
-    return (call_battle_IsNoCustomPlusActive_80107C0_result_battle_applyInvulnerableAndResetAi_80147B2){ R3 };
-}
-
-typedef struct { u32 r3, r4, r6, r7; bool c, v; } call_object_updateCollisionData_result_battle_applyInvulnerableAndResetAi_80147B2;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_battle_applyInvulnerableAndResetAi_80147B2 call_object_updateCollisionData_battle_applyInvulnerableAndResetAi_80147B2(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_battle_applyInvulnerableAndResetAi_80147B2){ R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+u32 no_custom_plus_status(void);
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
 void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames);
-/* generated wrapper: object_setInvulnerableTime calls its typed function set_invulnerable_time_object_setInvulnerableTime directly (C values, no guest registers) */
-static inline void call_object_setInvulnerableTime_battle_applyInvulnerableAndResetAi_80147B2(u32 frames, u32 obj) {
-    set_invulnerable_time_object_setInvulnerableTime(G(BattleObject, obj), (u16)frames);
-}
-
 u32 clear_ai_state_block(BattleObject *object);
-/* generated wrapper: battle_clearAIDataStateBlock calls its typed function clear_ai_state_block directly (C values, no guest registers) */
-static inline void call_battle_clearAIDataStateBlock_battle_applyInvulnerableAndResetAi_80147B2(u32 object) {
-    clear_ai_state_block(G(BattleObject, object));
-}
+
+enum {
+    INITIAL_OBJECT_FLAGS = 0x30,
+    POST_COLLISION_OBJECT_FLAG = 0x8000000,
+    SELF_COLLISION_TYPE = 0x10,
+    TARGET_COLLISION_TYPE = 2,
+    LASTING_INVULNERABLE_FRAMES = 0xFFFF
+};
 
 /* Give the battle object invulnerability and reset its AI state.
- * Sets the object's flag 0x30, updates its collision data with the custom-plus
- * state, sets flag 0x8000000, grants invulnerability for 0xFFFF frames, and
- * clears the AI data block. The result registers are left by the last callee. */
-static void apply_invulnerable_and_reset_ai(u32 object) {
-    call_object_setFlag1_battle_applyInvulnerableAndResetAi_80147B2(0x30, object);
+ * Sets its initial object flags, updates its collision data with the custom-plus
+ * status as hit modifier, sets one more object flag, grants a very long
+ * invulnerability time, and clears the AI state block.
+ * Returns the object's flags once invulnerability is on. */
+static u32 apply_invulnerable_and_reset_ai(BattleObject *object) {
+    object_set_flag1(INITIAL_OBJECT_FLAGS, object);
 
-    /* The collision update takes the custom-plus result in r3. */
-    u32 custom_plus_flags = call_battle_IsNoCustomPlusActive_80107C0_battle_applyInvulnerableAndResetAi_80147B2().r3;
-    call_object_updateCollisionData_battle_applyInvulnerableAndResetAi_80147B2(0x10, 2, custom_plus_flags, object);
+    u32 custom_plus_status = no_custom_plus_status();
+    update_collision_data(object, custom_plus_status, SELF_COLLISION_TYPE, TARGET_COLLISION_TYPE);
 
-    call_object_setFlag1_battle_applyInvulnerableAndResetAi_80147B2(0x8000000, object);
-    call_object_setInvulnerableTime_battle_applyInvulnerableAndResetAi_80147B2(0xFFFF, object);
-    call_battle_clearAIDataStateBlock_battle_applyInvulnerableAndResetAi_80147B2(object);
+    SetFlagResult flag_result = object_set_flag1(POST_COLLISION_OBJECT_FLAG, object);
+    set_invulnerable_time_object_setInvulnerableTime(object, LASTING_INVULNERABLE_FRAMES);
+    /* Setting the timer turns on one more flag, so read the flags again. */
+    u32 object_flags = flag_result.collisionData->ObjectFlags1;
+
+    clear_ai_state_block(object);
+    return object_flags;
 }
 
 /* battle_applyInvulnerableAndResetAi_80147B2 (0x080147B2): r5 = battle object */
 Next battle_applyInvulnerableAndResetAi_80147B2(void) {
-    apply_invulnerable_and_reset_ai(R5);
+    R2 = apply_invulnerable_and_reset_ai(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

@@ -3222,29 +3222,18 @@ enum {
     BEAST_SP_GFX_TRANSFER_LEN = 0x420,   /* length of the Beast-Out SP tile upload */
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* field names are inferred from the queue's summary; the callee's result fields are not described yet */
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx){ R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 /* Queue a VRAM transfer that uploads the Beast-Out SP sprite graphics.
- * The callee's tracking values are passed back to the caller unchanged.
- * Returns the four result values left by QueueEightWordAlignedGFXTransfer. */
+ * The result carries no information: it is returned zeroed. */
 call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx queue_beast_sp_gfx(void) {
-    return call_QueueEightWordAlignedGFXTransfer(A_beastSpGfxTiles, BEAST_SP_GFX_VRAM_DEST, BEAST_SP_GFX_TRANSFER_LEN);
+    queue_eight_word_transfer(A_beastSpGfxTiles, BEAST_SP_GFX_VRAM_DEST, BEAST_SP_GFX_TRANSFER_LEN);
+    return (call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx){ 0 };
 }
 
-/* init_queueBeastSpGfx() -> queue_slot, queue_tracking (from QueueEightWordAlignedGFXTransfer) */
+/* init_queueBeastSpGfx() */
 Next init_queueBeastSpGfx(void) {
-    call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx res = queue_beast_sp_gfx();
-    R4 = res.queue_slot;
-    R7 = res.queue_tracking;
+    queue_beast_sp_gfx();
     RETURN_TO_CALLER();
 }
 
@@ -5550,41 +5539,45 @@ static inline void call_SetEventFlag_saveGroundmanMinigameData(u32 flag) {
     story_flag_set(flag);
 }
 
-/* saveGroundmanMinigameData (0x08143C88): sets the Groundman minigame's event flags,
- * then copies this map's save records into the save buffer. Each 8-byte record holds
- * a slot byte (0 ends the list) and a 32-bit value. The value is stored at
- * A_unk_2011EA0[slot] and event flag (0x16F1 + slot - 1) is set.
- *
- * Returns r2. The original only changes r2 inside the loop (it sets it to 4, the
- * word size used for the slot offset), so an empty list leaves r2 as it was on entry. */
+/* One entry of a map's save list, layout as this function uses it. */
 
-#define GROUNDMAN_RECORD_SIZE    8
-#define GROUNDMAN_SLOT_WORD_SIZE 4
+#define GROUNDMAN_SLOT_WORD_SIZE sizeof(u32)
 #define GROUNDMAN_SAVE_FLAG_BASE 0x16F1
 
-u32 save_groundman_minigame_data(u32 r2_on_entry) {
-    u32 r2 = r2_on_entry;
+/* The two bytes of event flag 0x1BB. */
+enum {
+    GROUNDMAN_SAVED_FLAG_HIGH = 1,
+    GROUNDMAN_SAVED_FLAG_LOW = 0xBB
+};
 
+/* saveGroundmanMinigameData (0x08143C88): sets the Groundman minigame's event flags,
+ * then copies this map's save records into the save buffer. Each record holds a slot
+ * (0 ends the list) and a 32-bit value. The value is stored in the slot's word of
+ * unk_2011EA0 and event flag (0x16F1 + slot - 1) is set.
+ *
+ * Returns the word size used for the slot offset if at least one record was saved;
+ * an empty list returns the value passed in unchanged. */
+static u32 save_groundman_minigame_data(u32 word_size) {
     call_reqBBS_setFlag_e17b0f7_8140A00_saveGroundmanMinigameData();
-    call_SetEventFlagFromImmediate_saveGroundmanMinigameData(1, 0xBB);
+    call_SetEventFlagFromImmediate_saveGroundmanMinigameData(GROUNDMAN_SAVED_FLAG_HIGH,
+                                                             GROUNDMAN_SAVED_FLAG_LOW);
 
     /* The map index selects this map's record list from the pointer table. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_saveGroundmanMinigameData();
-    u32 record = (u32)(uintptr_t)off_8143D0C[map_index];
 
-    while (LD8(record) != 0) {
-        u32 slot = LD8(record);
+    const GroundmanSaveRecord *record = off_8143D0C[map_index];
 
-        /* The original leaves the word size in r2 after the loop body runs. */
-        r2 = GROUNDMAN_SLOT_WORD_SIZE;
+    for (; record->Slot != 0; record++) {
+        u32 slot = record->Slot;
 
-        unk_2011EA0[slot] = LD32(record + 4);
-        call_SetEventFlag_saveGroundmanMinigameData(GROUNDMAN_SAVE_FLAG_BASE + slot - 1);
+        word_size = GROUNDMAN_SLOT_WORD_SIZE;
 
-        record += GROUNDMAN_RECORD_SIZE;
+        unk_2011EA0[slot] = record->Value;
+        /* The slot is read again after the value is stored. */
+        call_SetEventFlag_saveGroundmanMinigameData(GROUNDMAN_SAVE_FLAG_BASE + record->Slot - 1);
     }
 
-    return r2;
+    return word_size;
 }
 
 Next saveGroundmanMinigameData(void) {
@@ -5593,22 +5586,8 @@ Next saveGroundmanMinigameData(void) {
 }
 
 /* ── clearGroundmanMinigameState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_reqBBS_clearFlag_8140A0C_result_clearGroundmanMinigameState;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result_clearGroundmanMinigameState call_reqBBS_clearFlag_8140A0C_clearGroundmanMinigameState(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result_clearGroundmanMinigameState){ R4, R5 };
-}
-
-typedef struct { u32 r1, r3; bool v; } call_ClearEventFlagFromImmediate_result_clearGroundmanMinigameState;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_clearGroundmanMinigameState call_ClearEventFlagFromImmediate_clearGroundmanMinigameState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_clearGroundmanMinigameState){ R1, R3, OVERFLOW_FLAG() };
-}
+BbsClearResult bbs_clear_request_flag(void);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 u32 find_groundman_minigame_map_index(void);
 /* generated wrapper: GetGroundmanMinigameMapIndex calls its typed function find_groundman_minigame_map_index directly (C values, no guest registers) */
@@ -5616,49 +5595,64 @@ static inline u32 call_GetGroundmanMinigameMapIndex_clearGroundmanMinigameState(
     return find_groundman_minigame_map_index();
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlag_result_clearGroundmanMinigameState;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_clearGroundmanMinigameState call_ClearEventFlag_clearGroundmanMinigameState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_clearGroundmanMinigameState){ R1, R3 };
-}
+EventFlagByte story_flag_clear(u32 flag);
 
 /* Groundman minigame: clear the event flags and per-slot state for the current map.
- * Map table: one word per map index, each pointing at a list of 8-byte entries.
- * An entry's first byte is a slot number (0 ends the list). For each slot the word
- * at unk_2011EA0 + slot*4 is zeroed and event flag GROUNDMAN_FLAG_BASE + slot - 1 is cleared.
- * r2 is returned as the original leaves it: 4 if any entry was processed, else unchanged. */
-#define EVENT_1BB             0xBB
-#define GROUNDMAN_FLAG_BASE   0x16F1
-#define GROUNDMAN_ENTRY_SIZE  8
+ * The map table has one pointer per map index, each to a list of entries.
+ * An entry's first byte is a slot number (0 ends the list). For each slot its word
+ * in unk_2011EA0 is zeroed and event flag GROUNDMAN_FLAG_BASE + slot - 1 is cleared. */
+enum {
+    EVENT_1BB_HIGH = 1,          /* event flag 0x1BB, as two bytes */
+    EVENT_1BB_LOW = 0xBB,
+    GROUNDMAN_FLAG_BASE = 0x16F1,
+    SLOT_STATE_SIZE = 4          /* bytes per slot in unk_2011EA0 */
+};
 
-static u32 clear_groundman_minigame_state(u32 r2_in) {
-    u32 r2_out = r2_in;
+/* layout as this function uses it */
+typedef struct {
+    u8 Slot;
+    u8 pad_01[7];
+} GroundmanSlotEntry;
+
+typedef struct {
+    u32 flag_mask;    /* bit of the last event flag cleared */
+    u32 slot_size;    /* SLOT_STATE_SIZE once a slot was processed, else as passed in */
+    u32 flag_address; /* byte of the last event flag cleared */
+} GroundmanClearResult;
+
+static GroundmanClearResult clear_groundman_minigame_state(u32 slot_size) {
+    GroundmanClearResult result;
+    EventFlagByte flag;
+    const GroundmanSlotEntry *entry;
     u32 map_index;
-    u32 entry;
 
-    call_reqBBS_clearFlag_8140A0C_clearGroundmanMinigameState();
-    call_ClearEventFlagFromImmediate_clearGroundmanMinigameState(1, EVENT_1BB);
+    bbs_clear_request_flag();
+    flag = story_flag_clear_from_immediate(EVENT_1BB_HIGH, EVENT_1BB_LOW);
+    result.flag_mask = flag.mask;
+    result.slot_size = slot_size;
+    result.flag_address = flag.address;
 
     map_index = call_GetGroundmanMinigameMapIndex_clearGroundmanMinigameState();
-    entry = (u32)(uintptr_t)off_8143D0C[map_index];
+    entry = (const GroundmanSlotEntry *)off_8143D0C[map_index];
 
-    while (LD8(entry) != 0) {
-        u32 slot = LD8(entry);
+    while (entry->Slot != 0) {
+        unk_2011EA0[entry->Slot] = 0;
+        flag = story_flag_clear(GROUNDMAN_FLAG_BASE + entry->Slot - 1);
 
-        unk_2011EA0[slot] = 0;
-        call_ClearEventFlag_clearGroundmanMinigameState(GROUNDMAN_FLAG_BASE + slot - 1);
-
-        r2_out = 4;   /* the original sets r2 = 4 for its multiply each pass */
-        entry += GROUNDMAN_ENTRY_SIZE;
+        result.flag_mask = flag.mask;
+        result.slot_size = SLOT_STATE_SIZE;
+        result.flag_address = flag.address;
+        entry++;
     }
-    return r2_out;
+    return result;
 }
 
 /* clearGroundmanMinigameState (0x08143CC8): returns 0 with Z set. */
 Next clearGroundmanMinigameState(void) {
-    R2 = clear_groundman_minigame_state(R2);
+    GroundmanClearResult out = clear_groundman_minigame_state(R2);
+    R1 = out.flag_mask;
+    R2 = out.slot_size;
+    R3 = out.flag_address;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

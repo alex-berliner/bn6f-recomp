@@ -1,13 +1,12 @@
 # Installed functions that differ from their original in the finished program (tools/retest.py): function, kind of
 # call, how many calls differ, why. A row goes when its function is repaired (retest.py names the rows that pass).
-ai_chargeTargetPanelAttack	filled	4	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
-battle_killObjectWithDependents	filled	3	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
-e_checkLinkMatchAndStartCutscene	captured	6	same with c38d9d88f's C: contract_outputs.py (4086a5609) now asks for the C flag here, as the default for callers it cannot resolve; no read of it is known
-e_checkLinkMatchAndStartCutscene	filled	7	same with c38d9d88f's C: contract_outputs.py (4086a5609) now asks for the C flag here, as the default for callers it cannot resolve; no read of it is known
 scrollBGTileMapToCamera_8030580	filled	1	its C is right: the comparison calls the installed drawBGTileMapTopRows_8030722, which promises only r5 and r10 (difftest.cfg), not the carry flag
 battle_updateHealEffect	filled	4	same on 13123751f, shown by calls generated on 2026-12-23: battle_preUpdateAndGetPlayerObject_80103EC no longer gives r2, so the third word of the sound queue entry (0x200A4A4) is 0; m4a_SongNumStart, which takes the entry, writes r2 before it reads it
 object_moveAlongPathPhase	filled	2	with no opposing player sub_80DCA38 reads an unwritten stack word, whose value depends on the stack below it
-owMapObject_mrWeatherInit_80A9458	filled	1	r2 left over by a callee on a filled-in branch
 sub_809A44C	filled	2	r1 left over by a callee on a filled-in branch
-battle_aiCallSub810D516AtTimer19_810D44E	filled	7	shown by calls generated on 2026-12-26: r3 is an address in the callee's stack list, 4 bytes higher because the C does not push the saved lr on the guest stack first; no read of it is known
-battle_fillBattleResultRecord_802C8FA	filled	1	the carry a callee of battle_rollRandomChipDrop or battle_rollRewardAndBonus_80AA8E0 leaves: sub_800B428, its only caller, and that one's four callers do not read it
+GiveFolder	filled	1	shown by calls generated on 2026-12-26: r2 left over by a callee on a filled-in branch
+rfu_CB_recvData	filled	2	shown by calls generated on 2026-12-26: r2 left over by a callee on a filled-in branch (wireless adapter)
+weatherComp_pickScript_8090104	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch
+updateCustomScreen_WhenUnselectingChip_8028EC8	filled	3	shown by calls generated on 2026-12-26: the calls give it r5 = 0, a null custom-screen state, which the C cannot read
+chipTrader_waitFlag8ThenRunScript33_809A404	filled	2	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch; called through a table, no read of it is known
+npc_chipTraderStep	filled	1	shown by calls generated on 2026-12-26: r1 left over by a callee on a filled-in branch; called through a table, no read of it is known

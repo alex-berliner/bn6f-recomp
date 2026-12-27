@@ -200,11 +200,12 @@ Next main_processDmaRequestAndIncFrameCounter_3005CF0(void) {
 }
 
 /* ── dma0_processPendingRequest ── */
-/* Request block at byte_20081B0: byte 0 is the request kind (0 = idle, 0x80 = cancel),
- * then the DMA0 control bits, count, source and destination for a queued copy. */
-#define DMA0_REQUEST_IDLE    0x00
-#define DMA0_REQUEST_CANCEL  0x80
-#define DMA_ENABLE_BIT       0x80000000u
+/* The first byte of the DMA0 request block selects idle, cancel or copy. */
+enum {
+    DMA0_REQUEST_IDLE = 0,
+    DMA0_REQUEST_CANCEL = 0x80,
+    DMA_ENABLE_BIT = 0x80000000u
+};
 
 void copy_words_wrapper(u32 src, u32 dest, u32 size);
 /* generated wrapper: copyWordsWrapper calls its typed function copy_words_wrapper directly (C values, no guest registers) */
@@ -214,36 +215,34 @@ static inline void call_copy_words_via_wrapper(u32 src, u32 dst, u32 ctrl) {
 
 /* Starts or cancels the pending DMA0 request. */
 void dma0_process_pending_request(void) {
-    Rec_byte_20081B0 *request = G(Rec_byte_20081B0, A_byte_20081B0);
-    u8 kind = request->unk_00;
+    u8 kind = byte_20081B0;
 
     if (kind == DMA0_REQUEST_IDLE)
         return;
 
-    /* Clear the enable bit of the current DMA0 transfer. */
-    ST32(A_DMA0SourceAddress + 8,
-         LD32(A_DMA0SourceAddress + 8) & ~DMA_ENABLE_BIT);
+    /* Access the DMA0 count and control registers together as one word. */
+    volatile u32 *dmaControl = (volatile u32 *)&REG_DMA0CNT_L;
+    *dmaControl &= ~DMA_ENABLE_BIT;
 
     if (kind == DMA0_REQUEST_CANCEL) {
-        request->unk_00 = 0;
+        byte_20081B0 = DMA0_REQUEST_IDLE;
         return;
     }
 
-    /* Program the DMA0 registers from the request block. */
+    Rec_byte_20081B0 *request = (Rec_byte_20081B0 *)&byte_20081B0;
+
+    /* Program DMA0 with the queued source, destination and transfer settings. */
     REG_DMA0SAD = request->unk_0C;
     REG_DMA0DAD = request->unk_08;
-    {
-        u32 control = request->unk_01 | ((u32)request->unk_02 << 16);
-        ST32(A_DMA0SourceAddress + 8, control);
-    }
+    u8 count = request->unk_01;
+    u16 control = request->unk_02;
+    *dmaControl = count | (control << 16);
 
-    /* Run the word copy for this request. */
-    {
-        u32 ctrl = request->unk_10;
-        u32 src = request->unk_04;
-        u32 dst = request->unk_0C;
-        call_copy_words_via_wrapper(src, dst, ctrl);
-    }
+    /* Copy the requested words into the DMA0 source buffer. */
+    u32 copySize = request->unk_10;
+    u32 source = request->unk_04;
+    u32 destination = request->unk_0C;
+    call_copy_words_via_wrapper(source, destination, copySize);
 }
 
 /* dma0_processPendingRequest: 03005D24-03005D78 THUMB, bn6f asm38.s:196

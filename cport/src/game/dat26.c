@@ -290,76 +290,71 @@ Next sub_8092F64(void) {
 }
 
 /* ── groundmanMinigame_handleABInput_8092F76 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_clearGroundmanMinigameEntries3and4_result;
-/* register form: generated wrapper: battle_clearGroundmanMinigameEntries3and4 has no typed C interface yet */
-static inline call_battle_clearGroundmanMinigameEntries3and4_result call_battle_clearGroundmanMinigameEntries3and4(void) {
-    GUEST_CALL(battle_clearGroundmanMinigameEntries3and4);
-    return (call_battle_clearGroundmanMinigameEntries3and4_result){ R1, R2, R3, R5, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8092F76;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8092F76 call_PlaySoundEffect_sub_8092F76(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8092F76){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void clear_groundman_minigame_entries_3_and_4(CutsceneState *context);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
-/* generated wrapper: minigame_setCountdown_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
-static inline void call_sub_80931FA_sub_8092F76(u32 value, Rec_handle_confirm_cancel_input_state *state) {
-    setMinigameCountdown(state, value);
-}
+BounceResult bounce_value(u32 sound_param, u32 limit);
 
-typedef struct { u32 r1, r2, r3, r10; } call_e_bounceValue_result;
-/* register form: generated wrapper: e_bounceValue has no typed C interface yet */
-static inline call_e_bounceValue_result call_e_bounceValue(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(e_bounceValue);
-    return (call_e_bounceValue_result){ R1, R2, R3, R10 };
-}
-
-/* Joypad access: toolkit +4 is the joypad pointer, joypad +2 the newly pressed buttons */
-#define TOOLKIT_JOYPAD_PTR_OFFSET 4
-#define JOYPAD_PRESSED_OFFSET     2
 #define PRESSED_A                 0x0001
 #define PRESSED_B                 0x0002
 
 #define SOUND_CONFIRM_CHOICE      0x182
 
+enum {
+    CANCEL_COUNTDOWN_FRAMES = 0xA,
+    CONFIRM_COUNTDOWN_FRAMES = 0x1E,
+    STATE_CANCELLED = 0x10,
+    STATE_CONFIRMED = 0x14,
+    /* values the entry-clearing step hands on to the rest of the cancel path and to the caller */
+    CLEAR_LEFTOVER_VELOCITY = 3,
+    CLEAR_LEFTOVER_SOUND_PARAM = 1,
+    CLEAR_LEFTOVER_LIMIT = 0x20
+};
+
+typedef struct {
+    u32 handled;
+    u32 velocity;       /* from the bounce step or the entry clearing, else the incoming value */
+    u32 acceleration;   /* from the bounce step or the entry clearing, else the incoming value */
+    u32 limit;          /* from the bounce step or the entry clearing, else the incoming value */
+} ConfirmCancelResult;
+
 /* Handle A/B input on this screen: B backs out, A confirms, otherwise keep bouncing.
- * `state` points to the screen's state byte. Always returns 1. */
-static u32 handle_confirm_cancel_input(u32 r2, Rec_handle_confirm_cancel_input_state *state) {
+ * `state` points to the screen's state byte. Always reports the input as handled. */
+static ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_param, u32 limit,
+                                                       Rec_handle_confirm_cancel_input_state *state) {
+    ConfirmCancelResult result = { 1, velocity, sound_param, limit };
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
 
     if (pressed & PRESSED_B) {
-        /* the clear routine hands back new r2 and r5 values, which the following calls use */
-        call_battle_clearGroundmanMinigameEntries3and4_result cleared =
-            call_battle_clearGroundmanMinigameEntries3and4();
-        call_PlaySoundEffect_sub_8092F76(SOUND_EXIT_SUBMENU, cleared.r2);
-        call_sub_80931FA_sub_8092F76(0xA, G(Rec_handle_confirm_cancel_input_state, cleared.r5));
-        ST8(cleared.r5, 0x10);
+        clear_groundman_minigame_entries_3_and_4((CutsceneState *)state);
+        result.velocity = CLEAR_LEFTOVER_VELOCITY;
+        result.acceleration = CLEAR_LEFTOVER_SOUND_PARAM;
+        result.limit = CLEAR_LEFTOVER_LIMIT;
+        play_sound_effect(SOUND_EXIT_SUBMENU, result.acceleration);
+        setMinigameCountdown(state, CANCEL_COUNTDOWN_FRAMES);
+        state->unk_00 = STATE_CANCELLED;
     } else if (pressed & PRESSED_A) {
-        call_sub_80931FA_sub_8092F76(0x1E, state);
-        call_PlaySoundEffect_sub_8092F76(SOUND_CONFIRM_CHOICE, r2);
-        state->unk_00 = 0x14;
+        setMinigameCountdown(state, CONFIRM_COUNTDOWN_FRAMES);
+        play_sound_effect(SOUND_CONFIRM_CHOICE, sound_param);
+        state->unk_00 = STATE_CONFIRMED;
     } else {
-        call_e_bounceValue(r2);
+        BounceResult bounce = bounce_value(sound_param, limit);
+        result.velocity = bounce.velocity;
+        result.acceleration = bounce.acceleration;
+        result.limit = bounce.limit;
     }
-    return 1;
+    return result;
 }
 
-/* groundmanMinigame_handleABInput_8092F76(r2, r5 = state byte pointer) -> r0 = 1; r1-r3 as left by the callees */
+/* groundmanMinigame_handleABInput_8092F76(r1, r2, r3, r5 = state byte pointer) -> r0 = 1; r1-r3 from the step taken */
 Next groundmanMinigame_handleABInput_8092F76(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = handle_confirm_cancel_input(R2, G(Rec_handle_confirm_cancel_input_state, R5));
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    ConfirmCancelResult result =
+        handle_confirm_cancel_input(R1, R2, R3, G(Rec_handle_confirm_cancel_input_state, R5));
+    R0 = result.handled;
+    R1 = result.velocity, R2 = result.acceleration, R3 = result.limit;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -979,65 +974,66 @@ Next groundmanMinigame_updateTileMove_80930A4(void) {
 }
 
 /* ── groundmanMinigame_finishAfterMove_809316C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_809316C;
-/* register form: generated wrapper: sub_8093258 has no typed C interface yet */
-static inline call_sub_8093258_result_sub_809316C call_sub_8093258_sub_809316C(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sub_8093258);
-    return (call_sub_8093258_result_sub_809316C){ R1, R2, R3, R5, R7 };
-}
+/* layout as this function uses it: a byte in a gap of CutsceneState, set to 1 when the countdown has expired */
+typedef struct {
+    u8 pad_00[8];
+    u8 unk_08;
+} GroundmanFinishRecord;
 
+/* Result of one step: whether the countdown is still running and the three values handed on
+ * to the caller. They come from the player position shift; once the countdown expires, the
+ * first is replaced by the event flag's bit mask and the last by the wall-collision result. */
+typedef struct {
+    u32 still_running;
+    u32 y_or_flag_mask;
+    u32 z;
+    u32 setter_result;
+} GroundmanFinishStep;
+
+enum {
+    /* bit of event flag 1719 within its flag byte, left over from raising that flag */
+    FIXED_ANIMATION_EVENT_MASK = 0x40
+};
+
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-/* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
-static inline bool call_e_countdownExpired_sub_809316C(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
-    return result.result == 0;
-}
-
 u32 get_ow_player_facing_direction(u32 unused);
-/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
-static inline u32 call_GetOWPlayerFacingDirection_sub_809316C(void) {
-    return get_ow_player_facing_direction(A_eToolkit);
-}
-
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809316C(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
+u32 enable_player_wall_collision(u32 unused);
+
+/* Shifts the overworld player and ticks the countdown. While the countdown runs, reports
+ * still running. Once it has expired, fixes the player's animation to the facing direction,
+ * re-enables wall collision, sets the state byte and reports finished. */
+static GroundmanFinishStep finish_groundman_minigame_after_move(
+    CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *shift_params) {
+    OWPlayerShift shift = offset_ow_player_coords(shift_params);
+    GroundmanFinishStep step = { 0, shift.y, shift.z, shift.setter_result };
+
+    CountdownStep_e_countdownExpired countdown =
+        tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
+    if (countdown.result == 0) {
+        step.still_running = 1;
+        return step;
+    }
+
+    u32 facing = get_ow_player_facing_direction(A_eToolkit);
+    set_owPlayer_fixed_animation_select(facing);
+    step.y_or_flag_mask = FIXED_ANIMATION_EVENT_MASK;
+    step.setter_result = enable_player_wall_collision(A_eToolkit);
+
+    ((GroundmanFinishRecord *)cutscene)->unk_08 = 1;
+    return step;
 }
 
-typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result_sub_809316C;
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
-static inline call_owPlayer_enableWallCollision_809e248_result_sub_809316C call_owPlayer_enableWallCollision_809e248_sub_809316C(void) {
-    GUEST_CALL(owPlayer_enableWallCollision_809e248);
-    return (call_owPlayer_enableWallCollision_809e248_result_sub_809316C){ R3 };
-}
-
-/* Runs one frame of the overworld player's countdown-driven freeze.
- * Returns 1 once the countdown has expired. Otherwise it fixes the facing
- * animation, disables wall collision, sets the state byte at +8 to 1, and returns 0.
- * arg is passed through to sub_8093258 as r7. */
-static u32 owPlayer_countdownFreezeStep(u32 arg) {
-    /* The callee returns r5 (the state pointer); later code uses that value. */
-    call_sub_8093258_result_sub_809316C pre = call_sub_8093258_sub_809316C(arg);
-    u32 anim_state = pre.r5;
-
-    /* e_countdownExpired sets Z when the countdown has expired. */
-    if (call_e_countdownExpired_sub_809316C(anim_state))
-        return 1;
-
-    u32 facing = call_GetOWPlayerFacingDirection_sub_809316C();
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_809316C(facing);
-    call_owPlayer_enableWallCollision_809e248_sub_809316C();
-
-    ST8(anim_state + 8, 1);
-    return 0;
-}
-
-/* groundmanMinigame_finishAfterMove_809316C(r7 = arg) -> r0 (1 if the countdown expired, else 0) */
+/* groundmanMinigame_finishAfterMove_809316C(r5 = cutscene state, r7 = shift parameters)
+ * -> r0 (1 while the countdown runs, else 0), r1-r3 (left by the callees) */
 Next groundmanMinigame_finishAfterMove_809316C(void) {
-    R0 = owPlayer_countdownFreezeStep(R7);
+    GroundmanFinishStep step = finish_groundman_minigame_after_move(
+        G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
+    R0 = step.still_running;
+    R1 = step.y_or_flag_mask;
+    R2 = step.z;
+    R3 = step.setter_result;
     RETURN_TO_CALLER();
 }
 
@@ -1103,23 +1099,6 @@ Next minigame_groundmanStartMotionToPlayerCell_809319C(void) {
 }
 
 /* ── ow_player_shiftUntilCountdownExpires_80931CA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result_sub_80931CA;
-/* register form: generated wrapper: sub_8093258 has no typed C interface yet */
-static inline call_sub_8093258_result_sub_80931CA call_sub_8093258_sub_80931CA(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sub_8093258);
-    return (call_sub_8093258_result_sub_80931CA){ R1, R2, R3, R5, R7 };
-}
-
-typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_80931CA;
-/* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
-static inline call_e_countdownExpired_result_sub_80931CA call_e_countdownExpired_sub_80931CA(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_80931CA){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection_sub_80931CA(void) {
@@ -1132,35 +1111,60 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result_sub_80931CA;
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
-static inline call_owPlayer_enableWallCollision_809e248_result_sub_80931CA call_owPlayer_enableWallCollision_809e248_sub_80931CA(void) {
-    GUEST_CALL(owPlayer_enableWallCollision_809e248);
-    return (call_owPlayer_enableWallCollision_809e248_result_sub_80931CA){ R3 };
-}
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
+u32 enable_player_wall_collision(u32 unused);
 
-/* Returns 1 without side effects when the countdown has expired (the original's beq path).
- * Otherwise it applies the facing animation, enables wall collision, sets the flag byte at
- * +8 of the state block to 1, and returns 0. The state block pointer comes back from
- * sub_8093258 in r5. */
-static u32 owPlayer_updateCountdownAndFacing(u32 r7) {
-    call_sub_8093258_result_sub_80931CA state = call_sub_8093258_sub_80931CA(r7);
-    u32 playerState = state.r5;
+enum {
+    /* bit of event flag 0x1719 within its flag byte, left behind by the fixed animation setter */
+    FIXED_ANIMATION_EVENT_FLAG_MASK = 0x40
+};
 
-    /* e_countdownExpired sets Z when the countdown has run out */
-    if (call_e_countdownExpired_sub_80931CA(playerState).z)
-        return 1;
+/* Cutscene state, layout as this function uses it (a gap of CutsceneState). */
+typedef struct {
+    u8 pad_00[0x8];
+    u8 unk_08;              /* set to 1 once the shift countdown has expired */
+} CutsceneShiftRecord;
+
+typedef struct {
+    u32 stillShifting;      /* 1 while the countdown is running, 0 once it has expired */
+    u32 shiftedYOrFlagMask; /* shifted Y; on expiry, the raised event flag's bit mask */
+    u32 shiftedZ;
+    u32 lastSetterResult;   /* left by the position shift, or by enabling wall collision */
+    u32 timerBefore;        /* countdown value before this tick */
+} OWPlayerShiftStep;
+
+/* Shift the overworld player by the given offsets and tick the countdown. Once the countdown
+ * has expired, apply the facing direction as the fixed animation, re-enable wall collision
+ * and mark the cutscene state. */
+static OWPlayerShiftStep shift_ow_player_until_countdown_expires(
+        CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *offsets) {
+    OWPlayerShift shift = offset_ow_player_coords(offsets);
+    CountdownStep_e_countdownExpired countdown =
+        tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
+    OWPlayerShiftStep step = { 1, shift.y, shift.z, shift.setter_result, countdown.before };
+
+    if (countdown.result == 0)
+        return step;
 
     u32 facing = call_GetOWPlayerFacingDirection_sub_80931CA();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80931CA(facing);
-    call_owPlayer_enableWallCollision_809e248_sub_80931CA();
-    ST8(playerState + 8, 1);
-    return 0;
+    step.shiftedYOrFlagMask = FIXED_ANIMATION_EVENT_FLAG_MASK;
+    step.lastSetterResult = enable_player_wall_collision(A_eToolkit);
+    ((CutsceneShiftRecord *)cutscene)->unk_08 = 1;
+    step.stillShifting = 0;
+    return step;
 }
 
-/* ow_player_shiftUntilCountdownExpires_80931CA(r7) -> r0: r0 is 1 when the countdown had expired, else 0 */
+/* ow_player_shiftUntilCountdownExpires_80931CA(r5 = cutscene state, r7 = shift offsets) -> r0: 1 while the countdown runs, else 0 */
 Next ow_player_shiftUntilCountdownExpires_80931CA(void) {
-    R0 = owPlayer_updateCountdownAndFacing(R7);
+    OWPlayerShiftStep step = shift_ow_player_until_countdown_expires(
+        G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7));
+    R0 = step.stillShifting;
+    R1 = step.shiftedYOrFlagMask;
+    R2 = step.shiftedZ;
+    R3 = step.lastSetterResult;
+    SET_FLAGS_CMP(step.timerBefore, 1);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

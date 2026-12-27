@@ -6219,7 +6219,7 @@ enum {
  * dim the screen, draw the chip name, set the haze cover graphics, or undim.
  * CurAction is a byte offset into the handler table (a multiple of 4).
  * The two transfer tables are the ROM data the haze cover step queues. */
-static u32 run_dim_screen_action(BattleObject *obj,
+u32 run_dim_screen_action(BattleObject *obj,
                                  const Rec_queue_haze_gfx_table *first_haze_transfer,
                                  const Rec_queue_haze_gfx_table *second_haze_transfer) {
     switch (obj->CurAction) {
@@ -6471,7 +6471,7 @@ enum {
  * CurAction is a byte offset into the handler table:
  *   0x0 object_dimScreen, 0x4 object_drawChipName,
  *   0x8 battleObject_reserveAndReleasePanel_80E2528,      0xC object_undimScreen */
-static u32 run_dim_screen_step(BattleObject *obj) {
+u32 run_dim_screen_step(BattleObject *obj) {
     u32 action = obj->CurAction;
 
     switch (action) {
@@ -7644,7 +7644,7 @@ enum {
 
 /* Pick the handler for the object's current action (dimScreen, drawChipName,
  * the battleObject_spawnOnPanelAndWaitParam2_80E2B2C step, undimScreen) and run it. */
-static u32 dispatch_freeze_action(BattleObject *battleObject, u32 spawn_arg) {
+u32 dispatch_freeze_action(BattleObject *battleObject, u32 spawn_arg) {
     u8 action = battleObject->CurAction;
     /* The table holds one code pointer per action; the index is the raw byte, not scaled. */
     switch (action) {
@@ -8422,7 +8422,7 @@ enum {
 /* Run the current phase of a time-freeze battle object: dim the screen, draw the
  * chip name, run the freeze effect, then undim the screen.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static u32 update_time_freeze_object_sub_80E2CC4(BattleObject *object) {
+u32 update_time_freeze_object_sub_80E2CC4(BattleObject *object) {
     u8 action = object->CurAction;
 
     switch (action) {
@@ -9625,10 +9625,6 @@ typedef struct {
     s8 dy;
 } PanelOffset;
 
-typedef struct {
-    u32 count;    /* number of tiles written */
-    u32 leftover; /* second value left for the caller */
-} PatternTilesResult;
 
 /* Walk the (dx, dy) offset pairs for a pattern. Each dx is scaled by the
  * alliance direction, and the pair is offset from the origin. Every panel that
@@ -9706,7 +9702,7 @@ enum {
     RUN_OBJECT_UNDIM_SCREEN_object_dispatchChipNameAction = 12,
 };
 
-static u32 dispatch_chip_name_action(BattleObject *object) {
+u32 dispatch_chip_name_action(BattleObject *object) {
     u32 action = object->CurAction;
     switch (action) {
     case RUN_OBJECT_DIM_SCREEN_object_dispatchChipNameAction:
@@ -10812,7 +10808,7 @@ enum {
 /* Run the current step of the object's action: dim the screen, draw the chip name,
  * run the timed field spawn, then undim the screen. Returns the object value the caller
  * goes on with: undimming gives a new one, every other step keeps the one passed in. */
-static u32 exec_cur_action(BattleObject *object, u32 object_value, u32 spawn_y, u32 spawn_extra) {
+u32 exec_cur_action(BattleObject *object, u32 object_value, u32 spawn_y, u32 spawn_extra) {
     switch (object->CurAction) {
     case ACTION_DIM_SCREEN_object_execCurAction:
         update_dim_screen(object);
@@ -11220,7 +11216,7 @@ enum {
 /* Run the current step of the screen-dimming chip intro for this battle object:
  * dim the screen, draw the chip name, run the timed dim wait, then undim the screen.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static u32 run_dim_screen_action_sub_80E35C4(BattleObject *object) {
+u32 run_dim_screen_action_sub_80E35C4(BattleObject *object) {
     u32 action = object->CurAction;
 
     switch (action) {
@@ -11474,7 +11470,7 @@ enum {
 };
 
 /* Runs the handler that matches the object's current time-freeze action. */
-static u32 dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748(Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object *battle_object) {
+u32 dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748(Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object *battle_object) {
     u32 action = battle_object->CurAction;
     switch (action) {
     case RUN_OBJECT_DIM_SCREEN_80E3748:
@@ -12328,7 +12324,7 @@ enum {
 /* Advance the chip-name sequence of a battle object by one step, chosen by the
  * object's current action. Returns the object address as the step leaves it:
  * the barrier and undim steps give their own value, the others keep it. */
-static u32 tick_chip_name_sequence(BattleObject *obj, u32 obj_address, u32 spawn_value) {
+u32 tick_chip_name_sequence(BattleObject *obj, u32 obj_address, u32 spawn_value) {
     switch (obj->CurAction) {
     case STEP_DIM_SCREEN:
         update_dim_screen(obj);
@@ -13647,41 +13643,41 @@ Next object_addWords40And44To34And38_80E3FA2(void) {
 }
 
 /* ── battle_spawnLinkedObject31 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_battle_spawnLinkedObject31;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_battle_spawnLinkedObject31 call_object_spawnType4_battle_spawnLinkedObject31(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_battle_spawnLinkedObject31){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Type of the type-4 battle object this spawns */
 enum { LINKED_OBJECT_31_ID = 0x31 };
 
+/* What spawning a linked object yields: the spawner's results and the object it is linked to */
+typedef struct {
+    SpawnedBattleObject spawned;
+    BattleObject *parent;
+} LinkedObject31Spawn;
+
 /* Spawn type-4 object #0x31 and link it back to the object that created it.
- * r1-r4 are passed through to the spawner. Returns the new object. */
-u32 spawn_linked_object31(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *parent) {
-    call_object_spawnType4_result_battle_spawnLinkedObject31 spawned =
-        call_object_spawnType4_battle_spawnLinkedObject31(LINKED_OBJECT_31_ID, r1, r2, r3, r4);
-    BattleObject *object = spawned.r5;
+ * The position and parameters are passed through to the spawner. */
+static LinkedObject31Spawn spawn_and_link_object31(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+    SpawnedBattleObject spawned = spawn_type4(LINKED_OBJECT_31_ID, x, y, z, params);
+    BattleObject *object = spawned.object;
 
     object->RelatedObject1Ptr = parent;
-    return (uintptr_t)object;
+    return (LinkedObject31Spawn){ spawned, parent };
+}
+
+/* Spawn the linked object and return it. */
+u32 spawn_linked_object31(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
+    return (uintptr_t)(spawn_and_link_object31(x, y, z, params, parent).spawned.object);
 }
 
 /* battle_spawnLinkedObject31(r1-r4 = spawn arguments, r5 = parent object) -> r0 = new object */
 Next battle_spawnLinkedObject31(void) {
-    u32 parent = R5;
-    u32 caller_r6 = R6;
-    R0 = spawn_linked_object31(R1, R2, R3, R4, G(BattleObject, parent));
-    SET_FLAGS_ADD(R0, 0);   /* mov r0, r5: N/Z from the object, C and V clear */
-    R5 = parent;            /* the spawner leaves the new object in r5; give the caller's back */
-    R6 = caller_r6;
+    LinkedObject31Spawn linked = spawn_and_link_object31(R1, R2, R3, R4, G(BattleObject, R5));
+    R0 = (u32)(uintptr_t)linked.spawned.object;
+    R1 = linked.spawned.r1;
+    R2 = linked.spawned.r2;
+    R3 = linked.spawned.r3;
+    SET_FLAGS_ADD(R0, 0);   /* N/Z from the object, C and V clear */
+    R5 = (u32)(uintptr_t)linked.parent;
     RETURN_TO_CALLER();
 }
 
@@ -14100,7 +14096,7 @@ enum {
 /* Run the current phase of the screen-dim sequence: dim the screen, draw the
  * chip name, wait on the front panel, then undim. CurAction is the byte offset
  * of the phase's entry in the handler table. */
-static u32 run_dim_screen_phase(BattleObject *object, u32 phase_arg_a, u32 phase_arg_b) {
+u32 run_dim_screen_phase(BattleObject *object, u32 phase_arg_a, u32 phase_arg_b) {
     u32 action = object->CurAction;
 
     switch (action) {
@@ -14274,7 +14270,7 @@ enum {
 
 /* Looks up the handler for the object's current action and runs it.
  * The table is indexed by the raw action byte, not by action * 4, as in the original. */
-static u32 dispatch_time_freeze_action(BattleObject *obj) {
+u32 dispatch_time_freeze_action(BattleObject *obj) {
     u8 action = obj->CurAction;
     switch (action) {
     case RUN_OBJECT_DIM_SCREEN_80E41A8:
@@ -15981,7 +15977,7 @@ enum {
 /* Run the object's current step: dim the screen, draw the chip name, spawn the panel object
  * ahead and wait, then undim the screen. Returns the object's address, as handed back by the
  * undim step on that step. */
-static u32 run_dim_screen_action_sub_80E4654(BattleObject *object, u32 object_address, u32 spawn_z) {
+u32 run_dim_screen_action_sub_80E4654(BattleObject *object, u32 object_address, u32 spawn_z) {
     switch (object->CurAction) {
     case STEP_DIM_SCREEN_battle_dispatchDimChipNameSpawnUndim_80E4654:
         update_dim_screen(object);
@@ -17129,7 +17125,7 @@ enum {
 /* Run the current phase of a screen-dimming attack object:
  * dim the screen, show the chip name, wait on the related navi, then undim.
  * Returns the object value, which the undim phase may replace. */
-static u32 run_dim_attack_phase(BattleObject *obj, u32 object_value, u32 navi_arg_y, u32 navi_arg_z) {
+u32 run_dim_attack_phase(BattleObject *obj, u32 object_value, u32 navi_arg_y, u32 navi_arg_z) {
     switch (obj->CurAction) {
     case PHASE_DIM_SCREEN_battleObject_runTimeFreezeStep_80E4930:
         update_dim_screen(obj);
@@ -23805,7 +23801,7 @@ enum {
 /* Run the current step of a screen-dimming chip sequence:
  * dim the screen, draw the chip name, wait on the front panel phase, undim.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static u32 run_dim_screen_action_sub_80E5E20(BattleObject *object) {
+u32 run_dim_screen_action_sub_80E5E20(BattleObject *object) {
     u32 action = object->CurAction;
     /* Table of step handler code addresses, indexed by the action offset */
 
@@ -23984,7 +23980,7 @@ enum {
 /* Run the current step of a screen-dimming attack: dim the screen, show the
  * chip name, wait on the front panel check, then undim.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static u32 run_dim_screen_step_sub_80E5EEC(BattleObject *obj) {
+u32 run_dim_screen_step_sub_80E5EEC(BattleObject *obj) {
     u32 action = obj->CurAction;
     /* ROM table of four step handler addresses, indexed by the action offset */
 
@@ -24257,7 +24253,7 @@ enum {
 };
 
 /* Look up and run the phase routine for the object's current action. */
-static u32 dispatch_time_freeze_phase(Rec_dispatch_time_freeze_phase_battle_object *battle_object) {
+u32 dispatch_time_freeze_phase(Rec_dispatch_time_freeze_phase_battle_object *battle_object) {
     u32 action = battle_object->CurAction;
     switch (action) {
     case RUN_OBJECT_DIM_SCREEN_80E5FDC:
@@ -26000,7 +25996,7 @@ enum {
 /* Runs the time freeze object's current step: dim the screen, draw the chip name,
  * start up the object, then undim the screen. Only the undim step can hand back a
  * different object address; the other steps leave it as it was. */
-static u32 dispatch_time_freeze_state(BattleObject *obj, u32 object_address) {
+u32 dispatch_time_freeze_state(BattleObject *obj, u32 object_address) {
     switch (obj->CurAction) {
     case STEP_DIM_SCREEN_battleObject_dispatchTimeFreezeState_80E64A0:
         update_dim_screen(obj);
@@ -26838,7 +26834,7 @@ enum {
 /* Run the object's current step of the guardian summon sequence:
  * dim the screen, show the chip name, spawn the guardian, then undim.
  * CurAction is a byte offset into the jump table (0, 4, 8, 12). */
-static u32 run_guardian_summon_step(BattleObject *object) {
+u32 run_guardian_summon_step(BattleObject *object) {
     u32 action = object->CurAction;
     /* Jump table of step handlers, indexed by the action byte offset */
 
@@ -27027,7 +27023,7 @@ enum {
 /* Dispatch on the object's current action through the handler table:
  * dim screen -> draw chip name -> wait and signal -> undim screen.
  * CurAction is already a byte offset into the table (0, 4, 8, 12). */
-static u32 update_dim_screen_sequence(BattleObject *obj) {
+u32 update_dim_screen_sequence(BattleObject *obj) {
     u32 action = obj->CurAction;
 
     switch (action) {
@@ -29896,7 +29892,7 @@ enum {
 /* Run this frame's step of the object's current action: dim the screen, draw the
  * chip name, run the middle step, or undim the screen. CurAction is stored as a byte
  * offset into the handler table (0, 4, 8, 12). */
-static u32 exec_cur_action_state(BattleObject *object, u32 spawnParams) {
+u32 exec_cur_action_state(BattleObject *object, u32 spawnParams) {
     u32 actionOffset = object->CurAction;
     /* ROM table of action handler addresses, indexed by the action's byte offset */
 
@@ -30281,7 +30277,7 @@ SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
  * value. */
 #define SPAWN_TYPE_RELATED_TYPE4 0x5A
 
-static SpawnedBattleObject spawn_and_link_battle_spawnRelatedType4Object(u32 x, u32 y, u32 z, u32 params, BattleObject *related) {
+SpawnedBattleObject spawn_and_link_battle_spawnRelatedType4Object(u32 x, u32 y, u32 z, u32 params, BattleObject *related) {
     SpawnedBattleObject spawned = spawn_type4(SPAWN_TYPE_RELATED_TYPE4, x, y, z, params);
 
     /* Only link when the spawn actually produced an object. */
@@ -30368,7 +30364,7 @@ enum {
 /* Run the current step of the screen-dimming chip sequence for this object:
  * dim the screen, draw the chip name, update the spawned linked object, then undim.
  * CurAction is a byte offset into the handler table. */
-static u32 run_dim_screen_action_sub_80E71E4(BattleObject *object, u32 spawnParams) {
+u32 run_dim_screen_action_sub_80E71E4(BattleObject *object, u32 spawnParams) {
     u32 action = object->CurAction;
     /* ROM word table of step handler addresses, indexed by the action offset */
 
@@ -31099,7 +31095,7 @@ enum {
 /* Run the current step of the screen-dimming sequence: dim the screen, draw the
  * chip name, run the panel-attack phase, then undim. CurAction is a byte offset
  * into the handler table. Registers and flags are left as the handler sets them. */
-static u32 run_dim_screen_action_sub_80E7588(BattleObject *object) {
+u32 run_dim_screen_action_sub_80E7588(BattleObject *object) {
     u8 action = object->CurAction;
     /* ROM table of step handler addresses, indexed by the action byte offset */
 
@@ -31301,7 +31297,7 @@ enum {
 /* Run one frame of the chip name screen. The object's current action selects the phase:
  * dim the screen, draw the chip name, front panel phase, then undim the screen.
  * CurAction is already a byte offset into the handler table (0, 4, 8, 12). */
-static u32 chip_name_screen_step(BattleObject *object) {
+u32 chip_name_screen_step(BattleObject *object) {
     u32 action = object->CurAction;
     /* Chip name screen phase handler table (code addresses) */
 
@@ -33012,7 +33008,7 @@ enum {
 /* Runs the chip-name display step for the current action of a battle object.
  * The action byte is used directly as a byte offset into the handler table,
  * as the original does. */
-static u32 object_chip_name_display_update(BattleObject *battle_object) {
+u32 object_chip_name_display_update(BattleObject *battle_object) {
     u32 action = battle_object->CurAction;
     /* Chip name display handler table, indexed by the action byte (used as a byte offset) */
     switch (action) {
@@ -34709,39 +34705,36 @@ Next battle_updateAttachedSprite(void) {
 }
 
 /* ── battle_spawnObject6B_linkRelated_80E8124 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E8124;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E8124 call_object_spawnType4_sub_80E8124(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E8124){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+
+enum {
+    LINKED_OBJECT_SPAWN_INDEX = 0x6B  /* type 4 battle object that gets linked to its spawner */
+};
+
+/* Spawn battle object 0x6B at the given position and, if one was created, record
+ * the related object in its RelatedObject1Ptr. Returns the spawner's result. */
+static SpawnedBattleObject spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(u32 x, u32 y, u32 z, u32 params, BattleObject *related) {
+    SpawnedBattleObject spawned = spawn_type4(LINKED_OBJECT_SPAWN_INDEX, x, y, z, params);
+
+    if (spawned.object != NULL)
+        spawned.object->RelatedObject1Ptr = related;
+
+    return spawned;
 }
 
-/* Spawn battle object 0x6B and link the caller's object to it.
- *
- * r1-r4 are passed straight through to object_spawnType4; the spawner reports
- * the newly created object in its r5 result. When it did produce one, the
- * caller's r5 value (an existing battle object) is recorded in the new
- * object's RelatedObject1 slot. r5 itself is popped back unchanged, and the
- * spawner's other results (r2, r3, r6, r7) are simply left in place for the
- * caller. */
+/* Spawn the linked object for the given battle object, which is handed back unchanged. */
 BattleObject *spawn_object_and_link_related(u32 a1, u32 a2, u32 a3, u32 a4, BattleObject *related) {
-    call_object_spawnType4_result_sub_80E8124 res = call_object_spawnType4_sub_80E8124(0x6B, a1, a2, a3, a4);
-
-    if (res.r5 != 0)    /* the mov r0,r5 / beq check: skip the store if no object */
-        ST32((uintptr_t)res.r5 + oBattleObject_RelatedObject1Ptr, related);
-
-    return related;     /* r5 is restored by the original's pop {r5} */
+    spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(a1, a2, a3, a4, related);
+    return related;
 }
 
 /* battle_spawnObject6B_linkRelated_80E8124 (r1-r4 = spawner arguments, r5 = object to link) -> r2 r3 r5 r6 r7 */
 Next battle_spawnObject6B_linkRelated_80E8124(void) {
-    R5 = (u32)(uintptr_t)spawn_object_and_link_related(R1, R2, R3, R4, G(BattleObject, R5));
+    u32 related = R5;
+    SpawnedBattleObject spawned = spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(R1, R2, R3, R4, G(BattleObject, related));
+    R2 = spawned.r2;
+    R3 = spawned.r3;
+    R5 = related;
     RETURN_TO_CALLER();
 }
 
@@ -39209,7 +39202,7 @@ enum {
 /* Run the current step of a screen-dimming object: dim the screen, draw the chip name,
  * run the time-freeze phase, then undim. CurAction is already a byte offset into the step table.
  * The undim step replaces the caller's object address with its result. */
-static void run_dim_screen_action_sub_80E8B20(BattleObject *object, u32 *object_addr) {
+void run_dim_screen_action_sub_80E8B20(BattleObject *object, u32 *object_addr) {
     switch (object->CurAction) {
     case STEP_DIM_SCREEN_battleObject_dispatchTimeFreezeAction_80E8B20:
         update_dim_screen(object);

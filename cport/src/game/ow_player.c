@@ -1297,72 +1297,75 @@ Next owPlayer_ApplyKnockbackOrSnapToTarget_809D730(void) {
 }
 
 /* ── ow_player_processAction_809D75E ── */
-/* Offsets within the animation/event struct at eStruct200ace0 (0x200ACE0). */
-#define oAnimState_TransitionFlag      0x01
-#define oAnimState_PendingAnimation    0x1C
-#define PENDING_ANIM_NONE              0xFF
+/* Start of eStruct200ace0, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 TransitionState;
+} OWPlayerTransitionRecord;
 
-/* register form: computed dispatch to player action handler via jump table;
- * the handler modifies caller-visible registers r0-r6 and r8-r12 */
+enum {
+    /* byte offsets into the player action handler table */
+    ACTION_NPC_CHAT = 0,
+    ACTION_COUNTER_TALK = 4,
+    ACTION_CLEAR_STATE = 8,
+
+    PENDING_ANIM_NONE = 0xFF,
+    TRANSITION_REQUESTED = 2,
+    PLAYER_JUMPTABLE_TRANSITION = 0x10
+};
+
+void trigger_npc_chat(OWPlayerObject *player);
+void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj);
+void owPlayer_clearStateUnlessFlagged(OWPlayerObject *playerObj);
+u32 check_player_jumptable_index(OWPlayerObject *player);
+void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
+
+/* Run the handler for the player's current action. */
 static void ow_player_dispatch_action(OWPlayerObject *player_obj) {
-    u32 idx = LD8((u32)(uintptr_t)player_obj + oOWPlayerObject_ActionSubState);
-    R5 = (u32)(uintptr_t)player_obj;
-    switch (idx) {
-        case 0: GUEST_CALL(owPlayer_triggerNpcChat); break;
-        case 4: GUEST_CALL(ow_player_setCounterTalkStateAfterNpcInteract_809D7C8); break;
-        case 8: GUEST_CALL(owPlayerObject_clearStateUnk10_809D7D8); break;
+    switch (player_obj->ActionSubState) {
+        case ACTION_NPC_CHAT:
+            trigger_npc_chat(player_obj);
+            break;
+        case ACTION_COUNTER_TALK:
+            ow_player_set_counter_talk_after_npc_interact(player_obj);
+            break;
+        case ACTION_CLEAR_STATE:
+            owPlayer_clearStateUnlessFlagged(player_obj);
+            break;
+        default:
+            break; /* outside the handler table */
     }
-}
-
-/* register form: calls owPlayer_isJumptableIndex09At0x10_0809DF28 outside this file, which has no typed C interface yet */
-static u32 call_scene_transition_check(void) {
-    R0 = PENDING_ANIM_NONE;
-    R7 = A_eStruct200ace0;
-    GUEST_CALL(owPlayer_isJumptableIndex09At0x10_0809DF28);
-    /* Original next instruction: tst r0,r0 (sets N,Z; C,V unchanged from callee) */
-    SET_FLAGS_NZ(R0);
-    return R0;
-}
-
-/* register form: calls owPlayer_setJumptableIndex09AndOthers_809e004 outside this file */
-static u32 call_set_jumptable(u32 index, u32 game_state) {
-    R0 = index;
-    R7 = game_state;
-    GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
-    return R0;
 }
 
 /* Process one player overworld action: dispatch the type-specific handler,
  * consume any pending animation it requested, then attempt a scene transition. */
-static u32 ow_player_process_action(OWPlayerObject *player_obj) {
-    /* Run the action handler (dispatch via jump table) */
+static void ow_player_process_action(OWPlayerObject *player_obj) {
     ow_player_dispatch_action(player_obj);
 
-    /* Consume pending animation written by the handler, if any */
-    u32 pending = LD8(A_eStruct200ace0 + oAnimState_PendingAnimation);
+    /* Consume the pending animation written by the handler, if any.
+     * Only the low byte of the field is read and written here. */
+    u8 *pending_anim = (u8 *)&eStruct200ace0.PendingFixedAnimationId;
+    u8 pending = *pending_anim;
     if (pending != PENDING_ANIM_NONE) {
         player_obj->AnimationSelect = pending;
-        ST8(A_eStruct200ace0 + oAnimState_PendingAnimation, PENDING_ANIM_NONE);
+        *pending_anim = PENDING_ANIM_NONE;
     }
 
     /* Check whether a scene transition should begin */
-    u32 transition = call_scene_transition_check();
-    if (transition == 0)
-        return 0;
+    if (check_player_jumptable_index(player_obj) == 0)
+        return;
 
     /* Begin scene transition: set flag, clear state, queue jumptable */
-    ST8(A_eStruct200ace0 + oAnimState_TransitionFlag, 2);
-    GameState *game_state = eToolkit.GameStatePtr;
-    game_state->OWPlayerBusyOrCutscene = 0;
+    ((OWPlayerTransitionRecord *)&eStruct200ace0)->TransitionState = TRANSITION_REQUESTED;
+    eToolkit.GameStatePtr->OWPlayerBusyOrCutscene = 0;
     player_obj->Unk_07 = 0;
 
-    return call_set_jumptable(0x10, (uintptr_t)game_state);
+    owPlayer_setJumptableIndex09AndOthers(player_obj, PLAYER_JUMPTABLE_TRANSITION);
 }
 
-/* ow_player_processAction_809D75E(r5 = player object, r10 = toolkit) -> r0, nz, c, v */
+/* ow_player_processAction_809D75E(r5 = player object, r10 = toolkit) */
 Next ow_player_processAction_809D75E(void) {
-    R0 = ow_player_process_action(G(OWPlayerObject, R5));
-    SET_FLAGS_NZ(R0);
+    ow_player_process_action(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 

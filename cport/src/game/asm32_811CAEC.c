@@ -2500,129 +2500,93 @@ static inline void call_sprite_setAnimation_initSpriteVariant(u32 animationIndex
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_initSpriteVariant;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_initSpriteVariant call_sprite_loadAnimationData_initSpriteVariant(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_initSpriteVariant){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_initSpriteVariant(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_initSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_initSpriteVariant;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_initSpriteVariant call_sprite_setPriority_8002E14_initSpriteVariant(u32 r0, ObjectHeader *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_initSpriteVariant){ R2 };
-}
-
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_initSpriteVariant(u32 value, ObjectHeader *slot) {
     slot_store_halfword_and_clear_field((u16)value, ((S2008450 *)slot));
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteVariant;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteVariant call_sprite_setSubEntryPaletteBank_800304A_initSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteVariant){ R2 };
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_initSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct { u32 r1, r2, r4; } call_sub_811DC00_result;
-/* register form: generated wrapper: sprite_addStateOffsetToY_811DC00 has no typed C interface yet */
-static inline call_sub_811DC00_result call_sub_811DC00(u32 r1) {
-    R1 = r1;
-    GUEST_CALL(sprite_addStateOffsetToY_811DC00);
-    return (call_sub_811DC00_result){ R1, R2, R4 };
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_initSpriteVariant(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+NudgeResult nudge_position_for_state(u32 position);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 
 enum {
-    oSpriteVariant_Flags = 0x00,
-    oSpriteVariant_Kind = 0x04,     /* 1 selects the first of each pair of settings */
-    oSpriteVariant_Index = 0x05,    /* row in the sprite/animation/palette tables */
-    oSpriteVariant_0C = 0x0C
+    KIND_FIRST_VARIANT = 1,          /* Param1 value that selects the first of each pair of settings */
+    SPRITE_OAM_PRIORITY_initSpriteVariant = 2,
+    FIRST_VARIANT_SLOT_VALUE = 0x100,
+    OTHER_VARIANT_SLOT_VALUE = 0x200,
+    FIRST_VARIANT_PALETTE_BANK = 2,
+    OTHER_VARIANT_PALETTE_BANK = 6,
+    SPRITE_SUB_RECORD_FIELD_A = 4,
+    SPRITE_X = 0x78,
+    SPRITE_BASE_Y_initSpriteVariant = 0x80,
+    FIRST_VARIANT_ANIMATION = 0x10,
+    OTHER_VARIANT_ANIMATION = 0x11,
+    COLOR_SHADER_WHITE = 0x7FFF
 };
 
-/* Set up the GUI sprite object for the variant stored in `object`: load its graphics,
- * animation and palette from the per-variant tables, apply the kind-dependent
- * settings, place it and tint it with the 0x7FFF colour shader.
- * Returns the object's kind byte, which the original leaves in r1. */
-static u32 init_sprite_variant(ObjectHeader *object) {
-    u32 kind;
+typedef struct {
+    u32 object_addr;    /* address of the object that was set up */
+    u32 color_shader;   /* shader applied to the sprite */
+    u32 kind;           /* the object's variant kind byte */
+    u32 nudge_scratch;  /* left over from the Y position adjustment */
+    u32 sprite_offset;  /* offset of the sprite block that received the shader */
+} SpriteVariantResult;
 
-    object->Flags = 0x23;
+/* Set up the GUI sprite object for the variant stored in the object: load its graphics,
+ * animation and palette from the per-variant tables (row Param2), apply the settings that
+ * depend on the kind (Param1), place it and tint it with the white colour shader. */
+static SpriteVariantResult init_sprite_variant(S2008450 *spr, u32 spr_addr) {
+    ObjectHeader *header = (ObjectHeader *)spr;
+    SpriteVariantResult result;
 
-    call_initGuiSprite_8002770_initSpriteVariant(
-        byte_811D4E8[LD8((u32)(uintptr_t)object + oSpriteVariant_Index)],
-        A_byte_811D4E8, (u32)(uintptr_t)object);
-    call_sprite_setAnimation_initSpriteVariant(byte_811D51C[LD8((u32)(uintptr_t)object + oSpriteVariant_Index)], object);
-    call_sprite_loadAnimationData_initSpriteVariant((u32)(uintptr_t)object);
-    call_sprite_noShadow_initSpriteVariant((u32)(uintptr_t)object);
-    call_sprite_setPalette_initSpriteVariant(byte_811D526[LD8((u32)(uintptr_t)object + oSpriteVariant_Index)], (u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_initSpriteVariant(2, object);
+    spr->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
+
+    call_initGuiSprite_8002770_initSpriteVariant(byte_811D4E8[spr->Param2], A_byte_811D4E8, spr_addr);
+    call_sprite_setAnimation_initSpriteVariant(byte_811D51C[spr->Param2], header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(byte_811D526[spr->Param2], header);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY_initSpriteVariant, header);
 
     call_slotList_storeHalfwordAndClearField_800306C_initSpriteVariant(
-        LD8((u32)(uintptr_t)object + oSpriteVariant_Kind) == 1 ? 0x100 : 0x200, object);
-    call_sprite_setSubEntryPaletteBank_800304A_initSpriteVariant(
-        LD8((u32)(uintptr_t)object + oSpriteVariant_Kind) == 1 ? 2 : 6, (u32)(uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_initSpriteVariant(4, (u32)(uintptr_t)object);
+        spr->Param1 == KIND_FIRST_VARIANT ? FIRST_VARIANT_SLOT_VALUE : OTHER_VARIANT_SLOT_VALUE, header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(
+        spr->Param1 == KIND_FIRST_VARIANT ? FIRST_VARIANT_PALETTE_BANK : OTHER_VARIANT_PALETTE_BANK,
+        header, spr_addr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, SPRITE_SUB_RECORD_FIELD_A);
 
-    /* sprite_addStateOffsetToY_811DC00 adjusts the second coordinate (0x80) before the sprite is placed. */
-    call_sub_811DC00_result position = call_sub_811DC00(0x80);
-    call_sprite_setCoordinates_initSpriteVariant(0x78, position.r1, (u32)(uintptr_t)object);
+    /* The Y coordinate is adjusted for the current state before the sprite is placed. */
+    NudgeResult nudge = nudge_position_for_state(SPRITE_BASE_Y_initSpriteVariant);
+    set_sprite_coordinates(SPRITE_X, nudge.position, (BattleObject *)spr);
 
-    kind = LD8((u32)(uintptr_t)object + oSpriteVariant_Kind);
-    ST8((u32)(uintptr_t)object + oSpriteVariant_0C, kind == 1 ? 0x10 : 0x11);
+    result.kind = spr->Param1;
+    spr->Animation = result.kind == KIND_FIRST_VARIANT ? FIRST_VARIANT_ANIMATION : OTHER_VARIANT_ANIMATION;
 
-    call_sprite_setColorShader(0x7FFF, (u32)(uintptr_t)object);
-    return kind;
+    result.color_shader = COLOR_SHADER_WHITE;
+    result.sprite_offset = set_color_shader(result.color_shader, header);
+    result.nudge_scratch = nudge.scratch;
+    result.object_addr = spr_addr;
+    return result;
 }
 
-/* initSpriteVariant(r5 = object). r0, r2, r3 and the N/Z/C/V flags are left as
- * the final callees leave them; r1 is the object's kind byte. */
+/* initSpriteVariant(r5 = object). r0 is the colour shader, r1 the kind byte, r2 the
+ * position adjustment's scratch value, r3 and the flags come from the shader store.
+ * r5 is put back because a callee can leave it changed. */
 Next initSpriteVariant(void) {
-    R1 = init_sprite_variant(G(ObjectHeader, R5));
+    SpriteVariantResult result = init_sprite_variant(G(S2008450, R5), R5);
+    R5 = result.object_addr;
+    R0 = result.color_shader;
+    R1 = result.kind;
+    R2 = result.nudge_scratch;
+    R3 = R5 + result.sprite_offset;
+    SET_FLAGS_ADD(result.sprite_offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -3483,114 +3447,97 @@ static inline void call_initGuiSprite_8002770_initObjectGuiSpriteVariant(u32 spr
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_initObjectGuiSpriteVariant(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_initObjectGuiSpriteVariant;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_initObjectGuiSpriteVariant call_sprite_loadAnimationData_initObjectGuiSpriteVariant(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_initObjectGuiSpriteVariant){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_initObjectGuiSpriteVariant(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_initObjectGuiSpriteVariant(u32 bank, u32 r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_initObjectGuiSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_initObjectGuiSpriteVariant(u32 value, ObjectHeader *slot) {
-    slot_store_halfword_and_clear_field((u16)value, ((S2008450 *)slot));
-}
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_initObjectGuiSpriteVariant;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_initObjectGuiSpriteVariant call_sprite_setPriority_8002E14_initObjectGuiSpriteVariant(u32 r0, ObjectHeader *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_initObjectGuiSpriteVariant){ R2 };
-}
+/* Object that carries a GUI sprite, layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[4];
+    u8 Variant;      /* 0x05: picks the sprite's look, 0 to 4 */
+    u8 pad_06[6];
+    u8 unk_0C;
+    u8 pad_0D[3];
+    u8 Animation;    /* 0x10 */
+    u8 pad_11[9];
+    u16 X;           /* 0x1A */
+    u8 pad_1C[2];
+    u16 Y;           /* 0x1E */
+} GuiSpriteObject;
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_initObjectGuiSpriteVariant(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
+enum {
+    VARIANT_GUI_SPRITE_ID = 0x93,
+    VARIANT_SPRITE_PRIORITY = 2,
+    INITIAL_UNK_0C = 0x10,
+    FALLBACK_SPRITE_DATA_OFFSET = 4
+};
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_initObjectGuiSpriteVariant;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_initObjectGuiSpriteVariant call_sprite_setCoordinates_initObjectGuiSpriteVariant(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_initObjectGuiSpriteVariant){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+#define FALLBACK_SPRITE_DATA (A_unk_201AA00 + FALLBACK_SPRITE_DATA_OFFSET)
+
+typedef struct {
+    u32 value;               /* the byte stored at the end */
+    u32 y;                   /* start y coordinate */
+    u32 priorityMask;        /* left by the priority setter */
+    SpriteBlock coordinates; /* sprite sub-entry that received the coordinates */
+} GuiSpriteVariantResult;
 
 /* initObjectGuiSpriteVariant: 0811D954-0811DA00 THUMB, bn6f asm32.s:33991
- * Sets up a battle object's GUI sprite from its variant index (object+5). The
- * variant selects the animation, palette bank, slot list entry, sub-record
- * field and coordinates from small tables. Returns 0x10, the value stored to
- * object+0xC. */
-static u32 init_object_gui_sprite_variant(ObjectHeader *object) {
-    u32 animation, palette_bank, slot_list, x, y;
+ * Sets up a battle object's GUI sprite from its variant index. The variant
+ * selects the animation, palette bank, slot list entry and sub-record field
+ * from small tables; the start coordinates are the same for all variants. */
+static GuiSpriteVariantResult init_object_gui_sprite_variant(GuiSpriteObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
+    GuiSpriteVariantResult result;
+    u32 animation, x, y;
 
-    object->Flags = 1;
-    call_initGuiSprite_8002770_initObjectGuiSpriteVariant(0x93, A_unk_201AA00 + 4, (u32)(uintptr_t)object);
+    object->Flags = OBJECT_FLAG_ACTIVE;
+    call_initGuiSprite_8002770_initObjectGuiSpriteVariant(VARIANT_GUI_SPRITE_ID, FALLBACK_SPRITE_DATA, (uintptr_t)object);
 
     /* Animation id for this variant, kept in the object for later use. */
-    animation = dword_811D9F4[LD8((u32)(uintptr_t)object + 5)];
-    ST8((u32)(uintptr_t)object + 0x10, animation);
-    call_sprite_setAnimation_initObjectGuiSpriteVariant(animation, object);
-    call_sprite_loadAnimationData_initObjectGuiSpriteVariant((u32)(uintptr_t)object);
-    call_sprite_noShadow_initObjectGuiSpriteVariant((u32)(uintptr_t)object);
+    animation = dword_811D9F4[object->Variant];
+    object->Animation = animation;
+    set_sprite_animation_sprite_setAnimation(header, animation);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
     /* Palette bank for this variant; palette 0 is loaded. */
-    palette_bank = byte_811D9F8[LD8((u32)(uintptr_t)object + 5)];
-    call_sprite_setSubEntryPaletteBank_800304A_initObjectGuiSpriteVariant(palette_bank, (u32)(uintptr_t)object);
-    call_sprite_setPalette_initObjectGuiSpriteVariant(0, (u32)(uintptr_t)object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(byte_811D9F8[object->Variant], header, (uintptr_t)object);
+    set_sprite_palette(0, header);
 
-    /* Slot list entry for this variant (table of 32-bit pointers). */
-    slot_list = off_811D9BC[LD8((u32)(uintptr_t)object + 5)];
-    call_slotList_storeHalfwordAndClearField_800306C_initObjectGuiSpriteVariant(slot_list, object);
-    call_sprite_setPriority_8002E14_initObjectGuiSpriteVariant(2, object);
+    /* Slot list entry for this variant. */
+    slot_store_halfword_and_clear_field(off_811D9BC[object->Variant], (S2008450 *)object);
+    result.priorityMask = set_sprite_priority_sprite_setPriority_8002E14(VARIANT_SPRITE_PRIORITY, header).priorityMask;
 
-    call_sprite_setSubRecordFieldA_8003060_initObjectGuiSpriteVariant(dword_811D9F0[LD8((u32)(uintptr_t)object + 5)], (u32)(uintptr_t)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, dword_811D9F0[object->Variant]);
 
-    /* Fixed start coordinates: x at +0x1A, y at +0x1E. */
+    /* Fixed start coordinates. */
     x = word_811D9EC.unk_00;
     y = word_811D9EC.unk_02;
-    ST16((u32)(uintptr_t)object + 0x1A, x);
-    ST16((u32)(uintptr_t)object + 0x1E, y);
-    call_sprite_setCoordinates_initObjectGuiSpriteVariant(x, y, (u32)(uintptr_t)object);
+    object->X = x;
+    object->Y = y;
+    result.coordinates = set_sprite_coordinates(x, y, (BattleObject *)object);
 
-    ST8((u32)(uintptr_t)object + 0xC, 0x10);
-    return 0x10;
+    object->unk_0C = INITIAL_UNK_0C;
+    result.value = INITIAL_UNK_0C;
+    result.y = y;
+    return result;
 }
 
-/* Thin adapter: the original leaves r0 = 0x10 and sets N/Z from it. */
+/* Thin adapter: the object pointer is held across the call because a callee can leave it advanced.
+ * C and V come from the coordinate setter's address add, N and Z from the value stored last. */
 Next initObjectGuiSpriteVariant(void) {
-    R0 = init_object_gui_sprite_variant(G(ObjectHeader, R5));
+    u32 object = R5;
+    GuiSpriteVariantResult result = init_object_gui_sprite_variant(G(GuiSpriteObject, object));
+    R5 = object;
+    R0 = result.value, R1 = result.y;
+    R2 = result.priorityMask, R3 = result.coordinates.block;
+    SET_FLAGS_ADD(result.coordinates.offset, object);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8627,6 +8574,26 @@ Next battle_state_tick_811EE98(void) {
 }
 
 /* ── pet_initNavCustMenuSubscreen_811EED0 ── */
+/* PET menu state, layout as this function and the routines it hands the object to use it. */
+typedef struct {
+    u8 unk_00;
+    u8 SubState;        /* 0x01 */
+    u8 pad_02[2];
+    u8 unk_04;
+    u8 pad_05[1];
+    u8 unk_06;
+    u8 unk_07;
+    u8 pad_08[8];
+    s16 BackgroundColumn; /* 0x10 */
+} PetMenuState;
+
+enum {
+    NAV_CUST_SUB_STATE = 8
+};
+
+void load_map_gfx(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void copy_init_data_blocks(void);
 /* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
@@ -8634,26 +8601,10 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r3, r5, r7; } call_gfxTransfer_8033978_result;
-/* register form: generated wrapper: gfxTransfer_8033978 has no typed C interface yet */
-static inline call_gfxTransfer_8033978_result call_gfxTransfer_8033978(void) {
-    GUEST_CALL(gfxTransfer_8033978);
-    return (call_gfxTransfer_8033978_result){ R3, R5, R7 };
-}
-
 u32 clear_pet_menu_data_flag(u32 clear_mask);
 /* generated wrapper: ClearPETMenuDataFlag calls its typed function clear_pet_menu_data_flag directly (C values, no guest registers) */
 static inline u32 call_ClearPETMenuDataFlag(u32 clear_mask) {
     return clear_pet_menu_data_flag(clear_mask);
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0 call_PlaySoundEffect_pet_initNavCustMenuSubscreen_811EED0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_pet_initNavCustMenuSubscreen_811EED0){ R2, R4, R5, R6, R7, R10 };
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -8670,56 +8621,37 @@ static inline void call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0(void)
 }
 
 void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
-/* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
-static inline u32 call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(u32 cursor) {
-    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), off_811F0F8);
-    return cursor;
-}
 
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
-/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
-static inline void call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(Rec_pet_comm_save_init_state_addr *state_addr) {
-    pet_comm_save_init(state_addr);
-}
 
 void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_state);
-/* generated wrapper: CopyBackgroundTiles_PET_811EF70 calls its typed function copy_pet_background_tiles directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_PET_811EF70_pet_initNavCustMenuSubscreen_811EED0(u32 pet_state) {
-    copy_pet_background_tiles(G(Rec_copy_pet_background_tiles_pet_state, pet_state));
-}
 
 /* Sets up the PET nav-cust menu subscreen: reload graphics, play the unselect
- * sound, mark the menu object, then refresh its cursor and background.
- * The object pointer is kept in r5 and returned by most callees, so it is
- * tracked through each call. The final r5 and r7 are left by the last call. */
-static void init_nav_cust_menu_subscreen(void) {
-    u32 menu;
-
+ * sound, set the menu's sub-state, then refresh its cursor, comm save slots
+ * and background. */
+static void init_nav_cust_menu_subscreen(PetMenuState *menu) {
     call_copyMemory_8001850();
+    load_map_gfx();
 
-    menu = call_gfxTransfer_8033978().r5;
-
-    /* ClearPETMenuDataFlag's r2 result is the r2 input of PlaySoundEffect. */
+    /* The result of clearing the PET menu data flag is passed on as the sound parameter. */
     u32 cleared = call_ClearPETMenuDataFlag(1);
-    menu = call_PlaySoundEffect_pet_initNavCustMenuSubscreen_811EED0(SOUND_UNSELECT_7C, cleared).r5;
+    play_sound_effect(SOUND_UNSELECT_7C, cleared);
 
-    bool flag =
-        call_TestEventFlagFromImmediate(1, EVENT_163);
-    if (!flag) {
-        /* Both branches of the original rejoin at the same label, so the
-         * navi value is unused; the call is kept for its side effects. */
+    bool event_flag_clear = call_TestEventFlagFromImmediate(1, EVENT_163);
+    if (!event_flag_clear) {
+        /* The navi value is unused; the call is kept for its side effects. */
         call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0();
     }
 
-    ST8(menu + 1, 8);
+    menu->SubState = NAV_CUST_SUB_STATE;
 
-    menu = call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(menu);
-    call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(G(Rec_pet_comm_save_init_state_addr, menu));
-    call_CopyBackgroundTiles_PET_811EF70_pet_initNavCustMenuSubscreen_811EED0(menu);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)menu, off_811F0F8);
+    pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)menu);
+    copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)menu);
 }
 
 Next pet_initNavCustMenuSubscreen_811EED0(void) {
-    init_nav_cust_menu_subscreen();
+    init_nav_cust_menu_subscreen(G(PetMenuState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9352,16 +9284,8 @@ enum {
 };
 
 /* State block of the replay, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0xC];
-    u8 RevealedFrameCount; /* number of sprite frames to draw */
-} SpriteReplayState;
 
 /* OAM data of one sprite frame in the ROM table, layout as this function uses it. */
-typedef struct {
-    u32 Attr01;
-    u32 Attr2;
-} SpriteReplayFrame;
 
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
@@ -9726,113 +9650,93 @@ Next pet_menuExitToMap_811F708(void) {
 }
 
 /* ── next_exitToMap_811F728 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline void call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-}
-
-typedef struct { u32 r2, r3; bool c, v; } call_npc_clearAllBusyFlags_809F68C_result;
-/* register form: generated wrapper: npc_clearAllBusyFlags_809F68C has no typed C interface yet */
-static inline call_npc_clearAllBusyFlags_809F68C_result call_npc_clearAllBusyFlags_809F68C(void) {
-    GUEST_CALL(npc_clearAllBusyFlags_809F68C);
-    return (call_npc_clearAllBusyFlags_809F68C_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 apply_overlay_palette(u32 entry_index);
+Sub809F68C_Result clear_npc_busy_flags(void);
 u32 hide_chatbox_visible(void);
-/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
-static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible();
-}
-
 u32 clear_eflags_bits(u32 mask);
-/* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
-static inline void call_chatbox_clear_eFlags2009F38(u32 mask) {
-    clear_eflags_bits(mask);
-}
 
-/* Leave the current map and return to the overworld: request the map-enter
- * game state, reset the render mode, and clear the overlay and chatbox state. */
-void exit_to_map(void) {
-    /* Main loop jumps to the game-state handler (index 4). */
+enum {
+    MAP_EXIT_MAIN_JUMP_GAME_STATE = 4,  /* main loop entry that runs the game-state handler */
+    MAP_EXIT_LCD_CONTROL = 0x40,        /* display control value: 1D sprite tile mapping */
+    MAP_EXIT_OVERLAY_PALETTE = 6,       /* overlay palette table entry used when leaving */
+    MAP_EXIT_CHATBOX_EFLAGS = 0x40      /* chatbox event flag bits to clear */
+};
+
+/* Leave the current mode for the overworld: request the map-enter game state,
+ * reset the display mode, and clear the overlay, NPC busy and chatbox state.
+ * Returns what the NPC busy-flag sweep reports about its walk over the NPCs. */
+static Sub809F68C_Result leave_for_overworld(void) {
+    /* Main loop jumps to the game-state handler. */
     u8 *mainJumpIndex = eToolkit.MainJumptableIndexPtr;
-    *mainJumpIndex = 4;
+    *mainJumpIndex = MAP_EXIT_MAIN_JUMP_GAME_STATE;
 
     /* The game-state handler then enters the map (subsystem 0). */
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->SubsystemIndex = 0;
 
-    /* Set the render info mode to 0x40. */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->LCDControl = 0x40;
+    renderInfo->LCDControl = MAP_EXIT_LCD_CONTROL;
 
-    /* Apply overlay palette 6, clear NPC busy flags, and reset the chatbox. */
-    call_toolkit_applyOverlayPalette_80015FC(6);
-    call_npc_clearAllBusyFlags_809F68C();
-    call_chatbox_8040818();
-    call_chatbox_clear_eFlags2009F38(0x40);
+    apply_overlay_palette(MAP_EXIT_OVERLAY_PALETTE);
+    Sub809F68C_Result npcSweep = clear_npc_busy_flags();
+    hide_chatbox_visible();
+    clear_eflags_bits(MAP_EXIT_CHATBOX_EFLAGS);
+    return npcSweep;
+}
+
+/* Leave the current map and return to the overworld. */
+void exit_to_map(void) {
+    leave_for_overworld();
 }
 
 /* Entry point: r10 holds the toolkit pointer. */
 Next next_exitToMap_811F728(void) {
-    exit_to_map();
+    Sub809F68C_Result npcSweep = leave_for_overworld();
+    R2 = npcSweep.r2;
+    R3 = npcSweep.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_resetAndInitScene ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch_a, scratch_b, scene_arg, scratch_c, scratch_d, toolkit_ptr, scratch_e, scratch_f; } call_mainState_resetGameAndGoto28_8005524_result;
-/* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
-static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(mainState_resetGameAndGoto28_8005524);
-    return (call_mainState_resetGameAndGoto28_8005524_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 init_result_a, init_value, init_result_c, init_result_d; bool z, n, c, v; } call_battle_initScene_8129248_result;
-/* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
-static inline call_battle_initScene_8129248_result call_battle_initScene_8129248(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_initScene_8129248);
-    return (call_battle_initScene_8129248_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7);
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1);
 
 enum {
     SUBMENU_STATE_BATTLE_SCENE_START = 0x18
 };
 
-/* Reset the game state, then point the submenu state byte at its new state and run
- * the scene init. Returns the second result value of the scene init, which the
- * entry hands back to its caller. */
-u32 reset_and_init_scene_value(u32 saved_a, u32 scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
-    /* The reset may change the scene argument it hands on. */
-    call_mainState_resetGameAndGoto28_8005524_result after_reset =
-        call_mainState_resetGameAndGoto28_8005524(saved_a, scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
+typedef struct {
+    u32 status;
+    u32 init_value;
+} SceneStartResult;
 
-    /* Set the submenu state byte of the toolkit. */
-    SubMenu *submenu = eToolkit.SubmenuPtr;
-    submenu->idx_00 = SUBMENU_STATE_BATTLE_SCENE_START;
+/* Tear down the current mode, set the submenu state and initialise the battle
+ * scene. Returns both values the scene init produces. */
+static SceneStartResult start_battle_scene(u32 saved_a, u32 scene_arg, u32 saved_c, u32 saved_d,
+                                           Rec_init_battle_scene_sub_8129248_state_r5 *scene_state) {
+    SceneStartResult result;
 
-    /* Initialise the battle scene with the value the reset left behind. */
-    call_battle_initScene_8129248_result scene = call_battle_initScene_8129248(after_reset.scene_arg);
-    return scene.init_value;
+    reset_game_and_goto_main_state(saved_a, scene_arg, saved_c, saved_d);
+
+    eToolkit.SubmenuPtr->idx_00 = SUBMENU_STATE_BATTLE_SCENE_START;
+
+    init_battle_scene_sub_8129248(scene_state, &result.status, &result.init_value);
+    return result;
 }
 
 void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r5 *scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
-    reset_and_init_scene_value(saved_a, (u32)(uintptr_t)scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
+    /* The scene argument is the address of the scene state, which this interface carries as a number. */
+    start_battle_scene(saved_a, (uintptr_t)scene_arg_in, saved_c, saved_d,
+                       scene_arg_in);
 }
 
-/* battle_resetAndInitScene: r4 r5 r6 r7 r9 r11 r12 lr in -> r0 r1 nz c v out */
+/* battle_resetAndInitScene: r4 r5 r6 r7 in -> r0 r1 nz out */
 Next battle_resetAndInitScene(void) {
-    u32 scene_value = reset_and_init_scene_value(R4, R5, R6, R7, R9, R11, R12);
-    R1 = scene_value;
+    SceneStartResult result = start_battle_scene(R4, R5, R6, R7,
+                                                 G(Rec_init_battle_scene_sub_8129248_state_r5, R5));
+    R0 = result.status;
+    R1 = result.init_value;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -12031,11 +11935,6 @@ enum {
 };
 
 /* One entry of the chip list, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x1C];
-    u16 ChipAndCode; /* chip ID and chip code packed together */
-    u8 pad_1E[2];
-} ChipIconListEntry;
 
 /* battle_loadChipIconSlots_8120458: fills a table of 4-byte slot entries.
  * Each entry holds two halfword tile numbers. A slot with no chip, or with a

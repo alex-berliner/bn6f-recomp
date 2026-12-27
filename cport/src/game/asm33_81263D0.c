@@ -2332,14 +2332,6 @@ Next submenu_stepSlideToSelection(void) {
 }
 
 /* ── pet_naviDisplayStepAfterFade_8126F40 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8126F40;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8126F40 call_IsScreenFadeActive_sub_8126F40(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8126F40){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 clear_eflags_bits(u32 mask);
 /* generated wrapper: chatbox_clear_eFlags2009F38 calls its typed function clear_eflags_bits directly (C values, no guest registers) */
 static inline void call_chatbox_clear_eFlags2009F38_sub_8126F40(u32 mask) {
@@ -2354,15 +2346,6 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_8126F40 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_8126F40){ result == 0, (s32)result < 0 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8126F40;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_8126F40 call_SetScreenFade_sub_8126F40(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_8126F40){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 hide_chatbox_visible(void);
 typedef struct { bool z; bool n; } call_chatbox_8040818_result_sub_8126F40;
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
@@ -2371,113 +2354,79 @@ static inline call_chatbox_8040818_result_sub_8126F40 call_chatbox_8040818_sub_8
     return (call_chatbox_8040818_result_sub_8126F40){ result == 0, (s32)result < 0 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result_sub_8126F40;
-/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_result_sub_8126F40 call_chatbox_runScript_803FD9C_sub_8126F40(u32 r0, u32 r1, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C);
-    return (call_chatbox_runScript_803FD9C_result_sub_8126F40){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+void run_script_from_top(u32 archive, u32 script_index);
 
-/* Fields of the chatbox state block in r5 */
 enum {
-    CHATBOX_STEP    = 0x02,  /* u8: current step of the chatbox state machine */
-    CHATBOX_KIND    = 0x10,  /* u8 */
-    CHATBOX_PENDING = 0x3A,  /* u16 */
+    FADE_SLOT_RUNNING         = 1,      /* screen fade slot flag while the fade is in progress */
+    CHATBOX_FLAG_CLEARED      = 0x40,   /* chatbox event flag dropped once the fade is over */
+    CHATBOX_FLAG_AWAITED      = 0x08,   /* chatbox event flag this step waits for */
+    PENDING_FADE_OUT          = 0x1010, /* halfword value that closes the display with a fade */
+    CLOSING_FADE_TYPE         = 0x0C,
+    CLOSING_FADE_STEP         = 0x10,
+    MENU_STEP_FOLLOW_UP       = 0x04,
+    MENU_STEP_FADING_OUT      = 0x18,
+    TEXT_PARAM_HIDE_ONLY      = 2,      /* close the chatbox without a follow-up script */
+    FOLLOW_UP_SCRIPT          = 0,      /* script of eTextScript201BF20 */
 };
 
-/* Value of CHATBOX_PENDING that ends the chatbox with a screen fade */
-enum { CHATBOX_PENDING_FADE_OUT = 0x1010 };
-
-/* Condition flags the original leaves behind on the path taken */
+/* What this step leaves behind: carry and overflow (after the script runner they are the ones
+ * it left) and the result of the screen fade, all zero when no fade was started */
 typedef struct {
-    bool n, z, c, v;
-} ExitFlags8126F40;
+    bool carry, overflow, ran_script;
+    ScreenFadeResult fade;
+} NaviDisplayStepResult;
 
-/* The same flags, encoded as operands for one CMP (for C/V) and one NZ update */
-typedef struct {
-    u32 cmp_lhs, cmp_rhs, nz_value_sub_8126F40;
-} FlagSources8126F40;
+/* Once the screen fade is over and the awaited chatbox flag is set, advance the PET navi display:
+ * either fade the screen and hide the chatbox, or hide it / run the follow-up text script. */
+static NaviDisplayStepResult advance_navi_display_after_fade(SubMenu *menu, u32 menu_address,
+                                                             u32 fade_params, u32 fade_slot) {
+    u32 fade_flag = screen_fade_active_flag();
+    /* carry and overflow of comparing the fade flag with "running" */
+    bool fade_carry = fade_flag >= FADE_SLOT_RUNNING;
+    bool fade_overflow =
+        (((fade_flag ^ FADE_SLOT_RUNNING) & (fade_flag ^ (fade_flag - FADE_SLOT_RUNNING))) >> 31) != 0;
+    if (fade_flag == FADE_SLOT_RUNNING)
+        return (NaviDisplayStepResult){ .carry = fade_carry, .overflow = fade_overflow };
 
-/* register form: chatbox_8040818 takes no r1 argument and can return with r1
- * untouched, so the compare constant the original holds in r1 must be there
- * before the call for r1 to come out the same. */
-static void keep_compare_value_in_r1(u32 value) {
-    R1 = value;
-}
-
-static FlagSources8126F40 encode_flags_8126F40(ExitFlags8126F40 flags) {
-    FlagSources8126F40 src;
-
-    if (flags.c && flags.v) {
-        src.cmp_lhs = 0x80000000;
-        src.cmp_rhs = 1;
-    } else if (flags.c) {
-        src.cmp_lhs = 0;
-        src.cmp_rhs = 0;
-    } else if (flags.v) {
-        src.cmp_lhs = 0x7FFFFFFF;
-        src.cmp_rhs = 0xFFFFFFFF;
-    } else {
-        src.cmp_lhs = 0;
-        src.cmp_rhs = 1;
-    }
-
-    if (flags.z)
-        src.nz_value_sub_8126F40 = 0;
-    else if (flags.n)
-        src.nz_value_sub_8126F40 = 0x80000000;
-    else
-        src.nz_value_sub_8126F40 = 1;
-
-    return src;
-}
-
-/* Once no screen fade is running and chatbox flag 8 is set, advance the chatbox:
- * either fade the screen and close up, or run the follow-up text script. */
-static ExitFlags8126F40 advance_chatbox_after_fade(u32 r4, u32 chatbox) {
-    call_IsScreenFadeActive_result_sub_8126F40 fade = call_IsScreenFadeActive_sub_8126F40();
-    if (fade.z)
-        return (ExitFlags8126F40){ fade.n, fade.z, fade.c, fade.v };
-
-    call_chatbox_clear_eFlags2009F38_sub_8126F40(0x40);
-    call_chatbox_mask_eFlags2009F38_result_sub_8126F40 ready = call_chatbox_mask_eFlags2009F38_sub_8126F40(8);
+    call_chatbox_clear_eFlags2009F38_sub_8126F40(CHATBOX_FLAG_CLEARED);
+    call_chatbox_mask_eFlags2009F38_result_sub_8126F40 ready =
+        call_chatbox_mask_eFlags2009F38_sub_8126F40(CHATBOX_FLAG_AWAITED);
     if (ready.z)
-        return (ExitFlags8126F40){ ready.n, ready.z, fade.c, fade.v };
+        return (NaviDisplayStepResult){ .carry = fade_carry, .overflow = fade_overflow };
 
-    if (LD16(chatbox + CHATBOX_PENDING) == CHATBOX_PENDING_FADE_OUT) {
-        call_SetScreenFade_result_sub_8126F40 started = call_SetScreenFade_sub_8126F40(0xC, 0x10);
-        /* SetScreenFade hands back r5, so store through its value */
-        ST8(started.r5 + CHATBOX_STEP, 0x18);
-        call_chatbox_8040818_result_sub_8126F40 closed = call_chatbox_8040818_sub_8126F40();
-        return (ExitFlags8126F40){ closed.n, closed.z, started.c, started.v };
+    if (menu->TileIndexHigh == PENDING_FADE_OUT) {
+        ScreenFadeResult started = set_screen_fade(CLOSING_FADE_TYPE, CLOSING_FADE_STEP,
+                                                   fade_params, menu_address, fade_slot);
+        menu->JumpOffset02 = MENU_STEP_FADING_OUT;
+        call_chatbox_8040818_sub_8126F40();
+
+        bool carry = started.cmpLhs >= started.cmpRhs;
+        bool overflow =
+            (((started.cmpLhs ^ started.cmpRhs) & (started.cmpLhs ^ (started.cmpLhs - started.cmpRhs))) >> 31) != 0;
+        return (NaviDisplayStepResult){ .carry = carry, .overflow = overflow, .fade = started };
     }
 
-    ST8(chatbox + CHATBOX_STEP, 4);
-    if (LD8(chatbox + CHATBOX_KIND) == 2) {
-        keep_compare_value_in_r1(CHATBOX_PENDING_FADE_OUT);
-        call_chatbox_8040818_result_sub_8126F40 closed = call_chatbox_8040818_sub_8126F40();
-        /* carry/overflow are still those of the equal "kind == 2" compare */
-        return (ExitFlags8126F40){ closed.n, closed.z, true, false };
+    menu->JumpOffset02 = MENU_STEP_FOLLOW_UP;
+    if (menu->TextParam == TEXT_PARAM_HIDE_ONLY) {
+        call_chatbox_8040818_sub_8126F40();
+        /* carry and overflow of the equal text parameter compare */
+        return (NaviDisplayStepResult){ .carry = true };
     }
 
-    call_chatbox_runScript_803FD9C_result_sub_8126F40 script =
-        call_chatbox_runScript_803FD9C_sub_8126F40(A_eTextScript201BF20, 0, r4, chatbox);
-    return (ExitFlags8126F40){ script.n, script.z, script.c, script.v };
+    run_script_from_top(A_eTextScript201BF20, FOLLOW_UP_SCRIPT);
+    return (NaviDisplayStepResult){ .ran_script = true };
 }
 
-static FlagSources8126F40 run_sub_8126F40(u32 r4, u32 chatbox) {
-    return encode_flags_8126F40(advance_chatbox_after_fade(r4, chatbox));
-}
-
-/* pet_naviDisplayStepAfterFade_8126F40(r4, r5 = chatbox state) -> flags; registers are as the last callee left them */
+/* pet_naviDisplayStepAfterFade_8126F40(r5 = submenu state) -> c, v */
 Next pet_naviDisplayStepAfterFade_8126F40(void) {
-    FlagSources8126F40 flags = run_sub_8126F40(R4, R5);
-    SET_FLAGS_CMP(flags.cmp_lhs, flags.cmp_rhs);
-    SET_FLAGS_NZ(flags.nz_value_sub_8126F40);
+    R3 = 0; /* as the screen fade check leaves it */
+    NaviDisplayStepResult result = advance_navi_display_after_fade(G(SubMenu, R5), R5, R2, R3);
+    R2 = (result.fade.r2 & result.fade.done_mask) | (R2 & ~result.fade.done_mask);
+    R3 = (result.fade.r3 & result.fade.done_mask) | (R3 & ~result.fade.done_mask);
+    cpu.c = result.carry | (result.ran_script & CARRY_FLAG());
+    cpu.v = result.overflow | (result.ran_script & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -9189,20 +9138,15 @@ Next menu_screens3Dispatch(void) {
 }
 
 /* ── menu_runScreens3Step_81295D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_menu_runScreens3Step_81295D8;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_menu_runScreens3Step_81295D8 call_entity_runAllUpdateHandlers_80465BC_menu_runScreens3Step_81295D8(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_menu_runScreens3Step_81295D8){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_menu_runScreens3Step_81295D8;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_menu_runScreens3Step_81295D8 call_battle_updateEStructSprites_80465F8_menu_runScreens3Step_81295D8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_menu_runScreens3Step_81295D8){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+InitSaveStateResult init_save_state_block(u32 entry_value);
+void screens3_load_background_tiles(void);
+void load_entry_pair_table(const u8 *list);
+void queue_object_oam_frame(u8 *obj, u32 table_index);
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -9224,140 +9168,92 @@ static inline bool call_sub_8049D42(void) {
     return result == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_initSaveStateBlock_8048F9C_result;
-/* register form: generated wrapper: initSaveStateBlock_8048F9C has no typed C interface yet */
-static inline call_initSaveStateBlock_8048F9C_result call_initSaveStateBlock_8048F9C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(initSaveStateBlock_8048F9C);
-    return (call_initSaveStateBlock_8048F9C_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_screens3_loadBackgroundTiles_result;
-/* register form: generated wrapper: screens3_loadBackgroundTiles has no typed C interface yet */
-static inline call_screens3_loadBackgroundTiles_result call_screens3_loadBackgroundTiles(void) {
-    GUEST_CALL(screens3_loadBackgroundTiles);
-    return (call_screens3_loadBackgroundTiles_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5, r6; } call_loadEntryPairTable_812B1DC_result;
-/* register form: generated wrapper: loadEntryPairTable_812B1DC has no typed C interface yet */
-static inline call_loadEntryPairTable_812B1DC_result call_loadEntryPairTable_812B1DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(loadEntryPairTable_812B1DC);
-    return (call_loadEntryPairTable_812B1DC_result){ R4, R5, R6 };
-}
-
-void queue_object_oam_frame(u8 *obj, u32 table_index);
-/* generated wrapper: battle_tickAnimFrameQueueOam_812B2C4 calls its typed function queue_object_oam_frame directly (C values, no guest registers) */
-static inline u32 call_sub_812B2C4(u32 table_index, u32 unused_r4, u32 obj, u32 unused_r6) {
-    queue_object_oam_frame(G(u8, obj), table_index);
-    return obj;
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result;
-/* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result call_loadEntityJumpOffset00Gfx_812B530(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_runScreens3Step_81295D8;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_runScreens3Step_81295D8 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_runScreens3Step_81295D8(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_runScreens3Step_81295D8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void chatbox_or_eFlags2009F38(u32 bits);
 /* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
 static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
     chatbox_or_eFlags2009F38(bits);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_menu_runScreens3Step_81295D8;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_menu_runScreens3Step_81295D8 call_SetScreenFade_menu_runScreens3Step_81295D8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_menu_runScreens3Step_81295D8){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    MENU_FLAG_SAVE_STATE_STARTED = 0x04,
+    NEXT_MENU_STATE = 4,
+    SETUP_DONE_SUBSTATE = 4,
+    SAVE_STATE_ARG = 1,
+    OAM_FRAME_TABLE_INDEX = 0x0E,
+    SCREEN_PROMPT_TEXT_SCRIPT = 1,
+    SCREEN_CHATBOX_FLAGS = 0x40,
+    SCREEN_FADE_TYPE = 8,
+    SCREEN_FADE_STEP = 0x10
+};
 
 /* menu_runScreens3Step_81295D8: 081295D8-08129658 THUMB, bn6f asm33.s:13006
  *
  * Per-frame step of the screen-3 menu. Runs the update handlers, then waits for
  * the screen fade. Once the fade is over it either finishes the step (clearing or
- * setting bit 2 of the object's flags) or sets up the screen and starts a new fade.
- *
- * Returns the object pointer (r5) as the original leaves it. */
+ * setting a menu flag) or sets up the screen and starts a new fade. */
 
-/* Set up the screen's tiles and entry tables, then start a fade-in. Returns the
- * object pointer (r5) as the last callee left it. */
-static u32 loadScreensAndStartFade(void) {
-    call_screens3_loadBackgroundTiles();
+/* Set up the screen's tiles and entry tables, then start a fade-in. */
+static void loadScreensAndStartFade(SubMenu *menu, u32 scriptContext, const u8 *entryPairList,
+                                    u32 *keptObject) {
+    screens3_load_background_tiles();
+    /* The menu object stays current across the tile load. */
+    *keptObject = (uintptr_t)menu;
 
-    call_loadEntryPairTable_812B1DC_result pair =
-        call_loadEntryPairTable_812B1DC(A_byte_812913C);
-    u32 layout =
-        call_sub_812B2C4(0x0E, pair.r4, pair.r5, pair.r6);
+    load_entry_pair_table(entryPairList);
+    queue_object_oam_frame((u8 *)menu, OAM_FRAME_TABLE_INDEX);
 
-    SubMenu *obj = G(SubMenu, layout);
-    obj->JumpOffset02 = 4;
-    obj->JumpOffset03 = 0;
+    menu->JumpOffset02 = SETUP_DONE_SUBSTATE;
+    menu->JumpOffset03 = 0;
 
-    call_loadEntityJumpOffset00Gfx_812B530_result gfx =
-        call_loadEntityJumpOffset00Gfx_812B530((u32)(uintptr_t)obj);
-    obj = G(SubMenu, gfx.r5);
+    load_entity_jump_offset00_gfx(menu);
 
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_runScreens3Step_81295D8 script =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_runScreens3Step_81295D8(1, gfx.r4, (u32)(uintptr_t)obj);
-    obj = G(SubMenu, script.r5);
+    /* The text script may leave a different current object behind. */
+    run_chatbox_text_script(SCREEN_PROMPT_TEXT_SCRIPT, scriptContext, (uintptr_t)menu);
 
-    call_chatbox_set_eFlags2009F38(0x40);
+    call_chatbox_set_eFlags2009F38(SCREEN_CHATBOX_FLAGS);
 
-    call_SetScreenFade_result_menu_runScreens3Step_81295D8 fade = call_SetScreenFade_menu_runScreens3Step_81295D8(8, 0x10);
-    return fade.r5;
+    /* The fade's leftover values are not used here. */
+    set_screen_fade(SCREEN_FADE_TYPE, SCREEN_FADE_STEP, 0, 0, 0);
 }
 
-static u32 menu_runScreens3Step(void) {
-    /* Both update handlers hand back the object pointer in r5. */
-    u32 obj = call_entity_runAllUpdateHandlers_80465BC_menu_runScreens3Step_81295D8().r5;
-    obj = call_battle_updateEStructSprites_80465F8_menu_runScreens3Step_81295D8().r5;
+static void menu_runScreens3Step(SubMenu *menu, u32 scriptContext, u32 entryScratch,
+                                 const u8 *entryPairList, u32 *keptObject, u32 *keptScratch) {
+    run_all_update_handlers();
+    update_estruct_sprites();
+    /* The sprite update keeps the current object and the scratch value. */
+    *keptObject = (uintptr_t)menu;
+    *keptScratch = entryScratch;
 
     /* Nothing to do while the fade is idle. */
     if (call_IsScreenFadeActive_menu_runScreens3Step_81295D8())
-        return obj;
+        return;
 
     /* Start the screen setup unless a jump offset is pending and the
      * sub-state check passes. */
     s32 jumpOffset = call_eStruct200BC30_getJumpOffset00_menu_runScreens3Step_81295D8();
-    if (jumpOffset <= 0)
-        return loadScreensAndStartFade();
-    if (!call_sub_8049D42())
-        return loadScreensAndStartFade();
-
-    u8 *flagsAddr = G(u8, obj + 0x1B);
-    if (*flagsAddr & 0x04) {
-        /* Flag bit 2 set: clear it and mark the step as finished. */
-        *flagsAddr = *flagsAddr & ~0x04u;
-        ST8(obj + 1, 4);
-        ST8(obj + 2, 0);
-        return obj;
+    if (jumpOffset <= 0 || !call_sub_8049D42()) {
+        loadScreensAndStartFade(menu, scriptContext, entryPairList, keptObject);
+        return;
     }
 
-    /* Flag bit 2 clear: prepare the save-state block, then set the bit. */
-    obj = call_initSaveStateBlock_8048F9C(1).r5;
-    ST8(obj + 0x1B, LD8(obj + 0x1B) | 0x04);
-    return obj;
+    if (menu->MenuFlags & MENU_FLAG_SAVE_STATE_STARTED) {
+        /* Save state already prepared: clear the flag and finish the step. */
+        menu->MenuFlags &= ~MENU_FLAG_SAVE_STATE_STARTED;
+        menu->JumpOffset01 = NEXT_MENU_STATE;
+        menu->JumpOffset02 = 0;
+        return;
+    }
+
+    /* Prepare the save-state block, then remember that it was done. */
+    init_save_state_block(SAVE_STATE_ARG);
+    menu->MenuFlags |= MENU_FLAG_SAVE_STATE_STARTED;
 }
 
 /* Thin adapter for the game's entry point. */
 Next menu_runScreens3Step_81295D8(void) {
-    R5 = menu_runScreens3Step();
+    u32 savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9;
+    menu_runScreens3Step(G(SubMenu, R5), R4, R12, G(u8, A_byte_812913C), &R5, &R12);
+    R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9;
     RETURN_TO_CALLER();
 }
 
@@ -18080,61 +17976,43 @@ Next link_dispatchSubStep_812BF6C(void) {
 }
 
 /* ── ow_eventStepChatboxCleanup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_ow_eventStepChatboxCleanup;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_ow_eventStepChatboxCleanup call_IsScreenFadeActive_ow_eventStepChatboxCleanup(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_ow_eventStepChatboxCleanup){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 screen_fade_active_flag(void);
 void zero_fill_by_eight_words(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
-static inline void call_ZeroFillByEightWords_ow_eventStepChatboxCleanup(u32 dest, u32 size) {
-    zero_fill_by_eight_words(dest, size);
-}
+u32 hide_chatbox_visible(void);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result_ow_eventStepChatboxCleanup;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_ow_eventStepChatboxCleanup call_chatbox_8040818_ow_eventStepChatboxCleanup(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_ow_eventStepChatboxCleanup){ R2, R5 };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_ow_eventStepChatboxCleanup;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_ow_eventStepChatboxCleanup call_SetEventFlagFromImmediate_ow_eventStepChatboxCleanup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_ow_eventStepChatboxCleanup){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_STILL_RUNNING_ow_eventStepChatboxCleanup = 1,        /* screen fade slot's active flag */
+    CHATBOX_BUFFER_BYTES = 0x80,
+    CLEANUP_DONE_FLAG_HIGH = 0x17, /* EVENT_1711, passed as two bytes */
+    CLEANUP_DONE_FLAG_LOW = 0x11,
+    STEP_AFTER_CLEANUP = 4         /* jump offset of the following step */
+};
 
 /* ow_eventStepChatboxCleanup: 0812BF88-0812BFAC THUMB
- * Once the screen fade is no longer active, clears the chatbox buffer, resets
- * the chatbox, sets EVENT_1711 and stores 4 into byte 3 of the object in r5.
- * While a fade is still running it does nothing. */
+ * Once the screen fade is no longer active, clears the chatbox buffer, hides
+ * the chatbox, sets EVENT_1711 and advances the submenu to its next step.
+ * While a fade is still running it does nothing.
+ * Returns the address of the event flag's byte, or 0 while still fading. */
+static u32 cleanup_chatbox_after_fade(SubMenu *submenu) {
+    if (screen_fade_active_flag() == FADE_STILL_RUNNING_ow_eventStepChatboxCleanup)
+        return 0;
+
+    zero_fill_by_eight_words(A_unk_2037780, CHATBOX_BUFFER_BYTES);
+    hide_chatbox_visible();
+
+    EventFlagByte done_flag = story_flag_set_from_immediate(CLEANUP_DONE_FLAG_HIGH, CLEANUP_DONE_FLAG_LOW);
+
+    submenu->JumpOffset03 = STEP_AFTER_CLEANUP;
+    return done_flag.address;
+}
 
 void chatbox_cleanup_step(void) {
-    call_IsScreenFadeActive_result_ow_eventStepChatboxCleanup fade = call_IsScreenFadeActive_ow_eventStepChatboxCleanup();
-
-    /* Still fading (Z set): leave everything as the fade check left it. */
-    if (fade.z) {
-        return;
-    }
-
-    /* Clear the chatbox buffer (8 words of 0x80 bytes) and reset the chatbox. */
-    call_ZeroFillByEightWords_ow_eventStepChatboxCleanup(A_unk_2037780, 0x80);
-    call_chatbox_8040818_result_ow_eventStepChatboxCleanup chatbox = call_chatbox_8040818_ow_eventStepChatboxCleanup();
-
-    /* Mark EVENT_1711 as set. */
-    call_SetEventFlagFromImmediate_ow_eventStepChatboxCleanup(0x17, 0x11);
-
-    ST8(chatbox.r5 + 3, 4);
+    cleanup_chatbox_after_fade(&sSubmenu);
 }
 
 Next ow_eventStepChatboxCleanup(void) {
-    chatbox_cleanup_step();
+    R3 = cleanup_chatbox_after_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18272,14 +18150,6 @@ Next battle_customScreen_dispatchSubStep_812BFF4(void) {
 }
 
 /* ── e_waitFadeThenCloseChat ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_e_waitFadeThenCloseChat;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_e_waitFadeThenCloseChat call_IsScreenFadeActive_e_waitFadeThenCloseChat(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_e_waitFadeThenCloseChat){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void zero_fill_by_eight_words(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByEightWords calls its typed function zero_fill_by_eight_words directly (C values, no guest registers) */
 static inline void call_ZeroFillByEightWords_e_waitFadeThenCloseChat(u32 dest, u32 size) {
@@ -18292,28 +18162,35 @@ static inline void call_chatbox_8040818_e_waitFadeThenCloseChat(void) {
     hide_chatbox_visible();
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_e_waitFadeThenCloseChat(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+
+enum {
+    CHAT_BUFFER_SIZE = 0x80,    /* bytes of the chat buffer that are cleared */
+    STATE_CHAT_CLOSED = 4       /* the caller's state once the chat is closed */
+};
+
+/* Once the fade finishes, clear the chat buffer and advance the state.
+ * Returns the address of the story flag's byte if the chat was closed, else 0. */
+static u32 close_chat_after_fade(Rec_wait_fade_then_close_chat_state *state) {
+    EventFlagByte flag;
+
+    if (screen_fade_active_flag() == 1)
+        return 0;
+
+    call_ZeroFillByEightWords_e_waitFadeThenCloseChat(A_unk_2037780, CHAT_BUFFER_SIZE);
+    call_chatbox_8040818_e_waitFadeThenCloseChat();
+    flag = story_flag_set_from_immediate(EVENT_1710 >> 8, EVENT_1710 & 0xFF);
+    state->unk_03 = STATE_CHAT_CLOSED;
+    return flag.address;
 }
 
-/* Once the fade finishes, clear the chat buffer and advance to state 4. */
 void wait_fade_then_close_chat(Rec_wait_fade_then_close_chat_state *state) {
-    if (call_IsScreenFadeActive_e_waitFadeThenCloseChat().z)
-        return;
-
-    call_ZeroFillByEightWords_e_waitFadeThenCloseChat(A_unk_2037780, 0x80);
-    call_chatbox_8040818_e_waitFadeThenCloseChat();
-    call_SetEventFlagFromImmediate_e_waitFadeThenCloseChat(EVENT_1710 >> 8, EVENT_1710 & 0xFF);
-    state->unk_03 = 4;
+    close_chat_after_fade(state);
 }
 
 Next e_waitFadeThenCloseChat(void) {
-    wait_fade_then_close_chat(G(Rec_wait_fade_then_close_chat_state, R5));
+    R3 = close_chat_after_fade(G(Rec_wait_fade_then_close_chat_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18644,35 +18521,36 @@ Next camera_initEndFromLinkState(void) {
 /* ── link_writeChunkToBuffer_812C140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 *read_link_state_word_34(void);
-/* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
-static inline u32 call_sub_803EF7C(void) {
-    return (u32)(uintptr_t)read_link_state_word_34();
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyWords_result_sub_812C140;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_812C140 call_CopyWords_sub_812C140(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_812C140){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
-}
+enum {
+    CHUNK_TAG_BASE = 0x8888,   /* added to the menu's list position to form the chunk's tag */
+    CHUNK_DATA_BYTES = 8       /* payload size of one chunk */
+};
 
-/* Stores a 16-bit value (0x8888 plus a field of the entity) at +2 of the block returned by
- * link_getBufferPtr_803EF7C, then copies 8 words from unk_2034400 (offset by another entity field) to the
- * block at +4. The field reads happen after the first call, as in the original.
- * entity: the object pointer the caller passes in r5. */
+/* One outgoing link chunk; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 Tag;
+    u8 Data[CHUNK_DATA_BYTES];
+} LinkChunk;
+
+/* Writes one chunk into the link buffer: the tag (CHUNK_TAG_BASE plus the menu's ListTop), then
+ * CHUNK_DATA_BYTES bytes of unk_2034400 starting at the menu's transfer position.
+ * The menu fields are read after the buffer pointer is fetched. */
 void copy_entity_block(SubMenu *entity) {
-    u32 block = call_sub_803EF7C();
-    ST16(block + 2, 0x8888 + entity->ListTop);
-    call_CopyWords_sub_812C140(A_unk_2034400 + entity->TransferPosition, block + 4, 8);
+    LinkChunk *chunk = (LinkChunk *)read_link_state_word_34();
+    chunk->Tag = CHUNK_TAG_BASE + entity->ListTop;
+    copy_words_CopyWords(A_unk_2034400 + entity->TransferPosition, (uintptr_t)chunk->Data, CHUNK_DATA_BYTES);
 }
 
-/* link_writeChunkToBuffer_812C140: r5 = entity. r0-r3, lr and the flags are left by the calls, as the original
- * leaves them, so the adapter writes nothing else. */
+/* link_writeChunkToBuffer_812C140: r5 = entity. The copy's size is left in r2, and r3 ends as it was
+ * on entry. */
 Next link_writeChunkToBuffer_812C140(void) {
+    u32 saved_r3 = R3;
     copy_entity_block(G(SubMenu, R5));
+    R2 = CHUNK_DATA_BYTES;
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 

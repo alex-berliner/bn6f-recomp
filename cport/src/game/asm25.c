@@ -491,67 +491,35 @@ Next busStation_runBusMoveSequence_controller_808F900(void) {
 }
 
 /* ── ow_seatPlayerForBusRide ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 owPlayer_lockInteraction(void);
-/* generated wrapper: owPlayer_setInteractionLocked_809e230 calls its typed function owPlayer_lockInteraction directly (C values, no guest registers) */
-static inline void call_owPlayer_setInteractionLocked_809e230(void) {
-    owPlayer_lockInteraction();
-}
-
 void store_struct2000aa0_byte3(u8 value);
-/* generated wrapper: ow_clearByte2000AA3_809E304 calls its typed function store_struct2000aa0_byte3 directly (C values, no guest registers) */
-static inline void call_sub_809E304(void) {
-    store_struct2000aa0_byte3(0);
-}
-
 u32 ow_player_clear_sprite_id(void);
-/* generated wrapper: owPlayer_zeroS2000AA0Param0x4_809e312 calls its typed function ow_player_clear_sprite_id directly (C values, no guest registers) */
-static inline void call_owPlayer_zeroS2000AA0Param0x4_809e312(void) {
-    ow_player_clear_sprite_id();
-}
-
-typedef struct { u32 r4, r5; } call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, OWPlayerObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-    return object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow(u32 object) {
-    set_sprite_no_shadow(G(ObjectHeader, object));
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+
+typedef struct { u32 palette_row, palette_record, last_value, carry_overflow; } call_sprite_update_result;
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline call_sprite_update_result call_sprite_update(ObjectHeader *object) {
+    SpriteUpdateResult result = sprite_update_frame(object);
+    return (call_sprite_update_result){ result.r1, result.r2, result.r3, result.carry_overflow };
 }
 
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_sprite_update_result;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SEATED_SPRITE_LOAD_FLAGS = 0x80,
+    SEATED_SPRITE_CATEGORY = 0x18,
+    SEATED_SPRITE_INDEX = 0x37
+};
+
+#define MOST_NEGATIVE_WORD 0x80000000u
+#define MOST_POSITIVE_WORD 0x7FFFFFFFu
 
 /* ow_seatPlayerForBusRide (0x0808F990): seat the overworld player for a bus ride.
  * Locks player interaction, resets the player's sprite to the seated animation, and
- * updates the sprite. Returns r1-r4 from sprite_update, the entry r5 (restored by the
- * original's pop), and the C/V flags that sprite_update left. */
+ * updates the sprite. Returns the values sprite_update left, the caller's saved value
+ * (restored by the original) and the carry/overflow flags that sprite_update left. */
 
 /* SET_FLAGS_CMP operands whose subtraction leaves the given C and V flags.
  * N and Z are unused here (nz is a clobber). */
@@ -560,11 +528,11 @@ static cmp_operands_ow_seatPlayerForBusRide carry_overflow_operands(bool carry, 
     cmp_operands_ow_seatPlayerForBusRide op;
     if (overflow) {
         if (carry) {                      /* C=1, V=1 */
-            op.a = 0x80000000u;
-            op.b = 0x7FFFFFFFu;
+            op.a = MOST_NEGATIVE_WORD;
+            op.b = MOST_POSITIVE_WORD;
         } else {                          /* C=0, V=1 */
-            op.a = 0x7FFFFFFFu;
-            op.b = 0x80000000u;
+            op.a = MOST_POSITIVE_WORD;
+            op.b = MOST_NEGATIVE_WORD;
         }
     } else {
         if (carry) {                      /* C=1, V=0 */
@@ -579,41 +547,43 @@ static cmp_operands_ow_seatPlayerForBusRide carry_overflow_operands(bool carry, 
 }
 
 
-seat_bus_result seat_player_for_bus_ride(u32 entry_r5) {
-    seat_bus_result out;
+seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value) {
     OWPlayerObject *player;
-    call_sprite_load_result loaded;
-    u32 anim;
-    call_sprite_update_result updated;
-    u32 r5;
+    ObjectHeader *sprite_object;
+    call_sprite_update_result update;
+    bool carry;
+    bool overflow;
 
-    call_owPlayer_setInteractionLocked_809e230();
-    call_sub_809E304();
-    call_owPlayer_zeroS2000AA0Param0x4_809e312();
+    owPlayer_lockInteraction();
+    store_struct2000aa0_byte3(0);
+    ow_player_clear_sprite_id();
 
     /* The overworld player object lives behind the toolkit's game state. */
     player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+    sprite_object = (ObjectHeader *)player;
 
-    loaded = call_sprite_load(0x80, 0x18, 0x37, player);
-    r5 = loaded.r5;
+    load_object_sprite_sprite_load(SEATED_SPRITE_LOAD_FLAGS, SEATED_SPRITE_CATEGORY,
+                                   SEATED_SPRITE_INDEX, sprite_object);
 
     /* Use the animation id stored in the player object. */
-    call_sprite_setAnimation(LD8(r5 + 0x14), r5);
+    set_sprite_animation_sprite_setAnimation(sprite_object, player->AnimationSelect);
+    load_sprite_animation_data_sprite_loadAnimationData(sprite_object);
+    set_sprite_no_shadow(sprite_object);
+    update = call_sprite_update(sprite_object);
 
-    anim = call_sprite_loadAnimationData(r5);
-    r5 = anim;
+    /* sprite_update's carry and overflow are those of adding this word to itself. */
+    carry = (update.carry_overflow >> 31) != 0;
+    overflow = ((update.carry_overflow ^ (update.carry_overflow << 1)) >> 31) != 0;
 
-    call_sprite_noShadow(r5);
-
-    updated = call_sprite_update(r5);
-
-    out.r1 = updated.r1;
-    out.r2 = updated.r2;
-    out.r3 = updated.r3;
-    out.r4 = updated.r4;
-    out.r5 = entry_r5;                    /* pop {r5,pc} restores the caller's r5 */
-    out.flags = carry_overflow_operands(updated.c, updated.v);
-    return out;
+    /* In the result's field order; the fourth value is not produced here (the adapter does not write it). */
+    return (seat_bus_result){
+        update.palette_row,
+        update.palette_record,
+        update.last_value,
+        0,
+        caller_saved_value,
+        carry_overflow_operands(carry, overflow)
+    };
 }
 
 Next ow_seatPlayerForBusRide(void) {
@@ -621,7 +591,6 @@ Next ow_seatPlayerForBusRide(void) {
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
-    R4 = res.r4;
     R5 = res.r5;
     SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
@@ -1506,24 +1475,15 @@ Next weather_requestMapParams_808FD64(void) {
 }
 
 /* ── weatherComp_init_808FDC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0 call_TestEventFlagFromImmediate_weatherComp_init_808FDC0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord_weatherComp_init_808FDC0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2, R3 };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void zero_fill_by_word(u32 dest, u32 size);
+ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 flag_count);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+void spawn_overworld_map_objects_1a(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr);
+SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+u32 spawn_seven_overworld_map_objects(void);
+u32 init_scenario_effect(u32 effect_id);
 
 void clear_work_area_clearWorkArea_808FE64(void);
 /* generated wrapper: clearWorkArea_808FE64 calls its typed function clear_work_area_clearWorkArea_808FE64 directly (C values, no guest registers) */
@@ -1531,66 +1491,10 @@ static inline void call_clearWorkArea_808FE64(void) {
     clear_work_area_clearWorkArea_808FE64();
 }
 
-typedef struct { u32 r2, r4, r5; } call_ClearEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagRangeFromImmediate_result call_ClearEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRangeFromImmediate);
-    return (call_ClearEventFlagRangeFromImmediate_result){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_weatherComp_init_808FDC0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3 };
-}
-
-void spawn_overworld_map_objects_1a(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr);
-/* generated wrapper: spawnOverworldMapObjects1aLoop calls its typed function spawn_overworld_map_objects_1a directly (C values, no guest registers) */
-static inline u32 call_spawnOverworldMapObjects1aLoop(u32 unused_r4, u32 spawn_ptr) {
-    spawn_overworld_map_objects_1a(G(Rec_spawn_encounter_table_byte_spawn_ptr, spawn_ptr));
-    return spawn_ptr;
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0;
-/* register form: generated wrapper: ow_spawnMapObject1b has no typed C interface yet */
-static inline call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0 call_ow_spawnMapObject1b_weatherComp_init_808FDC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_spawnMapObject1b);
-    return (call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0){ R2, R3, R4, R5, R6, R7 };
-}
-
 void init_ai_chip_queue_slot(void);
 /* generated wrapper: battle_initAIChipQueueSlot calls its typed function init_ai_chip_queue_slot directly (C values, no guest registers) */
 static inline void call_battle_initAIChipQueueSlot(void) {
     init_ai_chip_queue_slot();
-}
-
-typedef struct { u32 r2; } call_spawnSevenOverworldMapObjects_result;
-/* register form: generated wrapper: spawnSevenOverworldMapObjects has no typed C interface yet */
-static inline call_spawnSevenOverworldMapObjects_result call_spawnSevenOverworldMapObjects(void) {
-    GUEST_CALL(spawnSevenOverworldMapObjects);
-    return (call_spawnSevenOverworldMapObjects_result){ R2 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_initScenarioEffect_8003914_result;
-/* register form: generated wrapper: initScenarioEffect_8003914 has no typed C interface yet */
-static inline call_initScenarioEffect_8003914_result call_initScenarioEffect_8003914(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(initScenarioEffect_8003914);
-    return (call_initScenarioEffect_8003914_result){ R2, R4, R5, R6, R7 };
 }
 
 void bbs_request_scene(void);
@@ -1600,135 +1504,123 @@ static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(v
 }
 
 /* Event flags, as (group, index) pairs for the *EventFlagFromImmediate functions */
-#define WEATHER_FLAG_GROUP        0x0B
-#define FLAG_BE0                  0xE0
-#define FLAG_BE9                  0xE9    /* first of 6 flags cleared on reset */
-#define FLAG_BF2                  0xF2
-#define FLAG_BF4                  0xF4    /* first of 7 flags cleared on reset */
-#define FLAG_STATE_INITIALIZED    0xFB    /* when set, the saved state is kept */
+enum {
+    WEATHER_FLAG_GROUP     = 0x0B,
+    FLAG_BE0               = 0xE0,
+    FLAG_BE9               = 0xE9,  /* first of the flags BE9.. cleared on reset */
+    FLAG_BF2               = 0xF2,
+    FLAG_BF4               = 0xF4,  /* first of the flags BF4.. cleared on reset */
+    FLAG_STATE_INITIALIZED = 0xFB,  /* when set, the saved state is kept */
 
-/* Fields of the 0x60-byte work area pointed to by off_808FDB8 */
-#define WORK_SIZE                 0x60
-#define oWork_Byte04              (A_byte_2000314 - 0x2000310)
-#define oWork_Byte08              (A_byte_2000318 - 0x2000310)
-#define oWork_Byte16              (A_dword_2000324 + 2 - 0x2000310)
-#define oWork_Word20              (A_dword_2000330 - 0x2000310)
+    BE9_FLAG_COUNT         = 6,
+    BF4_FLAG_COUNT         = 7,
+
+    WORK_SIZE              = 0x60,  /* bytes of the work area zeroed on reset */
+
+    INITIAL_UNK_04         = 0xFF,
+    INITIAL_UNK_16         = 3,
+    INITIAL_UNK_20         = 0xFF,
+
+    WEATHER_SCENARIO_EFFECT = 1     /* scenario effect started by this comp */
+};
+
+/* The Mr. Weather comp's persistent work area: layout as this function uses it */
+typedef struct {
+    u8 pad_00[4];
+    u8 unk_04;
+    u8 pad_05[3];
+    u8 unk_08;
+    u8 pad_09[13];
+    u8 unk_16;
+    u8 pad_17[9];
+    u32 unk_20;
+    u8 pad_24[60];
+} WeatherCompState;
 
 /* Put the persistent work area and its event flags back to their starting values */
-static void reset_weather_state(u32 work) {
-    call_ZeroFillByWord_weatherComp_init_808FDC0((u32)(uintptr_t)off_808FDB8[0], WORK_SIZE);
+static void reset_weather_state(WeatherCompState *work) {
+    zero_fill_by_word((uintptr_t)off_808FDB8[0], WORK_SIZE);
     call_clearWorkArea_808FE64();
 
-    ST8(work + oWork_Byte04, 0xFF);
-    ST32(work + oWork_Word20, 0xFF);
-    ST8(work + oWork_Byte08, 1);
-    ST8(work + oWork_Byte16, 3);
+    work->unk_04 = INITIAL_UNK_04;
+    work->unk_20 = INITIAL_UNK_20;
+    work->unk_08 = 1;
+    work->unk_16 = INITIAL_UNK_16;
 
-    call_ClearEventFlagRangeFromImmediate(WEATHER_FLAG_GROUP, FLAG_BF4, 7);
-    call_ClearEventFlagRangeFromImmediate(WEATHER_FLAG_GROUP, FLAG_BE9, 6);
-    call_ClearEventFlagFromImmediate_weatherComp_init_808FDC0(WEATHER_FLAG_GROUP, FLAG_BF2);
-    call_SetEventFlagFromImmediate(WEATHER_FLAG_GROUP, FLAG_BE0);
+    clear_event_flag_range_from_immediate(WEATHER_FLAG_GROUP, FLAG_BF4, BF4_FLAG_COUNT);
+    clear_event_flag_range_from_immediate(WEATHER_FLAG_GROUP, FLAG_BE9, BE9_FLAG_COUNT);
+    story_flag_clear_from_immediate(WEATHER_FLAG_GROUP, FLAG_BF2);
+    story_flag_set_from_immediate(WEATHER_FLAG_GROUP, FLAG_BE0);
 }
 
 /* Initialize the weather component: reset its state if needed, then spawn its
- * overworld objects and effects. r4 is handed on to the first spawn loop. */
-static void init_weather_comp(u32 r4) {
-    u32 work = (u32)(uintptr_t)off_808FDB8[0];
+ * overworld objects and effects. The two carried values are handed on to the
+ * 0x1B object spawn. Returns the result of the last of the seven object spawns. */
+static u32 init_weather_comp(u32 carried_value, u32 carried_extra) {
+    WeatherCompState *work = (WeatherCompState *)off_808FDB8[0];
 
-    /* Z clear means the flag is set */
-    if (call_TestEventFlagFromImmediate_weatherComp_init_808FDC0(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED).z)
+    EventFlagByte initialized = story_flag_test_from_immediate(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED);
+    if ((initialized.value & initialized.mask) == 0)
         reset_weather_state(work);
 
     call_clearWorkArea_808FE64();
-    u32 spawn_r5 = call_spawnOverworldMapObjects1aLoop(r4, work);
-    call_ow_spawnMapObject1b_weatherComp_init_808FDC0(spawn_r5);
+    spawn_overworld_map_objects_1a((Rec_spawn_encounter_table_byte_spawn_ptr *)work);
+    spawn_map_object_1b((uintptr_t)work, carried_value, carried_extra);
     call_battle_initAIChipQueueSlot();
-    call_spawnSevenOverworldMapObjects();
-    call_initScenarioEffect_8003914(1);
+    u32 last_spawn_result = spawn_seven_overworld_map_objects();
+    init_scenario_effect(WEATHER_SCENARIO_EFFECT);
     call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0();
+
+    return last_spawn_result;
 }
 
-/* weatherComp_init_808FDC0(r4) -> r1 r2 r3 r7 as left by the callees; r5 is kept */
+/* weatherComp_init_808FDC0(r4, r6) -> r2 from the object spawns, r1 r3 as left by the last call; r4 r5 are kept */
 Next weatherComp_init_808FDC0(void) {
+    u32 caller_r4 = R4;
     u32 caller_r5 = R5;
-    init_weather_comp(R4);
+    R2 = init_weather_comp(R4, R6);
+    R4 = caller_r4;
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_initBus ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+#define BUS_STATE_SIZE 0x60              /* bytes of the bus state block cleared on a fresh start */
+#define BUS_SPAWN_PARAM_INIT 0xFF        /* starting value of the word at +0x20 of the block */
 
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void zero_fill_by_word(u32 dest, u32 size);
+SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6);
+void bbs_request_scene(void);
+void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_ow_spawnMapObject1b_result_ow_initBus;
-/* register form: generated wrapper: ow_spawnMapObject1b has no typed C interface yet */
-static inline call_ow_spawnMapObject1b_result_ow_initBus call_ow_spawnMapObject1b_ow_initBus(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_spawnMapObject1b);
-    return (call_ow_spawnMapObject1b_result_ow_initBus){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r3, r4; } call_bbs_requestOnEventBE4_809003C_result;
-/* register form: generated wrapper: bbs_requestOnEventBE4_809003C has no typed C interface yet */
-static inline call_bbs_requestOnEventBE4_809003C_result call_bbs_requestOnEventBE4_809003C(void) {
-    GUEST_CALL(bbs_requestOnEventBE4_809003C);
-    return (call_bbs_requestOnEventBE4_809003C_result){ R3, R4 };
-}
-
-typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_sub_809032C_result;
-/* register form: generated wrapper: ow_endScenarioEffect1IfActive_809032C has no typed C interface yet */
-static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(ow_endScenarioEffect1IfActive_809032C);
-    return (call_sub_809032C_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12 };
-}
-
-#define BUS_STATE_SIZE 0x60                                   /* bytes cleared on a fresh start */
-#define oBusState_SpawnParam (A_dword_2000330 - 0x2000310)    /* word at +0x20 */
-
-/* Set up the overworld bus state and spawn its map objects.
+/* Set up the overworld bus state, spawn the bus map object and run the BBS event request.
  * The state block is cleared first unless event flag BFB is set.
- * r8, r9, r11 and r12 are only handed on to ow_endScenarioEffect1IfActive_809032C.
- * Returns caller_r5 unchanged: the original saves and restores r5 around the work. */
-static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    Rec_read_map_entry_objPtr *bus_state = G(Rec_read_map_entry_objPtr, off_808FDB8[0]);
+ * The two caller values are only handed on to the map object spawn. */
+static void init_overworld_bus(u32 caller_value_a, u32 caller_value_b) {
+    u32 bus_state = (uintptr_t)off_808FDB8[0];
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF);
 
-    if (call_TestEventFlagFromImmediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF).z)    /* flag clear */
-        call_ZeroFillByWord((u32)(uintptr_t)off_808FDB8[0], BUS_STATE_SIZE);
+    if ((flag.value & flag.mask) == 0)
+        zero_fill_by_word((uintptr_t)off_808FDB8[0], BUS_STATE_SIZE);
 
-    ST32((uintptr_t)bus_state + oBusState_SpawnParam, 0xFF);
+    dword_2000330 = BUS_SPAWN_PARAM_INIT;    /* the word at +0x20 of the bus state block */
 
-    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus((uintptr_t)bus_state);
-    call_bbs_requestOnEventBE4_809003C_result requested = call_bbs_requestOnEventBE4_809003C();
-    call_sub_809032C(spawned.r2, requested.r3, requested.r4, spawned.r6, r8, r9, r11, r12);
-
-    return caller_r5;
+    spawn_map_object_1b(bus_state, caller_value_a, caller_value_b);
+    bbs_request_scene();
 }
 
-/* ow_initBus(r8, r9, r11, r12 passed through) -> r5 preserved; other outputs come from ow_endScenarioEffect1IfActive_809032C */
+/* ow_initBus: set up the bus, then end scenario effect 1 if it is running.
+ * The cleanup takes what the spawn and the BBS request leave behind, so it is called
+ * after the setup has returned. The caller's saved registers are kept across both. */
 Next ow_initBus(void) {
-    R5 = init_overworld_bus(R5, R8, R9, R11, R12);
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
+    init_overworld_bus(R4, R6);
+    end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
+    R4 = caller_r4;
+    R5 = caller_r5;
+    R6 = caller_r6;
+    R7 = caller_r7;
     RETURN_TO_CALLER();
 }
 

@@ -3313,10 +3313,6 @@ Next text_decompressMessageAssets_80471F8(void) {
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* Shop menu state, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[5];
-    u8 HideScrollArrow; /* nonzero while the scroll arrows are not drawn */
-} ShopMenuState;
 
 enum {
     ARROW_ANIM_FRAME_MASK = 0x1F /* the arrow animation repeats every 32 frames */
@@ -3839,10 +3835,6 @@ Next drawChipListRowGfx(void) {
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* Background state block, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[8];
-    u8 RightColumn; /* tile column just past the right edge of the first tile map */
-} AreaBackgroundState;
 
 enum {
     /* first tile map: 21x12 tiles */
@@ -5578,13 +5570,8 @@ Next cb_8048FD4(void) {
 }
 
 /* ── scene_teardownAndSetNextState_804900C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; bool z, n; } call_chatbox_8040818_result_sub_804900C;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_sub_804900C call_chatbox_8040818_sub_804900C(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_sub_804900C){ R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* Prototypes of the typed callees. */
+u32 hide_chatbox_visible(void);
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 /* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
@@ -5604,77 +5591,52 @@ static inline void call_renderInfo_80017A0_sub_804900C(void) {
     clear_render_mosaic_size();
 }
 
-typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C call_toolkit_applyOverlayPalette_80015FC_sub_804900C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C){ R3 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sub_803BEC0_result_sub_804900C;
+u32 apply_overlay_palette(u32 entry_index);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
 void build_text_records(void);
-/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 runs its typed function build_text_records directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_803BEC0_result_sub_804900C call_sub_803BEC0_sub_804900C(void) {
-    build_text_records();
-    return (call_sub_803BEC0_result_sub_804900C){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_8049CBC_result_sub_804900C;
 void fill_block_status(u32 block);
-/* register form: generated wrapper: list_copyTwoBlocksAndStoreCounts_8049CBC runs its typed function fill_block_status directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8049CBC_result_sub_804900C call_sub_8049CBC_sub_804900C(u32 r5) {
-    R5 = r5;
-    fill_block_status(R5);
-    return (call_sub_8049CBC_result_sub_804900C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { bool z, n; } call_sub_8049D42_result_sub_804900C;
 u32 load_status_byte(void);
-/* register form: generated wrapper: chatbox_readStateFlagByte_8049D42 runs its typed function load_status_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8049D42_result_sub_804900C call_sub_8049D42_sub_804900C(void) {
-    R0 = load_status_byte();
-    SET_FLAGS_NZ(R0);
-    return (call_sub_8049D42_result_sub_804900C){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+
+enum {
+    SCENE_LCD_CONTROL = 0x40,         /* DISPCNT value for the next scene */
+    SCENE_OVERLAY_PALETTE_ENTRY = 0x11,
+    SCENE_STATE_STATUS_SET = 8,       /* status byte set and the record's halfword clear */
+    SCENE_STATE_DEFAULT = 0xC
+};
+
+/* layout as this function uses it */
+typedef struct {
+    u8 State;
+    u8 Substate;
+    u8 pad_02[0x20];
+    u16 unk_22;
+} SceneRecord;
 
 /* scene_teardownAndSetNextState_804900C: 0804900C-08049058 THUMB, bn6f asm03_2.s:4938
- * Redraws the chatbox and render setup, then writes the box's two state bytes.
- * r3, c and v are left by the last callee (list_copyTwoBlocksAndStoreCounts_8049CBC), so the adapter
- * writes no results itself. */
-static void refresh_chatbox(void) {
-    /* r5 is the chatbox object. Each callee that returns r5 may change it,
-     * so every later use takes the value from the most recent call. */
-    u32 box = call_chatbox_8040818_sub_804900C().r5;
+ * Hides the chatbox, resets the render and graphics setup, rebuilds the text records and
+ * block status, then moves the scene to its next state. */
+static void refresh_chatbox(SceneRecord *scene, u32 scene_address) {
+    hide_chatbox_visible();
 
-    call_SetRenderInfoLCDControl_sub_804900C(0x40);   /* literal-pool constant at off_8049054 */
+    call_SetRenderInfoLCDControl_sub_804900C(SCENE_LCD_CONTROL);
     call_renderInfo_8001788_sub_804900C();
     call_renderInfo_80017A0_sub_804900C();
-    call_toolkit_applyOverlayPalette_80015FC_sub_804900C(0x11);
+    apply_overlay_palette(SCENE_OVERLAY_PALETTE_ENTRY);
 
-    box = call_resetAllGraphicsState_8005F40().r5;
-    box = call_sub_803BEC0_sub_804900C().r5;
-    box = call_sub_8049CBC_sub_804900C(box).r5;
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
+    build_text_records();
+    fill_block_status(scene_address);
 
-    /* State 8 if chatbox_readStateFlagByte_8049D42 left Z clear and the u16 at box+0x22 is zero,
-     * otherwise state 0xC. */
-    u8 state = 0xC;
-    if (!call_sub_8049D42_sub_804900C().z && LD16(box + 0x22) == 0)
-        state = 8;
-    ST8(box, state);
-    ST8(box + 1, 0);
+    u8 next_state = SCENE_STATE_DEFAULT;
+    if (load_status_byte() != 0 && scene->unk_22 == 0)
+        next_state = SCENE_STATE_STATUS_SET;
+    scene->State = next_state;
+    scene->Substate = 0;
 }
 
-/* Entry point: the typed function's results are left in r3, c and v by the callees. */
+/* Entry point: the results in r3, c and v are whatever the callees leave. */
 Next scene_teardownAndSetNextState_804900C(void) {
-    refresh_chatbox();
+    refresh_chatbox(G(SceneRecord, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -6224,77 +6186,50 @@ Next battle_stepFrameSetState4AfterFade_80491E6(void) {
 }
 
 /* ── battle_runFadeFrame ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_runFadeFrame;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_runFadeFrame call_IsScreenFadeActive_battle_runFadeFrame(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_runFadeFrame){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2; } call_sub_803C320_result_battle_runFadeFrame;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_battle_runFadeFrame call_sub_803C320_battle_runFadeFrame(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_battle_runFadeFrame){ R2 };
-}
-
+u32 screen_fade_active_flag(void);
+u32 clear_state_fields_s200A290(void);
 void store_object_field_28(BattleObject *object, u32 value);
-/* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
-static inline void call_battleObject_setUseCounter_803BB7C(u32 value, u32 object) {
-    store_object_field_28(G(BattleObject, object), value);
-}
-
 void set_object_net_script_timer(NetScriptObject *object, u32 timer);
-/* generated wrapper: object_setNetScriptTimer calls its typed function set_object_net_script_timer directly (C values, no guest registers) */
-static inline void call_object_setNetScriptTimer(u32 timer, u32 object) {
-    set_object_net_script_timer(G(NetScriptObject, object), timer);
-}
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result call_battle_stepFrame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_RESET_STATE = 0x1C,      /* state the object is put in by the fade reset */
+    FADE_RESET_USE_COUNTER = 30   /* use counter stored by the fade reset */
+};
 
-/* battle_runFadeFrame (080491FC): while a screen fade is running, reset the fade
- * state on the battle object and clear its net script timer, then run the normal
- * battle frame step. The step's registers (r0-r3, r8-r12, flags) are left in place
- * by the battle_stepFrame call, which is the last call on every path.
- *
- * Caveat: the fade-path calls to battleObject_setUseCounter and object_setNetScriptTimer
- * return nothing in their wrappers, so their effect on r3 is not visible here. r3 is
- * taken from IsScreenFadeActive, which is exact for the not-fading path. */
-static void run_fade_frame(u32 r2, u32 r4, u32 object, u32 r6, u32 r7,
-                           u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_IsScreenFadeActive_result_battle_runFadeFrame fade = call_IsScreenFadeActive_battle_runFadeFrame();
-    u32 r3 = fade.r3;
+/* The battle mode's state object, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} BattleFadeState;
 
-    if (!fade.z) {
-        /* Fade in progress: eS200A290_clearHalf20AndByte16_803C320 returns the new r2 for the step. */
-        r2 = call_sub_803C320_battle_runFadeFrame().r2;
-        ST8(object + 1, 0x1C);                             /* fade state byte */
-        call_battleObject_setUseCounter_803BB7C(0x1E, object);
-        call_object_setNetScriptTimer(0, object);
+/* battle_runFadeFrame (080491FC): unless the screen fade flag reads 1, reset the state
+ * object's state, use counter and net script timer. Then run the normal battle frame step.
+ * The values besides the object are handed through to the frame step. */
+static StepFrameRegs run_fade_frame(u32 step_value, u32 high_mask, BattleFadeState *state,
+                                    u32 state_address, u32 color_mask, u32 step_count,
+                                    u32 table_address, u32 window_address, u32 spare_value,
+                                    u32 color_value) {
+    if (screen_fade_active_flag() != 1) {
+        /* the clearing routine also supplies a new value for the frame step */
+        step_value = clear_state_fields_s200A290();
+        state->State = FADE_RESET_STATE;
+        store_object_field_28((BattleObject *)state, FADE_RESET_USE_COUNTER);
+        set_object_net_script_timer((NetScriptObject *)state, 0);
     }
 
-    call_battle_stepFrame(r2, r3, r4, object, r6, r7, r8, r9, r11, r12);
+    /* the second argument is the 0 that the fade check leaves for the frame step */
+    return battle_stepFrame_body(step_value, 0, high_mask, state_address, color_mask, step_count,
+                                 table_address, window_address, spare_value, color_value);
 }
 
 /* battle_runFadeFrame(r2, r4-r9, r11, r12 -> battle_stepFrame's registers) */
 Next battle_runFadeFrame(void) {
-    run_fade_frame(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    StepFrameRegs res = run_fade_frame(R2, R4, G(BattleFadeState, R5), R5, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    (R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7);
     RETURN_TO_CALLER();
 }
 
@@ -8848,55 +8783,34 @@ Next sceneEnter_8049770(void) {
 }
 
 /* ── battle_fadeOutThenInitModule_80497D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_IsScreenFadeActive_result_sub_80497D0;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_80497D0 call_IsScreenFadeActive_sub_80497D0(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_80497D0){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_803BB2C_result;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 screen_fade_active_flag(void);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 void store_object_field_28(BattleObject *object, u32 value);
-/* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
-static inline void call_sub_803BB7C(u32 value, u32 object) {
-    store_object_field_28(G(BattleObject, object), value);
-}
-
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_sub_80497D0(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
 
-/* Body of battle_fadeOutThenInitModule_80497D0. If a screen fade is running, play the fade-out
- * sequence on the module (chatbox_dispatchNetworkScript_803BB2C with 0x14, then battleObject_setUseCounter_803BB7C with 0xF)
- * and set the module's state byte at +1 to 8. Then always run
- * battle_moduleInit on the module. chatbox_dispatchNetworkScript_803BB2C may change the module pointer
- * it receives, so later steps use the value it returns. */
-static void fade_out_then_init(u32 r4_arg, u32 module) {
-    if (!call_IsScreenFadeActive_sub_80497D0().z) {
-        call_sub_803BB2C_result seq = call_sub_803BB2C(0x14, r4_arg, module);
-        module = seq.r5;
-        call_sub_803BB7C(0xF, module);
-        ST8(module + 1, 8);
+enum {
+    FADE_NETWORK_SCRIPT = 0x14,   /* network chatbox script run by the fade-out step */
+    FADE_USE_COUNTER = 0xF,       /* word stored at +0x28 of the module by the fade-out step */
+    MODULE_STATE_AFTER_FADE = 8
+};
+
+/* Unless the screen fade check returns 1, run the network chatbox script, set the module's
+ * use counter and set its jump offset byte. Then always initialize the battle module. */
+static void fade_out_then_init(u32 script_context, u32 module_address, SubMenu *module) {
+    if (screen_fade_active_flag() != 1) {
+        run_chatbox_script_for_state(FADE_NETWORK_SCRIPT, script_context, module_address);
+        store_object_field_28((BattleObject *)module, FADE_USE_COUNTER);
+        module->JumpOffset01 = MODULE_STATE_AFTER_FADE;
     }
-    call_battle_moduleInit_803A820_sub_80497D0(module);
+    battle_module_init(module);
 }
 
-/* battle_fadeOutThenInitModule_80497D0: r4 and r5 in, r10 passed through. Flags and r3/r8-r12 are
- * left by the final battle_moduleInit call. */
+/* battle_fadeOutThenInitModule_80497D0: r4 and r5 in, r10 passed through. r3 and the flags are
+ * preset to what the fade check leaves for a zero result; the calls that follow may replace them. */
 Next battle_fadeOutThenInitModule_80497D0(void) {
-    fade_out_then_init(R4, R5);
+    R3 = 0;
+    SET_FLAGS_CMP(0, 1);
+    fade_out_then_init(R4, R5, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10331,20 +10245,14 @@ static inline void call_resetAllGraphicsState_8005F40_chatbox_initNewScreen_8049
     reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
-typedef struct { u32 r5; } call_chatbox_buildTextRecordTable_803BEC0_result_chatbox_initNewScreen_8049E28;
-/* register form: generated wrapper: chatbox_buildTextRecordTable_803BEC0 has no typed C interface yet */
-static inline call_chatbox_buildTextRecordTable_803BEC0_result_chatbox_initNewScreen_8049E28 call_chatbox_buildTextRecordTable_803BEC0_chatbox_initNewScreen_8049E28(void) {
-    GUEST_CALL(chatbox_buildTextRecordTable_803BEC0);
-    return (call_chatbox_buildTextRecordTable_803BEC0_result_chatbox_initNewScreen_8049E28){ R5 };
-}
+void build_text_records(void);
+u32 load_sprite_block_and_count(u32 object);
 
-typedef struct { u32 r1, r2, r3, r5; } call_sprite_loadTilesAndPlaySfx_804A14C_result_chatbox_initNewScreen_8049E28;
-/* register form: generated wrapper: sprite_loadTilesAndPlaySfx_804A14C has no typed C interface yet */
-static inline call_sprite_loadTilesAndPlaySfx_804A14C_result_chatbox_initNewScreen_8049E28 call_sprite_loadTilesAndPlaySfx_804A14C_chatbox_initNewScreen_8049E28(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadTilesAndPlaySfx_804A14C);
-    return (call_sprite_loadTilesAndPlaySfx_804A14C_result_chatbox_initNewScreen_8049E28){ R1, R2, R3, R5 };
-}
+/* layout as this function uses it: the state machine bytes at the start of the screen's object */
+typedef struct {
+    u8 State;
+    u8 SubState;
+} ScreenStateRecord;
 
 enum {
     NEW_SCREEN_LCD_CONTROL = 0x40,
@@ -10354,7 +10262,7 @@ enum {
 
 /* Set up the chatbox for a new screen: reset the display and graphics, rebuild the
  * text record table and load the sprite tiles, then restart the chatbox state. */
-static void init_chatbox_new_screen(void) {
+static void init_chatbox_new_screen(u32 object, ScreenStateRecord *screen) {
     call_chatbox_8040818_chatbox_initNewScreen_8049E28();
 
     call_SetRenderInfoLCDControl_chatbox_initNewScreen_8049E28(NEW_SCREEN_LCD_CONTROL);
@@ -10363,19 +10271,18 @@ static void init_chatbox_new_screen(void) {
     call_toolkit_applyOverlayPalette_80015FC_chatbox_initNewScreen_8049E28(NEW_SCREEN_OVERLAY_PALETTE);
     call_resetAllGraphicsState_8005F40_chatbox_initNewScreen_8049E28();
 
-    /* Both calls hand back the chatbox pointer (r5); the second one takes the first's. */
-    u32 table_owner = call_chatbox_buildTextRecordTable_803BEC0_chatbox_initNewScreen_8049E28().r5;
-    u32 chatbox = call_sprite_loadTilesAndPlaySfx_804A14C_chatbox_initNewScreen_8049E28(table_owner).r5;
+    build_text_records();
+    load_sprite_block_and_count(object);
 
-    ST8(chatbox, NEW_SCREEN_CHATBOX_STATE);
-    ST8(chatbox + 1, 0); /* sub-state */
+    screen->State = NEW_SCREEN_CHATBOX_STATE;
+    screen->SubState = 0;
 }
 
 /* chatbox_initNewScreen_8049E28() */
 Next chatbox_initNewScreen_8049E28(void) {
     /* The callees change r4-r7; the caller gets its own values back. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    init_chatbox_new_screen();
+    init_chatbox_new_screen(R5, G(ScreenStateRecord, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -17518,56 +17425,45 @@ Next render_hideBg3AndSetUnk2009740State8_804CD3C(void) {
 }
 
 /* ── battle_initBeastspBackground ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_initBeastspBackground){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 install_dummy_bg_scroll_callbacks(void);
 /* generated wrapper: SetDummyBGScrollCallbacks calls its typed function install_dummy_bg_scroll_callbacks directly (C values, no guest registers) */
 static inline void call_SetDummyBGScrollCallbacks_battle_initBeastspBackground(void) {
     install_dummy_bg_scroll_callbacks();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result;
-/* register form: generated wrapper: battle_renderBgLayer3TilesAndHandleEvent_804CDD4 has no typed C interface yet */
-static inline call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(Rec_init_beastsp_background_state *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_renderBgLayer3TilesAndHandleEvent_804CDD4);
-    return (call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3; } call_battle_initBeastspBgRenderLayer3_result;
-/* register form: generated wrapper: battle_initBeastspBgRenderLayer3 has no typed C interface yet */
-static inline call_battle_initBeastspBgRenderLayer3_result call_battle_initBeastspBgRenderLayer3(u32 r4, Rec_init_beastsp_background_state *r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_initBeastspBgRenderLayer3);
-    return (call_battle_initBeastspBgRenderLayer3_result){ R2, R3 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state);
+void init_beastsp_bg_layer3(Rec_init_beastsp_background_state *context);
 
 #define BEASTSP_BG_TILES_VRAM  0x0600CC00
 #define BEASTSP_BG_TILES_SIZE  0xA0
 #define BEASTSP_BG_GFX_SIZE    0x20
 #define BEASTSP_BG3_CONTROL    0x1F09
 
+enum {
+    BEASTSP_BLEND_BG3_ALPHA      = 0x48, /* BG3 is the first target, alpha blending */
+    BEASTSP_BLEND_UNDER_LAYERS   = 0x37, /* BG0-BG2, sprites and backdrop show through */
+    BEASTSP_BLEND_FULL_WEIGHT    = 0x10,
+    BEASTSP_BG_START_SETTING     = 2,
+    BEASTSP_BG_DRAWN_SETTING     = 4
+};
+
+/* layout as this function uses it: the byte of the background state set after the first draw */
+typedef struct {
+    u8 pad_00[0x10];
+    u8 unk_10;
+} BeastspBgDrawnRecord;
+
 /* Set up the Beast Out / SP background on BG layer 3: queue its graphics,
- * configure the layer and reset the background's state at `state`. */
-void init_beastsp_background(Rec_init_beastsp_background_state *state) {
-    call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(A_battleBeastspBgTiles_86A3EA0,
-                                          BEASTSP_BG_TILES_VRAM,
-                                          BEASTSP_BG_TILES_SIZE);
-    call_QueueEightWordAlignedGFXTransfer_battle_initBeastspBackground(A_beastspBackgroundGfx,
-                                          A_byte_3001B00,
-                                          BEASTSP_BG_GFX_SIZE);
+ * configure the layer, reset the background's state at `state` and draw it.
+ * Returns the offset of the last tile map cell visited. */
+u32 init_beastsp_background(Rec_init_beastsp_background_state *state) {
+    queue_eight_word_transfer(A_battleBeastspBgTiles_86A3EA0,
+                              BEASTSP_BG_TILES_VRAM,
+                              BEASTSP_BG_TILES_SIZE);
+    queue_eight_word_transfer(A_beastspBackgroundGfx,
+                              A_byte_3001B00,
+                              BEASTSP_BG_GFX_SIZE);
 
     /* BG3 control value, and scroll the layer back to the origin */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
@@ -17576,30 +17472,30 @@ void init_beastsp_background(Rec_init_beastsp_background_state *state) {
     render_info->BG2ScrollX = 0;
 
     S2009740 *bg_params = eToolkit.Unk2009740_Ptr;
-    bg_params->BlendControlLow = 0x48;
-    bg_params->BlendSecondTargets = 0x37;
-    bg_params->BlendAlphaFirst = 0x10;
+    bg_params->BlendControlLow = BEASTSP_BLEND_BG3_ALPHA;
+    bg_params->BlendSecondTargets = BEASTSP_BLEND_UNDER_LAYERS;
+    bg_params->BlendAlphaFirst = BEASTSP_BLEND_FULL_WEIGHT;
     bg_params->BlendAlphaSecond = 0;
 
     state->unk_13 = 0;
     state->unk_14 = 0;
     state->unk_11 = 0;
-    state->unk_15 = 2;
+    state->unk_15 = BEASTSP_BG_START_SETTING;
 
     call_SetDummyBGScrollCallbacks_battle_initBeastspBackground();
 
-    /* draw the layer's tiles; the renderer's r4-r7 feed the next step */
-    call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result tiles =
-        call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4(state);
-    ST8(tiles.r5 + 0x10, 4);
+    /* draw the layer's tiles, then mark the state as drawn */
+    CopyTilesResult tiles = render_battle_bg_layer3(state);
+    ((BeastspBgDrawnRecord *)state)->unk_10 = BEASTSP_BG_DRAWN_SETTING;
 
-    /* leaves the r2 output behind for our caller */
-    call_battle_initBeastspBgRenderLayer3(tiles.r4, G(Rec_init_beastsp_background_state, tiles.r5), tiles.r6, tiles.r7);
+    init_beastsp_bg_layer3(state);
+
+    return tiles.offset;
 }
 
-/* battle_initBeastspBackground(r5 = background state) -> r2 (left by the last callee) */
+/* battle_initBeastspBackground(r5 = background state) -> r2 (tile map offset of the last cell drawn) */
 Next battle_initBeastspBackground(void) {
-    init_beastsp_background(G(Rec_init_beastsp_background_state, R5));
+    R2 = init_beastsp_background(G(Rec_init_beastsp_background_state, R5));
     RETURN_TO_CALLER();
 }
 
