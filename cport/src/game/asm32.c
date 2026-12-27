@@ -21614,26 +21614,8 @@ static inline call_object_getCoordinatesForPanels_result_sub_811427A call_object
     return (call_object_getCoordinatesForPanels_result_sub_811427A){ result.x, result.y };
 }
 
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_811427A;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_811427A call_spawn_t1_0x0_EffectObject_sub_811427A(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_811427A){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
-}
-
-typedef struct { u32 r3; } call_object_removePanelReserve_result_sub_811427A;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_sub_811427A call_object_removePanelReserve_sub_811427A(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_sub_811427A){ R3 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 
 void set_coordinates_from_panels(BattleObject *battleObject);
 /* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
@@ -21647,106 +21629,77 @@ static inline void call_object_updateCollisionPanels_sub_811427A(BattleObject *o
     update_collision_panels_object_updateCollisionPanels(object);
 }
 
-typedef struct { u32 r2, r3, r5, r6, r7; bool c, v; } call_ai_stepRefreshSprite_result_sub_811427A;
-/* register form: generated wrapper: ai_stepRefreshSprite has no typed C interface yet */
-static inline call_ai_stepRefreshSprite_result_sub_811427A call_ai_stepRefreshSprite_sub_811427A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_stepRefreshSprite);
-    return (call_ai_stepRefreshSprite_result_sub_811427A){ R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void refresh_ai_sprite(BattleObject *battleObject);
 
-/* Register values the original leaves for its caller, as the adapter writes them back. */
-typedef struct {
-    u32 r1, r3; BattleObject *r5; u32 r6;
-} StepRegs;
+enum {
+    VARIANT_ANIM_FROM_STEP = 1,     /* AttackVariant bit: animation follows the attack step index */
+    VARIANT_TELEPORT_EFFECTS = 2,   /* AttackVariant bit: show effects around the teleport */
+    EFFECT_HEIGHT = 0x10 << 16      /* 16.16 height added to the effects */
+};
 
-/* Step timer == 3 and tier bit 1 set: spawn an effect on the future panel. */
-static void spawn_future_panel_effect(StepRegs *regs, AIAttackVars *attack) {
+/* Spawn an effect above the panel the object is about to teleport to.
+ * The effect's screen x goes into carried_value before the spawn, which may replace it. */
+static void spawn_future_panel_effect(u32 *carried_value, BattleObject *obj, AIAttackVars *attack) {
     call_object_getCoordinatesForPanels_result_sub_811427A panel = call_object_getCoordinatesForPanels_sub_811427A(
-        regs->r5->FuturePanelX,
-        regs->r5->FuturePanelY);
-    call_spawn_t1_0x0_EffectObject_result_sub_811427A fx = call_spawn_t1_0x0_EffectObject_sub_811427A(
-        panel.x, panel.y, (0x10u << 16),
-        attack->TimerOrCycles);
-    regs->r1 = fx.r1;
-    regs->r3 = fx.r3;
-    regs->r5 = fx.r5;
-    regs->r6 = fx.r6;
+        obj->FuturePanelX,
+        obj->FuturePanelY);
+    *carried_value = panel.x;
+    spawn_effect_object_0(panel.x, panel.y, EFFECT_HEIGHT, attack->TimerOrCycles);
 }
 
-/* Tier bit 1 set, after the timer runs out: spawn an effect from the object's data at +0x34. */
-static void spawn_stored_effect(StepRegs *regs, AIAttackVars *attack) {
-    Rec_spawn_stored_effect_data *data = G(Rec_spawn_stored_effect_data, (uintptr_t)regs->r5 + 0x34);
-    u32 a = data->unk_00;
-    u32 b = data->unk_04;
-    u32 c = data->unk_08 + (0x10u << 16);
-    call_spawn_t1_0x0_EffectObject_result_sub_811427A fx = call_spawn_t1_0x0_EffectObject_sub_811427A(
-        a, b, c, attack->AttackBoost2);
-    regs->r1 = fx.r1;
-    regs->r3 = fx.r3;
-    regs->r5 = fx.r5;
-    regs->r6 = fx.r6;
+/* Spawn an effect above the object's current position, before it moves. */
+static void spawn_old_position_effect(BattleObject *obj, AIAttackVars *attack) {
+    u32 x = obj->XCoord;
+    u32 y = obj->YCoord;
+    u32 z = obj->ZCoord + EFFECT_HEIGHT;
+    spawn_effect_object_0(x, y, z, attack->AttackBoost2);
 }
 
-/* One step of the AI attack. r1_in, r3_in and r6_in are returned unchanged on paths
- * that do not touch them. */
-static StepRegs ai_attack_step_sub_811427A(u32 r1_in, u32 r3_in, BattleObject *obj, u32 r6_in, AIAttackVars *attack) {
-    StepRegs regs = { r1_in, r3_in, obj, r6_in };
-    u32 timer;
-
-    /* Step 3: preview effect on the future panel, if the tier enables it. */
+/* One tick of the AI teleport step. carried_value receives the last value the step
+ * worked with, which callers see; it is left alone if the step used none. */
+static void teleport_to_future_panel_step(u32 *carried_value, BattleObject *obj, AIAttackVars *attack) {
+    /* Preview effect on the future panel, if the variant enables it. */
     if (attack->StepTimer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE) {
-        regs.r1 = 2;
-        if (attack->AttackVariant & 2)
-            spawn_future_panel_effect(&regs, attack);
+        *carried_value = VARIANT_TELEPORT_EFFECTS;
+        if (attack->AttackVariant & VARIANT_TELEPORT_EFFECTS)
+            spawn_future_panel_effect(carried_value, obj, attack);
     }
 
     /* Count the step timer down. Only continue when it reaches zero. */
-    timer = attack->StepTimer - 1;
-    attack->StepTimer = timer;
-    if (timer != 0)
-        return regs;
+    if (--attack->StepTimer != 0)
+        return;
 
-    if (attack->AttackVariant & 2)
-        spawn_stored_effect(&regs, attack);
+    if (attack->AttackVariant & VARIANT_TELEPORT_EFFECTS)
+        spawn_old_position_effect(obj, attack);
 
     /* Move the object onto the future panel and update its panel state. */
-    {
-        u32 future_x = regs.r5->FuturePanelX;
-        u32 future_y = regs.r5->FuturePanelY;
-        regs.r5->PanelX = future_x;
-        regs.r5->PanelY = future_y;
-        regs.r3 = call_object_removePanelReserve_sub_811427A(future_x, future_y, (uintptr_t)regs.r5).r3;
-    }
-    call_object_setCoordinatesFromPanels_sub_811427A(regs.r5);
-    call_object_updateCollisionPanels_sub_811427A(regs.r5);
-    {
-        call_ai_stepRefreshSprite_result_sub_811427A step = call_ai_stepRefreshSprite_sub_811427A((uintptr_t)regs.r5);
-        regs.r3 = step.r3;
-        regs.r5 = G(BattleObject, step.r5);
-        regs.r6 = step.r6;
-    }
-    regs.r1 = 1;
+    u8 future_x = obj->FuturePanelX;
+    obj->PanelX = future_x;
+    u8 future_y = obj->FuturePanelY;
+    obj->PanelY = future_y;
+    remove_panel_reserve(future_x, future_y, (uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_sub_811427A(obj);
+    call_object_updateCollisionPanels_sub_811427A(obj);
+    refresh_ai_sprite(obj);
 
-    /* Tier bit 0: copy the attack step index into the animation. */
-    if (attack->AttackVariant & 1)
-        regs.r5->CurAnim = attack->AttackStepIndex;
+    if (attack->AttackVariant & VARIANT_ANIM_FROM_STEP)
+        obj->CurAnim = attack->AttackStepIndex;
 
-    /* Restart the step timer and set the hit element. */
+    /* Restart the step timer and go to the next step. */
     attack->StepTimer = attack->AiAttackParamWord;
     attack->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
-    return regs;
+    *carried_value = VARIANT_ANIM_FROM_STEP;
 }
 
 Next aiAttack_teleportToFuturePanelStep_811427A(void) {
-    /* The original pushes and pops r4; the generated wrappers clobber it, so restore it. */
+    /* The original keeps these; callees may change them, so restore them. */
     u32 saved_r4 = R4;
-    StepRegs regs = ai_attack_step_sub_811427A(R1, R3, G(BattleObject, R5), R6, G(AIAttackVars, R7));
-    R1 = regs.r1;
-    R3 = regs.r3;
-    R5 = (u32)(uintptr_t)regs.r5;
-    R6 = regs.r6;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    teleport_to_future_panel_step(&R1, G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

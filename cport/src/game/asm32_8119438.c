@@ -2714,58 +2714,41 @@ Next sprite_scaleShrinkStep_811A160(void) {
 }
 
 /* ── object_runUpdateDispatch_811A190 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ObjectHeader *r5; } call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result;
-/* register form: generated wrapper: object_updateSpriteUnk0x2cFromMenuState_811A29C has no typed C interface yet */
-static inline call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result call_object_updateSpriteUnk0x2cFromMenuState_811A29C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteUnk0x2cFromMenuState_811A29C);
-    return (call_object_updateSpriteUnk0x2cFromMenuState_811A29C_result){ G(ObjectHeader, R5) };
-}
-
-typedef struct { ObjectHeader *r5; } call_sub_811A2EC_result;
-/* register form: generated wrapper: menu_setStateSpriteAttrField_811A2EC has no typed C interface yet */
-static inline call_sub_811A2EC_result call_sub_811A2EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_setStateSpriteAttrField_811A2EC);
-    return (call_sub_811A2EC_result){ G(ObjectHeader, R5) };
-}
-
 /* object_runUpdateDispatch_811A190: 0811A190-0811A1B0 THUMB
  *
- * Runs the submenu update handler selected by the byte at obj+9 (an
- * index into the handler table at A_off_811A1AC, scaled by 1 as in the
- * original), then runs the sprite update and the follow-up update on the
- * same object. Returns the object pointer as the last callee left it.
- *
- * Register contract: inputs r5 lr; outputs r5 r10 r11; r10/r11 are left
- * as the callees leave them.
+ * Per-frame update of a submenu object: runs the handler selected by the
+ * object's CurAction byte, then the two shared sprite attribute updates on
+ * the same object. Returns the object as the last update hands it back.
  */
 
-/* Calls one handler through its code address with the object in r5.
- * Returns r5 as the handler left it (the handler may update the object).
- * register form: the handler's object pointer and its updated object
- * pointer both travel in r5, which no typed parameter can carry. */
-static ObjectHeader *call_submenu_handler(u32 handler, u32 obj) {
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-    return G(ObjectHeader, R5);
-}
+void update_chip_preview_sprite(S2008450 *menu, ObjectHeader *sprite);
+void update_sprite_flags_from_menu_state(ObjectHeader *header);
+ObjectHeader *update_sprite_state_bits(ObjectHeader *sprite);
 
-static u32 object_runUpdateDispatch(S2008450 *obj) {
-    /* The handler index is a byte at object offset 9, used as a raw
-     * byte offset into the table (not scaled by 4). */
-    u32 handler_index = obj->CurAction;
-    u32 handler = off_811A1AC[handler_index / sizeof(*off_811A1AC)];
+/* Byte offsets into the handler table (off_811A1AC). */
+enum {
+    HANDLER_CHIP_PREVIEW = 0
+};
 
-    obj = (S2008450 *)call_submenu_handler(handler, (uintptr_t)obj);
-    obj = (S2008450 *)call_object_updateSpriteUnk0x2cFromMenuState_811A29C((uintptr_t)obj).r5;
-    obj = (S2008450 *)call_sub_811A2EC((uintptr_t)obj).r5;
-    return (uintptr_t)obj;
+static ObjectHeader *object_runUpdateDispatch(S2008450 *menu) {
+    /* The same object, seen through its sprite header. */
+    ObjectHeader *sprite = (ObjectHeader *)menu;
+
+    switch (menu->CurAction) {
+    case HANDLER_CHIP_PREVIEW:
+        update_chip_preview_sprite(menu, sprite);
+        break;
+    default:
+        /* past the end of the one-entry table: out of domain */
+        break;
+    }
+
+    update_sprite_flags_from_menu_state(sprite);
+    return update_sprite_state_bits(sprite);
 }
 
 Next object_runUpdateDispatch_811A190(void) {
-    R5 = object_runUpdateDispatch(G(S2008450, R5));
+    R5 = (u32)(uintptr_t)object_runUpdateDispatch(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 

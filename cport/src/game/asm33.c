@@ -1234,24 +1234,36 @@ Next chatbox_resetIfFading_8123644(void) {
 }
 
 /* ── sub_812365C ── */
-/* Menu-frame handler table: two Thumb code addresses (bit 0 set), indexed by a byte offset. */
-#define PET_MENU_HANDLER_TABLE A_off_8123670
+void advance_state_if_sprite_flagged(BattleObject *object);
+void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr, u32 r6, u32 r7, Toolkit *toolkit_ptr);
 
-/* Call the handler at a code address. The table index arrives in r1 for the callee. */
-static void call_menu_handler(u32 handler, u32 index) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(handler);
+/* Byte offsets of the menu-frame handlers, as stored in the menu's state byte. */
+enum {
+    MENU_FRAME_WAIT_FOR_SPRITE = 0,
+    MENU_FRAME_PET_NAVI_INPUT = 4
+};
+
+/* Pick the menu-frame handler from the menu's state byte and run it. The carried
+ * values are not used here; they are handed on to the PET navi menu handler. */
+static void dispatch_menu_frame(u32 carried_a, u32 carried_b, u32 carried_c, SubMenu *menu,
+                                u32 carried_d, u32 carried_e) {
+    switch (menu->JumpOffset03) {
+    case MENU_FRAME_WAIT_FOR_SPRITE:
+        advance_state_if_sprite_flagged((BattleObject *)menu);
+        break;
+    case MENU_FRAME_PET_NAVI_INPUT:
+        pet_navi_menu_frame(carried_a, carried_b, carried_c, menu, carried_d, carried_e, &eToolkit);
+        break;
+    default:
+        break; /* past the two-entry handler table: out of domain */
+    }
 }
 
-/* Pick the menu-frame handler from the state byte at object+3 and run it. */
-static void dispatch_menu_frame(SubMenu *object) {
-    u32 index = object->JumpOffset03;
-    u32 handler = LD32(PET_MENU_HANDLER_TABLE + index);
-    call_menu_handler(handler, index);
-}
-
-/* sub_812365C(r5 = object) -> (r5, r8-r12 left by the menu handler) */
+/* sub_812365C: run this frame's handler for the menu; the menu pointer is kept. */
 Next sub_812365C(void) {
-    dispatch_menu_frame(G(SubMenu, R5));
+    u32 menu = R5;
+    dispatch_menu_frame(R2, R3, R4, G(SubMenu, menu), R6, R7);
+    R5 = menu;
     RETURN_TO_CALLER();
 }
 
@@ -8353,121 +8365,68 @@ Next buildComChipFilter_8125C08(void) {
 }
 
 /* ── battle_drawCustFolderSlots_8125D10 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { SubMenu *r7; } call_sub_81261FC_result;
-/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
-static inline call_sub_81261FC_result call_sub_81261FC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
-    return (call_sub_81261FC_result){ G(SubMenu, R7) };
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
+u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, Rec_run_chip_row_r2 *r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
+void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
+void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
+u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
+
+enum {
+    PANEL_SCROLL_ORIGIN = 0xA0,      /* horizontal position at which the columns below apply unshifted */
+    NAME_STRIP_COLUMN_battle_drawCustFolderSlots_8125D10 = 0xC,
+    ICON_REGION_COLUMN_battle_drawCustFolderSlots_8125D10 = 0xF,
+    WIDE_STRIP_COLUMN = 0x11,
+    PATCH_BLOCK_COLUMN = 0x19,
+    PANEL_TOP_ROW = 4,
+    NAME_STRIP_COUNT = 7,
+    WIDE_STRIP_HEIGHT = 0xE,
+    CHIP_NAME_PALETTE = 0xA,
+    CHIP_NAME_ALT_PALETTE = 0xB,
+    CHIP_NAME_LAYOUT_battle_drawCustFolderSlots_8125D10 = 0x70,         /* seven chips (count in the high nibble) */
+    CHIP_ICON_VRAM_battle_drawCustFolderSlots_8125D10 = 0x6006C00       /* tile memory that receives the chip icons */
+};
+
+/* Index of the first chip shown in the list. */
+static u16 list_position(const SubMenu *folder) {
+    return folder->ScrollX;
 }
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result call_bg_drawTileStrip3Wide(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result){ R7 };
-}
-
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result call_submenu_drawChipNameTiles(u32 r0, Rec_unk_201DC20 *r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result){ R7, R8, R9 };
-}
-
-typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result call_bg_drawTileStripTileBlock2_8126404(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result){ R7 };
-}
-
-typedef struct { SubMenu *r7; } call_battle_loadChipIconSprites_8126430_result;
-/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
-static inline call_battle_loadChipIconSprites_8126430_result call_battle_loadChipIconSprites_8126430(u32 r0, Rec_unk_201DC20 *r1, u32 *r2, u32 *r3, u32 *r4) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = (u32)(uintptr_t)r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = (u32)(uintptr_t)r4;
-    GUEST_CALL(battle_loadChipIconSprites_8126430);
-    return (call_battle_loadChipIconSprites_8126430_result){ G(SubMenu, R7) };
-}
-
-typedef struct { SubMenu *r7; } call_bg_drawTileRegion2x14_8126484_result;
-/* register form: generated wrapper: bg_drawTileRegion2x14_8126484 has no typed C interface yet */
-static inline call_bg_drawTileRegion2x14_8126484_result call_bg_drawTileRegion2x14_8126484(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(bg_drawTileRegion2x14_8126484);
-    return (call_bg_drawTileRegion2x14_8126484_result){ G(SubMenu, R7) };
-}
-
-typedef struct { u32 r7; } call_packSelectionSlots_8126494_result;
-/* register form: generated wrapper: packSelectionSlots_8126494 has no typed C interface yet */
-static inline call_packSelectionSlots_8126494_result call_packSelectionSlots_8126494(u32 r0, Rec_unk_201DC20 *r1, u32 r2) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    GUEST_CALL(packSelectionSlots_8126494);
-    return (call_packSelectionSlots_8126494_result){ R7 };
-}
-
-typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result;
-/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
-static inline call_bg_copyTilePatchBlock2_81264E4_result call_bg_copyTilePatchBlock2_81264E4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
-    return (call_bg_copyTilePatchBlock2_81264E4_result){ R3 };
+/* Tile column of a panel piece, following the panel's horizontal position. */
+static u32 panel_column(const SubMenu *folder, u32 column) {
+    return folder->FrameTimer - PANEL_SCROLL_ORIGIN + column;
 }
 
 /* battle_drawCustFolderSlots_8125D10: 08125D10-08125D94 THUMB, bn6f asm33.s:5749.
- * Draws the custom folder slot panel for the folder object passed in r5.
- * Each drawing helper returns the object pointer in r7, which the next step reads. */
-void draw_cust_folder_slots(u32 folder) {
-    SubMenu *base = G(SubMenu, folder);
+ * Draws the chip list panel of the custom folder screen: row numbers, chip names,
+ * chip icons, selection slots and the surrounding tile strips. */
+static void draw_cust_folder_slots(SubMenu *folder, u32 carried_value, u32 *icon_vram) {
+    SubMenu *menu = draw_bcd_rows(list_position(folder), A_byte_2017A00, folder);
 
-    base = call_sub_81261FC((u16)base->ScrollX, A_byte_2017A00).r7;
+    draw_tile_strip_3_wide(panel_column(menu, NAME_STRIP_COLUMN_battle_drawCustFolderSlots_8125D10), PANEL_TOP_ROW,
+                           A_byte_2017A00, NAME_STRIP_COUNT);
 
-    base = G(SubMenu, call_bg_drawTileStrip3Wide(base->FrameTimer - 0xA0 + 0xC, 4, A_byte_2017A00, 7).r7);
+    draw_chip_name_tiles(list_position(menu), (ChipNameListEntry *)unk_201DC20,
+                         (u16 *)byte_2017A00, CHIP_NAME_PALETTE, CHIP_NAME_ALT_PALETTE,
+                         CHIP_NAME_LAYOUT_battle_drawCustFolderSlots_8125D10);
 
-    base = G(SubMenu, call_submenu_drawChipNameTiles((u16)base->ScrollX, unk_201DC20, A_byte_2017A00,
-                                          0xA, 0xB, 0x70).r7);
+    draw_tile_strip_block(panel_column(menu, WIDE_STRIP_COLUMN), PANEL_TOP_ROW,
+                          (u16 *)byte_2017A00, WIDE_STRIP_HEIGHT, menu);
 
-    base = G(SubMenu, call_bg_drawTileStripTileBlock2_8126404(base->FrameTimer - 0xA0 + 0x11, 4,
-                                                   A_byte_2017A00, 0xE, (uintptr_t)base).r7);
+    run_chip_row(list_position(menu), (Rec_run_chip_row_r5 *)unk_201DC20,
+                 (Rec_run_chip_row_r2 *)byte_2017A00, byte_81249A4, icon_vram,
+                 CHIP_NAME_LAYOUT_battle_drawCustFolderSlots_8125D10, carried_value, (uintptr_t)menu);
 
-    base = call_battle_loadChipIconSprites_8126430((u16)base->ScrollX, unk_201DC20,
-                                                   byte_2017A00, byte_81249A4, G(u32, 0x6006C00)).r7;
+    draw_tile_region_2x14(panel_column(menu, ICON_REGION_COLUMN_battle_drawCustFolderSlots_8125D10), PANEL_TOP_ROW,
+                          A_byte_2017A00);
 
-    base = call_bg_drawTileRegion2x14_8126484(base->FrameTimer - 0xA0 + 0xF, 4,
-                                              A_byte_2017A00).r7;
+    fill_chip_slots(list_position(menu), (ChipListEntry *)unk_201DC20,
+                    (SelectionSlot *)byte_2017A00);
 
-    base = G(SubMenu, call_packSelectionSlots_8126494((u16)base->ScrollX, unk_201DC20,
-                                           A_byte_2017A00).r7);
-
-    /* Last call: its r3 result is left in the guest register by the wrapper. */
-    call_bg_copyTilePatchBlock2_81264E4(base->FrameTimer - 0xA0 + 0x19, 4, A_byte_2017A00);
+    copy_tile_patch_block2(panel_column(menu, PATCH_BLOCK_COLUMN), PANEL_TOP_ROW,
+                           A_byte_2017A00);
 }
 
 /* 08125D10: push {r4-r7,lr} ... pop {r4-r7,pc} */
@@ -8475,11 +8434,9 @@ Next battle_drawCustFolderSlots_8125D10(void) {
     /* register form: the original's pop restores r4-r7 and lr saved on entry */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
 
-    /* register form: `mov r7, r5` puts the folder in the guest r7, which the first helper reads */
-    R7 = saved_r5;
-    draw_cust_folder_slots(saved_r5);
+    draw_cust_folder_slots(G(SubMenu, saved_r5), saved_r6, G(u32, CHIP_ICON_VRAM_battle_drawCustFolderSlots_8125D10));
 
-    /* register form: restore the entry values the original pops; r8, r9 and r3 keep the callees' results */
+    /* register form: restore the entry values the original pops */
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, LR = saved_lr;
     RETURN_TO_CALLER();
 }

@@ -1395,44 +1395,37 @@ Next battle_loadPlayerEmotionStatusGfx_802A088(void) {
 }
 
 /* ── battle_storeEmotionAdjustedValue_802A0C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3, r5, r6; } call_battle_getEmotionAdjustedBaseValue_801E660_result;
-/* register form: generated wrapper: battle_getEmotionAdjustedBaseValue_801E660 has no typed C interface yet */
-static inline call_battle_getEmotionAdjustedBaseValue_801E660_result call_battle_getEmotionAdjustedBaseValue_801E660(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_getEmotionAdjustedBaseValue_801E660);
-    return (call_battle_getEmotionAdjustedBaseValue_801E660_result){ R0, R1, R3, R5, R6 };
-}
+/* Layout as this function uses it: the byte of eStruct2035280 that receives
+ * the emotion-adjusted value. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u8 EmotionAdjustedValue;
+} EmotionValueRecord;
 
-/* Register results of the emotion store: r2 r3 r5 r6, as the original leaves them. */
+u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object);
 
-/* Store the emotion-adjusted value for slot (index + 12) into the struct at
- * eStruct2035280 + 0x4C (byte_20352CC). The original restores the caller's r5
- * with a pop, so callerR5 is returned unchanged. */
-EmotionStoreRegs store_emotion_value(u32 index, u32 callerR5) {
-    EmotionStoreRegs regs;
-    u32 slot = index + 12;  /* original: (index - 1) + 0xD */
+enum {
+    FIRST_EMOTION_SLOT = 0xD  /* slot that belongs to index 1 */
+};
 
-    call_battle_getEmotionAdjustedBaseValue_801E660_result emotion =
-        call_battle_getEmotionAdjustedBaseValue_801E660(slot, A_eStruct2035280);
+/* Look up the emotion-adjusted base value for the slot of this index (counted
+ * from 1) and store its low byte in eStruct2035280. Returns the offset of the
+ * stored byte, which the original leaves behind for its caller. */
+u32 store_emotion_value(u32 index) {
+    u32 slot = index - 1 + FIRST_EMOTION_SLOT;
+    u32 value = emotion_bonus(slot, (Rec_emotion_bonus_object *)&eStruct2035280);
+    EmotionValueRecord *record = (EmotionValueRecord *)&eStruct2035280;
 
-    ST8(A_eStruct2035280 + 0x4C, (u8)emotion.r0);
+    record->EmotionAdjustedValue = value;
 
-    regs.r2 = 0x4C;
-    regs.r3 = emotion.r3;
-    regs.r5 = callerR5;
-    regs.r6 = emotion.r6;
-    return regs;
+    return offsetof(EmotionValueRecord, EmotionAdjustedValue);
 }
 
 /* battle_storeEmotionAdjustedValue_802A0C8(r0 = index, r10 = toolkit, lr) -> r2 r3 r5 r6 */
 Next battle_storeEmotionAdjustedValue_802A0C8(void) {
-    EmotionStoreRegs regs = store_emotion_value(R0, R5);
-    R2 = regs.r2;
-    R3 = regs.r3;
-    R5 = regs.r5;
-    R6 = regs.r6;
+    u32 caller_r5 = R5;
+    R2 = store_emotion_value(R0);
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 

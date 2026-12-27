@@ -10320,12 +10320,6 @@ enum {
 
 /* The following row number, plus the values the original leaves behind for its callers:
  * the queued OAM arguments when the row was drawn, else what it had worked out or was given. */
-typedef struct {
-    u32 next_row;
-    u32 attr2_left;    /* attribute 2 if drawn, else the layer or the blink mask */
-    u32 layer_left;    /* layer if drawn, else the row as given */
-    u32 order_left;    /* list position if drawn, else the table address */
-} RowDrawResult;
 
 /* Queue the sprite for one row of a u16 tile table and return the following row number.
  *
@@ -10335,7 +10329,7 @@ typedef struct {
  * tiles:   the tile table; table_address is its address as the caller gave it
  *
  * If nothing is drawn, the current row is returned. */
-static RowDrawResult draw_table_row(u32 coords, u32 packed, u32 row, const u16 *tiles,
+RowDrawResult draw_table_row(u32 coords, u32 packed, u32 row, const u16 *tiles,
                                     u32 table_address, u32 extra_attr) {
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;

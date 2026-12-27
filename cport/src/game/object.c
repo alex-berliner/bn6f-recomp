@@ -2289,7 +2289,7 @@ static PanelData *call_get_panel_data(u32 col, u32 row) {
  * apply the state of each queued panel run to its matching columns, then tick
  * the 6x3 grid's alliance blink timers.
  */
-static void process_battle_panels(void) {
+void process_battle_panels(void) {
     ColumnPanelRecord *columns = (ColumnPanelRecord *)unk_2034010;
 
     /* Refresh each column's record. */
@@ -5286,39 +5286,33 @@ Next battle_collectAdjacentPanelsByFlags(void) {
 }
 
 /* ── object_getLinkedOrOwnBytes12And13_800D4AC ── */
-/* The two bytes this function returns, in r0 and r1. */
+/* A battle panel position: column and row. */
 typedef struct {
-    u8 first;   /* r0 */
-    u8 second;  /* r1 */
-} BytePair;
+    u8 x;
+    u8 y;
+} PanelPosition;
 
-#define OBJ_SUB_PTR_OFFSET   0x58   /* object -> sub-object pointer */
-#define SUB_LINK_PTR_OFFSET  0x78   /* sub-object -> linked object pointer */
-#define PAIR_FIELD_A_OFFSET  0x12
-#define PAIR_FIELD_B_OFFSET  0x13
+/* Returns the panel position of the object linked from this object's AI data
+ * if one is set, otherwise the object's own panel position. */
+static PanelPosition read_pair_for_object(BattleObject *object) {
+    BattleObject *linked = object->AIDataPtr->BattleObjectPtr;
+    PanelPosition position;
 
-/* Reads the bytes at +0x12/+0x13 from the object's linked object if one is set,
- * otherwise from the object itself. */
-static BytePair read_pair_for_object(Rec_read_pair_for_object_object *object) {
-    Rec_read_pair_for_object_sub_object *sub_object = object->unk_58;
-    Rec_read_pair_for_object_linked *linked = G(Rec_read_pair_for_object_linked, sub_object->unk_78);
-    BytePair pair;
-
-    if (linked != 0) {
-        pair.first = linked->unk_12;
-        pair.second = linked->unk_13;
+    if (linked != NULL) {
+        position.x = linked->PanelX;
+        position.y = linked->PanelY;
     } else {
-        pair.first = object->unk_12;
-        pair.second = object->unk_13;
+        position.x = object->PanelX;
+        position.y = object->PanelY;
     }
-    return pair;
+    return position;
 }
 
-/* object_getLinkedOrOwnBytes12And13_800D4AC(r5 = object) -> r0, r1 */
+/* object_getLinkedOrOwnBytes12And13_800D4AC(r5 = object) -> r0 = panel X, r1 = panel Y */
 Next object_getLinkedOrOwnBytes12And13_800D4AC(void) {
-    BytePair pair = read_pair_for_object(G(Rec_read_pair_for_object_object, R5));
-    R0 = pair.first;
-    R1 = pair.second;
+    PanelPosition position = read_pair_for_object(G(BattleObject, R5));
+    R0 = position.x;
+    R1 = position.y;
     RETURN_TO_CALLER();
 }
 
@@ -6647,48 +6641,47 @@ Next object_calculateFinalDamage1(void) {
 }
 
 /* ── object_calculateFinalDamage2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; } call_object_getPanelDataOffset_result_object_calculateFinalDamage2;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_calculateFinalDamage2 call_object_getPanelDataOffset_object_calculateFinalDamage2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_calculateFinalDamage2){ G(PanelData, R0) };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+
+enum {
+    DAMAGE_HALVING_PANEL_TYPE = 5, /* holy panel */
+    DAMAGE_ENTRY_COUNT = 5,
+};
+
+/* Damage part of the collision data, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x80];
+    u16 FinalDamage;
+    u16 DamageEntries[DAMAGE_ENTRY_COUNT];
+} CollisionDamageBlock;
 
 /* Final damage calculation for a battle object.
- * Looks up the panel under the object. If the panel type is 5, each of the
- * five hit-data halfwords gets +1 and is then halved (shifted right by 1);
- * otherwise each is left as is. The summed result is stored in the object's
- * collision data at +0x80. */
-
-
+ * Looks up the panel under the object. On a holy panel each of the pending
+ * damage entries is halved, rounding up; otherwise each is left as is.
+ * The sum of the entries is stored as the final damage in the object's
+ * collision data. */
 FinalDamageResult calc_final_damage(BattleObject *battleObject) {
     FinalDamageResult res;
-    PanelData *panel = call_object_getPanelDataOffset_object_calculateFinalDamage2(
-        battleObject->PanelX,
-        battleObject->PanelY).r0;
+    PanelData *panel = panel_data_lookup(battleObject->PanelX, battleObject->PanelY).panelData;
 
-    /* Panel type 5 gives a bonus of 1, otherwise 0. */
-    u32 bonus = (panel->Type == 5) ? 1 : 0;
+    /* Adding 1 before shifting right by 1 halves with round up; 0 changes nothing. */
+    u32 halving = (panel->Type == DAMAGE_HALVING_PANEL_TYPE) ? 1 : 0;
 
-    u32 hitValue = (uintptr_t)battleObject->CollisionDataPtr + 0x82;
+    CollisionDamageBlock *damage = (CollisionDamageBlock *)battleObject->CollisionDataPtr;
     u32 total = 0;
     u32 value = 0;
 
-    /* Five hit-data halfwords: add the bonus, then shift right by it. */
-    for (int i = 0; i < 5; i++) {
-        value = LD16(hitValue) + bonus;
-        value = value >> bonus;
-        ST16(hitValue, value);
+    for (int i = 0; i < DAMAGE_ENTRY_COUNT; i++) {
+        value = damage->DamageEntries[i] + halving;
+        value >>= halving;
+        damage->DamageEntries[i] = value;
         total += value;
-        hitValue += 2;
     }
 
+    damage = (CollisionDamageBlock *)battleObject->CollisionDataPtr;
     res.lastValue = value;
-    res.statsBase = (uintptr_t)battleObject->CollisionDataPtr;
-    res.statsAddr = G(u16, res.statsBase + 0x80);
+    res.statsBase = (uintptr_t)damage;
+    res.statsAddr = &damage->FinalDamage;
     *res.statsAddr = total;
     return res;
 }

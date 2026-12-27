@@ -5422,54 +5422,45 @@ Next bg_ReloadBackgroundRegion_5_3_81281C0(void) {
 }
 
 /* ── battleObject_drawIconSprites_81281E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_sub_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sub_802FE28_result call_sub_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sub_802FE28_result){ R0, R5, R6, R7 };
-}
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* Display up to four icon sprites via the sprite-queue routine.
- * r5 points to a battle-object state struct:
- *   [0x1E] u16  number of icons (0 = skip; values above 4 are clamped to 4),
- *   [0x24] u16  index of the first icon's record in the dword_2027590 array
- *               (each record is 0x20 bytes; the index is re-read every iteration).
- * Per icon i:
- *   - screen position: halfword pair i from the byte_8128250 ROM table,
- *     packed as (first << 16 | second) into attr01's low 16 bits.
- *   - tile number: high halfword of word 0 of the record, bit 7 cleared,
- *     scaled by 4 and offset by base tile 0x210.
- *   - attr2: (0xA << 12) | (2 << 10) | tile = 0xA800 | tile.
- * Calls sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 2) for each icon.
- * r5 is unchanged on return (it is saved/restored via push/pop in the original). */
+enum {
+    MAX_ICONS = 4,
+    ICON_RECORD_WORDS = 8,             /* each icon record is 0x20 bytes */
+    ICON_TILE_FLAG = 0x80,             /* bit of the record's tile number that is not part of it */
+    ICON_BASE_TILE = 0x210,
+    ICON_ATTR01_SIZE = 0x40000000,     /* OBJ size bits of attr1 */
+    ICON_PALETTE = 0xA,
+    ICON_PRIORITY = 2,
+    ICON_ATTR2_BASE = (ICON_PALETTE << 12) | (ICON_PRIORITY << 10),
+    ICON_OAM_LAYER = 0,
+    ICON_OAM_ORDER = 2
+};
+
+/* Queue up to four icon sprites.
+ * The state holds the number of icons (0 draws nothing, more than four is clamped)
+ * and the index of the first icon's record; the index is re-read for every icon.
+ * Screen positions come from the byte_8128250 ROM table, the tile number from
+ * the high halfword of the record's first word. */
 Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state) {
     u32 count = state->unk_1E;
     if (count == 0)
         return state;
-    if (count > 4)
-        count = 4;
+    if (count > MAX_ICONS)
+        count = MAX_ICONS;
 
     for (u32 i = 0; i < count; i++) {
-        /* packed on-screen position of icon i (two halfwords in ROM) */
-        const Rec_byte_8128250 *posAddr = &byte_8128250[i];
-        u32 packedPos = (posAddr->unk_00 << 16) | posAddr->unk_02;
+        /* packed on-screen position of this icon (two halfwords in ROM) */
+        const Rec_byte_8128250 *position = &byte_8128250[i];
+        u32 packedPosition = (position->unk_00 << 16) | position->unk_02;
 
-        /* sprite record: base + (firstIndex + i) * 32 bytes */
-        u32 *record = G(u32, A_dword_2027590 + ((u32)state->unk_24 + i) * 0x20);
+        u32 recordWord = dword_2027590[(state->unk_24 + i) * ICON_RECORD_WORDS];
+        u32 tile = ICON_BASE_TILE + (((recordWord >> 16) & ~ICON_TILE_FLAG) << 2);
 
-        /* tile number from high halfword of record word 0 */
-        u32 tile = 0x210 + (((*record >> 16) & ~0x80u) << 2);
-
-        /* attr01 = OBJ base | packedPos; attr2 = 0xA800 | tile */
-        call_sub_802FE28(0x40000000u | packedPos,
-                         0xA800u | tile,
-                         0,
-                         2);
+        queue_sprite_oam_entry(ICON_ATTR01_SIZE | packedPosition,
+                               ICON_ATTR2_BASE | tile,
+                               ICON_OAM_LAYER,
+                               ICON_OAM_ORDER);
     }
 
     return state;
@@ -10817,7 +10808,7 @@ enum {
 
 /* Entrance sequence for a battle entity: fill the next two empty emotion table slots, set the
  * entity's step and menu flag, play the entrance animation and start a screen fade. */
-static ScreenFadeResult begin_entity_entrance(SubMenu *entity, u32 entry_flags, u32 initialized) {
+ScreenFadeResult begin_entity_entrance(SubMenu *entity, u32 entry_flags, u32 initialized) {
     SlotInitResult slot = { entry_flags, initialized };
     for (u32 pass = 0; pass < SLOT_FILL_PASSES; pass++)
         slot = init_next_emotion_slot(entity, slot.entry_flags, slot.initialized);
@@ -14802,78 +14793,67 @@ Next locret_812B2FC(void) {
 }
 
 /* ── battleObject_advanceChipAnimFrames_812B318 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5; } call_sub_811A768_result;
-/* register form: generated wrapper: sub_811A768 has no typed C interface yet */
-static inline call_sub_811A768_result call_sub_811A768(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_811A768);
-    return (call_sub_811A768_result){ R0, R3, R4, R5 };
-}
+SpriteStepLeftResult step_sprite_left_and_check_offscreen(u32 dx, BattleObject *object);
 
-/* battleObject_advanceChipAnimFrames_812B318: walk the deallocation table unk_20251A0.
- * For each of slot_count entries (indexed 0 … slot_count−1):
- *   slot == 0            → tally as null (null_count++)
- *   bit 31 of slot set   → tally as locked  (high_count++)
- *   bit 31 clear         → call sub_811A768(−0x10, slot & 0x7FFF_FFFF)
- *                          on success zero the slot entry and clear result.
- * A per-level threshold table (byte_812B394) and an 8-bit counter at
- * [entity_base+0x1C] (incremented once before the loop) govern early exit.
- * Returns r0 = 1 (all OK) or 0 (a slot was deallocated),
- *   r1 = null_count, r2 = high_count, r3 = last callee r3. */
+enum {
+    SLOT_SPRITE_STEP_X = -16  /* added to a slot sprite's X on each call */
+};
 
+/* Bit of a slot entry that marks it as locked: it is counted but not moved. */
+#define SLOT_LOCKED_FLAG 0x80000000u
 
-Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in)
+/* Advance the object's frame counter, then service the entry slots of unk_20251A0:
+ * up to slot_count of them, a further one joining as the counter passes each
+ * threshold of byte_812B394. An unlocked sprite is stepped left, and its slot is
+ * cleared once it has left the screen.
+ * success is 0 if a slot was cleared on this call, else 1; the result also counts
+ * the empty and the locked slots visited. */
+Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 unused_passthrough)
 {
+    BattleObject **slots = (BattleObject **)unk_20251A0;  /* each entry is a sprite object */
     u32 null_count = 0;
-    u32 high_count = 0;
-    u32 success    = 1;   /* becomes 0 when a slot is actually freed */
-    u32 r3         = r3_in;
+    u32 locked_count = 0;
+    u32 success = 1;
 
-    /* Bump the per-entity 8-bit counter at base+0x1C once before the loop. */
-    entity_base->ContactPanelOffsetX = (u32)entity_base->ContactPanelOffsetX + 1;
+    (void)unused_passthrough;
 
-    u32 i = 1;  /* loop index: slot i−1 is checked, threshold at byte_812B394[i] */
+    entity_base->ContactPanelOffsetX++;  /* frame counter */
+
+    s32 joined = 1;  /* number of slots that have joined, counting the current one */
     do {
-        u32 offset = (i - 1) << 2;
-        u32 slot   = unk_20251A0[offset / sizeof(*unk_20251A0)];
+        BattleObject *sprite = slots[joined - 1];
 
-        if (slot == 0) {
+        if (sprite == NULL) {
             null_count++;
-        } else if ((s32)slot < 0) {
-            /* Bit 31 set: entry is locked */
-            high_count++;
+        } else if (((uintptr_t)sprite & SLOT_LOCKED_FLAG) != 0) {
+            locked_count++;
         } else {
-            /* Bit 31 clear: try to deallocate via sub_811A768(−0x10, slot) */
-            call_sub_811A768_result res = call_sub_811A768(
-                0xFFFFFFF0u, slot & 0x7FFFFFFFu);
-            r3 = res.r3;
-            if (res.r0 == 0) {
-                unk_20251A0[offset / sizeof(*unk_20251A0)] = 0;  /* clear the table entry */
+            if (step_sprite_left_and_check_offscreen(SLOT_SPRITE_STEP_X, sprite).on_screen == 0) {
+                slots[joined - 1] = NULL;
                 success = 0;
             }
         }
 
-        /* Early-exit when the level threshold reaches the counter.
-         * Both values are u8 (0–255), so signed bge == unsigned >= here. */
-        if ((u32)byte_812B394[i] >= (u32)entity_base->ContactPanelOffsetX)
+        /* the next slot has not joined yet */
+        if (byte_812B394[joined] >= entity_base->ContactPanelOffsetX)
             break;
 
-        i++;
-    } while ((s32)i < (s32)(slot_count + 1u));
+        joined++;
+    } while (joined < (s32)(slot_count + 1));
 
-    Result_812B318 out = { success, null_count, high_count};
+    Result_812B318 out = { success, null_count, locked_count };
     return out;
 }
 
-/* battleObject_advanceChipAnimFrames_812B318(r0=slot_count, r5=entity_base) → r0,r1,r2,r3 */
+/* battleObject_advanceChipAnimFrames_812B318(r0=slot_count, r5=entity_base) → r0,r1,r2 */
 Next battleObject_advanceChipAnimFrames_812B318(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
     Result_812B318 res = process_dealloc_slots(R0, G(BattleObject, R5), R3);
     R0 = res.success;
     R1 = res.null_slots;
     R2 = res.locked_slots;
-    SET_FLAGS_ADD(R0, 0);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

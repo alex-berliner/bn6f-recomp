@@ -2242,109 +2242,99 @@ Next easeValueTowardTarget_801C1EA(void) {
 }
 
 /* ── battle_renderHpOverlays_801C202 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout);
-/* generated wrapper: renderHpDigits_801C296 calls its typed function render_hp_digits directly (C values, no guest registers) */
-static inline void call_renderHpDigits_801C296(u32 source, u32 readout) {
-    render_hp_digits(G(Rec_render_hp_digits_r4, source), (u32 *)(uintptr_t)readout);
-}
-
 void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7);
-/* generated wrapper: chatbox_uploadFrameTileGFX_801C304 calls its typed function decompress_portrait_tiles directly (C values, no guest registers) */
-static inline void call_chatbox_uploadFrameTileGFX_801C304(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7) {
-    decompress_portrait_tiles(r4, r5, r7);
-}
-
 ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
-typedef struct { u32 x; u32 y; u32 visible; } call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202;
-/* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
-static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(Rec_draw_and_refresh_hp_gauges_position *object) {
-    ScreenProjection result = project_object_to_screen(object);
-    return (call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202){ result.x, result.y, result.visible };
-}
-
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
-/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
-static inline void call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(u32 attr01, u32 attr2, u32 layer, u32 order) {
-    queue_sprite_oam_entry(attr01, attr2, layer, order);
-}
 
 enum {
     HP_OVERLAY_ACTIVE = 0x02,
     HP_OVERLAY_FIXED_POSITION = 0x04,
     HP_OVERLAY_NO_X_ADJUSTMENT = 0x08,
     HP_OVERLAY_COUNT = 4,
-    HP_OVERLAY_SIZE = 0x14
+    HP_TILES_PER_OVERLAY = 8,
+    HP_TILE_VRAM_STRIDE = 0x100,
+    HP_SPRITE_LAYER = 2,
+    HP_SPRITE_ORDER = 0xDF
 };
 
-static void queue_hp_overlay(Rec_queue_hp_overlay_overlay *overlay, Rec_queue_hp_overlay_digits *digits, u32 tileOffset) {
+#define HP_TILE_VRAM_START 0x06016600
+#define HP_SPRITE_POSITION_MASK 0x01FF00FF
+#define HP_SPRITE_SHAPE_AND_SIZE 0x80004000 /* wide 32x16 sprite */
+#define HP_SPRITE_ATTR2_BASE 0xEB30         /* first HP tile, priority and palette */
+
+/* Scratch readout, layout as this function uses it: four digit slots and an x adjustment. */
+typedef union {
+    u32 words[2];
+    struct {
+        u8 digits[4];
+        u32 xOffset;
+    };
+} HpReadout;
+
+/* Queue the sprite of one HP readout, unless the object it follows is off screen. */
+static void queue_hp_overlay(Rec_queue_hp_overlay_overlay *overlay, Rec_render_hp_digits_r4 *source,
+                             const HpReadout *readout, u32 tileOffset) {
     u32 x, y;
 
     if (overlay->unk_00 & HP_OVERLAY_FIXED_POSITION) {
         Camera *camera = eToolkit.CameraPtr;
         s32 cameraY = (s32)camera->Y >> 16;
 
-        x = overlay->unk_04 + digits->unk_04;
+        x = overlay->unk_04 + readout->xOffset;
         y = overlay->unk_05 - cameraY;
     } else {
         /* Follow the battle object using signed pixel offsets. */
-        u32 object = overlay->unk_0C;
-        call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 position =
-            call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(G(Rec_draw_and_refresh_hp_gauges_position, object + 0x34));
+        BattleObject *object = (BattleObject *)source->unk_0C;
+        ScreenProjection position =
+            project_object_to_screen((Rec_draw_and_refresh_hp_gauges_position *)&object->X);
 
         if (!position.visible)
             return;
 
-        x = position.x + (s8)overlay->unk_04 + digits->unk_04;
+        x = position.x + (s8)overlay->unk_04 + readout->xOffset;
         y = position.y + (s8)overlay->unk_05;
     }
 
-    u32 attr01 = (((x << 16) | y) & 0x01FF00FF) | 0x80004000;
-    call_sprite_queueOamEntryThunk_802FE28_battle_renderHpOverlays_801C202(attr01, 0xEB30 + tileOffset, 2, 0xDF);
+    u32 attr01 = (((x << 16) | y) & HP_SPRITE_POSITION_MASK) | HP_SPRITE_SHAPE_AND_SIZE;
+    queue_sprite_oam_entry(attr01, HP_SPRITE_ATTR2_BASE + tileOffset, HP_SPRITE_LAYER, HP_SPRITE_ORDER);
 }
 
-/* register form: Both digit routines share a guest stack buffer. Preserve
- * the caller's registers across wrappers that use them for arguments. */
-static u32 render_hp_overlays(void) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    u32 overlay = A_byte_203EB50;
-    u32 tileVram = 0x06016600;
+/* Draw the floating HP readouts of all active slots. */
+static void render_hp_overlays(void) {
+    u32 tileVram = HP_TILE_VRAM_START;
     u32 tileOffset = 0;
-
-    SP -= 28;
-    Rec_queue_hp_overlay_digits *digits = G(Rec_queue_hp_overlay_digits, SP);
+    HpReadout readout;
 
     /* Each overlay reserves eight tiles, even when inactive. */
     for (u32 i = 0; i < HP_OVERLAY_COUNT; i++) {
-        if (LD8(overlay) & HP_OVERLAY_ACTIVE) {
-            call_renderHpDigits_801C296(overlay, (u32)(uintptr_t)digits);
-            call_chatbox_uploadFrameTileGFX_801C304(G(Rec_decompress_portrait_tiles_r4, overlay), tileVram, G(u8, digits));
+        Rec_queue_hp_overlay_overlay *overlay = (Rec_queue_hp_overlay_overlay *)&byte_203EB50[i];
 
-            if (LD8(overlay) & HP_OVERLAY_NO_X_ADJUSTMENT)
-                ST32((u32)(uintptr_t)digits + 4, 0);
+        if (overlay->unk_00 & HP_OVERLAY_ACTIVE) {
+            Rec_render_hp_digits_r4 *source = (Rec_render_hp_digits_r4 *)&byte_203EB50[i];
 
-            SP -= 4;
-            ST32(SP, tileOffset);
-            queue_hp_overlay(G(Rec_queue_hp_overlay_overlay, overlay), digits, tileOffset);
-            tileOffset = LD32(SP);
-            SP += 4;
+            render_hp_digits(source, readout.words);
+            decompress_portrait_tiles((Rec_decompress_portrait_tiles_r4 *)&byte_203EB50[i], tileVram,
+                                      readout.digits);
+
+            if (overlay->unk_00 & HP_OVERLAY_NO_X_ADJUSTMENT)
+                readout.xOffset = 0;
+
+            queue_hp_overlay(overlay, source, &readout, tileOffset);
         }
 
-        overlay += HP_OVERLAY_SIZE;
-        tileVram += 0x100;
-        tileOffset += 8;
+        tileVram += HP_TILE_VRAM_STRIDE;
+        tileOffset += HP_TILES_PER_OVERLAY;
     }
+}
 
-    SP += 28;
+Next battle_renderHpOverlays_801C202(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    render_hp_overlays();
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
     R7 = saved7;
-    return tileOffset;
-}
-
-Next battle_renderHpOverlays_801C202(void) {
-    R3 = render_hp_overlays();
     RETURN_TO_CALLER();
 }
 

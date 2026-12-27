@@ -7742,10 +7742,6 @@ typedef struct {
     u16 effectValue;
 } ChipEffectRecord;
 
-typedef struct {
-    u32 value;    /* the chip's value */
-    u32 leftover; /* scratch value some handlers leave behind; otherwise the one passed in */
-} ChipEffectResult;
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 OpposingHpResult get_opposing_hp(u32 alliance, u32 listedHp);
@@ -7758,7 +7754,7 @@ u32 charge_power_attack(u32 alliance, u32 chip_id);
 
 /* Value 0 for no chip, the raw effect value when it is below the handler base,
  * otherwise the result of the selected handler. */
-static ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover) {
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover) {
     ChipEffectResult result = { 0, leftover };
     if (which_chip == CHIP_NONE_ID)
         return result;

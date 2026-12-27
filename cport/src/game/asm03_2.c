@@ -881,17 +881,12 @@ enum {
 };
 
 /* What a walk over an emotion table leaves behind. */
-typedef struct {
-    u32 terminator;   /* address of the ending entry */
-    u32 entry_offset; /* table offset of the last entry initialised */
-    u32 value;        /* parameter of the last entry initialised */
-} EmotionWalkResult;
 
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 
 /* Initialises one eStruct record for each table entry up to the terminator.
  * With an empty table, entry_offset and value come back as passed in. */
-static EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value) {
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value) {
     for (;;) {
 
         const EmotionRecord *entry = record;
@@ -5188,6 +5183,16 @@ Next shop_getEntryDataPtr(void) {
  *   +2 u16 key
  *   +4 u8  sub-key
  */
+enum {
+    STOCK_UNLIMITED = 0xFF
+};
+
+/* One slot of a shop's entry list, layout as this function uses it: the fields
+ * it reads, padded to the spacing of the list. */
+typedef struct {
+    Rec_entry_matches_and_consume_entry item;
+    u8 pad_06[2];
+} ShopEntrySlot;
 
 /* Returns true if the entry matches the wanted tag, key and sub-key and has
  * uses left. A limited entry loses one use. */
@@ -5202,7 +5207,7 @@ static bool entry_matches_and_consume(Rec_entry_matches_and_consume_entry *entry
     u32 uses = entry->unk_01;
     if (uses == 0)
         return false;
-    if (uses != 0xFF)
+    if (uses != STOCK_UNLIMITED)
         entry->unk_01 = uses - 1;
     return true;
 }
@@ -5213,12 +5218,12 @@ static bool entry_matches_and_consume(Rec_entry_matches_and_consume_entry *entry
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
     const Rec_dword_8046B98 *record = &dword_8046B98[record_index];
     s32 entry_count = record->unk_0C;
-    u32 entry = (u32)(uintptr_t)eToolkit.ShopDataPtr + record->unk_08;
+    ShopEntrySlot *slot = (ShopEntrySlot *)(eToolkit.ShopDataPtr + record->unk_08);
     s32 i = 0;
     do {
-        if (entry_matches_and_consume(G(Rec_entry_matches_and_consume_entry, entry), want_tag, want_key, want_sub))
+        if (entry_matches_and_consume(&slot->item, want_tag, want_key, want_sub))
             return 1;
-        entry += 8;
+        slot++;
         i++;
     } while (i < entry_count);
     return 0;
@@ -12382,7 +12387,7 @@ static void load_chip_icon_column(u32 list_top) {
 
 /* Draw each column of the chip list menu and copy it to the background.
  * Returns what the last background copy leaves behind. */
-static CopyTilesResult draw_chip_list_columns(SubMenu *menu) {
+CopyTilesResult draw_chip_list_columns(SubMenu *menu) {
     /* fighter names */
     draw_chip_select_names(menu->ListTop, (ChipFolderEntry *)unk_202A3E0, eTileIds20345FC,
                            FIGHTER_NAME_PALETTE, LIST_ROWS);

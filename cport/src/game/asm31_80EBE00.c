@@ -29565,95 +29565,57 @@ static inline u32 call_object_getPanelParameters_ai_damageFlaggedPanelsInFront(u
     return find_panel_parameters(object, extra).flags;
 }
 
-typedef struct { u32 r4; Rec_spawn_panel_damage_object_sourceObj *r5; u32 r7; } call_ai_spawnPanelDamageObject_result;
-/* register form: generated wrapper: ai_spawnPanelDamageObject has no typed C interface yet */
-static inline call_ai_spawnPanelDamageObject_result call_ai_spawnPanelDamageObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(ai_spawnPanelDamageObject);
-    return (call_ai_spawnPanelDamageObject_result){ R4, G(Rec_spawn_panel_damage_object_sourceObj, R5), R7 };
-}
+BattleObject *spawn_panel_damage_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *sourceObj, u32 damageCounterDisabler);
 
 /* ai_damageFlaggedPanelsInFront: 080F1B24-080F1B78 THUMB, bn6f asm31.s:135296
  *
  * For each panel in a 6-column by 3-row area, if the panel lies in front of the
  * battle object (its signed offset times the facing direction is negative) and
  * the panel's flag bits for the object's alliance are set, spawn a panel damage
- * object there. The spawn call can change the scan column and the object and
- * attack pointers, so the loop follows the values it returns.
+ * object there.
  */
-#define SCAN_COL_FIRST 1
-#define SCAN_COL_LAST  6
-#define SCAN_ROW_FIRST 1
-#define SCAN_ROW_LAST  3
+enum {
+    SCAN_COL_FIRST = 1,
+    SCAN_COL_LAST = 6,
+    SCAN_ROW_FIRST = 1,
+    SCAN_ROW_LAST = 3
+};
 
-/* The original pushes r4 and r6 on entry and pops them back on return, so they
- * leave the function as they came in. They are passed in and returned unchanged. */
+/* Scans the flagged panels in front of the object, row by row, and spawns damage
+ * objects. */
+void damage_flagged_panels_in_front(BattleObject *obj, AIAttackVars *attack_vars) {
+    for (u32 row = SCAN_ROW_FIRST; row <= SCAN_ROW_LAST; row++) {
+        for (u32 column = SCAN_COL_FIRST; column <= SCAN_COL_LAST; column++) {
+            /* Facing direction of the object: +1 or -1 */
+            u32 facing = call_object_getFrontDirection_ai_damageFlaggedPanelsInFront(obj);
+            u32 column_offset = obj->PanelX - column;
 
-/* Scans the flagged panels in front of the object and spawns damage objects.
- * The scan column and row are locals; the spawn call's changes to r4 and r6
- * are not visible to the scan. */
-FlaggedPanelRegs damage_flagged_panels_in_front(FlaggedPanelRegs regs) {
-    u32 battle_obj = regs.r5;
-    AIAttackVars *attack_vars = regs.r7;
-    u32 scan_col = SCAN_COL_FIRST;
-    u32 scan_row = SCAN_ROW_FIRST;
+            /* Panel is in front of the object when facing * offset is negative */
+            if ((s32)(facing * column_offset) < 0) {
+                u32 panel_flags = call_object_getPanelParameters_ai_damageFlaggedPanelsInFront(column, row);
+                /* Per-alliance flag mask, a word table indexed by alliance */
+                u32 flag_mask = byte_80F1B70[obj->Alliance];
 
-    for (;;) {
-        /* Facing direction of the object: +1 or -1 */
-        u32 facing = call_object_getFrontDirection_ai_damageFlaggedPanelsInFront(G(BattleObject, battle_obj));
-        u32 col_offset = (u32)G(BattleObject, battle_obj)->PanelX - scan_col;
-
-        /* Panel is in front of the object when facing * offset is negative */
-        if ((s32)(facing * col_offset) < 0) {
-            u32 panel_flags = call_object_getPanelParameters_ai_damageFlaggedPanelsInFront(scan_col, scan_row);
-            u32 alliance = G(BattleObject, battle_obj)->Alliance;
-            /* Per-alliance flag mask, a word table indexed by alliance */
-            u32 flag_mask = byte_80F1B70[alliance];
-
-            if (panel_flags & flag_mask) {
-                u32 init_flag = attack_vars->HitElementFlags;
-                u32 damage = attack_vars->DamageAndExtraDamage;
-                call_ai_spawnPanelDamageObject_result spawned =
-                    call_ai_spawnPanelDamageObject(scan_col, scan_row, init_flag,
-                                                   A_byte_80F1B70, scan_col,
-                                                   battle_obj, damage);
-                /* The spawn call's returned column and pointers carry on the scan */
-                scan_col = spawned.r4;
-                battle_obj = (u32)(uintptr_t)spawned.r5;
-                attack_vars = G(AIAttackVars, spawned.r7);
+                if (panel_flags & flag_mask) {
+                    u32 element = attack_vars->HitElementFlags;
+                    u32 damage = attack_vars->DamageAndExtraDamage;
+                    /* The mask table's address goes in as the spawn Z,
+                     * and the column as the spawn parameters */
+                    spawn_panel_damage_object(column, row, element,
+                                              A_byte_80F1B70, column,
+                                              obj, damage);
+                }
             }
         }
-
-        /* Next column; after the last column, go to the next row */
-        scan_col = scan_col + 1;
-        if ((s32)scan_col <= SCAN_COL_LAST)
-            continue;
-        scan_col = SCAN_COL_FIRST;
-        scan_row = scan_row + 1;
-        if ((s32)scan_row > SCAN_ROW_LAST)
-            break;
     }
-
-    regs.r5 = battle_obj;
-    regs.r7 = attack_vars;
-    return regs;
 }
 
-/* ai_damageFlaggedPanelsInFront: inputs r5 r7 (r4 and r6 are read so they can be
- * restored); outputs r5 r6 r7 (r4 and r6 come back as they went in). */
+/* ai_damageFlaggedPanelsInFront: inputs r5 r7; outputs r5 r6 r7, all as they
+ * went in. */
 Next ai_damageFlaggedPanelsInFront(void) {
-    FlaggedPanelRegs regs = { R4, R5, R6, G(AIAttackVars, R7) };
-    regs = damage_flagged_panels_in_front(regs);
-    R4 = regs.r4;
-    R5 = regs.r5;
-    R6 = regs.r6;
-    R7 = (u32)(uintptr_t)regs.r7;
+    u32 object = R5;
+    damage_flagged_panels_in_front(G(BattleObject, R5), G(AIAttackVars, R7));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -30485,55 +30447,38 @@ static inline u32 call_object_isValidPanel_ai_attackFrontColumn(u32 column, u32 
     return panel_on_grid(column, row).valid;
 }
 
-typedef struct { u32 r1, r2, r3; Rec_spawn_column_attack_object_parent *r5; AIAttackVars *r7; } call_ai_spawnColumnAttackObject_result;
-/* register form: generated wrapper: ai_spawnColumnAttackObject has no typed C interface yet */
-static inline call_ai_spawnColumnAttackObject_result call_ai_spawnColumnAttackObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(ai_spawnColumnAttackObject);
-    return (call_ai_spawnColumnAttackObject_result){ R1, R2, R3, G(Rec_spawn_column_attack_object_parent, R5), G(AIAttackVars, R7) };
-}
+SpawnColumnResult spawn_column_attack_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, u32 damage, Rec_spawn_column_attack_object_parent *parent);
 
-/* Result of the column-attack pass: the values the adapter must restore to guest registers. */
+enum {
+    SPAWN_PARAMS_ENTRY_BYTES = 2   /* byte stride of the per-row entries in the spawn parameter table */
+};
 
 /* Check the three panels in the attacker's front column (rows -1, 0, +1). Each valid panel
- * gets a column attack, using the per-row power and offset from the lookup table. */
-void attackFrontColumn(Rec_spawn_column_attack_object_parent *object, AIAttackVars *attackVars, u32 entryR4, u32 entryR6) {
-
+ * gets a column attack, using the per-row spawn parameters from the lookup table. */
+void attackFrontColumn(BattleObject *attacker, AIAttackVars *attackVars) {
     s32 row;
 
     for (row = -1; row <= 1; row++) {
-        u32 panelX = call_object_getFrontDirection_ai_attackFrontColumn(G(BattleObject, object))
-                   + (u32)G(BattleObject, object)->PanelX;
-        u32 panelY = (u32)G(BattleObject, object)->PanelY + (u32)row;
-
-        /* The original pops the panel coordinates back after the validity check. */
+        u32 panelX = call_object_getFrontDirection_ai_attackFrontColumn(attacker) + attacker->PanelX;
+        u32 panelY = attacker->PanelY + row;
 
         if (call_object_isValidPanel_ai_attackFrontColumn(panelX, panelY) != 0) {
-            u32 offset = (u32)(row + 1) * 2;
-            u32 initFlag = attackVars->HitElementFlags;
-            u32 power = byte_80F1E48[offset / sizeof(*byte_80F1E48)];
+            u32 tableOffset = (row + 1) * SPAWN_PARAMS_ENTRY_BYTES;
+            u32 element = attackVars->HitElementFlags;
+            u32 spawnParams = byte_80F1E48[tableOffset / sizeof(*byte_80F1E48)];
             u32 damage = attackVars->DamageAndExtraDamage;
 
-            call_ai_spawnColumnAttackObject_result spawned =
-                call_ai_spawnColumnAttackObject(panelX, panelY, initFlag, offset,
-                                                power, (u32)(uintptr_t)object, damage);
-            object = spawned.r5;
-            attackVars = spawned.r7;
+            /* the table offset is also passed on as the spawn height */
+            spawn_column_attack_object(panelX, panelY, element, tableOffset, spawnParams, damage,
+                                       (Rec_spawn_column_attack_object_parent *)attacker);
         }
     }
-
 }
 
 /* ai_attackFrontColumn: r5 = attacker object, r7 = attack vars. */
 Next ai_attackFrontColumn(void) {
     u32 saved_r4 = R4, saved_r6 = R6;   /* the original pushes and pops them */
-    attackFrontColumn(G(Rec_spawn_column_attack_object_parent, R5), G(AIAttackVars, R7), R4, R6);
+    attackFrontColumn(G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = saved_r4, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
@@ -37118,15 +37063,11 @@ Next ai_getTierByteWithFlagBonus_80F3BF8(void) {
 }
 
 /* ── ai_getObjectPtr60Byte5_80F3C1C ── */
-/* Field offsets: the object's pointer to a linked record, and the byte read from it. */
-#define OBJECT_LINKED_DATA_PTR 0x60
-#define LINKED_DATA_BYTE_5     0x05
-
 /* Return byte 5 of the record linked to this object, or 0 if it has none. */
 u32 get_linked_data_byte(BattleObject *object) {
-    Rec_get_linked_data_byte_data *data = G(Rec_get_linked_data_byte_data, object->ExtraWord60);
+    Rec_get_linked_data_byte_data *data = (Rec_get_linked_data_byte_data *)object->ExtraBytes60;
 
-    if (data == 0)
+    if (data == NULL)
         return 0;
     return data->unk_05;
 }
@@ -132356,35 +132297,20 @@ static inline u32 call_object_getFrontDirection_ai_attackDiagonalPanelSweep(Batt
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r2; BattleObject *r5; AIAttackVars *r7; } call_battle_spawnLinkedObjectA0_result;
-/* register form: generated wrapper: battle_spawnLinkedObjectA0 has no typed C interface yet */
-static inline call_battle_spawnLinkedObjectA0_result call_battle_spawnLinkedObjectA0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battle_spawnLinkedObjectA0);
-    return (call_battle_spawnLinkedObjectA0_result){ R2, G(BattleObject, R5), G(AIAttackVars, R7) };
-}
+LinkedSpawnResult_battle_spawnLinkedObjectA0 spawn_linked_object_a0(u32 panelX, u32 panelY, u32 element, u32 *linkSlot, u32 spawnArg, BattleObject *parent, u32 damageWord);
 
 /* Diagonal panel sweep (AI attack).
  * Spawns a hit object on each panel along a diagonal, stepping the sweep one panel
  * at a time until it leaves the field (rows 0 and 4 are off the 3-row battlefield)
  * or reaches the alliance's edge column. */
 
-#define BATTLE_SWEEP_X          0x7D  /* current panel column */
-#define BATTLE_SWEEP_Y          0x7E  /* current panel row */
-#define BATTLE_SWEEP_STEPS      0x7F  /* hit objects spawned so far */
-#define BATTLE_SWEEP_DAMAGE     0x80  /* packed damage word passed to the spawner */
-#define BATTLE_SWEEP_LIST       0x84  /* pointer to the next hit-object slot */
-#define BATTLE_SWEEP_LIST_BASE  0x68  /* initial slot offset within the battle object */
-
-/* The original leaves r1..r3 holding internal values at exit, and r5/r7 hold the
- * object and attack vars (the spawner may return different ones). The adapter writes
- * these back so callers see the same registers. */
+enum {
+    SWEEP_COLUMN_VAR = 29,          /* extra variable: current panel column */
+    SWEEP_ROW_VAR = 30,             /* extra variable: current panel row */
+    SWEEP_HIT_COUNT_VAR = 31,       /* extra variable: hit objects spawned so far */
+    ROW_BELOW_FIELD = 4,            /* first row past the bottom of the field */
+    HIT_DELAY_PER_PANEL = 3         /* added to the spawn argument's delay byte for each panel */
+};
 
 PanelSweepExit ai_attack_diagonal_panel_sweep(AIData *aiData, BattleObject *object, AIAttackVars *vars) {
     /* Latch the attack's timing and damage into the attacker's vars. */
@@ -132392,57 +132318,52 @@ PanelSweepExit ai_attack_diagonal_panel_sweep(AIData *aiData, BattleObject *obje
     u32 damage = vars->Damage;
     u32 extraDamage = vars->ExtraDamage;
     object->ExtraWord80 = damage | (extraDamage << 16);
-    object->ExtraWord84 = (u32)(uintptr_t)object + BATTLE_SWEEP_LIST_BASE;
-    object->ExtraVars[31] = 0;
+    /* The hit objects are linked into consecutive word slots of the attacker. */
+    object->ExtraWords84 = &object->ExtraWord68;
+    object->ExtraVars[SWEEP_HIT_COUNT_VAR] = 0;
 
     /* Start the sweep on the panel in front of the attacker. */
     u32 frontDir = call_object_getFrontDirection_ai_attackDiagonalPanelSweep(object);
     u32 panelX = object->PanelX;
     u32 panelY = object->PanelY;
-    u32 boost2 = vars->AttackBoost2;
-    s32 rowStep = dword_810BB58[boost2];
-    object->ExtraVars[29] = frontDir + panelX;
-    object->ExtraVars[30] = panelY + rowStep;
+    s32 rowStep = dword_810BB58[vars->AttackBoost2];
+    object->ExtraVars[SWEEP_COLUMN_VAR] = frontDir + panelX;
+    object->ExtraVars[SWEEP_ROW_VAR] = panelY + rowStep;
 
     for (;;) {
-        u32 x = object->ExtraVars[29];
-        u32 y = object->ExtraVars[30];
+        u32 column = object->ExtraVars[SWEEP_COLUMN_VAR];
+        u32 row = object->ExtraVars[SWEEP_ROW_VAR];
 
-        /* Row 0 or 4 is off the battlefield: stop. */
-        if (y == 0 || y == 4)
-            return (PanelSweepExit){ y, (u32)(uintptr_t)object, (u32)(uintptr_t)vars };
+        /* Off the top or bottom of the battlefield: stop. */
+        if (row == 0 || row == ROW_BELOW_FIELD)
+            return (PanelSweepExit){ row, (uintptr_t)object, (uintptr_t)vars };
 
         /* Reached this alliance's edge column: stop. */
-        u32 alliance = object->Alliance;
-        u32 edgeColumn = dword_810BB60[alliance];
-        if (x == edgeColumn)
-            return (PanelSweepExit){ y, (u32)(uintptr_t)object, (u32)(uintptr_t)vars };
+        u32 edgeColumn = dword_810BB60[object->Alliance];
+        if (column == edgeColumn)
+            return (PanelSweepExit){ row, (uintptr_t)object, (uintptr_t)vars };
 
         /* Spawn a hit object on this panel. */
         u32 element = object->Element;
-        u32 listSlot = object->ExtraWord84;
-        u32 steps = object->ExtraVars[31];
-        u32 boostBits = vars->AttackBoost2;
-        u32 timerBits = vars->TimerOrCycles;
-        u32 packed = boostBits | ((3u * steps) << 8) | (timerBits << 16);
+        u32 *linkSlot = object->ExtraWords84;
+        u32 hitCount = object->ExtraVars[SWEEP_HIT_COUNT_VAR];
+        u32 boost = vars->AttackBoost2;
+        u32 timer = vars->TimerOrCycles;
+        u32 spawnArg = boost | ((HIT_DELAY_PER_PANEL * hitCount) << 8) | (timer << 16);
         u32 damageWord = object->ExtraWord80;
 
-        call_battle_spawnLinkedObjectA0_result spawn =
-            call_battle_spawnLinkedObjectA0(x, y, element, listSlot, packed, (u32)(uintptr_t)object, damageWord);
-        object = spawn.r5;
-        vars = spawn.r7;
+        spawn_linked_object_a0(column, row, element, linkSlot, spawnArg, object, damageWord);
 
-        /* Advance the list slot and move the sweep to the next panel. */
-        object->ExtraWord84 = object->ExtraWord84 + 4;
+        /* Advance the link slot and move the sweep to the next panel. */
+        object->ExtraWords84++;
 
-        u32 frontDir2 = call_object_getFrontDirection_ai_attackDiagonalPanelSweep(object);
-        object->ExtraVars[29] = frontDir2 + (u32)object->ExtraVars[29];
+        u32 columnStep = call_object_getFrontDirection_ai_attackDiagonalPanelSweep(object);
+        object->ExtraVars[SWEEP_COLUMN_VAR] += columnStep;
 
-        boost2 = vars->AttackBoost2;
-        s32 nextRowStep = dword_810BB58[boost2];
-        object->ExtraVars[30] = (u32)object->ExtraVars[30] + nextRowStep;
+        s32 nextRowStep = dword_810BB58[vars->AttackBoost2];
+        object->ExtraVars[SWEEP_ROW_VAR] += nextRowStep;
 
-        object->ExtraVars[31] = (u32)object->ExtraVars[31] + 1;
+        object->ExtraVars[SWEEP_HIT_COUNT_VAR]++;
     }
 }
 

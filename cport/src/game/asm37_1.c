@@ -6058,7 +6058,7 @@ enum {
 
 
 /* Also reports the address of the last event flag byte tested, which stays as passed in if none was. */
-static FindActiveEntryResult search_entry_list(u32 target, u32 *flag_address) {
+FindActiveEntryResult search_entry_list(u32 target, u32 *flag_address) {
     /* The map index selects the current map's list. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigameFindActiveEntry();
 

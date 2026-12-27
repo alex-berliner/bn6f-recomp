@@ -2959,19 +2959,11 @@ enum {
 };
 
 /* The object that runs the event script; layout as this function uses it. */
-typedef struct {
-    u8 pad_00[2];
-    u8 State;
-} SelectFadeObject;
 
-typedef struct {
-    ScreenFadeResult fade;   /* all zero if the fade was not called */
-    SoundQueueFlags flags;
-} SelectFadeResult;
 
 /* Open the screen fade to state 8 when the Select button is pressed or when the
  * event script has finished running. Otherwise leave the object alone. */
-static SelectFadeResult select_fade_to_state8(u32 eventSoundArg, SelectFadeObject *object) {
+SelectFadeResult select_fade_to_state8(u32 eventSoundArg, SelectFadeObject *object) {
     SelectFadeResult outcome = {0};
     u32 objectAddress = (uintptr_t)object;
 
@@ -12042,15 +12034,10 @@ typedef struct {
 
 
 /* what the list refresh leaves behind for the adapter */
-typedef struct {
-    u32 last_list_offset;
-    u32 bytes_left;
-    u32 end_marker_address;
-} ListRefreshResult;
 
 /* Copy two lists from the shared buffer into the record, then store the number
  * of entries before each list's end marker in the record's count bytes. */
-static ListRefreshResult load_two_lists(ListRecord *address) {
+ListRefreshResult load_two_lists(ListRecord *address) {
     const SharedListBuffer *shared = (const SharedListBuffer *)&word_2006770;
     ListRecord *record = address; /* the exported interface passes a number */
 
@@ -20478,64 +20465,63 @@ Next link_waitSlotsMarker62ThenCountdown_803E6F8(void) {
 /* ── link_waitSlotsMarker62At20ThenCountdown_803E740 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 slot_timer_enabled(u32 slot);
-/* generated wrapper: link_isSlotTimerEnabled_803E78C calls its typed function slot_timer_enabled directly (C values, no guest registers) */
-static inline bool call_link_isSlotTimerEnabled_803E78C_sub_803E740(u32 slot) {
-    u32 result = slot_timer_enabled(slot);
-    return result == 0;
-}
 
 enum {
-    LINK_SLOTS_DONE = 8,      /* u8 in the r6 state: set once every slot has passed */
-    LINK_WAIT_TIMER = 0xC,    /* u16 in the r6 state: frame countdown */
-    LINK_SLOT_DATA = 0x20,    /* offset of the checked halfword from the slot data pointer */
-    LINK_SLOT_READY = 0x62
+    LINK_OFFSET_SCALE = 4,          /* factor the marker offset is built with */
+    LINK_OFFSET_BASE = 8,           /* scaled by the factor above to give the marker offset */
+    LINK_SLOT_DATA = 0x20,          /* offset of the checked halfword from the slot data pointer */
+    LINK_SLOT_READY = 0x62          /* marker value of a ready slot */
 };
 
 typedef struct {
-    u32 dataOffset;   /* r1: 4 on entering the loop, LINK_SLOT_DATA once a slot was read */
-    Rec_LinkSlotWait_checkedData *checkedData;  /* r2: slot data pointer of the last slot looked at */
-    u32 dataStride;   /* r3: 8 once the loop has been entered */
-    u32 slotData;     /* r5: advanced by one halfword per slot passed */
-    u32 slotsLeft;    /* r7 */
+    u32 offsetScale;    /* LINK_OFFSET_SCALE once the loop is entered, LINK_SLOT_DATA once a marker was read */
+    Rec_LinkSlotWait_checkedData *checkedData;  /* slot data of the last slot looked at */
+    u32 offsetBase;     /* LINK_OFFSET_BASE once the loop has been entered */
+    u16 *slotData;      /* advanced by one halfword per slot passed */
+    u32 slotsLeft;
+    bool carry;         /* of the last comparison made, else as on entry */
+    bool overflow;      /* of the last comparison made, else as on entry */
 } LinkSlotWait;
 
-/* register form: C and V come from the last comparison made, but stay as on entry
- * when no comparison happens, so they are set at the point of each comparison. */
-static void set_compare_flags(u32 a, u32 b) {
-    SET_FLAGS_CMP(a, b);
+/* Keep the carry and overflow of the comparison of a with b. */
+static void record_compare(LinkSlotWait *result, u32 a, u32 b) {
+    result->carry = a >= b;
+    result->overflow = (((a ^ b) & (a ^ (a - b))) >> 31) != 0;
 }
 
 /* Check the link slots in turn: each one with its slot timer enabled must report ready.
  * Once all have passed, latch that in the state. After that, run down the wait timer.
  * Stops early, without touching the timer, at the first slot that is not ready.
- * The first three arguments are only passed through when the slot loop is skipped. */
-static LinkSlotWait wait_for_link_slots_sub_803E740(u32 dataOffset, Rec_LinkSlotWait_checkedData *checkedData, u32 dataStride,
-                                        u32 slotData, Rec_wait_for_link_slots_sub_803E740_state *state, u32 slotsLeft) {
-    LinkSlotWait result = { dataOffset, checkedData, dataStride, slotData, slotsLeft };
+ * The values the slot loop would set are only passed through when it is skipped. */
+static LinkSlotWait wait_for_link_slots_sub_803E740(u32 offsetScale, Rec_LinkSlotWait_checkedData *checkedData, u32 offsetBase,
+                                        u16 *slotData, Rec_wait_for_link_slots_sub_803E740_state *state, u32 slotsLeft,
+                                        bool carry, bool overflow) {
+    LinkSlotWait result = { offsetScale, checkedData, offsetBase, slotData, slotsLeft, carry, overflow };
 
     if (state->unk_08 == 0) {
         u32 slot = 0;
         bool more;
 
-        result.dataOffset = 4;
-        result.dataStride = 8;
+        result.offsetScale = LINK_OFFSET_SCALE;
+        result.offsetBase = LINK_OFFSET_BASE;
 
         do {
-            result.checkedData = G(Rec_LinkSlotWait_checkedData, result.slotData);
+            result.checkedData = (Rec_LinkSlotWait_checkedData *)result.slotData;
 
-            if (!call_link_isSlotTimerEnabled_803E78C_sub_803E740(slot + 1)) {
-                u32 status = result.checkedData->unk_20;
-                result.dataOffset = LINK_SLOT_DATA;
-                if (status != LINK_SLOT_READY) {
-                    set_compare_flags(status, LINK_SLOT_READY);
+            /* slot timers are numbered from 1 */
+            if (slot_timer_enabled(slot + 1) != 0) {
+                u32 marker = result.checkedData->unk_20;
+                result.offsetScale = LINK_SLOT_DATA;
+                if (marker != LINK_SLOT_READY) {
+                    record_compare(&result, marker, LINK_SLOT_READY);
                     return result;
                 }
             }
 
             slot++;
-            result.slotData += 2;
+            result.slotData++;
             more = (s32)result.slotsLeft > 1;
-            set_compare_flags(result.slotsLeft, 1);
+            record_compare(&result, result.slotsLeft, 1);
             result.slotsLeft--;
         } while (more);
 
@@ -20544,7 +20530,7 @@ static LinkSlotWait wait_for_link_slots_sub_803E740(u32 dataOffset, Rec_LinkSlot
 
     u32 waitTimer = state->unk_0C;
     if (waitTimer != 0) {
-        set_compare_flags(waitTimer, 1);
+        record_compare(&result, waitTimer, 1);
         state->unk_0C = waitTimer - 1;
     }
     return result;
@@ -20552,13 +20538,12 @@ static LinkSlotWait wait_for_link_slots_sub_803E740(u32 dataOffset, Rec_LinkSlot
 
 /* link_waitSlotsMarker62At20ThenCountdown_803E740(r5 = slot data, r6 = link state, r7 = slot count) -> r0 = 0, r1-r3, r5, r7, flags */
 Next link_waitSlotsMarker62At20ThenCountdown_803E740(void) {
-    LinkSlotWait result = wait_for_link_slots_sub_803E740(R1, G(Rec_LinkSlotWait_checkedData, R2), R3, R5, G(Rec_wait_for_link_slots_sub_803E740_state, R6), R7);
-    R1 = result.dataOffset;
-    R2 = (u32)(uintptr_t)result.checkedData;
-    R3 = result.dataStride;
-    R5 = result.slotData;
+    LinkSlotWait result = wait_for_link_slots_sub_803E740(R1, G(Rec_LinkSlotWait_checkedData, R2), R3, G(u16, R5), G(Rec_wait_for_link_slots_sub_803E740_state, R6), R7, CARRY_FLAG(), OVERFLOW_FLAG());
+    R1 = result.offsetScale, R3 = result.offsetBase;
+    R2 = (u32)(uintptr_t)result.checkedData, R5 = (u32)(uintptr_t)result.slotData;
     R7 = result.slotsLeft;
     SET_FLAGS_NZ(R0 = 0);
+    cpu.c = result.carry, cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

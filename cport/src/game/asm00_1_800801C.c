@@ -9838,18 +9838,21 @@ Next getT3Entry(void) {
 }
 
 /* ── battle_DecrementAllianceCounterSlot4_800A104 ── */
-/* Decrement the slot-4 alliance counter in the battle state, unless the
- * object's AI data disables counter decrement. Matches the original's
- * byte-wide store, so a count of 0 wraps to 0xFF. */
+/* Battle state, layout as this function uses it: one count of actors per alliance. */
+typedef struct {
+    u8 pad_00[4];
+    u8 ActorCount[2];
+} BattleStateActorCounts;
+
+/* Take one off the actor count of the object's alliance, unless the object's
+ * AI data marks it as an uncounted actor. The count is a byte, so 0 wraps to 0xFF. */
 void decrement_alliance_counter_slot4(BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
     if (ai_data->IsUncountedActor != 0)
         return;
 
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u8 *slot_addr = G(u8, (uintptr_t)battle_state + battle_object->Alliance + 4);
-    u8 count = *slot_addr;
-    *slot_addr = count - 1;
+    BattleStateActorCounts *counts = (BattleStateActorCounts *)eToolkit.BattleStatePtr;
+    counts->ActorCount[battle_object->Alliance]--;
 }
 
 /* battle_DecrementAllianceCounterSlot4_800A104(r5 = battle object, r10 = toolkit) */

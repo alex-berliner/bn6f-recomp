@@ -2578,11 +2578,13 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(u
 NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value) {
     NaviStatsSlot slot;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(navi_arg);
+    NaviStats *records = eToolkit.NaviStatsPtr;
 
     slot.scaled = navi_index * sizeof(NaviStats);
-    slot.base = (uintptr_t)eToolkit.NaviStatsPtr;
-    slot.entry = G(u8, slot.base + slot.scaled);
-    ST8((u32)(uintptr_t)slot.entry + offset, value);
+    slot.base = (uintptr_t)records;
+    /* the record as raw bytes: the caller chooses which one to set */
+    slot.entry = (u8 *)&records[navi_index];
+    slot.entry[offset] = value;
     return slot;
 }
 
@@ -3451,53 +3453,48 @@ Next loc_8013956(void) {
 }
 
 /* ── battleObject_playerCounterSpawnPinkRingIfReady_80139C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4; BattleObject *r5; u32 r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4 call_callPossiblyGetBattleEmotion_8015B54_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4){ R0, R2, R3, R4, G(BattleObject, R5), R6 };
-}
-
-typedef struct { BattleObject *r5; } call_SpawnCounterPinkRingMaybe_80C4C12_result;
+BattleEmotion forward_battle_emotion(u32 alliance);
 BattleObject *spawn_counter_pink_ring(u32 x, u32 y, u32 z, u32 params, BattleObject *owner, u32 *slot_addr_addr);
-/* generated wrapper: SpawnCounterPinkRingMaybe_80C4C12 calls its typed function spawn_counter_pink_ring directly (C values, no guest registers) */
-static inline call_SpawnCounterPinkRingMaybe_80C4C12_result call_SpawnCounterPinkRingMaybe_80C4C12(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
-    BattleObject *result = spawn_counter_pink_ring(r1, r2, r3, r4, G(BattleObject, r5), r7);
-    return (call_SpawnCounterPinkRingMaybe_80C4C12_result){ result };
-}
+
+enum {
+    MAX_PINK_RING_AI_INDEX = 0xB, /* highest AI index that can get the ring */
+    EMOTION_PINK_RING = 2,        /* battle emotion that calls for the ring */
+    PINK_RING_X = 4,
+    PINK_RING_Z = 0x10
+};
 
 /* If the player's battle object is alive, is a player-type actor with a low AI index,
- * its emotion state is 2, and its AI script offset is 0, spawn the counter pink ring.
- * Returns the object pointer (r5): the spawned result, or obj unchanged if nothing spawns. */
-BattleObject *player_counter_spawn_pink_ring_if_ready(u32 r4, BattleObject *obj) {
+ * its side's battle emotion calls for the ring and no ring is recorded yet in its AI data,
+ * spawn the counter pink ring and let it record itself there.
+ * Returns the spawned ring, or obj unchanged if nothing spawns. */
+BattleObject *player_counter_spawn_pink_ring_if_ready(u32 ringParams, BattleObject *obj) {
     AIData *aiData = obj->AIDataPtr;
 
     if (obj->HP == 0)
         return obj;
     if (aiData->ActorType != ACTOR_TYPE_PLAYER)
         return obj;
-    if (aiData->AIIndex > 0xB)
+    if (aiData->AIIndex > MAX_PINK_RING_AI_INDEX)
         return obj;
 
-    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_playerCounterSpawnPinkRingIfReady_80139C4 emotion =
-        call_callPossiblyGetBattleEmotion_8015B54_battleObject_playerCounterSpawnPinkRingIfReady_80139C4(obj->Alliance);
-    if (emotion.r0 != 2)
-        return emotion.r5;
+    BattleEmotion battleEmotion = forward_battle_emotion(obj->Alliance);
+    if (battleEmotion.emotion != EMOTION_PINK_RING)
+        return obj;
 
-    u32 *scriptOffsetPtr = (u32 *)&aiData->AIScriptOffset;
-    if (*scriptOffsetPtr != 0)
-        return emotion.r5;
+    u32 *ringSlot = (u32 *)&aiData->AIScriptOffset;
+    if (*ringSlot != 0)
+        return obj;
 
-    return call_SpawnCounterPinkRingMaybe_80C4C12(4, emotion.r2, 0x10, emotion.r4,
-                                                  (u32)(uintptr_t)emotion.r5, scriptOffsetPtr).r5;
+    /* the mood is passed on as the ring's y argument, as the original does */
+    return spawn_counter_pink_ring(PINK_RING_X, battleEmotion.mood, PINK_RING_Z, ringParams, obj, ringSlot);
 }
 
-/* r4 = unused by callers' state, r5 = battle object -> r5; r7 is saved/restored like the original's push/pop */
+/* r4 = ring params, r5 = battle object; r5 and r7 are handed back as they came in */
 Next battleObject_playerCounterSpawnPinkRingIfReady_80139C4(void) {
+    u32 object = R5;
     u32 savedR7 = R7;
-    R5 = (u32)(uintptr_t)player_counter_spawn_pink_ring_if_ready(R4, G(BattleObject, R5));
+    player_counter_spawn_pink_ring_if_ready(R4, G(BattleObject, object));
+    R5 = object;
     R7 = savedR7;
     RETURN_TO_CALLER();
 }

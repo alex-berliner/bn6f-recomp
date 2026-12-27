@@ -14318,4 +14318,64 @@ typedef struct {
     u32 slot;
 } LoadedEntry;
 
+/* battleObject_queueOamFromTableRow_811FAF4 */
+typedef struct {
+    u32 next_row;
+    u32 attr2_left;    /* attribute 2 if drawn, else the layer or the blink mask */
+    u32 layer_left;    /* layer if drawn, else the row as given */
+    u32 order_left;    /* list position if drawn, else the table address */
+} RowDrawResult;
+
+/* battle_chipEffectDispatcher_80109A4 */
+typedef struct {
+    u32 value;    /* the chip's value */
+    u32 leftover; /* scratch value some handlers leave behind; otherwise the one passed in */
+} ChipEffectResult;
+
+/* battle_spawnEStructRecordsFromTable_80465A0 */
+typedef struct {
+    u32 terminator;   /* address of the ending entry */
+    u32 entry_offset; /* table offset of the last entry initialised */
+    u32 value;        /* parameter of the last entry initialised */
+} EmotionWalkResult;
+
+/* list_loadTwoListsAndCounts_803BA28 */
+typedef struct {
+    u32 last_list_offset;
+    u32 bytes_left;
+    u32 end_marker_address;
+} ListRefreshResult;
+
+/* object_selectFadeToState8 */
+typedef struct {
+    u8 pad_00[2];
+    u8 State;
+} SelectFadeObject;
+
+/* object_selectFadeToState8 */
+typedef struct {
+    ScreenFadeResult fade;   /* all zero if the fade was not called */
+    SoundQueueFlags flags;
+} SelectFadeResult;
+
+/* rfu_handleDisconnectMsg */
+typedef struct {
+    u8 State;
+    u8 pad_01[1];
+    u8 SubState;
+} RfuStatusBlock;
+
+/* rfu_handleDisconnectMsg */
+typedef struct {
+    RfuClearSlotResult slotResult; /* result of the slot clear, or the slot id and compare flags */
+    u32 leftover;                  /* leftover value the caller sees afterwards */
+} DisconnectOutcome;
+
+/* rfu_pollSlotDisconnect */
+typedef struct {
+    u32 addressOrFlags;
+    u32 recordOrFlags;
+    u32 slotOrSaved;
+} DisconnectPollResult;
+
 #endif

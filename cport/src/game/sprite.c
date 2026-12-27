@@ -1919,20 +1919,32 @@ Next sprite_removeShadow(void) {
 }
 
 /* ── sprite_getIndirectWordShr5_8002E68 ── */
-/* sprite_getIndirectWordShr5_8002E68(r5 = object) -> r0
- * Selects the sub-block from the high nibble of byte +2 of the object, follows two
- * pointers stored in it, and returns the word at the resulting address shifted right by 5.
+enum {
+    SPRITE_OFFSET_HIGH_NIBBLE = 0xF0  /* part of SpriteOffset that locates the sprite data in the object */
+};
+
+/* layout as this function uses it: the sprite data inside an object */
+typedef struct {
+    u8 pad_00[24];
+    u32 WordOffset;   /* byte offset of the wanted word from the data base */
+    u8 **DataBasePtr; /* points to the pointer to the data base */
+} SpriteDataRecord;
+
+/* sprite_getIndirectWordShr5_8002E68
+ * Finds the object's sprite data from the high nibble of its sprite offset byte, follows
+ * the data base pointer, and returns the word at the stored offset shifted right by 5.
  * Read-only: no memory is written. */
-static u32 read_object_field_shifted(Rec_read_object_field_shifted_object *object) {
-    Rec_read_object_field_shifted_sub_block *sub_block = G(Rec_read_object_field_shifted_sub_block, (u32)(uintptr_t)object + (object->unk_02 & 0xF0));
-    u32 table = LD32(sub_block->unk_1C);
-    u32 *field_addr = G(u32, table + sub_block->unk_18);
-    return *field_addr >> 5;
+static u32 read_sprite_data_word_shifted(ObjectHeader *object) {
+    SpriteDataRecord *sprite =
+        (SpriteDataRecord *)((u8 *)object + (object->SpriteOffset & SPRITE_OFFSET_HIGH_NIBBLE));
+    u8 *data_base = *sprite->DataBasePtr;
+    u32 *word = (u32 *)(data_base + sprite->WordOffset);
+    return *word >> 5;
 }
 
-/* sprite_getIndirectWordShr5_8002E68: r5 = object -> r0 = shifted field value */
+/* sprite_getIndirectWordShr5_8002E68: r5 = object -> r0 = shifted data word */
 Next sprite_getIndirectWordShr5_8002E68(void) {
-    R0 = read_object_field_shifted(G(Rec_read_object_field_shifted_object, R5));
+    R0 = read_sprite_data_word_shifted(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

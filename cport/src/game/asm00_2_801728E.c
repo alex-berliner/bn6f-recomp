@@ -6311,71 +6311,38 @@ Next battleObject_tickCounterTimer_801A420(void) {
 }
 
 /* ── battle_spawnHitEffectAtArm_801A42E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E call_getBattleArmPositionMaybe_8018810_battle_spawnHitEffectAtArm_801A42E(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E){ R0, R1, R5, R6 };
-}
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
+SpawnedBattleObject spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(u32 x, u32 y, u32 z, u32 params, BattleObject *related);
 
-typedef struct { u32 r3; BattleObject *r5; u32 r6, r7; } call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E;
-/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
-static inline call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E call_battle_spawnObject6B_linkRelated_80E8124_battle_spawnHitEffectAtArm_801A42E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
-    return (call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E){ R3, G(BattleObject, R5), R6, R7 };
-}
+enum {
+    HIT_EFFECT_ARM_POSE = 5 /* arm attachment slot where the hit effect appears */
+};
 
-/* Offsets into the collision data block of a battle object. */
-#define COLLISION_ACTIVE_BYTE_OFFSET 0x74 /* u8: nonzero when the arm hit effect is enabled */
-#define COLLISION_EFFECT_HALF_OFFSET 0x80 /* u16: nonzero when the effect has a sprite set */
-
-/* The four registers this routine hands back to its caller. */
-
-/* Spawns a hit effect at the object's arm if its collision data enables one.
- * regs.r5 is the battle object. Returns regs unchanged when nothing is spawned. */
-HitEffectRegs spawn_hit_effect_at_arm(HitEffectRegs regs) {
-    BattleObject *object = regs.r5;
-    CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
+/* Spawns a hit effect at the object's arm if its collision data enables one
+ * and there is damage to show. */
+void spawn_hit_effect_at_arm(BattleObject *object) {
+    CollisionData *collision = object->CollisionDataPtr;
 
     if (collision->ExclamationIndicator == 0)
-        return regs;
+        return;
     if (collision->FinalDamage == 0)
-        return regs;
+        return;
 
     /* Work out where the arm is, using the object's name, alliance and facing. */
-    call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E arm =
-        call_getBattleArmPositionMaybe_8018810_battle_spawnHitEffectAtArm_801A42E(
-            object->NameID,
-            5,
-            object->Alliance,
-            object->DirectionFlip);
+    ArmPosition_getBattleArmPositionMaybe_8018810 arm =
+        get_battle_arm_position(object->NameID, HIT_EFFECT_ARM_POSE, object->Alliance, object->DirectionFlip);
 
-    /* Spawn the effect at that position (x and y in the upper halves). */
-    call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E spawned =
-        call_battle_spawnObject6B_linkRelated_80E8124_battle_spawnHitEffectAtArm_801A42E(
-            arm.r0 << 16, 0, arm.r1 << 16, 0, arm.r5);
-
-    /* r4 is restored from the stack in the original, so it keeps its entry value. */
-    return (HitEffectRegs){ regs.r4, spawned.r5, spawned.r6, spawned.r7 };
+    /* Spawn the effect at that position (the offsets go in the upper halves), linked to the object. */
+    spawn_and_link_battle_spawnObject6B_linkRelated_80E8124(arm.x << 16, 0, arm.y << 16, 0, object);
 }
 
 /* battle_spawnHitEffectAtArm_801A42E: 0801A42E-0801A45C THUMB */
 Next battle_spawnHitEffectAtArm_801A42E(void) {
-    HitEffectRegs out = spawn_hit_effect_at_arm((HitEffectRegs){ R4, G(BattleObject, R5), R6, R7 });
-    R4 = out.r4;
-    R5 = (u32)(uintptr_t)out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 saved = R4;
+    u32 object = R5;
+    spawn_hit_effect_at_arm(G(BattleObject, object));
+    R4 = saved;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

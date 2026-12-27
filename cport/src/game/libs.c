@@ -6433,20 +6433,11 @@ enum {
 };
 
 /* The caller's status block, layout as this function uses it */
-typedef struct {
-    u8 State;
-    u8 pad_01[1];
-    u8 SubState;
-} RfuStatusBlock;
 
-typedef struct {
-    RfuClearSlotResult slotResult; /* result of the slot clear, or the slot id and compare flags */
-    u32 leftover;                  /* leftover value the caller sees afterwards */
-} DisconnectOutcome;
 
 /* If the current slot's reply is a disconnect message, clear that slot and
  * record the outcome in the caller's status block. */
-static DisconnectOutcome resolve_disconnect_message(RfuStatusBlock *status, u32 leftoverOnEntry, u32 leftoverAfterClear) {
+DisconnectOutcome resolve_disconnect_message(RfuStatusBlock *status, u32 leftoverOnEntry, u32 leftoverAfterClear) {
     u32 slot = rfuSlotId;
     u32 reply = *((u16 *)rfuConnectionSlots[slot]);
     DisconnectOutcome outcome;
@@ -8650,13 +8641,8 @@ typedef struct {
 } RfuLinkStateRecord;
 
 /* Values the poll leaves behind for its caller; their meaning depends on the path taken. */
-typedef struct {
-    u32 addressOrFlags;
-    u32 recordOrFlags;
-    u32 slotOrSaved;
-} DisconnectPollResult;
 
-static DisconnectPollResult poll_rfu_slot_disconnect(u32 recordIn, u32 slotIn, u32 savedValue) {
+DisconnectPollResult poll_rfu_slot_disconnect(u32 recordIn, u32 slotIn, u32 savedValue) {
     DisconnectPollResult out;
     RfuClearSlotResult cleared;
     u32 flags = byte_201028C;
@@ -23219,52 +23205,57 @@ Next m4a_SongNumStart(void) {
 }
 
 /* ── sound_startOrContinueSong ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sound_814F104 has no typed C interface yet */
-static inline void call_sound_814F104_sound_startOrContinueSong(u32 r0, u32 r1, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(sound_814F104);
-}
+SoundSetupResult sound_814F104_body(Rec_channel_is_busy_ch *ch, SongStartHeader *rom, u32 entry_r2, u32 entry_r7, u32 entry_r8, u32 r9, u32 r11, u32 r12);
 
-/* sound_startOrContinueSong (0814E950): start or continue the music track in the
- * sound-table entry selected by r0 (low 16 bits).
+/* One 12-byte entry of gMPlayTable; layout as this function uses it. */
+typedef struct MPlayTableEntry_sound_startOrContinueSong {
+    Rec_channel_is_busy_ch *player;   /* 0x00: the song's music player */
+    u8 pad_04[8];
+} MPlayTableEntry_sound_startOrContinueSong;
+
+/* sound_startOrContinueSong (0814E950): start or continue the music track of
+ * the given sound-table entry (low 16 bits of the index).
  *
- * Each sound-table entry is 8 bytes: word 0 is the song's reference value, and
- * the u16 at +4 is a song index into gMPlayTable (12 bytes per song). The song's
- * player structure is compared against the entry. If they differ, the player is
- * sent to sound_814F104 with the entry's value. If they match, the player is sent
- * to sound_814F104 only when its status halfword is zero or its word at +4 is
- * negative (the track has stopped or is not running). */
-static void start_or_continue_song(u32 entry_index, u32 caller_r9,
-                                   u32 caller_r11, u32 caller_r12) {
-    const Rec_sound_MusicTable *entry = &sound_MusicTable[(entry_index & 0xFFFF)];
-    u32 song = entry->MusicTable_Tup_Unk_04;
-    Rec_channel_is_busy_ch *player = G(Rec_channel_is_busy_ch, LD32(A_gMPlayTable + song * 12u));
-    u32 player_ref = player->unk_00;
-    u32 entry_ref = (u32)(uintptr_t)entry->MusicTable_Tup_Ptr_00;
+ * The entry holds the song header and the number of the music player (an entry
+ * of gMPlayTable) that plays it. If the player holds another song, the entry's
+ * song is started on it. If it already holds this song, the song is started
+ * again only when the player's status halfword is zero or its status word is
+ * negative (the track has stopped or is not running).
+ *
+ * The carried values are only handed on to the song start routine. */
+static void start_or_continue_song(u32 entry_index, u32 carried_a, u32 carried_b,
+                                   u32 carried_c, u32 carried_d, u32 carried_e) {
+    const Rec_sound_MusicTable *entry = &sound_MusicTable[entry_index & 0xFFFF];
+    const MPlayTableEntry_sound_startOrContinueSong *players = (const MPlayTableEntry_sound_startOrContinueSong *)gMPlayTable;
+    Rec_channel_is_busy_ch *player = players[entry->MusicTable_Tup_Unk_04].player;
+    u32 playing_song = player->unk_00;
+    SongStartHeader *song_header = entry->MusicTable_Tup_Ptr_00;
+    u32 requested_song = (uintptr_t)song_header;
 
-    if (player_ref != entry_ref) {
-        call_sound_814F104_sound_startOrContinueSong((u32)(uintptr_t)player, entry_ref, caller_r9, caller_r11, caller_r12);
+    if (playing_song != requested_song) {
+        sound_814F104_body(player, song_header, requested_song, carried_a, carried_b,
+                           carried_c, carried_d, carried_e);
         return;
     }
 
-    /* Same reference: restart only if the track is stopped or not running. */
+    /* Same song: restart only if the track is stopped or not running. */
     {
         u16 status = player->unk_04_u16;
-        s32 running_value = (s32)player->unk_04;
+        u32 status_word = player->unk_04;
 
-        if (status == 0 || running_value < 0)
-            call_sound_814F104_sound_startOrContinueSong((u32)(uintptr_t)player, player_ref, caller_r9, caller_r11, caller_r12);
+        if (status == 0 || (s32)status_word < 0)
+            sound_814F104_body(player, song_header, status_word, carried_a, carried_b,
+                               carried_c, carried_d, carried_e);
     }
 }
 
 /* sound_startOrContinueSong(r0 = sound-table entry index) */
 Next sound_startOrContinueSong(void) {
-    start_or_continue_song(R0, R9, R11, R12);
+    u32 kept_r7 = R7;
+    u32 kept_r8 = R8;
+    start_or_continue_song(R0, kept_r7, kept_r8, R9, R11, R12);
+    R7 = kept_r7;
+    R8 = kept_r8;
     RETURN_TO_CALLER();
 }
 
@@ -25954,45 +25945,44 @@ static inline void call_setEntryStateFromFlag(Rec_set_entry_state_from_flag_entr
     set_entry_state_from_flag(entry);
 }
 
-/* Table layout used by sound_setTrackByte17ByMask_814FB14 (offsets from the table header pointer). */
-#define TABLE_SENTINEL_OFF  0x34   /* lock word: SENTINEL when idle, SENTINEL+1 while walking */
-#define TABLE_COUNT_OFF     0x08   /* u8: number of entries */
-#define TABLE_ENTRIES_OFF   0x2C   /* u32: pointer to the first entry */
-#define TABLE_ENTRY_SIZE    0x50   /* bytes per entry */
-#define ENTRY_FLAG_OFF      0x00   /* u8: bit 7 marks the entry as active */
-#define ENTRY_VALUE_OFF     0x17   /* u8: value written by the update */
-#define TABLE_SENTINEL      0x68736D53u
+enum {
+    PLAYER_LOCK_IDLE = 0x68736D53,  /* sound driver ID word; one higher while the tracks are being walked */
+    TRACK_FLAG_ACTIVE = 0x80        /* bit of a track's flag byte: the track is in use */
+};
 
-/* Walk every entry of the table. An entry is updated when its bit in slot_mask is set
- * (bit 0 is entry 0) and its active flag (bit 7 of its first byte) is set. The update
- * stores `value` in the entry; if `value` is 0, the entry's state is also refreshed
- * via setEntryStateFromFlag. The lock word is held at SENTINEL+1 during the walk and
- * restored afterwards. Nothing happens if the table is not idle when called. */
-static void update_flagged_entries(Rec_update_flagged_entries_table *table, u16 slot_mask, u8 value) {
-    if (table->unk_34 != TABLE_SENTINEL)
+/* One 0x50-byte track entry, layout as this function uses it. */
+typedef struct {
+    u8 Flags;
+    u8 pad_01[22];
+    u8 unk_17;
+    u8 pad_18[56];
+} SoundTrack_sound_setTrackByte17ByMask_814FB14;
+
+/* Store `value` in byte 0x17 of every active track picked by slot_mask (bit 0 is the first track).
+ * A value of 0 also refreshes the track's state. The player's lock word is held during the walk;
+ * nothing happens if it is not idle on entry. */
+static void update_flagged_entries(Rec_update_flagged_entries_table *player, u16 slot_mask, u8 value) {
+    if (player->unk_34 != PLAYER_LOCK_IDLE)
         return;
 
-    table->unk_34 = TABLE_SENTINEL + 1;
+    player->unk_34 = PLAYER_LOCK_IDLE + 1;
 
-    u32 count = table->unk_08;
-    u32 entry = (u32)(uintptr_t)table->unk_2C;
+    u32 track_count = player->unk_08;
+    SoundTrack_sound_setTrackByte17ByMask_814FB14 *track = (SoundTrack_sound_setTrackByte17ByMask_814FB14 *)player->unk_2C;
     u32 slot_bit = 1;
 
-    for (u32 i = 0; i < count; i++) {
-        bool selected = (slot_mask & slot_bit) != 0;
-        bool active = (LD8(entry + ENTRY_FLAG_OFF) & 0x80) != 0;
-
-        if (selected && active) {
-            ST8(entry + ENTRY_VALUE_OFF, value);
+    for (u32 i = 0; i < track_count; i++) {
+        if ((slot_mask & slot_bit) != 0 && (track->Flags & TRACK_FLAG_ACTIVE) != 0) {
+            track->unk_17 = value;
             if (value == 0)
-                call_setEntryStateFromFlag(G(Rec_set_entry_state_from_flag_entry, entry));
+                call_setEntryStateFromFlag((Rec_set_entry_state_from_flag_entry *)track);
         }
 
-        entry += TABLE_ENTRY_SIZE;
+        track++;
         slot_bit <<= 1;
     }
 
-    table->unk_34 = TABLE_SENTINEL;
+    player->unk_34 = PLAYER_LOCK_IDLE;
 }
 
 /* sound_setTrackByte17ByMask_814FB14(r0 = table, r1 = slot mask (16-bit), r2 = value (8-bit)) */
