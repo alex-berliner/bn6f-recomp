@@ -1525,27 +1525,42 @@ Next object_behaviorNoop_811D0A8(void) {
 }
 
 /* ── object_dispatchByByte9_811D0AC ── */
-/* Call an action handler by address, entering it with r0 = handler and
- * r1 = action offset as the original dispatcher does (register form). */
-static void call_action_handler(u32 handler, u32 actionOffset) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = actionOffset;
-    GUEST_CALL_ADDR(handler);
+u32 center_and_arm_timer(u32 sound_param, S2008450 *object);
+void sprite_countdown_tick(u32 r1, S2008450 *r5_addr);
+void return_to_caller(void);
+
+/* CurAction values: byte offsets into the original's handler table. */
+enum {
+    ACTION_CENTER_AND_ARM = 0,
+    ACTION_COUNTDOWN = 4,
+    ACTION_IDLE = 8
+};
+
+/* Run the handler for the object's current action: center the object and arm its
+ * timer, count the timer down to set up the GUI sprite, or do nothing.
+ * sound_result is written only by the centering action; on the other actions it is
+ * left as the handler leaves it. */
+static void run_current_action(u32 sound_param, S2008450 *object, u32 *sound_result) {
+    u8 action = (object)->CurAction;
+
+    switch (action) {
+    case ACTION_CENTER_AND_ARM:
+        *sound_result = center_and_arm_timer(sound_param, object);
+        break;
+    case ACTION_COUNTDOWN:
+        sprite_countdown_tick(action, object);
+        break;
+    case ACTION_IDLE:
+        return_to_caller();
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
 }
 
-/* Run the handler for the object's current action. CurAction is already a byte
- * offset into the pointer table (0, 4, 8):
- * object_centerAndArmTimer, object_delayThenInitGuiSprite_811D0EC, object_emptyHandler_811D120. */
-static void run_current_action(Rec_run_current_action_object *object) {
-    u32 actionOffset = object->CurAction;
-    u32 handler = off_811D0C0[actionOffset / sizeof(*off_811D0C0)];
-
-    call_action_handler(handler, actionOffset);
-}
-
-/* object_dispatchByByte9_811D0AC(r5 = object); registers and flags are left as the handler leaves them */
+/* object_dispatchByByte9_811D0AC(r5 = object, r2 = sound parameter) */
 Next object_dispatchByByte9_811D0AC(void) {
-    run_current_action(G(Rec_run_current_action_object, R5));
+    run_current_action(R2, G(S2008450, R5), &R3);
     RETURN_TO_CALLER();
 }
 

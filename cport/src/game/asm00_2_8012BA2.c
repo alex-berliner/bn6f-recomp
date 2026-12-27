@@ -3656,8 +3656,9 @@ void apply_status_effect_on_turn_end(BattleObject *obj, u32 r7, u32 r8, u32 r9,
             u32 x = obj->XCoord;
             u32 y = obj->YCoord;
             u32 z = obj->ZCoord + 0x100000;
-            obj = call_object_spawnRelatedChildEffect_80E08C4(x, y, z, 0xE, (u32)(uintptr_t)obj).r5;
-            obj = call_PlaySoundEffect_battleObject_applyStatusEffectOnTurnEnd_80139F6(0x8E, y).r5;
+            call_object_spawnRelatedChildEffect_80E08C4_result child =
+                call_object_spawnRelatedChildEffect_80E08C4(x, y, z, 0xE, (u32)(uintptr_t)obj);
+            obj = call_PlaySoundEffect_battleObject_applyStatusEffectOnTurnEnd_80139F6(0x8E, child.r2).r5;
             write_stat = false;
         } else if (status == STATUS_SET_12_3_13_1) {
             set_navi_stats_12_13((u32)(uintptr_t)obj, 3, 1);
@@ -16697,32 +16698,10 @@ Next battle_objectStatePendingCommit(void) {
 }
 
 /* ── battle_hoverBobObjectUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battle_hoverBobObjectUpdate(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct { u32 r3; AIData *r4; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchActorAIHandlers_result;
-/* register form: generated wrapper: battle_dispatchActorAIHandlers has no typed C interface yet */
-static inline call_battle_dispatchActorAIHandlers_result call_battle_dispatchActorAIHandlers(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_dispatchActorAIHandlers);
-    return (call_battle_dispatchActorAIHandlers_result){ R3, G(AIData, R4), G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2; } call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate;
-/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
-static inline call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate call_battle_resetCollisionState_80101C4_battle_hoverBobObjectUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_resetCollisionState_80101C4);
-    return (call_battle_resetCollisionState_80101C4_result_battle_hoverBobObjectUpdate){ R2 };
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+void dispatch_actor_ai_handlers(u32 handler_table, u32 ctx_r4, u32 ctx_r5, u32 ctx_r8, u32 entry_r7);
+u32 reset_collision_and_get_flags(BattleObject *battleObject);
+u32 object_read_flags(BattleObject *object);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_battle_hoverBobObjectUpdate;
@@ -16732,35 +16711,33 @@ static inline call_PlaySoundEffect_result_battle_hoverBobObjectUpdate call_PlayS
     return (call_PlaySoundEffect_result_battle_hoverBobObjectUpdate){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_hoverBobObjectUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
-
 enum {
-    OBJECT_FLAG_HOVERING   = 0x100000,    /* cleared when the hover bob starts */
-    HOVER_PHASE_BOBBING    = 4,
-    SOUND_HOVER_START      = 0x12D,
-    SOUND_HOVER_END        = 0x124,
-    COLLISION_TIMER_OFFSET = 0x2C         /* s16 in the collision data; drives the bob */
+    OBJECT_FLAG_HOVERING  = 0x100000,    /* cleared when the hover bob starts */
+    HOVER_PHASE_BOBBING   = 4,
+    SOUND_HOVER_START     = 0x12D,
+    SOUND_HOVER_END       = 0x124,
+    SOUND_HOVER_END_PARAM = 0x2C,        /* second sound argument when the hover ends */
+    WAVE_STEP_MASK        = 0x1F         /* the bob wave has 32 steps */
 };
 
 /* Bit 31 of the object flags keeps the object hovering. */
 #define HOVER_KEEP_FLAG 0x80000000u
 
+/* Addends used to produce a wanted carry and overflow. */
+#define ADDEND_SIGN_BIT     0x80000000u
+#define ADDEND_ALL_ONES     0xFFFFFFFFu
+#define ADDEND_MAX_POSITIVE 0x7FFFFFFFu
 
 /* Pick two addends whose sum produces the wanted carry and overflow flags. */
 static void flag_addends(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry && overflow) {
-        *a = 0x80000000u;
-        *b = 0x80000000u;
+        *a = ADDEND_SIGN_BIT;
+        *b = ADDEND_SIGN_BIT;
     } else if (carry) {
-        *a = 0xFFFFFFFFu;
+        *a = ADDEND_ALL_ONES;
         *b = 1;
     } else if (overflow) {
-        *a = 0x7FFFFFFFu;
+        *a = ADDEND_MAX_POSITIVE;
         *b = 1;
     } else {
         *a = 0;
@@ -16770,42 +16747,42 @@ static void flag_addends(bool carry, bool overflow, u32 *a, u32 *b) {
 
 /* Bob a hovering object up and down around its saved height. When the object
  * loses its hover flag, switch to the pending action and restore the height. */
-HoverBobResult hover_bob_update(u32 entryR4, BattleObject *object, u32 r7, u32 r8) {
-    HoverBobResult result;
+HoverBobResult hover_bob_update(u32 unused_value, BattleObject *object, u32 attack_vars, u32 collision_address) {
+    /* The hover flag mask is handed back to the caller on both paths; every
+     * member starts as the mask and the other results are set below. */
+    HoverBobResult result = { HOVER_KEEP_FLAG, HOVER_KEEP_FLAG, HOVER_KEEP_FLAG, HOVER_KEEP_FLAG };
     AIData *aiData = object->AIDataPtr;
 
+    (void)unused_value;
 
     if (object->PhaseInitialized == 0) {
-        call_object_clearFlag_battle_hoverBobObjectUpdate(OBJECT_FLAG_HOVERING, (u32)(uintptr_t)object);
+        clear_object_flags(OBJECT_FLAG_HOVERING, object);
 
-        call_battle_dispatchActorAIHandlers_result ai =
-            call_battle_dispatchActorAIHandlers((u32)(uintptr_t)aiData, (u32)(uintptr_t)object, r7, r8);
-        aiData = ai.r4;
-        object = ai.r5;
+        dispatch_actor_ai_handlers(A_off_800F3DC, (uintptr_t)aiData, (uintptr_t)object,
+                                   collision_address, attack_vars);
 
-        u32 resetR2 = call_battle_resetCollisionState_80101C4_battle_hoverBobObjectUpdate((u32)(uintptr_t)object).r2;
+        u32 collision_flags = reset_collision_and_get_flags(object);
         object->RelatedObject1Ptr = NULL;
-        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_START, resetR2);
+        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_START, collision_flags);
         object->PhaseInitialized = HOVER_PHASE_BOBBING;
     }
 
     /* Height = saved height + a 32-step wave, advancing every 4 timer ticks. */
-    CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
+    CollisionData *collision = object->CollisionDataPtr;
     u32 timer = (s16)collision->HitStunTimer;
-    u32 step = (timer >> 2) & 0x1F;
+    u32 step = (timer >> 2) & WAVE_STEP_MASK;
     s32 bob = byte_8016BDC[step];
-    object->Z16 = bob + (u32)aiData->SavedZ16;
+    object->Z16 = bob + aiData->SavedZ16;
 
-    u32 flags = call_object_getFlag_battle_hoverBobObjectUpdate((u32)(uintptr_t)object);
+    u32 flags = object_read_flags(object);
     if (flags & HOVER_KEEP_FLAG) {
-        result.r1 = HOVER_KEEP_FLAG;
         result.flagResult = HOVER_KEEP_FLAG;
         flag_addends(false, false, &result.addA, &result.addB);
         return result;
     }
 
     call_PlaySoundEffect_result_battle_hoverBobObjectUpdate sound =
-        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_END, COLLISION_TIMER_OFFSET);
+        call_PlaySoundEffect_battle_hoverBobObjectUpdate(SOUND_HOVER_END, SOUND_HOVER_END_PARAM);
 
     object->CurStateActionPhaseAndPhaseInitialized = object->PendingStateAction;
     object->PendingStateAction = 0;
@@ -16813,7 +16790,6 @@ HoverBobResult hover_bob_update(u32 entryR4, BattleObject *object, u32 r7, u32 r
     u32 savedZ = aiData->SavedZ16;
     object->Z16 = savedZ;
 
-    result.r1 = HOVER_KEEP_FLAG;    /* the flag mask stays in r1 across the sound call */
     result.flagResult = 0;
     flag_addends(sound.c, sound.v, &result.addA, &result.addB);
     return result;

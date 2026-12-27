@@ -3968,26 +3968,18 @@ Next toolkit_applyOverlayPalette_80015FC(void) {
 }
 
 /* ── map_lookupMapIdByGroupAndNumber_8001708 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_toolkit_applyOverlayPalette_80015FC_result;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 apply_overlay_palette(u32 entry_index);
 
 /* Look up the map ID for a (group, number) pair and pass it to the overlay palette routine.
  * Groups below INTERNET_MAP_GROUP_START index the real-world table. Higher groups index the
- * internet table, with the start subtracted first. Parameters are full 32-bit register values
- * because the original compares and indexes with all of them. */
+ * internet table, with the start subtracted first. The group is compared as a signed value,
+ * and both parameters are used at full 32-bit width. */
 void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
     u8 *const *table;
     u32 index;
     u8 *group_row;
-    u32 map_id;
 
-    if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
+    if (map_group >= INTERNET_MAP_GROUP_START) {
         table = off_8033878;
         index = map_group - INTERNET_MAP_GROUP_START;
     } else {
@@ -3997,15 +3989,15 @@ void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
 
     /* Each table entry is a pointer to that group's array of map IDs. */
     group_row = table[index];
-    map_id = group_row[map_number];
 
-    call_toolkit_applyOverlayPalette_80015FC(map_id);
+    apply_overlay_palette(group_row[map_number]);
 }
 
-/* map_lookupMapIdByGroupAndNumber_8001708(r0 = map group, r1 = map number) -> (none)
- * The outputs r3, c and v are left by the applyOverlayPalette call. */
+/* map_lookupMapIdByGroupAndNumber_8001708(r0 = map group, r1 = map number) -> r3 = toolkit address
+ * The output is the value the overlay palette routine leaves behind. */
 Next map_lookupMapIdByGroupAndNumber_8001708(void) {
     map_lookupMapIdByGroupAndNumber(R0, R1);
+    R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 

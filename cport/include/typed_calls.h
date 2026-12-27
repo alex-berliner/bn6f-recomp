@@ -14898,4 +14898,23 @@ typedef struct {
     bool overflow;
 } ScratchHitElement;
 
+/* Screen rectangle of a sprite object, with the world-space offsets added to
+ * its top-left corner; layout as this function uses it. */
+typedef struct {
+    u32 left;            /* 0x00 */
+    u32 top;             /* 0x04 */
+    u8 pad_08[4];
+    u32 right;           /* 0x0C */
+    u32 bottom;          /* 0x10 */
+    u8 pad_14[4];
+    u32 worldOffsetX;    /* 0x18 */
+    u32 worldOffsetY;    /* 0x1C */
+} SpriteScreenBox;
+
+/* Owner of the view a sprite is drawn in; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x10];
+    Rec_sprite_worldToScreenPos_view *view;    /* 0x10 */
+} SpriteViewOwner;
+
 #endif

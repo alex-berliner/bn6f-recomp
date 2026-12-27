@@ -202,9 +202,11 @@ Next spriteLoadMugshot_800275A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_initialize has no typed C interface yet */
 static inline void call_sprite_initialize_initGuiSprite_8002770(u32 r0, u32 r5) {
+    u32 kept_r5 = R5;
     R0 = r0;
     R5 = r5;
     GUEST_CALL(sprite_initialize);
+    R5 = kept_r5;
 }
 
 /* Set up the GUI sprite embedded at +0x20 in `object`, using entry `spriteId` of

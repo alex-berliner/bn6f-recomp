@@ -851,55 +851,44 @@ Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
 }
 
 /* ── chatbox_tickRunnerSetupAndCallback_8083F80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratchA, scratchB, scratchC, scratchD; } call_Initialize_eStruct200a6a0_result;
-/* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
-static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6a0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(Initialize_eStruct200a6a0);
-    return (call_Initialize_eStruct200a6a0_result){ R2, R3, R4, R5 };
-}
+InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word);
+void run_eStruct_callback_and_clear(u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
-typedef struct { u32 scratchA, scratchB, scratchC, scratchD, scratchE, scratchF, scratchG, scratchH; } call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80;
-/* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
-static inline call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80 call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(u32 r4, u32 r6, u32 r7) {
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(run_eStruct200a6a0_Callback_8002484);
-    return (call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80){ R2, R3, R5, R8, R9, R10, R11, R12 };
-}
+enum {
+    STEP_SETUP_RUNNER = 0,
+    STEP_RUN_CALLBACK = 1,
+    RUN_CALLBACK_COUNTER = 1 /* the callback runs once the counter is this low */
+};
 
 /* Two-step sequence: first set up the eStruct200a6a0 runner with the chatbox
  * handlers, then on a later call run its callback once `counter` has dropped
- * to 1 or below, and start over.
- * `state` is the step state object: byte 1 holds the step
- * (0 = set up the chatbox runner, 1 = waiting to run it); the object has no
- * known struct type, so it is viewed as a byte array.
- * `callbackArg` is only passed through to the callback; the callback leaves it
- * untouched, so it is returned unchanged for the caller to keep. */
-u32 update_chatbox_runner(s32 counter, u8 *state, u32 callbackArg) {
-    u32 step = state[1];
+ * to RUN_CALLBACK_COUNTER or below, and start over.
+ * The object's Index byte holds the step.
+ * `callbackArg` is only passed through to the callback.
+ * `setupWord` receives the third word stored in the runner, on the setup step only. */
+static void update_chatbox_runner(s32 counter, OverworldMapObject *obj, u32 callbackArg,
+                                  u32 *setupWord) {
+    u32 step = obj->Index;
 
-    if (step == 0) {
-        call_Initialize_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1,
-                                       A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
-        state[1] = step + 1;
-    } else if (counter <= 1) {
-        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, counter, callbackArg);
-        state[1] = 0;
+    if (step == STEP_SETUP_RUNNER) {
+        InitEStructResult setup = init_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1,
+                                                      A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
+        *setupWord = setup.struct_word_0C;
+        obj->Index = STEP_RUN_CALLBACK;
+    } else if (counter <= RUN_CALLBACK_COUNTER) {
+        run_eStruct_callback_and_clear(step, counter, callbackArg);
+        obj->Index = STEP_SETUP_RUNNER;
     }
-    return callbackArg;
 }
 
-/* chatbox_tickRunnerSetupAndCallback_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) -> r7 */
+/* chatbox_tickRunnerSetupAndCallback_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) */
 Next chatbox_tickRunnerSetupAndCallback_8083F80(void) {
-    u32 savedR4 = R4, savedR6 = R6;  /* the calls load these; the caller keeps them */
-    R7 = update_chatbox_runner((s32)R0, G(u8, R5), R7);
+    u32 kept_r5 = R5;
+    u32 savedR4 = R4, savedR6 = R6;  /* the caller keeps them across the callback */
+    update_chatbox_runner((s32)R0, G(OverworldMapObject, R5), R7, &R2);
     R4 = savedR4;
     R6 = savedR6;
+    R5 = kept_r5;
     RETURN_TO_CALLER();
 }
 

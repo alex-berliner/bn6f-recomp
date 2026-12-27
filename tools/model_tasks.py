@@ -817,6 +817,14 @@ def session(model: str = "sonnet") -> float:
             return 100.0
     else:
         m = re.search(r"session (\d+)%", out)
+        w = re.search(r"week (\d+)% \((\w+ \d+), (\d+)(?::(\d+))?([ap]m)", out)
+        if w:
+            now = time.time()
+            at = f"{w[2]} {w[3]}:{w[4] or '00'} {w[5]}"
+            resets = [time.mktime(time.strptime(f"{year} {at}", "%Y %b %d %I:%M %p"))
+                      for year in (time.localtime(now).tm_year, time.localtime(now).tm_year + 1)]
+            if float(w[1]) >= backends.period_budget(next((r for r in resets if r > now), resets[1]), 7):
+                return 100.0
     if not m:
         raise SystemExit(f"cannot read the meter: {out[-300:]}")
     return float(m[1])

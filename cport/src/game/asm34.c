@@ -110,123 +110,101 @@ Next battle_initChipSearchList(void) {
 }
 
 /* ── battle_renderChipPackScreenTilemap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline Rec_unk_2037780 *call_submenu_getWork_battle_renderChipPackScreenTilemap(void) {
-    return submenu_work_address();
-}
-
 void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDest, u32 palette, s32 rowCount);
-/* generated wrapper: chip_drawListNameRows_8120194 calls its typed function draw_chip_list_names directly (C values, no guest registers) */
-static inline void call_sub_8120194(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDest, u32 palette, u32 r5) {
-    draw_chip_list_names(firstEntry, chipList, tileDest, palette, (s32)r5);
-}
-
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
-}
-
 void load_folder_chip_gfx(u32 first_entry, ChipFolderEntry *entry_array, FolderChipSlot *dest, u32 template_src, u32 gfx_slots, s32 count);
-/* generated wrapper: battle_loadFolderChipGfx_8120390 calls its typed function load_folder_chip_gfx directly (C values, no guest registers) */
-static inline void call_battle_loadFolderChipGfx_8120390(u32 first_entry, Rec_word_2023FA0 *entry_array, u32 dest, u32 template_src, u32 gfx_slots, u32 r5) {
-    load_folder_chip_gfx(first_entry, G(ChipFolderEntry, (u32)(uintptr_t)entry_array), G(FolderChipSlot, dest), template_src, gfx_slots, (s32)r5);
-}
-
 void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base, u32 count);
-/* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
-static inline void call_battle_buildChipFolderOamPack_81203E4(u32 entry_index, Rec_word_2023FA0 *entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
-    build_chip_slot_list(entry_index, G(ChipFolderEntry, (u32)(uintptr_t)entry_base), G(ChipTilePair, out_list), slot_base, count);
-}
-
-typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
-/* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
-static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipIconSlots_8120458(u32 r0, Rec_word_2023FA0 *r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_loadChipIconSlots_8120458);
-    return (call_battle_loadChipIconSlots_8120458_result){ R7 };
-}
-
+void load_chip_icon_slots(u32 list_pos, const ChipIconListEntry *list, Rec_load_chip_icon_slots_entry *table, s32 count, u32 tile_base);
 void fill_chip_pack_entries(u32 first_index, ChipFolderEntry *records, u32 *entries, u32 pack_arg, s32 count);
-/* generated wrapper: battle_fillChipPackEntries_81204C4 calls its typed function fill_chip_pack_entries directly (C values, no guest registers) */
-static inline void call_battle_fillChipPackEntries_81204C4(u32 first_index, Rec_word_2023FA0 *records, u32 *entries, u32 pack_arg, u32 r5) {
-    fill_chip_pack_entries(first_index, G(ChipFolderEntry, (u32)(uintptr_t)records), entries, pack_arg, (s32)r5);
-}
-
 void decode_panels(u32 first, ChipFolderEntry *table_base, u32 *dst, u32 src_base, u32 count);
-/* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
-static inline void call_battle_decodePanelTiles_8120618(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count) {
-    decode_panels(first, (ChipFolderEntry *)table_base, dst, src_base, count);
-}
-
 void place_chip_pack_sprite_triple(void);
-/* generated wrapper: battle_placeChipPackSpriteTriple_812D5EC calls its typed function place_chip_pack_sprite_triple directly (C values, no guest registers) */
-static inline void call_battle_placeChipPackSpriteTriple_812D5EC(void) {
-    place_chip_pack_sprite_triple();
-}
 
-/* Offset in the submenu work area of the chip pack list position (read before each column). */
-#define CHIP_PACK_WORK_LIST_POS 0x2E
+/* Submenu work area, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x2E];
+    u16 ListPos;   /* first chip pack entry shown in the list */
+} ChipPackWork;
 
-/* Number of list rows handed to every column builder. */
-#define CHIP_PACK_VISIBLE_ROWS 7
+enum {
+    /* Number of list rows handed to every column builder. */
+    CHIP_PACK_VISIBLE_ROWS = 7,
 
-/* All columns are copied to the same row, tile block and height. */
-#define CHIP_PACK_LIST_Y 4
-#define CHIP_PACK_LIST_BLOCK 2
-#define CHIP_PACK_LIST_HEIGHT 0xE
+    /* All columns are copied to the same row, tile block and height. */
+    CHIP_PACK_LIST_Y = 4,
+    CHIP_PACK_LIST_BLOCK = 2,
+    CHIP_PACK_LIST_HEIGHT = 0xE,
 
+    /* Background column and width in tiles of each list column. */
+    FOLDER_GFX_COLUMN = 1,
+    FOLDER_GFX_WIDTH = 2,
+    NAME_COLUMN = 3,
+    NAME_WIDTH = 8,
+    FOLDER_ICON_COLUMN = 0xB,
+    FOLDER_ICON_WIDTH = 2,
+    ICON_SLOT_COLUMN = 0xD,
+    ICON_SLOT_WIDTH = 1,
+    PACK_ENTRY_COLUMN = 0xE,
+    PACK_ENTRY_WIDTH = 2,
+    PANEL_COLUMN = 0x10,
+    PANEL_WIDTH = 2,
+
+    /* Palette and tile attribute bases of the column builders. */
+    NAME_PALETTE = 0xA,
+    FOLDER_ICON_TILE_BASE = 0x935C,
+    ICON_SLOT_TILE_BASE = 0xA216,
+    PACK_ENTRY_TILE_BASE = 0x834F,
+    PANEL_TILE_BASE = 0xA200,
+
+    /* VRAM address that receives the folder chip graphics. */
+    FOLDER_GFX_VRAM = 0x6007600
+};
 
 /* Copy one finished column of the chip pack list onto the background. */
-static void copy_chip_pack_column(u32 x, u32 tiles, u32 width) {
-    call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(x, CHIP_PACK_LIST_Y, CHIP_PACK_LIST_BLOCK, tiles,
-                             width, CHIP_PACK_LIST_HEIGHT);
+static void copy_chip_pack_column(u32 x, u16 *tiles, u32 width) {
+    copy_background_tile_block(x, CHIP_PACK_LIST_Y, CHIP_PACK_LIST_BLOCK, tiles,
+                               width, CHIP_PACK_LIST_HEIGHT);
 }
 
 /* Build and draw the chip pack list, one column at a time, then place its sprites.
- * The caller's r4-r7 are handed back unchanged. */
+ * The caller's saved values are handed back unchanged. */
 SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(SavedRegs_battle_renderChipPackScreenTilemap saved) {
-    u32 work = (uintptr_t)call_submenu_getWork_battle_renderChipPackScreenTilemap();
+    ChipPackWork *work = (ChipPackWork *)submenu_work_address();
 
-    /* column at x = 3, 8 tiles wide */
-    call_sub_8120194(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                     A_unk_202DFA0, 0xA, CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(3, A_unk_202DFA0, 8);
+    /* chip names */
+    draw_chip_list_names(work->ListPos, word_2023FA0,
+                         A_unk_202DFA0, NAME_PALETTE, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(NAME_COLUMN, unk_202DFA0, NAME_WIDTH);
 
     /* folder chip graphics */
-    call_battle_loadFolderChipGfx_8120390(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                                          A_unk_202E080, A_byte_812C288,
-                                          0x6007600, CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(1, A_unk_202E080, 2);
+    load_folder_chip_gfx(work->ListPos, (ChipFolderEntry *)word_2023FA0,
+                         (FolderChipSlot *)unk_202E080, A_byte_812C288,
+                         FOLDER_GFX_VRAM, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(FOLDER_GFX_COLUMN, unk_202E080, FOLDER_GFX_WIDTH);
 
-    call_battle_buildChipFolderOamPack_81203E4(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                                               A_unk_202E0B8, 0x935C,
-                                               0x6006B80, CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(0xB, A_unk_202E0B8, 2);
+    build_chip_slot_list(work->ListPos, (ChipFolderEntry *)word_2023FA0,
+                         (ChipTilePair *)unk_202E0B8, FOLDER_ICON_TILE_BASE,
+                         CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(FOLDER_ICON_COLUMN, unk_202E0B8, FOLDER_ICON_WIDTH);
 
     /* chip icons */
-    call_battle_loadChipIconSlots_8120458(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                                          A_unk_202E0F0, 0xA216, CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(0xD, A_unk_202E0F0, 1);
+    load_chip_icon_slots(work->ListPos, (ChipIconListEntry *)word_2023FA0,
+                         (Rec_load_chip_icon_slots_entry *)unk_202E0F0,
+                         CHIP_PACK_VISIBLE_ROWS, ICON_SLOT_TILE_BASE);
+    copy_chip_pack_column(ICON_SLOT_COLUMN, unk_202E0F0, ICON_SLOT_WIDTH);
 
     /* pack entries */
-    call_battle_fillChipPackEntries_81204C4(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                                            ePackEntriesTilemap, 0x834F, CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(0xE, A_ePackEntriesTilemap, 2);
+    fill_chip_pack_entries(work->ListPos, (ChipFolderEntry *)word_2023FA0,
+                           ePackEntriesTilemap, PACK_ENTRY_TILE_BASE, CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(PACK_ENTRY_COLUMN, (u16 *)ePackEntriesTilemap, PACK_ENTRY_WIDTH);
 
     /* rightmost column, built in the header tilemap buffer */
-    call_battle_decodePanelTiles_8120618(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
-                                         eChipPackScreenHeaderTilemap, 0xA200,
-                                         CHIP_PACK_VISIBLE_ROWS);
-    copy_chip_pack_column(0x10, A_eChipPackScreenHeaderTilemap, 2);
+    decode_panels(work->ListPos, (ChipFolderEntry *)word_2023FA0,
+                  eChipPackScreenHeaderTilemap, PANEL_TILE_BASE,
+                  CHIP_PACK_VISIBLE_ROWS);
+    copy_chip_pack_column(PANEL_COLUMN, (u16 *)eChipPackScreenHeaderTilemap, PANEL_WIDTH);
 
-    call_battle_placeChipPackSpriteTriple_812D5EC();
+    place_chip_pack_sprite_triple();
     return saved;
 }
 

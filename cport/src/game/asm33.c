@@ -6917,73 +6917,52 @@ Next scene_loadBackgrounds_81252C0(void) {
 }
 
 /* ── battle_runTransition_8125444 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_drawBattleRowSprites_81265DC_result;
-/* register form: generated wrapper: drawBattleRowSprites_81265DC has no typed C interface yet */
-static inline call_drawBattleRowSprites_81265DC_result call_drawBattleRowSprites_81265DC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(drawBattleRowSprites_81265DC);
-    return (call_drawBattleRowSprites_81265DC_result){ R3, R4, R5, R6, R7 };
-}
+void draw_battle_rows(SubMenu *battle);
+void update_battle_sprite(SubMenu *obj);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+void load_scene_backgrounds(Rec_load_scene_backgrounds_scene_ptr *scene_ptr);
+CopyTilesResult redraw_object_tiles(SubMenu *obj);
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_updateChipSprite_8126630_result;
-/* register form: generated wrapper: battle_updateChipSprite_8126630 has no typed C interface yet */
-static inline call_battle_updateChipSprite_8126630_result call_battle_updateChipSprite_8126630(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateChipSprite_8126630);
-    return (call_battle_updateChipSprite_8126630_result){ R3, R4, R5, R6, R7 };
-}
+/* What the transition frame leaves behind for its caller. */
+typedef struct {
+    u32 entity;       /* address of the battle submenu */
+    u32 tile_end_col; /* end column of the tile redraw, if one ran */
+    u32 last_object;  /* address of the redrawn object, if a redraw ran */
+} BattleTransitionResult;
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444 call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_runTransition_8125444){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+/* Run the per-frame battle sprite and entity updates. If a redraw is pending,
+ * clear the flag, reload the scene backgrounds and redraw the background tiles.
+ * Without a redraw, the tile column and object values pass through unchanged. */
+static BattleTransitionResult run_battle_transition(SubMenu *entity, u32 tile_end_col, u32 last_object) {
+    draw_battle_rows(entity);
+    update_battle_sprite(entity);
+    run_all_update_handlers();
+    update_estruct_sprites();
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444 call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_runTransition_8125444){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r5, r6; } call_sub_81252C0_result;
-/* register form: generated wrapper: scene_loadBackgrounds_81252C0 has no typed C interface yet */
-static inline call_sub_81252C0_result call_sub_81252C0_battle_runTransition_8125444(Rec_load_scene_backgrounds_scene_ptr *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(scene_loadBackgrounds_81252C0);
-    return (call_sub_81252C0_result){ R5, R6 };
-}
-
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_812546C_result;
-/* register form: generated wrapper: battle_drawBgTileRows_812546C has no typed C interface yet */
-static inline call_sub_812546C_result call_sub_812546C_battle_runTransition_8125444(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_drawBgTileRows_812546C);
-    return (call_sub_812546C_result){ R3, R4, R5, R6, R7 };
-}
-
-/* battle_runTransition_8125444: run the per-frame battle sprite and entity updates.
- * If the entity's pending-transition flag (+0x70) is set, clear it and run the
- * two transition steps. Returns the entity pointer as left by the last call. */
-u32 battle_runTransition(SubMenu *entity) {
-    entity = G(SubMenu, call_drawBattleRowSprites_81265DC((u32)(uintptr_t)entity).r5);
-    entity = G(SubMenu, call_battle_updateChipSprite_8126630((u32)(uintptr_t)entity).r5);
-    entity = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC_battle_runTransition_8125444().r5);
-    entity = G(SubMenu, call_battle_updateEStructSprites_80465F8_battle_runTransition_8125444().r5);
-
-    if (LD32((u32)(uintptr_t)entity + 0x70) != 0) {
-        ST32((u32)(uintptr_t)entity + 0x70, 0);
-        entity = G(SubMenu, call_sub_81252C0_battle_runTransition_8125444(G(Rec_load_scene_backgrounds_scene_ptr, entity)).r5);
-        entity = G(SubMenu, call_sub_812546C_battle_runTransition_8125444((u32)(uintptr_t)entity).r5);
+    if (entity->CursorMoved != 0) {
+        entity->CursorMoved = 0;
+        load_scene_backgrounds((Rec_load_scene_backgrounds_scene_ptr *)entity);
+        CopyTilesResult redraw = redraw_object_tiles(entity);
+        tile_end_col = redraw.end_col;
+        last_object = (uintptr_t)entity;
     }
-    return (u32)(uintptr_t)entity;
+    return (BattleTransitionResult){ (uintptr_t)entity, tile_end_col, last_object };
 }
 
-/* battle_runTransition_8125444: r5 = entity -> r5 (other output registers are left by the callees) */
+/* One frame of the battle transition; returns the submenu's address. */
+u32 battle_runTransition(SubMenu *entity) {
+    return run_battle_transition(entity, 0, 0).entity;
+}
+
+/* battle_runTransition_8125444: r5 = entity -> r5; r4/r7 change only when the tiles are redrawn */
 Next battle_runTransition_8125444(void) {
-    R5 = battle_runTransition(G(SubMenu, R5));
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    BattleTransitionResult result = run_battle_transition(G(SubMenu, R5), savedR4, savedR7);
+    R4 = result.tile_end_col;
+    R5 = result.entity;
+    R7 = result.last_object;
+    R6 = savedR6, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 

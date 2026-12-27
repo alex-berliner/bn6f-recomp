@@ -394,101 +394,72 @@ Next camera_setUnk0314(void) {
 }
 
 /* ── RunLMessageTextScript ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CurPETNaviInfo read_cur_pet_navi(void);
-/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
-static inline u32 call_GetCurPETNavi(void) {
-    return read_cur_pet_navi().navi;
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline bool call_TestEventFlagFromImmediate_RunLMessageTextScript(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (result.value & result.mask) == 0;
-}
-
 NaviStatsLookup navi_stats_lookup_GetNaviStatsByte(u32 record_flag, u32 field_offset);
-/* generated wrapper: GetNaviStatsByte calls its typed function navi_stats_lookup_GetNaviStatsByte directly (C values, no guest registers) */
-static inline u32 call_GetNaviStatsByte(u32 record_flag, u32 field_offset) {
-    return navi_stats_lookup_GetNaviStatsByte(record_flag, field_offset).value;
-}
-
 u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 *archive_ptr);
-/* generated wrapper: DecompressTextArchiveForCutscene2 calls its typed function decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2 directly (C values, no guest registers) */
-static inline u32 call_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
-    return (u32)(uintptr_t)decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(G(u16, archive_ptr));
-}
-
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
-/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_RunLMessageTextScript(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
-}
-
 void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void);
-/* generated wrapper: chatbox_uncompMapTextArchives_803FD3C calls its typed function chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C directly (C values, no guest registers) */
-static inline void call_chatbox_uncompMapTextArchives_803FD3C(void) {
-    chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C();
-}
-
 void run_train_script(u32 script_idx);
-/* generated wrapper: chatbox_runTrainScript calls its typed function run_train_script directly (C values, no guest registers) */
-static inline void call_chatbox_runTrainScript(u32 script_idx) {
-    run_train_script(script_idx);
+
+/* Test a story progress flag; the event number is passed as its two bytes. */
+static bool is_event_flag_set(u32 event) {
+    EventFlagByte flag = story_flag_test_from_immediate(event >> 8, event & 0xFF);
+    return (flag.value & flag.mask) != 0;
 }
 
-/* Choose MegaMan's special L-button message, with jokes taking priority. */
-static u32 get_l_message_archive(void) {
-    if (call_GetCurPETNavi() != 0)
-        return 0;
+/* Choose MegaMan's special L-button message, with jokes taking priority.
+ * Returns NULL when neither applies. */
+static u16 *get_l_message_archive(u16 *joke_archive, u16 *poem_archive) {
+    if (read_cur_pet_navi().navi != 0)
+        return NULL;
 
-    GameState *gameState = eToolkit.GameStatePtr;
-    if (gameState->MapGroup < INTERNET_MAP_GROUP_START) {
+    if (eToolkit.GameStatePtr->MapGroup < INTERNET_MAP_GROUP_START) {
         /* Outside the Internet, MegaMan must be active in the PET. */
-        if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_COPYBOT_ACTIVE >> 8,
-                                             EVENT_COPYBOT_ACTIVE & 0xFF))
-            return 0;
-        if (call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_PET_NAVI_ACTIVE >> 8,
-                                            EVENT_PET_NAVI_ACTIVE & 0xFF))
-            return 0;
-        if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_172A >> 8,
-                                             EVENT_172A & 0xFF))
-            return 0;
+        if (is_event_flag_set(EVENT_COPYBOT_ACTIVE))
+            return NULL;
+        if (!is_event_flag_set(EVENT_PET_NAVI_ACTIVE))
+            return NULL;
+        if (is_event_flag_set(EVENT_172A))
+            return NULL;
     }
 
-    u32 navi = call_GetCurPETNavi();
-    if (call_GetNaviStatsByte(navi, oNaviStats_Humor) == 1)
-        return A_CompText8738B24 + COMPRESSED_PTR_FLAG;
+    u32 navi = read_cur_pet_navi().navi;
+    if (navi_stats_lookup_GetNaviStatsByte(navi, offsetof(NaviStats, Humor)).value == 1)
+        return joke_archive;
 
-    navi = call_GetCurPETNavi();
-    if (call_GetNaviStatsByte(navi, oNaviStats_Poem) == 1)
-        return A_CompText873A528 + COMPRESSED_PTR_FLAG;
+    navi = read_cur_pet_navi().navi;
+    if (navi_stats_lookup_GetNaviStatsByte(navi, offsetof(NaviStats, Poem)).value == 1)
+        return poem_archive;
 
-    return 0;
+    return NULL;
 }
 
-static u32 run_l_message_text_script(void) {
-    u32 compressedArchive = get_l_message_archive();
+/* Play the joke or poem if one applies, else the map's L-button message. Returns 0. */
+static u32 run_l_message_text_script(u16 *joke_archive, u16 *poem_archive) {
+    u16 *compressed_archive = get_l_message_archive(joke_archive, poem_archive);
 
-    if (compressedArchive != 0) {
-        u32 archive = call_DecompressTextArchiveForCutscene2(compressedArchive);
-        call_chatbox_runScript_RunLMessageTextScript(archive, 0);
+    if (compressed_archive != NULL) {
+        u16 *archive = decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(compressed_archive);
+        chatbox_runScript_impl(archive, 0);
     } else {
         /* Use the map's saved message when no joke or poem applies. */
-        call_chatbox_uncompMapTextArchives_803FD3C();
-        GameState *gameState = eToolkit.GameStatePtr;
-        call_chatbox_runTrainScript(gameState->LMessageScriptIndex);
+        chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C();
+        run_train_script(eToolkit.GameStatePtr->LMessageScriptIndex);
     }
 
     return 0;
 }
 
 Next RunLMessageTextScript(void) {
-    u32 kept_r5 = R5;
-    R0 = run_l_message_text_script();
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    R0 = run_l_message_text_script(G(u16, A_CompText8738B24 + COMPRESSED_PTR_FLAG),
+                                   G(u16, A_CompText873A528 + COMPRESSED_PTR_FLAG));
     SET_FLAGS_NZ(R0);
+    R4 = kept_r4;
     R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 

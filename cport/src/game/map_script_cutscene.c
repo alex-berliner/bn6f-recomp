@@ -5022,44 +5022,31 @@ Next CutsceneCmd_wait_chatbox(void) {
 
 /* ── CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe ── */
 /* Map script command: wait until the player's overworld sprite reaches the animation
- * frame byte stored in the script. The frame byte is consumed. On a match the two-byte
- * operand is also skipped. Returns the match flag, the new script cursor and the frame
- * byte read from the script. The ReadMapScriptByte and sprite-frame wrappers stay as
- * they are: no typed interface exists yet that also returns the advanced cursor. */
+ * frame byte stored in the script. The frame byte is read from the script. On a match the
+ * two-byte operand is skipped. Returns the match flag, the new script cursor and the frame
+ * byte read from the script. */
 
-#define FRAME_OPERAND_SIZE 2   /* bytes of frame operand skipped on a match */
+enum {
+    FRAME_OPERAND_SIZE = 2   /* bytes of frame operand skipped on a match */
+};
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u8 *base, u32 offset);
-typedef struct { u32 value; u32 cursor; } call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(u32 offset, u8 *base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe){ result, (u32)(uintptr_t)base };
-}
-
 struct sprite_frame_params_sprite_getFrameParameters get_ow_player_frame_params(void);
-/* generated wrapper: getOWPlayerSpriteFrameParameters_809E434 calls its typed function get_ow_player_frame_params directly (C values, no guest registers) */
-static inline u32 call_getOWPlayerSpriteFrameParameters_809E434(void) {
-    return get_ow_player_frame_params().attr_flags;
-}
 
 typedef struct {
     u32 matched;
-    u32 cursor;
+    u8 *cursor;
     u32 scriptFrame;
 } FrameWaitResult;
 
 static FrameWaitResult wait_if_player_frame_matches(u8 *cursor) {
-    call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe script =
-        call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(1, cursor);
-    u32 sprite =
-        call_getOWPlayerSpriteFrameParameters_809E434();
+    u32 scriptFrame = read_map_script_byte(cursor, 1);
+    struct sprite_frame_params_sprite_getFrameParameters sprite = get_ow_player_frame_params();
 
     FrameWaitResult result;
-    result.cursor = script.cursor;
-    result.scriptFrame = script.value;
-    if (sprite == script.value) {
+    result.cursor = cursor;
+    result.scriptFrame = scriptFrame;
+    if (sprite.attr_flags == scriptFrame) {
         result.cursor += FRAME_OPERAND_SIZE;
         result.matched = 1;
     } else {
@@ -5069,10 +5056,12 @@ static FrameWaitResult wait_if_player_frame_matches(u8 *cursor) {
 }
 
 /* Returns r0 = matched (1 or 0), r7 = script cursor, r4 = frame byte read from the script.
- * Flags come from r0 (MOV #imm). */
+ * Flags come from r0 (MOV #imm). r5 is held across the sprite query. */
 Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
+    u32 savedR5 = R5;
     FrameWaitResult wait = wait_if_player_frame_matches(G(u8, R7));
-    R7 = wait.cursor;
+    R5 = savedR5;
+    R7 = (u32)(uintptr_t)wait.cursor;
     R4 = wait.scriptFrame;
     R0 = wait.matched;
     SET_FLAGS_NZ(R0);
@@ -7504,7 +7493,7 @@ static inline u32 call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(
 }
 
 /* register form: calls SpawnOverworldMapObject outside this file, which has no typed C interface yet */
-static u32 spawn_overworld_map_object(u32 type, u32 halfword_3, u32 halfword_5, u32 halfword_7,
+static u32 spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(u32 type, u32 halfword_3, u32 halfword_5, u32 halfword_7,
                                       u32 word_9, u32 slot_address, u32 command) {
     R0 = type;
     R1 = halfword_3 << 16;   /* the halfword parameters ride in the top 16 bits of r1..r3 */
@@ -7540,7 +7529,7 @@ OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, 
     u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 7);
     u32 word_9     = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 9);
 
-    u32 object = spawn_overworld_map_object(type, halfword_3, halfword_5, halfword_7,
+    u32 object = spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(type, halfword_3, halfword_5, halfword_7,
                                             word_9, (u32)(uintptr_t)slot_address, (uintptr_t)command);
     *slot_address = object;   /* the slot now owns the spawned object */
 

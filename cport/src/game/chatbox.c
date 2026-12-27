@@ -1211,10 +1211,12 @@ static void set_eflags_2009f38(u32 val, u32 flags_addr, u32 tile_width) {
 
 /* register form: chatbox_resetAndClearBuffers reads R3 (page counter) and R5 (chatbox ptr) as context */
 static void reset_and_clear_buffers(u32 chatbox, u32 page_count) {
+    u32 kept_r5 = R5;
     R2 = 0x1E;
     R3 = page_count;
     R5 = chatbox;
     GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
+    R5 = kept_r5;
 }
 
 u32 chatbox_set_flags(u32 bits, Chatbox *chatbox);

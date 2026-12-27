@@ -7771,91 +7771,46 @@ Next battleObject_dispatchOnSubtype_80A781C(void) {
 }
 
 /* ── sprite_setupBeastOutFalzar ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-typedef struct { u32 result; OverworldMapObject *object; } call_sprite_load_result_sprite_setupBeastOutFalzar;
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline call_sprite_load_result_sprite_setupBeastOutFalzar call_sprite_load_sprite_setupBeastOutFalzar(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    u32 result = load_object_sprite_sprite_load(flags2, category, index, object);
-    return (call_sprite_load_result_sprite_setupBeastOutFalzar){ result, ((OverworldMapObject *)object) };
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sprite_setupBeastOutFalzar(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4; OverworldMapObject *r5; } call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar call_sprite_loadAnimationData_sprite_setupBeastOutFalzar(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar){ R2, R4, G(OverworldMapObject, R5) };
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sprite_setupBeastOutFalzar(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+BeastOutSpriteSetup setup_beast_out_sprite(OverworldMapObject *sprite);
+
+enum {
+    FALZAR_SPRITE_LOAD_FLAGS = 0x80,
+    FALZAR_SPRITE_CATEGORY = 0x1C,
+    FALZAR_SPRITE_INDEX = 0x47,
+    FALZAR_SPRITE_PALETTE = 0,
+    FALZAR_STATE_SPRITE_READY = 4   /* object state once its sprite is loaded and configured */
+};
+
+/* Set up an object as the Falzar Beast Out sprite: load the graphics, start its
+ * animation without a shadow and with the default palette, then run the shared
+ * Beast Out sprite setup. Returns the object flags chosen by that setup. */
+u32 setup_beast_out_falzar(OverworldMapObject *sprite) {
+    sprite->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
+
+    u32 load_value = load_object_sprite_sprite_load(FALZAR_SPRITE_LOAD_FLAGS, FALZAR_SPRITE_CATEGORY,
+                                                    FALZAR_SPRITE_INDEX, (ObjectHeader *)sprite);
+
+    /* The animation number is read before the sprite load's value is stored beside it. */
+    u8 animation = sprite->Param1;
+    sprite->Param2 = load_value;
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)sprite, animation);
+
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)sprite);
+    set_sprite_no_shadow((ObjectHeader *)sprite);
+    set_sprite_palette(FALZAR_SPRITE_PALETTE, (ObjectHeader *)sprite);
+    sprite->CurState = FALZAR_STATE_SPRITE_READY;
+
+    return setup_beast_out_sprite(sprite).flags;
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_setupBeastOutFalzar(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 r2, r4, r5, r6; } call_sprite_setupBeastOutSprite_80A786C_result;
-/* register form: generated wrapper: sprite_setupBeastOutSprite_80A786C has no typed C interface yet */
-static inline call_sprite_setupBeastOutSprite_80A786C_result call_sprite_setupBeastOutSprite_80A786C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setupBeastOutSprite_80A786C);
-    return (call_sprite_setupBeastOutSprite_80A786C_result){ R2, R4, R5, R6 };
-}
-
-/* Result registers of sprite_setupBeastOutFalzar: r2, r4, r5, r6. */
-
-/* Set up a Beast Out Falzar sprite at the given sprite state block.
- * Loads the sprite graphics, sets the default animation and palette,
- * disables the shadow, and finishes the Beast Out sprite setup. */
-BeastOutFalzarResult setup_beast_out_falzar(OverworldMapObject *sprite) {
-    /* Mark the sprite state as Beast Out (3). */
-    sprite->Flags = 3;
-
-    /* Load the sprite graphics; the call returns the updated block pointer. */
-    call_sprite_load_result_sprite_setupBeastOutFalzar loaded = call_sprite_load_sprite_setupBeastOutFalzar(0x80, 0x1C, 0x47, ((ObjectHeader *)sprite));
-    sprite = loaded.object;
-
-    /* Keep the animation id stored at +4, and copy the loaded value to +5. */
-    u32 anim_id = sprite->Param1;
-    sprite->Param2 = loaded.result;
-    call_sprite_setAnimation_sprite_setupBeastOutFalzar(anim_id, ((ObjectHeader *)sprite));
-
-    /* Load animation data and turn off the shadow. */
-    call_sprite_loadAnimationData_result_sprite_setupBeastOutFalzar anim = call_sprite_loadAnimationData_sprite_setupBeastOutFalzar((uintptr_t)sprite);
-    sprite = anim.r5;
-    call_sprite_noShadow_sprite_setupBeastOutFalzar(((ObjectHeader *)sprite));
-
-    /* Use palette 0, then mark the sprite state as 4 at +8. */
-    call_sprite_setPalette_sprite_setupBeastOutFalzar(0, (uintptr_t)sprite);
-    sprite->CurState = 4;
-
-    /* Finish the Beast Out sprite setup and return its registers. */
-    call_sprite_setupBeastOutSprite_80A786C_result beast =
-        call_sprite_setupBeastOutSprite_80A786C((uintptr_t)sprite);
-    BeastOutFalzarResult result = { beast.r2, beast.r4, beast.r5, beast.r6 };
-    return result;
-}
-
-/* sprite_setupBeastOutFalzar: r5 = sprite state block -> r2 r4 r5 r6 */
+/* sprite_setupBeastOutFalzar: r5 = sprite object -> r4 (r5 and r6 unchanged) */
 Next sprite_setupBeastOutFalzar(void) {
-    BeastOutFalzarResult res = setup_beast_out_falzar(G(OverworldMapObject, R5));
-    R2 = res.r2;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    R4 = setup_beast_out_falzar(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16660,7 +16615,7 @@ static void set_sprite_unk0x2c(u32 value) {
 }
 
 /* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void set_sprite_palette(u32 palette) {
+static void set_sprite_palette_ow_spawnObjectFromConfig_80A9B9C(u32 palette) {
     R0 = palette;
     GUEST_CALL(sprite_setPalette);
 }
@@ -16714,7 +16669,7 @@ static void spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cf
     load_sprite_animation_data();
     sprite_shadow_off();
     set_sprite_unk0x2c((u32)cfg->unk_0A << 24);
-    set_sprite_palette(cfg->unk_0B);
+    set_sprite_palette_ow_spawnObjectFromConfig_80A9B9C(cfg->unk_0B);
     set_sprite_flip(cfg->unk_0D);
 
     obj->CurState = 4;                  /* state 4: active */

@@ -13278,45 +13278,36 @@ static inline Rec_update_variable_damage_for_side_chip_data *call_getChip8021DA8
     return G(Rec_update_variable_damage_for_side_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct { u32 r0, r3, r4; Rec_battle_chipEffectDispatcher_80109A4_result_r5 *r5; u32 r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result;
-/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
-static inline call_battle_chipEffectDispatcher_80109A4_result call_battle_chipEffectDispatcher_80109A4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
-    return (call_battle_chipEffectDispatcher_80109A4_result){ R0, R3, R4, G(Rec_battle_chipEffectDispatcher_80109A4_result_r5, R5), R7, R8, R9, R10, R11, R12 };
-}
+ChipEffectResult dispatch_chip_effect(u32 which_chip, u32 alliance, u32 leftover);
 
-/* Per-side chip selection buffers: side 0 at byte_20349C0, side 1 0x50 bytes later.
- * Byte 0 is the index of the current chip; the halfword list of chip ids starts at +2.
- * The damage value for each entry is stored 0xC bytes after its chip id. */
-#define CHIP_SELECT_SIDE_STRIDE   0x50
-#define CHIP_SELECT_IDS_OFFSET    2
-#define CHIP_SELECT_DAMAGE_OFFSET 0xC
-#define CHIPDATA_FLAGS_OFFSET     9
-#define CHIPFLAG_VARIABLE_DAMAGE  0x80
+enum {
+    CHIP_SELECT_SLOTS = 6,
+    CHIPFLAG_VARIABLE_DAMAGE = 0x80
+};
+
+/* One side's chip selection buffer, layout as this function uses it. */
+typedef struct {
+    u8 current;                       /* index of the current chip */
+    u8 pad_01[1];
+    u16 chip_ids[CHIP_SELECT_SLOTS];
+    u16 damage[CHIP_SELECT_SLOTS];    /* damage value of each listed chip */
+    u8 pad_1A[0x36];
+} ChipSelectBuffer;
 
 /* If the side's current chip has variable damage, compute its damage through the
  * chip effect dispatcher and store it in the selection buffer. */
 static void update_variable_damage_for_side(u32 side) {
-    u32 buffer = A_byte_20349C0 + side * CHIP_SELECT_SIDE_STRIDE;
-    u16 *slot = G(u16, buffer + CHIP_SELECT_IDS_OFFSET + LD8(buffer) * 2);
-    u32 chip_id = LD16((u32)(uintptr_t)slot);
+    ChipSelectBuffer *selection = (ChipSelectBuffer *)byte_20349C0 + side;
+    u32 index = selection->current;
+    u32 chip_id = selection->chip_ids[index];
 
     Rec_update_variable_damage_for_side_chip_data *chip_data = call_getChip8021DA8_handleVariableDamageChip_800AEE8(chip_id);
-    if ((LD8((u32)(uintptr_t)chip_data + CHIPDATA_FLAGS_OFFSET) & CHIPFLAG_VARIABLE_DAMAGE) == 0)
+    if ((chip_data->unk_09 & CHIPFLAG_VARIABLE_DAMAGE) == 0)
         return;
 
-    /* register form: the dispatcher hands back its incoming r5 (and r4/r6) on some
-     * paths and the original stores the damage through that r5, so the registers
-     * must hold the buffer, entry address and chip id across the call as they do
-     * in the original. The adapter restores them afterwards. */
-    R4 = buffer;
-    R5 = (u32)(uintptr_t)slot;
-    R6 = chip_id;
-    call_battle_chipEffectDispatcher_80109A4_result result =
-        call_battle_chipEffectDispatcher_80109A4(chip_id, side);
-    ST16((u32)(uintptr_t)result.r5 + CHIP_SELECT_DAMAGE_OFFSET, result.r0);
+    /* only the chip's value is used; the dispatcher's scratch value is discarded */
+    ChipEffectResult result = dispatch_chip_effect(chip_id, side, 0);
+    selection->damage[index] = result.value;
 }
 
 /* Refresh the damage of variable-damage chips selected by both sides. */

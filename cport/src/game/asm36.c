@@ -3631,32 +3631,9 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_battle_initScenarioScene(v
     return read_jump_offset00().offset_byte;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3; bool c, v; } call_rfu_waitREQComplete_result;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result_battle_initScenarioScene;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_battle_initScenarioScene call_chatbox_8040818_battle_initScenarioScene(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_battle_initScenarioScene){ R2, R5 };
-}
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+u32 hide_chatbox_visible(void);
 
 void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state, u32 *out_zero, u32 *out_variant_byte);
 /* generated wrapper: battle_initScene_8129248 calls its typed function init_battle_scene_sub_8129248 directly (C values, no guest registers) */
@@ -3667,13 +3644,7 @@ static inline u32 call_battle_initScene_8129248(u32 state) {
     return state;
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_loadEntityJumpOffset00Gfx_812B530_result;
-/* register form: generated wrapper: loadEntityJumpOffset00Gfx_812B530 has no typed C interface yet */
-static inline call_loadEntityJumpOffset00Gfx_812B530_result call_loadEntityJumpOffset00Gfx_812B530(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(loadEntityJumpOffset00Gfx_812B530);
-    return (call_loadEntityJumpOffset00Gfx_812B530_result){ R2, R4, R5, R6, R7 };
-}
+u32 load_entity_jump_offset00_gfx(SubMenu *entity);
 
 SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 /* generated wrapper: sub_8132614 calls its typed function update_menu_sub_state directly (C values, no guest registers) */
@@ -3700,37 +3671,38 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battle_initS
     walk_emotion_records(G(EmotionRecord, record), 0, 0);
 }
 
+enum {
+    SCENE_START_JUMP_OFFSET = 0x20,   /* initial value of the scene's third jump offset */
+    SCENE_BUFFER_BYTES = 0x10         /* size of the scene buffer at unk_20251A0 */
+};
+
 /* battle_initScenarioScene (0x08130F78): set up the battle scenario scene.
- * Does nothing unless a screen fade is running. Otherwise it stops the RFU
- * link mode if one is active, rebuilds the scene objects, clears the 16-byte
- * block at unk_20251A0 and spawns the scenario's E-structs.
- * The callees leave r0-r12 and the flags as they finish, so the function
- * returns nothing and the adapter sets no flags. */
-static void init_scenario_scene(SubMenu *scene, u32 arg6, u32 arg7, u32 arg8,
-                                u32 arg9, u32 arg11, u32 arg12) {
-    /* Nothing to do unless a screen fade is active. */
+ * Does nothing while the screen fade flag reads 1. Otherwise it stops the RFU
+ * link mode if one is active, rebuilds the scene objects, clears the scene
+ * buffer at unk_20251A0 and spawns the scenario's E-structs. */
+static void init_scenario_scene(SubMenu *scene, u32 stop_mode_arg_a, u32 stop_mode_arg_b,
+                                u32 return_addr) {
     if (call_IsScreenFadeActive_battle_initScenarioScene())
         return;
 
     /* If a link is running, stop it and wait for the request to finish. */
     if (call_eStruct200BC30_getJumpOffset00_battle_initScenarioScene() != 0) {
-        scene = G(SubMenu, call_rfu_REQ_stopMode(arg6, arg7, arg8, arg9, arg11, arg12).r5);
-        call_rfu_waitREQComplete();
+        request_stop_mode(stop_mode_arg_a, stop_mode_arg_b);
+        rfu_wait_req_complete(return_addr);
     }
 
-    /* Build the scene objects, threading the scene pointer through each call. */
-    scene = G(SubMenu, call_chatbox_8040818_battle_initScenarioScene().r5);
-    scene = G(SubMenu, call_battle_initScene_8129248((u32)(uintptr_t)scene));
-    scene = G(SubMenu, call_loadEntityJumpOffset00Gfx_812B530((u32)(uintptr_t)scene).r5);
-    scene = G(SubMenu, call_sub_8132614((u32)(uintptr_t)scene));
+    /* Build the scene objects. */
+    hide_chatbox_visible();
+    call_battle_initScene_8129248((uintptr_t)scene);
+    load_entity_jump_offset00_gfx(scene);
+    call_sub_8132614((uintptr_t)scene);
 
-    /* Scene state: flags byte at +3 set to 0x20, byte at +0x1E cleared. */
-    scene->JumpOffset03 = 0x20;
+    scene->JumpOffset03 = SCENE_START_JUMP_OFFSET;
     scene->NextIndex = 0;
 
-    /* Clear the 16-byte scene buffer, load the background tiles and spawn
-     * the scenario's E-structs from the table at byte_8129150. */
-    call_ZeroFillByWord_battle_initScenarioScene(A_unk_20251A0, 0x10);
+    /* Clear the scene buffer, load the background tiles and spawn the
+     * scenario's E-structs from the table at byte_8129150. */
+    call_ZeroFillByWord_battle_initScenarioScene(A_unk_20251A0, SCENE_BUFFER_BYTES);
     call_screens3_loadBackgroundTiles();
     call_battle_spawnEStructRecordsFromTable_80465A0_battle_initScenarioScene(A_byte_8129150);
 }
@@ -3739,7 +3711,7 @@ static void init_scenario_scene(SubMenu *scene, u32 arg6, u32 arg7, u32 arg8,
  * left by the callees. */
 Next battle_initScenarioScene(void) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;   /* the typed functions called below use them for their guest calls */
-    init_scenario_scene(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    init_scenario_scene(G(SubMenu, R5), R9, R11, LR);
     R4 = kept_r4, R5 = kept_r5, R6 = kept_r6, R7 = kept_r7;
     RETURN_TO_CALLER();
 }
@@ -18902,44 +18874,30 @@ Next navicust_handleBoardConfirm(void) {
 }
 
 /* ── navicust_boardInputCancelExit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_navicust_boardInputCancelExit;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201D280 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_navicust_boardInputCancelExit call_chatbox_runScript_803FD9C_on_eTextScript201D280_navicust_boardInputCancelExit(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201D280);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_navicust_boardInputCancelExit){ R2, R5 };
-}
+void run_eTextScript201D280(u32 scriptIdx, u32 runnerArgA, u32 runnerArgB);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r2, r3; Rec_navicust_board_input_cancel_exit_object *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_navicust_boardInputCancelExit;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_navicust_boardInputCancelExit call_PlaySoundEffect_navicust_boardInputCancelExit(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_navicust_boardInputCancelExit){ R2, R3, G(Rec_navicust_board_input_cancel_exit_object, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CLEAR_TEXT_BOX_SCRIPT = 0,       /* text script that clears the text box */
+    SCREEN_STATE_CANCEL_EXIT = 0x34  /* board screen state entered on cancel */
+};
 
-/* navicust_boardInputCancelExit: plays the cancel sound and stores 0x34 at byte
- * offset 2 of the object at r5. The chatbox script runs first with argument 0.
- * Returns r5 as PlaySoundEffect left it, which is the value the store uses. */
-u32 navicust_board_input_cancel_exit(u32 r4, u32 r5) {
-    call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_navicust_boardInputCancelExit chat =
-        call_chatbox_runScript_803FD9C_on_eTextScript201D280_navicust_boardInputCancelExit(0, r4, r5);
-
-    call_PlaySoundEffect_result_navicust_boardInputCancelExit sfx =
-        call_PlaySoundEffect_navicust_boardInputCancelExit(SOUND_UNSELECT_7B, chat.r2);
-
-    Rec_navicust_board_input_cancel_exit_object *object = sfx.r5;
-    object->unk_02 = 0x34;
-    return (uintptr_t)object;
+/* Second half of the board's cancel action, after the text box was cleared: plays the
+ * unselect sound and moves the Navi Customizer screen to its cancel/exit state.
+ * The sound parameter is whatever the text script run left behind. */
+static void navicust_board_input_cancel_exit(u32 sound_param, SubMenu *menu) {
+    play_sound_effect(SOUND_UNSELECT_7B, sound_param);
+    menu->JumpOffset02 = SCREEN_STATE_CANCEL_EXIT;
 }
 
 /* navicust_boardInputCancelExit (0813627C): r4, r5 in; r5 out. */
 Next navicust_boardInputCancelExit(void) {
-    R5 = navicust_board_input_cancel_exit(R4, R5);
+    u32 runner_arg = R4;
+    /* The text script runs here because the sound parameter and the menu pointer
+     * are both taken as that run leaves them. */
+    run_eTextScript201D280(CLEAR_TEXT_BOX_SCRIPT, R4, R5);
+    R4 = runner_arg;
+    navicust_board_input_cancel_exit(R2, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19747,48 +19705,37 @@ Next submenu_lookupEntryAndReturnZero_81365F0(void) {
 /* Each half of the Beast Out sprite buffer is this many bytes. */
 enum { BEAST_SPRITE_HALF_BYTES = 0x100 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 after_copy; } call_CopyWords_result;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result){ R3 };
-}
+/* Which half of the sprite data the OAM attributes are written for. */
+enum { BEAST_OAM_SECOND_HALF = 0, BEAST_OAM_FIRST_HALF = 1 };
 
-/* register form: generated wrapper: sprite_writeBeastOutOamAttr0 has no typed C interface yet */
-static inline call_sprite_writeBeastOutOamAttr0_result call_sprite_writeBeastOutOamAttr0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_writeBeastOutOamAttr0);
-    return (call_sprite_writeBeastOutOamAttr0_result){ G(u8, R5), R6, R7 };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+void write_beast_oam_attr0(u32 mode);
 
 /* Copy one half of the Beast Out sprite data into the working buffer, then write
  * the Beast Out OAM attributes. A nonzero select copies the first half and a zero
- * select copies the second half. The writer gets 1 or 0 to match.
- * Returns the attribute values the writer leaves behind. */
+ * select copies the second half, and the writer gets the matching mode.
+ * Neither step produces attribute values, so the returned record is empty and
+ * holds nothing for a caller to use. */
 call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select) {
     u32 src = A_unk_201CF80;
-    u32 writer_arg;
+    u32 mode;
 
     if (select != 0) {
-        call_CopyWords(src, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
-        writer_arg = 1;
+        copy_words_CopyWords(src, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
+        mode = BEAST_OAM_FIRST_HALF;
     } else {
-        call_CopyWords(src + BEAST_SPRITE_HALF_BYTES, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
-        writer_arg = 0;
+        copy_words_CopyWords(src + BEAST_SPRITE_HALF_BYTES, A_unk_30019E0, BEAST_SPRITE_HALF_BYTES);
+        mode = BEAST_OAM_SECOND_HALF;
     }
-    return call_sprite_writeBeastOutOamAttr0(writer_arg);
+    write_beast_oam_attr0(mode);
+    return (call_sprite_writeBeastOutOamAttr0_result){ NULL, 0, 0 };
 }
 
-/* battle_beastOut_uploadSprites_813660C(r0 = select) -> r5 r6 r7 */
+/* battle_beastOut_uploadSprites_813660C(r0 = select) */
 Next battle_beastOut_uploadSprites_813660C(void) {
-    call_sprite_writeBeastOutOamAttr0_result w = upload_beast_sprites(R0);
-    R5 = (u32)(uintptr_t)w.attr0;
-    R6 = w.attr1;
-    R7 = w.attr2;
+    u32 kept = R3;
+    upload_beast_sprites(R0);
+    R3 = kept;
     RETURN_TO_CALLER();
 }
 

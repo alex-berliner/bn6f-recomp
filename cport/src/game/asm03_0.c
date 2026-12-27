@@ -6980,6 +6980,7 @@ static inline call_sub_80283C8_result call_sub_80283C8(void) {
  * reloads r1, r4 and r7 after the call, so they are read back into the
  * caller's locals. */
 static void call_chip_handler(u32 handler, u32 *vram, u32 *entry, u32 *left) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
     R0 = handler;
     R1 = *vram;
     R2 = A_off_8028370;
@@ -6989,6 +6990,10 @@ static void call_chip_handler(u32 handler, u32 *vram, u32 *entry, u32 *left) {
     *vram = R1;
     *entry = R4;
     *left = R7;
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
 }
 
 /* Runs the handler for each of the 12 active chip entries (12 bytes each; the
@@ -7026,80 +7031,52 @@ Next battle_customScreenReloadFromChipEntries_8028250(void) {
 }
 
 /* ── chipSelect_QueueEntryIconGfx_8028284 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284;
-/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
-static inline call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChipID_802A54E);
-    return (call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284;
-/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
-static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284 call_gfx_QueueNextChunkedGfxTransfer_80281C4_chipSelect_QueueEntryIconGfx_8028284(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284;
-/* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
-static inline call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284 call_gfx_QueueNext64ByteChunk_8028204_chipSelect_QueueEntryIconGfx_8028284(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
-    return (call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 get_chip_id(u32 chip_id);
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest);
+void queue_next_64_byte_chunk(u32 record_id, u32 dest);
 
 /* chipSelect_QueueEntryIconGfx_8028284: 08028284-080282AC THUMB, bn6f asm03_0.s:4458 */
 
-#define CHIP_ICON_FIXED_INDEX 0x1FF   /* icon index used for entries of type 2 */
-
+enum {
+    CHIP_ENTRY_TYPE_FIXED_ICON = 2,    /* entry type that does not look up its chip for the first chunk */
+    CHIP_ICON_FIXED_INDEX = 0x1FF,     /* icon index used for those entries */
+    CHIP_ICON_TAIL_CHUNK_BYTES = 0x40  /* size of the last chunk queued for an icon */
+};
 
 /* The entry holds a pointer at offset 8, and that pointer refers to a halfword chip ID. */
 static u32 entry_chip_id(Rec_entry_chip_id_entry *entry) {
     return *entry->unk_08;
 }
 
-/* Queue the chunked graphics for one chip-select entry's icon.
- * r1 is passed through unless the chip lookup replaces it; the entry (r4) is preserved. */
-ChipIconQueueRegs queue_entry_icon_gfx(u32 r1, Rec_entry_chip_id_entry *entry) {
+/* Queue the chunked graphics for one chip-select entry's icon, starting at the given destination.
+ * Returns the destination past the queued chunks, along with the entry. */
+ChipIconQueueRegs queue_entry_icon_gfx(u32 dest, Rec_entry_chip_id_entry *entry) {
     u32 icon_index;
-    u32 chunk_r1 = r1;
-    ChipIconQueueRegs out;
+    u32 tail_dest;
+    u32 tail_record;
 
-    /* Type-2 entries use a fixed icon index; others look it up from their chip ID. */
-    if (entry->unk_07 == 2) {
+    /* Fixed-icon entries use a set index; others look it up from their chip ID. */
+    if (entry->unk_07 == CHIP_ENTRY_TYPE_FIXED_ICON)
         icon_index = CHIP_ICON_FIXED_INDEX;
-    } else {
-        call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 chip = call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(entry_chip_id(entry));
-        icon_index = chip.r0;
-        chunk_r1 = chip.r1;
-    }
-    call_gfx_QueueNextChunkedGfxTransfer_80281C4_chipSelect_QueueEntryIconGfx_8028284(icon_index, chunk_r1);
+    else
+        icon_index = get_chip_id(entry_chip_id(entry));
+    tail_dest = queue_next_chunked_gfx_transfer(icon_index, dest);
 
     /* Second lookup: the upper bits of the chip ID select the 64-byte chunk. */
-    {
-        call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 chip = call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(entry_chip_id(entry));
-        call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284 tail =
-            call_gfx_QueueNext64ByteChunk_8028204_chipSelect_QueueEntryIconGfx_8028284(chip.r0 >> 9, chip.r1);
-        out.r1 = tail.r1;
-        out.r3 = tail.r3;
-        out.r4 = (uintptr_t)entry;
-        out.r7 = tail.r7;
-    }
-    return out;
+    tail_record = get_chip_id(entry_chip_id(entry)) >> 9;
+    queue_next_64_byte_chunk(tail_record, tail_dest);
+
+    /* In order: destination past the last chunk, unused, the entry, unused. */
+    return (ChipIconQueueRegs){ tail_dest + CHIP_ICON_TAIL_CHUNK_BYTES, 0, (uintptr_t)entry, 0 };
 }
 
 /* chipSelect_QueueEntryIconGfx_8028284(r1, r4 = entry) -> r1 r3 r4 r7 */
 Next chipSelect_QueueEntryIconGfx_8028284(void) {
+    u32 saved_second = R2, saved_third = R3, saved_sixth = R6;
     ChipIconQueueRegs out = queue_entry_icon_gfx(R1, G(Rec_entry_chip_id_entry, R4));
     R1 = out.r1;
-    R3 = out.r3;
     R4 = out.r4;
-    R7 = out.r7;
+    R2 = saved_second, R3 = saved_third, R6 = saved_sixth;
     RETURN_TO_CALLER();
 }
 
@@ -7188,60 +7165,45 @@ Next queueIndexedGfxChunk(void) {
 }
 
 /* ── battle_queueChipIconGfx ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_battle_queueChipIconGfx;
-/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
-static inline call_getChipID_802A54E_result_battle_queueChipIconGfx call_getChipID_802A54E_battle_queueChipIconGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChipID_802A54E);
-    return (call_getChipID_802A54E_result_battle_queueChipIconGfx){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+u32 get_chip_id(u32 chip_id);
+u32 queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 dest);
+void queue_next_64_byte_chunk(u32 record_id, u32 dest);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_battle_queueChipIconGfx;
-/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
-static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_battle_queueChipIconGfx call_gfx_QueueNextChunkedGfxTransfer_80281C4_battle_queueChipIconGfx(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_battle_queueChipIconGfx){ R1, R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    CHIP_SLOT_STATE_NO_CHIP = 2,    /* slot state: there is no chip to read an ID from */
+    NO_CHIP_ICON_INDEX = 0x1FF,     /* icon index queued for a slot with no chip */
+    CHIP_CODE_CHUNK_BYTES = 0x40    /* size of the second graphics chunk */
+};
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_gfx_QueueNext64ByteChunk_8028204_result_battle_queueChipIconGfx;
-/* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
-static inline call_gfx_QueueNext64ByteChunk_8028204_result_battle_queueChipIconGfx call_gfx_QueueNext64ByteChunk_8028204_battle_queueChipIconGfx(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
-    return (call_gfx_QueueNext64ByteChunk_8028204_result_battle_queueChipIconGfx){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Queue the graphics transfers that draw a chip's icon and its code-related tile.
+ * A slot in the no-chip state uses a fixed icon index for the first transfer.
+ * dest is the graphics destination; returns it advanced past both chunks. */
+static u32 queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 dest) {
+    u32 icon_index;
+    u32 chip_id;
 
-/* Queue the graphics transfers that draw a chip's icon.
- * chip_slot: slot struct. Byte +7 is the slot state; the u16 chip ID is reached
- * through the pointer at +8. State 2 means no chip, so the first transfer uses
- * the fixed index 0x1FF instead of a chip-derived one.
- * transfer_param: passed through the transfer calls (the original's r1). */
-void queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 transfer_param) {
-    u32 first_index;
-
-    if (chip_slot->unk_07 == 2) {
-        first_index = 0x1FF;
+    if (chip_slot->unk_07 == CHIP_SLOT_STATE_NO_CHIP) {
+        icon_index = NO_CHIP_ICON_INDEX;
     } else {
-        first_index = call_getChipID_802A54E_battle_queueChipIconGfx(*chip_slot->unk_08).r0;
+        icon_index = get_chip_id(*chip_slot->unk_08);
     }
 
-    /* First chunk: the wrapper's r1 result feeds the second transfer. */
-    transfer_param = call_gfx_QueueNextChunkedGfxTransfer_80281C4_battle_queueChipIconGfx(first_index, transfer_param).r1;
+    dest = queue_next_chunked_gfx_transfer(icon_index, dest);
 
-    /* Second chunk: the chip's ID, shifted down by 9 to select the 64-byte block. */
-    {
-        u32 chip_id = call_getChipID_802A54E_battle_queueChipIconGfx(*chip_slot->unk_08).r0;
-        call_gfx_QueueNext64ByteChunk_8028204_battle_queueChipIconGfx(chip_id >> 9, transfer_param);
-    }
+    /* The chip ID is read again; its bits above the low 9 select the 64-byte chunk. */
+    chip_id = get_chip_id(*chip_slot->unk_08);
+    queue_next_64_byte_chunk(chip_id >> 9, dest);
+
+    return dest + CHIP_CODE_CHUNK_BYTES;
 }
 
 /* battle_queueChipIconGfx: 080282E8-0802830E THUMB, inputs r1 r4, no results in r0 */
 Next battle_queueChipIconGfx(void) {
-    queue_chip_icon_gfx(G(Rec_queue_chip_icon_gfx_chip_slot, R4), R1);
+    u32 held_a = R2, held_b = R3, held_c = R6;
+    R1 = queue_chip_icon_gfx(G(Rec_queue_chip_icon_gfx_chip_slot, R4), R1);
+    R2 = held_a;
+    R3 = held_b;
+    R6 = held_c;
     RETURN_TO_CALLER();
 }
 
@@ -9320,32 +9282,9 @@ Next nullsub_59(void) {
 }
 
 /* ── customScreen_ExitSequence_8028E32 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py).
- * The out_N fields are results whose game meaning the symbol summaries do not give yet;
- * slot is the chip-list slot the callee hands back. */
-typedef struct { u32 out_4, slot, out_6, out_7; } call_classifyActiveChipElements_8028E4C_result;
-/* register form: generated wrapper: classifyActiveChipElements_8028E4C has no typed C interface yet */
-static inline call_classifyActiveChipElements_8028E4C_result call_classifyActiveChipElements_8028E4C(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(classifyActiveChipElements_8028E4C);
-    return (call_classifyActiveChipElements_8028E4C_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 out_3, out_4, slot, out_6, out_7; } call_updateCustomScreen_WhenUnselectingChip_8028EC8_result;
-/* register form: generated wrapper: updateCustomScreen_WhenUnselectingChip_8028EC8 has no typed C interface yet */
-static inline call_updateCustomScreen_WhenUnselectingChip_8028EC8_result call_updateCustomScreen_WhenUnselectingChip_8028EC8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(updateCustomScreen_WhenUnselectingChip_8028EC8);
-    return (call_updateCustomScreen_WhenUnselectingChip_8028EC8_result){ R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 out_3, out_4, slot, out_6, out_7; } call_battle_updateActiveChipSlotB_state_8028F48_result;
-/* register form: generated wrapper: battle_updateActiveChipSlotB_state_8028F48 has no typed C interface yet */
-static inline call_battle_updateActiveChipSlotB_state_8028F48_result call_battle_updateActiveChipSlotB_state_8028F48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateActiveChipSlotB_state_8028F48);
-    return (call_battle_updateActiveChipSlotB_state_8028F48_result){ R3, R4, R5, R6, R7 };
-}
+void classify_active_chip_elements(S20364C0 *base);
+u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch);
+void update_chip_slot_b_state(S20364C0 *battle);
 
 void update_extra_slot_chip_keep_flag(u8 *battle_base);
 /* generated wrapper: battle_updateExtraSlotChipKeepFlag_8028F84 calls its typed function update_extra_slot_chip_keep_flag directly (C values, no guest registers) */
@@ -9353,31 +9292,28 @@ static inline void call_battle_updateExtraSlotChipKeepFlag_8028F84(u8 *battle_ba
     update_extra_slot_chip_keep_flag(battle_base);
 }
 
-typedef struct {
-    u32 out_1, out_2, out_3, out_4; S20364C0 *slot; u32 out_6, out_7, out_8, out_9, out_10, out_11, out_12;
-    bool carry, overflow;
-} call_battle_customScreenReloadFromChipEntries_8028250_result;
-/* register form: generated wrapper: battle_customScreenReloadFromChipEntries_8028250 has no typed C interface yet */
-static inline call_battle_customScreenReloadFromChipEntries_8028250_result call_battle_customScreenReloadFromChipEntries_8028250(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_customScreenReloadFromChipEntries_8028250);
-    return (call_battle_customScreenReloadFromChipEntries_8028250_result){ R1, R2, R3, R4, G(S20364C0, R5), R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void reload_custom_screen_from_chip_entries(u32 selector);
 
 /* Exit sequence of the custom screen: finish each chip-slot update in order, then
- * reload the chip entries in mode 0. Returns the slot the final reload leaves behind. */
+ * reload the chip entries in mode 0. Returns the screen state it was given. */
 S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot) {
-    S20364C0 *slot = G(S20364C0, call_classifyActiveChipElements_8028E4C(selectedSlot).slot);
-    slot = G(S20364C0, call_updateCustomScreen_WhenUnselectingChip_8028EC8((uintptr_t)slot).slot);
-    slot = G(S20364C0, call_battle_updateActiveChipSlotB_state_8028F48((uintptr_t)slot).slot);
-    call_battle_updateExtraSlotChipKeepFlag_8028F84((u8 *)slot);
+    classify_active_chip_elements(selectedSlot);
+    /* The second argument is a scratch value; the result is not used here. */
+    update_chip_slot_selections(selectedSlot, 0);
+    update_chip_slot_b_state(selectedSlot);
+    call_battle_updateExtraSlotChipKeepFlag_8028F84((u8 *)selectedSlot);
+    reload_custom_screen_from_chip_entries(0);
 
-    return call_battle_customScreenReloadFromChipEntries_8028250(0).slot;
+    return selectedSlot;
 }
 
-/* Thin adapter: the selected slot comes in on R5; the final slot goes back out on R5. */
+/* Thin adapter: the screen state comes in on R5 and goes back out on R5; R4, R6 and R7 are kept. */
 Next customScreen_ExitSequence_8028E32(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = (u32)(uintptr_t)customScreen_exitSequence(G(S20364C0, R5));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9479,7 +9415,7 @@ static inline u32 call_get_loc_of_active_chips(u32 param) {
 }
 
 /* register form: calls getChipID_802A54E outside this file, which has no typed C interface yet */
-static u32 get_chip_id(u16 raw_data) {
+static u32 get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(u16 raw_data) {
     u32 s1 = R1, s2 = R2, s3 = R3, s4 = R4, s5 = R5, s6 = R6, s7 = R7;
     R0 = (u32)raw_data;
     GUEST_CALL(getChipID_802A54E);
@@ -9531,7 +9467,7 @@ u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
 
         /* Decode the chip's code and ID from its data pointer */
         u16 *data_ptr = G(u16, LD32(slot + 8));
-        u32 chip_val = get_chip_id(*data_ptr);
+        u32 chip_val = get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(*data_ptr);
         u32 code = chip_val >> 9;
         u32 id = chip_val & 0x1FF;
         u32 flag = 0;  /* assume selectable; set to 1 if a check rejects it */
@@ -10466,86 +10402,50 @@ Next custMenu_countUsedChipQueueEntries_8029328(void) {
 }
 
 /* ── battle_queueEmotionRequestSetPending_8029344 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Declarations of the game functions it calls. */
 u32 navi_stat_with_bonus_saturated(u32 stat_slot);
-/* generated wrapper: battle_getNaviStatWithBonusSaturated calls its typed function navi_stat_with_bonus_saturated directly (C values, no guest registers) */
-static inline u32 call_battle_getNaviStatWithBonusSaturated(u32 stat_slot) {
-    return navi_stat_with_bonus_saturated(stat_slot);
-}
-
-typedef struct { u32 emotion_id, emotion_param, spare_a, actor, spare_b; } call_battle_getActorEmotion_802A564_result;
-/* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
-static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmotion_802A564(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getActorEmotion_802A564);
-    return (call_battle_getActorEmotion_802A564_result){ R0, R1, R3, R5, R6 };
-}
-
+BattleEmotion battle_getActorEmotion(Rec_battle_getActorEmotion_actor *actor);
 void store_request_bytes(u32 value0, u32 value1, u32 value2);
-/* generated wrapper: storeRequestBytes_8015952 calls its typed function store_request_bytes directly (C values, no guest registers) */
-static inline void call_storeRequestBytes_8015952(u32 value0, u32 value1, u32 value2) {
-    store_request_bytes(value0, value1, value2);
-}
 
 /* Request codes sent to the request store. These are IDs with no existing name. */
 enum {
-    REQUEST_CODE_EMOTION_ONE = 0x18,   /* ID: request when the emotion id is 1 */
-    REQUEST_CODE_NO_PARAM = 0x0C,      /* ID: request when the emotion parameter is 0 */
-    REQUEST_CODE_PARAM_BASE = 0x12,    /* ID: base code for the other parameters */
-    EMOTION_PARAM_OFFSET = 6           /* subtracted from the parameter before adding the base */
+    REQUEST_CODE_EMOTION_ONE = 0x18,     /* ID: request when the emotion id is 1 */
+    REQUEST_CODE_NO_TRANSFORM = 0x0C,    /* ID: request when the transformation is 0 */
+    REQUEST_CODE_TRANSFORM_BASE = 0x12,  /* ID: base code for the other transformations */
+    FIRST_TRANSFORM_OFFSET = 6           /* subtracted from the transformation before adding the base */
 };
 
-/* Entry and exit register values for battle_queueEmotionRequestSetPending_8029344. The original's pop restores
- * the registers it saves to their entry values, and the actor keeps the value the
- * emotion lookup leaves in it. */
-
-/* Look up the navi stat and the actor's emotion, pick a request code from the
- * emotion (REQUEST_CODE_EMOTION_ONE for emotion id 1, REQUEST_CODE_NO_PARAM when
- * the emotion parameter is 0, otherwise the base plus (parameter - offset)),
- * store the request with the navi stat, and set the request-pending byte.
- * The saved values are passed in and returned unchanged. */
-Sub8029344Regs request_emotion_store(u32 saved_a, u32 saved_b, u32 saved_c,
-                                            u32 saved_d, u32 saved_e, S20364C0 *actor,
-                                            u32 saved_g) {
-    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated(0);
-    call_battle_getActorEmotion_802A564_result emotion =
-        call_battle_getActorEmotion_802A564(actor);
+/* Look up the navi stat and the actor's emotion, pick a request code (one for
+ * emotion id 1, one for no transformation, otherwise the base plus the
+ * transformation's offset), store the request with the navi stat, and set the
+ * request-pending byte. */
+void queue_emotion_request(Rec_battle_getActorEmotion_actor *actor) {
+    u32 navi_stat = navi_stat_with_bonus_saturated(0);
+    BattleEmotion emotion = battle_getActorEmotion(actor);
 
     u32 request_code;
-    if (emotion.emotion_id == 1) {
+    if (emotion.emotion == 1) {
         request_code = REQUEST_CODE_EMOTION_ONE;
-    } else if (emotion.emotion_param == 0) {
-        request_code = REQUEST_CODE_NO_PARAM;
+    } else if (emotion.transformation == 0) {
+        request_code = REQUEST_CODE_NO_TRANSFORM;
     } else {
-        request_code = REQUEST_CODE_PARAM_BASE + (emotion.emotion_param - EMOTION_PARAM_OFFSET);
+        request_code = REQUEST_CODE_TRANSFORM_BASE + (emotion.transformation - FIRST_TRANSFORM_OFFSET);
     }
 
-    call_storeRequestBytes_8015952(request_code, 0, navi_stat);
+    store_request_bytes(request_code, 0, navi_stat);
     byte_20349B0 = 1;
-
-    Sub8029344Regs out = { saved_a, saved_b, saved_c, saved_d, saved_e, emotion.actor, saved_g };
-    return out;
 }
 
-/* battle_queueEmotionRequestSetPending_8029344: r5 = actor in, r5 out; every other register it touches is
+/* battle_queueEmotionRequestSetPending_8029344: r5 = actor; every other register it touches is
  * restored to its entry value, as the original's pop does. */
 Next battle_queueEmotionRequestSetPending_8029344(void) {
-    Sub8029344Regs out = request_emotion_store(R0, R1, R2, R3, R4, G(S20364C0, R5), R6);
-    R0 = out.saved_a, R1 = out.saved_b, R2 = out.saved_c, R3 = out.saved_d;
-    R4 = out.saved_e, R5 = out.actor, R6 = out.saved_g;
+    u32 saved0 = R0, saved1 = R1, saved2 = R2, saved3 = R3, saved4 = R4, saved6 = R6;
+    queue_emotion_request(G(Rec_battle_getActorEmotion_actor, R5));
+    R0 = saved0, R1 = saved1, R2 = saved2, R3 = saved3, R4 = saved4, R6 = saved6;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_queueEmotionSpriteRequestBit_802937A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 emotion, scratch_a, scratch_b, scratch_c, actor_addr, scratch_d; } call_battle_getActorEmotion_802A564_result_sub_802937A;
-/* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
-static inline call_battle_getActorEmotion_802A564_result_sub_802937A call_battle_getActorEmotion_802A564_sub_802937A(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getActorEmotion_802A564);
-    return (call_battle_getActorEmotion_802A564_result_sub_802937A){ R1, R2, R3, R4, R5, R6 };
-}
-
 u32 navi_stat_with_bonus_saturated(u32 stat_slot);
 /* generated wrapper: battle_getNaviStatWithBonusSaturated calls its typed function navi_stat_with_bonus_saturated directly (C values, no guest registers) */
 static inline u32 call_battle_getNaviStatWithBonusSaturated_sub_802937A(u32 stat_slot) {
@@ -10558,42 +10458,45 @@ static inline void call_storeRequestBytes_8015952_sub_802937A(u32 value0, u32 va
     store_request_bytes(value0, value1, value2);
 }
 
+BattleEmotion battle_getActorEmotion(Rec_battle_getActorEmotion_actor *actor);
+
 /* battle_queueEmotionSpriteRequestBit_802937A: emotion sprite request.
- * Reads the actor's emotion. The sprite base is 6, or 0x12 when the emotion
- * value (signed) is 11 or more. Requests the sprite with the navi stat as the
- * extra argument, then sets bit (variant + 5) in the emotion request bitmask.
+ * Reads the actor's emotion state. The sprite base is 6, or 0x12 when the
+ * transformation value (signed) is 11 or more. Requests the sprite with the navi
+ * stat as the extra argument, then sets bit (variant + 5) in the emotion request
+ * bitmask.
  *
  * The caller's values are all left as they were on entry, so they are passed
  * in and returned unchanged. */
 
-#define EMOTION_THRESHOLD       11
-#define EMOTION_BASE_LOW        6u      /* base when emotion < threshold */
-#define EMOTION_BASE_HIGH       0x12u   /* base when emotion >= threshold */
-#define FIRST_EMOTION_BIT       5u      /* request bit used by sprite variant 0 */
-#define NAVI_STAT_SELECTOR      1u      /* argument passed to the navi stat lookup */
-#define BITMASK_BITS            32u     /* width of the request bitmask */
+enum {
+    FIRST_ALTERNATE_TRANSFORMATION = 11,  /* from this transformation on, the second sprite base is used */
+    SPRITE_BASE_LOW = 6,                  /* sprite base below that transformation */
+    SPRITE_BASE_HIGH = 0x12,              /* sprite base from that transformation on */
+    FIRST_EMOTION_BIT = 5,                /* request bit used by sprite variant 0 */
+    NAVI_STAT_SLOT = 1,                   /* bonus slot for the navi stat lookup */
+    BITMASK_BITS = 32                     /* width of the request bitmask */
+};
 
 /* Values the caller gets back exactly as it passed them. */
 
 caller_values queue_emotion_sprite(caller_values kept, S20364C0 *actor) {
-    /* Emotion decides which sprite bank is used. */
-    call_battle_getActorEmotion_802A564_result_sub_802937A mood =
-        call_battle_getActorEmotion_802A564_sub_802937A(kept.actor_addr);
+    /* The transformation decides which sprite base is used. */
+    BattleEmotion state = battle_getActorEmotion((Rec_battle_getActorEmotion_actor *)actor);
     u32 base;
-    if ((s32)mood.emotion < EMOTION_THRESHOLD)
-        base = EMOTION_BASE_LOW;
+    if ((s32)state.transformation < FIRST_ALTERNATE_TRANSFORMATION)
+        base = SPRITE_BASE_LOW;
     else
-        base = EMOTION_BASE_HIGH;
+        base = SPRITE_BASE_HIGH;
 
     /* The navi stat is the extra argument for the sprite request. */
-    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated_sub_802937A(NAVI_STAT_SELECTOR);
+    u32 navi_stat = call_battle_getNaviStatWithBonusSaturated_sub_802937A(NAVI_STAT_SLOT);
 
-    u32 variant = actor->EmotionSpriteVariant;
-    call_storeRequestBytes_8015952_sub_802937A(variant + base, 0, navi_stat);
+    call_storeRequestBytes_8015952_sub_802937A(actor->EmotionSpriteVariant + base, 0, navi_stat);
 
     /* Set the bit for this variant. Only the low byte of the index counts, and
      * an index past the end of the mask sets nothing. */
-    u32 shift = (variant + FIRST_EMOTION_BIT) & 0xFF;
+    u32 shift = (actor->EmotionSpriteVariant + FIRST_EMOTION_BIT) & 0xFF;
     u32 bit;
     if (shift < BITMASK_BITS)
         bit = 1u << shift;

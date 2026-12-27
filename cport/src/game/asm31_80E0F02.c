@@ -6491,74 +6491,56 @@ Next t4_0x1e_80E25D0(void) {
 }
 
 /* ── battleObject_initPanelTrail_80E25F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_panelTrailStepUpdate_result;
-/* register form: generated wrapper: battle_panelTrailStepUpdate has no typed C interface yet */
-static inline call_battle_panelTrailStepUpdate_result call_battle_panelTrailStepUpdate(u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_panelTrailStepUpdate);
-    return (call_battle_panelTrailStepUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+ShuffledPanels collect_shuffled_matching_panels(BattleObject *object);
+void pick_random_panel_x_in_row(BattleObject *object);
 
 enum {
-    PANEL_TRAIL_DATA_SIZE = 0x18,    /* bytes per trail variant in byte_80E2588 */
-    PANEL_TRAIL_DATA_COLLECTOR = 1,  /* byte offset into off_80E2620 */
+    /* byte offsets into off_80E2620, the panel collector table */
+    COLLECT_SHUFFLED_MATCHING_PANELS = 0,
+    COLLECT_RANDOM_PANEL_X_IN_ROW = 4,
+
     PANEL_TRAIL_STEP_FRAMES = 8
 };
 
-/* Registers left by the panel collector that the first trail step takes as inputs. */
-typedef struct {
-    u32 r2, r3, r4; BattleObject *r5; u32 r8, r9, r11, r12;
-} CollectorLeftovers;
-
-/* register form: the collector is called through a jump table, and the registers it
- * leaves behind are passed straight on to battle_panelTrailStepUpdate. */
-static CollectorLeftovers call_panel_collector(u32 collector, u32 table, u32 trailData) {
-    CollectorLeftovers left;
-
-    R0 = collector;
-    R1 = table;
-    R2 = trailData;
-    GUEST_CALL_ADDR(collector);
-
-    left.r2 = R2;
-    left.r3 = R3;
-    left.r4 = R4;
-    left.r5 = G(BattleObject, R5);
-    left.r8 = R8;
-    left.r9 = R9;
-    left.r11 = R11;
-    left.r12 = R12;
-    return left;
-}
-
 /* Initialise a panel trail object: select its trail variant, gather the target panels,
- * switch to the update state and run the first step right away. */
-static void init_panel_trail(BattleObject *object) {
-    Rec_byte_80E2588 *trailData = (Rec_byte_80E2588 *)&byte_80E2588[object->Param1];
-    object->ExtraWord60 = (u32)(uintptr_t)trailData;
+ * switch to the update state and run the first step right away.
+ * The carried values come from the caller and are handed on to the first step. */
+static void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord,
+                             u32 carriedCollision, u32 carriedAddress, u32 carriedSpare,
+                             u32 carriedExtra) {
+    const Rec_byte_80E2588 *trailData = &byte_80E2588[object->Param1];
+    u32 trailDataAddress = (uintptr_t)trailData;
+    object->ExtraWord60 = trailDataAddress;
 
-    /* battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow */
-    u32 collector = off_80E2620[(trailData->unk_01) / sizeof(*off_80E2620)];
-    CollectorLeftovers left = call_panel_collector(collector, A_off_80E2620, (u32)(uintptr_t)trailData);
+    /* what the first step receives when the collector returns nothing */
+    u32 panelCount = trailDataAddress;
+    u32 lastPanelIndex = carriedLastIndex;
 
-    left.r5->Timer = PANEL_TRAIL_STEP_FRAMES;
-    left.r5->CurState = CUR_STATE_UPDATE;
+    switch (trailData->unk_01) {
+    case COLLECT_SHUFFLED_MATCHING_PANELS: {
+        ShuffledPanels panels = collect_shuffled_matching_panels(object);
+        panelCount = panels.count_or_required_flags;
+        lastPanelIndex = panels.last_index_or_forbidden_flags;
+        break;
+    }
+    case COLLECT_RANDOM_PANEL_X_IN_ROW:
+        pick_random_panel_x_in_row(object);
+        break;
+    default: /* outside the collector table: no trail variant uses it */
+        break;
+    }
 
-    call_battle_panelTrailStepUpdate(left.r2, left.r3, left.r4, (u32)(uintptr_t)left.r5,
-                                     left.r8, left.r9, left.r11, left.r12);
+    object->Timer = PANEL_TRAIL_STEP_FRAMES;
+    object->CurState = CUR_STATE_UPDATE;
+
+    panel_trail_step_update(object, A_off_80E2620, panelCount, lastPanelIndex, carriedWord,
+                            carriedCollision, carriedAddress, carriedSpare, carriedExtra);
 }
 
 /* battleObject_initPanelTrail_80E25F0(r5 = battle object); registers and flags are left by the first trail step */
 Next battleObject_initPanelTrail_80E25F0(void) {
-    init_panel_trail(G(BattleObject, R5));
+    init_panel_trail(G(BattleObject, R5), R3, R4, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 

@@ -706,33 +706,46 @@ Next link_exchangeAndCompareStates_812F190(void) {
 }
 
 /* ── link_dispatchSubstate_812F2C0_812F2AC ── */
-/* link_dispatchSubstate_812F2C0_812F2AC: dispatch to a handler picked from the second handler table.
- * The routine index is the byte at object+3, used as a raw byte offset into the
- * table at A_off_812F2C0 (as the original does), so it is not scaled by 4.
- * The handler's own results and flags are left in place, as the original does.
+/* Link substate dispatcher: runs the link step selected by the submenu's jump
+ * offset (byte 3 of the submenu, a byte offset into a table of four handlers).
+ * The handlers' results are not used by callers.
  * Proposed name: dispatchHandlerTablePtrTwo_812F2BC. */
 
-/* register form: the handler is a code address read from a table, so the call
- * goes through GUEST_CALL_ADDR. The original pops r4-r7 after the call, so
- * they are restored here. */
-static void call_table_handler(u32 handler) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    GUEST_CALL_ADDR(handler);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+enum {
+    STEP_FADE = 0,
+    STEP_FADE_ALT = 4,                  /* second table entry, same handler as the first */
+    STEP_CHECK_STATE_RECORDS = 8,
+    STEP_CHECK_BOTH_RECORDS = 0xC
+};
+
+Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12);
+LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog, SubMenu *state, u32 context, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12);
+
+/* The values after the submenu are only handed on to the chosen handler. */
+static void dispatch_second_table(SubMenu *object, u32 dispatch_arg, u32 dialog, u32 context,
+                                  u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    switch (object->JumpOffset03) {
+    case STEP_FADE:
+    case STEP_FADE_ALT:
+        update_link_object(object, dispatch_arg, dialog, context, arg8, arg9, arg11, arg12);
+        break;
+    case STEP_CHECK_STATE_RECORDS:
+        update_link_dialog_sub_812F390(dispatch_arg, dialog, object, context, arg8, arg9, arg11, arg12);
+        break;
+    case STEP_CHECK_BOTH_RECORDS:
+        dispatch_link_mode(object, dispatch_arg, dialog, context, arg8, arg9, arg11, arg12);
+        break;
+    default: /* past the end of the table: never happens */
+        break;
+    }
 }
 
-static void dispatch_second_table(SubMenu *object) {
-    u32 routine_index = object->JumpOffset03;
-    u32 handler = off_812F2C0[routine_index / sizeof(*off_812F2C0)];
-    call_table_handler(handler);
-}
-
-/* link_dispatchSubstate_812F2C0_812F2AC(r5 = object) -> handler's results (r0-r3, flags, lr left by the callee) */
+/* link_dispatchSubstate_812F2C0_812F2AC(r5 = submenu); r4-r7 are kept across the handler. */
 Next link_dispatchSubstate_812F2C0_812F2AC(void) {
-    dispatch_second_table(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    dispatch_second_table(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

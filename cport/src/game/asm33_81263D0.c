@@ -2138,13 +2138,6 @@ static inline void call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection
     clear_eflags_bits(mask);
 }
 
-typedef struct { u32 r5; } call_chatbox_8040818_result_submenu_stepSlideToSelection;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_submenu_stepSlideToSelection call_chatbox_8040818_submenu_stepSlideToSelection(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_submenu_stepSlideToSelection){ R5 };
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
 static inline bool call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(u32 flag_mask) {
@@ -2152,104 +2145,72 @@ static inline bool call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(
     return result == 0;
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; bool z, n; } call_petNaviTryGiveElementFolder_8120D10_result;
-/* register form: generated wrapper: petNaviTryGiveElementFolder_8120D10 has no typed C interface yet */
-static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiveElementFolder_8120D10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(petNaviTryGiveElementFolder_8120D10);
-    return (call_petNaviTryGiveElementFolder_8120D10_result){ R1, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 hide_chatbox_visible(void);
+ElementFolderOutcome try_give_element_folder(u32 skip_check);
+void run_submenu_text_script(u32 script_index);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
-typedef struct { u32 r5, r6, r7; } call_submenu_runTextScript_result;
-/* register form: generated wrapper: submenu_runTextScript has no typed C interface yet */
-static inline call_submenu_runTextScript_result call_submenu_runTextScript(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_runTextScript);
-    return (call_submenu_runTextScript_result){ R5, R6, R7 };
-}
+enum {
+    SLIDE_SPEED = 2,                      /* slide units per frame */
+    STATE_SLIDE_DONE = 4,                 /* menu state once the slide has landed */
+    SELECTION_HIDES_CHATBOX = 2,          /* selection that only hides the chatbox */
+    CHATBOX_FLAG_CLEARED_ON_LANDING = 0x40,
+    CHATBOX_FLAG_SKIPS_FOLDER = 0x80,     /* when set, no element folder check or script */
+    CLEAR_AREA_TOP = 2,
+    CLEAR_AREA_WIDTH = 32,
+    UPPER_CLEAR_BACKGROUND = 2,
+    UPPER_CLEAR_HEIGHT = 13,
+    LOWER_CLEAR_BACKGROUND = 3,
+    LOWER_CLEAR_HEIGHT = 10
+};
 
-typedef struct { u32 r0, r1, r2, r6, r7; bool z, n, c, v; } call_call_sub_3005EBA_result_submenu_stepSlideToSelection;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_submenu_stepSlideToSelection call_call_sub_3005EBA_submenu_stepSlideToSelection(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_submenu_stepSlideToSelection){ R0, R1, R2, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Runs the action for the selection the slide has just reached. */
+static void runArrivedSelection(SubMenu *menu) {
+    call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(CHATBOX_FLAG_CLEARED_ON_LANDING);
 
-/* Submenu slide: field offsets and the slide stop for each selection. */
-#define SUBMENU_STATE            0x02   /* u8: set to 4 once a slide finishes */
-#define SUBMENU_SLIDE_X          0x0D   /* s8: current slide position, moves 2 units per frame */
-#define SUBMENU_SELECTION_submenu_stepSlideToSelection        0x10   /* u8: selection currently shown */
-#define SUBMENU_SELECTION_TARGET 0x11   /* u8: selection the cursor is moving to */
-
-/* Runs the action for the selection the slide has just reached. Returns the
- * menu pointer that receives the state update: an action may return a
- * different one (the original reuses whatever r5 the callee hands back). */
-static Rec_runArrivedSelection_menu *runArrivedSelection(Rec_runArrivedSelection_menu *menu) {
-    call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(0x40);
-
-    /* Selection 2 opens its own screen. */
-    if (menu->unk_10 == 2) {
-        return G(Rec_runArrivedSelection_menu, call_chatbox_8040818_submenu_stepSlideToSelection().r5);
+    if (menu->TextParam == SELECTION_HIDES_CHATBOX) {
+        hide_chatbox_visible();
+        return;
     }
 
-    /* Only proceed when the mask check reports the item is not masked. */
-    if (!call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(0x80)) {
-        return menu;
-    }
+    if (!call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(CHATBOX_FLAG_SKIPS_FOLDER))
+        return;
 
-    /* Try to hand out the element folder; fall back to choice 0 if it was not given. */
-    call_petNaviTryGiveElementFolder_8120D10_result navi =
-        call_petNaviTryGiveElementFolder_8120D10(0);
-    u32 chosen = navi.z ? 0 : navi.r1;
-    return G(Rec_runArrivedSelection_menu, call_submenu_runTextScript(chosen, navi.r4, navi.r5).r5);
+    /* Try to hand out the element folder. The result code picks the script (0 if the code is 0). */
+    ElementFolderOutcome outcome = try_give_element_folder(0);
+    run_submenu_text_script(outcome.code);
 }
 
-/* Moves the selection cursor one step toward its target. When the slide reaches
- * the stop for the current selection, runs that selection's action and marks the
- * menu as finished. Always redraws the two cursor sprites. Returns the menu
- * pointer unchanged. */
-static u32 slideStepToSelection(Rec_runArrivedSelection_menu *menu) {
-    s32 slide = (s8)menu->unk_0D;
-    u32 selection = menu->unk_10;
-    u32 target = menu->unk_11;
+/* Moves the menu's slide one step toward its target. When it reaches the stop
+ * for the current selection, runs that selection's action and marks the slide
+ * as finished. Always clears the two background areas. */
+static void slideStepToSelection(SubMenu *menu) {
+    s32 slide = (s8)menu->YesNoCursor;        /* signed slide position */
+    u32 selection = menu->TextParam;          /* selection currently shown */
+    u32 target = menu->ExitFlags;             /* selection being moved to */
 
-    /* Step toward the target. */
     if (target < selection)
-        slide -= 2;
+        slide -= SLIDE_SPEED;
     else
-        slide += 2;
-    menu->unk_0D = slide;
+        slide += SLIDE_SPEED;
+    menu->YesNoCursor = slide;
 
     /* Stop offsets per selection: 0 -> 0, 1 -> -32, 2 -> -64. */
     if (byte_8126F34[selection] == slide) {
-        u32 owner = (u32)(uintptr_t)runArrivedSelection(menu);
-        ST8(owner + SUBMENU_STATE, 4);
+        runArrivedSelection(menu);
+        /* The menu pointer is taken to survive the text script, as the game's store here expects. */
+        menu->JumpOffset02 = STATE_SLIDE_DONE;
     }
 
-    /* Redraw the cursor sprites. */
-    call_call_sub_3005EBA_submenu_stepSlideToSelection(0, 2, 2, 0, 0x20, 0xD);
-    call_call_sub_3005EBA_submenu_stepSlideToSelection(0, 2, 3, 0, 0x20, 0xA);
-    return (u32)(uintptr_t)menu;
+    fill_background_rect(0, CLEAR_AREA_TOP, UPPER_CLEAR_BACKGROUND, 0, CLEAR_AREA_WIDTH, UPPER_CLEAR_HEIGHT);
+    fill_background_rect(0, CLEAR_AREA_TOP, LOWER_CLEAR_BACKGROUND, 0, CLEAR_AREA_WIDTH, LOWER_CLEAR_HEIGHT);
 }
 
 Next submenu_stepSlideToSelection(void) {
-    /* The original pops r4, r6 and r7 back to their entry values, and the
-     * helper calls above overwrite them, so restore them after the call. */
-    u32 entryR4 = R4;
-    u32 entryR6 = R6;
-    u32 entryR7 = R7;
-    R5 = slideStepToSelection(G(Rec_runArrivedSelection_menu, R5));
-    R4 = entryR4;
-    R6 = entryR6;
-    R7 = entryR7;
+    /* The original restores r4 to r7; callees may leave them different. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    slideStepToSelection(G(SubMenu, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -11517,80 +11478,53 @@ Next sub_8129F04(void) {
 }
 
 /* ── object_drawByKindThenCommit_8129F28 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object, state, scratch7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result call_sprite_drawIfFlagSet_812B504(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 setup_link_state(BattleObject *obj, u32 state_addr);
+void submenu_waitCancelButton_body(SubMenu *submenu, u32 in_r3, u32 in_r4, u32 in_r6, u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12);
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
 
 /* Drawing one battle object (object_drawByKindThenCommit_8129F28).
  *
- * The object pointer is passed in; the kind byte at object+2 selects one of
- * two draw routines through the two-entry jump table at off_8129F40. That
- * handler does the type-specific work and hands back the updated object
- * pointer, state, toolkit and auxiliary value. Afterwards
- * sprite_drawIfFlagSet_812B504 commits the sprite to the OAM if the object's
- * visibility flag is set; it updates the object pointer and state again and
- * leaves the toolkit and auxiliary value alone. */
+ * The kind byte of the object selects one of two handlers. The handler does
+ * the type-specific work and may move on to another object. The sprite of that
+ * object is then committed to the OAM if its visibility flag is set. */
 
-/* Results of a draw step: the outputs of object_drawByKindThenCommit_8129F28. */
-typedef struct {
-    u32 object, state, toolkit, aux;
-} DrawState;
+/* The kind byte is a byte offset into the two-entry handler table. */
+enum {
+    KIND_LINK_INIT = 0,
+    KIND_WAIT_CANCEL = 4
+};
 
-/* register form: the draw routine is reached through a jump table
- * (mov lr, pc; bx rN) and is entered with the full live register state —
- * r0 = handler address, r1 = the kind byte, r2..r12 as on entry — while its
- * results come back in r5/r6/r10/r11. No typed signature can express that,
- * so this helper performs the single indirect call itself and returns the
- * registers that matter. */
-static DrawState call_draw_handler(u32 r2, u32 r3, u32 r4, SubMenu *r5, u32 r6,
-                                   u32 r8, u32 r9, u32 r10, u32 r11, u32 r12)
-{
-    u32 kind = LD8((u32)(uintptr_t)r5 + 2);
-    u32 handler = LD32(A_off_8129F40 + kind);
-
-    R0 = handler;                 /* the original branches with r0 = handler */
-    R1 = kind;
-    R2 = r2; R3 = r3; R4 = r4;
-    R5 = (u32)(uintptr_t)r5; R6 = r6;
-    R8 = r8; R9 = r9; R10 = r10; R11 = r11; R12 = r12;
-
-    GUEST_CALL_ADDR(handler);
-
-    DrawState out = { R5, R6, R10, R11 };
-    return out;
+/* Run the handler for the object's kind. Returns the address of the object to
+ * commit: the link setup may replace it, the other handler keeps it. The other
+ * values are what the handlers were entered with. */
+static u32 run_kind_handler(SubMenu *menu, u32 object_addr, u32 value_b, u32 value_c,
+                            u32 object_state, u32 value_d, u32 value_e, u32 aux,
+                            u32 value_f) {
+    switch (menu->JumpOffset02) {
+    case KIND_LINK_INIT:
+        return setup_link_state((BattleObject *)menu, object_addr);
+    case KIND_WAIT_CANCEL:
+        submenu_waitCancelButton_body(menu, value_b, value_c, object_state,
+                                      value_d, value_e, aux, value_f);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
+    return object_addr;
 }
 
-/* Dispatch on the object's kind byte, then commit the sprite if visible. */
-static DrawState draw_object(u32 scratch_a, u32 scratch_b, u32 scratch_c,
-                             SubMenu *object_addr, u32 object_state,
-                             u32 scratch_d, u32 scratch_e, u32 aux, u32 scratch_f)
-{
-    /* the toolkit is always the global eToolkit */
-    DrawState st = call_draw_handler(scratch_a, scratch_b, scratch_c,
-                                     object_addr, object_state,
-                                     scratch_d, scratch_e, A_eToolkit,
-                                     aux, scratch_f);
+/* Commit the object's sprite if it is visible. */
+static void commit_sprite(const SubMenu *menu) {
+    u32 row = 0;
+    u32 table = 0;
 
-    call_sprite_drawIfFlagSet_812B504_result committed =
-        call_sprite_drawIfFlagSet_812B504(st.object);
-
-    st.object = committed.object;
-    st.state = committed.state;
-    /* the toolkit and aux survive the sprite call unchanged */
-    return st;
+    /* the resulting flags, row and table are not used by callers */
+    sprite_drawIfFlagSet(menu, false, false, &row, &table);
 }
 
 Next object_drawByKindThenCommit_8129F28(void) {
-    DrawState st = draw_object(R2, R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
-    R5 = st.object;
-    R6 = st.state;
-    R10 = st.toolkit;
-    R11 = st.aux;
+    R5 = run_kind_handler(G(SubMenu, R5), R5, R3, R4, R6, R8, R9, R11, R12);
+    commit_sprite(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 

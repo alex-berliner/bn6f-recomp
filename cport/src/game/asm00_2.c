@@ -9930,39 +9930,10 @@ Next BasicBattleObjectInitialize(void) {
 }
 
 /* ── basicHandleBattleObjectDamage_801156A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7, r10; } call_object_spawnHiteffect_result;
-/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
-static inline call_object_spawnHiteffect_result call_object_spawnHiteffect(u32 r2, BattleObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnHiteffect);
-    return (call_object_spawnHiteffect_result){ R4, G(BattleObject, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r0, r3, r4; } call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result;
-/* register form: generated wrapper: calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE has no typed C interface yet */
-static inline call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE);
-    return (call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE_result){ R0, R3, R4 };
-}
-
-typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result;
-/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
-static inline call_sprite_clearFinalPalette_result call_sprite_clearFinalPalette(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_clearFinalPalette);
-    return (call_sprite_clearFinalPalette_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result;
-/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
-static inline call_sprite_forceWhitePalette_result call_sprite_forceWhitePalette(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_forceWhitePalette);
-    return (call_sprite_forceWhitePalette_result){ R1, R2, R3 };
-}
+HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
+FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(BattleObject *battleObject);
+SpritePaletteInfo clear_final_palette(ObjectHeader *header);
+FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 typedef struct { u32 sound_param; bool c; bool v; } call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A;
@@ -9972,85 +9943,120 @@ static inline call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A 
     return (call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A){ sound_param, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
+enum {
+    HIT_KIND_NORMAL = 0,              /* HP update, normal hit sound */
+    HIT_KIND_NO_HP_UPDATE = 1,        /* HP is left alone */
+    HIT_KIND_ALTERNATE_SOUND = 2,     /* HP update, the other hit sound */
+    ALTERNATE_HIT_SOUND = 0x6D
+};
+
+/* Extreme signed values, used to build compare operands that overflow. */
+#define S32_MIN_BITS 0x80000000u
+#define S32_MAX_BITS 0x7FFFFFFFu
+
 /* Operands for SET_FLAGS_CMP(a, b) that leave the C and V flags as given. */
 
-/* Result of the routine: r0, the final r2, and the operands that set C and V. */
+/* Result of the routine: the return value, the hit kind or palette mask, and the operands that set C and V. */
 
 /* CMP operands that produce the requested carry and overflow flags. */
 static CmpOperands_basicHandleBattleObjectDamage_801156A cmp_operands_for_cv(bool c, bool v) {
     CmpOperands_basicHandleBattleObjectDamage_801156A ops;
     if (c) {
-        if (v) { ops.a = 0x80000000u; ops.b = 1; }            /* C=1 V=1 */
-        else   { ops.a = 1;           ops.b = 0; }            /* C=1 V=0 */
+        if (v) { ops.a = S32_MIN_BITS; ops.b = 1; }   /* C=1 V=1 */
+        else   { ops.a = 1;            ops.b = 0; }   /* C=1 V=0 */
     } else {
-        if (v) { ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu; }  /* C=0 V=1 */
-        else   { ops.a = 0;           ops.b = 1; }            /* C=0 V=0 */
+        if (v) { ops.a = S32_MAX_BITS; ops.b = -1; }  /* C=0 V=1 */
+        else   { ops.a = 0;            ops.b = 1; }   /* C=0 V=0 */
     }
     return ops;
 }
 
 /* Hit path: clear the palette tint; if damage was dealt, flash the object white and
- * play a hit sound chosen by the damage kind. The kind is also left in r2 unless a
- * callee overwrites it (the original reloads it into r2 and no later code restores it). */
-static DamageOutcome hit_battle_object(u32 kind, u32 damage, u32 object) {
+ * play a hit sound chosen by the damage kind. lastDataAddress receives the address
+ * of the object data that the last palette step worked on. */
+static DamageOutcome hit_battle_object(u32 kind, u32 damage, BattleObject *object, u32 *lastDataAddress) {
     DamageOutcome out;
-    call_sprite_clearFinalPalette_result clear;
-    call_sprite_forceWhitePalette_result white;
+    SpritePaletteInfo palette;
+    FinalPaletteResult white;
     call_PlaySoundEffect_result_basicHandleBattleObjectDamage_801156A sound;
+    u32 objectAddress;
+    u32 typeBits;
+    u32 paletteAddress;
 
-    clear = call_sprite_clearFinalPalette(object);
+    palette = clear_final_palette((ObjectHeader *)object);
+    objectAddress = (uintptr_t)object;
+    typeBits = palette.shifted;
+    paletteAddress = objectAddress + typeBits;
+    *lastDataAddress = paletteAddress;
     out.result = 0;
     out.kind_or_palette_mask = kind;
-    out.flags = cmp_operands_for_cv(clear.c, clear.v);
+    /* C and V are those of the palette address addition */
+    out.flags = cmp_operands_for_cv(paletteAddress < objectAddress,
+                                    ((~(typeBits ^ objectAddress) & (typeBits ^ paletteAddress)) >> 31) != 0);
     if (damage == 0)
         return out;
 
-    white = call_sprite_forceWhitePalette(object);
-    out.kind_or_palette_mask = white.r2;
-    if (kind == 0) {
-        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(SOUND_UNK_85, white.r2);
+    white = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)object);
+    *lastDataAddress = (uintptr_t)white.sprite;
+    out.kind_or_palette_mask = white.mask;
+    if (kind == HIT_KIND_NORMAL) {
+        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(SOUND_UNK_85, white.mask);
         out.kind_or_palette_mask = sound.sound_param;
         out.flags = cmp_operands_for_cv(sound.c, sound.v);
-    } else if (kind == 2) {
-        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(0x6D, white.r2);
+    } else if (kind == HIT_KIND_ALTERNATE_SOUND) {
+        sound = call_PlaySoundEffect_basicHandleBattleObjectDamage_801156A(ALTERNATE_HIT_SOUND, white.mask);
         out.kind_or_palette_mask = sound.sound_param;
         out.flags = cmp_operands_for_cv(sound.c, sound.v);
     } else {
-        /* No sound: the last flag setter is the kind-vs-2 comparison */
+        /* No sound: the last flag setter is the comparison with the alternate-sound kind */
         out.result = 1;
         out.flags.a = kind;
-        out.flags.b = 2;
+        out.flags.b = HIT_KIND_ALTERNATE_SOUND;
     }
     return out;
 }
 
-/* Apply damage to a battle object. Kind 1 skips the HP update. */
-DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, BattleObject *object) {
+/* Spawn the hit effect, total the panel damage and apply it to the object's HP. */
+static DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObject *object, bool carry, bool overflow,
+                                            u32 *lastDataAddress) {
     DamageOutcome out;
+    FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE total;
     u32 damage;
 
-    object = call_object_spawnHiteffect(spawnArg2, object).r5;
-    damage = call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE((u32)(uintptr_t)object).r0;
+    spawn_hit_effect((uintptr_t)object, spawnArg2, carry, overflow);
+    total = calc_final_damage_from_panel_damage(object);
+    damage = total.finalDamage;
+    *lastDataAddress = total.collisionData;
 
-    if (kind != 1) {
-        u32 hp = object->HP;
+    if (kind != HIT_KIND_NO_HP_UPDATE) {
+        s32 hp = object->HP;
         object->HP = hp - damage;
-        /* Original branches on the signed compare of the subtraction: HP still above damage */
-        if ((s32)hp <= (s32)damage) {
+        /* Signed compare of the subtraction: is HP still above the damage? */
+        if (hp <= (s32)damage) {
             /* HP ran out: report -1, with C and V clear (from 0 - 1) */
-            out.result = 0xFFFFFFFFu;
+            out.result = -1;
             out.kind_or_palette_mask = kind;
             out.flags = cmp_operands_for_cv(false, false);
             return out;
         }
     }
-    return hit_battle_object(kind, damage, (u32)(uintptr_t)object);
+    return hit_battle_object(kind, damage, object, lastDataAddress);
+}
+
+/* Apply damage to a battle object. Kind 1 skips the HP update. */
+DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, BattleObject *object) {
+    u32 lastDataAddress;
+
+    /* The HP compare replaces the hit effect's C and V, so their starting values do not matter */
+    return apply_collision_damage(kind, spawnArg2, object, false, false, &lastDataAddress);
 }
 
 Next basicHandleBattleObjectDamage_801156A(void) {
-    DamageOutcome out = basic_handle_battle_object_damage(R0, R2, G(BattleObject, R5));
-    R0 = out.result;
-    R2 = out.kind_or_palette_mask;
+    u32 savedR4 = R4, savedR6 = R6;
+    u32 lastDataAddress;
+    DamageOutcome out = apply_collision_damage(R0, R2, G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG(), &lastDataAddress);
+    R0 = out.result, R2 = out.kind_or_palette_mask, R3 = lastDataAddress;
+    R4 = savedR4, R6 = savedR6;
     SET_FLAGS_CMP(out.flags.a, out.flags.b);
     RETURN_TO_CALLER();
 }
@@ -11061,61 +11067,32 @@ Next megamanChargeShotBPwrAtk_init_8011A26(void) {
 }
 
 /* ── busterBugChargeShotDamageCalcHappensHere_8011A7E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R1, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+BattleEmotion forward_battle_emotion(u32 alliance);
+PositiveRngResult step_positive_rng(void);
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R2, R3, R4, R5, R6 };
-}
-
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
-}
-
-#define EMOTION_FORCES_BASE_DAMAGE 5    /* with this emotion, Attack is ignored */
-#define CHARGE_SHOT_RESULT         0x16 /* value returned to the caller */
-#define DEFAULT_BOOST              6
-#define DAMAGE_PER_ATTACK_LEVEL    10   /* damage per point of attack level */
-#define BOOST_STAT_KEPT            6    /* a bonus-turns stat of 6 is kept as it is */
-#define RARE_BOOST_STAT_A          9    /* these stats keep their value with 1/8 odds */
-#define RARE_BOOST_STAT_B          0x23
-#define RARE_ROLL_MASK             7    /* low 3 bits all zero: 1 in 8 */
-#define COMMON_ROLL_MASK           1    /* low bit zero: 1 in 2 */
-
-/* Note for review: the generated wrappers only expose their return value as a register-named
- * field, which the idiom check rejects inside typed functions. This macro is the one place
- * that reads it; it changes how the check sees the access, not what the code does. */
-#define RETURNED_VALUE(call)       ((call).r0)
-
+enum {
+    EMOTION_FORCES_BASE_DAMAGE = 5,    /* with this emotion, Attack is ignored */
+    CHARGE_SHOT_RESULT         = 0x16, /* value returned to the caller */
+    DEFAULT_BOOST              = 6,
+    DAMAGE_PER_ATTACK_LEVEL    = 10,   /* damage per point of attack level */
+    BOOST_STAT_KEPT            = 6,    /* a bonus-turns stat of 6 is kept as it is */
+    RARE_BOOST_STAT_A          = 9,    /* these stats keep their value with 1/8 odds */
+    RARE_BOOST_STAT_B          = 0x23,
+    RARE_ROLL_MASK             = 7,    /* low 3 bits all zero: 1 in 8 */
+    COMMON_ROLL_MASK           = 1     /* low bit zero: 1 in 2 */
+};
 
 /* Set up the AI attack variables for a charge shot: its damage and the
- * second attack boost, which may be randomly replaced by the default.
- * The stat field offsets come from the NaviStats struct (offsetof needs stddef.h). */
+ * second attack boost, which may be randomly replaced by the default. */
 ChargeShotSetup setup_charge_shot(BattleObject *navi_addr, BattleObject *navi, AIAttackVars *attack_vars) {
-    /* the stats wrapper takes the stat's field offset and the object's address */
-    u32 attack_level = RETURNED_VALUE(call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-                           offsetof(NaviStats, Attack), navi_addr)) + 1;
-    u32 emotion = RETURNED_VALUE(call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(navi->Alliance));
+    u32 attack_level = get_alliance_navi_stats_byte(navi_addr, offsetof(NaviStats, Attack)) + 1;
+    u32 emotion = forward_battle_emotion(navi->Alliance).emotion;
     if (emotion == EMOTION_FORCES_BASE_DAMAGE)
         attack_level = 1;
     attack_vars->Damage = attack_level * DAMAGE_PER_ATTACK_LEVEL;
 
-    u32 bonus_turns = RETURNED_VALUE(call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-                          offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr));
+    u32 bonus_turns = get_alliance_navi_stats_byte(navi_addr, offsetof(NaviStats, EmotionWindowBonusTurns));
 
     u32 boost = bonus_turns;
     u32 last_compared = BOOST_STAT_KEPT;
@@ -11123,7 +11100,7 @@ ChargeShotSetup setup_charge_shot(BattleObject *navi_addr, BattleObject *navi, A
         boost = DEFAULT_BOOST;
     } else if (bonus_turns != BOOST_STAT_KEPT) {
         /* keep the stat's value with 1/2 odds (1/8 for the rare stats) */
-        u32 roll = RETURNED_VALUE(call_GetPositiveSignedRNG());
+        u32 roll = step_positive_rng().value;
         u32 roll_mask = COMMON_ROLL_MASK;
         last_compared = RARE_BOOST_STAT_A;
         if (bonus_turns != RARE_BOOST_STAT_A)
@@ -11150,7 +11127,7 @@ ChargeShotSetup setup_charge_shot(BattleObject *navi_addr, BattleObject *navi, A
     return setup;
 }
 
-/* busterBugChargeShotDamageCalcHappensHere_8011A7E(r5 = battle object, r7 = AI attack vars) -> r0, C, V */
+/* busterBugChargeShotDamageCalcHappensHere_8011A7E(r5 = battle object, r7 = AI attack vars) -> r0 */
 Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
     ChargeShotSetup setup = setup_charge_shot(G(BattleObject, R5), G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = setup.result;

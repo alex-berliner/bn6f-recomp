@@ -97,3 +97,12 @@ def test_a_part_refused_at_a_landing_is_not_offered_again(tmp_path: Path, monkey
     assert mt.refused_parts() == set()
     (tmp_path / "refused.tsv").write_text("spawn_hit\ttools/retest.py: differs in the finished program\ndraw_box\ta route fails\n")
     assert mt.refused_parts() == {"spawn_hit", "draw_box"}
+
+
+def test_claude_stops_at_its_weekly_line(monkeypatch) -> None:
+    text = "claude: usage: session 41% (Dec 27, 6pm (America/New_York)), week 78% (Dec 29, 2am (America/New_York))\n"
+    monkeypatch.setattr(mt.subprocess, "run", lambda *a, **k: mt.subprocess.CompletedProcess(a, 0, stdout=text))
+    monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 77.0)
+    assert mt.session("sonnet") == 100.0
+    monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 79.0)
+    assert mt.session("sonnet") == 41.0

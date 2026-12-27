@@ -685,15 +685,7 @@ static inline call_sub_811D66C_result call_sub_811D66C(u32 r0, u32 index) {
     return (call_sub_811D66C_result){ result.r0, result.r1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_object_updatePosition_result_sub_8038C10;
-/* register form: generated wrapper: object_updatePosition has no typed C interface yet */
-static inline call_object_updatePosition_result_sub_8038C10 call_object_updatePosition_sub_8038C10(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_updatePosition);
-    return (call_object_updatePosition_result_sub_8038C10){ R0, R1, R2, R3, R5 };
-}
+void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -713,51 +705,64 @@ static inline void call_LoadGFXAnim_sub_8038C10(u32 script) {
     load_gfx_anim(G(Rec_load_gfx_anim_script, script));
 }
 
-/* advance_object_frame: advance the object's position and frame timer by one tick.
- * Returns the new position, which the original leaves in r4.
- * Every tick the three sub-parts are refreshed and repositioned. When the timer
- * reaches 9 it plays sound 0x8C. When it counts down to 0 the object switches to
- * state 8, stops its sub-parts and loads the GFX animation byte_803875C.
- * Otherwise the timer is re-armed to 4. */
+enum {
+    POSITION_STEP = 0x80,           /* distance moved each tick */
+    FIRST_MOVED_OBJECT = 0,
+    SECOND_MOVED_OBJECT = 1,
+    THIRD_MOVED_OBJECT = 2,
+    MOVED_OBJECT_COUNT = 3,
+    WARNING_SOUND_TIMER = 9,        /* timer value at which the sound plays */
+    EXIT_WARNING_SOUND = 0x8C,      /* sound effect played during the exit */
+    STATE_AFTER_EXIT_MOVE = 8,
+    TIMER_REARM_FRAMES = 4
+};
+
+/* Advance the exit transition by one tick and return the new position.
+ * Every tick the position moves on and the three objects are refreshed and repositioned.
+ * A sound plays when the timer reads 9. When the timer runs out, the state changes,
+ * the default emotion entry is set up, a GFX animation is loaded and the timer is re-armed. */
 static u32 advance_object_frame(Rec_advance_object_frame_obj *obj) {
-    /* Move the object forward by 0x80 and store the new position. */
-    u32 pos = obj->unk_08 + 0x80;
+    u32 pos = obj->unk_08 + POSITION_STEP;
     obj->unk_08 = pos;
 
-    /* Refresh the three sub-parts (indices 0, 1, 2) at the new position. */
-    call_sub_811D66C(pos, 0);
-    call_sub_811D66C(pos, 1);
-    call_sub_811D66C_result last = call_sub_811D66C(pos, 2);
+    /* Give the new position to each of the three objects. */
+    call_sub_811D66C(pos, FIRST_MOVED_OBJECT);
+    call_sub_811D66C(pos, SECOND_MOVED_OBJECT);
+    call_sub_811D66C_result last = call_sub_811D66C(pos, THIRD_MOVED_OBJECT);
 
-    /* Reposition the three sub-parts, passing r0/r1 from one call to the next. */
-    call_object_updatePosition_result_sub_8038C10 upd = call_object_updatePosition_sub_8038C10(last.value, last.value2, 0);
-    upd = call_object_updatePosition_sub_8038C10(upd.r0, upd.r1, 1);
-    upd = call_object_updatePosition_sub_8038C10(upd.r0, upd.r1, 2);
+    /* Reposition the three objects; each update continues from what the previous one left. */
+    u32 status = last.value;
+    u32 entry = last.value2;
+    u32 move;
+    for (u32 index = FIRST_MOVED_OBJECT; index < MOVED_OBJECT_COUNT; index++) {
+        move = index;
+        update_object_by_index(index, &status, &entry, &move);
+    }
 
-    /* Warning sound when the timer is exactly 9. */
     u16 timer = obj->unk_04;
-    if (timer == 9)
-        call_PlaySoundEffect_sub_8038C10(0x8C, upd.r2);
+    if (timer == WARNING_SOUND_TIMER)
+        call_PlaySoundEffect_sub_8038C10(EXIT_WARNING_SOUND, move);
 
     /* Count the timer down. Keep going while it is still non-zero. */
-    timer -= 1;
+    timer--;
     obj->unk_04 = timer;
     if (timer != 0)
         return pos;
 
-    /* Timer expired: switch to state 8, stop the sub-parts, load the animation. */
-    obj->unk_02 = 8;
+    /* Timer expired: switch state, set up the emotion entry, load the animation. */
+    obj->unk_02 = STATE_AFTER_EXIT_MOVE;
     call_sub_8039074();
     call_LoadGFXAnim_sub_8038C10(A_byte_803875C);
 
-    /* Re-arm the timer for the next cycle. */
-    obj->unk_04 = 4;
+    obj->unk_04 = TIMER_REARM_FRAMES;
     return pos;
 }
 
 /* battle_exitStateMoveThreeObjects_8038C10: r5 = object pointer. Returns the new position in r4. */
 Next battle_exitStateMoveThreeObjects_8038C10(void) {
-    R4 = advance_object_frame(G(Rec_advance_object_frame_obj, R5));
+    u32 object = R5;
+    R4 = advance_object_frame(G(Rec_advance_object_frame_obj, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -872,15 +877,7 @@ static inline call_e_setEntryField14Signed_result_battle_scrollLayersTick call_e
     return (call_e_setEntryField14Signed_result_battle_scrollLayersTick){ result.r0, result.r1 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_object_updatePosition_result_battle_scrollLayersTick;
-/* register form: generated wrapper: object_updatePosition has no typed C interface yet */
-static inline call_object_updatePosition_result_battle_scrollLayersTick call_object_updatePosition_battle_scrollLayersTick(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_updatePosition);
-    return (call_object_updatePosition_result_battle_scrollLayersTick){ R0, R1, R2, R3, R5 };
-}
+void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move);
 
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
@@ -892,15 +889,17 @@ static inline void call_battle_resetEStructRecords_8046664_battle_scrollLayersTi
  * While the scroll position is positive, it moves left by SCROLL_STEP; otherwise the
  * layers are reset and the scroll stays at 0. Each layer's entry and position are then
  * updated. When the phase timer runs out, the phase advances, and after 5 phases the
- * E-structure records are reset. Returns the scroll value (the original leaves it in r4). */
+ * E-structure records are reset. Returns the scroll value. */
 
-#define SCROLL_STEP          0xC0  /* scroll distance removed per tick */
-#define SCROLL_LAYER_COUNT   3     /* background layers 0..2 */
-#define SCROLL_PHASE_LIMIT   5     /* phases before the records are reset */
-#define SCROLL_FIELD_FLAG    2     /* [state+2] u8: phase flag */
-#define SCROLL_FIELD_TIMER   4     /* [state+4] u16: frames left in this phase */
-#define SCROLL_FIELD_PHASE   6     /* [state+6] u8: phase counter */
-#define SCROLL_FIELD_POS     8     /* [state+8] s32: scroll position */
+enum {
+    SCROLL_STEP        = 0xC0,  /* scroll distance removed per tick */
+    SCROLL_LAYER_COUNT = 3,     /* background layers 0..2 */
+    SCROLL_LAST_LAYER  = SCROLL_LAYER_COUNT - 1,
+    SCROLL_PHASE_LIMIT = 5,     /* phases before the records are reset */
+    PHASE_FLAG_RESET   = 0x10,  /* phase flag once the records have been reset */
+    PHASE_FRAMES       = 10,    /* length of an ordinary phase */
+    RESET_PHASE_FRAMES = 0x14   /* length of the phase after the record reset */
+};
 
 static u32 scroll_layers_step(Rec_scroll_layers_step_state *state) {
     u32 scroll = state->unk_08;
@@ -917,36 +916,40 @@ static u32 scroll_layers_step(Rec_scroll_layers_step_state *state) {
     /* Apply the scroll to each layer's entry. */
     call_e_setEntryField14Signed_battle_scrollLayersTick(scroll, 0);
     call_e_setEntryField14Signed_battle_scrollLayersTick(scroll, 1);
-    call_e_setEntryField14Signed_result_battle_scrollLayersTick last = call_e_setEntryField14Signed_battle_scrollLayersTick(scroll, 2);
+    call_e_setEntryField14Signed_result_battle_scrollLayersTick last =
+        call_e_setEntryField14Signed_battle_scrollLayersTick(scroll, SCROLL_LAST_LAYER);
 
-    /* Update each layer's position; each call takes the previous call's r0/r1. */
-    call_object_updatePosition_result_battle_scrollLayersTick pos = call_object_updatePosition_battle_scrollLayersTick(last.value, last.value2, 0);
-    pos = call_object_updatePosition_battle_scrollLayersTick(pos.r0, pos.r1, 1);
-    call_object_updatePosition_battle_scrollLayersTick(pos.r0, pos.r1, 2);
+    /* Update each layer's position; each update takes the x/y left by the one before. */
+    u32 x = last.value;
+    u32 y = last.value2;
+    for (u32 layer = 0; layer < SCROLL_LAYER_COUNT; layer++) {
+        u32 move = layer;
+        update_object_by_index(layer, &x, &y, &move);
+    }
 
     /* Count down the phase timer; keep going until it reaches zero. */
-    u16 frames = (u32)state->unk_04 - 1;
-    state->unk_04 = frames;
-    if (frames != 0)
+    if (--state->unk_04 != 0)
         return scroll;
 
     /* Timer expired: advance to the next phase. */
-    u32 phase = (u32)state->unk_06 + 1;
+    u32 phase = state->unk_06 + 1;
     if (phase < SCROLL_PHASE_LIMIT) {
         state->unk_06 = phase;
         state->unk_02 = 0;
-        state->unk_04 = 10;
+        state->unk_04 = PHASE_FRAMES;
     } else {
         call_battle_resetEStructRecords_8046664_battle_scrollLayersTick();
-        state->unk_02 = 0x10;
-        state->unk_04 = 0x14;
+        state->unk_02 = PHASE_FLAG_RESET;
+        state->unk_04 = RESET_PHASE_FRAMES;
     }
     return scroll;
 }
 
 /* battle_scrollLayersTick: r5 = state pointer; r4 = scroll value on return. */
 Next battle_scrollLayersTick(void) {
+    u32 state_address = R5;
     R4 = scroll_layers_step(G(Rec_scroll_layers_step_state, R5));
+    R5 = state_address;
     RETURN_TO_CALLER();
 }
 
@@ -6513,65 +6516,36 @@ Next rfu_drawConnectedPlayerEntries(void) {
 }
 
 /* ── chatbox_waitStepUpdateEntities ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_chatbox_waitStepUpdateEntities(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct { u32 r2, r3; } call_chatbox_waitStepQueueCursorOam_result;
-/* register form: generated wrapper: chatbox_waitStepQueueCursorOam has no typed C interface yet */
-static inline call_chatbox_waitStepQueueCursorOam_result call_chatbox_waitStepQueueCursorOam(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(chatbox_waitStepQueueCursorOam);
-    return (call_chatbox_waitStepQueueCursorOam_result){ R2, R3 };
-}
-
+CursorOamQueuePosition queue_cursor_oam_and_advance(u32 attr1_bits, u32 attr0_bits, s32 step, Rec_chatbox_wait_step_update_entities_chatbox *chatbox);
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_chatbox_waitStepUpdateEntities(void) {
-    run_all_update_handlers();
-}
-
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_chatbox_waitStepUpdateEntities;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_chatbox_waitStepUpdateEntities call_battle_updateEStructSprites_80465F8_chatbox_waitStepUpdateEntities(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_chatbox_waitStepUpdateEntities){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EStructLastValues update_estruct_sprites(void);
 
 /* chatbox_waitStepUpdateEntities: 0803A186-0803A1B0 THUMB, bn6f.
- * Wait-step update for a chatbox. The gate flag 0x80 decides whether the
- * queue cursor is drawn; the cursor's OAM slot depends on the chatbox's
- * queue index at +0xE. Then all entity handlers and sprites are updated. */
-#define CHATBOX_WAIT_FLAG          0x80
-#define CHATBOX_CURSOR_OAM_BASE    0x21
-#define CHATBOX_CURSOR_OAM_STRIDE  0x20
-#define CHATBOX_QUEUE_INDEX_OFFSET 0xE
-#define CHATBOX_CURSOR_TILE        4
+ * One frame of a chatbox wait step: queues the blinking wait cursor, then
+ * updates all entities and sprites so the world keeps animating. */
+enum {
+    CHATBOX_WAIT_FLAG          = 0x80, /* chatbox event flag that holds the cursor animation */
+    CHATBOX_CURSOR_ATTR1_BITS  = 4,
+    CHATBOX_CURSOR_ATTR0_BASE  = 0x21,
+    CHATBOX_CURSOR_ATTR0_STRIDE = 0x20 /* per step of the chatbox's byte at unk_0E */
+};
 
 void chatbox_wait_step_update_entities(Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
-    /* Gate is 1 when the wait flag test sets Z, else 0. */
-    bool flag_set = call_chatbox_mask_eFlags2009F38_chatbox_waitStepUpdateEntities(CHATBOX_WAIT_FLAG);
-    u32 cursor_visible = flag_set ? 1u : 0u;
+    /* The cursor animation advances only while the wait flag is clear. */
+    s32 cursor_step = chatbox_mask_eFlags(CHATBOX_WAIT_FLAG) == 0 ? 1 : 0;
+    u32 cursor_attr0 = CHATBOX_CURSOR_ATTR0_BASE + CHATBOX_CURSOR_ATTR0_STRIDE * chatbox->unk_0E;
 
-    /* Cursor OAM address is based on the chatbox's queue index. */
-    u32 queue_index = chatbox->unk_0E;
-    u32 cursor_oam = CHATBOX_CURSOR_OAM_BASE + CHATBOX_CURSOR_OAM_STRIDE * queue_index;
-
-    call_chatbox_waitStepQueueCursorOam(CHATBOX_CURSOR_TILE, cursor_oam, cursor_visible, (u32)(uintptr_t)chatbox);
-    call_entity_runAllUpdateHandlers_80465BC_chatbox_waitStepUpdateEntities();
-    call_battle_updateEStructSprites_80465F8_chatbox_waitStepUpdateEntities();
+    queue_cursor_oam_and_advance(CHATBOX_CURSOR_ATTR1_BITS, cursor_attr0, cursor_step, chatbox);
+    run_all_update_handlers();
+    update_estruct_sprites();
 }
 
-/* Thin adapter: r5 is the chatbox pointer. Outputs come from the last callees. */
+/* Thin adapter: r5 is the chatbox pointer. The sprite update can leave saved registers changed. */
 Next chatbox_waitStepUpdateEntities(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
     chatbox_wait_step_update_entities(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 
@@ -12053,59 +12027,42 @@ Next sub_803BAE2(void) {
 }
 
 /* ── chatbox_dispatchNetworkScript_803BB2C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_chatbox_runScriptAndSetWhiteDot803FE74_result;
-/* register form: generated wrapper: chatbox_runScriptAndSetWhiteDot803FE74 has no typed C interface yet */
-static inline call_chatbox_runScriptAndSetWhiteDot803FE74_result call_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScriptAndSetWhiteDot803FE74);
-    return (call_chatbox_runScriptAndSetWhiteDot803FE74_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u16 *chatbox_script_archive_unused_guard(void);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
-/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C);
-    return (call_chatbox_runScript_803FD9C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Main jumptable states that select a network script other than the default one */
+enum {
+    STATE_REQUEST_CONNECTION = 0x28,
+    STATE_REQUEST_CONNECTION_2 = 0x30,
+    STATE_ENTER_FOLDER_NAME = 0x4C,
+};
 
-typedef struct { u32 r0, r4; } call_sub_8123360_result;
-/* register form: generated wrapper: isPetNaviPresent_8123360 has no typed C interface yet */
-static inline call_sub_8123360_result call_sub_8123360(void) {
-    GUEST_CALL(isPetNaviPresent_8123360);
-    return (call_sub_8123360_result){ R0, R4 };
-}
+WhiteDotLoadResult run_script_and_load_white_dot(u16 *archive, u32 script_index);
+void run_script_from_top(u32 archive, u32 script_index);
+bool pet_navi_active(void);
 
-/* Run the chatbox script for the current state, chosen by the main jumptable index.
- * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
- * folder lookup clobbers it, so the adapter writes the entry value back. */
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5) {
-    u8 state = LD8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr);
+/* Run the network chatbox script for the current state, chosen by the main jumptable index.
+ * Returns the caller's context value unchanged. */
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 dispatch_context, u32 menu_address) {
+    u8 state = *eToolkit.MainJumptableIndexPtr;
 
-    if (state == 0x28 || state == 0x30) {
-        /* Connection-request state */
-        call_chatbox_runScript_803FD9C(A_TextScriptNetworkRequestConnection87F2A1C, scriptIdx, r4, r5);
-    } else if (state == 0x4C) {
-        /* Enter-folder-name state: the script depends on the folder index */
-        call_sub_8123360_result folder = call_sub_8123360();
-        u32 scriptPtr = TextScriptNetworkEnterFolderNamePtrs[folder.r0];
-        call_chatbox_runScript_803FD9C(scriptPtr, scriptIdx, folder.r4, r5);
+    if (state == STATE_REQUEST_CONNECTION || state == STATE_REQUEST_CONNECTION_2) {
+        run_script_from_top(A_TextScriptNetworkRequestConnection87F2A1C, scriptIdx);
+    } else if (state == STATE_ENTER_FOLDER_NAME) {
+        /* the script depends on whether the PET navi is present */
+        u32 script_archive = TextScriptNetworkEnterFolderNamePtrs[pet_navi_active()];
+        run_script_from_top(script_archive, scriptIdx);
     } else {
-        /* Default state */
-        call_chatbox_runScriptAndSetWhiteDot803FE74(A_TextScript87E36F8, scriptIdx);
+        run_script_and_load_white_dot(TextScript87E36F8, scriptIdx);
     }
-    return r4;
+    return dispatch_context;
 }
 
-/* chatbox_dispatchNetworkScript_803BB2C: picks and runs the chatbox script. The callee wrappers leave
- * r0-r3 and the flags, so only r4 needs writing back. */
+/* chatbox_dispatchNetworkScript_803BB2C: picks and runs the chatbox script. The script runners can
+ * change r4 and r5, which the original restores, so both are written back. */
 Next chatbox_dispatchNetworkScript_803BB2C(void) {
+    u32 saved_r5 = R5;
     R4 = run_chatbox_script_for_state(R0, R4, R5);
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -24242,50 +24199,50 @@ Next link_resetStateAndSetFlag172F_803F6F4(void) {
 }
 
 /* ── link_getSlotState_803F740 ── */
-#define MODE_TABLE_ADDR   byte_803F774
-#define eLinkState_ADDR   0x20099D0u
+/* Table byte that marks a link slot as empty. */
+enum { EMPTY_SLOT_ENTRY = 0xFF };
 
-typedef struct { u32 selector; u32 callee_r2; } ModeSelResult;
+/* The two link-state halfwords, seen from the start of the camera block; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x60];
+    u16 unk_60;
+    u8 pad_62[4];
+    u16 unk_66;
+} CameraLinkRecord;
 
-/* register form: calls link_getModeSelector_803DD30 outside this file, which has no typed C interface yet */
-static ModeSelResult get_mode_selector(u32 index) {
-    R0 = index;
-    GUEST_CALL(link_getModeSelector_803DD30);
-    /* Capture the callee's scratch r2; on the "invalid" path the original
-     * never overwrites r2, so whatever the callee left is the visible output. */
-    return (ModeSelResult){ R0, R2 };
+u32 select_link_mode(void);
+
+/* Look up the table byte for the current link mode.
+ * An empty slot gives value 0 with the empty mark set, and leaves the second value as it was passed in.
+ * Otherwise both values are read from the link state.
+ * The shared result type is filled in member order: value, empty mark, second value, table byte. */
+static ModeLookupResult lookup_slot_state(u32 previous_second_value) {
+    u8 entry = byte_803F774[select_link_mode()];
+
+    if (entry == EMPTY_SLOT_ENTRY) {
+        return (ModeLookupResult){ 0, 1, previous_second_value, entry };
+    }
+
+    const CameraLinkRecord *link = (const CameraLinkRecord *)&eCamera;
+    u16 second_value = link->unk_60;
+    u16 value = link->unk_66;
+
+    return (ModeLookupResult){ value, 0, second_value, entry };
 }
 
-
-/* Look up the mode-selector byte for a link-player index.
- * If the table byte is 0xFF the slot is empty → r0=0, r1=1 (C set).
- * Otherwise read eCamera fields from eLinkState → r0=unk_66, r1=0, r2=unk_60 (C clear).
- * The original's 8*index+entry arithmetic is dead (r1 overwritten immediately after). */
+/* Query a link-player slot's state. The slot index does not affect the result. */
 ModeLookupResult mode_table_lookup(u32 index) {
-    ModeSelResult sel = get_mode_selector(index);
-    u8 entry = MODE_TABLE_ADDR[sel.selector];
-
-    ModeLookupResult res;
-    res.entry = entry;
-    if (entry == 0xFF) {
-        res.r0 = 0;
-        res.is_empty = 1;
-        res.r2 = sel.callee_r2;
-    } else {
-        res.r0 = LD16(eLinkState_ADDR + 0x16);   /* eCamera.unk_66 */
-        res.is_empty = 0;
-        res.r2 = LD16(eLinkState_ADDR + 0x10);   /* eCamera.unk_60 */
-    }
-    return res;
+    (void)index;
+    return lookup_slot_state(0);
 }
 
 /* link_getSlotState_803F740(r0 = link index) -> r0, r1, r2, c, v */
 Next link_getSlotState_803F740(void) {
-    ModeLookupResult res = mode_table_lookup(R0);
+    ModeLookupResult res = lookup_slot_state(R2);
     R0 = res.r0;
     R1 = res.is_empty;
     R2 = res.r2;
-    SET_FLAGS_CMP(res.entry, 0xFF);
+    SET_FLAGS_CMP(res.entry, EMPTY_SLOT_ENTRY);
     RETURN_TO_CALLER();
 }
 

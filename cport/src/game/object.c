@@ -3408,47 +3408,20 @@ Next object_setPanelType(void) {
 }
 
 /* ── object_setPanelAlliance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *panel; } call_object_getPanelDataOffset_result_object_setPanelAlliance;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_setPanelAlliance call_object_getPanelDataOffset_object_setPanelAlliance(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_setPanelAlliance){ G(PanelData, R0) };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+void update_panel_parameters(u32 panel_x, u32 panel_y);
 
-typedef struct { u32 updateValue, updateContext; } call_object_updatePanelParameters_result_object_setPanelAlliance;
-/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
-static inline call_object_updatePanelParameters_result_object_setPanelAlliance call_object_updatePanelParameters_object_setPanelAlliance(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_updatePanelParameters);
-    return (call_object_updatePanelParameters_result_object_setPanelAlliance){ R3, R7 };
-}
-
-/* Results of object_setPanelAlliance: the last value and context as the
- * callee leaves them, and three values handed back exactly as they came in
- * (the original restores them from the stack). */
-
-/* Sets the alliance of the panel at (object, position). If the panel has a type,
- * stores the new alliance, clears its claim timer, and refreshes the panel's
- * parameters. Otherwise the panel is left untouched. The preserved values are
- * returned as passed in, because the original pops them unchanged. */
-PanelAllianceResult set_panel_alliance(u32 object, u32 position, u32 alliance,
-                                              u32 preservedFirst, BattleObject *preservedSecond,
-                                              u32 preservedThird, u32 context) {
+/* Claims the panel at (panelX, panelY) for an alliance. If the panel has a type,
+ * stores the new alliance, clears its blink timer, and refreshes the panel's
+ * parameters. Otherwise the panel is left untouched. The preserved values and
+ * the context are handed back as passed in. */
+PanelAllianceResult set_panel_alliance(u32 panelX, u32 panelY, u32 alliance,
+                                       u32 preservedFirst, BattleObject *preservedSecond,
+                                       u32 preservedThird, u32 context) {
     PanelAllianceResult result;
-    call_object_getPanelDataOffset_result_object_setPanelAlliance lookup =
-        call_object_getPanelDataOffset_object_setPanelAlliance(object, position);
-    PanelData *panel = lookup.panel;
+    PanelData *panel = panel_data_lookup(panelX, panelY).panelData;
     u8 panelType = panel->Type;
 
-    /* Empty panel: the last value is the zero type and the context is unchanged. */
     result.lastValue = panelType;
     result.preservedFirst = preservedFirst;
     result.preservedSecond = preservedSecond;
@@ -3460,12 +3433,7 @@ PanelAllianceResult set_panel_alliance(u32 object, u32 position, u32 alliance,
     panel->Alliance = alliance;
     panel->AllianceBlinkTimer = 0;
 
-    /* The callee takes the object, position and alliance again, plus the context. */
-    call_object_updatePanelParameters_result_object_setPanelAlliance update =
-        call_object_updatePanelParameters_object_setPanelAlliance(object, position, object, position,
-                                          alliance, context);
-    result.lastValue = update.updateValue;
-    result.context = update.updateContext;
+    update_panel_parameters(panelX, panelY);
     return result;
 }
 
@@ -5550,61 +5518,21 @@ Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
 }
 
 /* ── object_checkPanelTypeMatchesValue_800D618 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    PanelData *panel;
-    u32 lookupX, lookupY, panelOffset;
-    bool carry, overflow;
-} call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618;
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618){ R0 ? G(PanelData, R0) : NULL, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-
-/* Preserve the lookup's carry and overflow when no panel was found. */
-static void operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(
-    bool carry, bool overflow, u32 *left, u32 *right) {
-    static const u32 signedMin = 0x80000000u;
-    static const u32 signedMax = 0x7FFFFFFFu;
-    static const u32 negativeOne = 0xFFFFFFFFu;
-
-    if (carry) {
-        if (overflow) {
-            *left = signedMin;
-            *right = 1;
-        } else {
-            *left = 0;
-            *right = 0;
-        }
-    } else {
-        if (overflow) {
-            *left = signedMax;
-            *right = negativeOne;
-        } else {
-            *left = 0;
-            *right = 1;
-        }
-    }
-}
-
-/* Check the requested panel status, excluding statuses equal to the alliance. */
-PanelTypeCheck check_panel_type_matches_value(u32 panelX, u32 panelY, u32 wantedType) {
-    call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 lookup =
-        call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(panelX, panelY);
+/* Check whether the panel has the requested status, excluding a status equal to its alliance.
+ * checkedIndex receives the index that the panel lookup last range-checked. */
+static PanelTypeCheck check_panel_type(u32 panelX, u32 panelY, u32 wantedType, u32 *checkedIndex) {
+    PanelDataLookup lookup = panel_data_lookup(panelX, panelY);
     PanelTypeCheck result = {0};
-    PanelData *panel = lookup.panel;
+    PanelData *panel = lookup.panelData;
+
+    *checkedIndex = lookup.checkedIndex;
 
     if (panel == NULL) {
-        /* A missing panel leaves the lookup's other results unchanged. */
-        result.statusOrVariant = lookup.lookupX;
-        result.alliance = lookup.lookupY;
-        operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(
-            lookup.carry, lookup.overflow, &result.compareLeft, &result.compareRight);
+        /* Off the grid: what the lookup's trampoline leaves behind is passed on. */
+        result.statusOrVariant = lookup.auxValue;
+        result.alliance = A__object_getPanelDataOffset + 1;
         return result;
     }
 
@@ -5623,10 +5551,19 @@ PanelTypeCheck check_panel_type_matches_value(u32 panelX, u32 panelY, u32 wanted
     return result;
 }
 
+/* Check the requested panel status, excluding statuses equal to the alliance. */
+PanelTypeCheck check_panel_type_matches_value(u32 panelX, u32 panelY, u32 wantedType) {
+    u32 checkedIndex;
+
+    return check_panel_type(panelX, panelY, wantedType, &checkedIndex);
+}
+
 Next object_checkPanelTypeMatchesValue_800D618(void) {
-    PanelTypeCheck check = check_panel_type_matches_value(R0, R1, R2);
+    u32 checkedIndex;
+    PanelTypeCheck check = check_panel_type(R0, R1, R2, &checkedIndex);
     R0 = check.matches;
     R2 = check.alliance;
+    R3 = checkedIndex;
     RETURN_TO_CALLER();
 }
 

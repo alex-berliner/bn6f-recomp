@@ -966,17 +966,35 @@ Next entity_runAllUpdateHandlers_80465BC(void) {
 typedef struct { u32 r3; } call_battleObject_scanHitboxesAndSetFlags_80466D8_result;
 /* register form: generated wrapper: battleObject_scanHitboxesAndSetFlags_80466D8 has no typed C interface yet */
 static inline call_battleObject_scanHitboxesAndSetFlags_80466D8_result call_battleObject_scanHitboxesAndSetFlags_80466D8(u32 r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R5 = r5;
     GUEST_CALL(battleObject_scanHitboxesAndSetFlags_80466D8);
-    return (call_battleObject_scanHitboxesAndSetFlags_80466D8_result){ R3 };
+    call_battleObject_scanHitboxesAndSetFlags_80466D8_result left = { R3 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 typedef struct { u32 r3, r8, r9, r10, r11, r12; } call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8;
 /* register form: generated wrapper: sprite_loadPalette_8002818 has no typed C interface yet */
 static inline call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8 call_sprite_loadPalette_8002818_battle_updateEStructSprites_80465F8(Rec_sprite_loadPalette_8002818_5 *r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_loadPalette_8002818);
-    return (call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8){ R3, R8, R9, R10, R11, R12 };
+    call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8 left = { R3, R8, R9, R10, R11, R12 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj);
@@ -988,11 +1006,20 @@ static inline void call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSp
 typedef struct { u32 r0, r1, r2, r3; } call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8;
 /* register form: generated wrapper: sprite_queueFramePiecesViaSub_8002694 has no typed C interface yet */
 static inline call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 call_sprite_queueFramePiecesViaSub_8002694_battle_updateEStructSprites_80465F8(u32 r0, u32 r1, u32 r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = r0;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(sprite_queueFramePiecesViaSub_8002694);
-    return (call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8){ R0, R1, R2, R3 };
+    call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8 left = { R0, R1, R2, R3 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 #define ESTRUCT_COUNT        15
@@ -8598,7 +8625,6 @@ Next submenu_handleInputAndDraw_8049808(void) {
 }
 
 /* ── battle_waitChatboxThenInit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
 static inline bool call_chatbox_mask_eFlags2009F38_battle_waitChatboxThenInit(u32 flag_mask) {
@@ -8606,46 +8632,46 @@ static inline bool call_chatbox_mask_eFlags2009F38_battle_waitChatboxThenInit(u3
     return result == 0;
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_battle_waitChatboxThenInit;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_battle_waitChatboxThenInit call_chatbox_GetState_8045F4C_battle_waitChatboxThenInit(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_battle_waitChatboxThenInit){ R0 };
-}
-
-typedef struct { u32 r5; } call_SetScreenFade_result_battle_waitChatboxThenInit;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_waitChatboxThenInit call_SetScreenFade_battle_waitChatboxThenInit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_waitChatboxThenInit){ R5 };
-}
-
+u32 chatbox_get_state(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_battle_waitChatboxThenInit(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
+
+/* layout as this function uses it: the battle module's state block */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+} BattleWaitModuleState;
+
+enum {
+    CHATBOX_WAIT_FLAG_battle_waitChatboxThenInit = 0x80,            /* chatbox event flag that holds off the next state */
+    MODULE_START_FADE_TYPE = 0x0C,
+    MODULE_START_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET_battle_waitChatboxThenInit = 0,
+    MODULE_STATE_CHATBOX_ACTIVE = 0x0C,  /* the chatbox state selector is non-zero */
+    MODULE_STATE_FADE_STARTED = 0x14
+};
 
 /* battle_waitChatboxThenInit: wait for the battle chatbox to close, then start the battle module.
- * While the chatbox is still shown, do nothing. Once it is closed, either set the state byte to 0x14
- * (after a screen fade) or to 0x0C (when the chatbox state is non-zero). The module init always runs last. */
-static void battle_wait_chatbox_then_init(u32 moduleState) {
-    if (call_chatbox_mask_eFlags2009F38_battle_waitChatboxThenInit(0x80)) {     /* chatbox flag 0x80 is clear */
-        if (call_chatbox_GetState_8045F4C_battle_waitChatboxThenInit().r0 != 0) {
-            ST8(moduleState + 1, 0x0C);
+ * While the chatbox flag is set, leave the state alone. Once it is clear, either start a screen fade and
+ * move to the fade state, or (when the chatbox state is non-zero) move to the chatbox state.
+ * The module init always runs last. */
+static void battle_wait_chatbox_then_init(BattleWaitModuleState *state, u32 state_address,
+                                          u32 fade_params_before) {
+    if (call_chatbox_mask_eFlags2009F38_battle_waitChatboxThenInit(CHATBOX_WAIT_FLAG_battle_waitChatboxThenInit)) {   /* the flag is clear */
+        if (chatbox_get_state() != 0) {
+            state->State = MODULE_STATE_CHATBOX_ACTIVE;
         } else {
-            call_SetScreenFade_battle_waitChatboxThenInit(0x0C, 0x10);
-            ST8(moduleState + 1, 0x14);
+            set_screen_fade(MODULE_START_FADE_TYPE, MODULE_START_FADE_STEP,
+                            fade_params_before, state_address, FIRST_FADE_SLOT_OFFSET_battle_waitChatboxThenInit);
+            state->State = MODULE_STATE_FADE_STARTED;
         }
     }
-    call_battle_moduleInit_803A820_battle_waitChatboxThenInit(moduleState);       /* its flags and registers are the final result */
+    battle_module_init((SubMenu *)state);
 }
 
 /* battle_waitChatboxThenInit(r5 = module state) */
 Next battle_waitChatboxThenInit(void) {
-    battle_wait_chatbox_then_init(R5);
+    battle_wait_chatbox_then_init(G(BattleWaitModuleState, R5), R5, R2);
     RETURN_TO_CALLER();
 }
 
@@ -8929,45 +8955,30 @@ Next battle_setupStartTransition(void) {
 }
 
 /* ── battle_beginSetup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+enum {
+    SCREEN_FADE_FLAG_SET = 1,       /* active flag value of the first screen fade slot that skips the reset */
+    BATTLE_SETUP_START_STATE = 4,
+    BATTLE_SETUP_START_SUBSTATE = 0
+};
+
 u32 screen_fade_active_flag(void);
-/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_IsScreenFadeActive_battle_beginSetup(void) {
-    u32 result = screen_fade_active_flag();
-    return (u32)result == (u32)1;
-}
-
 void fill_block_status(ListBlock *block);
-/* generated wrapper: list_copyTwoBlocksAndStoreCounts_8049CBC calls its typed function fill_block_status directly (C values, no guest registers) */
-static inline void call_sub_8049CBC_battle_beginSetup(u32 block) {
-    fill_block_status(G(ListBlock, block));
-}
-
 u32 battle_module_init(SubMenu *module_state);
-/* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
-static inline void call_battle_moduleInit_803A820_battle_beginSetup(u32 module_state) {
-    battle_module_init(G(SubMenu, module_state));
-}
 
-/* battle_beginSetup (0x0804996A): if no screen fade is running, reset the
- * battle-state header at r5 (list_copyTwoBlocksAndStoreCounts_8049CBC, then state = 4 and substate = 0),
- * then run battle module init with r5 and the toolkit.
- * The original's last call is battle_moduleInit_803A820, so the flags and
- * r0-r3, r8-r12 it leaves behind are the ones the caller sees. */
-static void battle_beginSetup_body(u32 r5) {
-    /* beq loc_804997E: skip the reset when Z is set */
-    if (!call_IsScreenFadeActive_battle_beginSetup()) {
-        call_sub_8049CBC_battle_beginSetup(r5);
-        ST8(r5, 4);         /* battle state = 4 */
-        ST8(r5 + 1, 0);     /* battle substate = 0 */
+/* battle_beginSetup (0x0804996A): unless the screen fade flag is 1, refill the
+ * block's lists and restart its state and substate; then run battle module
+ * init on the block. */
+static void battle_beginSetup_body(SubMenu *module_state) {
+    if (screen_fade_active_flag() != SCREEN_FADE_FLAG_SET) {
+        fill_block_status((ListBlock *)module_state);
+        module_state->idx_00 = BATTLE_SETUP_START_STATE;
+        module_state->JumpOffset01 = BATTLE_SETUP_START_SUBSTATE;
     }
-    call_battle_moduleInit_803A820_battle_beginSetup(r5);
+    battle_module_init(module_state);
 }
 
-/* 0804996A: push {r4-r7,lr} ... pop {r4-r7,pc} (the typed function's wrapper calls leave
- * the callee's registers and flags in place; the push/pop is not reproduced) */
 Next battle_beginSetup(void) {
-    battle_beginSetup_body(R5);
+    battle_beginSetup_body(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10119,81 +10130,57 @@ Next screenFadeUpdateTick_8049F32(void) {
 
 /* ── sub_8049F50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-sub_803BA64_result copy_chatbox_script_standard_frame(u32 r5_in);
-typedef struct { u32 value; u32 value2; u32 value3; } call_sub_803BA64_result;
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
+typedef struct { u32 script_arg2; u32 script_arg3; u32 context; } call_sub_803BA64_result;
 /* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
-static inline call_sub_803BA64_result call_sub_803BA64(u32 r5_in) {
+static inline call_sub_803BA64_result call_sub_803BA64(u8 *r5_in) {
     sub_803BA64_result result = copy_chatbox_script_standard_frame(r5_in);
     return (call_sub_803BA64_result){ result.r2, result.r3, result.r5 };
 }
 
-typedef struct { u32 r1, r5; } call_sub_803BAE2_result;
-/* register form: generated wrapper: sub_803BAE2 has no typed C interface yet */
-static inline call_sub_803BAE2_result call_sub_803BAE2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_803BAE2);
-    return (call_sub_803BAE2_result){ R1, R5 };
+u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj);
+void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8);
+void load_background_tile_block(u32 index);
+u32 draw_object_tiles(u32 row_offset, Rec_draw_object_tiles_sub_803A8E2_obj *object);
+
+enum {
+    SCRIPT_ENTRY_INDEX = 0x0A,      /* table entry run with the font */
+    BACKGROUND_TILE_BLOCK_sub_8049F50 = 0x28    /* background tile block loaded before drawing */
+};
+
+/* Run the battle background setup steps in order, then load the background tile block and
+ * do its first step-and-draw. Returns what the draw leaves behind. */
+static u32 load_battle_background(u8 *chatbox, BattleObject *obj,
+                                  Rec_draw_object_tiles_sub_803A8E2_obj *tile_object, u32 script_extra) {
+    call_sub_803BA64_result frame = call_sub_803BA64(chatbox);
+    u32 sprite_value = sub_803BAE2_logic(0, obj);
+
+    run_script_entry(SCRIPT_ENTRY_INDEX, sprite_value, frame.script_arg2, frame.script_arg3, script_extra);
+
+    load_background_tile_block(BACKGROUND_TILE_BLOCK_sub_8049F50);
+    return draw_object_tiles(1, tile_object);
 }
 
-typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result;
-/* register form: generated wrapper: sub_803B522 has no typed C interface yet */
-static inline call_sub_803B522_result call_sub_803B522(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B522);
-    return (call_sub_803B522_result){ R4, R5, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5; } call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F50;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F50 call_battle_loadBackgroundTileBlockByIndex_803B674_sub_8049F50(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F50){ R4, R5 };
-}
-
-typedef struct { u32 r0; } call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_result;
-/* register form: generated wrapper: battleObject_stepAndDrawTileBlockAtRow_803A8B4 has no typed C interface yet */
-static inline call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_result call_battleObject_stepAndDrawTileBlockAtRow_803A8B4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_stepAndDrawTileBlockAtRow_803A8B4);
-    return (call_battleObject_stepAndDrawTileBlockAtRow_803A8B4_result){ R0 };
-}
-
-/* Run the battle background setup steps in order, then load tile block 0x28 and do
- * its first step-and-draw. Each step hands its registers on to the next one. */
-static void load_battle_background(u32 r5) {
-    call_sub_803BA64_result first = call_sub_803BA64(r5);
-    call_sub_803BAE2_result second = call_sub_803BAE2(0, first.value3);
-
-    call_sub_803B522(0x0A, second.r1, first.value, first.value2);
-
-    call_battle_loadBackgroundTileBlockByIndex_803B674_result_sub_8049F50 block =
-        call_battle_loadBackgroundTileBlockByIndex_803B674_sub_8049F50(0x28);
-    call_battleObject_stepAndDrawTileBlockAtRow_803A8B4(1, block.r5);
-}
-
-/* sub_8049F50(r5, r10) -> r0 (left by the last callee); r4 and r5 are kept */
+/* sub_8049F50(r5, r10) -> r0 (left by the last callee); r4 to r8 are kept */
 Next sub_8049F50(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    load_battle_background(saved_r5);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
+    R0 = load_battle_background(G(u8, saved_r5), G(BattleObject, saved_r5),
+                                G(Rec_draw_object_tiles_sub_803A8E2_obj, saved_r5), saved_r8);
     R4 = saved_r4;
     R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8049F70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-sub_803BA64_result copy_chatbox_script_standard_frame(u32 r5_in);
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
 typedef struct { u32 value; u32 value2; u32 value3; } call_sub_803BA64_result_sub_8049F70;
 /* generated wrapper: chatbox_copyScriptExpandEndMarkersSet30_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
 static inline call_sub_803BA64_result_sub_8049F70 call_sub_803BA64_sub_8049F70(u32 r5_in) {
-    sub_803BA64_result result = copy_chatbox_script_standard_frame(r5_in);
+    sub_803BA64_result result = copy_chatbox_script_standard_frame(G(u8, r5_in));
     return (call_sub_803BA64_result_sub_8049F70){ result.r1, result.r2, result.r3 };
 }
 

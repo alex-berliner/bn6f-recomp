@@ -4683,25 +4683,6 @@ Next camera_moveByDelta_80310B0(void) {
 }
 
 /* ── sprite_worldToScreenPos_80310EC ── */
-/* Screen rectangle of a sprite object, with the world-space offsets added to
- * its top-left corner; layout as this function uses it. */
-typedef struct {
-    u32 left;            /* 0x00 */
-    u32 top;             /* 0x04 */
-    u8 pad_08[4];
-    u32 right;           /* 0x0C */
-    u32 bottom;          /* 0x10 */
-    u8 pad_14[4];
-    u32 worldOffsetX;    /* 0x18 */
-    u32 worldOffsetY;    /* 0x1C */
-} SpriteScreenBox;
-
-/* Owner of the view a sprite is drawn in; layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0x10];
-    Rec_sprite_worldToScreenPos_view *view;    /* 0x10 */
-} SpriteViewOwner;
-
 /* Converts a world-space position to screen space. Each world value is 18.14
  * fixed point (>> 14). The view offsets are in pixels, scaled by << 2 here as
  * in the original. Writes the four screen coordinates (left, top, right,
@@ -4731,59 +4712,53 @@ Next sprite_worldToScreenPos_80310EC(void) {
 }
 
 /* ── sub_8031122 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
-static inline void call_sprite_worldToScreenPos_80310EC_sub_8031122(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
+
+
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+
+/* Clear two words of the screen position block at dword_200F3E0, then project
+ * the world position into it for the given view owner.
+ * Returns the address of the block. */
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner) {
+    SpriteScreenBox *screenBox = (SpriteScreenBox *)dword_200F3E0;
+
+    screenBox->worldOffsetX = 0;
+    screenBox->worldOffsetY = 0;
+
+    sprite_worldToScreenPos(screenBox, viewOwner, worldPos);
+    return A_dword_200F3E0;
 }
 
-/* sub_8031122: clear the two words at dword_200F3F8/dword_200F3FC, then
- * project the sprite with the caller's owner value. r0 and r5 pass through
- * to the callee as in the original. */
-void reset_and_project_sprite(u32 owner, u32 aux) {
-    u32 *state = dword_200F3E0;
-
-    state[6] = 0;   /* dword_200F3F8 = 0 */
-    state[7] = 0;   /* dword_200F3FC = 0 */
-
-    call_sprite_worldToScreenPos_80310EC_sub_8031122((uintptr_t)state, aux, owner);
-}
-
-/* sub_8031122(r0 = owner, r5 = aux) -> r0 (left by the callee) */
+/* sub_8031122(r0 = world position, r5 = view owner) -> r0 = screen position block */
 Next sub_8031122(void) {
-    reset_and_project_sprite(R0, R5);
+    R0 = reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_applyShakeOffsetAndProject_8031136 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
-static inline void call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
-}
 
-void applyShakeOffsetAndProject(const u32 *coords, u32 position, u32 battleObject) {
-    enum {
-        WORLD_X = 0,
-        WORLD_Y = 1,
-        CAMERA_X = 3,
-        CAMERA_Y = 4
-    };
+/* layout as this function uses it: a world position followed, at +0xC, by the position it is compared against */
+typedef struct {
+    s32 WorldX;
+    s32 WorldY;
+    u8 pad_08[4];
+    s32 CameraX;
+    s32 CameraY;
+} ShakeCoords;
 
-    u32 shakeX = coords[WORLD_X] - coords[CAMERA_X];
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+
+/* Keep the shake offset of the position, then project the position to screen coordinates.
+ * Returns the address of the screen projection block. */
+u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner) {
+    s32 shakeX = coords->WorldX - coords->CameraX;
     dword_200F3F8 = shakeX;
 
-    u32 shakeY = coords[WORLD_Y] - coords[CAMERA_Y];
+    s32 shakeY = coords->WorldY - coords->CameraY;
     dword_200F3FC = shakeY;
 
     /* Keep the shake only when both axes have the same positive offset. */
-    if ((s32)shakeX <= 0 || shakeX != shakeY) {
+    if (shakeX <= 0 || shakeX != shakeY) {
         shakeX = 0;
         shakeY = 0;
     }
@@ -4791,28 +4766,24 @@ void applyShakeOffsetAndProject(const u32 *coords, u32 position, u32 battleObjec
     dword_200F3F8 = shakeX;
     dword_200F3FC = shakeY;
 
-    call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeOffsetAndProject_8031136(
-        A_dword_200F3E0, battleObject, position);
+    sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner,
+                            (Rec_scroll_accumulate_step_srcBlock *)coords);
+    return A_dword_200F3E0;
 }
 
 Next battleObject_applyShakeOffsetAndProject_8031136(void) {
-    applyShakeOffsetAndProject(G(u32, R0), R0, R5);
+    R0 = applyShakeOffsetAndProject(G(ShakeCoords, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_scrollAccumulateStep_8031176 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
-static inline void call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateStep_8031176(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
-}
 
-/* Scroll accumulator update, then hand the accumulator base to
- * sprite_worldToScreenPos_80310EC. The result is left in r0 by that callee. */
-void scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 r5Value) {
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
+
+/* Scroll accumulator update: store the offset between the source block and its
+ * scroll reference, then convert the source position to screen coordinates.
+ * Returns the address of the scroll work area. */
+u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner) {
     s32 dx, dy;
 
     /* Offset between the source block and the scroll reference, per axis. */
@@ -4822,60 +4793,57 @@ void scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 r
     dword_200F3FC = dy;
 
     /* Keep the offset only when both axes are negative and equal; otherwise clear it. */
-    if (!(dx < 0 && dy < 0 && dx == dy)) {
+    if (dx < 0 && dy < 0 && dx == dy) {
+        dword_200F3F8 = dx;
+        dword_200F3FC = dy;
+    } else {
         dword_200F3F8 = 0;
         dword_200F3FC = 0;
     }
 
-    call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateStep_8031176(A_dword_200F3E0, r5Value, (u32)(uintptr_t)srcBlock);
+    sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, srcBlock);
+    return A_dword_200F3E0;
 }
 
-/* battle_scrollAccumulateStep_8031176(r0 = source block, r5 = passed through) -> r0 (from callee) */
+/* battle_scrollAccumulateStep_8031176(r0 = source block, r5 = view owner) -> r0 = scroll work area */
 Next battle_scrollAccumulateStep_8031176(void) {
-    /* The callee's bl overwrites LR, so save our return address and restore it before returning. */
+    /* Hold the return address across the call. */
     u32 returnAddr = LR;
-    scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, R0), R5);
+    R0 = scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     LR = returnAddr;
     RETURN_TO_CALLER();
 }
 
 /* ── scroll_updateObjectDelta_80311B6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_worldToScreenPos_80310EC has no typed C interface yet */
-static inline void call_sprite_worldToScreenPos_80310EC(u32 r0, u32 r5, u32 r6) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sprite_worldToScreenPos_80310EC);
-}
 
-/* Offsets of the two screen-offset words inside the shared sprite-state block. */
-#define SCREEN_OFFSET_X (A_dword_200F3F8 - 0x200F3E0)
-#define SCREEN_OFFSET_Y (A_dword_200F3FC - 0x200F3E0)
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
 
-/* Recompute the screen offsets from the object's position and origin, then
- * hand the result to sprite_worldToScreenPos. Both offsets are cleared when
- * both are nonzero; otherwise the freshly computed values are kept. */
-void update_screen_offsets(Rec_scroll_accumulate_step_srcBlock *obj, u32 caller_r5) {
-    u32 state = A_dword_200F3E0;
+/* Store the object's movement since its last recorded position as the scroll
+ * delta (a diagonal move, with both axes nonzero, is dropped), then convert the
+ * object's world position to screen coordinates in the shared sprite state.
+ * Returns the address of that sprite state. */
+static u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner) {
+    dword_200F3F8 = obj->unk_00 - obj->unk_0C;
+    dword_200F3FC = obj->unk_04 - obj->unk_10;
 
-    u32 offset_x = obj->unk_00 - obj->unk_0C;
-    u32 offset_y = obj->unk_04 - obj->unk_10;
-    ST32(state + SCREEN_OFFSET_X, offset_x);
-    ST32(state + SCREEN_OFFSET_Y, offset_y);
-
-    if (offset_x != 0 && offset_y != 0) {
-        ST32(state + SCREEN_OFFSET_X, 0);
-        ST32(state + SCREEN_OFFSET_Y, 0);
+    u32 delta_x = dword_200F3F8;
+    u32 delta_y = dword_200F3FC;
+    if (delta_x != 0 && delta_y != 0) {
+        dword_200F3F8 = 0;
+        dword_200F3FC = 0;
+    } else {
+        /* the game writes the unchanged delta back */
+        dword_200F3F8 = delta_x;
+        dword_200F3FC = delta_y;
     }
 
-    call_sprite_worldToScreenPos_80310EC(state, caller_r5, (uintptr_t)obj);
+    sprite_worldToScreenPos((SpriteScreenBox *)dword_200F3E0, owner, obj);
+    return A_dword_200F3E0;
 }
 
-/* scroll_updateObjectDelta_80311B6(r0 = object, r5 = caller value) -> r0 is left by the callee.
- * The original's r0 is not written here; it is whatever the callee leaves. */
+/* scroll_updateObjectDelta_80311B6(r0 = object position record, r5 = view owner) -> r0 = sprite state address */
 Next scroll_updateObjectDelta_80311B6(void) {
-    update_screen_offsets(G(Rec_scroll_accumulate_step_srcBlock, R0), R5);
+    R0 = update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, R0), G(SpriteViewOwner, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7391,19 +7359,37 @@ Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
 typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
 static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(u32 r0, u32 r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = r0;
     R5 = r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    return (call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0){ R1, R3 };
+    call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 left = { R1, R3 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
 static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(u32 r1, u32 r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R1 = r1;
     R5 = r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0){ R2 };
+    call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 left = { R2 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 /* Call a zone record's handler through its code address. Handlers take the object,
@@ -7411,6 +7397,7 @@ static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b
  * table, kind * 4 and record in r5-r7. */
 static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
                             u32 handler, u32 table, u32 kind_offset, u32 record) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = obj;
     R1 = id;
     R2 = entry;
@@ -7420,7 +7407,15 @@ static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
     R6 = kind_offset;
     R7 = record;
     GUEST_CALL_ADDR(handler);
-    return R0;
+    u32 left = R0;
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 /* Find the zone under the object and run the handler for that zone's kind.
@@ -7935,27 +7930,54 @@ Next overworldObject55_ReadStreamEntry_8031A68(void) {
 typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
 static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(Rec_check_player_interaction_coords *r0, Rec_dword_2011A20 *r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = (u32)(uintptr_t)r0;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
-    return (call_getOWObjectGridCellIndex_80316F8_result){ R1, R3 };
+    call_getOWObjectGridCellIndex_80316F8_result left = { R1, R3 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
 static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, Rec_dword_2011A20 *r5) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R1 = r1;
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a){ R2 };
+    call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a left = { R2 };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 typedef struct { bool z, n; } call_TestEventFlag_result_checkCoordinateTrigger_8031a7a;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
 static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_TestEventFlag_checkCoordinateTrigger_8031a7a(u32 r0) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = r0;
     GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_checkCoordinateTrigger_8031a7a){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    call_TestEventFlag_result_checkCoordinateTrigger_8031a7a left = { ZERO_FLAG(), NEGATIVE_FLAG() };
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 #define TRIGGER_X_OFFSET      0xA     /* s16 coordinate in the caller's position data that is range-checked */
@@ -7968,6 +7990,7 @@ static inline call_TestEventFlag_result_checkCoordinateTrigger_8031a7a call_Test
  * A nonzero result means "hit". */
 static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 width,
                             u32 triggers, u32 table_offset, u32 record, u32 type) {
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7, kept_r8 = R8, kept_r9 = R9, kept_r12 = R12;
     R0 = coords;
     R1 = cell;
     R2 = entry;
@@ -7978,7 +8001,15 @@ static u32 run_trigger_test(u32 handler, u32 coords, u32 cell, u32 entry, u32 wi
     R7 = record;
     R12 = type;
     GUEST_CALL_ADDR(handler);
-    return R0;
+    u32 left = R0;
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
+    R8 = kept_r8;
+    R9 = kept_r9;
+    R12 = kept_r12;
+    return left;
 }
 
 /* Find the first trigger in the grid cell under `coords` that the position hits. */

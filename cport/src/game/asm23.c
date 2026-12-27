@@ -469,19 +469,11 @@ Next battleObject_runUpdateJumpTable_80895A8(void) {
 }
 
 /* ── owPlayer_beastOutFacingStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EffectCounterTotals sum_effect_state_counters(void);
-/* generated wrapper: e_scenarioEffectStateCountersAnySet calls its typed function sum_effect_state_counters directly (C values, no guest registers) */
-static inline bool call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep(void) {
-    EffectCounterTotals result = sum_effect_state_counters();
-    return result.sum == 0;
-}
-
 u32 set_ow_player_facing_direction(u8 facing);
-/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
-static inline void call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(u32 facing) {
-    set_ow_player_facing_direction((u8)facing);
-}
+u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry);
+u32 init_beast_sp_ai_chip_queues(CutsceneState *cutscene);
+CameraScriptStartResult start_camera_script(CutsceneState *cutscene);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -513,79 +505,65 @@ static inline u32 call_ow_getPlayerTileMapIndex_8142990(void) {
     return get_player_coords_and_process();
 }
 
-u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry);
-/* generated wrapper: getSoulWeaponCursorDir8 calls its typed function soul_weapon_cursor_dir8 directly (C values, no guest registers) */
-static inline u32 call_getSoulWeaponCursorDir8(u32 cursor_entry, u32 target_entry) {
-    return soul_weapon_cursor_dir8(cursor_entry, target_entry);
-}
-
-typedef struct { u32 r1, r2, r3, r5; } call_battle_initBeastSpAIChipQueues_result;
-/* register form: generated wrapper: battle_initBeastSpAIChipQueues has no typed C interface yet */
-static inline call_battle_initBeastSpAIChipQueues_result call_battle_initBeastSpAIChipQueues(void) {
-    GUEST_CALL(battle_initBeastSpAIChipQueues);
-    return (call_battle_initBeastSpAIChipQueues_result){ R1, R2, R3, R5 };
-}
-
 void set_scenario_effect_state_b(u8 value);
 /* generated wrapper: e_setScenarioEffectStateB calls its typed function set_scenario_effect_state_b directly (C values, no guest registers) */
 static inline void call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(u32 value) {
     set_scenario_effect_state_b((u8)value);
 }
 
-CameraScriptStartResult start_camera_script(CutsceneState *cutscene);
-/* generated wrapper: cutscene_startCameraScript calls its typed function start_camera_script directly (C values, no guest registers) */
-static inline void call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(u32 cutscene) {
-    start_camera_script(G(CutsceneState, cutscene));
-}
-
 /* Constants of the beast-out facing step. */
-#define OW_BEAST_OUT_FACING_DIR   4     /* facing used on the fixed-facing path */
-#define OW_BEAST_STATE_FIXED      0x74  /* state byte written on the fixed-facing path */
-#define OW_BEAST_STATE_CURSOR     4     /* state byte written on the cursor-facing path */
+enum {
+    OW_BEAST_OUT_FACING_DIR = 4,     /* facing used on the fixed-facing path */
+    OW_BEAST_STATE_FIXED = 0x74,     /* state byte written on the fixed-facing path */
+    OW_BEAST_STATE_CURSOR = 4        /* state byte written on the cursor-facing path */
+};
+
+/* The state byte at the start of the cutscene state; layout as this function uses it. */
+typedef struct { u8 State; } BeastOutStepState;
 
 /* Fixed-facing path: face the player at a constant direction, set the
  * animation and AI data, then mark the beast state. */
-static void beast_out_fixed_facing(CutsceneState *state_ptr) {
-    call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(OW_BEAST_OUT_FACING_DIR);
+static void beast_out_fixed_facing(CutsceneState *cutscene) {
+    set_ow_player_facing_direction(OW_BEAST_OUT_FACING_DIR);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(facing);
-    call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(0, state_ptr);
-    ST8(state_ptr, OW_BEAST_STATE_FIXED);
+    call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(0, cutscene);
+    ((BeastOutStepState *)cutscene)->State = OW_BEAST_STATE_FIXED;
 }
 
 /* Cursor path: face the direction the soul-weapon cursor points, start the
- * beast animation and camera script, then mark the beast state.
- * The callees preserve r4-r7, so state_ptr stays valid for the whole path. */
-static void beast_out_cursor_facing(u32 state_ptr) {
-    u32 cursor_dir = call_selectSoulWeaponCursorDir();
-    u32 tile_index = call_ow_getPlayerTileMapIndex_8142990();
-    u32 facing_dir = call_getSoulWeaponCursorDir8(tile_index, cursor_dir);
-    call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(facing_dir);
+ * beast animation and camera script, then mark the beast state. */
+static void beast_out_cursor_facing(CutsceneState *cutscene) {
+    u32 cursor_entry = call_selectSoulWeaponCursorDir();
+    u32 player_tile_index = call_ow_getPlayerTileMapIndex_8142990();
+    u32 facing_dir = soul_weapon_cursor_dir8(player_tile_index, cursor_entry);
+    set_ow_player_facing_direction(facing_dir);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     /* Animation id for this facing, from the byte table. */
     u32 anim = byte_80896A8[facing];
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(anim);
-    call_battle_initBeastSpAIChipQueues();
+    init_beast_sp_ai_chip_queues(cutscene);
     call_e_setScenarioEffectStateB_owPlayer_beastOutFacingStep(0);
-    call_cutscene_startCameraScript_owPlayer_beastOutFacingStep(state_ptr);
-    ST8(state_ptr, OW_BEAST_STATE_CURSOR);
+    start_camera_script(cutscene);
+    ((BeastOutStepState *)cutscene)->State = OW_BEAST_STATE_CURSOR;
 }
 
-/* Picks the path from the scenario check (bne: Z clear takes the cursor path).
- * Always returns 1, which the original leaves in r0. */
-static u32 beast_out_facing_step(CutsceneState *state_ptr) {
-    bool scen = call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep();
-    if (scen)
-        beast_out_fixed_facing(state_ptr);
+/* Takes the cursor path when any scenario effect counter is set.
+ * Always returns 1. */
+static u32 beast_out_facing_step(CutsceneState *cutscene) {
+    if (sum_effect_state_counters().sum == 0)
+        beast_out_fixed_facing(cutscene);
     else
-        beast_out_cursor_facing((uintptr_t)state_ptr);
+        beast_out_cursor_facing(cutscene);
     return 1;
 }
 
 /* owPlayer_beastOutFacingStep: 0808964C
- * Entry r5 is the beast state byte pointer. r1-r3 are left by the last callee. */
+ * Entry r5 is the beast state byte pointer; it is kept across the callees. */
 Next owPlayer_beastOutFacingStep(void) {
+    u32 cutscene_address = R5;
     R0 = beast_out_facing_step(G(CutsceneState, R5));
+    R5 = cutscene_address;
     RETURN_TO_CALLER();
 }
 
@@ -1099,93 +1077,61 @@ Next battle_initBeastOutAiTurn_808983A(void) {
 }
 
 /* ── battle_tickBeastSp_808985A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 count_alive_actors_on_team(u32 team);
-/* generated wrapper: battle_countAliveActorsOnTeam_8142C20 calls its typed function count_alive_actors_on_team directly (C values, no guest registers) */
-static inline u32 call_battle_countAliveActorsOnTeam_8142C20(u32 team) {
-    return count_alive_actors_on_team(team);
-}
-
 u32 scenario_effect_is_active(void);
-/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
-static inline u32 call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A(void) {
-    return scenario_effect_is_active();
-}
-
 u32 tick_chip_lockout(CutsceneState *obj);
-/* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(CutsceneState *obj) {
-    u32 result = tick_chip_lockout(obj);
-    return result == 0;
-}
-
-typedef struct { u32 r1, r2, r3, r5, r7; bool z, n; } call_sub_8142ADA_result;
-/* register form: generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA has no typed C interface yet */
-static inline call_sub_8142ADA_result call_sub_8142ADA(void) {
-    GUEST_CALL(ow_countEntriesAdjacentToPlayer_8142ADA);
-    return (call_sub_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta);
 init_ai_chip_queue_slot3_result launch_cutscene_camera(CutsceneState *cameraState, const u32 *mapObjects);
-/* generated wrapper: camera_startCutsceneScript calls its typed function launch_cutscene_camera directly (C values, no guest registers) */
-static inline u32 call_camera_startCutsceneScript_battle_tickBeastSp_808985A(u32 cameraState, u32 mapObjects) {
-    return launch_cutscene_camera(G(CutsceneState, cameraState), G(u32, mapObjects)).queue_result;
-}
 
-/* Beast SP state codes written to the byte at the state pointer (r5). */
+/* Next step of the sequence, written to its state byte. */
 enum {
-    BEAST_SP_STATE_MISMATCH  = 0x34,
-    BEAST_SP_STATE_CUTSCENE  = 0x18,
-    BEAST_SP_STATE_NOT_READY = 0x3C,
+    BEAST_SP_STEP_CUTSCENE  = 0x18,
+    BEAST_SP_STEP_MISMATCH  = 0x34,
+    BEAST_SP_STEP_NOT_READY = 0x3C,
 };
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-} BeastTickResult;
+/* The first byte of the cutscene state, layout as this function uses it. */
+typedef struct { u8 Step; } BeastSpStepByte;
 
-/* One step of the Beast SP handshake. r0 is always 1. state_addr: byte the state machine writes (r5).
- * obj_addr: object whose word at +0xC must match the scenario effect (r7). */
-static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_sp_obj_addr *obj_addr, u32 r1_in) {
-    BeastTickResult out = { 1, r1_in };
+/* One frame of the Beast SP sequence. Always returns 1.
+ * scan_distance and scan_row_delta are handed on to the adjacency scan. */
+static u32 tick_beast_sp(CutsceneState *cutscene, Rec_tick_beast_sp_obj_addr *expected,
+                         u32 scan_distance, u32 scan_row_delta) {
+    BeastSpStepByte *state = (BeastSpStepByte *)cutscene;
 
-    /* Wait until the alive count matches the scenario effect state. */
-    u32 alive_count = call_battle_countAliveActorsOnTeam_8142C20(0);
-    u32 effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
-    if (effect_active != alive_count)
-        return out;
+    /* Wait until the scenario effect value equals the number of alive actors on team 0. */
+    u32 alive_count = count_alive_actors_on_team(0);
+    if (scenario_effect_is_active() != alive_count)
+        return 1;
 
-    /* Chip lockout must be clear (Z set means locked out). */
-    if (call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(state_addr))
-        return out;
+    /* Wait for the chip lockout to finish. */
+    if (tick_chip_lockout(cutscene) == 0)
+        return 1;
 
-    /* Compare the scenario effect state against the object's expected value. */
-    effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
-    out.r1 = obj_addr->unk_0C;
-    if (effect_active != out.r1) {
-        ST8(state_addr, BEAST_SP_STATE_MISMATCH);
-        return out;
+    u32 effect_value = scenario_effect_is_active();
+    u32 expected_value = expected->unk_0C;
+    if (effect_value != expected_value) {
+        state->Step = BEAST_SP_STEP_MISMATCH;
+        return 1;
     }
 
-    /* Check readiness. */
-    call_sub_8142ADA_result ready = call_sub_8142ADA();
-    out.r1 = ready.r1;
-    if (!ready.z) {
-        ST8(state_addr, BEAST_SP_STATE_NOT_READY);
-        return out;
+    /* No entry may be on or next to the player's tile. */
+    OwAdjacentScan scan = scan_adjacent_entries(expected_value, scan_distance, scan_row_delta);
+    if (scan.count != 0) {
+        state->Step = BEAST_SP_STEP_NOT_READY;
+        return 1;
     }
 
-    /* Ready: start the cutscene and advance the state. */
-    u32 cutscene =
-        call_camera_startCutsceneScript_battle_tickBeastSp_808985A((uintptr_t)state_addr, (uintptr_t)obj_addr);
-    out.r1 = cutscene;
-    ST8(state_addr, BEAST_SP_STATE_CUTSCENE);
-    return out;
+    /* Start the camera cutscene and advance the sequence. */
+    launch_cutscene_camera(cutscene, (const u32 *)expected);
+    state->Step = BEAST_SP_STEP_CUTSCENE;
+    return 1;
 }
 
 Next battle_tickBeastSp_808985A(void) {
-    BeastTickResult out = tick_beast_sp(G(CutsceneState, R5), G(Rec_tick_beast_sp_obj_addr, R7), R1);
-    R0 = out.r0;
+    u32 cutsceneAddress = R5;
+    R0 = tick_beast_sp(G(CutsceneState, R5), G(Rec_tick_beast_sp_obj_addr, R7), R2, R3);
+    R5 = cutsceneAddress;
     RETURN_TO_CALLER();
 }
 
@@ -1222,53 +1168,45 @@ Next ai_chatScriptTickStoreState38_808989C(void) {
 }
 
 /* ── battleObject_beastModeAiPhaseInit_80898B2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* The sequence's own state byte, at the start of the cutscene state (layout as this function uses it). */
+typedef struct {
+    u8 State;
+} BeastModePhaseRecord;
+
+enum {
+    CHATBOX_GATE_FLAG = 0x80,       /* the step waits while this chatbox flag is set */
+    NO_EFFECT_PAUSE_FRAMES = 30,
+    STATE_CAMERA_SCRIPT = 0x18,     /* the camera cutscene script was started */
+    STATE_ENTRIES_ADJACENT = 0x3C,  /* something is on or next to the player's tile */
+    STATE_NO_EFFECT_PAUSE = 0x5C    /* no scenario effect is active: pause first */
+};
+
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_battleObject_beastModeAiPhaseInit_80898B2(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 u32 scenario_effect_is_active(void);
-/* generated wrapper: battleScenarioEffect_isActive_814216E calls its typed function scenario_effect_is_active directly (C values, no guest registers) */
-static inline bool call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2(void) {
-    u32 result = scenario_effect_is_active();
-    return result == 0;
-}
-
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
-/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
-}
-
 OwAdjacentScan scan_adjacent_entries(u32 lastTile, u32 distance, u32 rowDelta);
-/* generated wrapper: ow_countEntriesAdjacentToPlayer_8142ADA calls its typed function scan_adjacent_entries directly (C values, no guest registers) */
-static inline bool call_ow_countEntriesAdjacentToPlayer_8142ADA(void) {
-    OwAdjacentScan result = scan_adjacent_entries(0, 0, 0);
-    return result.count == 0;
-}
-
 void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
-/* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
-static inline void call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(CutsceneState *cameraState, u32 mapObjectTrio) {
-    start_cutscene_script(cameraState, G(u32, mapObjectTrio));
-}
 
-static u32 init_beast_mode_ai_phase(CutsceneState *aiData, u32 context) {
+static u32 init_beast_mode_ai_phase(CutsceneState *cutscene, u32 *mapObjectTrio) {
+    BeastModePhaseRecord *phase = (BeastModePhaseRecord *)cutscene;
+
     /* Leave the current phase alone while the chatbox gate is set. */
-    if (!call_chatbox_mask_eFlags2009F38_battleObject_beastModeAiPhaseInit_80898B2(0x80))
+    if (chatbox_mask_eFlags(CHATBOX_GATE_FLAG) != 0)
         return 1;
 
-    if (call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2()) {
-        call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(30, (uintptr_t)aiData);
-        ST8(aiData, 0x5C);
-    } else if (!call_ow_countEntriesAdjacentToPlayer_8142ADA()) {
-        ST8(aiData, 0x3C);
+    if (scenario_effect_is_active() == 0) {
+        set_ai_data_unk18(cutscene, NO_EFFECT_PAUSE_FRAMES);
+        phase->State = STATE_NO_EFFECT_PAUSE;
     } else {
-        call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(aiData, context);
-        ST8(aiData, 0x18);
+        /* Only the count matters here; the scan's carried-through values start at zero. */
+        OwAdjacentScan scan = scan_adjacent_entries(0, 0, 0);
+
+        if (scan.count != 0) {
+            phase->State = STATE_ENTRIES_ADJACENT;
+        } else {
+            start_cutscene_script(cutscene, mapObjectTrio);
+            phase->State = STATE_CAMERA_SCRIPT;
+        }
     }
 
     return 1;
@@ -1276,7 +1214,7 @@ static u32 init_beast_mode_ai_phase(CutsceneState *aiData, u32 context) {
 
 Next battleObject_beastModeAiPhaseInit_80898B2(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    R0 = init_beast_mode_ai_phase(G(CutsceneState, R5), R7);
+    R0 = init_beast_mode_ai_phase(G(CutsceneState, R5), G(u32, R7));
     R4 = savedR4;
     R5 = savedR5;
     R7 = savedR7;
@@ -2462,20 +2400,24 @@ Next ai_setupStateTimer1C(void) {
 }
 
 /* ── beastOverworldAi_decideTransformOrIdle_8089C16 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CurPETNaviInfo read_cur_pet_navi(void);
-/* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
-static inline u32 call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16(void) {
-    return read_cur_pet_navi().navi;
-}
+/* Bytes of the cutscene state that this reaction writes (layout as this function uses it). */
+typedef struct {
+    u8 State;
+    u8 pad_01[7];
+    u8 NaviHasHp;
+} BeastOverworldAiRecord;
 
+enum {
+    AI_STATE_IDLE = 0x1C,
+    AI_STATE_TRANSFORM = 0x7C,
+    AI_STATE_KNOCKED_OUT = 0x84,
+    REACTION_WAIT_FRAMES = 0x1E,
+    MEGAMAN_KNOCKED_OUT_ANIMATION = 0x3A
+};
+
+CurPETNaviInfo read_cur_pet_navi(void);
 NaviHp read_max_and_cur_hp(u32 which_navi, u32 *cur_hp_addr);
-/* generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 calls its typed function read_max_and_cur_hp directly (C values, no guest registers) */
-static inline u32 call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 which_navi) {
-    u32 cur_hp_addr;
-    NaviHp result = read_max_and_cur_hp(which_navi, &cur_hp_addr);
-    return result.cur_hp;
-}
+EffectCounterTotals sum_effect_state_counters(void);
 
 void set_owPlayer_fixed_animation_select(u8 animation_select);
 /* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
@@ -2502,68 +2444,51 @@ static inline bool call_battleScenarioEffect_isActive_814216E(void) {
     return result == 0;
 }
 
-EffectCounterTotals sum_effect_state_counters(void);
-/* generated wrapper: e_scenarioEffectStateCountersAnySet calls its typed function sum_effect_state_counters directly (C values, no guest registers) */
-static inline bool call_e_scenarioEffectStateCountersAnySet(void) {
-    EffectCounterTotals result = sum_effect_state_counters();
-    return result.sum == 0;
-}
-
 /* beastOverworldAi_decideTransformOrIdle_8089C16
  *
- * Gate byte at +0x13: if already set, skip entirely.
- * Otherwise marks +0x08, checks the current PET-Navi's HP:
- *   HP == 0 → KO: clears the mark, plays KO animation for navi 0, sets state 0x84.
- *   HP != 0 → hurt: plays facing-direction animation, then checks battle scenario
- *              effects and counters to decide between transform (0x7C) and idle (0x1C).
- * Always returns 1 (caller uses this as "reaction handled" flag).
+ * Does nothing while a cutscene camera script is active.
+ * Otherwise checks the current HP of the navi on the PET:
+ *   HP == 0: knocked out; plays the knock-out animation if the navi is 0, then
+ *            enters the knocked-out state.
+ *   HP != 0: hurt; plays the facing-direction animation, then goes idle if the
+ *            scenario effect state is zero or any effect counter is set, and
+ *            transforms otherwise.
  */
 static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_obj) {
-    /* If the overworld gate at +0x13 is already set, nothing to do */
+    BeastOverworldAiRecord *ai = (BeastOverworldAiRecord *)player_obj;
+
     if (player_obj->CutsceneCameraScriptActive != 0)
         return;
 
-    /* Mark that a reaction is being handled */
-    ST8((uintptr_t)player_obj + 8, 1);
+    ai->NaviHasHp = 1;
 
-    u32 navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16();
-    u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
+    u32 navi = read_cur_pet_navi().navi;
+    u32 cur_hp_addr;
+    u32 cur_hp = read_max_and_cur_hp(navi, &cur_hp_addr).cur_hp;
 
-    if (hp == 0) {
-        /* PET-Navi is KO'd */
-        ST8((uintptr_t)player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
+    if (cur_hp == 0) {
+        ai->NaviHasHp = 0;
 
-        navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16();
-        if (navi == 0)
-            call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(0x3A);
+        if (read_cur_pet_navi().navi == 0)
+            call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(MEGAMAN_KNOCKED_OUT_ANIMATION);
 
-        call_ai_setAIDataUnk18_8089CB0(0x1E, player_obj);
-        ST8(player_obj, 0x84);   /* KO state */
+        call_ai_setAIDataUnk18_8089CB0(REACTION_WAIT_FRAMES, player_obj);
+        ai->State = AI_STATE_KNOCKED_OUT;
     } else {
-        /* PET-Navi is alive / hurt */
         u32 facing = call_GetOWPlayerFacingDirection();
         call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(facing);
-        call_ai_setAIDataUnk18_8089CB0(0x1E, player_obj);
+        call_ai_setAIDataUnk18_8089CB0(REACTION_WAIT_FRAMES, player_obj);
 
-        bool eff =
-            call_battleScenarioEffect_isActive_814216E();
+        bool effect_state_clear = call_battleScenarioEffect_isActive_814216E();
 
-        if (eff) {
-            /* Scenario effect is not active → go idle */
+        if (effect_state_clear) {
             call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-            ST8(player_obj, 0x1C);
+            ai->State = AI_STATE_IDLE;
+        } else if (sum_effect_state_counters().sum != 0) {
+            call_ai_setAIDataUnk18_8089CB0(0, player_obj);
+            ai->State = AI_STATE_IDLE;
         } else {
-            bool cnt =
-                call_e_scenarioEffectStateCountersAnySet();
-
-            if (!cnt) {
-                /* Counters are set → go idle */
-                call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-                ST8(player_obj, 0x1C);
-            } else {
-                /* All clear → Beast-overworld transform */
-                ST8(player_obj, 0x7C);
-            }
+            ai->State = AI_STATE_TRANSFORM;
         }
     }
 }
