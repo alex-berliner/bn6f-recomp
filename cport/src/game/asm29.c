@@ -114,11 +114,10 @@ static inline void call_sprite_setUnk0x2c(u32 script_param, ObjectHeader *header
     store_script_param(header, script_param);
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sub_80A49B0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_sub_80A49B0(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 typedef struct { u32 r2, r5; } call_event_80A4A08_result;
@@ -252,11 +251,10 @@ static inline void call_sprite_forceWhitePalette(u32 object) {
     force_white_palette_sprite_forceWhitePalette(G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_event_80A4A08(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_event_80A4A08(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -2032,11 +2030,10 @@ static inline void call_sprite_setPriority_8002E14_battleObject_initPlayerBeastO
     set_sprite_priority_sprite_setPriority_8002E14(priority, G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initPlayerBeastOutShrine_80A57D0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_battleObject_initPlayerBeastOutShrine_80A57D0(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 typedef struct { u32 r4, r5; } call_battle_setPlayerDirectionAndAnimFromAIState_80A5890_result_battleObject_initPlayerBeastOutShrine_80A57D0;
@@ -5544,11 +5541,10 @@ static inline void call_sprite_setPriority_8002E14_battleObject_initBeastSpEnemy
     set_sprite_priority_sprite_setPriority_8002E14(priority, G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 u32 lookup_map_table_value(BattleObject *obj);
@@ -6441,12 +6437,10 @@ static inline void call_sprite_noShadow_battleObject_beastOutSpawn_80A72D8(Objec
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8 call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_battleObject_beastOutSpawn_80A72D8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_80A72D8;
@@ -6457,11 +6451,10 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_
     return (call_sprite_setPriority_8002E14_result_battleObject_beastOutSpawn_80A72D8){ result.attributes, result.priorityMask };
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 void copy_map_group_extents(OverworldMapObject *obj);
@@ -6510,7 +6503,7 @@ void spawn_beast_out(OverworldMapObject *object, u32 actionContext) {
     call_sprite_loadAnimationData_battleObject_beastOutSpawn_80A72D8((u32)(uintptr_t)object);
     call_sprite_noShadow_battleObject_beastOutSpawn_80A72D8((ObjectHeader *)object);
 
-    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8((u32)(uintptr_t)object + 0xC).r0;
+    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastOutSpawn_80A72D8((u32)(uintptr_t)object + 0xC);
     call_sprite_setPriority_8002E14_battleObject_beastOutSpawn_80A72D8(priority, object);
     call_sprite_setPalette_battleObject_beastOutSpawn_80A72D8(0, (u32)(uintptr_t)object);
 
@@ -7645,11 +7638,10 @@ static inline void call_sprite_noShadow_sprite_setupObjectSprite(u32 object) {
     set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_setupObjectSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_sprite_setupObjectSprite(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
@@ -8910,13 +8902,10 @@ static inline call_sprite_setPriority_8002E14_result_spawnBeastSpEncounterObject
     return (call_sprite_setPriority_8002E14_result_spawnBeastSpEncounterObject){ result.attributes, result.priorityMask };
 }
 
-typedef struct { bool v; } call_sprite_setPalette_result_spawnBeastSpEncounterObject;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result_spawnBeastSpEncounterObject call_sprite_setPalette_spawnBeastSpEncounterObject(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result_spawnBeastSpEncounterObject){ OVERFLOW_FLAG() };
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_spawnBeastSpEncounterObject(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
@@ -9205,12 +9194,10 @@ static inline call_checkZCoordModifiers_8031612_result_battleObject_beastSP_init
     return (call_checkZCoordModifiers_8031612_result_battleObject_beastSP_init_80A7DB8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8 call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_battleObject_beastSP_init_80A7DB8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r2, r3; } call_sprite_setPriority_8002E14_result_battleObject_beastSP_init_80A7DB8;
@@ -9251,7 +9238,7 @@ void init_beast_sp(OverworldMapObject *object, Rec_apply_form_palette_work *batt
     u32 height = call_checkZCoordModifiers_8031612_battleObject_beastSP_init_80A7DB8(position).r0;
     object->Z = height << 16;
 
-    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(position).r0;
+    u32 priority = call_applyLayerEffectToOWObject_8035694_battleObject_beastSP_init_80A7DB8(position);
     call_sprite_setPriority_8002E14_battleObject_beastSP_init_80A7DB8(priority, object);
 
     /* Enter the active state and run the first update immediately. */
@@ -9985,13 +9972,10 @@ Next sprite_restartAnimation(void) {
 
 /* ── sprite_applyFormPalette_80A8020 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result call_sprite_setPalette_sub_80A8020(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_sub_80A8020(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 /* sprite_applyFormPalette_80A8020 -- apply the sprite palette matching a work struct's current form.
@@ -11382,12 +11366,10 @@ static inline u32 call_ReadOWPlayerObjectCoords(void) {
     return read_ow_player_coords().z;
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4 call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_beastSP_initOrUpdate_80A86B4){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r3; } call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4;
@@ -11405,11 +11387,10 @@ static inline bool call_owMapObject_countByChipOrSomething_8142B04(u32 chip) {
     return result.count == 0;
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 /* beastSP_initOrUpdate: sets the beast's phase byte and position from the scenario
@@ -11443,7 +11424,7 @@ void beastSP_initOrUpdate(OverworldMapObject *beast, u32 soundParam) {
     beast->Y = cursor.y;
     beast->Z = call_ReadOWPlayerObjectCoords();
 
-    u32 layerResult = call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4((u32)(uintptr_t)beast + 0xC).r0;
+    u32 layerResult = call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4((u32)(uintptr_t)beast + 0xC);
     call_sprite_setPriority_8002E14_beastSP_initOrUpdate_80A86B4(layerResult, beast);
 
     /* Bump the high halfword of the stored position word by 12 */
@@ -12908,12 +12889,10 @@ static inline call_checkZCoordModifiers_8031612_result_ow_refreshObjectSpritePri
     return (call_checkZCoordModifiers_8031612_result_ow_refreshObjectSpritePriority){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_ow_refreshObjectSpritePriority;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_ow_refreshObjectSpritePriority call_applyLayerEffectToOWObject_8035694_ow_refreshObjectSpritePriority(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_ow_refreshObjectSpritePriority){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_ow_refreshObjectSpritePriority(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_ow_refreshObjectSpritePriority;
@@ -12934,7 +12913,7 @@ void refresh_object_sprite_priority(OverworldMapObject *object) {
     u32 modified_z = call_checkZCoordModifiers_8031612_ow_refreshObjectSpritePriority(coords).r0;
     object->Z = modified_z << 16;
 
-    u32 priority = call_applyLayerEffectToOWObject_8035694_ow_refreshObjectSpritePriority(coords).r0;
+    u32 priority = call_applyLayerEffectToOWObject_8035694_ow_refreshObjectSpritePriority(coords);
     object->Z = saved_z;
 
     call_sprite_setPriority_8002E14_ow_refreshObjectSpritePriority(priority, object);
@@ -14522,11 +14501,10 @@ static inline call_sprite_setPriority_8002E14_result_sprite_initBeastSp call_spr
     return (call_sprite_setPriority_8002E14_result_sprite_initBeastSp){ result.attributes, result.priorityMask };
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sprite_initBeastSp(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_sprite_initBeastSp(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 SavedRegs_sub_80A931C sub_80A931C_body(OverworldMapObject *obj, u32 context, u32 r4, u32 r6, u32 r7);
@@ -14917,11 +14895,10 @@ static inline Rec_init_mrWeather_object_row *call_map_getPerMapTableRowPtr_80A95
     return G(Rec_init_mrWeather_object_row, map_table_address(objPtr));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_owMapObject_mrWeatherInit_80A9458(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_owMapObject_mrWeatherInit_80A9458(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
@@ -15479,12 +15456,10 @@ static inline void call_sprite_noShadow_sub_80A9680(u32 object) {
     set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_sub_80A9680;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_sub_80A9680 call_applyLayerEffectToOWObject_8035694_sub_80A9680(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_sub_80A9680){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_sub_80A9680(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sub_80A9680;
@@ -15533,7 +15508,7 @@ void init_weather_orb(OverworldMapObject *orb) {
     call_sprite_noShadow_sub_80A9680((uintptr_t)orb);
 
     /* the layer effect is chosen from the data at orb+0xC; its result is the sprite priority */
-    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80A9680((uintptr_t)orb + 0xC).r0;
+    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80A9680((uintptr_t)orb + 0xC);
     call_sprite_setPriority_8002E14_sub_80A9680(priority, orb);
 
     orb->Timer = 0;
@@ -16316,12 +16291,10 @@ static inline call_checkZCoordModifiers_8031612_result_ow_updateObjectSprite cal
     return (call_checkZCoordModifiers_8031612_result_ow_updateObjectSprite){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_ow_updateObjectSprite;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_ow_updateObjectSprite call_applyLayerEffectToOWObject_8035694_ow_updateObjectSprite(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_ow_updateObjectSprite){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_ow_updateObjectSprite(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_ow_updateObjectSprite;
@@ -16396,7 +16369,7 @@ u32 update_ow_object_sprite(OverworldMapObject *sprite_addr) {
     z = (u32)sprite->Z;
     groundZ = call_checkZCoordModifiers_8031612_ow_updateObjectSprite((u32)(uintptr_t)sprite_addr + OWSPR_COORDS).r0;
     sprite->Z = groundZ << 16;
-    layerResult = call_applyLayerEffectToOWObject_8035694_ow_updateObjectSprite((u32)(uintptr_t)sprite_addr + OWSPR_COORDS).r0;
+    layerResult = call_applyLayerEffectToOWObject_8035694_ow_updateObjectSprite((u32)(uintptr_t)sprite_addr + OWSPR_COORDS);
     sprite->Z = z;
 
     call_sprite_setPriority_8002E14_ow_updateObjectSprite(layerResult, sprite_addr);
@@ -17615,11 +17588,10 @@ static inline call_sprite_setPriority_8002E14_result_ow_initObjectSprite call_sp
     return (call_sprite_setPriority_8002E14_result_ow_initObjectSprite){ result.attributes, result.priorityMask };
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_ow_initObjectSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_ow_initObjectSprite(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 u32 get_approach_target(u32 index);
@@ -17877,11 +17849,10 @@ static inline call_sprite_setPriority_8002E14_result_object_initSprite call_spri
     return (call_sprite_setPriority_8002E14_result_object_initSprite){ result.attributes, result.priorityMask };
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_object_initSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_object_initSprite(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 u32 get_palette_work_byte_shifted(u32 offset);
@@ -18150,12 +18121,10 @@ static inline void call_sprite_noShadow_sub_80AA160(u32 object) {
     set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_sub_80AA160;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_sub_80AA160 call_applyLayerEffectToOWObject_8035694_sub_80AA160(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_sub_80AA160){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 apply_layer_effect_to_ow_object(LayerPoint *object);
+/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
+static inline u32 call_applyLayerEffectToOWObject_8035694_sub_80AA160(u32 object) {
+    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
 }
 
 typedef struct { u32 r1, r2, r3; } call_sprite_setPriority_8002E14_result_sub_80AA160;
@@ -18191,7 +18160,7 @@ void init_ow_object_sprite(OverworldMapObject *object) {
     call_sprite_noShadow_sub_80AA160((uintptr_t)object);
 
     /* The layer effect picks the priority that the sprite is then given. */
-    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80AA160((uintptr_t)object + OBJ_LAYER_DATA_OFFSET).r0;
+    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80AA160((uintptr_t)object + OBJ_LAYER_DATA_OFFSET);
     call_sprite_setPriority_8002E14_sub_80AA160(priority, object);
 
     object->CurState = OBJ_INIT_STATE;

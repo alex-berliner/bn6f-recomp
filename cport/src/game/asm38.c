@@ -441,7 +441,7 @@ Next init_installCommIntrHandlers(void) {
 
 /* ── start_enableInterrupts ── */
 /* Enable interrupts by writing 1 to the Interrupt Master Enable register (16-bit store). */
-static void enable_interrupts(void) {
+void enable_interrupts(void) {
     const u32 ime_on = 1;
     REG_IME = ime_on;
 }
@@ -454,7 +454,7 @@ Next start_enableInterrupts(void) {
 
 /* ── disableInterrupts ── */
 /* Globally disable interrupts by clearing the Interrupt Master Enable register. */
-static void disable_interrupts(void) {
+void disable_interrupts(void) {
     REG_IME = 0;
 }
 

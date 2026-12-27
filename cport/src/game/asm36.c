@@ -16946,12 +16946,10 @@ static inline void call_sub_8135F5C(void) {
     start_navi_customizer_gfx_load();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_813660C_result_navicust_handleBoardInput;
-/* register form: generated wrapper: battle_beastOut_uploadSprites_813660C has no typed C interface yet */
-static inline call_sub_813660C_result_navicust_handleBoardInput call_sub_813660C_navicust_handleBoardInput(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_beastOut_uploadSprites_813660C);
-    return (call_sub_813660C_result_navicust_handleBoardInput){ R4, R5, R6, R7 };
+call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
+/* generated wrapper: battle_beastOut_uploadSprites_813660C calls its typed function upload_beast_sprites directly (C values, no guest registers) */
+static inline void call_sub_813660C_navicust_handleBoardInput(u32 select) {
+    upload_beast_sprites(select);
 }
 
 u32 draw_board_tilemap(u32 arg);

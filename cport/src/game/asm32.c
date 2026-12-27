@@ -10995,13 +10995,12 @@ static inline call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwar
     return (call_battle_pickRandomRowObjectFields_810971A_result_ai_pickForwardRowPanel){ R0, R1, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r5, r7; bool z, n; } call_GetRandomRelativePanelFiltered_result;
@@ -11017,17 +11016,12 @@ static inline call_GetRandomRelativePanelFiltered_result call_GetRandomRelativeP
     return (call_GetRandomRelativePanelFiltered_result){ R0, R1, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1; } call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel;
-/* register form: generated wrapper: panelFlagCheck_8015D80 has no typed C interface yet */
-static inline call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(panelFlagCheck_8015D80);
-    return (call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel){ R0, R1 };
+PanelDraw draw_flagged_panel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
+typedef struct { u32 value; u32 value2; } call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel;
+/* generated wrapper: panelFlagCheck_8015D80 calls its typed function draw_flagged_panel directly (C values, no guest registers) */
+static inline call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, u32 table, u32 enemy_object) {
+    PanelDraw result = draw_flagged_panel(panel_x, panel_y, arg2, arg3, G(s8, table), G(BattleObject, enemy_object));
+    return (call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel){ result.panel.resultBits, (result.second_value & result.second_mask) | (panel_y & ~result.second_mask) };
 }
 
 /* Result of ai_pickForwardRowPanel: the r0 and r1 it leaves behind. */
@@ -11057,15 +11051,15 @@ static PanelPick_ai_pickForwardRowPanel check_flags_at(u32 obj, u32 x, u32 y, u3
     call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel params =
         call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(A_byte_8111740, obj);
     call_panelFlagCheck_8015D80_result_ai_pickForwardRowPanel check =
-        call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(x, y, params.r2, params.r3, flagTable, obj);
-    return panel_pick(check.r0, check.r1);
+        call_panelFlagCheck_8015D80_ai_pickForwardRowPanel(x, y, params.param, params.args, flagTable, obj);
+    return panel_pick(check.value, check.value2);
 }
 
 /* Random panel at (x, y): step 1 and the object's alliance. */
 static call_GetRandomRelativePanelFiltered_result random_panel_at(BattleObject *obj, u32 x, u32 y) {
     call_GetAllianceDependentPanelParamArgs_result_ai_pickForwardRowPanel params =
         call_GetAllianceDependentPanelParamArgs_ai_pickForwardRowPanel(A_byte_8111740, (u32)(uintptr_t)obj);
-    return call_GetRandomRelativePanelFiltered(x, y, params.r2, params.r3, 1, alliance_of(obj));
+    return call_GetRandomRelativePanelFiltered(x, y, params.param, params.args, 1, alliance_of(obj));
 }
 
 /* Rows 1 and 3 have one forward row (dy = +1 or -1). Pick a random panel
@@ -14289,15 +14283,10 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHp
     return (call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel){ result.param, result.args };
 }
 
-typedef struct { u32 r0, r2, r4, r5; } call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel){ R0, R2, R4, R5 };
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+/* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
+static inline u32 call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
+    return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
 typedef struct {
@@ -14346,9 +14335,9 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, BattleObject *obj
 
         call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel params =
             call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(A_byte_81125E0, (uintptr_t)object);
-        call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel check =
+        u32 check =
             call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(x, y, params.param, params.args);
-        if (check.r0 == 0)
+        if (check == 0)
             continue;
 
         /* The original always reads HP from the first object in the list. */
@@ -17464,15 +17453,10 @@ static inline u32 call_object_checkPanelParameters_battleObject_advanceMoveStep_
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battleObject_advanceMoveStep_811339A;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battleObject_advanceMoveStep_811339A call_spawn_t1_0x0_EffectObject_battleObject_advanceMoveStep_811339A(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battleObject_advanceMoveStep_811339A){ R3, R4, R5, R6, R7 };
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
+static inline void call_spawn_t1_0x0_EffectObject_battleObject_advanceMoveStep_811339A(u32 x, u32 y, u32 z, u32 params) {
+    spawn_effect_object_0(x, y, z, params);
 }
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
@@ -18474,13 +18458,11 @@ HitTargetResult ai_attack_hit_target(BattleObject *actor, AIAttackVars *attackVa
     return (HitTargetResult){ effectTimer, *targetHP };
 }
 
-/* ai_attackHitTarget(r5 = actor, r7 = attack vars, r3 = value shared with the target check) -> r1 r3.
- * r4 and r5 are put back as the original's pop does; r10 is never written. */
+/* r4 and r5 are put back as the original's pop does; r10 is never written. */
 Next ai_attackHitTarget(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     HitTargetResult res = ai_attack_hit_target(G(BattleObject, R5), G(AIAttackVars, R7), &R3);
     R1 = res.r1;
-    R3 = res.r3;
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -35234,10 +35216,10 @@ static inline void call_sprite_setPalette_battleObject_initBeastOutSprite_8118EA
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sprite_setObjWindowMode has no typed C interface yet */
-static inline void call_sprite_setObjWindowMode(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setObjWindowMode);
+ObjWindowModeResult set_obj_window_mode(ObjectHeader *object);
+/* generated wrapper: sprite_setObjWindowMode calls its typed function set_obj_window_mode directly (C values, no guest registers) */
+static inline void call_sprite_setObjWindowMode(u32 object) {
+    set_obj_window_mode(G(ObjectHeader, object));
 }
 
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */

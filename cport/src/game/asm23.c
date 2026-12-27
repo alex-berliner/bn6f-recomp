@@ -298,13 +298,9 @@ MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value) {
     return result;
 }
 
-/* submenu_loadSelectedEntryGfx(r0 = entry index) -> r1 r2 r3, flags c v */
 Next submenu_loadSelectedEntryGfx(void) {
     MenuEntryGfxResult result = load_menu_entry_gfx(R0, R3);
-    R1 = result.loaded.r1;
     R2 = result.sound_param;
-    R3 = result.loaded.r3;
-    SET_FLAGS_ADD(result.sound_flags.lhs, result.sound_flags.rhs);
     RETURN_TO_CALLER();
 }
 

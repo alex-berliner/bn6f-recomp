@@ -6535,20 +6535,17 @@ static inline void call_sprite_setAnimation_object_initSpriteType23(u32 animatio
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initSpriteType23;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_initSpriteType23 call_sprite_loadAnimationData_object_initSpriteType23(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_initSpriteType23){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_object_initSpriteType23(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
-typedef struct { u32 r1; } call_sprite_noShadow_result_object_initSpriteType23;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_object_initSpriteType23 call_sprite_noShadow_object_initSpriteType23(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_object_initSpriteType23){ R1 };
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_object_initSpriteType23(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
@@ -6563,37 +6560,28 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteT
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_object_initSpriteType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_object_initSpriteType23(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_object_initSpriteType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
+static inline void call_sprite_setSubRecordFieldA_8003060_object_initSpriteType23(u32 value, u32 obj) {
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_object_initSpriteType23;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_object_initSpriteType23 call_sprite_setPriority_8002E14_object_initSpriteType23(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_object_initSpriteType23){ R2 };
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
+static inline void call_sprite_setPriority_8002E14_object_initSpriteType23(u32 priority, u32 object) {
+    set_sprite_priority_sprite_setPriority_8002E14(priority, G(ObjectHeader, object));
 }
 
-typedef struct { u32 r3; } call_sprite_setCoordinates_result_object_initSpriteType23;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_object_initSpriteType23 call_sprite_setCoordinates_object_initSpriteType23(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_object_initSpriteType23){ R3 };
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates_object_initSpriteType23(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
 SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr);
@@ -6622,7 +6610,7 @@ SpriteUpdateResult init_sprite_type23(u32 gui_arg, BattleObject *object) {
 
     object = G(BattleObject, call_initGuiSprite_8002770_object_initSpriteType23(SPRITE23_GUI_ID, gui_arg, (uintptr_t)object));
     call_sprite_setAnimation_object_initSpriteType23(0, (uintptr_t)object);
-    object = G(BattleObject, call_sprite_loadAnimationData_object_initSpriteType23((uintptr_t)object).r5);
+    object = G(BattleObject, call_sprite_loadAnimationData_object_initSpriteType23((uintptr_t)object));
     call_sprite_noShadow_object_initSpriteType23((uintptr_t)object);
     call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteType23(SPRITE23_SLOT_HALFWORD, (uintptr_t)object);
     call_sprite_setSubEntryPaletteBank_800304A_object_initSpriteType23(SPRITE23_PALETTE_BANK, (uintptr_t)object);

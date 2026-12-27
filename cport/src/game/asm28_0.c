@@ -2550,13 +2550,10 @@ static inline void call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(u
     draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_npc_chipTraderStep;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_npc_chipTraderStep call_chatbox_runScript_npc_chipTraderStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_npc_chipTraderStep){ R2, R4, R5, R6, R7 };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_npc_chipTraderStep(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -5707,13 +5704,10 @@ static inline void call_PlaySoundEffect_pet_confirmNaviSelect(u32 sound_id, u32 
     play_sound_effect(sound_id, sound_param);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_pet_confirmNaviSelect;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_pet_confirmNaviSelect call_chatbox_runScript_pet_confirmNaviSelect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_pet_confirmNaviSelect){ R4, R5, R6, R7 };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_pet_confirmNaviSelect(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 call_SWI_CpuSet_result reset_comm_hardware(void);
@@ -6079,13 +6073,10 @@ static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiv
     return (call_petNaviTryGiveElementFolder_8120D10_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_petNaviGrantElementFolderEvent;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_petNaviGrantElementFolderEvent call_chatbox_runScript_petNaviGrantElementFolderEvent(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_petNaviGrantElementFolderEvent){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_petNaviGrantElementFolderEvent(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 /* petNaviGrantElementFolderEvent: 0809CDD4-0809CE14 THUMB, bn6f asm28_0.s:5456.

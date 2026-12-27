@@ -24242,7 +24242,6 @@ Next link_getSlotState_803F740(void) {
     R0 = res.r0;
     R1 = res.is_empty;
     R2 = res.r2;
-    SET_FLAGS_CMP(res.entry, EMPTY_SLOT_ENTRY);
     RETURN_TO_CALLER();
 }
 

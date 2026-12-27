@@ -7492,18 +7492,11 @@ static inline u32 call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object(
     return map_script_word_at(byte_offset, command).word;
 }
 
-/* register form: calls SpawnOverworldMapObject outside this file, which has no typed C interface yet */
-static u32 spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(u32 type, u32 halfword_3, u32 halfword_5, u32 halfword_7,
-                                      u32 word_9, u32 slot_address, u32 command) {
-    R0 = type;
-    R1 = halfword_3 << 16;   /* the halfword parameters ride in the top 16 bits of r1..r3 */
-    R2 = halfword_5 << 16;
-    R3 = halfword_7 << 16;
-    R4 = word_9;
-    R6 = slot_address;       /* the cutscene-state slot the new object belongs in */
-    R7 = command;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return R5;               /* the new object's pointer comes back in r5 */
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline u32 call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(u32 type, u32 halfword_3, u32 halfword_5, u32 halfword_7, u32 word_9, u32 slot_address, u32 command) {
+    MapObjectSpawn result = spawn_overworld_map_object(type, halfword_3 << 16, halfword_5 << 16, halfword_7 << 16, word_9, false);
+    return ((u32)(uintptr_t)result.object);
 }
 
 /* What the subcommand leaves for the script interpreter: r4 = the command's
@@ -7529,7 +7522,7 @@ OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, 
     u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 7);
     u32 word_9     = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 9);
 
-    u32 object = spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(type, halfword_3, halfword_5, halfword_7,
+    u32 object = call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object(type, halfword_3, halfword_5, halfword_7,
                                             word_9, (u32)(uintptr_t)slot_address, (uintptr_t)command);
     *slot_address = object;   /* the slot now owns the spawned object */
 
@@ -7673,19 +7666,11 @@ static inline u32 call_read_script_word(u32 offset, u32 slot_addr, u32 script_cu
     return map_script_word_at(offset, script_cursor).word;
 }
 
-/* register form: calls SpawnOverworldMapObject outside this file, which has no typed C interface yet */
-static u32 spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(u32 kind, u32 x, u32 y, u32 z, u32 arg_word,
-                                      u32 slot_addr, u32 script_cursor) {
-    R0 = kind;
-    R1 = x;
-    R2 = y;
-    R3 = z;
-    R4 = arg_word;                  /* extra argument the spawner reads from r4 */
-    R5 = slot_addr;                 /* slot pointer goes in r5 as well... */
-    R6 = slot_addr;                 /* ...and in r6 */
-    R7 = script_cursor;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return R5;                      /* the spawned object's pointer comes back in r5 */
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline u32 call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(u32 kind, u32 x, u32 y, u32 z, u32 arg_word, u32 slot_addr, u32 script_cursor) {
+    MapObjectSpawn result = spawn_overworld_map_object(kind, x, y, z, arg_word, false);
+    return ((u32)(uintptr_t)result.object);
 }
 
 /* ------------------------------------------------------------------ */
@@ -7728,7 +7713,7 @@ SpawnRelativeResult spawn_map_object_relative_to_npc(
     u32 kind = call_read_script_byte(3, (u32)(uintptr_t)slot_addr, script_cursor);
     u32 arg_word = call_read_script_word(0xA, (u32)(uintptr_t)slot_addr, (u32)(uintptr_t)script_cursor);
 
-    u32 spawned = spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(kind, new_x, new_y, new_z,
+    u32 spawned = call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(kind, new_x, new_y, new_z,
                                              arg_word, (u32)(uintptr_t)slot_addr, (u32)(uintptr_t)script_cursor);
     *slot_addr = spawned;       /* cutscene state keeps the new object's pointer */
 

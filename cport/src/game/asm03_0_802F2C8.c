@@ -4822,7 +4822,7 @@ void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Re
  * delta (a diagonal move, with both axes nonzero, is dropped), then convert the
  * object's world position to screen coordinates in the shared sprite state.
  * Returns the address of that sprite state. */
-static u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner) {
+u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner) {
     dword_200F3F8 = obj->unk_00 - obj->unk_0C;
     dword_200F3FC = obj->unk_04 - obj->unk_10;
 
@@ -4964,12 +4964,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
-static inline u32 call_sub_8031122(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_8031122);
-    return R0;
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
+static inline u32 call_sub_8031122(u32 worldPos, u32 viewOwner) {
+    return reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, worldPos), G(SpriteViewOwner, viewOwner));
 }
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
@@ -5036,12 +5034,10 @@ Next camera_initAndActivate_803123E(void) {
 
 /* ── battle_advanceCinematicCameraByTextboxCharCount_8031264 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
-static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_8031122);
-    return R0;
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
+static inline u32 call_sub_8031122_battle_advanceCinematicCameraByTextboxCharCount_8031264(u32 worldPos, u32 viewOwner) {
+    return reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, worldPos), G(SpriteViewOwner, viewOwner));
 }
 
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
@@ -5121,12 +5117,11 @@ Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
 
 /* ── camera_panOnScrollLineTest_803128E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
 static inline u32 *call_sub_8031122_sub_803128E(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_8031122);
-    return G(u32, R0);
+    u32 result = reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, r0), G(SpriteViewOwner, r5));
+    return G(u32, result);
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -5135,12 +5130,10 @@ static inline u32 call_math_pointLeftOfLineTest_80315DC(u32 *point, u32 y2, u32 
     return math_point_left_of_line(point, y2, y1, x1, x2).leftOfLine;
 }
 
-/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
-static inline u32 call_sub_80311B6(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(scroll_updateObjectDelta_80311B6);
-    return R0;
+u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+/* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
+static inline u32 call_sub_80311B6(u32 obj, u32 owner) {
+    return update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, obj), G(SpriteViewOwner, owner));
 }
 
 LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB, u32 testMode, u32 previousOffsetX);
@@ -5213,12 +5206,10 @@ Next camera_panOnScrollLineTest_803128E(void) {
 
 /* ── sub_80312D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
-static inline u32 call_sub_80311B6_sub_80312D0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(scroll_updateObjectDelta_80311B6);
-    return R0;
+u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+/* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
+static inline u32 call_sub_80311B6_sub_80312D0(u32 obj, u32 owner) {
+    return update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, obj), G(SpriteViewOwner, owner));
 }
 
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);
@@ -5290,12 +5281,10 @@ Next sub_80312D0(void) {
 
 /* ── camera_moveByHalfScrollDelta_8031302 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
-static inline u32 call_sub_8031122_sub_8031302(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_8031122);
-    return R0;
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
+static inline u32 call_sub_8031122_sub_8031302(u32 worldPos, u32 viewOwner) {
+    return reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, worldPos), G(SpriteViewOwner, viewOwner));
 }
 
 typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_sub_8031302;
@@ -5354,12 +5343,10 @@ Next camera_moveByHalfScrollDelta_8031302(void) {
 
 /* ── camera_moveByHalvedDelta_8031330 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8031122 has no typed C interface yet */
-static inline u32 call_sub_8031122_sub_8031330(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sub_8031122);
-    return R0;
+u32 reset_and_project_sprite(Rec_scroll_accumulate_step_srcBlock *worldPos, SpriteViewOwner *viewOwner);
+/* generated wrapper: sub_8031122 calls its typed function reset_and_project_sprite directly (C values, no guest registers) */
+static inline u32 call_sub_8031122_sub_8031330(u32 worldPos, u32 viewOwner) {
+    return reset_and_project_sprite(G(Rec_scroll_accumulate_step_srcBlock, worldPos), G(SpriteViewOwner, viewOwner));
 }
 
 typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_sub_8031330;
@@ -5410,12 +5397,10 @@ Next camera_moveByHalvedDelta_8031330(void) {
 
 /* ── camera_recenterAndSetCtrlBits_803135E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
-static inline u32 call_scroll_updateObjectDelta_80311B6(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(scroll_updateObjectDelta_80311B6);
-    return R0;
+u32 update_scroll_delta(Rec_scroll_accumulate_step_srcBlock *obj, SpriteViewOwner *owner);
+/* generated wrapper: scroll_updateObjectDelta_80311B6 calls its typed function update_scroll_delta directly (C values, no guest registers) */
+static inline u32 call_scroll_updateObjectDelta_80311B6(u32 obj, u32 owner) {
+    return update_scroll_delta(G(Rec_scroll_accumulate_step_srcBlock, obj), G(SpriteViewOwner, owner));
 }
 
 typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E;
@@ -5555,12 +5540,10 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 enum { MESSAGE_WINDOW_SIZE = 0x20 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
-static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_scrollAccumulateStep_8031176);
-    return R0;
+u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
+static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(u32 srcBlock, u32 owner) {
+    return scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, srcBlock), G(SpriteViewOwner, owner));
 }
 
 typedef struct { u32 delta_x, delta_y, scratch_a, scratch_b, scratch_c, scratch_d; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
@@ -5699,12 +5682,10 @@ Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
 
 /* ── battle_scrollTickStepOrStop_80313FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
-static inline u32 call_battle_scrollAccumulateStep_8031176(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_scrollAccumulateStep_8031176);
-    return R0;
+u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
+static inline u32 call_battle_scrollAccumulateStep_8031176(u32 srcBlock, u32 owner) {
+    return scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, srcBlock), G(SpriteViewOwner, owner));
 }
 
 typedef struct {
@@ -6140,12 +6121,10 @@ Next loc_803150E(void) {
 
 /* ── battle_scrollAdvanceByPanelStep_8031520 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
-static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_scrollAccumulateStep_8031176);
-    return R0;
+u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
+/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
+static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(u32 srcBlock, u32 owner) {
+    return scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, srcBlock), G(SpriteViewOwner, owner));
 }
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);

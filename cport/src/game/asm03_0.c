@@ -2435,11 +2435,10 @@ static inline u32 call_get_battle_mode_sub_8026EC8(void) {
     return get_battle_mode();
 }
 
-/* Register form: chatbox_runScript has no typed C interface yet. */
-static void chatbox_run_script(u32 archive, u32 script_idx) {
-    R0 = archive;
-    R1 = script_idx;
-    GUEST_CALL(chatbox_runScript);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_run_script(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 /* Register form: PlaySoundEffect has no typed C interface yet. */
@@ -2457,17 +2456,17 @@ static void run_battle_dialog(u32 base_r4, S20364C0 *state_ptr) {
 
     if (effects & 0x20) {
         state_ptr->StateHandledAndCustMenuStep = 4;
-        chatbox_run_script(A_TextScriptBattleRunDialog, base_r4);
+        call_chatbox_run_script(A_TextScriptBattleRunDialog, base_r4);
     } else {
         state_ptr->StateHandledAndCustMenuStep = 8;
         if (call_get_battle_mode_sub_8026EC8() == 5) {
-            chatbox_run_script(LD32(A_TextScriptFirstBattleTutorials + 0x0C), 0x23);
+            call_chatbox_run_script(LD32(A_TextScriptFirstBattleTutorials + 0x0C), 0x23);
         } else {
             u32 idx = state_ptr->FirstBattleTutorialStep;
             if (idx == 0xFF) {
-                chatbox_run_script(A_TextScriptBattleRunDialog, base_r4 + 3);
+                call_chatbox_run_script(A_TextScriptBattleRunDialog, base_r4 + 3);
             } else {
-                chatbox_run_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[idx],
+                call_chatbox_run_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[idx],
                                    byte_8027034[idx]);
             }
         }
@@ -8890,12 +8889,10 @@ Next custMenuSomeHandler_8028B74(void) {
 
 /* ── customScreen_confirmPlaceChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_customScreen_confirmPlaceChip;
-/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
-static inline call_getChipID_802A54E_result_customScreen_confirmPlaceChip call_getChipID_802A54E_customScreen_confirmPlaceChip(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChipID_802A54E);
-    return (call_getChipID_802A54E_result_customScreen_confirmPlaceChip){ R0, R2, R3, R4, R5, R6, R7 };
+u32 get_chip_id(u32 chip_id);
+/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
+static inline u32 call_getChipID_802A54E_customScreen_confirmPlaceChip(u32 chip_id) {
+    return get_chip_id(chip_id);
 }
 
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot);
@@ -8958,7 +8955,7 @@ static u32 confirm_place_chip(u32 entryR2, Rec_confirm_place_chip_screen *screen
     ST8((u32)(uintptr_t)placement + 0x48 + count, placement->ChipSelectCursorPos);
 
     /* Look up the chip ID and load its object tiles into the new slot. */
-    u32 chipId = call_getChipID_802A54E_customScreen_confirmPlaceChip(*screen->unk_08).r0;
+    u32 chipId = call_getChipID_802A54E_customScreen_confirmPlaceChip(*screen->unk_08);
     call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmPlaceChip(chipId, (u32)placement->NumChipsSelected - 1);
 
     /* Redraw the slot just filled, then clear the VRAM entry of the chosen chip. */
@@ -9327,12 +9324,10 @@ static inline call_getLocOfActiveChips_8027E1C_result_classifyActiveChipElements
     return (call_getLocOfActiveChips_8027E1C_result_classifyActiveChipElements_8028E4C){ G(Rec_classify_active_chip_elements_chipLoc, R0) };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result;
-/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
-static inline call_getChipID_802A54E_result call_getChipID_802A54E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChipID_802A54E);
-    return (call_getChipID_802A54E_result){ R0, R2, R3, R4, R5, R6, R7 };
+u32 get_chip_id(u32 chip_id);
+/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
+static inline u32 call_getChipID_802A54E(u32 chip_id) {
+    return get_chip_id(chip_id);
 }
 
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_chipIDIs13f_8029FF4_result;
@@ -9370,7 +9365,7 @@ void classify_active_chip_elements(S20364C0 *base) {
         Rec_classify_active_chip_elements_chipLoc *chipLoc = call_getLocOfActiveChips_8027E1C_classifyActiveChipElements_8028E4C(LD8((uintptr_t)base + slot)).r0;
 
         if (chipLoc->unk_00 == 0) {    /* skip chips whose flag byte is set */
-            u32 chipInfo = call_getChipID_802A54E(LD16(chipLoc->unk_08)).r0;
+            u32 chipInfo = call_getChipID_802A54E(LD16(chipLoc->unk_08));
             u32 chipIdLow = chipInfo & 0x1FF;   /* low 9 bits: chip ID */
             u32 chipElement = chipInfo >> 9;    /* high bits: element */
 
@@ -9414,13 +9409,11 @@ static inline u32 call_get_loc_of_active_chips(u32 param) {
     return res;
 }
 
-/* register form: calls getChipID_802A54E outside this file, which has no typed C interface yet */
-static u32 get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(u16 raw_data) {
-    u32 s1 = R1, s2 = R2, s3 = R3, s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    R0 = (u32)raw_data;
-    GUEST_CALL(getChipID_802A54E);
-    u32 res = R0;
-    R1 = s1; R2 = s2; R3 = s3; R4 = s4; R5 = s5; R6 = s6; R7 = s7;
+u32 get_chip_id(u32 chip_id);
+/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
+static inline u32 call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(u16 raw_data) {
+    u32 result = get_chip_id((u32)raw_data);
+    u32 res = result;
     return res;
 }
 
@@ -9467,7 +9460,7 @@ u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
 
         /* Decode the chip's code and ID from its data pointer */
         u16 *data_ptr = G(u16, LD32(slot + 8));
-        u32 chip_val = get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(*data_ptr);
+        u32 chip_val = call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC8(*data_ptr);
         u32 code = chip_val >> 9;
         u32 id = chip_val & 0x1FF;
         u32 flag = 0;  /* assume selectable; set to 1 if a check rejects it */
@@ -9945,12 +9938,10 @@ static inline call_battle_queueEmotionRequestSetPending_8029344_result call_batt
     return (call_battle_queueEmotionRequestSetPending_8029344_result){ R3, R4, R5, R6 };
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_custMenu_confirmAndProcessSelectedChips_8029110;
-/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
-static inline call_getChipID_802A54E_result_custMenu_confirmAndProcessSelectedChips_8029110 call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChipID_802A54E);
-    return (call_getChipID_802A54E_result_custMenu_confirmAndProcessSelectedChips_8029110){ R0, R3, R4, R5, R6, R7 };
+u32 get_chip_id(u32 chip_id);
+/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
+static inline u32 call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(u32 chip_id) {
+    return get_chip_id(chip_id);
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result_custMenu_confirmAndProcessSelectedChips_8029110;
@@ -10093,7 +10084,7 @@ u32 confirm_selected_chips(S20364C0 *menu) {
                 if (entry_type == 0)
                     buffer_slot[30] = entry->unk_04;
 
-                u32 chip = call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(LD16(entry->unk_08)).r0;
+                u32 chip = call_getChipID_802A54E_custMenu_confirmAndProcessSelectedChips_8029110(LD16(entry->unk_08));
                 ST16(output_slot + OUTPUT_FULL_CHIPS, chip);
 
                 u32 chip_id = chip & 0x1FF;

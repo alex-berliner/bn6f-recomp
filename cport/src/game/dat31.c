@@ -1910,15 +1910,10 @@ static inline call_object_getCoordinatesForPanels_result_object_releasePanelAndE
     return (call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect){ result.x, result.y };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_object_releasePanelAndEffect){ R2, R3, R4, R5, R6, R7 };
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
+static inline void call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(u32 x, u32 y, u32 z, u32 params) {
+    spawn_effect_object_0(x, y, z, params);
 }
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);

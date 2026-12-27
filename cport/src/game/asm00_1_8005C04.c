@@ -2629,21 +2629,11 @@ Next ow_updateMarkerProj(void) {
 }
 
 /* ── sys_setByte20081B0To80SavingRegs_8006A5C ── */
-/* register form: sys_setByte20081B0To80_8006910 may overwrite r4-r7, and the original saves and
- * restores them around the call, so they must be held here. r0, r1 and the N/Z
- * flags are left exactly as sys_setByte20081B0To80_8006910 returns them. */
-static void call_8006910_preserving_r4_r7(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    GUEST_CALL_ADDR(A_sys_setByte20081B0To80_8006910 + 1);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+u32 set_busy_flag_byte(u32 *flag_address);
+/* generated wrapper: sys_setByte20081B0To80_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
+static inline void call_8006910_preserving_r4_r7(void) {
+    u32 address = 0;
+    set_busy_flag_byte(&address);
 }
 
 /* Run sys_setByte20081B0To80_8006910 on behalf of callers that need r4-r7 to survive it. */

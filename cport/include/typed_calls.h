@@ -14917,4 +14917,12 @@ typedef struct {
     Rec_sprite_worldToScreenPos_view *view;    /* 0x10 */
 } SpriteViewOwner;
 
+/* initFlyToPlayer */
+typedef struct {
+    u32 state;      /* r0: CUR_STATE_UPDATE, which sets N and Z */
+    u32 flagMask;   /* r1: 2, the bit OR-ed into the object's header flags */
+    u32 zTarget;    /* operands of the last flag-setting SUBS (zTarget - zValue); C and V come from it */
+    u32 zValue;
+} FlyInitResult;
+
 #endif

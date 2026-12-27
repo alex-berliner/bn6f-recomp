@@ -76,12 +76,11 @@ u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubM
     return copy.tile_ptr;
 }
 
-/* bg_drawTileStripTileBlock2_8126404(r0 = col, r1 = row, r2 = tile_ids, r3 = height, r7 = submenu) -> r3 */
 Next bg_drawTileStripTileBlock2_8126404(void) {
     /* The original restores r4 and r5 from its stack frame on return. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    R3 = draw_tile_strip_block(R0, R1, G(u16, R2), R3, G(SubMenu, R7));
+    draw_tile_strip_block(R0, R1, G(u16, R2), R3, G(SubMenu, R7));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

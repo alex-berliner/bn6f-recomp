@@ -8515,15 +8515,10 @@ static inline call_object_getCoordinatesForPanels_result_battleObject_markMatchi
     return (call_object_getCoordinatesForPanels_result_battleObject_markMatchingPanelsWithTimer_80E2D98){ result.x, result.y };
 }
 
-typedef struct { u32 r3, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battleObject_markMatchingPanelsWithTimer_80E2D98;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battleObject_markMatchingPanelsWithTimer_80E2D98 call_spawn_t1_0x0_EffectObject_battleObject_markMatchingPanelsWithTimer_80E2D98(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battleObject_markMatchingPanelsWithTimer_80E2D98){ R3, R5, R6, R7 };
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
+static inline void call_spawn_t1_0x0_EffectObject_battleObject_markMatchingPanelsWithTimer_80E2D98(u32 x, u32 y, u32 z, u32 params) {
+    spawn_effect_object_0(x, y, z, params);
 }
 
 u32 set_panel_alliance_timer_short(u32 alliance);
@@ -42872,20 +42867,37 @@ Next battle_setRelatedObject1AttackPower(void) {
 }
 
 /* ── t4_0x87_80E97F0 ── */
+/* the handlers of off_80E9804 (typed functions, called directly) */
+FlyInitResult init_fly_to_player(BattleObject *object);
+void run_object_action_or_despawn(BattleObject *object);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* Dispatch the battle object's current state to its handler. The handler
  * table at A_off_80E9804 is indexed by the state byte as a byte offset.
  * The handler returns straight to our caller, so the caller's return
  * address is kept across the call. */
 
-/* register form: calls a handler through a code address taken from the state table */
-static void call_state_handler_t4_0x87_80E97F0(u32 handler_addr) {
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* Selectors of off_80E9804 (a byte offset; the ROM words, in order: 0x080e9811, 0x080e98df, 0x08003459). */
+enum {
+    RUN_INIT_FLY_TO_PLAYER = 0,
+    RUN_OBJECT_RUN_ACTION_OR_DESPAWN = 4,
+    RUN_OBJECT_FREE_MEMORY_OFF_80E9804 = 8,
+};
 
 static void run_object_state_handler_t4_0x87_80E97F0(Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object *battle_object) {
     u32 cur_state = battle_object->CurState;
-    u32 handler_addr = off_80E9804[cur_state / sizeof(*off_80E9804)];
-    call_state_handler_t4_0x87_80E97F0(handler_addr);
+    switch (cur_state) {
+    case RUN_INIT_FLY_TO_PLAYER:
+        init_fly_to_player((BattleObject *)battle_object);
+        break;
+    case RUN_OBJECT_RUN_ACTION_OR_DESPAWN:
+        run_object_action_or_despawn((BattleObject *)battle_object);
+        break;
+    case RUN_OBJECT_FREE_MEMORY_OFF_80E9804:
+        release_battle_object_memory((BattleObject *)battle_object);
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf724b500) */
+        break;
+    }
 }
 
 Next t4_0x87_80E97F0(void) {
@@ -42998,12 +43010,6 @@ static inline call_object_getFlipDirection_result call_object_getFlipDirection_i
 }
 
 /* Result of init_fly_to_player: the values the adapter must leave in r0, r1 and the flags. */
-typedef struct {
-    u32 state;      /* r0: CUR_STATE_UPDATE, which sets N and Z */
-    u32 flagMask;   /* r1: 2, the bit OR-ed into the object's header flags */
-    u32 zTarget;    /* operands of the last flag-setting SUBS (zTarget - zValue); C and V come from it */
-    u32 zValue;
-} FlyInitResult;
 
 /* BIOS Div (SWI 6): signed numerator / denominator, quotient returned in r0. */
 static u32 bios_div_initFlyToPlayer(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -43015,7 +43021,7 @@ static u32 bios_div_initFlyToPlayer(u32 numerator, u32 denominator) { /* registe
 
 /* Set up the object to fly to its target player over 9 frames.
  * Its sprite comes from a table entry chosen by Param1. */
-static FlyInitResult init_fly_to_player(BattleObject *object) {
+FlyInitResult init_fly_to_player(BattleObject *object) {
     FlyInitResult result;
 
     call_object_setPanelsFromCoordinates_initFlyToPlayer((u32)(uintptr_t)object);
@@ -43116,7 +43122,7 @@ static void despawn_object(BattleObject *object) {
 
 /* Runs the object's current action, unless the battle check returns nonzero or the object's
  * panel is not valid, in which case the object is despawned. */
-static void run_object_action_or_despawn(BattleObject *object) {
+void run_object_action_or_despawn(BattleObject *object) {
     if (check_battle_over().result != 0) {
         despawn_object(object);
         return;

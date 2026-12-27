@@ -2990,7 +2990,7 @@ enum {
  * alliance, and set the pause-update and update-during-timestop header flags. The new object (or
  * NULL) is written to *result_addr. The Z coordinate left by the spawn (with no free slot, the end
  * of the object pool) goes to *z_or_pool_end. */
-static SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(
         u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr,
         u32 incoming_value, u32 *z_or_pool_end) {
     SpawnedBattleObject spawned = spawn_type1(TEMP_ATTACK_OBJECT_INDEX, x, y, z, params);
@@ -3020,7 +3020,6 @@ static SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attac
     /* Publish the spawned object (or 0) to the caller's result slot */
     *result_addr = (uintptr_t)obj;
 
-    /* Initialiser order: object, second value, flags or slot mask, N/Z value, carry (always clear) */
     SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 res = {
         obj, second_value, flags_or_slot_mask, nz_value, 0
     };
@@ -3044,9 +3043,6 @@ Next spawn_t1_0x5_tempAttackObject_80B8E30(void) {
     R0 = (u32)(uintptr_t)res.object;
     R1 = res.r1;
     R2 = res.header_flags_or_slot_mask;
-    SET_FLAGS_NZ(res.nz_value);
-    /* The original's "mov r0, r5" uses ADDS encoding (clears C and V);
-       the final ORRS only sets N/Z, so C stays 0 from that ADDS. */
     cpu.c = res.c_flag;
     cpu.v = 0;
     RETURN_TO_CALLER();
@@ -37172,8 +37168,8 @@ u32 notify_spawner_if_present(BattleObject *spawner, u32 unchanged_value);
 
 /* Final values the callers can observe from the countdown. */
 typedef struct {
-    u32 timer_before;   /* timer value before this tick (sets C and V) */
-    u32 last_value;     /* decremented timer, or the destroy state (also sets N and Z) */
+    u32 timer_before;
+    u32 last_value;
     u32 palette_row;    /* palette row from the sprite update, or the spawner notification's value on expiry */
     u32 last_sub_frame; /* index of the last sub-frame read by the sprite update */
 } CountdownResult;
@@ -37212,8 +37208,6 @@ Next battle_countdownNotifySourceThenDestroy(void) {
     R0 = result.last_value;
     R1 = result.palette_row;
     R3 = result.last_sub_frame;
-    SET_FLAGS_CMP(result.timer_before, 1);
-    SET_FLAGS_NZ(result.last_value);
     RETURN_TO_CALLER();
 }
 
@@ -40203,18 +40197,13 @@ static inline call_object_spawnDimmingRegionUpToBlockedPanel_result call_object_
     return (call_object_spawnDimmingRegionUpToBlockedPanel_result){ R0, R1, R2, R3, R5, R6 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4;
-/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
-static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4 call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C1CC4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
-    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4){ R0, R1, R2, R3, R4, R5, R6, R7 };
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr, u32 incoming_value, u32 *z_or_pool_end);
+typedef struct { u32 value; u32 value2; u32 header_flags_or_slot_mask; u32 value3; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4;
+/* generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 calls its typed function spawn_linked_temp_attack directly (C values, no guest registers) */
+static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4 call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C1CC4(u32 incoming_value, u32 x, u32 y, u32 z, u32 params, u32 related_obj, u32 result_addr) {
+    u32 left_r3 = z;
+    SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 result = spawn_linked_temp_attack(x, y, z, params, G(BattleObject, related_obj), G(u32, result_addr), incoming_value, &left_r3);
+    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4){ (u32)(uintptr_t)result.object, result.r1, result.header_flags_or_slot_mask, left_r3 };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -40316,10 +40305,10 @@ static DimAttackResult start_dim_attack(BattleObject *obj) {
         call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C1CC4(region.r0, region.r1, region.r2, region.r3,
                                                    0x10B06, (uintptr_t)obj, (uintptr_t)obj + 0x64);
     call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80C1CC4 second =
-        call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C1CC4(first.r0, first.r1, first.r2, first.r3,
+        call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80C1CC4(first.value, first.value2, first.header_flags_or_slot_mask, first.value3,
                                                    0x10005, (uintptr_t)obj, (uintptr_t)obj + 0x68);
 
-    call_PlaySoundEffect_result_sub_80C1CC4 sound = call_PlaySoundEffect_sub_80C1CC4(0xB9, second.r2);
+    call_PlaySoundEffect_result_sub_80C1CC4 sound = call_PlaySoundEffect_sub_80C1CC4(0xB9, second.header_flags_or_slot_mask);
     obj->Timer2 = BATTLE_OBJ_TIMER2_CHECK_STEP;
     return result_with_flags_sub_80C1CC4(5, 5, sound.c, sound.v);
 }
@@ -44485,16 +44474,10 @@ static inline call_PlaySoundEffect_result_sub_80C2FBC call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80C2FBC){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_spawnExtraVarsObject_result_sub_80C2FBC;
-/* register form: generated wrapper: battle_spawnExtraVarsObject has no typed C interface yet */
-static inline call_battle_spawnExtraVarsObject_result_sub_80C2FBC call_battle_spawnExtraVarsObject_sub_80C2FBC(u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R7 = r7;
-    GUEST_CALL(battle_spawnExtraVarsObject);
-    return (call_battle_spawnExtraVarsObject_result_sub_80C2FBC){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SpawnExtraOutcome spawn_with_extra_vars(u32 x, u32 y, u32 z, u32 params, u32 extra_vars);
+/* generated wrapper: battle_spawnExtraVarsObject calls its typed function spawn_with_extra_vars directly (C values, no guest registers) */
+static inline void call_battle_spawnExtraVarsObject_sub_80C2FBC(u32 x, u32 y, u32 z, u32 params, u32 extra_vars) {
+    spawn_with_extra_vars(x, y, z, params, extra_vars);
 }
 
 enum {
@@ -48283,15 +48266,10 @@ static inline call_AddRandomVarianceToTwoCoords_result_sub_80C3CA0 call_AddRando
     return (call_AddRandomVarianceToTwoCoords_result_sub_80C3CA0){ result.x, result.y };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_spawn_t1_0x0_EffectObject_result_sub_80C3CA0;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_80C3CA0 call_spawn_t1_0x0_EffectObject_sub_80C3CA0(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_80C3CA0){ R1, R2, R3, R5 };
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
+static inline void call_spawn_t1_0x0_EffectObject_sub_80C3CA0(u32 x, u32 y, u32 z, u32 params) {
+    spawn_effect_object_0(x, y, z, params);
 }
 
 /* Spawn effect 0x57 in front of the battle object.

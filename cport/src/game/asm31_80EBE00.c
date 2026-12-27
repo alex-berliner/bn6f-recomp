@@ -43245,11 +43245,6 @@ enum {
 
 /* What the attack chooser hands back to its caller. */
 typedef struct {
-    u32 primary;
-    u32 secondary;
-    u32 auxiliary;
-    u32 flagLhs;   /* the final flags are those of comparing flagLhs with flagRhs */
-    u32 flagRhs;
     u32 savedValue;
     u32 stateAddress;
 } BossAttackChoice;
@@ -43285,11 +43280,6 @@ static BossAttackChoice choose_boss_attack(BattleObject *battle, AIState *state,
         start_attack4(BOSS_WAIT_TURN_ACTION, (uintptr_t)battle);
 
         /* Starting the action leaves both returned values at zero. */
-        choice.primary = 0;
-        choice.secondary = 0;
-        choice.auxiliary = delayPick.seed_sign;
-        choice.flagLhs = player.flags_lhs;
-        choice.flagRhs = player.flags_rhs;
         return choice;
     }
 
@@ -43306,11 +43296,6 @@ static BossAttackChoice choose_boss_attack(BattleObject *battle, AIState *state,
         init_boss_attack2_panel_target(vars, battle);
 
         /* Starting the second attack leaves zero values and "equal" flags. */
-        choice.primary = 0;
-        choice.secondary = 0;
-        choice.auxiliary = rng.seed_sign;
-        choice.flagLhs = 0;
-        choice.flagRhs = 0;
         return choice;
     }
 
@@ -43321,7 +43306,7 @@ static BossAttackChoice choose_boss_attack(BattleObject *battle, AIState *state,
     vars->AttackVariant = attackTier.tier;
     vars->HitElementFlags = 0;
 
-    AIAttackVars *damageVars = load_boss_attack_vars(0, battle);
+    load_boss_attack_vars(0, battle);
 
     vars->PanelChooseCallback = A_ai_pickTargetPanel_80F6154 + 1;
     vars->AttackDuration = lookup_object_table_value_sub_80F5A8C(battle);
@@ -43329,14 +43314,9 @@ static BossAttackChoice choose_boss_attack(BattleObject *battle, AIState *state,
     FindPlayerResult player = find_player_actor(battle->Alliance ^ 1);
     vars->TargetObjectPtr = player.actor;
 
-    choice.primary = set_attack_zero(BOSS_NORMAL_ATTACK_ACTION, (uintptr_t)battle);
+    set_attack_zero(BOSS_NORMAL_ATTACK_ACTION, (uintptr_t)battle);
     state->ScriptId = AI_SCRIPT_WAIT;
 
-    choice.secondary = AI_SCRIPT_WAIT;
-    choice.auxiliary = (uintptr_t)damageVars;
-    /* Final flags: a positive, nonzero value with carry set and no overflow. */
-    choice.flagLhs = AI_SCRIPT_WAIT;
-    choice.flagRhs = 0;
     return choice;
 }
 
@@ -43344,12 +43324,8 @@ static BossAttackChoice choose_boss_attack(BattleObject *battle, AIState *state,
 /* Thin adapter: boss object, AI state and attack variables in; results and flags out. */
 Next ai_decideAttackPattern(void) {
     BossAttackChoice choice = choose_boss_attack(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), R2, R4);
-    R0 = choice.primary;
-    R1 = choice.secondary;
-    R3 = choice.auxiliary;
     R4 = choice.savedValue;
     R6 = choice.stateAddress;
-    SET_FLAGS_CMP(choice.flagLhs, choice.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -115870,18 +115846,13 @@ static inline call_battle_spawnRandomLinkedFrontObject_8108EE6_result call_battl
     return (call_battle_spawnRandomLinkedFrontObject_8108EE6_result){ R0, R1, R2, R3, R5, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6;
-/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
-static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6 call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_81089A6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
-    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6){ R0, R1, R2, R3, R5, R6 };
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr, u32 incoming_value, u32 *z_or_pool_end);
+typedef struct { u32 value; u32 value2; u32 header_flags_or_slot_mask; u32 value3; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6;
+/* generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 calls its typed function spawn_linked_temp_attack directly (C values, no guest registers) */
+static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6 call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_81089A6(u32 incoming_value, u32 x, u32 y, u32 z, u32 params, u32 related_obj, u32 result_addr) {
+    u32 left_r3 = z;
+    SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 result = spawn_linked_temp_attack(x, y, z, params, G(BattleObject, related_obj), G(u32, result_addr), incoming_value, &left_r3);
+    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6){ (u32)(uintptr_t)result.object, result.r1, result.header_flags_or_slot_mask, left_r3 };
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -115927,16 +115898,16 @@ static void update_linked_front_attack(BattleObject *object, AIAttackVars *attac
         call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6 first =
             call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_81089A6(
                 front.r0, front.r1, front.r2, 0x0C00, 0x0C06, (u32)(uintptr_t)object, attackData);
-        ST32((u32)(uintptr_t)attack + oAIAttackVars_AiAttackParam, first.r0);
+        ST32((u32)(uintptr_t)attack + oAIAttackVars_AiAttackParam, first.value);
 
         call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_81089A6 second =
             call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_81089A6(
-                first.r0, first.r1, first.r2, first.r3, 5, (u32)(uintptr_t)object, attackData);
-        ST32((u32)(uintptr_t)attack + oAIAttackVars_PanelParamFlags2, second.r0);
+                first.value, first.value2, first.header_flags_or_slot_mask, first.value3, 5, (u32)(uintptr_t)object, attackData);
+        ST32((u32)(uintptr_t)attack + oAIAttackVars_PanelParamFlags2, second.value);
 
         R4 = savedR4;
         R7 = (u32)(uintptr_t)attack;
-        call_PlaySoundEffect_sub_81089A6(ATTACK_SOUND, second.r2);
+        call_PlaySoundEffect_sub_81089A6(ATTACK_SOUND, second.header_flags_or_slot_mask);
 
         ST16((u32)(uintptr_t)attack + oAIAttackVars_StepTimer, ATTACK_DURATION_sub_81089A6);
         ST16((u32)(uintptr_t)attack + oAIAttackVars_ChargeCycles, SPAWN_INTERVAL);

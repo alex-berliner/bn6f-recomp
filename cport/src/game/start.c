@@ -193,10 +193,10 @@ Next crt0_entry_trampoline_8000288(void) {
 }
 
 /* ── start_800029C ── */
-/* Calls start_enableInterrupts through a code pointer (thumb address with bit 0 set),
- * as the original does with mov lr, pc / bx r1. */
-static void call_enable_interrupts_by_pointer(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_start_enableInterrupts + 1);
+void enable_interrupts(void);
+/* generated wrapper: start_enableInterrupts calls its typed function enable_interrupts directly (C values, no guest registers) */
+static inline void call_enable_interrupts_by_pointer(void) {
+    enable_interrupts();
 }
 
 /* Enables interrupts, then hands back the caller's return address (saved on entry). */
@@ -227,10 +227,10 @@ static u32 pop_return_address(void) {
     return return_addr;
 }
 
-/* register form: calls disableInterrupts through its code address (mov lr, pc; bx r1),
- * as the original does. No wrapper is generated for it. */
-static void call_disable_interrupts_by_address(void) {
-    GUEST_CALL_ADDR(A_disableInterrupts + 1);
+void disable_interrupts(void);
+/* generated wrapper: disableInterrupts calls its typed function disable_interrupts directly (C values, no guest registers) */
+static inline void call_disable_interrupts_by_address(void) {
+    disable_interrupts();
 }
 
 /* Save the caller's return address, disable interrupts, and return the saved address

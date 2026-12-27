@@ -882,7 +882,6 @@ Next CopyHalfwords(void) {
     R0 = src, R1 = dest;
     R2 = size;
     R3 = savedR3;
-    SET_FLAGS_NZ(count);   /* N/Z from the unit count */
     cpu.c = size & 1;      /* carry = the bit shifted out of size; V is untouched */
     RETURN_TO_CALLER();
 }
@@ -931,9 +930,8 @@ static inline void call_SWI_CpuFastSet(u32 r0, u32 r1, u32 r2) {
 #define COPY_FAST_CPU_SET_MASK 0x0 /* CpuFastSet mode bits: plain copy, not fill */
 
 
-/* Copy `size` bytes from src to dest with the BIOS CpuFastSet call, which
- * moves the data in bursts of eight words. The caller's r0-r3 are handed
- * back unchanged; num_words and carry give the flags left on return. */
+/* Copy `size` bytes from src to dest with the BIOS CpuFastSet call, which moves the data in bursts of
+ * eight words. The caller's r0-r3 are handed back unchanged. */
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3) {
     u32 num_words = size >> 2;
     bool carry = (size >> 1) & 1; /* last bit shifted out by the divide */
@@ -950,7 +948,6 @@ Next CopyByEightWords(void) {
     R1 = r.dest;
     R2 = r.size;
     R3 = r.saved_r3;
-    SET_FLAGS_NZ(r.num_words);
     cpu.c = r.carry;
     RETURN_TO_CALLER();
 }
