@@ -12794,103 +12794,122 @@ Next rfu_REQ_endSearchChild(void) {
 }
 
 /* ── rfu_CB_pollAndEndSearchChild ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_rfu_STC_readChildList_result;
-/* register form: generated wrapper: rfu_STC_readChildList has no typed C interface yet */
-static inline call_rfu_STC_readChildList_result call_rfu_STC_readChildList(u32 r9, u32 r11, u32 r12) {
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_STC_readChildList);
-    return (call_rfu_STC_readChildList_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 void stwi_set_callback(u32 callback);
 /* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
 static inline void call_STWI_set_Callback_M_rfu_CB_pollAndEndSearchChild(u32 callback) {
     stwi_set_callback(callback);
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild;
-/* register form: generated wrapper: STWI_send_SystemStatusREQ has no typed C interface yet */
-static inline call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild call_STWI_send_SystemStatusREQ_rfu_CB_pollAndEndSearchChild(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(STWI_send_SystemStatusREQ);
-    return (call_STWI_send_SystemStatusREQ_result_rfu_CB_pollAndEndSearchChild){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r2, r3; } call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild;
-/* register form: generated wrapper: STWI_poll_CommandEnd has no typed C interface yet */
-static inline call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild call_STWI_poll_CommandEnd_rfu_CB_pollAndEndSearchChild(void) {
-    GUEST_CALL(STWI_poll_CommandEnd);
-    return (call_STWI_poll_CommandEnd_result_rfu_CB_pollAndEndSearchChild){ R0, R2, R3 };
-}
-
-typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild call_rfu_STC_REQ_callback_rfu_CB_pollAndEndSearchChild(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_pollAndEndSearchChild){ R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ChildListRegs read_child_list(u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void send_system_status_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+CommandEndPoll poll_command_end(void);
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 enum {
     REQ_POLL_SEARCH_CHILD = 0x1A,
     REQ_END_SEARCH_CHILD = 0x1B,
+    LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild = 0xFF,           /* neither parent nor child */
+    OWN_ID_OFFSET = 0x94,
+    SEARCH_START_FLAG_OFFSET = 9,
+    RESPONSE_PACKET_OFFSET = 0xDC,
 };
 
-/* Completion callback for the wireless adapter's "poll / end search for child" requests.
- * Refreshes the child list on success, updates the parent's own ID in the link status,
- * then forwards the result to the game's REQ callback.
- * r7-r9, r11 and r12 are only carried along for the library calls that take them. */
-static void poll_and_end_search_child(u8 request, u16 result,
-                                      u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+/* Wireless link status, layout as this function uses it */
+typedef struct {
+    u8 parentChild;
+    u8 pad_01[OWN_ID_OFFSET - 1];
+    u16 ownId;
+} SearchChildLinkStatus;
+
+/* Wireless library static state, layout as this function uses it */
+typedef struct {
+    u8 pad_00[SEARCH_START_FLAG_OFFSET];
+    u8 searchStartFlag;
+} SearchChildStaticState;
+
+/* Wireless command work block, layout as this function uses it */
+typedef struct {
+    u8 pad_00[RESPONSE_PACKET_OFFSET];
+    Rec_poll_and_end_search_child_response_packet *responsePacket;
+} SearchChildCommandWork;
+
+/* Values the library calls leave behind, which the caller of the callback still sees */
+typedef struct {
+    u32 first;
+    u32 second;
+    u32 third;
+} SearchChildLeftovers;
+
+/* Rebuild the child list if the request succeeded; otherwise the incoming values stay. */
+static SearchChildLeftovers refresh_child_list(u16 result, u32 incoming_first, u32 incoming_second,
+                                               u32 carried_second, u32 carried_third,
+                                               u32 carried_fourth, u32 carried_fifth) {
+    SearchChildLeftovers leftovers = { incoming_first, incoming_second, carried_fifth };
+
     if (result == 0) {
-        call_rfu_STC_readChildList_result list = call_rfu_STC_readChildList(r9, r11, r12);
-        r7 = list.r7;
-        r8 = list.r8;
-        r9 = list.r9;
-        r11 = list.r11;
-        r12 = list.r12;
+        ChildListRegs list = read_child_list(carried_third, carried_fourth, carried_fifth);
+
+        leftovers.first = list.remaining_or_status_address;
+        leftovers.second = carried_second;
+        leftovers.third = list.status_address;
     }
+
+    return leftovers;
+}
+
+/* Update the parent's own ID in the link status for the "poll" and "end" search requests.
+ * The carried values are only passed along to the library call that takes them. */
+static SearchChildLeftovers update_search_child_id(u8 request,
+                                                   u32 carried_first, u32 carried_second, u32 carried_third,
+                                                   u32 carried_fourth, u32 carried_fifth,
+                                                   u32 incoming_first, u32 incoming_second) {
+    SearchChildLeftovers leftovers = { incoming_first, incoming_second, carried_fifth };
 
     if (request == REQ_POLL_SEARCH_CHILD) {
         /* If we don't have our own ID yet, ask the adapter for its system status */
-        if (LD16((u32)(uintptr_t)dword_2010CC0 + 0x94) == 0) {
+        if (((SearchChildLinkStatus *)dword_2010CC0)->ownId == 0) {
+            CommandEndPoll poll;
+
             call_STWI_set_Callback_M_rfu_CB_pollAndEndSearchChild(A_rfu_CB_defaultCallback + 1);
-            call_STWI_send_SystemStatusREQ_rfu_CB_pollAndEndSearchChild(r7, r8, r9, r11, r12);
+            send_system_status_req(carried_first, carried_second, carried_third, carried_fourth, carried_fifth);
 
-            if ((u16)call_STWI_poll_CommandEnd_rfu_CB_pollAndEndSearchChild().r0 == 0) {
-                Rec_poll_and_end_search_child_link_status *link_status = (Rec_poll_and_end_search_child_link_status *)dword_2010CC0;
-                Rec_poll_and_end_search_child_response_packet *response_packet = G(Rec_poll_and_end_search_child_response_packet, LD32((u32)(uintptr_t)dword_2010CC8 + 0xDC));
+            poll = poll_command_end();
+            leftovers.first = poll.state_addr;
+            leftovers.second = A_pSTWIWork;
 
-                link_status->unk_94 = response_packet->unk_04;
+            if ((u16)poll.result == 0) {
+                SearchChildLinkStatus *link_status = (SearchChildLinkStatus *)dword_2010CC0;
+                SearchChildCommandWork *command_work = (SearchChildCommandWork *)dword_2010CC8;
+
+                link_status->ownId = command_work->responsePacket->unk_04;
             }
         }
     } else if (request == REQ_END_SEARCH_CHILD) {
-        Rec_poll_and_end_search_child_link_status *link_status = (Rec_poll_and_end_search_child_link_status *)dword_2010CC0;
+        SearchChildLinkStatus *link_status = (SearchChildLinkStatus *)dword_2010CC0;
 
-        /* Forget our ID if the link status' first byte is 0xFF */
-        if (LD8((u32)(uintptr_t)link_status) == 0xFF)
-            link_status->unk_94 = 0;
+        /* Forget our ID if we are neither parent nor child */
+        if (link_status->parentChild == LINK_MODE_NEUTRAL_rfu_CB_pollAndEndSearchChild)
+            link_status->ownId = 0;
 
-        ST8((u32)(uintptr_t)dword_2010CC4 + 9, 0);
+        ((SearchChildStaticState *)dword_2010CC4)->searchStartFlag = 0;
     }
 
-    call_rfu_STC_REQ_callback_rfu_CB_pollAndEndSearchChild(request, result);
+    return leftovers;
 }
 
-/* rfu_CB_pollAndEndSearchChild(r0 = request command, r1 = request result) */
+/* rfu_CB_pollAndEndSearchChild(r0 = request command, r1 = request result):
+ * completion callback for the "poll / end search for child" requests; ends by
+ * forwarding the result to the game's REQ callback. */
 Next rfu_CB_pollAndEndSearchChild(void) {
-    u32 return_address = LR;
+    u32 return_address = LR, held_value = R6, command = R0, status = R1, held_r7 = R7, held_r8 = R8, held_r9 = R9;
+    SearchChildLeftovers leftovers = refresh_child_list((u16)status, R2, R3, R8, R9, R11, R12);
 
-    poll_and_end_search_child((u8)R0, (u16)R1, R7, R8, R9, R11, R12);
-    R0 = return_address;
+    R2 = leftovers.first, R3 = leftovers.second, R12 = leftovers.third, R7 = held_r7, R8 = held_r8, R9 = held_r9;
+    leftovers = update_search_child_id((u8)command, R7, R8, R9, R11, R12, R2, R3);
+    RfuReqCallbackResult r = (R2 = leftovers.first, R3 = leftovers.second,
+                              handle_rfu_request_done((u8)command, (u16)status));
+    R0 = return_address, R1 = r.r1, R6 = held_value, cpu.c = r.carry, cpu.v = r.overflow;
+    SET_FLAGS_NZ(r.flagsNZ);
     RETURN_TO_CALLER();
 }
 

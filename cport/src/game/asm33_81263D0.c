@@ -2096,6 +2096,11 @@ Next battle_markSuspendDuringFade(void) {
 }
 
 /* ── battle_cmdWaitForScreenFade ── */
+enum {
+    CMD_FLAG_WAITING = 1 << 1,      /* the command is stalled on the screen fade */
+    CMD_STATE_WAITING_FOR_FADE = 8  /* state while the fade is running */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -2106,26 +2111,28 @@ static inline bool call_IsScreenFadeActive_battle_cmdWaitForScreenFade(void) {
 
 void dispatch_next_cmd(BattleObject *obj);
 /* generated wrapper: battle_dispatchNextCmd_81272C4 calls its typed function dispatch_next_cmd directly (C values, no guest registers) */
-static inline void call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade(u32 obj) {
-    dispatch_next_cmd(G(BattleObject, obj));
+static inline void call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade(BattleObject *obj) {
+    dispatch_next_cmd(obj);
 }
 
 /* battle_cmdWaitForScreenFade: while the screen fade is running, mark the
- * battle object as waiting (bit 1 of the word at +0xC) and set its state to 8
- * at +1. Either way, hand off to the next battle command dispatcher. */
-static void wait_for_screen_fade(u32 battleObj) {
-    if (!call_IsScreenFadeActive_battle_cmdWaitForScreenFade()) {   /* Z clear: a fade is in progress */
-        u32 flags = LD32(battleObj + 0xC);
-        ST32(battleObj + 0xC, flags | 2);
-        ST8(battleObj + 1, 8);
+ * command as waiting and set its state to match. Either way, hand off to the
+ * next battle command dispatcher. */
+static void wait_for_screen_fade(SubMenu *cmd) {
+    if (!call_IsScreenFadeActive_battle_cmdWaitForScreenFade()) {   /* a fade is in progress */
+        /* the flags are a whole word, starting at the byte the header names */
+        u32 *flags = (u32 *)&cmd->SubStateOffset;
+
+        *flags |= CMD_FLAG_WAITING;
+        cmd->JumpOffset01 = CMD_STATE_WAITING_FOR_FADE;
     }
-    call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade(battleObj);
+    call_battle_dispatchNextCmd_81272C4_battle_cmdWaitForScreenFade((BattleObject *)cmd);
 }
 
-/* battle_cmdWaitForScreenFade (08126EA4): r5 = battle object.
+/* battle_cmdWaitForScreenFade (08126EA4).
  * Flags and result registers come from the dispatcher call, as in the original. */
 Next battle_cmdWaitForScreenFade(void) {
-    wait_for_screen_fade(R5);
+    wait_for_screen_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11055,43 +11062,59 @@ static inline void call_SetScreenFade_object_allocResourcesStepStateFade(u32 fad
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-/* Fade step for an object's resource allocation. Runs the animation sub-step
- * once per count in obj+0x20 (at least once), normalizes the fade state at
- * obj+3, picks the animation from obj+2, sets the object's flag bit at
- * obj+0x1B, and starts the screen fade. The flags and r0-r3 are left by the
- * last wrapper call (SetScreenFade), as in the original. */
-void alloc_resources_step_state_fade(SubMenu *obj) {
-    /* Count down from obj+0x20; the body runs at least once and repeats while
-     * the signed count stays positive. */
-    s32 remaining = obj->RowLimit;
+enum {
+    /* jump offsets of the menu's sub-step: the one found on entry selects the next one */
+    SUBSTEP_FIRST_SOURCE = 0x2C,
+    SUBSTEP_AFTER_FIRST_SOURCE = 0x30,
+    SUBSTEP_SECOND_SOURCE = 0x20,
+    SUBSTEP_AFTER_SECOND_SOURCE = 0x24,
+    SUBSTEP_AFTER_OTHER_SOURCE = 0x14,
+
+    /* jump offsets of the menu's step that have their own entity animation */
+    STEP_WITH_FIRST_ANIMATION = 0x14,
+    STEP_WITH_SECOND_ANIMATION = 0x18,
+
+    /* entity animations for those steps */
+    FIRST_STEP_ANIMATION = 4,
+    SECOND_STEP_ANIMATION = 5,
+    OTHER_STEP_ANIMATION = 7,
+
+    ANIMATED_ENTITY_INDEX = 0,
+    MENU_FLAG_FADE_STARTED = 0x10,
+    RESOURCE_FADE_TYPE = 8,
+    RESOURCE_FADE_STEP = 0x10
+};
+
+/* Fade step of the menu's resource allocation: fills one table slot per row
+ * (at least once), advances the sub-step, picks the entity animation from the
+ * current step, flags the menu and starts the screen fade. */
+void alloc_resources_step_state_fade(SubMenu *menu) {
+    /* The body runs at least once and repeats while the signed count stays positive. */
+    s32 remaining = menu->RowLimit;
     do {
-        call_sub_812B218_object_allocResourcesStepStateFade((uintptr_t)obj);
+        call_sub_812B218_object_allocResourcesStepStateFade((uintptr_t)menu);
         remaining--;
     } while (remaining > 0);
 
-    /* obj+3: 0x2C -> 0x30, 0x20 -> 0x24, anything else -> 0x14. */
-    u8 current = obj->JumpOffset03;
-    u32 fadeState = 0x14;
-    if (current == 0x2C)
-        fadeState = 0x30;
-    else if (current == 0x20)
-        fadeState = 0x24;
-    obj->JumpOffset03 = fadeState;
+    u8 substep = menu->JumpOffset03;
+    u32 next_substep = SUBSTEP_AFTER_OTHER_SOURCE;
+    if (substep == SUBSTEP_FIRST_SOURCE)
+        next_substep = SUBSTEP_AFTER_FIRST_SOURCE;
+    else if (substep == SUBSTEP_SECOND_SOURCE)
+        next_substep = SUBSTEP_AFTER_SECOND_SOURCE;
+    menu->JumpOffset03 = next_substep;
 
-    /* obj+2: 0x14 -> animation 4, 0x18 -> animation 5, anything else -> 7. */
-    u8 kind = obj->JumpOffset02;
-    u32 animation = 7;
-    if (kind == 0x14)
-        animation = 4;
-    else if (kind == 0x18)
-        animation = 5;
-    call_sprite_setEntityAnimation_object_allocResourcesStepStateFade(animation, 0);
+    u8 step = menu->JumpOffset02;
+    u32 animation = OTHER_STEP_ANIMATION;
+    if (step == STEP_WITH_FIRST_ANIMATION)
+        animation = FIRST_STEP_ANIMATION;
+    else if (step == STEP_WITH_SECOND_ANIMATION)
+        animation = SECOND_STEP_ANIMATION;
+    call_sprite_setEntityAnimation_object_allocResourcesStepStateFade(animation, ANIMATED_ENTITY_INDEX);
 
-    /* Set bit 0x10 in the object's flag byte. */
-    obj->MenuFlags = obj->MenuFlags | 0x10;
+    menu->MenuFlags |= MENU_FLAG_FADE_STARTED;
 
-    /* Start the screen fade (type 8, parameter 0x10). */
-    call_SetScreenFade_object_allocResourcesStepStateFade(8, 0x10);
+    call_SetScreenFade_object_allocResourcesStepStateFade(RESOURCE_FADE_TYPE, RESOURCE_FADE_STEP);
 }
 
 Next object_allocResourcesStepStateFade(void) {

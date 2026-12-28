@@ -4,6 +4,7 @@ Each test gives the analysis a small assembly file and reads what the callers of
 returns. A function with no call site (Top) is an entry the analysis cannot see the callers of: they read
 everything, so whatever Top itself does not overwrite stays live through it."""
 import functools
+import re
 import sys
 from pathlib import Path
 
@@ -330,3 +331,12 @@ def test_a_script_calls_only_what_stands_behind_its_command_byte():
 def test_dead_code_is_never_called_from_live_code():
     a = game()
     assert not [n for n, f in a.p.funcs.items() if n not in a.dead for s in f.steps if s.target in a.dead and s.target is not None]
+
+
+def test_the_queue_arguments_the_difftest_leaves_out_are_the_unread_ones():
+    """cport/host/difftest.c g_queued_calls: every function that can be queued, with what it reads of r0-r2."""
+    text = open(Path(co.ROOT) / "cport/host/difftest.c").read()
+    listed = {name: int(reads) for reads, name in re.findall(r"\{ 0x08\w+u, (\d) \},\s+/\* (\w+) \*/", text)}
+    a = co.analysis()
+    queued = {f for fs in a.queued.values() for f in fs}
+    assert listed == {f: a.live0[f][0] & 7 for f in queued}

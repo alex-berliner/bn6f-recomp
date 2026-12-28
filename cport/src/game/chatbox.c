@@ -147,41 +147,40 @@ Next chatbox_runScript_202da04(void) {
 }
 
 /* ── chatbox_runScript_803FD78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R3, R4, R5, R6, R7 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyHalfwords_result;
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
-}
+enum {
+    NEXT_SCRIPT_DESC_BYTES = 8 /* four halfwords: 0x7E, 0x83, 0x7F, 0x81 */
+};
 
-/* Run the chatbox script at (archive, scriptIdx), then copy the four-halfword
- * script descriptor (0x7E, 0x83, 0x7F, 0x81) into the chatbox's next-script slot.
- * The copy destination is read from the toolkit's chatbox pointer after the
- * script runs, since the script may change it. */
-void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx) {
-    call_chatbox_runScript((u32)(uintptr_t)archive, scriptIdx);
+/* Copy the four-halfword script descriptor into the chatbox's next-script slot.
+ * The chatbox pointer is read here, after the script has run, since the script
+ * may change it. */
+static void queue_next_script_desc(void) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    u32 nextScriptDesc = (uintptr_t)chatbox + oChatbox_NextScriptDesc;
-    call_CopyHalfwords(A_byte_803FD94, nextScriptDesc, 8);
+    copy_halfwords_CopyHalfwords(A_byte_803FD94, (u32)(uintptr_t)&chatbox->NextScriptDesc,
+                                 NEXT_SCRIPT_DESC_BYTES);
+}
+
+/* Run the chatbox script at (archive, scriptIdx), then queue the fixed
+ * next-script descriptor. */
+void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx) {
+    /* the callers pass the text script archive as a number */
+    chatbox_runScript_impl(archive, scriptIdx);
+    queue_next_script_desc();
 }
 
 /* chatbox_runScript_803FD78(r0 = archive, r1 = scriptIdx, r10 = toolkit).
- * Outputs r1 r2 r3 r5 are left by the two callees, so nothing is written here. */
+ * r2 is left holding the copy size and r3 what the script run left there (the
+ * copy keeps it); r4 to r7 are kept across the calls. */
 Next chatbox_runScript_803FD78(void) {
-    chatbox_run_and_queue_next(G(u16, R0), R1);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    chatbox_runScript_impl(G(u16, R0), R1);
+    u32 leftByScript = R3;
+    queue_next_script_desc();
+    R2 = NEXT_SCRIPT_DESC_BYTES, R3 = leftByScript;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -9548,6 +9547,11 @@ static inline call_chatbox_config_80408D0_result_chatbox_8042A9C call_chatbox_co
     return (call_chatbox_config_80408D0_result_chatbox_8042A9C){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: the original leaves the number of the chosen script entry in r2 for what runs after the command */
+static inline void leave_entry_number(u32 entry) {
+    R2 = entry;
+}
+
 /* Result of running one chatbox script command. */
 typedef struct {
     u32 r0;      /* always 1: command handled */
@@ -9617,6 +9621,7 @@ static chatbox_cmd_result chatbox_run_command(u8 *script, Chatbox *chatbox,
         u32 slot = 0;
         if (check != target)
             slot = ((s32)check > (s32)target) ? 1 : 2;
+        leave_entry_number(slot + 4);
         return chatbox_finish(script[slot + 4], (uintptr_t)script, (uintptr_t)chatbox);
     }
 }

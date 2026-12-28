@@ -442,6 +442,41 @@ static size_t snap_offset(u32 addr) {
     return (size_t)-1;
 }
 
+/* The queue of deferred sound calls at 0x0200A490: a count, two words, then entries of four words (r0-r3 of the caller),
+ * written by sound_8000808 only. main_drainPendingRequestQueueAndForwardSoundReq_80007BE calls each entry's r3 with its
+ * r0-r2 and nothing else reads an entry. These are the functions that get queued, with the arguments they read (bit n =
+ * rn): what an entry holds for another argument is a leftover of the caller, so it may differ.
+ * tools/test_contract_outputs.py holds the list against tools/contract_outputs.py. */
+#define SOUND_QUEUE_ENTRIES 0x0200A49Cu
+static const struct { u32 function, reads; } g_queued_calls[] = {
+    { 0x08000822u, 3 },    /* sound_8000822 */
+    { 0x0814E87Cu, 3 },    /* battle_smashFx_SetParams_814E87C */
+    { 0x0814E924u, 1 },    /* m4a_SongNumStart */
+    { 0x0814E9F0u, 1 },    /* sub_814E9F0 */
+    { 0x0814EA58u, 0 },    /* sound_tickAllMusicPlayers_814EA58 */
+    { 0x0814EAF0u, 3 },    /* sub_814EAF0 */
+    { 0x0814EB1Cu, 1 },    /* sound_mplayStop */
+    { 0x0814F988u, 3 },    /* object_setSmashFactor */
+    { 0x0814F9ACu, 7 },    /* battle_smashApplyState */
+    { 0x0814FA14u, 7 },    /* sound_setTrackBytesByMask_814FA14 */
+};
+
+/* Take the arguments that nobody reads out of the comparison of MEM with WANT (queue entries for the same function). */
+static void drop_unread_queue_arguments(u8 *mem, const u8 *want) {
+    size_t base = snap_offset(SOUND_QUEUE_ENTRIES);
+    if (base == (size_t)-1) return;
+    for (int e = 0; e < 32; e++) {
+        u32 m[4], w[4];
+        memcpy(m, mem + base + 16 * e, 16);
+        memcpy(w, want + base + 16 * e, 16);
+        if (m[3] != w[3]) continue;
+        for (size_t k = 0; k < sizeof g_queued_calls / sizeof *g_queued_calls; k++)
+            if ((w[3] & ~1u) == g_queued_calls[k].function)
+                for (int r = 0; r < 3; r++)
+                    if (!(g_queued_calls[k].reads >> r & 1)) memcpy(mem + base + 16 * e + 4 * r, &w[r], 4);
+    }
+}
+
 /* The free-stack rule of the CPU oracle (tools/verify/oracle.py `explained`), for random inputs: the
  * original's own stack frames are guest memory, the port's readable frames are not, so a random
  * pointer or count that runs into the guest stack (a destination below SP with a huge count, a walk
@@ -497,6 +532,7 @@ static int stack_bound(const Pair *p, const Cfg *c, const Cpu *in, const u8 *mem
         size_t off = snap_offset(c->ignore_addr[k]);
         if (off != (size_t)-1) memcpy(out_alt + off, out_a + off, c->ignore_len[k]);
     }
+    drop_unread_queue_arguments(out_alt, out_a);
     return memcmp(out_alt, out_a, n) != 0;
 }
 
@@ -706,6 +742,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
                 off += g_regions[r].size;
             }
         }
+        drop_unread_queue_arguments(out_b, out_a);
         if (rb->status) why = "hand-written version crashed";
         else if (memcmp(out_a, out_b, n)) why = "guest memory differs";
         else if (ra->cpu.ret != rb->cpu.ret) why = "return target differs";

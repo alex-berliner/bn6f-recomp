@@ -7375,56 +7375,35 @@ Next battle_processChipRangeInHand(void) {
 }
 
 /* ── battle_shiftHandSlotsDown_801092C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: copyParallelArrayEntry_8010940 has no typed C interface yet */
-static inline call_sub_8010940_result call_sub_8010940(u32 r0, u32 r1, AIAttackVars *r7) {
-    R0 = r0;
-    R1 = r1;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(copyParallelArrayEntry_8010940);
-    return (call_sub_8010940_result){ R4, R5 };
-}
+void copy_slot_fields(HandSlotArrays *hand, u32 dst, u32 src);
 
-/* Calls copyParallelArrayEntry_8010940 for each index from `start` up to 4 (inclusive), passing
- * index and index+1 each time. The loop body always runs at least once.
- * Returns the outputs (r4, r5) of the last call. */
-call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7) {
+enum {
+    HAND_SHIFT_END = 5 /* destination slots below this one are filled from the slot after them */
+};
+
+/* Shifts the battle hand down one place: copies slot i+1 over slot i, beginning at `start`,
+ * while i stays below HAND_SHIFT_END. At least one slot is always copied.
+ * The returned struct is only a placeholder: the shift computes no result. */
+call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *attack_vars) {
+    HandSlotArrays *hand = (HandSlotArrays *)attack_vars;
+    call_sub_8010940_result no_result = { 0 };
     u32 slot = start;
-    call_sub_8010940_result last;
 
     do {
-        last = call_sub_8010940(slot, slot + 1, r7);
-        slot += 1;
-    } while ((s32)slot < 5);
+        copy_slot_fields(hand, slot, slot + 1);
+        slot++;
+    } while ((s32)slot < HAND_SHIFT_END);
 
-    return last;
+    return no_result;
 }
 
-/* battle_shiftHandSlotsDown_801092C(r0 = start index, r7 = context) -> r4, r5 */
+/* battle_shiftHandSlotsDown_801092C(r0 = start index, r7 = context); r4 and r5 stay as they were */
 Next battle_shiftHandSlotsDown_801092C(void) {
-    call_sub_8010940_result res = sweep_slots(R0, G(AIAttackVars, R7));
-    R4 = res.r4;
-    R5 = res.r5;
+    sweep_slots(R0, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── copyParallelArrayEntry_8010940 ── */
-enum {
-    HAND_SLOT_COUNT = 6    /* entries in each array: the gap from one array to the next */
-};
-
-/* Seven parallel arrays with one entry per hand slot, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[2];
-    u16 unk_02[HAND_SLOT_COUNT];
-    u16 unk_0E[HAND_SLOT_COUNT];
-    u16 unk_1A[HAND_SLOT_COUNT];
-    u16 unk_26[HAND_SLOT_COUNT];
-    u16 unk_32[HAND_SLOT_COUNT];
-    u8 unk_3E[HAND_SLOT_COUNT];
-    u8 unk_44[HAND_SLOT_COUNT];
-} HandSlotArrays;
-
 /* Copies one hand slot over another: its entry in each of the five 16-bit arrays
  * and the two 8-bit arrays. */
 void copy_slot_fields(HandSlotArrays *hand, u32 dst, u32 src) {

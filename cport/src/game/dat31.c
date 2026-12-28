@@ -783,21 +783,21 @@ static inline void call_object_setAttack0_object_initSniperAttack(u32 attack, u3
     set_attack_zero(attack, object);
 }
 
-/* Attack number handed to object_setAttack0 and the AI script step used by a Sniper attack. */
-#define SNIPER_ATTACK_NUMBER 9
-#define SNIPER_ATTACK_SCRIPT_ID 4
+enum {
+    SNIPER_ATTACK_ACTION = 9 /* action state handed to object_setAttack0 */
+};
 
 /* Start a Sniper style attack: load the first step timer for this enemy version,
- * set up the object's attack and switch the AI to the sniper attack script. */
+ * set up the object's attack and switch the AI to the wait script. */
 void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, AIAttackVars *attack_vars) {
     u8 version = ai_data->Version_16;
 
     /* One step timer per version: 120, 100, 80, 60, 60, 60 */
     attack_vars->StepTimer = byte_810C770[version];
 
-    call_object_setAttack0_object_initSniperAttack(SNIPER_ATTACK_NUMBER, object);
+    call_object_setAttack0_object_initSniperAttack(SNIPER_ATTACK_ACTION, object);
 
-    ai_state->ScriptId = SNIPER_ATTACK_SCRIPT_ID;
+    ai_state->ScriptId = AI_SCRIPT_WAIT;
 }
 
 /* object_initSniperAttack(r4 = AI data, r5 = object, r6 = AI state, r7 = attack vars)

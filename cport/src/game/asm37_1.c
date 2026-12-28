@@ -5148,21 +5148,21 @@ static inline bool call_TestEventFlag_sub_8143BB0(u32 flag) {
 /* Groundman minigame map flags: GetGroundmanMinigameMapIndex selects a row list
  * (u16 entries, ended by 0xFFFF) and a base event flag. Row i uses flag base + i.
  * Zero entries are empty slots and never match. */
-#define GROUNDMAN_ROW_END 0xFFFF
+enum {
+    GROUNDMAN_ROW_END = 0xFFFF
+};
 
 /* Returns 1 if the first row matching key has its event flag clear, else 0. */
 u32 groundman_minigame_flag_clear(u32 key) {
-    u32 offset = call_GetGroundmanMinigameMapIndex_sub_8143BB0() << 2;
-    u32 row = (u32)(uintptr_t)off_814380C[offset / sizeof(*off_814380C)];
-    u32 flag = groundmanMinigameMapActiveFlags_8143bf0[offset / sizeof(*groundmanMinigameMapActiveFlags_8143bf0)];
+    u32 map_index = call_GetGroundmanMinigameMapIndex_sub_8143BB0();
+    const u16 *row = (const u16 *)off_814380C[map_index];
+    u32 flag = groundmanMinigameMapActiveFlags_8143bf0[map_index];
 
-    for (; LD16(row) != GROUNDMAN_ROW_END; row += 2, flag += 1) {
-        u32 entry = LD16(row);
+    for (; *row != GROUNDMAN_ROW_END; row++, flag++) {
+        u16 entry = *row;
         if (entry == 0 || entry != key)
             continue;
-        if (!call_TestEventFlag_sub_8143BB0(flag))   /* Z clear: flag already set */
-            return 0;
-        return 1;
+        return call_TestEventFlag_sub_8143BB0(flag);   /* true when the flag is clear */
     }
     return 0;
 }

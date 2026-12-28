@@ -2424,59 +2424,61 @@ Next battle_updateObjectByKind_8026E98(void) {
 
 /* ── runBattleDialog_8026EC8 ── */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_get_battle_effects(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
 u32 get_battle_mode(void);
-/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
-static inline u32 call_get_battle_mode_sub_8026EC8(void) {
-    return get_battle_mode();
-}
-
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
-/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_run_script(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Register form: PlaySoundEffect has no typed C interface yet. */
-static void play_sound_effect_sub_8026EC8(u32 id) {
-    R0 = id;
-    GUEST_CALL(PlaySoundEffect);
-}
+enum {
+    BATTLE_EFFECT_RUN_DIALOG_ONLY = 0x20,   /* battle effect: show the run dialog, never a tutorial */
+    RUN_DIALOG_MENU_STATE = 4,              /* handled state / menu step for the run-only dialog */
+    TUTORIAL_DIALOG_MENU_STATE = 8,         /* handled state / menu step for the other dialogs */
+    BATTLE_MODE_FIXED_TUTORIAL = 5,         /* battle mode with one set tutorial script */
+    FIXED_TUTORIAL_ARCHIVE = 3,             /* word after the three per-step tutorial archives */
+    FIXED_TUTORIAL_SCRIPT = 0x23,
+    NO_TUTORIAL_STEP = 0xFF,
+    NO_TUTORIAL_SCRIPT_OFFSET = 3,          /* run dialog script used when there is no tutorial step */
+    SOUND_PARAM_NONE = 0
+};
 
-/* Runs the tutorial/battle-run dialog script appropriate for the current state
- * and plays the unselect jingle. r5 points to a small battle-state object
- * (+2 = script-result slot, +0xC = tutorial-index byte); r4 is a base pointer
- * into the per-row text-script indices used by the run-away dialog. */
-static void run_battle_dialog(u32 base_r4, S20364C0 *state_ptr) {
-    u32 effects = call_get_battle_effects();
+/* Runs the tutorial or battle-run dialog script that fits the current battle
+ * and plays the unselect jingle. script_base is the first run-dialog script index. */
+static void run_battle_dialog(u32 script_base, S20364C0 *state_ptr, u16 *run_dialog_archive) {
+    u32 effects = get_battle_effects_GetBattleEffects();
+    u16 *archive;
+    u32 script_idx;
 
-    if (effects & 0x20) {
-        state_ptr->StateHandledAndCustMenuStep = 4;
-        call_chatbox_run_script(A_TextScriptBattleRunDialog, base_r4);
+    if (effects & BATTLE_EFFECT_RUN_DIALOG_ONLY) {
+        state_ptr->StateHandledAndCustMenuStep = RUN_DIALOG_MENU_STATE;
+        archive = run_dialog_archive;
+        script_idx = script_base;
     } else {
-        state_ptr->StateHandledAndCustMenuStep = 8;
-        if (call_get_battle_mode_sub_8026EC8() == 5) {
-            call_chatbox_run_script(LD32(A_TextScriptFirstBattleTutorials + 0x0C), 0x23);
+        state_ptr->StateHandledAndCustMenuStep = TUTORIAL_DIALOG_MENU_STATE;
+        if (get_battle_mode() == BATTLE_MODE_FIXED_TUTORIAL) {
+            archive = TextScriptFirstBattleTutorials[FIXED_TUTORIAL_ARCHIVE];
+            script_idx = FIXED_TUTORIAL_SCRIPT;
         } else {
-            u32 idx = state_ptr->FirstBattleTutorialStep;
-            if (idx == 0xFF) {
-                call_chatbox_run_script(A_TextScriptBattleRunDialog, base_r4 + 3);
+            u32 step = state_ptr->FirstBattleTutorialStep;
+            if (step == NO_TUTORIAL_STEP) {
+                archive = run_dialog_archive;
+                script_idx = script_base + NO_TUTORIAL_SCRIPT_OFFSET;
             } else {
-                call_chatbox_run_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[idx],
-                                   byte_8027034[idx]);
+                archive = TextScriptFirstBattleTutorials[step];
+                script_idx = byte_8027034[step];
             }
         }
     }
 
-    play_sound_effect_sub_8026EC8(SOUND_UNSELECT_7B);
+    chatbox_runScript_impl(archive, script_idx);
+    play_sound_effect(SOUND_UNSELECT_7B, SOUND_PARAM_NONE);
 }
 
 Next runBattleDialog_8026EC8(void) {
-    run_battle_dialog(R4, G(S20364C0, R5));
+    u32 sr4 = R4, sr5 = R5, sr6 = R6, sr7 = R7;
+    run_battle_dialog(R4, G(S20364C0, R5), G(u16, A_TextScriptBattleRunDialog));
+    R4 = sr4;
+    R5 = sr5;
+    R6 = sr6;
+    R7 = sr7;
     RETURN_TO_CALLER();
 }
 
@@ -8071,15 +8073,7 @@ static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx(voi
     load_one_sprite_tile_row();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx){ R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 /* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
@@ -8093,21 +8087,24 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastou
 
 /* Load the graphics used while the Beast Out chip selection is in use:
  * a sprite tile row, the chip preview tiles and palette, and the
- * selection screen sprite sheets. */
-void load_chip_use_gfx(void) {
+ * selection screen sprite sheets.
+ * Returns the size of the last queued transfer (the palette), which the
+ * original leaves behind for its caller. */
+u32 load_chip_use_gfx(void) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx();
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_chipPreviewTilesBase_8733E74,
-                                          CHIP_PREVIEW_VRAM,
-                                          CHIP_PREVIEW_TILES_SIZE);
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_gfxData_87343D4,
-                                          A_unk_3001AA0,
-                                          CHIP_PREVIEW_PAL_SIZE);
+    queue_eight_word_transfer(A_chipPreviewTilesBase_8733E74,
+                              CHIP_PREVIEW_VRAM,
+                              CHIP_PREVIEW_TILES_SIZE);
+    queue_eight_word_transfer(A_gfxData_87343D4,
+                              A_unk_3001AA0,
+                              CHIP_PREVIEW_PAL_SIZE);
     call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx();
+    return CHIP_PREVIEW_PAL_SIZE;
 }
 
-/* beastout_loadChipUseGfx() -> r2..r7 as left by the sprite sheet loader */
+/* beastout_loadChipUseGfx() -> the palette transfer size; the rest is as the callees leave it */
 Next beastout_loadChipUseGfx(void) {
-    load_chip_use_gfx();
+    R2 = load_chip_use_gfx();
     RETURN_TO_CALLER();
 }
 
@@ -8889,12 +8886,6 @@ Next custMenuSomeHandler_8028B74(void) {
 
 /* ── customScreen_confirmPlaceChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_chip_id(u32 chip_id);
-/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
-static inline u32 call_getChipID_802A54E_customScreen_confirmPlaceChip(u32 chip_id) {
-    return get_chip_id(chip_id);
-}
-
 call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot);
 /* generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 calls its typed function copy_obj_tiles_to_vram_slot directly (C values, no guest registers) */
 static inline void call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmPlaceChip(u32 source, u32 slot) {
@@ -8913,14 +8904,6 @@ static inline void call_sprite_clearObjVramEntry_8028238(u32 index) {
     clear_obj_vram_entry(index);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip;
-/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet */
-static inline call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip call_customScreen_ExitSequence_8028E32_customScreen_confirmPlaceChip(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(customScreen_ExitSequence_8028E32);
-    return (call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
 static inline void call_PlaySoundEffect_customScreen_confirmPlaceChip(u32 sound_id, u32 sound_param) {
@@ -8933,45 +8916,49 @@ static inline u32 call_sub_802A00C(u32 id) {
     return matches_special_id(id);
 }
 
-/* Capacity of the placement list (the original's `cmp r0, #5` / `bge`). */
-#define MAX_PLACED_CHIPS 5
+u32 get_chip_id(u32 chip_id);
+S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+
+enum {
+    MAX_PLACED_CHIPS = 5,                /* capacity of the placement list */
+    SCREEN_PHASE_EXIT = 2,               /* screen phase once a placement is accepted */
+    CUST_MENU_STATE_SPECIAL_CHIP = 0x44  /* menu state entered when the chip matches the special ID */
+};
 
 /* Confirms a chip placement from the customScreen.
- * - screen:    the screen state (+7 = phase byte, +8 = pointer to the chip code, a u16).
- * - placement: the placement list (+7 = chip index, +8 = count, +0xF = done flag,
- *              +0x48 + count = slot table, +1 and +2 = result fields).
- * entryR2 is the caller's r2, which the failure sound path passes through unchanged.
+ * - screen:      the screen phase and the pointer to the chip code.
+ * - placement:   the Custom screen state, holding the placement list.
+ * - sound_param: the caller's value, passed on to the sound effect calls.
  * Returns 1 if the placement was refused (sound played), 0 if it was accepted. */
-static u32 confirm_place_chip(u32 entryR2, Rec_confirm_place_chip_screen *screen, S20364C0 *placement) {
+static u32 confirm_place_chip(u32 sound_param, Rec_confirm_place_chip_screen *screen, S20364C0 *placement) {
     /* Refuse if the screen is not idle or the list is full. */
-    if (screen->unk_07 != 0 || (u32)placement->NumChipsSelected >= MAX_PLACED_CHIPS) {
-        call_PlaySoundEffect_customScreen_confirmPlaceChip(SOUND_CANT_JACK_IN, entryR2);
+    if (screen->unk_07 != 0 || placement->NumChipsSelected >= MAX_PLACED_CHIPS) {
+        call_PlaySoundEffect_customScreen_confirmPlaceChip(SOUND_CANT_JACK_IN, sound_param);
         return 1;
     }
 
-    /* Append the current chip index to the placement list. */
+    /* Append the current chip index to the placement list, which starts at Unk_48. */
     u32 count = placement->NumChipsSelected;
     placement->NumChipsSelected = count + 1;
-    ST8((u32)(uintptr_t)placement + 0x48 + count, placement->ChipSelectCursorPos);
+    (&placement->Unk_48)[count] = placement->ChipSelectCursorPos;
 
     /* Look up the chip ID and load its object tiles into the new slot. */
-    u32 chipId = call_getChipID_802A54E_customScreen_confirmPlaceChip(*screen->unk_08);
-    call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmPlaceChip(chipId, (u32)placement->NumChipsSelected - 1);
+    u32 chip_id = get_chip_id(*screen->unk_08);
+    call_sprite_CopyObjTilesToVramSlot_80281D4_customScreen_confirmPlaceChip(chip_id, placement->NumChipsSelected - 1);
 
     /* Redraw the slot just filled, then clear the VRAM entry of the chosen chip. */
-    call_customScreen_redrawChipSlot_8029CD4_customScreen_confirmPlaceChip((u32)placement->NumChipsSelected - 1, 1, 0);
+    call_customScreen_redrawChipSlot_8029CD4_customScreen_confirmPlaceChip(placement->NumChipsSelected - 1, 1, 0);
     call_sprite_clearObjVramEntry_8028238(placement->ChipSelectCursorPos);
 
     /* Move the screen into its exit phase and play the confirm sound. */
-    screen->unk_07 = 2;
-    call_customScreen_ExitSequence_8028E32_result_customScreen_confirmPlaceChip exitResult =
-        call_customScreen_ExitSequence_8028E32_customScreen_confirmPlaceChip(placement);
-    call_PlaySoundEffect_customScreen_confirmPlaceChip(SOUND_MENU_SELECT, exitResult.r2);
+    screen->unk_07 = SCREEN_PHASE_EXIT;
+    customScreen_exitSequence(placement);
+    call_PlaySoundEffect_customScreen_confirmPlaceChip(SOUND_MENU_SELECT, sound_param);
     placement->PulsePhase = 1;
 
     /* If the chip check reports a nonzero result, record the placement result. */
     if (call_sub_802A00C(*screen->unk_08) != 0) {
-        placement->CustMenuState = 0x44;
+        placement->CustMenuState = CUST_MENU_STATE_SPECIAL_CHIP;
         placement->StateHandledAndCustMenuStep = 0;
     }
     return 0;
@@ -8979,7 +8966,11 @@ static u32 confirm_place_chip(u32 entryR2, Rec_confirm_place_chip_screen *screen
 
 /* customScreen_confirmPlaceChip(r2, r4, r5) -> r0 */
 Next customScreen_confirmPlaceChip(void) {
+    u32 saved_placement = R5;
+    u32 saved6 = R6;
     R0 = confirm_place_chip(R2, G(Rec_confirm_place_chip_screen, R4), G(S20364C0, R5));
+    R5 = saved_placement;
+    R6 = saved6;
     RETURN_TO_CALLER();
 }
 

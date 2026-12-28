@@ -3803,24 +3803,19 @@ static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 p
     set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
-/* Spawn the overworld player object, then point the camera at its coordinates.
- * The original restores the caller's r5 from the stack on return, so the
- * typed function hands back the r5 it was given and the adapter writes it
- * into R5. r6/r7 and r2 come from the callees and are left as they are. */
-static u32 spawn_and_focus_owplayer(u32 spawn_arg1, u32 spawn_arg2,
-                                    u32 spawn_arg3, u32 caller_r5) {
-    u32 spawned =
-        call_spawnOWPlayerObjectForEnterMap_809e064(spawn_arg1, spawn_arg2, spawn_arg3);
+/* Spawn the overworld player object for a map entry, then point the camera at
+ * its coordinates. Hands back the caller's current object unchanged. */
+static u32 spawn_and_focus_owplayer(u32 x, u32 y, u32 z, u32 caller_object) {
+    OWPlayerObject *player = spawn_ow_player_for_enter_map(x, y, z, false);
 
     /* Camera target is the player object's coordinates block. */
-    u32 player_coords = spawned + oOWPlayerObject_Coords;
-    call_camera_writeUnk03_14_80301b2(1, player_coords);
+    call_camera_writeUnk03_14_80301b2(1, (u32)(uintptr_t)&player->Coords);
 
-    return caller_r5;
+    return caller_object;
 }
 
 /* owPlayer_80350a8: 080350A8-080350BC THUMB, bn6f asm03_1_0.s:2762
- * inputs: r1 r2 r3 r10 lr; outputs: r2 r5 r6 r7; preserved: r3 r4 r5 r6 r7 */
+ * inputs: r1 r2 r3 r10 lr; outputs: -; preserved: r3 r4 r5 r6 r7 */
 Next owPlayer_80350a8(void) {
     R5 = spawn_and_focus_owplayer(R1, R2, R3, R5);
     RETURN_TO_CALLER();

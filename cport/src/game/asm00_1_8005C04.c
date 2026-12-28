@@ -2443,15 +2443,17 @@ static inline void call_win_buildDiagonalEdgeTable(u32 table, u32 size, u32 edge
     build_diagonal_edge_table(G(u32, table), size, edge);
 }
 
-#define CHATBOX_WINDOW_STATE      A_unk_20096A0
-#define CHATBOX_WINDOW_STATE_SIZE 0x30
+enum {
+    CHATBOX_WINDOW_STATE_SIZE = 0x30,
+    WINDOW_STATE_WORD_C_INIT = 2 << 16,
+    WINDOW_PARAM_WORDS = 8,             /* request words 1..8 */
+    REQUEST_FLAG_WORD = 9,
+    EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue = 0xA0 << 3,
+    EDGE_TABLE_EDGE = 0xA0,
+    WINDOW_TRANSFER_COUNT = 4
+};
 
-/* offsets within the chatbox window state block */
-#define oWinState_Byte3      (A_byte_20096A3 - A_unk_20096A0)
-#define oWinState_Halfword4  (A_dword_20096A4 - A_unk_20096A0)
-#define oWinState_Word8      (A_dword_20096A8 - A_unk_20096A0)
-#define oWinState_WordC      (A_dword_20096AC - A_unk_20096A0)
-#define oWinState_Words10    (A_dword_20096B0 - A_unk_20096A0)
+#define WINDOW_TRANSFER_CONTROL 0xA2600000
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -2467,22 +2469,23 @@ static inline void call_enqueue_task(u32 src, u32 dest, u32 count, u32 control) 
 
 /* Set up the chatbox window from a 10-word request, build its diagonal edge
  * table and queue the transfer of that table to the Window 0 horizontal bounds. */
-static void init_chatbox_window(u32 *request) {
-    u32 state = CHATBOX_WINDOW_STATE;
+static void init_chatbox_window(const u32 *request) {
+    u32 *window_params = &dword_20096B0;    /* consecutive words of the window state */
 
-    call_zero_fill_words(state, CHATBOX_WINDOW_STATE_SIZE);
-    ST16(state + oWinState_Halfword4, 0);
-    ST32(state + oWinState_WordC, 2 << 16);
+    call_zero_fill_words(A_unk_20096A0, CHATBOX_WINDOW_STATE_SIZE);
+    dword_20096A4.unk_00 = 0;
+    dword_20096AC = WINDOW_STATE_WORD_C_INIT;
 
-    /* request word 0 goes to +0x8, words 1..8 to +0x10..+0x2C */
-    ST32(state + oWinState_Word8, *request);
-    for (u32 i = 0; i < 8; i++)
-        ST32(state + oWinState_Words10 + i * 4, request[i + 1]);
-    /* the low byte of word 9 goes to +0x3 */
-    ST8(state + oWinState_Byte3, request[9]);
+    dword_20096A8 = *request;
+    for (u32 i = 0; i < WINDOW_PARAM_WORDS; i++)
+        window_params[i] = request[i + 1];
+    /* only the low byte of the flag word is kept */
+    byte_20096A3 = request[REQUEST_FLAG_WORD];
 
-    call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, 0xA0 << 3, 0xA0);
-    call_enqueue_task(A_chatboxDiagonalEdgeTable, A_Window0HorizontalDimensions, 4, 0xA2600000);
+    call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue, EDGE_TABLE_EDGE);
+    /* the queued task takes the address of WIN0H as its destination */
+    call_enqueue_task(A_chatboxDiagonalEdgeTable, (u32)(uintptr_t)&REG_WIN0H,
+                      WINDOW_TRANSFER_COUNT, WINDOW_TRANSFER_CONTROL);
 }
 
 /* chatbox_initWindowReqAndEnqueue(r0 = window request) */
@@ -8008,7 +8011,7 @@ static inline void call_battle_clearSubstateFlag_801FE64(void) {
 
 sub_80062EC_result run_sub_80062EC(u32 slot);
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 reset_status, u32 state_address, u32 slotOffset);
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */

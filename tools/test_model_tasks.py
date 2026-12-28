@@ -106,3 +106,12 @@ def test_claude_stops_at_its_weekly_line(monkeypatch) -> None:
     assert mt.session("sonnet") == 100.0
     monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 79.0)
     assert mt.session("sonnet") == 41.0
+
+
+def test_a_codex_week_that_has_not_begun_may_begin(monkeypatch) -> None:
+    text = "codex: 5-hour {}%, weekly {}% (resets 2027-01-03 20:07; plan plus)\n"
+    monkeypatch.setattr(mt.backends, "period_budget", lambda reset, days: 0.0)
+    for week, expected in ((0, 3.0), (1, 100.0)):
+        out = text.format(3, week)
+        monkeypatch.setattr(mt.subprocess, "run", lambda *a, **k: mt.subprocess.CompletedProcess(a, 0, stdout=out))
+        assert mt.session("codex:gpt-6.3-astra:low") == expected

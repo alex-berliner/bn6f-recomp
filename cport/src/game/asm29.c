@@ -1596,30 +1596,28 @@ enum {
     BBS_STATE_NO_REQUEST_CHECK = 2
 };
 
-/* owMapObject_bbsObjectUpdate_80A5588: per-frame BBS object update.
- * Returns early if a cutscene, the chat box, or the player is busy. Otherwise
- * it runs the bobbing camera and chime, checks the BBS request if it is still
- * pending, and always ends with the sprite update. */
-
-/* Returns true when the BBS request should be checked this frame: neither
- * BBS event flag is set and the BBS state is not the one that skips it. */
-static bool bbs_request_pending(Rec_bbs_request_pending_object *object) {
-    /* EVENT_4EA set means no request */
+/* True when the BBS request should be checked this frame: both BBS event flags
+ * are clear and the BBS state is not the one that skips the check. */
+static bool bbs_request_pending(Rec_bbs_request_pending_object *bbs) {
+    /* EVENT_4EA set: the request change is already recorded */
     if (!call_TestEventFlagFromImmediate(BBS_EVENT_FLAG_GROUP, BBS_REQUEST_CHANGED_EVENT_FLAG))
         return false;
-    /* EVENT_4EB set means no request */
+    /* EVENT_4EB set: the request check is blocked */
     if (!call_TestEventFlagFromImmediate(BBS_EVENT_FLAG_GROUP, BBS_REQUEST_BLOCK_EVENT_FLAG))
         return false;
-    return object->unk_08 != BBS_STATE_NO_REQUEST_CHECK;
+    return bbs->unk_08 != BBS_STATE_NO_REQUEST_CHECK;
 }
 
-/* Returns the sprite update's result. When a gate stops the update early, only
- * the third value is meaningful: it holds what the last cutscene check returned. */
+/* Per-frame update of the overworld BBS map object. Does nothing while a
+ * cutscene, the chat box or the player is busy. Otherwise runs the bobbing
+ * camera and chime, checks the BBS request if due, and updates the sprite.
+ * Returns the sprite update's result; when the update stops early, only the
+ * palette record is meaningful and holds what the last cutscene check returned. */
 SpriteUpdateResult bbs_object_update(OverworldMapObject *object, Rec_bbs_request_pending_object *bbs) {
-    /* Bail out if any cutscene, chat box, or player-busy check is active */
     u32 message_script_check = cutscene_isAtOriginalScriptPos(A_eToolkit);
     if (message_script_check != 0)
         return (SpriteUpdateResult){ 0, 0, message_script_check };
+
     u32 jack_out_script_check = cutscene_checkOriginalCutsceneScriptPos();
     if (jack_out_script_check != 0)
         return (SpriteUpdateResult){ 0, 0, jack_out_script_check };
@@ -1630,7 +1628,6 @@ SpriteUpdateResult bbs_object_update(OverworldMapObject *object, Rec_bbs_request
 
     update_bobbing_camera_and_play_chime(object, (GameState *)bbs);
 
-    /* Check the pending BBS request if it is still wanted */
     if (bbs_request_pending(bbs))
         check_bbs_req_flag((OverworldNPCObject *)object, (OverworldNPCObject *)bbs);
 
@@ -2147,7 +2144,7 @@ static inline void call_battle_copyActorIndexToBattleFlags_80A5A5C(BattleObject 
     copy_actor_index_to_battle_flags(actor_addr);
 }
 
-u32 run_setup_and_enter(u32 r4, u32 r5, u32 r6, u32 r7, u32 return_addr);
+u32 run_setup_and_enter(u32 startup_phase, u32 object_addr, u32 owner_addr, u32 setup_context, u32 return_addr);
 void pan_camera_to_beast_out_target(OverworldMapObject *object, Rec_copy_position_offset_player *beast_obj, u32 moved_in);
 void set_player_direction_and_anim_from_ai_state(OverworldMapObject *player_obj, Rec_copy_position_offset_player *ai_state);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
@@ -2187,10 +2184,10 @@ static SpriteUpdateResult updateBeastOutPwrAtk(OverworldMapObject *obj, Rec_copy
             obj->CurAction = startup;
         }
 
-        /* Advance the playback step. */
+        /* Advance the playback; zero means it has finished. */
         if (run_setup_and_enter(startup, (uintptr_t)obj, (uintptr_t)owner, setup_context,
                                 SETUP_RETURN_ADDRESS) == 0) {
-            /* Playback finished: reset the step and start-up phase, then go idle. */
+            /* Reset the attack step and start-up phase, then go idle. */
             owner->unk_07 = ATTACK_STEP_IDLE;
             obj->CurAction = STARTUP_PENDING;
             set_player_direction_and_anim_from_ai_state(obj, owner);
@@ -3190,43 +3187,27 @@ Next overworldMapObject_freeWrapper_80A5C6C(void) {
 
 /* ── battle_ai_checkBeastOutTrigger_80A5C74 ── */
 u32 reqBBS_81409F4_typed(void);
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
+
 /* generated wrapper: reqBBS_81409F4 calls its typed function reqBBS_81409F4_typed directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409F4(void) {
     return reqBBS_81409F4_typed();
 }
 
-typedef struct {
-    u32 triggerValue;
-    u32 triggerType;
-    u32 object;
-    u32 trigger;
-    u32 position;
-    u32 shape;
-    u32 toolkit;
-    u32 triggerData;
-    u32 scratch;
-} call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74;
-
-/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
-static inline call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74 call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74){ R0, R2, R5, R7, R8, R9, R10, R11, R12 };
-}
-
 enum { BEAST_OUT_TRIGGER_THRESHOLD = 0xC0 };
 
-/* Activate Beast Out when the current interaction value matches the AI's trigger. */
+/* Activate Beast Out when the current interaction value matches the coordinate trigger under the AI.
+ * Returns 1 if it was activated, else 0. */
 u32 battle_ai_checkBeastOutTrigger(OverworldMapObject *obj) {
-    AIData *ai = (AIData *)(uintptr_t)obj;
+    AIData *ai = (AIData *)obj;
     u32 interaction = call_reqBBS_81409F4();
 
     if ((s32)interaction < BEAST_OUT_TRIGGER_THRESHOLD)
         return 0;
 
-    u32 triggerValue = call_checkCoordinateTrigger_8031a7a_battle_ai_checkBeastOutTrigger_80A5C74(
-        (uintptr_t)&ai->AiDifficultyTier).triggerValue;
-    if (interaction != triggerValue)
+    CoordinateTrigger trigger = find_coordinate_trigger(
+        (Rec_check_player_interaction_coords *)&ai->AiDifficultyTier);
+    if (interaction != trigger.id)
         return 0;
 
     ai->JoypadPressed = 1;
@@ -3234,7 +3215,10 @@ u32 battle_ai_checkBeastOutTrigger(OverworldMapObject *obj) {
 }
 
 Next battle_ai_checkBeastOutTrigger_80A5C74(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     R0 = battle_ai_checkBeastOutTrigger(G(OverworldMapObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
@@ -4968,27 +4952,27 @@ ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, Obj
 
 enum {
     SCALABLE_AFFINE_TAG = 0,
-    SCALABLE_FOLLOWUP_STATE_ADDEND = 6
+    SCALE_ENTRY_SIZE = 6    /* bytes the list-pair word advances once the scale has been applied */
 };
 
-/* Make the object's sprite scalable and apply the initial scale stored in its
- * list-pair entry. Always returns 1, which the callers test through the flags. */
-static u32 setup_scalable_object_scale(ObjectHeader *object, u32 object_addr, u32 list_arg) {
+/* Make the object's sprite scalable, apply the initial scale stored in its
+ * list-pair entry, then step the list-pair word past that entry.
+ * Always returns 1, which the callers test through the flags. */
+static u32 setup_scalable_object_scale(ObjectHeader *object, u32 object_addr, u32 pair_offset) {
     sprite_make_scalable(object, object_addr);
 
-    BattleObject *entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(object_addr, list_arg);
-    u32 scale_y = entry->Param1;
-    u32 scale_x = entry->Type;
+    BattleObject *scale_entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(object_addr, pair_offset);
+    u32 scale_y = scale_entry->Param1;
+    u32 scale_x = scale_entry->Type;
 
     apply_scale_parameters(SCALABLE_AFFINE_TAG, scale_x, scale_y, object);
 
-    /* add the follow-up state value to a word in the entry selected by the object and list argument */
-    call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(SCALABLE_FOLLOWUP_STATE_ADDEND, object_addr, list_arg);
+    call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(SCALE_ENTRY_SIZE, object_addr, pair_offset);
 
     return 1;
 }
 
-/* sprite_setupScalableObjectScale(r5 = object, r6 = list argument) -> nz, r5 */
+/* sprite_setupScalableObjectScale(r5 = object, r6 = list-pair offset) -> nz, r5 */
 Next sprite_setupScalableObjectScale(void) {
     u32 object_addr = R5;
     R0 = setup_scalable_object_scale(G(ObjectHeader, object_addr), object_addr, R6);
@@ -14464,48 +14448,12 @@ Next battle_weatherCompDispatch_80A92B8(void) {
 
 /* ── sprite_initBeastSp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load_sprite_initBeastSp(u32 r0, u32 r1, u32 r2, OverworldMapObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sprite_initBeastSp(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_sprite_initBeastSp(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sprite_initBeastSp(u32 object) {
-    set_sprite_no_shadow(G(ObjectHeader, object));
-}
-
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sprite_initBeastSp;
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline call_sprite_setPriority_8002E14_result_sprite_initBeastSp call_sprite_setPriority_8002E14_sprite_initBeastSp(u32 r0, OverworldMapObject *r5) {
-    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, G(ObjectHeader, ((u32)(uintptr_t)r5)));
-    return (call_sprite_setPriority_8002E14_result_sprite_initBeastSp){ result.attributes, result.priorityMask };
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_sprite_initBeastSp(u32 palette, u32 header) {
-    set_sprite_palette(palette, G(ObjectHeader, header));
-}
 
 SavedRegs_sub_80A931C sub_80A931C_body(OverworldMapObject *obj, u32 context, u32 r4, u32 r6, u32 r7);
 /* generated wrapper: boss_updateStateByStoryFlags_80A931C calls its typed function sub_80A931C_body directly (C values, no guest registers) */
@@ -14513,43 +14461,49 @@ static inline void call_sub_80A931C(u32 obj) {
     sub_80A931C_body(G(OverworldMapObject, obj), A_eToolkit, 0, 0, 0);
 }
 
-/* Initialise the Beast Out sprite state (r5) for its owning object (r6).
- *
- * Everything this function leaves behind for its caller (r2/r3/r8-r12) comes
- * from the final call to boss_updateStateByStoryFlags_80A931C, whose wrapper leaves those registers in
- * place; r10 passes straight through to that helper unchanged. r4-r7 are
- * saved and restored by the original's push/pop, so they end up exactly as
- * they entered and need no handling here. */
-void init_beast_out_sprite(OverworldMapObject *sprite, Rec_init_beast_out_sprite_owner *owner) {
-    /* Sprite kind: Beast Out. */
-    sprite->Flags = 3;
+enum {
+    BEAST_OUT_SPRITE_LOAD_FLAGS = 0x80,
+    BEAST_OUT_SPRITE_CATEGORY = 0x1C,
+    BEAST_OUT_SPRITE_INDEX = 0x6C,
+    /* the shared state names belong to battle and NPC objects, this is a map object */
+    MAP_OBJECT_STATE_UPDATE_sprite_initBeastSp = 4,
+    /* the OAM attribute bits that hold a sprite's priority */
+    SPRITE_PRIORITY_BITS = 0xC
+};
 
-    /* Load the Beast Out graphics (128x28 tiles, 0x6C-byte stride). */
-    call_sprite_load_sprite_initBeastSp(0x80, 0x1C, 0x6C, sprite);
+/* Initialise the Beast Out sprite for its owning object: load the graphics, set up
+ * animation, priority and palette, reset the counters and run the first update. */
+static void init_beast_out_sprite(OverworldMapObject *sprite, Rec_init_beast_out_sprite_owner *owner) {
+    ObjectHeader *header = (ObjectHeader *)sprite;
+
+    sprite->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
+
+    load_object_sprite_sprite_load(BEAST_OUT_SPRITE_LOAD_FLAGS, BEAST_OUT_SPRITE_CATEGORY,
+                                   BEAST_OUT_SPRITE_INDEX, header);
 
     /* Animation, animation data and shadow removal all come from the sprite. */
-    call_sprite_setAnimation_sprite_initBeastSp(sprite->Param1, (uintptr_t)sprite);
-    call_sprite_loadAnimationData_sprite_initBeastSp((uintptr_t)sprite);
-    call_sprite_noShadow_sprite_initBeastSp((uintptr_t)sprite);
+    set_sprite_animation_sprite_setAnimation(header, sprite->Param1);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
     /* Priority from the sprite state, palette from the owning object. */
-    call_sprite_setPriority_8002E14_sprite_initBeastSp(sprite->Param2, sprite);
-    call_sprite_setPalette_sprite_initBeastSp(owner->unk_1C, (uintptr_t)sprite);
+    set_sprite_priority_sprite_setPriority_8002E14(sprite->Param2, (ObjectHeader *)sprite);
+    set_sprite_palette(owner->unk_1C, header);
 
-    /* Reset the animation counters and set the frame delay. */
+    /* Reset the animation counters and enter the update state. */
     sprite->Param3 = 0;
     sprite->Param4 = 0;
     sprite->Timer = 0;
-    sprite->CurState = 4;
+    sprite->CurState = MAP_OBJECT_STATE_UPDATE_sprite_initBeastSp;
 
-    /* Beast Out specific finish-up; its register results belong to our caller. */
+    /* Beast Out specific finish-up. */
     call_sub_80A931C((uintptr_t)sprite);
 }
 
-/* sprite_initBeastSp(r5 = sprite state, r6 = owning object, r10 = context)
- * -> r2 r3 r4 r5 r8 r9 r10 r11 r12 (all left by boss_updateStateByStoryFlags_80A931C, except r4/r5
- * which the original restores to their entry values) */
+/* sprite_initBeastSp(r5 = sprite state, r6 = owning object) */
 Next sprite_initBeastSp(void) {
+    /* The priority setup leaves its bit mask in r2; the final update may replace it. */
+    R2 = SPRITE_PRIORITY_BITS;
     init_beast_out_sprite(G(OverworldMapObject, R5), G(Rec_init_beast_out_sprite_owner, R6));
     RETURN_TO_CALLER();
 }

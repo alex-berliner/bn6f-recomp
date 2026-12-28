@@ -4168,14 +4168,7 @@ Next nullsub_28(void) {
 
 /* ── naviAi_changePanel_8013CC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_naviAi_changePanel_8013CC4){ R0, R6 };
-}
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 
 PositiveRngResult step_positive_rng(void);
 /* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
@@ -4183,14 +4176,7 @@ static inline u32 call_GetPositiveSignedRNG_naviAi_changePanel_8013CC4(void) {
     return step_positive_rng().value;
 }
 
-typedef struct { PanelData *r0; u32 r2, r3; } call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4 call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_naviAi_changePanel_8013CC4){ G(PanelData, R0), R2, R3 };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 u32 break_panel_object_breakPanel_dup2(u32 panel_x, u32 panel_y);
 /* generated wrapper: object_breakPanel_dup2 calls its typed function break_panel_object_breakPanel_dup2 directly (C values, no guest registers) */
@@ -4204,16 +4190,7 @@ static inline void call_object_crackPanelDup1(u32 x, u32 y) {
     crack_panel_object_crackPanelDup1(x, y);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_setPanelType_result;
-/* register form: generated wrapper: object_setPanelType has no typed C interface yet */
-static inline call_object_setPanelType_result call_object_setPanelType(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(object_setPanelType);
-    return (call_object_setPanelType_result){ R2, R3, R4, R5, R6, R7 };
-}
+void set_panel_type_object_setPanelType(u32 panel_x, u32 panel_y, u32 type);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -4221,24 +4198,31 @@ static inline void call_PlaySoundEffect_naviAi_changePanel_8013CC4(u32 sound_id,
     play_sound_effect(sound_id, sound_param);
 }
 
+enum {
+    NAVI_STAT_PANEL_CHANGE_TYPE = 0x12,   /* panel type the Navi turns panels into */
+    NAVI_STAT_PANEL_CHANGE_CHANCE = 0x13, /* chance of doing so, in eighths */
+    PANEL_CHANGE_ROLL_MASK = 7,           /* random roll from 0 to 7 */
+    NEW_PANEL_BROKEN = 1,
+    NEW_PANEL_CRACKED = 3
+};
+
+/* A player's Navi may alter the panel at (x, y), depending on its stats and a random roll. */
 void try_change_navi_panel(u32 x, u32 y, BattleObject *battleObject) {
     AIData *aiData = battleObject->AIDataPtr;
     if (aiData->ActorType != ACTOR_TYPE_PLAYER)
         return;
 
     /* The Navi's panel change chance is measured in eighths. */
-    u32 chance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x13, battleObject).r0;
+    u32 chance = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_PANEL_CHANGE_CHANCE);
     if (chance == 0)
         return;
 
-    u32 roll = call_GetPositiveSignedRNG_naviAi_changePanel_8013CC4() & 7;
+    u32 roll = call_GetPositiveSignedRNG_naviAi_changePanel_8013CC4() & PANEL_CHANGE_ROLL_MASK;
     if (roll >= chance)
         return;
 
-    u32 newType = call_GetBattleNaviStatsByte_AllianceFromBattleObject_naviAi_changePanel_8013CC4(
-        0x12, battleObject).r0;
-    PanelData *panel = call_object_getPanelDataOffset_naviAi_changePanel_8013CC4(x, y).r0;
+    u32 newType = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_PANEL_CHANGE_TYPE);
+    PanelData *panel = panel_data_lookup(x, y).panelData;
     u32 oldType = panel->Type;
 
     /* Skip missing and broken panels. */
@@ -4246,27 +4230,31 @@ void try_change_navi_panel(u32 x, u32 y, BattleObject *battleObject) {
         return;
 
     switch (newType) {
-    case 1:
+    case NEW_PANEL_BROKEN:
         call_object_breakPanel_dup2(x, y);
         return;
-    case 3:
+    case NEW_PANEL_CRACKED:
         call_object_crackPanelDup1(x, y);
         return;
     }
 
-    u32 soundArg = call_object_setPanelType(x, y, newType, y).r2;
+    set_panel_type_object_setPanelType(x, y, newType);
 
     /* Play the new panel's sound only when its type changes. */
     if (newType != oldType) {
         u32 sound = byte_8013D44[newType];
         if (sound != 0)
-            call_PlaySoundEffect_naviAi_changePanel_8013CC4(sound, soundArg);
+            call_PlaySoundEffect_naviAi_changePanel_8013CC4(sound, newType);
     }
 }
 
 Next naviAi_changePanel_8013CC4(void) {
-    u32 savedR7 = R7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    R7 = R1; /* the panel row, read by a handler reached while the panel type changes */
     try_change_navi_panel(R0, R1, G(BattleObject, R5));
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
     R7 = savedR7;
     RETURN_TO_CALLER();
 }
@@ -8267,8 +8255,6 @@ Next battle_stepSlotsAndCheckBeastGate_801486C(void) {
 }
 
 /* ── battle_dispatchBeastOutEvent_80148CC ── */
-typedef struct Rec_activate_cross_happens_here_slot_a Rec_activate_cross_happens_here_slot_a_fwd_unused;
-
 void update_battle_screen_fade(Rec_update_battle_screen_fade_battle *battle);
 void activate_cross_happens_here(Rec_activate_cross_happens_here_ctrl *ctrl, Rec_activate_cross_happens_here_slot_a *slot_a, Rec_activate_cross_happens_here_slot_b *slot_b);
 void run_battle_intro_battle_runBeastOutIntro_801498E(Rec_run_battle_intro_obj *obj);
@@ -8280,18 +8266,26 @@ enum {
     STAGE_BEAST_OUT_INTRO = 8
 };
 
+/* The Beast Out actor, as its header and as each stage's handler sees it. */
+typedef union {
+    ObjectHeader header;
+    Rec_update_battle_screen_fade_battle screen_fade;
+    Rec_activate_cross_happens_here_ctrl activate_cross;
+    Rec_run_battle_intro_obj intro;
+} BeastOutActor;
+
 /* Runs the current Beast Out stage of the actor. */
-void dispatch_beast_out_stage(ObjectHeader *actor, Rec_activate_cross_happens_here_slot_a *slot_a,
-                                     Rec_activate_cross_happens_here_slot_b *slot_b) {
-    switch (actor->Index) {
+void dispatch_beast_out_stage(BeastOutActor *actor, Rec_activate_cross_happens_here_slot_a *slot_a,
+                              Rec_activate_cross_happens_here_slot_b *slot_b) {
+    switch (actor->header.Index) {
     case STAGE_SCREEN_FADE:
-        update_battle_screen_fade((Rec_update_battle_screen_fade_battle *)actor);
+        update_battle_screen_fade(&actor->screen_fade);
         break;
     case STAGE_ACTIVATE_CROSS:
-        activate_cross_happens_here((Rec_activate_cross_happens_here_ctrl *)actor, slot_a, slot_b);
+        activate_cross_happens_here(&actor->activate_cross, slot_a, slot_b);
         break;
     case STAGE_BEAST_OUT_INTRO:
-        run_battle_intro_battle_runBeastOutIntro_801498E((Rec_run_battle_intro_obj *)actor);
+        run_battle_intro_battle_runBeastOutIntro_801498E(&actor->intro);
         break;
     default:
         break; /* past the handler table: out of domain */
@@ -8300,7 +8294,7 @@ void dispatch_beast_out_stage(ObjectHeader *actor, Rec_activate_cross_happens_he
 
 Next battle_dispatchBeastOutEvent_80148CC(void) {
     u32 return_address = LR;
-    dispatch_beast_out_stage(G(ObjectHeader, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
+    dispatch_beast_out_stage(G(BeastOutActor, R5), G(Rec_activate_cross_happens_here_slot_a, R6),
                              G(Rec_activate_cross_happens_here_slot_b, R7));
     LR = return_address;
     RETURN_TO_CALLER();

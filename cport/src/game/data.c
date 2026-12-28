@@ -604,55 +604,52 @@ static inline bool call_check_playerCanAdvanceForward_8034C36(void) {
     return ((u32)result) == 0;
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result;
-/* register form: generated wrapper: GetRNG has no typed C interface yet */
-static inline call_GetRNG_result call_GetRNG(void) {
-    GUEST_CALL(GetRNG);
-    return (call_GetRNG_result){ R0, R2, R3, R7 };
-}
+RngStep advance_rng_GetRNG(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Countdown field (in the S2001c04 struct) until the next sound effect, in frames */
-#define SOUND_TIMER_OFFSET 0x3C
 /* A new countdown is 0x258..0x457 frames */
-#define SOUND_TIMER_MIN    0x258
-#define SOUND_TIMER_SPREAD 0x1FF
+enum {
+    SOUND_TIMER_MIN    = 0x258,
+    SOUND_TIMER_SPREAD = 0x1FF
+};
+
+/* S2001c04 layout as this function uses it: frames until the next sound effect */
+typedef struct {
+    u8 pad_00[0x3C];
+    s32 SoundTimer;
+} SoundTimerState;
 
 /* While the player can advance forward, tick the sound timer down. Once it runs
  * out, restart it with a random delay and play entry `soundIndex` of the sound
- * effect table. */
-static void tick_advance_sound(u32 soundIndex) {
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
+ * effect table. Only a timer restart writes the three outputs: the minimum delay
+ * and the two intermediate values of the RNG step. */
+static void tick_advance_sound(u32 soundIndex, u32 *delayMin, u32 *rngShifted, u32 *rngSignBit) {
+    SoundTimerState *state = (SoundTimerState *)eToolkit.S2001c04_Ptr;
 
     if (call_check_playerCanAdvanceForward_8034C36())
         return;
 
-    s32 timer = LD32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET);
-    if (timer > 0) {
-        ST32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET, timer - 1);
+    if (state->SoundTimer > 0) {
+        state->SoundTimer--;
         return;
     }
 
-    call_GetRNG_result rng = call_GetRNG();
-    ST32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET, (rng.r0 & SOUND_TIMER_SPREAD) + SOUND_TIMER_MIN);
+    RngStep rng = advance_rng_GetRNG();
+    state->SoundTimer = (rng.result & SOUND_TIMER_SPREAD) + SOUND_TIMER_MIN;
 
-    /* r2 is passed on to PlaySoundEffect as GetRNG left it */
-    call_PlaySoundEffect(byte_8072BC0[soundIndex], rng.r2);
+    /* the shifted old seed from the RNG step is passed on as the sound parameter */
+    play_sound_effect(byte_8072BC0[soundIndex], rng.shifted);
+
+    *delayMin = SOUND_TIMER_MIN;
+    *rngShifted = rng.shifted;
+    *rngSignBit = rng.signBit;
 }
 
-/* ow_tickAdvanceSoundEffect_8072B70(r0 = sound table index, r10 = toolkit) */
+/* ow_tickAdvanceSoundEffect_8072B70(r0 = sound table index, r10 = toolkit) -> r1, r2, r3 */
 Next ow_tickAdvanceSoundEffect_8072B70(void) {
     /* the callees overwrite r4, r5 and r7, which the original saves and restores */
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    tick_advance_sound(R0);
+    tick_advance_sound(R0, &R1, &R2, &R3);
     R4 = savedR4;
     R5 = savedR5;
     R7 = savedR7;

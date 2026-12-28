@@ -18765,107 +18765,56 @@ Next navicust_handlePlacementCursorInput(void) {
 }
 
 /* ── navicust_handleBoardConfirm ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 beastsp_code_entry_address(u32 index);
 /* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
 static inline u16 *call_beastsp_getCodeEntry_navicust_handleBoardConfirm(u32 index) {
     return G(u16, beastsp_code_entry_address(index));
 }
 
-typedef struct { u32 r2, r5, r6, r7; bool z, n; } call_navicust_hasBoardJackInKeyItem_result;
 u32 board_jack_key_item_held(u32 position);
-/* register form: generated wrapper: navicust_hasBoardJackInKeyItem runs its typed function board_jack_key_item_held directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_hasBoardJackInKeyItem_result call_navicust_hasBoardJackInKeyItem(u32 r0) {
-    R0 = r0;
-    R0 = board_jack_key_item_held(R0);
-    SET_FLAGS_NZ(R0);
-    return (call_navicust_hasBoardJackInKeyItem_result){ R2, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_navicust_handleBoardConfirm;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_navicust_handleBoardConfirm call_battle_resetEStructRecords_8046664_navicust_handleBoardConfirm(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_navicust_handleBoardConfirm){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
+void reset_entity_records(void);
 call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
-/* generated wrapper: battle_beastOut_uploadSprites_813660C calls its typed function upload_beast_sprites directly (C values, no guest registers) */
-static inline void call_sub_813660C_navicust_handleBoardConfirm(u32 select) {
-    upload_beast_sprites(select);
-}
-
-typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm;
 u32 draw_board_tilemap(u32 arg);
-/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm call_navicust_drawBoardTilemap_navicust_handleBoardConfirm(u32 r0) {
-    R0 = r0;
-    R2 = draw_board_tilemap(R0);
-    return (call_navicust_drawBoardTilemap_result_navicust_handleBoardConfirm){ R2, R5, R6, R7 };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_navicust_handleBoardConfirm(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 void setup_beast_out_object(SubMenu *obj);
-/* generated wrapper: object_beastOutSetup calls its typed function setup_beast_out_object directly (C values, no guest registers) */
-static inline void call_object_beastOutSetup(u32 obj) {
-    setup_beast_out_object(G(SubMenu, obj));
-}
-
 void copy_state_to_work_buffer(void);
-/* generated wrapper: battle_copyTrackedTagsToWorkBuffer_813677C calls its typed function copy_state_to_work_buffer directly (C values, no guest registers) */
-static inline void call_sub_813677C(void) {
-    copy_state_to_work_buffer();
-}
 
-/* Menu state fields (offsets from the r5 menu struct) */
-#define MENU_STATE          0x02   /* u8: current menu sub-state */
-#define MENU_LIST_SCROLL    0x20   /* u16: first visible list entry */
-#define MENU_LIST_CURSOR    0x24   /* u16: cursor row within the visible list */
-
-/* Values written to MENU_STATE */
-#define MENU_STATE_OPEN_BOARD   0x10
-#define MENU_STATE_BEAST_OUT    0x2C
-
-/* Board code that starts the Beast Out sequence instead of opening a board */
-#define BOARD_CODE_BEAST_OUT    0x14C
+enum {
+    MENU_STATE_OPEN_BOARD = 0x10,
+    MENU_STATE_BEAST_OUT = 0x2C,
+    BOARD_CODE_BEAST_OUT = 0x14C
+};
 
 /* Handle confirming the selected entry: reject it, open its board,
  * or start the Beast Out sequence. */
 void handle_board_confirm(SubMenu *menu) {
-    u32 index = menu->CursorB + menu->CursorA;
+    u32 index = menu->CursorB;
+    index += menu->CursorA;
     u16 *entry = call_beastsp_getCodeEntry_navicust_handleBoardConfirm(index);
-    u32 code = *entry;
+    u32 code = entry[0];
 
-    /* r2 left by the preceding call is handed on to PlaySoundEffect */
-    call_navicust_hasBoardJackInKeyItem_result keyItem =
-        call_navicust_hasBoardJackInKeyItem(code);
-
-    if (keyItem.z) {
-        /* the required key item is missing */
-        u32 r2 = call_battle_resetEStructRecords_8046664_navicust_handleBoardConfirm().r2;
-        call_PlaySoundEffect_navicust_handleBoardConfirm(SOUND_CANT_JACK_IN, r2);
+    /* The key check and record reset expose no sound parameter
+     * through their typed interfaces. */
+    if (!board_jack_key_item_held(code)) {
+        /* The required key item is missing. */
+        reset_entity_records();
+        play_sound_effect(SOUND_CANT_JACK_IN, 0);
     } else if (code == BOARD_CODE_BEAST_OUT) {
-        call_PlaySoundEffect_navicust_handleBoardConfirm(SOUND_SELECT_82, keyItem.r2);
+        play_sound_effect(SOUND_SELECT_82, 0);
         menu->JumpOffset02 = MENU_STATE_BEAST_OUT;
-        call_object_beastOutSetup((uintptr_t)menu);
-        call_sub_813677C();
+        setup_beast_out_object(menu);
+        copy_state_to_work_buffer();
     } else if (entry[1] == 0) {
-        /* the entry has nothing to open */
-        call_PlaySoundEffect_navicust_handleBoardConfirm(SOUND_CANT_JACK_IN, keyItem.r2);
+        /* The entry has nothing to open. */
+        play_sound_effect(SOUND_CANT_JACK_IN, 0);
     } else {
         menu->JumpOffset02 = MENU_STATE_OPEN_BOARD;
-        call_sub_813660C_navicust_handleBoardConfirm(1);
-        u32 r2 = call_navicust_drawBoardTilemap_navicust_handleBoardConfirm(1).r2;
-        call_PlaySoundEffect_navicust_handleBoardConfirm(SOUND_MENU_SELECT, r2);
+        upload_beast_sprites(1);
+        u32 sound_param = draw_board_tilemap(1);
+        play_sound_effect(SOUND_MENU_SELECT, sound_param);
     }
 }
 
-/* navicust_handleBoardConfirm(r5 = menu state) */
 Next navicust_handleBoardConfirm(void) {
     handle_board_confirm(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -24036,7 +23985,7 @@ enum {
 
 /* First half of a submenu prompt frame: run the current state handler, then the
  * battle entity updates. */
-static void run_prompt_state_and_entities(SubMenu *submenu, SubMenu *submenu_address, u32 sound_param) {
+static void run_prompt_state_and_entities(SubMenu *submenu, u32 sound_param) {
     switch (submenu->JumpOffset02) {
     case PROMPT_STATE_WAIT_FOR_FADE:
         advance_state_when_fade_ends(submenu);
@@ -24045,7 +23994,7 @@ static void run_prompt_state_and_entities(SubMenu *submenu, SubMenu *submenu_add
         handle_confirm_cancel_cursor_input(submenu, sound_param);
         break;
     case PROMPT_STATE_RUN_CHATBOX:
-        run_scene_step_and_copy(submenu_address);
+        run_scene_step_and_copy(submenu);
         break;
     default: /* past the handler table: not a valid state */
         break;
@@ -24065,7 +24014,7 @@ static SummonRegs run_prompt_sprites(u32 summon_value_a, u32 submenu_address,
 /* submenu_runPromptFrameUpdate: returns 0. */
 Next submenu_runPromptFrameUpdate(void) {
     u32 submenu = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7, savedR8 = R8;
-    run_prompt_state_and_entities(G(SubMenu, submenu), G(SubMenu, submenu), R2);
+    run_prompt_state_and_entities(G(SubMenu, submenu), R2);
     u32 savedR9 = R9, savedR12 = R12;
     SummonRegs regs = run_prompt_sprites(savedR4, submenu, savedR6, savedR7);
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
@@ -25056,15 +25005,23 @@ static inline void call_sprite_copyGlyphTiles3x14(u32 start_col, u32 start_row, 
     copy_glyph_tiles_3x14(start_col, start_row, G(u16, tile_ids_addr));
 }
 
-/* Renders one character glyph for the object at charObj (the original's r5):
- * clears the glyph buffer, draws the glyph stack using the object's glyph code
- * at +0x24, then copies the 3x14 tile block. The last callee leaves r0..r3 and
- * the flags, which the caller reads. */
+enum {
+    GLYPH_BLOCK_COLUMNS = 3,
+    GLYPH_BLOCK_ROWS = 14,
+    GLYPH_TILE_IDS_SIZE = GLYPH_BLOCK_COLUMNS * GLYPH_BLOCK_ROWS * sizeof(u16),
+    GLYPH_PALETTE = 7,
+    GLYPH_BLOCK_START_COLUMN = 0x1A,
+    GLYPH_BLOCK_START_ROW = 4
+};
+
+/* Renders the glyphs for a submenu: clears the glyph tile-id buffer, draws the
+ * glyph stack starting at the submenu's CursorB entry, then copies the 3x14 tile
+ * block. Callers see what the tile copy leaves behind. */
 void render_char_glyph(SubMenu *charObj) {
-    call_ZeroFillByHalfword_sprite_renderCharGlyph(A_unk_2017C68, 0x54);
-    u32 glyphCode = charObj->CursorB;
-    call_sprite_renderGlyphStack7(glyphCode, A_unk_201CF00, A_unk_2017C68, 7);
-    call_sprite_copyGlyphTiles3x14(0x1A, 4, A_unk_2017C68);
+    call_ZeroFillByHalfword_sprite_renderCharGlyph(A_unk_2017C68, GLYPH_TILE_IDS_SIZE);
+    u32 first_glyph_index = charObj->CursorB;
+    call_sprite_renderGlyphStack7(first_glyph_index, A_unk_201CF00, A_unk_2017C68, GLYPH_PALETTE);
+    call_sprite_copyGlyphTiles3x14(GLYPH_BLOCK_START_COLUMN, GLYPH_BLOCK_START_ROW, A_unk_2017C68);
 }
 
 /* sprite_renderCharGlyph: r5 = char object. Outputs r0..r3 and nz/c/v are the

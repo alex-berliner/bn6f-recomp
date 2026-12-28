@@ -813,7 +813,8 @@ def session(model: str = "sonnet") -> float:
     out = subprocess.run([sys.executable, str(ROOT / "tools/models.py"), "usage"], capture_output=True, text=True, timeout=90).stdout
     if model.startswith("codex"):
         m = re.search(r"^codex: 5-hour ([\d.]+)%, weekly ([\d.]+)% \(resets (\d+-\d+-\d+ \d+:\d+)", out, re.M)
-        if m and float(m[2]) >= backends.period_budget(time.mktime(time.strptime(m[3], "%Y-%m-%d %H:%M")), 7):
+        # at 0% the week has not begun: its reset stays seven days away until the first call
+        if m and float(m[2]) > 0 and float(m[2]) >= backends.period_budget(time.mktime(time.strptime(m[3], "%Y-%m-%d %H:%M")), 7):
             return 100.0
     else:
         m = re.search(r"session (\d+)%", out)
@@ -970,8 +971,11 @@ def recheck_one(name: str) -> tuple[str, bool, str]:
     d, r = rdir(name), record(name)
     assert r is not None
     old = cc.typed_file_parts()[name][1].text
-    code = with_prototypes(name, (d / "code.c").read_text())
-    ok, report = check(name, code, layout_body(old), r["task"])
+    try:
+        code = with_prototypes(name, (d / "code.c").read_text())
+        ok, report = check(name, code, layout_body(old), r["task"])
+    except Exception as e:      # a stored text from another tree (a header member it knew by another name) fails alone, not the run
+        return name, False, f"{type(e).__name__}: {str(e)[:300]}"
     if ok:
         (d / "code.c").write_text(code)
         (d / "old_part.c").write_text(old + "\n")

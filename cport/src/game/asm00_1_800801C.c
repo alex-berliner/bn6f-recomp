@@ -8604,12 +8604,12 @@ typedef struct {
     u32 carriedValue;        /* takes the dispatch's last argument when the dispatch runs */
 } SubPhaseStepResult;
 
-/* One step of the battle sub-phase state machine. First visit: run the kind-effect dispatch once
- * (kind 0) for the state-4 event count, then mark the sub-phase as initialised. On later visits,
- * wait until the cross-net check returns 0, then advance the state phase. */
+/* Two-step battle phase handler. First visit: start the kind-0 battle effect, passing the
+ * state-4 event count, and mark the sub-phase as initialised. Later visits: wait until the
+ * cross-net check returns 0, then move on to the next state phase. */
 static SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2, u32 dispatchArg3,
                                                             u32 carriedValue, bool entryOverflow) {
-    /* Without a dispatch, its second result member keeps the incoming last argument. */
+    /* Without a dispatch, the last argument and the carried value come back unchanged. */
     SubPhaseStepResult result = { { 0, dispatchArg3, 0, 0 }, carriedValue };
 
     if (battleState->SubPhaseInitFlag == 0) {
@@ -8617,12 +8617,10 @@ static SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleS
                                              entryOverflow);
         battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         result.carriedValue = dispatchArg3;
-        return result;
+    } else if (call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8() == 0) {
+        battleState->StatePhaseAndInitFlag = STATE_PHASE_AFTER_CROSS_NET_WAIT;
     }
 
-    /* Wait until the cross-net check returns 0. */
-    if (call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8() == 0)
-        battleState->StatePhaseAndInitFlag = STATE_PHASE_AFTER_CROSS_NET_WAIT;
     return result;
 }
 

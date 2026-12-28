@@ -159,16 +159,7 @@ static inline call_object_getCoordinatesForPanels_result_sub_800B8EE call_object
     return (call_object_getCoordinatesForPanels_result_sub_800B8EE){ result.x, result.y };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_800B8EE;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_800B8EE call_spawn_t1_0x0_EffectObject_sub_800B8EE(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_800B8EE){ R1, R2, R3, R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -176,28 +167,35 @@ static inline void call_PlaySoundEffect_sub_800B8EE(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Maps the panel index to a panel code, looks up its screen coordinates,
- * spawns the panel-hit effect object there, then plays the hit sound.
- * The original pushes r4 on entry and pops it on return; the wrappers
- * clobber r4 (used as the spawn's y argument), so the adapter restores it. */
+enum {
+    PANEL_COLUMNS_PER_SIDE_battle_spawnEffectAtColumn2Or5Row4_800B8EE = 3,
+    SIDE_MIDDLE_COLUMN = 2,           /* middle column of the left side */
+    EFFECT_PANEL_ROW = 4,
+    EFFECT_HEIGHT = 0x780000,         /* 16.16 fixed-point z position */
+    EFFECT_PARAMS = 0x1E,
+    EFFECT_SPAWN_SOUND = 0xA5
+};
+
+/* Spawns a type 0 effect object over row 4, column 5 (index 0) or column 2
+ * (index 1), then plays its sound effect. */
 static void play_panel_hit_effect(u32 panel_index) {
-    u32 panel_code = ((panel_index ^ 1u) * 3u) + 2u;
+    u32 column = (panel_index ^ 1u) * PANEL_COLUMNS_PER_SIDE_battle_spawnEffectAtColumn2Or5Row4_800B8EE + SIDE_MIDDLE_COLUMN;
     call_object_getCoordinatesForPanels_result_sub_800B8EE coords =
-        call_object_getCoordinatesForPanels_sub_800B8EE(panel_code, 4u);
+        call_object_getCoordinatesForPanels_sub_800B8EE(column, EFFECT_PANEL_ROW);
 
-    /* Effect position: x = 0x78 << 16 (fixed-point), y = 0x1E */
-    call_spawn_t1_0x0_EffectObject_result_sub_800B8EE effect =
-        call_spawn_t1_0x0_EffectObject_sub_800B8EE(coords.x, coords.y, 0x780000u, 0x1Eu);
+    spawn_effect_object_0(coords.x, coords.y, EFFECT_HEIGHT, EFFECT_PARAMS);
 
-    /* The sound call takes the effect spawn's r2 as its second argument */
-    call_PlaySoundEffect_sub_800B8EE(0xA5u, effect.r2);
+    /* the sound call's second argument is the effect's screen y */
+    call_PlaySoundEffect_sub_800B8EE(EFFECT_SPAWN_SOUND, coords.y);
 }
 
-/* Entry point: r0 = panel index, returns nothing; r4 is restored to its entry value */
+/* Entry point: r0 = panel index, returns nothing; r4 and r5 keep their entry values */
 Next battle_spawnEffectAtColumn2Or5Row4_800B8EE(void) {
     u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
     play_panel_hit_effect(R0);
     R4 = entry_r4;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
@@ -1723,161 +1721,139 @@ Next battle_erasePanelRow(void) {
 }
 
 /* ── panelObject_update_800C380 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_battle_panelGridFinalizeOrPickDimension_800C488_result;
-/* register form: generated wrapper: battle_panelGridFinalizeOrPickDimension_800C488 has no typed C interface yet */
-static inline call_battle_panelGridFinalizeOrPickDimension_800C488_result call_battle_panelGridFinalizeOrPickDimension_800C488(void) {
-    GUEST_CALL(battle_panelGridFinalizeOrPickDimension_800C488);
-    return (call_battle_panelGridFinalizeOrPickDimension_800C488_result){ R1, R2 };
-}
-
+u32 pick_battle_mode_duration(void);
 void update_panel_parameters(u32 panel_x, u32 panel_y);
-/* generated wrapper: object_updatePanelParameters calls its typed function update_panel_parameters directly (C values, no guest registers) */
-static inline void call_object_updatePanelParameters(u32 panel_x, u32 panel_y, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
-    update_panel_parameters(panel_x, panel_y);
-}
-
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
-/* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
-static inline u32 call_object_getPanelParameters_panelObject_update_800C380(u32 object, u32 extra) {
-    return find_panel_parameters(object, extra).flags;
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_panelObject_update_800C380(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
+void spawn_type3_kind7(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, u32 damage);
+
+enum {
+    /* panel types this update acts on */
+    UPDATE_TYPE_NONE = 0,
+    UPDATE_TYPE_BROKEN = 1,
+    UPDATE_TYPE_NORMAL = 2,
+    UPDATE_TYPE_CRACKED = 3,
+    UPDATE_TYPE_SPAWNER = 8,
+    UPDATE_TYPE_TIMED_9 = 9,
+    UPDATE_TYPE_TIMED_10 = 10,
+    UPDATE_TYPE_TIMED_11 = 11,
+    UPDATE_TYPE_TIMED_12 = 12,
+
+    TYPE_TIMER_FRAMES = 0x708,
+    BLINK_WARNING_FRAMES = 60,
+
+    /* bits of the cracked-panel flags word */
+    CRACKED_PANEL_TRIGGER_MASK = 0xF800000,
+    CRACKED_PANEL_HOLD_FLAG = 0x100000,
+    /* panel parameter bits that keep a cracked panel from breaking */
+    PANEL_BREAK_BLOCK_MASK = 0xF880080,
+    PANEL_BREAK_SOUND = 0x97,
+
+    /* when and how the spawner panel creates its object */
+    PLAYER_SIDE_LAST_COLUMN = 3,
+    PLAYER_SIDE_SPAWN_FRAME = 0x8C,
+    ENEMY_SIDE_SPAWN_FRAME = 0x46,
+    SPAWN_OBJECT_PARAMS = 0x28,
+    SPAWN_OBJECT_DAMAGE = 0x32
+};
+
+/* Shown panel type during a countdown: stays `type` above the warning time,
+ * then alternates with the normal type (on bit 1 of the counter) to blink. */
+static u8 blink_value(s32 remaining, u8 type) {
+    if (remaining > BLINK_WARNING_FRAMES)
+        return type;
+    if ((remaining >> 1) & 1)
+        return UPDATE_TYPE_NORMAL;
+    return type;
 }
 
-/* register form: generated wrapper: spawnBattleObjectType3Kind7 has no typed C interface yet */
-static inline void call_spawnBattleObjectType3Kind7(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawnBattleObjectType3Kind7);
+/* The broken panel is repaired: make it normal, refresh its parameters and restart the short timer. */
+static void finish_countdown(Rec_finish_countdown_obj *obj, u32 panelX, u32 panelY) {
+    PanelData *panel = (PanelData *)obj;
+
+    panel->Type = UPDATE_TYPE_NORMAL;
+    update_panel_parameters(panelX, panelY);
+    obj->unk_0E = pick_battle_mode_duration();
 }
 
-/* Panel object fields (offsets into the object at r7) */
-#define PANELOBJ_STATE        0x02   /* u8  */
-#define PANELOBJ_BLINK        0x06   /* u8  */
-#define PANELOBJ_X            0x0A   /* u8  */
-#define PANELOBJ_Y            0x0B   /* u8  */
-#define PANELOBJ_TIMER        0x0E   /* u16 */
-#define PANELOBJ_LONG_TIMER   0x12   /* u16 */
-#define PANELOBJ_FLAGS        0x18   /* u32 */
+/* Per-frame update of one battle panel, a state machine on its type. */
+void panel_object_update(u32 panelX, u32 panelY, u32 unused_context, Rec_finish_countdown_obj *obj) {
+    PanelData *panel = (PanelData *)obj;
+    s32 remaining;
 
-#define PANELOBJ_TIMER_RESET  0x708
+    switch (panel->Type) {
+    case UPDATE_TYPE_NONE:
+        break;
 
-/* Blink value for a countdown: stays `normal` above 60 frames left,
- * otherwise flips to 2 when bit 1 of the counter is set. */
-static u8 blink_value(u32 counter, u8 normal) {
-    if ((s32)counter > 0x3C)
-        return normal;
-    if ((counter >> 1) & 1)
-        return 2;
-    return normal;
-}
-
-/* Refresh the panel parameters, set state 2 and restart the short timer. */
-static void finish_countdown(Rec_finish_countdown_obj *obj, u32 panelX, u32 panelY, u32 r6) {
-    obj->unk_02 = 2;
-    call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, (uintptr_t)obj);
-    obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void panel_object_update_inner(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj) {
-    u32 state = obj->unk_02;
-    u32 timer;
-
-    if (state == 0)
-        return;
-
-    if (state == 1) {
+    case UPDATE_TYPE_BROKEN:
         /* Counting down the short timer, blinking near the end */
-        obj->unk_12 = PANELOBJ_TIMER_RESET;
-        timer = (u32)obj->unk_0E - 1;
-        obj->unk_0E = timer;
-        if (timer == 0) {
-            finish_countdown(obj, panelX, panelY, r6);
-            return;
-        }
-        obj->unk_06 = blink_value(timer, 1);
-        return;
+        panel->TypeTimer = TYPE_TIMER_FRAMES;
+        remaining = obj->unk_0E - 1;
+        obj->unk_0E = remaining;
+        if (remaining == 0)
+            finish_countdown(obj, panelX, panelY);
+        else
+            panel->CachedType = blink_value(remaining, UPDATE_TYPE_BROKEN);
+        break;
+
+    case UPDATE_TYPE_CRACKED: {
+        /* Break the panel once its flags call for it and nothing blocks it */
+        u32 crackFlags;
+
+        obj->unk_0E = pick_battle_mode_duration();
+        panel->TypeTimer = TYPE_TIMER_FRAMES;
+        crackFlags = panel->CrackedPanelFlags;
+        if ((crackFlags & CRACKED_PANEL_TRIGGER_MASK) == 0)
+            break;
+        if (crackFlags & CRACKED_PANEL_HOLD_FLAG)
+            break;
+        if (find_panel_parameters(panelX, panelY).flags & PANEL_BREAK_BLOCK_MASK)
+            break;
+        panel->Type = UPDATE_TYPE_BROKEN;
+        update_panel_parameters(panelX, panelY);
+        obj->unk_0E = pick_battle_mode_duration();
+        /* this update gives the sound routine no second argument of its own */
+        play_sound_effect(PANEL_BREAK_SOUND, 0);
+        break;
     }
 
-    if (state == 3) {
-        /* Waiting for the panel to change; start the countdown when it does */
-        call_battle_panelGridFinalizeOrPickDimension_800C488_result fin;
-        u32 flags;
-        obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
-        obj->unk_12 = PANELOBJ_TIMER_RESET;
-        flags = obj->unk_18;
-        if ((flags & 0xF800000) == 0)
-            return;
-        if (flags & 0x100000)
-            return;
-        if (call_object_getPanelParameters_panelObject_update_800C380(panelX, panelY) & 0xF880080)
-            return;
-        obj->unk_02 = 1;
-        call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, (u32)(uintptr_t)obj);
-        fin = call_battle_panelGridFinalizeOrPickDimension_800C488();
-        obj->unk_0E = fin.r1;
-        call_PlaySoundEffect_panelObject_update_800C380(0x97, fin.r2);
-        return;
-    }
-
-    if (state == 8) {
-        /* Spawn an effect when the global counter hits the trigger frame */
+    case UPDATE_TYPE_SPAWNER: {
+        /* Spawn an object when the global counter hits this side's frame */
         u32 counter;
-        u32 trigger;
-        obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
-        obj->unk_12 = PANELOBJ_TIMER_RESET;
+        u32 spawnFrame;
+
+        obj->unk_0E = pick_battle_mode_duration();
+        panel->TypeTimer = TYPE_TIMER_FRAMES;
         counter = byte_203CB04;
-        trigger = ((u32)obj->unk_0A <= 3) ? 0x8C : 0x46;
-        if (counter == trigger)
-            call_spawnBattleObjectType3Kind7(obj->unk_0A, obj->unk_0B,
-                                             0, 0, 0x28, panelY, 0x32);
-        return;
+        spawnFrame = obj->unk_0A <= PLAYER_SIDE_LAST_COLUMN ? PLAYER_SIDE_SPAWN_FRAME : ENEMY_SIDE_SPAWN_FRAME;
+        if (counter == spawnFrame)
+            spawn_type3_kind7(obj->unk_0A, obj->unk_0B, 0, 0, SPAWN_OBJECT_PARAMS, SPAWN_OBJECT_DAMAGE);
+        break;
     }
 
-    if (state >= 9 && state <= 12) {
-        /* Long timer, blinking near the end */
-        obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
-        timer = (u32)obj->unk_12 - 1;
-        obj->unk_12 = timer;
-        if (timer == 0) {
-            obj->unk_02 = 2;
-            call_object_updatePanelParameters(panelX, panelY, panelX, panelY, r6, (u32)(uintptr_t)obj);
-            obj->unk_12 = PANELOBJ_TIMER_RESET;
-            return;
+    case UPDATE_TYPE_TIMED_9:
+    case UPDATE_TYPE_TIMED_10:
+    case UPDATE_TYPE_TIMED_11:
+    case UPDATE_TYPE_TIMED_12:
+        /* Long type timer, blinking near the end */
+        obj->unk_0E = pick_battle_mode_duration();
+        remaining = panel->TypeTimer - 1;
+        panel->TypeTimer = remaining;
+        if (remaining == 0) {
+            panel->Type = UPDATE_TYPE_NORMAL;
+            update_panel_parameters(panelX, panelY);
+            panel->TypeTimer = TYPE_TIMER_FRAMES;
+        } else {
+            panel->CachedType = blink_value(remaining, panel->Type);
         }
-        obj->unk_06 = blink_value(timer, obj->unk_02);
-        return;
+        break;
+
+    default:
+        /* Any other type: just reset both timers */
+        obj->unk_0E = pick_battle_mode_duration();
+        panel->TypeTimer = TYPE_TIMER_FRAMES;
+        break;
     }
-
-    /* Any other state: just reset both timers */
-    obj->unk_0E = call_battle_panelGridFinalizeOrPickDimension_800C488().r1;
-    obj->unk_12 = PANELOBJ_TIMER_RESET;
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void panel_object_update(u32 panelX, u32 panelY, u32 r6, Rec_finish_countdown_obj *obj) {
-    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
-    /* the guest calls below take these registers from here */
-    R4 = panelX;
-    R5 = panelY;
-    R6 = r6;
-    R7 = (u32)(uintptr_t)obj;
-    panel_object_update_inner(panelX, panelY, r6, obj);
-    R4 = kept_r4;
-    R5 = kept_r5;
-    R6 = kept_r6;
-    R7 = kept_r7;
 }
 
 /* panelObject_update_800C380(r0 = panel x, r1 = panel y, r6, r7 = object)
@@ -3174,22 +3150,8 @@ Next object_breakPanel_dup3(void) {
 }
 
 /* ── object_breakPanelLoud ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; } call_object_getPanelDataOffset_result_object_breakPanelLoud;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_breakPanelLoud call_object_getPanelDataOffset_object_breakPanelLoud(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_breakPanelLoud){ G(PanelData, R0), R1, R2, R3 };
-}
-
+void object_getPanelDataOffset_body(u32 arg0, u32 arg1);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_object_breakPanelLoud(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
-}
 
 /* Object constants and panel flag bits for object_breakPanelLoud. */
 #define PANEL_FLAG_BREAK_READY   0x10u        /* panel must be breakable to break */
@@ -3201,21 +3163,18 @@ static inline u32 call_PlaySoundEffect_object_breakPanelLoud(u32 sound_id, u32 s
 #define PANEL_HEAVY_BREAK_STATE  3u           /* Type/Animation value and flags counter, heavy */
 #define SOUND_PANEL_BREAK_object_breakPanelLoud        0xDAu        /* sound effect id for a panel break */
 
-/* Break the panel at the given object if it is breakable. */
-static void break_panel_loud(u32 arg0, u32 arg1) {
-    call_object_getPanelDataOffset_result_object_breakPanelLoud pd = call_object_getPanelDataOffset_object_breakPanelLoud(arg0, arg1);
-    PanelData *panel = pd.r0;
+/* Break the looked-up panel if it exists and is breakable, with a sound. */
+static void break_panel_loud(PanelData *panel) {
     u32 flags;
     u32 new_flags;
     u32 state;
 
-    if (panel == 0)
+    if (panel == NULL)
         return;
 
     flags = panel->Flags;
-    if ((flags & PANEL_FLAG_BREAK_READY) == 0) {
+    if ((flags & PANEL_FLAG_BREAK_READY) == 0)
         return;
-    }
 
     /* Pick the heavy or light break and compute the new flags. */
     if ((flags & PANEL_FLAG_HEAVY_BLOCK) != 0) {
@@ -3231,11 +3190,12 @@ static void break_panel_loud(u32 arg0, u32 arg1) {
     panel->Type = state;
     panel->CachedType = state;
 
-    call_PlaySoundEffect_object_breakPanelLoud(SOUND_PANEL_BREAK_object_breakPanelLoud, state);
+    play_sound_effect(SOUND_PANEL_BREAK_object_breakPanelLoud, new_flags);
 }
 
 Next object_breakPanelLoud(void) {
-    break_panel_loud(R0, R1);
+    object_getPanelDataOffset_body(R0, R1);   /* leaves the panel's data address, or 0 */
+    break_panel_loud(G(PanelData, R0));
     RETURN_TO_CALLER();
 }
 
@@ -3540,31 +3500,7 @@ Next object_isCurrentPanelValid(void) {
 }
 
 /* ── object_checkPanelParameters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-
-/* NOTE: the register-free request cannot be fully met here. The callee
- * object_getPanelParameters has no typed interface that returns its C and V
- * flags, and the forbidden-bit path must reproduce them. The typed signature
- * get_panel_parameters(u32, u32) -> u32 would lose them, so the generated
- * wrapper stays until the callee gets a typed interface that returns them.
- * The callee's second result is returned through PanelCheckResult.panel_aux.
- */
-typedef struct {
-    u32 flags;          /* status flags word of the panel */
-    u32 aux;            /* the callee's second result */
-    u32 extra_word_a;   /* the callee leaves these; not read here */
-    u32 extra_word_b;
-    bool carry;         /* C flag left by the callee */
-    bool overflow;      /* V flag left by the callee */
-} call_object_getPanelParameters_result_object_checkPanelParameters;
-
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_object_checkPanelParameters call_object_getPanelParameters_object_checkPanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_object_checkPanelParameters){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 
 /* object_checkPanelParameters: 0800CC86-0800CCA6 THUMB
  *
@@ -3573,81 +3509,58 @@ static inline call_object_getPanelParameters_result_object_checkPanelParameters 
  * all of the wanted-set bits. Returns 1 if it passes, else 0.
  *
  * The final C and V flags depend on the path taken:
- *   - pass:                   CMP of (1, 0)-like operands, so C=1 V=0
  *   - flags empty or forbidden bit set:
- *                             C and V are left over from the callee
- *   - a wanted bit is missing:
- *                             C and V come from CMP(masked, wanted_set)
- * Each path returns the operands of the CMP that yields those C and V,
- * and the adapter applies them before setting N and Z.
+ *                             C and V stay as the panel lookup left them
+ *   - otherwise:              C and V come from CMP(masked, wanted_set)
  */
 
-/* Operand values used to build a CMP with overflow or a full borrow. */
-#define SIGNED_MIN_32 0x80000000u
-#define SIGNED_MAX_32 0x7FFFFFFFu
-#define ALL_BITS_32   0xFFFFFFFFu
-
-/* Operands of a CMP whose C and V flags equal the given values. */
 typedef struct {
-    u32 lhs;
-    u32 rhs;
-} CmpOperands;
+    PanelCheckResult_object_checkPanelParameters check;
+    bool carry;              /* C of the wanted-set compare, clear if it did not run */
+    bool overflow;           /* V of the wanted-set compare, clear if it did not run */
+    bool keeps_lookup_flags; /* no compare ran: the lookup's C and V stand */
+} PanelTest;
 
-static CmpOperands cmp_operands_for_cv(bool carry, bool overflow) {
-    CmpOperands ops;
-    if (carry) {
-        if (overflow) {
-            ops.lhs = SIGNED_MIN_32; ops.rhs = 1u;      /* C=1, V=1 */
-        } else {
-            ops.lhs = 1u; ops.rhs = 0u;                  /* C=1, V=0 */
-        }
-    } else {
-        if (overflow) {
-            ops.lhs = SIGNED_MAX_32; ops.rhs = ALL_BITS_32;  /* C=0, V=1 */
-        } else {
-            ops.lhs = 0u; ops.rhs = 1u;                  /* C=0, V=0 */
-        }
+static PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
+    PanelLookup_object_getPanelParameters panel = find_panel_parameters(object, aux);
+    PanelTest test;
+    u32 lhs = 0;
+    u32 rhs = 1;             /* without a compare, the operands give C=0 and V=0 */
+
+    test.check.result = 0;
+    test.keeps_lookup_flags = true;
+
+    if (panel.flags != 0 && (panel.flags & wanted_clear) == 0) {
+        /* Panel has flags and none are forbidden: check the wanted ones. */
+        lhs = panel.flags & wanted_set;
+        rhs = wanted_set;
+        test.keeps_lookup_flags = false;
+        if (lhs == rhs)
+            test.check.result = 1;
     }
-    return ops;
+
+    test.check.cmp_lhs = lhs;
+    test.check.cmp_rhs = rhs;
+    test.check.panel_aux = panel.extra;
+    test.carry = lhs >= rhs;
+    test.overflow = (((lhs ^ rhs) & (lhs ^ (lhs - rhs))) >> 31) != 0;
+    return test;
 }
 
-
+/* The panel test for C callers. */
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux,
                                           u32 wanted_set, u32 wanted_clear) {
-    call_object_getPanelParameters_result_object_checkPanelParameters panel =
-        call_object_getPanelParameters_object_checkPanelParameters(object, aux);
-    PanelCheckResult_object_checkPanelParameters out;
-    CmpOperands ops;
-    u32 set_bits = panel.flags & wanted_set;
-
-    if (panel.flags == 0 || (panel.flags & wanted_clear) != 0) {
-        /* No flags, or a forbidden flag is set: fail. C and V are the callee's. */
-        out.result = 0;
-        ops = cmp_operands_for_cv(panel.carry, panel.overflow);
-    } else if (set_bits != wanted_set) {
-        /* A wanted flag is missing: fail. C and V come from the compare. */
-        out.result = 0;
-        ops.lhs = set_bits;
-        ops.rhs = wanted_set;
-    } else {
-        /* Pass: the final compare was equal, so C=1 and V=0. */
-        out.result = 1;
-        ops = cmp_operands_for_cv(true, false);
-    }
-
-    out.cmp_lhs = ops.lhs;
-    out.cmp_rhs = ops.rhs;
-    out.panel_aux = panel.aux;
-    return out;
+    return test_panel(object, aux, wanted_set, wanted_clear).check;
 }
 
 /* object_checkPanelParameters(object, aux, wanted set, wanted clear) -> result */
 Next object_checkPanelParameters(void) {
-    PanelCheckResult_object_checkPanelParameters check = check_panel_flags(R0, R1, R2, R3);
-    SET_FLAGS_CMP(check.cmp_lhs, check.cmp_rhs);   /* sets C and V (and N, Z) */
-    SET_FLAGS_NZ(check.result);                    /* overrides N and Z only */
-    R0 = check.result;
-    R1 = check.panel_aux;
+    PanelTest test = test_panel(R0, R1, R2, R3);
+    R0 = test.check.result;
+    R1 = test.check.panel_aux;
+    SET_FLAGS_NZ(R0);
+    cpu.c = test.carry | (test.keeps_lookup_flags & CARRY_FLAG());
+    cpu.v = test.overflow | (test.keeps_lookup_flags & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 

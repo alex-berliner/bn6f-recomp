@@ -6939,7 +6939,7 @@ static inline u32 call_decodePackedIdFields_802C54C(u32 packed) {
 }
 
 PlayerLookupResult find_player_object(void);
-typedef struct { BattleObject *object; u32 aux_2; } call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect;
+typedef struct { BattleObject *object; u32 sound_param; } call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect;
 /* generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC calls its typed function find_player_object directly (C values, no guest registers) */
 static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect call_battle_preUpdateAndGetPlayerObject_80103EC_battle_updateHealEffect(void) {
     PlayerLookupResult result = find_player_object();
@@ -6958,35 +6958,22 @@ static inline void call_PlaySoundEffect_battle_updateHealEffect(u32 sound_id, u3
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Heal effect object fields */
-#define HEAL_EFFECT_ACTIVE   0x02  /* halfword, cleared to remove the effect */
-#define HEAL_EFFECT_STATE    0x03  /* 0 = waiting to heal, 4 = healed */
-#define HEAL_EFFECT_TIMER    0x0B  /* frames left before the heal lands */
-#define HEAL_EFFECT_PACKED   0x10  /* packed id fields holding the heal amount */
-#define HEAL_EFFECT_SPRITE   0x18  /* pointer used once the heal is done */
+enum {
+    HEAL_EFFECT_STATE_HEALED = 4,
+    HEAL_EFFECT_SPRITE_DATA_OFFSET = 8
+};
 
-#define HEAL_EFFECT_STATE_HEALED 4
-
-typedef struct {
-    u32 effect;   /* left in r5 */
-    u32 r7;       /* left in r7: battle state or sprite data pointer */
-} HealEffectRegs;
-
-/* Wait for the timer, then heal the player; on the following update, remove the effect.
+/* Wait for the timer, then heal the player. Remove the effect on the next update.
  * A heal amount of 0 restores the player to full HP. */
-static HealEffectRegs update_heal_effect(S20364C0 *effect, u32 r7) {
-    HealEffectRegs regs = { (u32)(uintptr_t)effect, r7 };
-
+static u32 update_heal_effect(S20364C0 *effect, u32 previous_address) {
     if (effect->CustMenuStep != 0) {
-        regs.r7 = effect->TableEntryPtr + 8;
+        u32 sprite_data = effect->TableEntryPtr + HEAL_EFFECT_SPRITE_DATA_OFFSET;
         effect->StateHandledAndCustMenuStep = 0;
-        return regs;
+        return sprite_data;
     }
 
-    u8 timer = (u32)effect->CustMenuStepTimer - 1;
-    effect->CustMenuStepTimer = timer;
-    if (timer != 0)
-        return regs;
+    if (--effect->CustMenuStepTimer != 0)
+        return previous_address;
 
     u32 amount = call_decodePackedIdFields_802C54C(effect->ChipSelectScrollTimer);
     BattleState *battle_state = eToolkit.BattleStatePtr;
@@ -6999,19 +6986,15 @@ static HealEffectRegs update_heal_effect(S20364C0 *effect, u32 r7) {
     else
         call_object_addHP(amount, player);
 
-    call_PlaySoundEffect_battle_updateHealEffect(SOUND_UNK_8A, found.aux_2);
+    call_PlaySoundEffect_battle_updateHealEffect(SOUND_UNK_8A, found.sound_param);
     battle_state->PlayerHPSnapshot = player->HP;
-
     effect->CustMenuStep = HEAL_EFFECT_STATE_HEALED;
-    regs.r7 = (uintptr_t)battle_state;
-    return regs;
+    return (uintptr_t)battle_state;
 }
 
-/* battle_updateHealEffect(r5 = effect object, r10 = toolkit) -> r5, r7 */
+/* battle_updateHealEffect(r5 = effect object, r10 = toolkit) -> r5 unchanged, r7 */
 Next battle_updateHealEffect(void) {
-    HealEffectRegs regs = update_heal_effect(G(S20364C0, R5), R7);
-    R5 = regs.effect;
-    R7 = regs.r7;
+    R7 = update_heal_effect(G(S20364C0, R5), R7);
     RETURN_TO_CALLER();
 }
 
@@ -9115,7 +9098,7 @@ KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bo
 
 /* Spawn sub-effect kind 0x28 at the object's position. When the player side is
  * nonzero, the two position fields are swapped before the effect is dispatched.
- * Afterwards the object advances to state 4 with its counter cleared. */
+ * Afterwards the object advances to the spawned state with its counter cleared. */
 SpawnedKindEffect spawn_kindEffect40_at_object_pos(KindEffectSpawner *obj, bool entryOverflow) {
     u32 posX = obj->PosX;
     u32 posY = obj->PosY;

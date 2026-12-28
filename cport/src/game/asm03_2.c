@@ -9240,64 +9240,36 @@ Next copyData_8049A18(void) {
 }
 
 /* ── copyData_8049AAC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void zero_fill_vram_zeroFillVRAM(void);
-/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
-static inline void call_zeroFillVRAM_copyData_8049AAC(void) {
-    zero_fill_vram_zeroFillVRAM();
-}
-
 void zero_fill_bg_tile_id_blocks(void);
-/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
-static inline void call_ZeroFillGFX30025c0_copyData_8049AAC(void) {
-    zero_fill_bg_tile_id_blocks();
-}
-
 void copy_init_data_blocks(void);
-/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
-static inline void call_copyMemory_8001850_copyData_8049AAC(void) {
-    copy_init_data_blocks();
-}
-
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-/* generated wrapper: decompAndCopyData calls its typed function process_copy_list directly (C values, no guest registers) */
-static inline void call_decompAndCopyData_copyData_8049AAC(u32 entry) {
-    process_copy_list(entry, 0, 0);
-}
+BgCopyResult blit_table_entry_tiles(u32 index);
 
-typedef struct { u32 r1, r2, r3; Rec_init_copy_data_object *r5; bool c, v; } call_toolkit_blitBgTileTableEntry_803B91C_result;
-/* register form: generated wrapper: toolkit_blitBgTileTableEntry_803B91C has no typed C interface yet */
-static inline call_toolkit_blitBgTileTableEntry_803B91C_result call_toolkit_blitBgTileTableEntry_803B91C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_blitBgTileTableEntry_803B91C);
-    return (call_toolkit_blitBgTileTableEntry_803B91C_result){ R1, R2, R3, G(Rec_init_copy_data_object, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCENE_FIRST_BG_TILE_ENTRY = 4,
+    SCENE_SECOND_BG_TILE_ENTRY = 5
+};
 
-/* copyData_8049AAC: one-time display setup. Clears VRAM and the GFX buffer,
- * copies the init data, decompresses the tile/palette table at byte_8049AD8,
- * blits two BG tile-table entries, then clears the state byte at offset 0x18
- * of the object whose pointer the last blit leaves in r5. */
+/* Reset video memory and background tilemaps, then reload the scene graphics
+ * and palettes and install both background tile entries. */
 void init_copy_data(void) {
-    call_zeroFillVRAM_copyData_8049AAC();
-    call_ZeroFillGFX30025c0_copyData_8049AAC();
-    call_copyMemory_8001850_copyData_8049AAC();
-    call_decompAndCopyData_copyData_8049AAC(A_byte_8049AD8);
+    zero_fill_vram_zeroFillVRAM();
+    zero_fill_bg_tile_id_blocks();
+    copy_init_data_blocks();
+    process_copy_list(A_byte_8049AD8, 0, 0);
 
-    call_toolkit_blitBgTileTableEntry_803B91C(4);
-    call_toolkit_blitBgTileTableEntry_803B91C_result blit5 =
-        call_toolkit_blitBgTileTableEntry_803B91C(5);
-
-    /* The original stores through r5 as the second blit left it. */
-    Rec_init_copy_data_object *object = blit5.r5;
-    object->unk_18 = 0;
+    blit_table_entry_tiles(SCENE_FIRST_BG_TILE_ENTRY);
+    blit_table_entry_tiles(SCENE_SECOND_BG_TILE_ENTRY);
 }
 
-/* copyData_8049AAC: no arguments. r5 is restored to its entry value on return,
- * as the original's pop does. */
+/* Both blits preserve the scene pointer. The parameterless init_copy_data
+ * interface cannot receive it, so direct C callers also need this state reset. */
 Next copyData_8049AAC(void) {
-    Rec_copy_init_data_obj *entry_r5 = G(Rec_copy_init_data_obj, R5);
+    Rec_copy_init_data_obj *scene = G(Rec_copy_init_data_obj, R5);
     init_copy_data();
-    R5 = (u32)(uintptr_t)entry_r5;
+    scene->unk_18 = 0;
+    R5 = (u32)(uintptr_t)scene;
     RETURN_TO_CALLER();
 }
 
@@ -13285,41 +13257,13 @@ Next chipTrader_runTextScript_804AF10(void) {
 }
 
 /* ── pet_menuSpinCursorStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void latch_coordinate_pair(u32 selector, SubMenu *object, u32 dest_offset);
-/* generated wrapper: pet_latchCoordinatePair_804AB4C calls its typed function latch_coordinate_pair directly (C values, no guest registers) */
-static inline void call_sub_804AB4C(u32 selector, u32 dest_offset, SubMenu *object) {
-    latch_coordinate_pair(selector, object, dest_offset);
-}
-
-typedef struct { u32 r2; SubMenu *r5; u32 r6, r7, r10; } call_submenu_stageEntry_result;
-/* register form: generated wrapper: submenu_stageEntry has no typed C interface yet */
-static inline call_submenu_stageEntry_result call_submenu_stageEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_stageEntry);
-    return (call_submenu_stageEntry_result){ R2, G(SubMenu, R5), R6, R7, R10 };
-}
-
+void stage_entry(SubMenu *menu);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { bool z; bool n; } call_PlaySoundEffect_result_pet_menuSpinCursorStep;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_pet_menuSpinCursorStep call_PlaySoundEffect_pet_menuSpinCursorStep(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_pet_menuSpinCursorStep){ (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0 };
-}
 
-/* eS200AC80 + 0x30: the value the submenu counter is compared against */
-#define oS200AC80_ExitCount 0x30
-
-/* Fields of the menu state pointed to by r5 (offsets as in the original) */
-#define MENU_PHASE        0x03   /* byte: its value / 4 + 1 goes to the stage slot */
-#define MENU_COUNT        0x1E   /* halfword: counts down once per step */
-#define MENU_CURSOR_pet_menuSpinCursorStep       0x20   /* halfword: cursor position, 0..6 */
-#define MENU_SCROLL       0x24   /* halfword: scroll offset */
-#define MENU_STAGE_SLOT   0x44   /* byte */
-#define MENU_STAGE_COPY   0x45   /* byte */
-
-#define CURSOR_VISIBLE_ROWS 7
+enum {
+    CURSOR_VISIBLE_ROWS = 7     /* list rows the cursor can stand on */
+};
 
 /* Spin the PET menu cursor by one step, starting from list position `position` (1-based).
  * Positions past the seventh row pin the cursor to the bottom row and scroll the list.
@@ -13338,24 +13282,23 @@ u32 spin_menu_cursor(s32 position, SubMenu *menu) {
 
     u32 stage = (menu->JumpOffset03 >> 2) + 1;
     menu->MarkedChipList = stage;
-    call_sub_804AB4C(stage, MENU_STAGE_SLOT, menu);
+    latch_coordinate_pair(stage, menu, __builtin_offsetof(SubMenu, MarkedChipList));
 
     menu->FolderSlotAPrev = menu->MarkedChipList;
-    call_submenu_stageEntry_result entry = call_submenu_stageEntry((uintptr_t)menu);
-    menu = entry.r5;
+    stage_entry(menu);
 
-    menu->EntryCount = menu->EntryCount - 1;
+    menu->EntryCount--;
     if (scrolled)
-        menu->CursorB = menu->CursorB - 1;
+        menu->CursorB--;
 
     u32 target = eS200AC80.unk_30 - 1;
     if (target == menu->EntryCount)
         return 0;   /* flags of an equal compare: Z set, N clear */
 
-    call_PlaySoundEffect_result_pet_menuSpinCursorStep sound = call_PlaySoundEffect_pet_menuSpinCursorStep(SOUND_EXIT_SUBMENU, entry.r2);
-    if (sound.z)
-        return 0;
-    return sound.n ? 0x80000000u : 1;
+    /* the sound parameter is the offset of the staged copy, as set up for the stage entry */
+    SoundQueueFlags sound = play_sound_effect(SOUND_EXIT_SUBMENU,
+                                              __builtin_offsetof(SubMenu, FolderSlotAPrev));
+    return sound.lhs + sound.rhs;   /* the sound call's flags are those of this sum */
 }
 
 /* pet_menuSpinCursorStep(r0 = list position, r5 = menu state) -> nz; r4-r7 are preserved */
@@ -16695,11 +16638,11 @@ enum {
 /* layout as this function uses it: the byte of the background state set after the first draw */
 typedef struct {
     u8 pad_00[0x10];
-    u8 unk_10;
+    u8 DrawSetting;
 } BeastspBgDrawnRecord;
 
 /* Set up the Beast Out / SP background on BG layer 3: queue its graphics,
- * configure the layer, reset the background's state at `state` and draw it.
+ * configure the layer, reset the background's state and draw it.
  * Returns the offset of the last tile map cell visited. */
 u32 init_beastsp_background(Rec_init_beastsp_background_state *state) {
     queue_eight_word_transfer(A_battleBeastspBgTiles_86A3EA0,
@@ -16709,7 +16652,7 @@ u32 init_beastsp_background(Rec_init_beastsp_background_state *state) {
                               A_byte_3001B00,
                               BEASTSP_BG_GFX_SIZE);
 
-    /* BG3 control value, and scroll the layer back to the origin */
+    /* BG3 control value, and reset the layer scroll values */
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BG3Control = BEASTSP_BG3_CONTROL;
     render_info->BG3ScrollY = 0;
@@ -16730,7 +16673,7 @@ u32 init_beastsp_background(Rec_init_beastsp_background_state *state) {
 
     /* draw the layer's tiles, then mark the state as drawn */
     CopyTilesResult tiles = render_battle_bg_layer3(state);
-    ((BeastspBgDrawnRecord *)state)->unk_10 = BEASTSP_BG_DRAWN_SETTING;
+    ((BeastspBgDrawnRecord *)state)->DrawSetting = BEASTSP_BG_DRAWN_SETTING;
 
     init_beastsp_bg_layer3(state);
 

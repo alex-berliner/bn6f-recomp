@@ -1837,41 +1837,26 @@ Next ow_playerForcedWalkStep(void) {
 }
 
 /* ── ow_playerAdvanceForwardStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_ow_playerAdvanceForwardStep;
-/* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
-static inline call_checkCoordinateTrigger_8031a7a_result_ow_playerAdvanceForwardStep call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (call_checkCoordinateTrigger_8031a7a_result_ow_playerAdvanceForwardStep){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
 
 /* Trigger range that keeps the player advancing forward. */
 #define COORD_TRIGGER_MIN 0x4C
 #define COORD_TRIGGER_MAX 0x4F
 #define EVENT_PLAYER_ADVANCE_FORWARD 0x17
 
-/* While the coordinate trigger is inside the range, move the player by its per-step
- * offsets. Otherwise clear the advance-forward event flag and reset the player's
- * jump table index, action sub-state and unk_0b. */
+/* While the coordinate trigger under the player is inside the range, move the player
+ * by its per-step offsets. Otherwise clear the advance-forward event flag and reset
+ * the player's action state, action sub-state and locked sub-action. */
 void ow_player_advance_forward(OWPlayerObject *player) {
-    s32 trigger = call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep((u32)(uintptr_t)player + 0x1C).r0;
+    s32 trigger = find_coordinate_trigger((Rec_check_player_interaction_coords *)&player->X).id;
 
     if (trigger >= COORD_TRIGGER_MIN && trigger <= COORD_TRIGGER_MAX) {
-        u32 dx = player->Unk_38;
-        player->X = player->X + dx;
-
-        u32 dy = player->VelocityY;
-        player->Y = player->Y + dy;
+        player->X += player->Unk_38;
+        player->Y += player->VelocityY;
     } else {
-        call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(EVENT_PLAYER_ADVANCE_FORWARD,
-                                         EVENT_PLAYER_ADVANCE_FORWARD);
+        story_flag_clear_from_immediate(EVENT_PLAYER_ADVANCE_FORWARD,
+                                        EVENT_PLAYER_ADVANCE_FORWARD);
         player->ActionState = 0;
         player->ActionSubState = 0;
         player->LockedSubAction = 0;
@@ -1879,9 +1864,13 @@ void ow_player_advance_forward(OWPlayerObject *player) {
 }
 
 /* ow_playerAdvanceForwardStep: r5 = player object. No results to write back;
- * the wrappers already leave r8-r12 as the original does. */
+ * the registers the original preserves are held across the call. */
 Next ow_playerAdvanceForwardStep(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
     ow_player_advance_forward(G(OWPlayerObject, R5));
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

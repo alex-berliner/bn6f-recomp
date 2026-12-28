@@ -13511,33 +13511,41 @@ static inline u32 call_get_countChipsWithByte7(u32 wanted_byte, u32 chips) {
     return count_chips_with_byte7(wanted_byte, G(u16, chips)).count;
 }
 
+enum {
+    /* NaviStats byte offsets of the folder's per-class chip limits */
+    STAT_MEGA_CHIP_LIMIT = 0x0B,
+    STAT_GIGA_CHIP_LIMIT = 0x0C,
+
+    /* chip class, byte 7 of a chip's data record */
+    CHIP_CLASS_MEGA = 1,
+    CHIP_CLASS_GIGA = 2
+};
+
 /* Result of the chip-limit check. over_limit is 1 if a chip count exceeds its
  * limit, else 0. count and limit are the operands of the last comparison the
  * original made; that comparison sets the condition flags. */
 
-/* Checks the element's chip count against the current PET NAVI's two limits:
- * stat 0x0B for chip class 1, stat 0x0C for chip class 2. */
-ChipLimitCheck check_element_chip_limits(u32 element) {
+/* Checks a folder's Mega and Giga chip counts against the current PET navi's
+ * two limits, Mega first; stops at the first limit exceeded. */
+ChipLimitCheck check_element_chip_limits(u32 folder_chips) {
     ChipLimitCheck check;
     u32 navi = call_GetCurPETNavi_petNaviCheckElementChipLimits();
 
-    /* Class 1: stat 0x0B against the class-1 chip count */
-    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xB);
-    check.count = call_get_countChipsWithByte7(1, element);
+    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, STAT_MEGA_CHIP_LIMIT);
+    check.count = call_get_countChipsWithByte7(CHIP_CLASS_MEGA, folder_chips);
     check.over_limit = 1;
     if ((s32)check.count > (s32)check.limit)
         return check;
 
-    /* Class 2: stat 0x0C against the class-2 chip count */
-    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, 0xC);
-    check.count = call_get_countChipsWithByte7(2, element);
+    check.limit = call_GetCurPETNaviStatsByte_petNaviCheckElementChipLimits(navi, STAT_GIGA_CHIP_LIMIT);
+    check.count = call_get_countChipsWithByte7(CHIP_CLASS_GIGA, folder_chips);
     check.over_limit = 0;
     if ((s32)check.count > (s32)check.limit)
         check.over_limit = 1;
     return check;
 }
 
-/* petNaviCheckElementChipLimits(r0 = element) -> r0 = 1 if over a limit, else 0.
+/* petNaviCheckElementChipLimits(r0 = folder chips) -> r0 = 1 if over a limit, else 0.
  * The original moves the result into r0 and tests it: N and Z of it, C and V clear. */
 Next petNaviCheckElementChipLimits(void) {
     ChipLimitCheck check = check_element_chip_limits(R0);

@@ -599,61 +599,39 @@ Next owPlayer_setFacingAnimOnTimerThenSetState20_8093026(void) {
 }
 
 /* ── owPlayer_startMoveToTileAheadOnTimer_8093054 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-/* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
-static inline bool call_e_countdownExpired_sub_8093054(CutsceneState *r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, (u32)(uintptr_t)r5 + 0x18));
-    return result.result == 0;
-}
-
-typedef struct { u32 r1, r2, r5, r7; } call_sub_8093074_result;
-/* register form: generated wrapper: sub_8093074 has no typed C interface yet */
-static inline call_sub_8093074_result call_sub_8093074(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_8093074);
-    return (call_sub_8093074_result){ R1, R2, R5, R7 };
-}
-
+void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion);
 u32 disablePlayerWallCollision(void);
-/* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function disablePlayerWallCollision directly (C values, no guest registers) */
-static inline void call_owPlayer_disableWallCollision_809e254(void) {
-    disablePlayerWallCollision();
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_8093054;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8093054 call_PlaySoundEffect_sub_8093054(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8093054){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SOUND_START_MOVE_TO_TILE = 0xC8 + 0xFF,   /* sound effect 0x1C7 */
+    STATE_AFTER_MOVE_STARTED = 0x24           /* sequence state that follows this step */
+};
 
-#define SOUND_8093054 (0xC8 + 0xFF)   /* sound effect 0x1C7 */
-#define NEXT_STATE_8093054 0x24       /* value written to the state byte at r5 */
-
-/* Once the countdown check passes (Z clear): run sub_8093074, turn off the overworld
- * player's wall collision, play a sound and advance the state byte. Always returns 1. */
-static u32 advance_state_after_countdown(CutsceneState *state, u32 r7) {
-    if (!call_e_countdownExpired_sub_8093054(state)) {
-        call_sub_8093074_result step = call_sub_8093074((uintptr_t)state, r7);
-        call_owPlayer_disableWallCollision_809e254();
-        /* The state pointer used for the store is r5 as left by the calls. */
-        call_PlaySoundEffect_result_sub_8093054 sound = call_PlaySoundEffect_sub_8093054(SOUND_8093054, step.r2);
-        *sound.r5 = NEXT_STATE_8093054;
+/* Once the step's countdown has expired: start the motion to the tile ahead of the player,
+ * turn off the overworld player's wall collision, play a sound and advance the sequence state.
+ * Always returns 1. */
+static u32 start_move_to_tile_ahead_on_timer(CutsceneState *state, Rec_offset_ow_player_coords_params *motion,
+                                             u32 sound_param) {
+    if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result != 0) {
+        groundman_start_motion_to_tile_ahead((uintptr_t)state, motion);
+        disablePlayerWallCollision();
+        play_sound_effect(SOUND_START_MOVE_TO_TILE, sound_param);
+        /* The sequence state is the first byte, which the header struct leaves as padding. */
+        *(u8 *)state = STATE_AFTER_MOVE_STARTED;
     }
     return 1;
 }
 
-/* owPlayer_startMoveToTileAheadOnTimer_8093054(r5 = state pointer, r7) -> r0 = 1; r1-r3 and r10 are as the callees leave them */
+/* owPlayer_startMoveToTileAheadOnTimer_8093054(r5 = state pointer, r7 = motion record) -> r0 = 1 */
 Next owPlayer_startMoveToTileAheadOnTimer_8093054(void) {
-    CutsceneState *entry_r5 = G(CutsceneState, R5);
-    u32 entry_r7 = R7;
-    R0 = advance_state_after_countdown(entry_r5, entry_r7);
-    R5 = (u32)(uintptr_t)entry_r5;   /* sub_8093074 may change r5/r7; the original restores both */
-    R7 = entry_r7;
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    R0 = start_move_to_tile_ahead_on_timer(G(CutsceneState, R5), G(Rec_offset_ow_player_coords_params, R7), R2);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 

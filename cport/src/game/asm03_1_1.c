@@ -2902,13 +2902,13 @@ Next object_selectFadeToState8(void) {
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 /* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
 static inline void call_SetRenderInfoLCDControl_sub_80398B0(u32 lcd_control) {
-    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control);
 }
 
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 scriptContext, u32 recordAddress);
 /* generated wrapper: chatbox_dispatchNetworkScript_803BB2C calls its typed function run_chatbox_script_for_state directly (C values, no guest registers) */
-static inline void call_chatbox_dispatchNetworkScript_803BB2C_sub_80398B0(u32 scriptIdx, u32 r4, u32 r5) {
-    run_chatbox_script_for_state(scriptIdx, r4, r5);
+static inline void call_chatbox_dispatchNetworkScript_803BB2C_sub_80398B0(u32 scriptIdx, u32 scriptContext, u32 recordAddress) {
+    run_chatbox_script_for_state(scriptIdx, scriptContext, recordAddress);
 }
 
 void reset_entity_records(void);
@@ -2923,7 +2923,7 @@ static inline void call_sub_803993A_sub_80398B0(void) {
     init_emotion_table();
 }
 
-ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 scratchValue, u32 callerContext, u32 slotOffset);
 
 enum {
     BATTLE_DISPLAY_LCD_CONTROL = 0x1F40,
@@ -2955,8 +2955,8 @@ static void reset_battle_display(u32 scriptContext, u32 recordAddress, DisplaySe
     record->SubState = 0;
 }
 
-/* screen_setupDisplayAndStartFade_80398B0: the callees overwrite r4-r7 and LR, so the entry values are
- * put back, as the original's pop {r4-r7,pc} does. */
+/* screen_setupDisplayAndStartFade_80398B0: the entry values the original saves and restores
+ * are put back after the call. */
 Next screen_setupDisplayAndStartFade_80398B0(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
     reset_battle_display(saved_r4, saved_r5, G(DisplaySetupRecord, saved_r5));
@@ -12510,33 +12510,39 @@ static inline void call_copy_tableEntryHalfword(u32 index, Rec_copy_table_entry_
     copy_table_entry_halfword(index, table_base, dest_addr);
 }
 
-/* Walks the op-pair list at op_list until the 0xFF terminator. Each pair is a
- * lookup op and an apply op (byte offsets into the op table A_off_803C208).
- * The lookup op searches for the halfword key at key_ptr. If it finds an entry,
- * the apply op runs on that entry and the walk stops. Otherwise the walk moves
- * to the next pair. Returns the value the original leaves in r2: the key
- * pointer after an apply, else the last lookup's r2 (or the entry r2 if no
- * lookup ran). r4 and r7 are restored by the original's pop, so they are not
- * written here. */
-u32 dispatch_table_ops(u16 *key_ptr, TableOpPair *op_list, u32 r2_in) {
-    u32 table = A_off_803C208;
-    u32 r2 = r2_in;
-    u32 pos = (u32)(uintptr_t)op_list;
+enum {
+    OP_LIST_END = 0xFF,     /* lookup op that terminates an op list */
+    ENTRY_NOT_FOUND = 0xFF  /* lookup result when no entry has the key */
+};
 
-    while (LD8(pos) != 0xFF) {
-        u32 lookup_op = LD8(pos);
+/* layout as this function uses it: both ops are byte offsets into off_803C208 */
+typedef struct {
+    u8 lookupOp;
+    u8 applyOp;
+} DispatchOpPair;
+
+/* Walks the op-pair list at op_list until the terminator. The lookup op of each
+ * pair picks a table to search for the halfword key at key_ptr. If an entry is
+ * found, the apply op picks the table whose entry at that index is copied over
+ * the key, and the walk stops. Returns the key pointer after a copy, else the
+ * last lookup's last value (or the passed-in one if no lookup ran). */
+u32 dispatch_table_ops(u16 *key_ptr, TableOpPair *op_list, u32 last_value) {
+    const DispatchOpPair *pair = (const DispatchOpPair *)op_list;
+
+    while (pair->lookupOp != OP_LIST_END) {
         call_get_tableEntryIndexByKey_result found =
-            call_get_tableEntryIndexByKey(LD32(table + lookup_op), *key_ptr);
-        r2 = found.lastValue;
+            call_get_tableEntryIndexByKey((u32)(uintptr_t)off_803C208[pair->lookupOp / sizeof(u32)], *key_ptr);
+        last_value = found.lastValue;
 
-        if (found.index != 0xFF) {
-            u32 apply_op = LD8(pos + 1);
-            call_copy_tableEntryHalfword(found.index, G(Rec_copy_table_entry_halfword_entry_addr, LD32(table + apply_op)), key_ptr);
+        if (found.index != ENTRY_NOT_FOUND) {
+            call_copy_tableEntryHalfword(found.index,
+                                         (Rec_copy_table_entry_halfword_entry_addr *)off_803C208[pair->applyOp / sizeof(u32)],
+                                         key_ptr);
             return (u32)(uintptr_t)key_ptr;
         }
-        pos += 2;
+        pair++;
     }
-    return r2;
+    return last_value;
 }
 
 /* dispatchTableOp: r0 = key pointer, r1 = op list pointer, r2 = entry r2.
@@ -16224,12 +16230,7 @@ static inline void call_resetAllGraphicsState_8005F40_start_initBattleScene(void
     reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result_start_initBattleScene;
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
-static inline call_runSetupStepAndClearWorkArea_8005F6C_result_start_initBattleScene call_runSetupStepAndClearWorkArea_8005F6C_start_initBattleScene(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
-    return (call_runSetupStepAndClearWorkArea_8005F6C_result_start_initBattleScene){ R2, R4, R5, R6, R7 };
-}
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
 
 void init_battle_fade_gfx_state(void);
 /* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
@@ -16255,22 +16256,34 @@ static inline void call_SetScreenFade_start_initBattleScene(u32 fadeIndex, u32 t
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
+enum {
+    BATTLE_OVERLAY_PALETTE_start_initBattleScene = 0x16,
+    BATTLE_LCD_CONTROL_start_initBattleScene = 0x1F40,
+    BATTLE_SCENE_BGM = 0x63,
+    /* The original passes a value left over from the setup steps; 0 stands in for it
+     * here, and it is not confirmed that the music request ignores it. */
+    BGM_REQUEST_ARG = 0,
+    BATTLE_FADE_IN_TYPE = 8,
+    BATTLE_FADE_IN_STEP = 8,
+    SCENE_STATE_AFTER_INIT = 4
+};
+
 /* Prepare the battle display, start the music and fade, then advance the scene. */
 void init_battle_scene_start_initBattleScene(u8 *scene) {
     call_chatbox_8040818_start_initBattleScene();
-    call_toolkit_applyOverlayPalette_80015FC_start_initBattleScene(0x16);
-    call_SetRenderInfoLCDControl_start_initBattleScene(0x1F40);
+    call_toolkit_applyOverlayPalette_80015FC_start_initBattleScene(BATTLE_OVERLAY_PALETTE_start_initBattleScene);
+    call_SetRenderInfoLCDControl_start_initBattleScene(BATTLE_LCD_CONTROL_start_initBattleScene);
     call_renderInfo_8001788_start_initBattleScene();
     call_renderInfo_80017A0_start_initBattleScene();
 
     call_resetAllGraphicsState_8005F40_start_initBattleScene();
-    u32 setupResult = call_runSetupStepAndClearWorkArea_8005F6C_start_initBattleScene().r2;
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
     call_sprite_initBattleFadeGfxState_80027C4_start_initBattleScene();
     call_clearVramAndTilemap();
 
-    call_music_80005F2_start_initBattleScene(0x63, setupResult);
-    call_SetScreenFade_start_initBattleScene(8, 8);
-    *scene = 4;
+    call_music_80005F2_start_initBattleScene(BATTLE_SCENE_BGM, BGM_REQUEST_ARG);
+    call_SetScreenFade_start_initBattleScene(BATTLE_FADE_IN_TYPE, BATTLE_FADE_IN_STEP);
+    *scene = SCENE_STATE_AFTER_INIT;
 }
 
 Next start_initBattleScene(void) {
@@ -19155,12 +19168,10 @@ static inline u32 call_link_resetStateAndInit_803E89C_sub_803E288(void) {
 
 enum {
     PACKET_ROW_BYTES = 8,
-    HANDSHAKE_ROW_OFFSET = 8,
-    GAME_ID_ROW_OFFSET = 16,
     PACKET_COLUMNS = 4,
     LINK_COMMAND_HANDSHAKE = 0x60,
     LINK_COMMAND_RESET = 0x62,
-    LINK_STATE_RESET_link_checkRecordStage0_803E288 = 8,
+    LINK_STATE_AFTER_RESET_REQUEST = 8,
     HANDSHAKE_FIRST_PLAYER_BIT = 0x2000,
     HANDSHAKE_SECOND_PLAYER_BIT = 0x1000,
     ALTERNATE_GAME_ID = 0x4252424A
@@ -19186,16 +19197,17 @@ static LinkHandshakeResult check_link_handshake(Rec_check_link_handshake_destina
                                                 LinkState *linkState, u32 playerCount) {
     call_link_compareStateBytes_result comparison = call_link_compareStateBytes();
 
+    /* Fail at once if the first link state byte compares greater than the second. */
     if (!comparison.z && comparison.n == comparison.v)
         return (LinkHandshakeResult){1, comparison.base, PACKET_ROW_BYTES};
 
-    /* Check each player's command for a reset or handshake request. */
+    /* Every player must send the handshake command; a reset request restarts the link. */
     s32 remaining = playerCount;
     u32 column = 0;
     do {
         u16 command = packets->Command[column];
         if (command == LINK_COMMAND_RESET) {
-            linkState->State = LINK_STATE_RESET_link_checkRecordStage0_803E288;
+            linkState->State = LINK_STATE_AFTER_RESET_REQUEST;
             call_link_resetStateAndInit_803E89C_sub_803E288();
             return (LinkHandshakeResult){0, remaining, PACKET_ROW_BYTES};
         }
@@ -19210,15 +19222,16 @@ static LinkHandshakeResult check_link_handshake(Rec_check_link_handshake_destina
     column = 0;
     do {
         handshake = packets->Handshake[column];
-        u32 masked = dword_803E344[column] & handshake;
-        if (masked != HANDSHAKE_FIRST_PLAYER_BIT && masked != HANDSHAKE_SECOND_PLAYER_BIT)
-            return (LinkHandshakeResult){1, remaining, masked};
+        u32 playerBits = dword_803E344[column] & handshake;
+        if (playerBits != HANDSHAKE_FIRST_PLAYER_BIT && playerBits != HANDSHAKE_SECOND_PLAYER_BIT)
+            return (LinkHandshakeResult){1, remaining, playerBits};
         column++;
     } while (remaining-- > 1);
 
+    /* Keep the last player's handshake halfword. */
     destination->unk_04 = handshake;
 
-    /* Each player's game ID is split across two consecutive rows. */
+    /* Each player's game ID is split across the low and high rows. */
     remaining = playerCount;
     column = 0;
     do {
@@ -19464,7 +19477,7 @@ static LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, c
     u32 slot = 0;
     u32 readyCount = 0;
     u32 timerTableAddress;
-    u32 offset;
+    u32 rowOffset;
     bool resetRequested = false;
 
     /* every slot must have a nonzero timer flag, and exactly two must be 1 */
@@ -19483,7 +19496,7 @@ static LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, c
 
     /* command row: each enabled slot sends the data command, or the reset command to request a reset */
     slot = 0;
-    offset = ROW_COMMAND * LINK_ROW_BYTES;
+    rowOffset = ROW_COMMAND * LINK_ROW_BYTES;
     do {
         if (!call_link_isSlotTimerEnabled_803E78C_sub_803E428(slot + 1)) {
             u32 command = buffer->rows[ROW_COMMAND][slot];
@@ -19492,7 +19505,7 @@ static LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, c
                 break;
             }
             if (command != COMMAND_DATA)
-                return link_check_result(LINK_CHECK_NOT_READY, offset, slot, LINK_ROW_BYTES);
+                return link_check_result(LINK_CHECK_NOT_READY, rowOffset, slot, LINK_ROW_BYTES);
         }
         slot++;
     } while ((s32)slot < (s32)slotCount);
@@ -19502,34 +19515,36 @@ static LinkCheckResult_sub_803E428 link_check_received_data(u32 bufferAddress, c
         call_link_resetStateAndInit_803E89C_result_sub_803E428 reset;
         linkState->State = LINK_STATE_RESET;
         reset = call_link_resetStateAndInit_803E89C_sub_803E428();
-        offset = reset.result;
+        rowOffset = reset.result;
         linkState = reset.value;
     } else {
         /* word rows: each enabled slot's word must match ours */
         slot = 0;
-        offset = ROW_WORD_LOW * LINK_ROW_BYTES;
+        rowOffset = ROW_WORD_LOW * LINK_ROW_BYTES;
         do {
             if (!call_link_isSlotTimerEnabled_803E78C_sub_803E428(slot + 1)) {
                 u32 low = buffer->rows[ROW_WORD_LOW][slot];
                 u32 high = buffer->rows[ROW_WORD_HIGH][slot];
                 u32 received = low | (high << 16);
                 if (received != linkState->Unk_1c)
-                    return link_check_result(LINK_CHECK_NOT_READY, offset, slot, LINK_ROW_BYTES);
+                    return link_check_result(LINK_CHECK_NOT_READY, rowOffset, slot, LINK_ROW_BYTES);
             }
             slot++;
         } while ((s32)slot < (s32)slotCount);
 
         slot = 0;
-        offset = ROW_MODE_ID * LINK_ROW_BYTES;
+        rowOffset = ROW_MODE_ID * LINK_ROW_BYTES;
     }
 
     /* mode id row: each enabled slot's halfword must match ours */
     do {
         if (!call_link_isSlotTimerEnabled_803E78C_sub_803E428(slot + 1)) {
-            u32 received = (&buffer->rows[0][0])[offset / sizeof(u16) + slot];
+            /* counted in halfwords from the start of the buffer, so it may run into later rows */
+            u32 index = rowOffset / sizeof(u16) + slot;
+            u32 received = buffer->rows[index / LINK_ROW_SLOTS][index % LINK_ROW_SLOTS];
             u32 expected = linkState->LinkModeId;
             if (received != expected)
-                return link_check_result(LINK_CHECK_DESYNC, offset, slot, expected);
+                return link_check_result(LINK_CHECK_DESYNC, rowOffset, slot, expected);
         }
         slot++;
     } while ((s32)slot < (s32)slotCount);

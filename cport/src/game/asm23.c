@@ -1694,178 +1694,82 @@ Next battleObject_beastOutActivate_8089A10(void) {
 }
 
 /* ── battle_handleChipLockoutTransition_8089A60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
-/* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(CutsceneState *obj) {
-    u32 result = tick_chip_lockout(obj);
-    return result == 0;
-}
-
-typedef struct { u32 r0, r4; CutsceneState *r5; u32 r7; } call_battle_getSoulWeaponBase_81427CE_result;
 u32 soul_weapon_base_value(void);
-/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE runs its typed function soul_weapon_base_value directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_getSoulWeaponBase_81427CE_result call_battle_getSoulWeaponBase_81427CE(void) {
-    R0 = soul_weapon_base_value();
-    return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, G(CutsceneState, R5), R7 };
-}
-
-typedef struct { u32 r3; } call_ClearEventFlag_result;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result){ R3 };
-}
-
-typedef struct { u32 r0; CutsceneState *r5; Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7 *r7; } call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60;
-/* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
-static inline call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60(void) {
-    GUEST_CALL(e_scenarioEffectStateCountersAnySet);
-    return (call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60){ R0, G(CutsceneState, R5), G(Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7, R7) };
-}
-
-typedef struct { CutsceneState *r5; } call_e_clearScenarioEffectValue_result;
+EventFlagByte story_flag_clear(u32 flag);
+EffectCounterTotals sum_effect_state_counters(void);
 void clear_scenario_effect_value(void);
-/* register form: generated wrapper: e_clearScenarioEffectValue runs its typed function clear_scenario_effect_value directly (the adapter's statements, no GUEST_CALL) */
-static inline call_e_clearScenarioEffectValue_result call_e_clearScenarioEffectValue(void) {
-    clear_scenario_effect_value();
-    return (call_e_clearScenarioEffectValue_result){ G(CutsceneState, R5) };
-}
-
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r4; CutsceneState *r5; u32 r6; } call_GetSoulWeaponsMapIndex_result;
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 u32 get_soul_weapons_map_index(void);
-/* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
-static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    R0 = get_soul_weapons_map_index();
-    return (call_GetSoulWeaponsMapIndex_result){ R0, R4, G(CutsceneState, R5), R6 };
-}
-
-typedef struct { u32 r2, r3; CutsceneState *r5; u32 r8, r9, r10, r11, r12; } call_sprite_loadBeastSpAnims_result;
 u32 load_beast_sp_anims(void);
-/* register form: generated wrapper: sprite_loadBeastSpAnims runs its typed function load_beast_sp_anims directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sprite_loadBeastSpAnims_result call_sprite_loadBeastSpAnims(void) {
-    R0 = load_beast_sp_anims();
-    return (call_sprite_loadBeastSpAnims_result){ R2, R3, G(CutsceneState, R5), R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r3, r4; CutsceneState *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R3, R4, G(CutsceneState, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r2, r4; CutsceneState *r5; u32 r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
-/* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
-static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
-    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, G(CutsceneState, R5), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; CutsceneState *r5; u32 r6, r7, r10; } call_PlayMapMusic_result;
-/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
-static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){ R1, R2, R3, R4, G(CutsceneState, R5), R6, R7, R10 };
-}
-
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+MapIds play_map_music_for_event(void);
+void play_map_music(u32 pass_through_r2);
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
-/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(u32 value, CutsceneState *aiData) {
-    set_ai_data_unk18(aiData, (u16)value);
-}
+
+enum {
+    LOCKOUT_ENDED_EVENT = 0x740,        /* set once the lockout is over */
+    LOCKOUT_CLEARED_EVENT = 0x225,      /* cleared once the lockout is over */
+    BEAST_EFFECTS_SKIP_EVENT = 0x28,    /* while set, no beast effects or music */
+    BEAST_EFFECTS_MAP_COUNT = 6,        /* soul weapon maps below this index get the beast effects */
+    BEAST_EFFECTS_SOUND = 0x164,
+    TRANSITION_TIMER_FRAMES = 30,
+    TRANSITION_STATE_AFTER_LOCKOUT = 0x64
+};
 
 /* battle_handleChipLockoutTransition_8089A60 (bn6f 0x08089A60).
  * Runs once a chip lockout has ended. While the lockout still holds, does nothing.
- * Otherwise it clears the lockout's event flags, resets the game-state byte, and,
- * unless EVENT_28 is set or the soul-weapon map index is 6 or more, starts the beast
- * animations, the sound effect and the map music. Then it resets the AI data and
- * writes 0x64 to the byte at state_ptr.
- * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
-static u32 handle_chip_lockout_transition(u32 state_ptr) {
+ * Otherwise it updates the lockout's event flags, stores the effect counter total,
+ * clears the scenario effect value, resets the message script index and,
+ * unless the skip event is set or the soul weapon map index is too high, starts the
+ * beast animations, the sound effect and the map music. Then it restarts the
+ * countdown and advances the transition state.
+ * Always returns 1. */
+static u32 handle_chip_lockout_transition(
+    CutsceneState *state,
+    Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7 *effect,
+    u32 sound_param) {
     /* Lockout still running: leave everything alone. */
-    bool tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(G(CutsceneState, state_ptr));
-    if (tick)
+    if (tick_chip_lockout(state) == 0)
         return 1;
 
-    /* Lockout over. Callees return r5/r7 too; later code uses the latest values. */
-    call_battle_getSoulWeaponBase_81427CE_result soulWeapon = call_battle_getSoulWeaponBase_81427CE();
-    state_ptr = (uintptr_t)soulWeapon.r5;
-    call_ClearEventFlag(soulWeapon.r0);
+    story_flag_clear(soul_weapon_base_value());
 
-    call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 counters = call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60();
-    state_ptr = (uintptr_t)counters.r5;
-    counters.r7->unk_10 = counters.r0;
+    effect->unk_10 = sum_effect_state_counters().sum;
+    clear_scenario_effect_value();
 
-    call_e_clearScenarioEffectValue_result clearedValue = call_e_clearScenarioEffectValue();
-    state_ptr = (uintptr_t)clearedValue.r5;
-
-    /* Event flags EVENT_740 and EVENT_225, passed as the original's r0/r1 pairs. */
-    call_SetEventFlagFromImmediate(7, 0x40);
-    call_ClearEventFlagFromImmediate(2, EVENT_FLAG_STATE_RESET);
+    story_flag_set_from_immediate(LOCKOUT_ENDED_EVENT >> 8, LOCKOUT_ENDED_EVENT & 0xFF);
+    story_flag_clear_from_immediate(LOCKOUT_CLEARED_EVENT >> 8, LOCKOUT_CLEARED_EVENT & 0xFF);
 
     /* Reset the saved byte in the game state. */
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->LMessageScriptIndex = 0;
 
-    /* Unless EVENT_28 is set, start the beast effects if the soul-weapon map index is below 6. */
-    call_TestEventFlagFromImmediate_result eventFlag = call_TestEventFlagFromImmediate(0, 0x28);
-    bool event28Set = !eventFlag.z;
-    if (!event28Set) {
-        call_GetSoulWeaponsMapIndex_result soulWeaponMap = call_GetSoulWeaponsMapIndex();
-        state_ptr = (uintptr_t)soulWeaponMap.r5;
-        if ((s32)soulWeaponMap.r0 < 6) {
-            call_sprite_loadBeastSpAnims_result beast = call_sprite_loadBeastSpAnims();
-            state_ptr = (uintptr_t)beast.r5;
-
-            /* 0x164 = 0x65 + 0xFF; PlaySoundEffect takes r2 from the beast call. */
-            call_PlaySoundEffect_result sound = call_PlaySoundEffect(0x164, beast.r2);
-            state_ptr = (uintptr_t)sound.r5;
-
-            call_playCertainMapMusicBasedOnEventByte_8036e44_result music =
-                call_playCertainMapMusicBasedOnEventByte_8036e44();
-            state_ptr = (uintptr_t)music.r5;
-
-            call_PlayMapMusic_result map = call_PlayMapMusic(music.r2);
-            state_ptr = (uintptr_t)map.r5;
+    EventFlagByte skipEvent =
+        story_flag_test_from_immediate(BEAST_EFFECTS_SKIP_EVENT >> 8, BEAST_EFFECTS_SKIP_EVENT & 0xFF);
+    if ((skipEvent.value & skipEvent.mask) == 0) {
+        s32 mapIndex = get_soul_weapons_map_index();
+        if (mapIndex < BEAST_EFFECTS_MAP_COUNT) {
+            load_beast_sp_anims();
+            play_sound_effect(BEAST_EFFECTS_SOUND, sound_param);
+            MapIds map = play_map_music_for_event();
+            play_map_music(map.mapNumber);
         }
     }
 
-    /* Reset the AI data and mark the state byte. */
-    call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(0x1E, G(CutsceneState, state_ptr));
-    ST8(state_ptr, 0x64);
+    /* Restart the countdown and move to the next state (the object's first byte). */
+    set_ai_data_unk18(state, TRANSITION_TIMER_FRAMES);
+    *(u8 *)state = TRANSITION_STATE_AFTER_LOCKOUT;
     return 1;
 }
 
 Next battle_handleChipLockoutTransition_8089A60(void) {
-    R0 = handle_chip_lockout_transition(R5);
+    R0 = handle_chip_lockout_transition(
+        G(CutsceneState, R5),
+        G(Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7, R7),
+        R2);
     RETURN_TO_CALLER();
 }
 

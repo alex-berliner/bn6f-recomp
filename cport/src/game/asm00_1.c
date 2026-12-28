@@ -9363,15 +9363,26 @@ static inline void call_timer_tickCountdownTable_8035738_gamestate_setEventFlags
     tick_countdown_table();
 }
 
-/* Subsystem index for the overworld map (run by overworld_owMap_renderAndTickSubsystems_800536E). */
-#define OVERWORLD_MAP_SUBSYSTEM 0x10
+enum {
+    /* The two story flags set on leaving for the overworld map, each given as high and low byte. */
+    WARP_EVENT_FLAG_HIGH = 0x17,
+    WARP_EVENT_FLAG_FIRST_LOW = 0x03,
+    WARP_EVENT_FLAG_SECOND_LOW = 0x38,
 
-/* Set two event flags, start the screen fade-out, reset the countdown timer, and switch the game state
+    /* Screen fade-out started here: fade type and step per frame. */
+    WARP_FADE_OUT_TYPE = 4,
+    WARP_FADE_OUT_STEP = 0x10,
+
+    /* Subsystem index for the overworld map (run by overworld_owMap_renderAndTickSubsystems_800536E). */
+    OVERWORLD_MAP_SUBSYSTEM = 0x10
+};
+
+/* Set two event flags, start the screen fade-out, tick the countdown-timer table, and switch the game state
  * to the overworld map subsystem. */
 void set_event_flags_and_fade_out(u8 *game_state) {
-    call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 3);     /* EVENT_1703 */
-    call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 0x38);  /* EVENT_1738 */
-    call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(4, 0x10);
+    call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(WARP_EVENT_FLAG_HIGH, WARP_EVENT_FLAG_FIRST_LOW);
+    call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(WARP_EVENT_FLAG_HIGH, WARP_EVENT_FLAG_SECOND_LOW);
+    call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(WARP_FADE_OUT_TYPE, WARP_FADE_OUT_STEP);
     call_timer_tickCountdownTable_8035738_gamestate_setEventFlagsAndFadeOut();
     *game_state = OVERWORLD_MAP_SUBSYSTEM;
 }

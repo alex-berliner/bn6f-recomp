@@ -14931,4 +14931,169 @@ typedef struct {
     u32 y;
 } AiPanelPosition;
 
+/* aiAttack_chargeWithBlinkingFrontHighlight_8108B82 */
+typedef struct {
+    u32 value;                          /* 0 on the first call, else the timer or the expiry signal */
+    bool carry;
+    bool overflow;
+} PanelWarningResult;
+
+/* aiAttack_commitMoveToTargetPanel_80F5F98 */
+typedef struct {
+    u32 value;     /* the function's return value; N and Z are set from it */
+    bool waiting;  /* the step timer is still running */
+} CommitResult;
+
+/* aiAttack_countdownThenSetHitElement_80F5FD4 */
+typedef struct {
+    u32 value;
+    u32 cmpLhs;
+    u32 cmpRhs;
+} ElementTimerResult;
+
+/* aiAttack_holdDurationThenExitTick_8108BEC */
+typedef struct {
+    u32 value;          /* attack duration, remaining time, or 0 after leaving the attack */
+    u32 flag_value;     /* value whose negative/zero flags the tick leaves behind */
+    u32 leftover;       /* passed through while holding; on exit, what leaving the attack state left */
+    u32 keep_mask;      /* all ones while the two values below are to be kept as they were */
+    u32 object_flags;   /* object flags reported on exit, else 0 */
+    u32 ai_data;        /* AI data pointer reported on exit, else 0 */
+    bool carry;
+    bool overflow;
+} HoldTickResult;
+
+/* aiAttack_illusionCommitPanelMove_80F5CF0 */
+typedef struct {
+    u32 value;          /* remaining step time, or the new hit element after the move */
+    bool countingDown;  /* true while the step timer has not run out */
+} CommitPanelMoveResult;
+
+/* aiAttack_issueFrontPanelAttackTick_8108BC2 */
+typedef struct {
+    u32 value;     /* timer value or state that the tick ends on */
+    bool carry;
+    bool overflow;
+} FrontPanelTickResult_aiAttack_issueFrontPanelAttackTick_8108BC2;
+
+/* aiAttack_moveToFuturePanelStep_8108B38 */
+typedef struct {
+    u32 value;          /* remaining frames while counting down, else the next step */
+    bool countingDown;  /* the step timer has not run out yet */
+} AttackStepResult_sub_8108B38;
+
+/* aiAttack_stayOnPanelAndWait_8106238 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} AttackWaitResult_aiAttack_stayOnPanelAndWait_8106238;
+
+/* aiAttack_tickStepTimerAndExpire_80F5FC0 */
+typedef struct {
+    u32 previousTimer;
+    u32 value;
+} StepTimerTick;
+
+/* aiAttack_tickWindupTimer_80F602E */
+typedef struct {
+    u32 value;           /* the function's result, which the N/Z flags follow */
+    u32 cmpLhs;          /* operands of a compare that yields the final C and V flags */
+    u32 cmpRhs;
+} WindupResult;
+
+/* aiAttack_waitThenMoveToFuturePanel_80F5E70 */
+typedef struct {
+    u32 value;          /* ticks left while waiting, else the next step offset */
+    bool timer_running; /* the step is still waiting */
+} StepTimerResult_sub_80F5E70;
+
+/* aiAttack_windupSoundAndTimerTick_8106208 */
+typedef struct {
+    bool carry;
+    bool overflow;
+} WindupOutcome;
+
+/* aiAttack_woodElementStep */
+typedef struct {
+    u32 value;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} WoodStepResult;
+
+/* ai_attackCommitStep */
+typedef struct {
+    u32 value;           /* timer left while waiting, else the next step value */
+    bool timerRunning;   /* true while the step timer has not expired */
+} AttackStepResult_ai_attackCommitStep;
+
+/* ai_attackSlideUpdate */
+typedef struct {
+    u32 r0;
+    u32 nzValue;          /* value whose N/Z flags match the original's */
+    u32 addLhs, addRhs;   /* an addition that reproduces the original's C/V flags */
+} SlideResult_ai_attackSlideUpdate;
+
+/* ai_attackSpawnEffectStep */
+typedef struct {
+    u32 value;
+    u32 nzValue;      /* a value with the wanted N and Z flags */
+    u32 addA, addB;   /* an addition with the wanted C and V flags */
+} SpawnEffectStepResult;
+
+/* ai_attackStepArrive */
+typedef struct {
+    u32 value;    /* timer left while waiting, else the next-step hit element */
+    bool waiting; /* the step is still in progress */
+} AttackStepArriveResult;
+
+/* ai_attackStepMoveIntoPanel */
+typedef struct {
+    /* the step timer, or the charged hit element once the timer has run out */
+    u32 value;
+    /* what setting the moving flag returns, or the incoming values if no move was made */
+    u32 collision_data;
+    u32 collision_flags;
+    /* carry of the countdown; clear after a move */
+    bool carry;
+    /* a move leaves the overflow flag as its calls left it; the countdown clears it */
+    bool moved;
+} MoveIntoPanelResult;
+
+/* ai_attackStepVanishAndStrike */
+typedef struct {
+    bool carry;
+    bool overflow;
+} VanishStepResult;
+
+/* object_playSfxAndWait */
+typedef struct {
+    u32 frames_left;
+    u32 old_timer;
+} SfxWaitResult;
+
+/* t3_0x9e_updateCollisionObject_80D9024 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 collision;   /* r7 */
+    u32 nzValue;     /* value that reproduces the final N and Z flags */
+} CollisionObjectUpdate;
+
+/* copyParallelArrayEntry_8010940, battle_shiftHandSlotsDown_801092C */
+enum {
+    HAND_SLOT_COUNT = 6    /* entries in each array: the gap from one array to the next */
+};
+
+/* Seven parallel arrays with one entry per hand slot, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u16 unk_02[HAND_SLOT_COUNT];
+    u16 unk_0E[HAND_SLOT_COUNT];
+    u16 unk_1A[HAND_SLOT_COUNT];
+    u16 unk_26[HAND_SLOT_COUNT];
+    u16 unk_32[HAND_SLOT_COUNT];
+    u8 unk_3E[HAND_SLOT_COUNT];
+    u8 unk_44[HAND_SLOT_COUNT];
+} HandSlotArrays;
+
 #endif
