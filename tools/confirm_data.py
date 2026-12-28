@@ -997,9 +997,40 @@ GENERIC = set("""music song sound track data sequence stream channel part seq sl
 wave sample sprite gfx comp tile tiles tileset tilemap tilemaps palette palettes graphics image picture obj bg background map maps anim animation frame frames list script
 scripts set colors index chip icon mystery contents placement encounter enemy setup cutscene cutscenescript skip ccs camera warp text archive transfer digit column banner
 coordinate event compressed blob raw pal variant""".split())      # words that say no more than the rules check
-BY_ROLE = {"panel palette frame": "panel battle", "enemy setup": "battle", "encounter list": "battle", "banner record": "battle", "banner tile column": "battle"}
+BY_ROLE = {"panel palette frame": "panel battle", "enemy setup": "battle", "encounter list": "battle", "banner record": "battle", "banner tile column": "battle", "chip picture": "battle"}
 AREA = re.compile(r"(?i)(acdc|central|cyber_?academy|seaside|green|sky_?acdc|sky|expo_?site|robot_?control|aquarium|judge_?tree|mr_?weather|pavilion|home_?pages?|undernet|underground"
                   r"|graveyard(?:immortal)?)_?(town|area)?")
+
+
+@functools.lru_cache(None)
+def confirmed_words() -> dict[str, set[str]]:
+    """confirmed function -> the words of its name"""
+    import name_data as nd
+    st = nd.entry_statuses()
+    return {f: {w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", re.sub(r"_[0-9A-Fa-f]{7}$", "", f)) if len(w) > 2}
+            for f in df.functions()[1] if st.get(f) == "confirmed"}
+
+
+WORDS: dict[int, dict[str, str]] = {}
+
+
+def shown_words(labels) -> None:
+    """Fill WORDS: label address -> word -> how the runs show it. A word counts only when it holds for every recorded read of the label, on
+    all routes: a confirmed function with the word in its name read it or called the reader, or every read was on one map number.
+    One read without it refutes the word. The battle settings of an event are no proof: they stay after the battle."""
+    assert not df.SELECT
+    for a in labels:
+        evs = df.events().get(a, [])
+        if not evs:
+            continue
+        per = []
+        for e in evs:
+            by = {w: f for q in (e.lr, e.site, e.pc) if q for f in [df.function_at(q)] for w in confirmed_words().get(f, ())}
+            per.append(by)
+        got = {w: f"every recorded read is by or for a confirmed function with that word, as {per[0][w]}" for w in per[0] if all(w in q for q in per)}
+        if len({(e.group, e.map) for e in evs}) == 1:
+            got[f"map{evs[0].map}"] = f"every recorded read is on map 0x{evs[0].group:02X}:0x{evs[0].map:02X}"
+        WORDS[a] = got
 
 
 def name_shown(n: str, u, a: int) -> str:
@@ -1017,6 +1048,8 @@ def name_shown(n: str, u, a: int) -> str:
         if u.role == "track" and (k := re.search(r"Track (\d+) of", u.text)) and w in (k[1], ["zero", "one", "two", "three", "four", "five", "six", "seven"][min(int(k[1]), 7)]):
             continue
         if w in BY_ROLE.get(u.role, "").split() or w == "pos" and "set_camera_pos" in u.text:
+            continue
+        if w in WORDS.get(a, {}) or w.isdigit() and f"map{w}" in WORDS.get(a, {}) and re.search(rf"(?i)map_?{w}(?!\d)", base):
             continue
         if w not in GENERIC and len(w) > 1 or w.isdigit():
             return t
@@ -1128,6 +1161,7 @@ def cmd_promote(a: argparse.Namespace) -> None:
         st, why, route = settle(vs[n])
         if st == "confirmed" and lv.get(n) in ("probable", "hypothesis"):
             by_route[route].append(n)
+    shown_words(df.data_labels()[n] for names in by_route.values() for n in names)
     for route, names in sorted(by_route.items()):
         df.SELECT[:] = [route] if route else []
         for f in (df.done, df.events, total, uses, judged, song_voices, maps_seen):
@@ -1142,6 +1176,7 @@ def cmd_promote(a: argparse.Namespace) -> None:
             old = yaml.safe_load(path.read_text())
             text = plain(v.text or u.text)
             fits, named = name_fits(n, u, x), not ENTRY.match(n)
+            words = "".join(f"; {w}: {why}" for w, why in WORDS.get(x, {}).items() if named and w in n.lower().replace("_", "") and w not in GENERIC)
             if named and (word := name_shown(n, u, x)):
                 counts[f"{u.role}: left, the name says more than the runs show"] += 1
                 more.append((n, word, u.role))
@@ -1170,7 +1205,7 @@ def cmd_promote(a: argparse.Namespace) -> None:
             old["open_questions"] = []
             old.setdefault("evidence", []).append({
                 "method": "runtime", "date": today,
-                "detail": f"The original game, route {route or '(all recorded routes)'} replayed with every value traced back to the ROM byte it came from: {v.why}.",
+                "detail": f"The original game, route {route or '(all recorded routes)'} replayed with every value traced back to the ROM byte it came from: {v.why}{words}.",
                 "refs": [str(defs[n][0].relative_to(ROOT)), "tools/confirm_data.py", "tools/data_flow.c"],
                 "reproduce": f"python3 tools/data_flow.py run {route} && python3 tools/confirm_data.py check " + (f"--route {route} " if route else "") + n,
                 "result": f"confirmed by the rule for: {u.role}"})
