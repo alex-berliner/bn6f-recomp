@@ -9130,26 +9130,21 @@ static inline bool call_encryption_80070e6(u32 index) {
     return result.flags == 0;
 }
 
-typedef struct { u32 r2; Rec_clear_tile_row_dest *r3; u32 r4, r5; } call_text_decodeCharTiles8_801263D0_81263D0_result;
-/* register form: generated wrapper: text_decodeCharTiles8_801263D0_81263D0 has no typed C interface yet */
-static inline call_text_decodeCharTiles8_801263D0_81263D0_result call_text_decodeCharTiles8_801263D0_81263D0(u32 r0, u32 r2, u32 r3, u32 r6) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R6 = r6;
-    GUEST_CALL(text_decodeCharTiles8_801263D0_81263D0);
-    return (call_text_decodeCharTiles8_801263D0_81263D0_result){ R2, G(Rec_clear_tile_row_dest, R3), R4, R5 };
-}
+u32 decode_char_tiles8(const u8 *text, u16 *first_tiles, u16 *second_tiles, u32 base_tile);
 
-/* Value passed to the glyph decoder in r6: colour bank in bits 12+, plus 0x200 */
-#define CHIP_NAME_STYLE_BASE 0x200
+/* One entry of a submenu chip list; layout as this function uses it */
+typedef struct {
+    u16 ChipId;
+    u8 ColorState;   /* above 1 selects the alternate colour */
+    u8 unk_03;
+} DrawChipNameEntry;
 
-/* Chip list entries are 4 bytes: u16 chip id, then a u8 that selects the style */
-#define CHIP_ENTRY_SIZE  4
-#define CHIP_ENTRY_STATE 2
-
-/* Index of the placeholder name in the fallback text table (off_81263C4) */
-#define PLACEHOLDER_NAME_ID 4
+enum {
+    CHIP_NAME_STYLE_BASE = 0x200,   /* tile style: colour bank in bits 12+, plus this base */
+    LAYOUT_BLANK_EMPTY_MASK = 0xF,  /* part of the layout that leaves empty entries blank */
+    TILE_ROW_ENTRIES = 8,           /* tile-map entries in one 8-wide strip */
+    PLACEHOLDER_NAME_ID = 4         /* placeholder name in the fallback text table (off_81263C4) */
+};
 
 /* Zero 16 bytes of tile data */
 static void clear_tile_row(Rec_clear_tile_row_dest *dest) {
@@ -9163,7 +9158,7 @@ static void clear_tile_row(Rec_clear_tile_row_dest *dest) {
 static void reset_submenu_on_bad_chip(void) {
     SubMenu *submenu = eToolkit.SubmenuPtr;
 
-    submenu->TileFlags = submenu->TileFlags | 1;
+    submenu->TileFlags |= 1;
 
     submenu->SpriteSource = 0;
     submenu->PendingOperation = 0;
@@ -9183,25 +9178,26 @@ static void reset_submenu_on_bad_chip(void) {
 void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles,
                                  u32 normal_color, u32 alt_color, u32 layout) {
     s32 row_count = layout >> 4;
-    u32 blank_empty_rows = layout & 0xF;
+    u32 blank_empty_rows = layout & LAYOUT_BLANK_EMPTY_MASK;
     u32 normal_style = (normal_color << 12) | CHIP_NAME_STYLE_BASE;
     u32 alt_style = (alt_color << 12) | CHIP_NAME_STYLE_BASE;
 
-    u32 entry = (u32)(uintptr_t)chip_list + first_index * CHIP_ENTRY_SIZE;
-    u32 upper_tiles = (u32)(uintptr_t)tiles;
-    u32 lower_tiles = (u32)(uintptr_t)tiles + 0x10;
+    const DrawChipNameEntry *entry = (const DrawChipNameEntry *)chip_list + first_index;
+    u16 *upper_tiles = tiles;
+    u16 *lower_tiles = tiles + TILE_ROW_ENTRIES;
     s32 row = 0;
 
     do {
         u32 style = normal_style;
-        const u32 *name_table = TextScriptChipNamesPtrs;
-        u32 name_id = LD16(entry);
+        /* The name tables hold the addresses of text archives */
+        const u16 *const *name_table = (const u16 *const *)TextScriptChipNamesPtrs;
+        u32 name_id = entry->ChipId;
 
         if (name_id == 0 && blank_empty_rows != 0) {
-            clear_tile_row(G(Rec_clear_tile_row_dest, upper_tiles));
-            clear_tile_row(G(Rec_clear_tile_row_dest, lower_tiles));
-            upper_tiles += 0x10;
-            lower_tiles += 0x10;
+            clear_tile_row((Rec_clear_tile_row_dest *)upper_tiles);
+            clear_tile_row((Rec_clear_tile_row_dest *)lower_tiles);
+            upper_tiles += TILE_ROW_ENTRIES;
+            lower_tiles += TILE_ROW_ENTRIES;
         } else {
             bool use_placeholder = true;
 
@@ -9211,29 +9207,28 @@ void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *ti
                     reset_submenu_on_bad_chip();
                 } else {
                     use_placeholder = false;
-                    if (LD8(entry + CHIP_ENTRY_STATE) > 1)
+                    if (entry->ColorState > 1)
                         style = alt_style;
                 }
             }
             if (use_placeholder) {
-                name_table = off_81263C4;
+                name_table = (const u16 *const *)off_81263C4;
                 name_id = PLACEHOLDER_NAME_ID;
             }
 
             /* The high byte picks a text archive, the low byte a string in it */
-            u16 *archive = G(u16, name_table[(name_id >> 8)]);
-            u32 name = (u32)(uintptr_t)archive + (u32)archive[(name_id & 0xFF)];
+            const u16 *archive = name_table[(name_id >> 8)];
+            const u8 *name = (const u8 *)archive + archive[(name_id & 0xFF)];
 
-            /* The decoder returns the advanced tile pointers */
-            call_text_decodeCharTiles8_801263D0_81263D0_result decoded =
-                call_text_decodeCharTiles8_801263D0_81263D0(name, upper_tiles, lower_tiles, style);
-            upper_tiles = decoded.r2;
-            lower_tiles = (u32)(uintptr_t)decoded.r3;
+            /* Both strips advance by the number of entries decoded */
+            u32 entries = decode_char_tiles8(name, upper_tiles, lower_tiles, style);
+            upper_tiles += entries;
+            lower_tiles += entries;
         }
 
-        entry += CHIP_ENTRY_SIZE;
-        upper_tiles += 0x10;
-        lower_tiles += 0x10;
+        entry++;
+        upper_tiles += TILE_ROW_ENTRIES;
+        lower_tiles += TILE_ROW_ENTRIES;
         row++;
     } while (row < row_count);
 }

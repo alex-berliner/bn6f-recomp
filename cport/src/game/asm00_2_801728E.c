@@ -5219,14 +5219,7 @@ static inline bool call_battle_isPaused_object_updatePoisonPanelStatus_801A186(v
     return result.paused == 0;
 }
 
-typedef struct { PanelData *r0; u32 r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186 call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_updatePoisonPanelStatus_801A186){ G(PanelData, R0), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -5240,59 +5233,72 @@ static inline void call_object_addHP(u32 r0, BattleObject *object) {
     object_add_hp(object, (s32)r0);
 }
 
-/* object_updatePoisonPanelStatus_801A186 (0801A186): per-frame check for a battle object
- * standing on a poison panel. Ticks the poison timer, and on the healing panel code
- * may add 1 HP.
- *
- * Only the battle-state path sets r2; every other path leaves r2 as the callees left it.
- * Note: the original leaves r2 as object_addHP left it, and object_addHP is assumed to
- * preserve r2 (its contract lists no register outputs). */
+/* object_updatePoisonPanelStatus_801A186 (0801A186): per-frame panel effects for a battle object.
+ * On a poison panel it ticks the poison timer and, when it runs out, counts one point of
+ * poison damage. A wood-element object on a grass panel may heal 1 HP. */
 
+#define GAME_HEADER_FLAG_MASK 0x8000028u   /* dword_801A1FC (=GameHeader): flags that block poison */
 
-#define GAME_HEADER_FLAG_MASK 0x8000028u   /* dword_801A1FC (=GameHeader) */
-#define POISON_PANEL_TYPE     4
-#define POISON_TIMER_RELOAD   6
-#define POISON_COUNTER_OFFSET 0x8C         /* u16 counter in collision data, unnamed in asm */
+enum {
+    POISON_PANEL_TYPE = 4,
+    GRASS_PANEL_TYPE = 6,
+    ELEMENT_MASK = 0xF,
+    WOOD_ELEMENT = 4,
+    LOW_HP_LIMIT = 9,          /* at or below this HP, healing follows the step counter */
+    POISON_TIMER_RELOAD = 6
+};
 
-static PoisonPanelResult leave_r2(void) {
-    PoisonPanelResult r = { false, 0 };
-    return r;
+/* Nothing for the caller to take over: the panel was never looked up. */
+static PoisonPanelResult no_leftover_value(void) {
+    PoisonPanelResult result = { false, 0 };
+    return result;
+}
+
+/* The value the original leaves behind for its caller once it has gone past the panel lookup. */
+static PoisonPanelResult leftover_value_object_updatePoisonPanelStatus_801A186(u32 value) {
+    PoisonPanelResult result = { true, value };
+    return result;
 }
 
 PoisonPanelResult update_poison_panel(BattleObject *object) {
-    CollisionData *collision; PanelData *panel; u32 panel_type, kind, flags; BattleState *battle_state; u32 gate;
+    CollisionData *collision;
+    PanelData *panel;
+    u32 panel_type, kind, flags;
+    BattleState *battle_state;
+    u32 gate;
     s32 timer_after;
+    /* The panel lookup leaves the address of its implementation (Thumb bit set). */
+    const u32 lookup_leftover = A__object_getPanelDataOffset + 1;
 
     /* Nothing happens while time is stopped or the battle is paused. */
     if (!call_battle_isTimeStop_object_updatePoisonPanelStatus_801A186())
-        return leave_r2();
+        return no_leftover_value();
     if (!call_battle_isPaused_object_updatePoisonPanelStatus_801A186())
-        return leave_r2();
+        return no_leftover_value();
 
     collision = object->CollisionDataPtr;
     if (collision->Region == 0)
-        return leave_r2();
+        return no_leftover_value();
 
-    panel = call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(collision->PanelX,
-                                           collision->PanelY).r0;
-    if (panel == 0)
-        return leave_r2();
+    panel = panel_data_lookup(collision->PanelX, collision->PanelY).panelData;
+    if (panel == NULL)
+        return leftover_value_object_updatePoisonPanelStatus_801A186(lookup_leftover);
 
     panel_type = panel->Type;
     if (panel_type == POISON_PANEL_TYPE) {
         flags = call_object_getFlag_object_updatePoisonPanelStatus_801A186(object);
         if ((flags & GAME_HEADER_FLAG_MASK) == 0) {
-            /* Poison panel without the protection flag: count the timer down. */
-            timer_after = (u32)collision->PoisonPanelTimer - 1;
+            /* Unprotected on poison: count the timer down. */
+            timer_after = collision->PoisonPanelTimer - 1;
             collision->PoisonPanelTimer = timer_after;
             if (timer_after >= 0)
-                return leave_r2();
-            /* Timer ran out: reload it and bump the poison counter. */
+                return leftover_value_object_updatePoisonPanelStatus_801A186(lookup_leftover);
+            /* Timer ran out: reload it and add the poison damage. */
             collision->PoisonPanelTimer = POISON_TIMER_RELOAD;
-            collision->PanelDamage6 = (u32)collision->PanelDamage6 + 1;
-            return leave_r2();
+            collision->PanelDamage6++;
+            return leftover_value_object_updatePoisonPanelStatus_801A186(lookup_leftover);
         }
-        /* Protected: the original falls through with the flag value in r0. */
+        /* Protected: the original goes on to the grass check with the flag word. */
         kind = flags;
     } else {
         kind = panel_type;
@@ -5300,35 +5306,32 @@ PoisonPanelResult update_poison_panel(BattleObject *object) {
 
     /* Not a poison tick: reset the timer, then check for the healing case. */
     collision->PoisonPanelTimer = 0;
-    if (kind != 6)
-        return leave_r2();
-    if ((object->Element & 0xF) != 4)
-        return leave_r2();
+    if (kind != GRASS_PANEL_TYPE)
+        return leftover_value_object_updatePoisonPanelStatus_801A186(lookup_leftover);
+    if ((object->Element & ELEMENT_MASK) != WOOD_ELEMENT)
+        return leftover_value_object_updatePoisonPanelStatus_801A186(lookup_leftover);
 
     battle_state = eToolkit.BattleStatePtr;
-    /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
+    /* Gate on the panel effect timer, or on the turn step counter at low HP. */
     gate = battle_state->PanelEffectTimer;
-    if ((u32)object->HP <= 9)
+    if (object->HP <= LOW_HP_LIMIT)
         gate = battle_state->PanelTurnStepCounter;
     if (gate != 0)
-        return leave_r2();
+        return leftover_value_object_updatePoisonPanelStatus_801A186((u32)(uintptr_t)battle_state);
 
     call_object_addHP(1, object);
 
-    {
-        PoisonPanelResult r = { true, (u32)(uintptr_t)battle_state };
-        return r;
-    }
+    return leftover_value_object_updatePoisonPanelStatus_801A186((u32)(uintptr_t)battle_state);
 }
 
 Next object_updatePoisonPanelStatus_801A186(void) {
-    CollisionData *entry_r7 = G(CollisionData, R7);
+    u32 held_value = R7;
     PoisonPanelResult res = update_poison_panel(G(BattleObject, R5));
-    /* Write r2 only when the typed function computed it; otherwise keep the value
-     * the callees left in r2. Mask is all ones when set_r2 is true, else zero. */
+    /* Write the leftover only when the typed function produced one. Mask is all ones
+     * when it did, else zero. */
     u32 mask = 0u - (u32)res.set_r2;
     R2 = (res.r2_value & mask) | (R2 & ~mask);
-    R7 = (u32)(uintptr_t)entry_r7;   /* the original's pop restores r7 to its entry value */
+    R7 = held_value;
     RETURN_TO_CALLER();
 }
 

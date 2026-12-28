@@ -531,31 +531,10 @@ Next ai_clearScriptId(void) {
 }
 
 /* ── battle_enemyAI_preCheckChipUsage_810DAF0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 selected_chip, unused_1, unused_2, has_chip, attacker, unused_6, chip_param; } call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0;
-/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
-static inline call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0 call_battle_getSelectedChipForUse_800ED90_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r0, u32 r4, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
-    return (call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R1, R2, R3, R5, R6, R7 };
-}
-
 u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0(void) {
     return battle_get_chip_use_frame_counter();
-}
-
-typedef struct { u32 action_state, unused_3, unused_4; BattleObject *attacker; u32 unused_6, unused_7, unused_8, unused_9, unused_10, unused_11, unused_12; } call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0;
-/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
-static inline call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0 call_somethingWriteChipParams_80126E4_battle_enemyAI_preCheckChipUsage_810DAF0(u32 r0, u32 r5, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(somethingWriteChipParams_80126E4);
-    return (call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R3, R4, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
 u32 set_attack_zero(u32 attack, u32 object);
@@ -564,59 +543,65 @@ static inline void call_object_setAttack0_battle_enemyAI_preCheckChipUsage_810DA
     set_attack_zero(attack, object);
 }
 
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value, Struct2035280 *saved_state, u32 saved_context, u32 saved_address);
+ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse);
+
 /* Typed interface of battleObject_decrementChipHeldAndClearChip_800F322: takes the battle object. */
 void decrement_chip_held_and_clear_chip(BattleObject *object);
 
-/* Chip id is the low 9 bits of the selected-chip value (lsl #23 then lsr #23). */
-#define CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0 0x1FFu
+enum {
+    /* The chip id is the low 9 bits of the selected-chip value. */
+    SELECTED_CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0 = 0x1FF,
+    /* Enemy AI may use a chip only once the chip use frame counter reaches this value. */
+    CHIP_USE_MIN_FRAME_COUNTER = 0x12C
+};
 
-/* Enemy AI may use a chip only when battle_getStateUnk40 reports at least this value. */
-#define CHIP_USE_MIN_STATE_battle_enemyAI_preCheckChipUsage_810DAF0 0x12C
+/* used_chip is 1 if the enemy used a chip, else 0.
+ * last_value is the selected chip's use frames, or the frame counter threshold
+ * when the counter has not reached it yet. */
+typedef struct { u32 used_chip; u32 last_value; } EnemyAiPrecheckResult;
 
-/* Pre-check result: used_chip is 1 if the enemy used a chip, else 0.
- * attacker is the battle object the check ran for. */
-typedef struct { u32 used_chip; u32 attacker; } enemy_ai_precheck_result;
-
-/* compared_limit is written only when the threshold is compared and not reached
- * (the original leaves the threshold behind on that path). */
-static enemy_ai_precheck_result enemy_ai_precheck_chip_usage(u32 hand_selector, u32 object, u32 *compared_limit) {
-    /* Look up the chip the object has selected, from its side's hand when it has one. */
-    call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0 selection =
-        call_battle_getSelectedChipForUse_800ED90_battle_enemyAI_preCheckChipUsage_810DAF0(object, hand_selector, 0);
-
-    /* The state getter does not change the object, so it is still the attacker here. */
-    enemy_ai_precheck_result no_use = { 0, selection.attacker };
+static EnemyAiPrecheckResult enemy_ai_precheck_chip_usage(BattleObject *object, u32 attack_vars) {
+    /* Look up the chip the object has selected, from its side's hand when it has one.
+     * The second argument is only saved and restored by the lookup, so nothing is carried in it. */
+    ChipSelection_battle_getSelectedChipForUse_800ED90 selection =
+        select_chip_for_use(object, 0, (Struct2035280 *)object, 0, attack_vars);
+    EnemyAiPrecheckResult result = { 0, selection.chip_stat };
 
     /* No chip selected. */
-    if (selection.has_chip == 0)
-        return no_use;
+    if (selection.chips_held == 0)
+        return result;
 
-    u32 chip_id = selection.selected_chip & CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0;
+    u32 chip_id = selection.chip & SELECTED_CHIP_ID_MASK_battle_enemyAI_preCheckChipUsage_810DAF0;
 
-    /* Only proceed once the enemy state has reached the threshold (signed compare). */
-    if ((s32)call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0() < CHIP_USE_MIN_STATE_battle_enemyAI_preCheckChipUsage_810DAF0) {
-        *compared_limit = CHIP_USE_MIN_STATE_battle_enemyAI_preCheckChipUsage_810DAF0;
-        return no_use;
+    /* Only proceed once the frame counter has reached the threshold (signed compare). */
+    if ((s32)call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0() < CHIP_USE_MIN_FRAME_COUNTER) {
+        result.last_value = CHIP_USE_MIN_FRAME_COUNTER;
+        return result;
     }
 
-    call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0 write =
-        call_somethingWriteChipParams_80126E4_battle_enemyAI_preCheckChipUsage_810DAF0(chip_id, selection.attacker, selection.chip_param);
+    /* Load the chip into the attack variables, counting one use of it. */
+    ChipParamsResult params = write_chip_params(chip_id, (uintptr_t)object, attack_vars, true);
 
-    call_object_setAttack0_battle_enemyAI_preCheckChipUsage_810DAF0(write.action_state, (uintptr_t)write.attacker);
-    decrement_chip_held_and_clear_chip(write.attacker);
-    return (enemy_ai_precheck_result){ 1, (uintptr_t)write.attacker };
+    /* Start the chip's attack action and remove the chip from the held ones. */
+    call_object_setAttack0_battle_enemyAI_preCheckChipUsage_810DAF0(params.chipByteB, (uintptr_t)object);
+    decrement_chip_held_and_clear_chip(object);
+
+    result.used_chip = 1;
+    return result;
 }
 
-/* battle_enemyAI_preCheckChipUsage_810DAF0 (0x0810DAF0): r4 r5 r7 r10 in, r0 out (0 or 1). */
+/* battle_enemyAI_preCheckChipUsage_810DAF0 (0x0810DAF0): takes the battle object and its attack
+ * variables, returns 1 if a chip was used, else 0. */
 Next battle_enemyAI_preCheckChipUsage_810DAF0(void) {
     u32 saved_r4 = R4;
-    AIState *saved_r6 = G(AIState, R6);
-    enemy_ai_precheck_result result = enemy_ai_precheck_chip_usage(saved_r4, R5, &R1);
+    u32 saved_r6 = R6;
+    EnemyAiPrecheckResult result = enemy_ai_precheck_chip_usage(G(BattleObject, R5), R7);
     R0 = result.used_chip;
-    R5 = result.attacker;
+    R1 = result.last_value;
     /* The original pops r4 and r6 back to their entry values, so restore them. */
     R4 = saved_r4;
-    R6 = (u32)(uintptr_t)saved_r6;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -15348,79 +15333,69 @@ Next battle_aiSnakeArmStepInitStage4(void) {
 }
 
 /* ── battle_aiSnakeArmTickStep_8112A78 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78;
-/* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
-static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78){ R0, R1, R3, R4, R5, R6, R7 };
-}
-
+u32 set_attack_zero(u32 attack, u32 object);
+NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4, AIState *entry_r6, AIAttackVars *entry_r7);
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_battle_aiSnakeArmTickStep_8112A78(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
+
+enum {
+    SNAKE_ARM_TIMER_DISABLED = 0xFF,
+    SNAKE_ARM_ACTION_PANEL_CHOICE = 0xA,
+    SNAKE_ARM_ACTION_DASH = 0xB,
+    SNAKE_ARM_SCAN_TRIGGERED_OFFSET = 0x74,  /* offset of ExtraWord74, the "trigger fired" flag */
+    SNAKE_ARM_SCAN_WORD64_OFFSET = 0x64,     /* offset of ExtraWord64 */
+    SNAKE_ARM_SCAN_SUM_SEED = 0x7F,
+    SNAKE_ARM_SCAN_AUX = 0x84,
+    SNAKE_ARM_BLOCKING_FLAG = 0x8000,        /* object flag that prevents the dash */
+    SNAKE_ARM_DASH_ATTACK_BOOST = 0x64,
+    SNAKE_ARM_DASH_TIMER_OR_CYCLES = 0x68
+};
 
 /* battle_aiSnakeArmTickStep_8112A78: Snake Arm AI per-frame tick.
  * Decrements the attack countdown, triggers the dash when ready,
  * and configures per-difficulty attack parameters.
- * Returns r1 (last attack-init or scan result); r5 is preserved. */
-static u32 snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
-                          AIAttackVars *attack_vars, u32 r1_in) {
+ * last_value receives the last scan sum or the blocking flag; when an attack is
+ * started it keeps what the attack setup leaves there, and otherwise it is unchanged. */
+static void snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
+                           AIAttackVars *attack_vars, u32 *last_value) {
     /* Always clear the "trigger fired" flag at the start of each tick */
     obj->ExtraWord74 = 0;
 
-    /* Advance the countdown timer */
-    u32 timer = ai_state->Timer;
-    if (timer != 0xFF) {
-        timer -= 1;
-        ai_state->Timer = timer;
-        if (timer == 0) {
-            /* Timer expired → prepare the attack (pick a panel, set attack 0xA) */
-            attack_vars->PanelChooseCallback = A_ai_pickRandomPanelExcludingSelf + 1;
-            call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 prep = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xA, (uintptr_t)obj);
-            ai_state->ScriptId = 0;
-            return prep.r1;
-        }
+    /* Advance the countdown; when it expires, start the panel choice */
+    if (ai_state->Timer != SNAKE_ARM_TIMER_DISABLED && --ai_state->Timer == 0) {
+        attack_vars->PanelChooseCallback = A_ai_pickRandomPanelExcludingSelf + 1;
+        set_attack_zero(SNAKE_ARM_ACTION_PANEL_CHOICE, (u32)(uintptr_t)obj);
+        ai_state->ScriptId = 0;
+        return;
     }
 
-    /* Timer is 0xFF or still counting: check whether the attack should fire */
+    /* Timer is disabled or still counting: check whether the attack should fire */
     if (obj->ExtraWord60 == 0)
-        return r1_in;
+        return;
 
     /* Disarm the trigger so it won't fire again next frame */
     obj->ExtraWord60 = 0;
 
-    /* Reject if enemies occupy the snake's own target row (0x74) */
-    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 scan_own =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x74, 0x7F, 0x84, obj);
-    if (scan_own.r0 != 0)
-        return scan_own.r1;
+    /* Reject if any scanned actor already has its "trigger fired" flag set */
+    NonzeroParamSum triggered = find_nonzero_params(SNAKE_ARM_SCAN_TRIGGERED_OFFSET, SNAKE_ARM_SCAN_SUM_SEED,
+                                                    SNAKE_ARM_SCAN_AUX, obj, ai_data, ai_state, attack_vars);
+    if (triggered.count != 0) {
+        *last_value = triggered.sum;
+        return;
+    }
 
-    /* Reject if enemies occupy the player's row (0x64) */
-    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_battle_aiSnakeArmTickStep_8112A78 scan_player =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_battle_aiSnakeArmTickStep_8112A78(0x64, 0x7F, 0x84, obj);
-    if (scan_player.r0 != 0)
-        return scan_player.r1;
+    /* Reject if any scanned actor has a nonzero ExtraWord64 */
+    NonzeroParamSum busy = find_nonzero_params(SNAKE_ARM_SCAN_WORD64_OFFSET, SNAKE_ARM_SCAN_SUM_SEED,
+                                               SNAKE_ARM_SCAN_AUX, obj, ai_data, ai_state, attack_vars);
+    if (busy.count != 0) {
+        *last_value = busy.sum;
+        return;
+    }
 
-    /* Reject if the disable flag (bit 15) is set */
-    u32 flags = call_object_getFlag_battle_aiSnakeArmTickStep_8112A78(obj);
-    if (flags & 0x8000)
-        return 0x8000;
+    /* Reject if the blocking object flag is set */
+    if (object_read_flags(obj) & SNAKE_ARM_BLOCKING_FLAG) {
+        *last_value = SNAKE_ARM_BLOCKING_FLAG;
+        return;
+    }
 
     /* All checks passed: mark triggered and load difficulty-scaled parameters */
     obj->ExtraWord74 = 1;
@@ -15434,23 +15409,29 @@ static u32 snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state,
     attack_vars->Damage = byte_81129D0[tier];
 
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
-    attack_vars->AttackBoost2 = 0x64;
-    attack_vars->TimerOrCycles = 0x68;
+    attack_vars->AttackBoost2 = SNAKE_ARM_DASH_ATTACK_BOOST;
+    attack_vars->TimerOrCycles = SNAKE_ARM_DASH_TIMER_OR_CYCLES;
 
     /* Reset sub-state fields for the dash */
     obj->ExtraWord68 = 0;
     obj->ExtraWord6c = 0;
     obj->ExtraWord70 = 0;
 
-    /* Initialise attack 0xB (Snake Arm dash) */
-    call_object_setAttack0_result_battle_aiSnakeArmTickStep_8112A78 final = call_object_setAttack0_battle_aiSnakeArmTickStep_8112A78(0xB, (uintptr_t)obj);
-    return final.r1;
+    /* Start the Snake Arm dash */
+    *last_value = tier;
+    set_attack_zero(SNAKE_ARM_ACTION_DASH, (u32)(uintptr_t)obj);
 }
 
 /* battle_aiSnakeArmTickStep_8112A78(r4=ai_data, r5=obj, r6=ai_state, r7=attack_vars,
  *   r10, lr) -> r1 */
 Next battle_aiSnakeArmTickStep_8112A78(void) {
-    R1 = snake_arm_tick(G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), R1);
+    u32 ai_data = R4;
+    u32 ai_state = R6;
+    u32 attack_vars = R7;
+    snake_arm_tick(G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), &R1);
+    R4 = ai_data;
+    R6 = ai_state;
+    R7 = attack_vars;
     RETURN_TO_CALLER();
 }
 
@@ -27785,136 +27766,80 @@ Next battleObject_dispatchBehaviorStep_8116CE0(void) {
 }
 
 /* ── battle_initSpriteType23_8116D00 ── */
-/* Object offsets for the battle sprite record pointed to by R5 */
-#define oBattleSprite_Type       0x00   /* class/type ID byte */
-#define oBattleSprite_Animation  0x04   /* animation index */
-#define oBattleSprite_Variant    0x05   /* if non-zero, use alternate coordinates */
-#define oBattleSprite_State      0x08   /* current behavior step */
-#define oBattleSprite_SubState   0x09   /* y-offset sub-state */
-#define oBattleSprite_AnIM1      0x0C   /* animation ID primary slot */
-#define oBattleSprite_AnIM2      0x0D   /* animation ID secondary slot */
+enum {
+    GUI_SPRITE_ID = 2,               /* entry of the GUI sprite table */
+    GUI_SPRITE_BYTE3_battle_initSpriteType23_8116D00 = 0x80,         /* initial value of the sprite's byte +3 */
+    SPRITE_PALETTE_BANK = 0xC,
+    SPRITE_SLOT_VALUE = 0x38B,       /* halfword stored in the sprite's sub-entry slot */
 
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void call_initGuiSprite_sub_8116D00(u32 sprite_id, u32 gui_arg) {
-    R0 = sprite_id;
-    R1 = gui_arg;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+    START_ACTION_DEFAULT = 0,
+    START_ACTION_VARIANT = 4,
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void call_sprite_setAnimation_sub_8116D00(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
+    SPRITE_X_DEFAULT = 0x11A,
+    SPRITE_X_VARIANT = 0xAA,
+    SPRITE_Y = 0x97,
+};
 
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void call_sprite_loadAnimationData_sub_8116D00(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult battle_run_behavior_step(BattleObject *object);
 
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void call_sprite_noShadow_sub_8116D00(void) {
-    GUEST_CALL(sprite_noShadow);
-}
+/* Initialize a battle sprite object (type 0x23) with its animation, palette and
+ * slot settings, put it on screen, then run its first behavior step.
+ * fallback_sprite is used by initGuiSprite when the table entry asks for it. */
+static SpriteUpdateResult init_battle_sprite_and_run_step(u32 fallback_sprite, S2008450 *obj,
+                                                          u32 object_addr) {
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void call_sprite_setSubEntryPaletteBank_sub_8116D00(u32 bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
+    obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
 
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void call_sprite_setPalette_sub_8116D00(u32 pal) {
-    R0 = pal;
-    GUEST_CALL(sprite_setPalette);
-}
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_ID, fallback_sprite, object_addr, GUI_SPRITE_BYTE3_battle_initSpriteType23_8116D00);
 
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void call_sprite_setPriority_sub_8116D00(u32 priority) {
-    R0 = priority;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void call_slotList_storeHalfwordAndClearField(u32 slot) {
-    R0 = slot;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void call_sprite_setSubRecordFieldA_sub_8116D00(u32 value) {
-    R0 = value;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_setCoordinates outside this file, which has no typed C interface yet */
-static void call_sprite_setCoordinates_sub_8116D00(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* register form: calls battle_objectRunBehaviorStep_8116D6C outside this file, which has no typed C interface yet */
-static void call_battle_objectRunBehaviorStep(u32 sub_offset) {
-    R2 = sub_offset;
-    GUEST_CALL(battle_objectRunBehaviorStep_8116D6C);
-}
-
-/* Initialize a battle sprite object (type 0x23) with its animation, palette, and
- * slot settings, then immediately advance to the next behavior step.
- * gui_arg: second argument to initGuiSprite (passed through from R1).
- * obj: guest pointer to the battle sprite record (R5). */
-static void init_battle_sprite_and_run_step(u32 gui_arg, S2008450 *obj) {
-    /* Write the sprite class/type ID */
-    obj->Flags = 0x23;
-
-    /* Initialize GUI sprite slot 2, passing the caller's R1 context */
-    call_initGuiSprite_sub_8116D00(2, gui_arg);
-
-    /* Copy animation ID from offset 4 into the two animation slots at +0xC and +0xD */
+    /* Start the animation chosen by the object's first parameter */
     u8 anim_id = obj->Param1;
     obj->Animation = anim_id;
     obj->AnimationLoaded = anim_id;
 
-    /* Configure sprite rendering: animation, data load, no shadow */
-    call_sprite_setAnimation_sub_8116D00(anim_id);
-    call_sprite_loadAnimationData_sub_8116D00();
-    call_sprite_noShadow_sub_8116D00();
+    set_sprite_animation_sprite_setAnimation(header, anim_id);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
-    /* Palette and priority setup */
-    call_sprite_setSubEntryPaletteBank_sub_8116D00(0xC);
-    call_sprite_setPalette_sub_8116D00(0);
-    call_sprite_setPriority_sub_8116D00(0);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SPRITE_PALETTE_BANK, header, object_addr);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(0, header);
 
-    /* Reserve an OAM/sprite slot and initialize sub-record field */
-    call_slotList_storeHalfwordAndClearField(0x38B);
-    call_sprite_setSubRecordFieldA_sub_8116D00(0);
+    slot_store_halfword_and_clear_field(SPRITE_SLOT_VALUE, obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
 
-    /* Set behavior state to step 4 (active) */
-    obj->CurState = 4;
+    obj->CurState = CUR_STATE_UPDATE;
 
-    /* Choose coordinates based on variant flag at offset 5 */
-    u32 x_coord;
-    u32 y_offset;
+    /* The second parameter selects the other screen position and starting action */
+    u32 x_coord = SPRITE_X_DEFAULT;
+    u8 start_action = START_ACTION_DEFAULT;
     if (obj->Param2 != 0) {
-        x_coord = 0xAA;
-        y_offset = 4;
-    } else {
-        x_coord = 0x11A;
-        y_offset = 0;
+        x_coord = SPRITE_X_VARIANT;
+        start_action = START_ACTION_VARIANT;
     }
-    obj->CurAction = y_offset;
+    obj->CurAction = start_action;
 
-    /* Position the sprite on screen */
-    call_sprite_setCoordinates_sub_8116D00(x_coord, 0x97);
+    set_sprite_coordinates(x_coord, SPRITE_Y, (BattleObject *)obj);
 
-    /* Tail-advance: run the next behavior step (sets r0-r3, flags, possibly r5) */
-    call_battle_objectRunBehaviorStep(y_offset);
+    return battle_run_behavior_step((BattleObject *)obj);
 }
 
 /* battle_initSpriteType23_8116D00(r5 = battle sprite ptr, r1 = gui arg) */
 Next battle_initSpriteType23_8116D00(void) {
-    init_battle_sprite_and_run_step(R1, G(S2008450, R5));
+    SpriteUpdateResult update = init_battle_sprite_and_run_step(R1, G(S2008450, R5), R5);
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 

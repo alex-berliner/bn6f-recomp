@@ -5461,12 +5461,10 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
 
 /* ── battleObject_applyFullscreenShakeAndCameraBump_8031388 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
-    return R0;
+u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136(u32 coords, u32 owner) {
+    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
 }
 
 typedef struct {
@@ -5601,12 +5599,10 @@ Next battle_setupMessageWindow_80313B0(void) {
 
 /* ── battle_runTextboxUpdateAndSetStateBit1_80313D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
-static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
-    return R0;
+u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 coords, u32 owner) {
+    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
 }
 
 typedef struct {
@@ -5758,12 +5754,10 @@ Next battle_scrollTickStepOrStop_80313FC(void) {
 
 /* ── camera_edgeScrollTwoPass_8031420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
-static inline u32 call_sub_8031136(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
-    return R0;
+u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
+/* generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 calls its typed function applyShakeOffsetAndProject directly (C values, no guest registers) */
+static inline u32 call_sub_8031136(u32 coords, u32 owner) {
+    return applyShakeOffsetAndProject(G(ShakeCoords, coords), G(SpriteViewOwner, owner));
 }
 
 SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2, u32 mode, u32 carried_value);

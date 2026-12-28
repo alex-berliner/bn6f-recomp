@@ -1277,16 +1277,7 @@ static inline call_object_getCoordinatesForPanels_result call_object_getCoordina
     return (call_object_getCoordinatesForPanels_result){ result.x, result.y };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result){ R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 /* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
@@ -1294,18 +1285,19 @@ static inline u32 call_object_checkPanelParameters(u32 object, u32 aux, u32 want
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-#define PANEL_LIST_END        0x7F  /* terminator of a panel offset list */
-#define PANEL_SPEC_ALL_PANELS 0x80  /* spec bit 7: scan the whole field by panel flags */
-#define PANEL_SPEC_INDEX      0x7F  /* spec bits 0-6: offset list or flag filter index */
-#define FIELD_COLUMNS         6
-#define FIELD_ROWS            3
-
-/* Values the original leaves in r1, r2 and r3. */
+enum {
+    PANEL_LIST_END          = 0x7F, /* terminator of a panel offset list */
+    PANEL_SPEC_ALL_PANELS   = 0x80, /* spec bit 7: scan the whole field by panel flags */
+    PANEL_SPEC_INDEX        = 0x7F, /* spec bits 0-6: offset list or flag filter index */
+    PANEL_OFFSET_PAIR_BYTES = 2,    /* one list entry: signed dx, then signed dy */
+    FIELD_COLUMNS           = 6,
+    FIELD_ROWS              = 3
+};
 
 /* Spawn an effect object at the screen position of a panel. */
 static void spawn_effect_on_panel(u32 panelX, u32 panelY, u32 spawnArg, u32 effect) {
     call_object_getCoordinatesForPanels_result pos = call_object_getCoordinatesForPanels(panelX, panelY);
-    call_spawn_t1_0x0_EffectObject(pos.x, pos.y, spawnArg, effect);
+    spawn_effect_object_0(pos.x, pos.y, spawnArg, effect);
 }
 
 /* Spawn `effect` on a set of panels chosen by `spec`:
@@ -1332,7 +1324,7 @@ void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 objec
             while ((dx = list[offset]) != PANEL_LIST_END) {
                 u32 x = panelX + dx * direction;
                 u32 y = panelY + (u32)list[offset + 1];
-                offset += 2;
+                offset += PANEL_OFFSET_PAIR_BYTES;
 
                 if (call_object_isValidPanel(x, y) != 0)
                     spawn_effect_on_panel(x, y, listSpawnArg, effect);
@@ -1358,16 +1350,24 @@ void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 objec
     }
 }
 
+/* Spawn the panel effects and return the values left for the caller. */
+static PanelEffectsResult panel_effects_values(u32 panelX, u32 panelY, u32 effect, u32 spec,
+                                               u32 object, u32 listSpawnArg) {
+    PanelEffectsResult result;
+    spawn_panel_effects(panelX, panelY, effect, spec, object, listSpawnArg, &result);
+    return result;
+}
+
 /* battleObject_spawnPanelEffects_801BD3C(r0 = panel X, r1 = panel Y, r2 = effect, r3 = panel spec,
  *             r4 = object, r7 = spawn argument for list effects) */
 Next battleObject_spawnPanelEffects_801BD3C(void) {
-    u32 object = R4;    /* spawning overwrites r4; the caller gets it back */
-    PanelEffectsResult result;
-    spawn_panel_effects(R0, R1, R2, R3, object, R7, &result);
+    u32 object = R4, caller_r5 = R5;    /* spawning can change these; the caller gets them back */
+    PanelEffectsResult result = panel_effects_values(R0, R1, R2, R3, object, R7);
     R1 = result.panelY;
     R2 = result.effectOrRequired;
     R3 = result.specOrForbidden;
     R4 = object;
+    R5 = caller_r5;
     RETURN_TO_CALLER();
 }
 
@@ -1954,92 +1954,66 @@ Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
 }
 
 /* ── battle_drawChipCountsOAM_801C082 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
-/* generated wrapper: GetAIDataUnk0x48Flag calls its typed function read_ai_data_flags_GetAIDataUnk0x48Flag directly (C values, no guest registers) */
-static inline u32 call_GetAIDataUnk0x48Flag(u32 battle_object) {
-    return read_ai_data_flags_GetAIDataUnk0x48Flag(G(BattleObject, battle_object)).flags;
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082;
-/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
-static inline call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082 call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(u32 r0, u32 r4, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
-    return (call_battle_getSelectedChipForUse_800ED90_result_battle_drawChipCountsOAM_801C082){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
-
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value, Struct2035280 *saved_state, u32 saved_context, u32 saved_address);
 u32 alliance_direction_offset(u32 alliance);
-/* generated wrapper: object_getAllianceDirection calls its typed function alliance_direction_offset directly (C values, no guest registers) */
-static inline u32 call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(u32 alliance) {
-    u32 result = alliance_direction_offset(alliance);
-    return 0u - result;
-}
-
 u32 flip_direction(u32 a, u32 b);
-/* generated wrapper: object_getFlipDirection calls its typed function flip_direction directly (C values, no guest registers) */
-static inline u32 call_object_getFlipDirection(u32 a, u32 b) {
-    return flip_direction(a, b);
-}
-
 ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
-typedef struct { u32 x; u32 y; u32 visible; } call_projectObjectToScreen_800362C_result;
-/* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
-static inline call_projectObjectToScreen_800362C_result call_projectObjectToScreen_800362C(u32 object) {
-    ScreenProjection result = project_object_to_screen(G(Rec_draw_and_refresh_hp_gauges_position, object));
-    return (call_projectObjectToScreen_800362C_result){ result.x, result.y, result.visible };
-}
-
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
-/* generated wrapper: sprite_queueOamEntryThunk_802FE28 calls its typed function queue_sprite_oam_entry directly (C values, no guest registers) */
-static inline void call_sprite_queueOamEntryThunk_802FE28_battle_drawChipCountsOAM_801C082(u32 attr01, u32 attr2, u32 layer, u32 order) {
-    queue_sprite_oam_entry(attr01, attr2, layer, order);
-}
+
+enum {
+    ACTOR_SLOTS = 6,
+    FIRST_SLOT_ICON_ATTR2 = 0xAB50,         /* tile and palette of the first slot's chip icon */
+    ICON_ATTR2_PER_SLOT = 4,                /* each slot has its own icon tiles */
+    AI_FLAG_HIDE_CHIP_ICONS = 0x100000,
+    ICON_CENTER_OFFSET_X = 8,
+    ICON_STACK_STEP_X = 2,
+    ICON_STACK_STEP_Y = 2,
+    OAM_X_MASK = 0x1FF,
+    ICON_OAM_ATTR01 = 0x40000000,           /* size bits of the icon sprite */
+    ICON_OAM_LAYER = 2,
+    ICON_OAM_ORDER_BASE = 0xD0,
+};
 
 /* Draw a stack of chip icons for each active object on the requested side. */
 void draw_chip_counts_oam(u32 side) {
     Rec_dword_20352E0 *entry = dword_20352E0;
-    u32 attr2 = 0xAB50;
+    u32 attr2 = FIRST_SLOT_ICON_ATTR2;
 
-    for (u32 remaining = 6; remaining != 0; --remaining, entry += 1, attr2 += 4) {
+    for (u32 remaining = ACTOR_SLOTS; remaining != 0; --remaining, entry += 1, attr2 += ICON_ATTR2_PER_SLOT) {
         if (!entry->unk_00_u8 || entry->unk_03 != side)
             continue;
 
-        if (call_GetAIDataUnk0x48Flag((u32)(uintptr_t)entry->unk_04) & 0x100000)
+        if (read_ai_data_flags_GetAIDataUnk0x48Flag(entry->unk_04).flags & AI_FLAG_HIDE_CHIP_ICONS)
             continue;
 
-        u32 count = call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(
-            (u32)(uintptr_t)entry->unk_04, (uintptr_t)entry, remaining).r3;
+        u32 count = select_chip_for_use(
+            entry->unk_04, (u32)(uintptr_t)entry, &eStruct2035280, remaining, attr2).chips_held;
         if (count == 0)
             continue;
 
         BattleState *battleState = eToolkit.BattleStatePtr;
-        u32 direction = call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(
-            battleState->PlayerSide);
+        u32 direction = 0u - alliance_direction_offset(battleState->PlayerSide);
 
         BattleObject *object = entry->unk_04;
-        u32 flip = call_object_getFlipDirection(
-            object->Alliance, object->DirectionFlip);
+        u32 flip = flip_direction(object->Alliance, object->DirectionFlip);
 
-        call_projectObjectToScreen_800362C_result screen =
-            call_projectObjectToScreen_800362C((u32)(uintptr_t)entry->unk_04 + 0x34);
+        ScreenProjection screen = project_object_to_screen(
+            (Rec_draw_and_refresh_hp_gauges_position *)&entry->unk_04->X);
         if (!screen.visible)
             continue;
 
         /* Mirror the horizontal offset for the player's side. */
-        u32 x = (screen.x + ((s8)entry->unk_01 - 1) * direction - 8) & 0x1FF;
+        u32 x = (screen.x + ((s8)entry->unk_01 - 1) * direction - ICON_CENTER_OFFSET_X) & OAM_X_MASK;
         u32 y = (screen.y + (s8)entry->unk_02) & 0xFF;
-        u32 xStep = 2 * direction * flip;
+        u32 xStep = ICON_STACK_STEP_X * direction * flip;
 
         /* Stack the icons diagonally, wrapping Y independently of X. */
         for (; count != 0; --count) {
-            u32 attr01 = 0x40000000 + (x << 16) + y;
-            call_sprite_queueOamEntryThunk_802FE28_battle_drawChipCountsOAM_801C082(
-                attr01, attr2, 2, 0xD0 + count);
+            u32 attr01 = ICON_OAM_ATTR01 + (x << 16) + y;
+            queue_sprite_oam_entry(attr01, attr2, ICON_OAM_LAYER, ICON_OAM_ORDER_BASE + count);
             x -= xStep;
-            y = (y - 2) & 0xFF;
+            y = (y - ICON_STACK_STEP_Y) & 0xFF;
         }
     }
 }

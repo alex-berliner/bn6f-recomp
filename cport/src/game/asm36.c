@@ -25283,26 +25283,8 @@ Next sprite_tickExtraSummonAndQueueAnim_81380E0(void) {
 }
 
 /* ── battleObject_animateStepQueueOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6; u8 *r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateStepQueueOam;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateStepQueueOam call_battleObject_queueOamFromTableRow_811FAF4_battleObject_animateStepQueueOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateStepQueueOam){ R0, R5, R6, G(u8, R7) };
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
-typedef struct { u32 index; u32 byte; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateStepQueueOam;
-/* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateStepQueueOam call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateStepQueueOam(u32 index, u8 *table) {
-    anim_table_read_result result = read_anim_table_byte(index, table);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateStepQueueOam){ result.index, result.byte, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
-}
+RowDrawResult draw_table_row(u32 coords, u32 packed, u32 row, const u16 *tiles, u32 table_address, u32 extra_attr);
 
 /* battleObject_animateStepQueueOam: 08138104-08138170 THUMB, bn6f asm36.s:17802
  *
@@ -25310,80 +25292,57 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObje
  * timer in the high nibble of the animation byte. When the timer runs out, the
  * animation table advances and its result becomes the new timer. */
 
-/* Registers the typed function hands back to the adapter. */
+enum {
+    ANIM_ROW_MASK = 0xF,          /* low nibble of the animation byte: row in the tile table */
+    ANIM_TIMER_SHIFT = 4,         /* high nibble of the animation byte: step timer */
+    LINE_HEIGHT = 16,             /* vertical distance added per counted line */
+    STEP_DRAW_PACKED = 0x20002,   /* packed attribute argument for this draw */
+    ADDRESS_REGION_SHIFT = 24,    /* the top byte of an address selects the memory region */
+    VRAM_ADDRESS_REGION = 6,      /* video memory, which has no single-byte writes */
+    BYTE_IN_BOTH_HALVES = 0x101   /* repeats a byte in both bytes of a halfword */
+};
 
-typedef struct {
-    u32 a;
-    u32 b;
-} CmpPair;
-
-/* Pick a pair that gives the wanted carry and overflow. */
-static CmpPair cmp_pair_for_flags(bool carry, bool overflow) {
-    CmpPair p;
-    if (overflow) {
-        p.a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        p.b = carry ? 1u : 0x80000000u;
-    } else {
-        p.a = carry ? 1u : 0u;
-        p.b = carry ? 0u : 1u;
-    }
-    return p;
+/* Store the animation byte as the memory bus does: in video memory a byte write
+ * fills the whole aligned halfword with that byte. */
+static void store_anim_byte(u8 *dest, u8 value) {
+    u32 address = (u32)(uintptr_t)dest;
+    if ((address >> ADDRESS_REGION_SHIFT) == VRAM_ADDRESS_REGION)
+        *(u16 *)(dest - (address & 1)) = value * BYTE_IN_BOTH_HALVES;
+    else
+        *dest = value;
 }
 
-/* obj: battle object base (r5). attr_word: shifted into the high half of the OAM word (r0).
- * count_offset: halfword offset of a count scaled by 16 onto attr_offset (r2); 0 means none. */
-AnimStepOutcome battleObject_animateStepQueueOam_impl(Rec_anim_step_has_room_object *obj, u32 attr_word,
-                                                             u32 attr_offset, u32 count_offset,
-                                                             u32 anim_offset, u32 r4_arg,
-                                                             u32 r6_arg) {
-    /* Queue the OAM entry. The low half is attr_offset plus the count scaled by 16. */
-    u32 count = 0;
-    if (count_offset != 0)
-        count = LD16((u32)(uintptr_t)obj + count_offset);
-    u32 oam_word = (attr_word << 16) | (attr_offset + count * 16);
+/* The object's layout is chosen by the caller: the offsets of the animation byte and of
+ * the line counter are arguments. A line counter offset of 0 means there is none. */
+static void animate_step_queue_oam(u8 *object, u32 x, u32 y, u32 line_offset, u32 anim_offset,
+                                   const u16 *tiles, u32 table_address, u32 extra_attr,
+                                   u8 *anim_table) {
+    u32 line = 0;
+    if (line_offset != 0)
+        line = ((const u16 *)object)[line_offset / sizeof(u16)];
+    u32 coords = (x << 16) | (y + line * LINE_HEIGHT);
 
-    u32 anim_byte = LD8((u32)(uintptr_t)obj + anim_offset);
-    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_animateStepQueueOam q =
-        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_animateStepQueueOam(oam_word, 0x20002, anim_byte & 0xF,
-                                                       r4_arg, r6_arg);
-    obj = G(Rec_anim_step_has_room_object, q.r5);
+    u32 anim_byte = object[anim_offset];
+    RowDrawResult drawn = draw_table_row(coords, STEP_DRAW_PACKED, anim_byte & ANIM_ROW_MASK,
+                                         tiles, table_address, extra_attr);
 
-    /* Count down the step timer in the high nibble. On expiry, advance the animation table. */
-    u32 step_timer = anim_byte >> 4;
-    u32 timer_after = step_timer - 1;
-    u32 new_timer;
-    bool overflow = false;
-    if (timer_after != 0) {
-        new_timer = timer_after;
-    } else {
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_animateStepQueueOam adv =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_animateStepQueueOam(q.r0, q.r7);
-        ST8((u32)(uintptr_t)obj + anim_offset, (u8)adv.index);
-        new_timer = adv.byte;
-        overflow = adv.v;
+    /* Count down the step timer. On expiry, advance the animation table. */
+    u32 timer = (anim_byte >> ANIM_TIMER_SHIFT) - 1;
+    if (timer == 0) {
+        anim_table_read_result advanced = read_anim_table_byte(drawn.next_row, anim_table);
+        store_anim_byte(&object[anim_offset], advanced.index);
+        timer = advanced.byte;
     }
 
-    /* Write the timer back into the high nibble and keep the low nibble.
-     * The carry comes from the lsl #4 that shifts the timer up. */
-    bool carry = ((new_timer >> 28) & 1) != 0;
-    u8 current = LD8((u32)(uintptr_t)obj + anim_offset);
-    ST8((u32)(uintptr_t)obj + anim_offset, (u8)((current & 0xF) | (new_timer << 4)));
-
-    CmpPair flags = cmp_pair_for_flags(carry, overflow);
-    AnimStepOutcome out;
-    out.r1 = new_timer << 4;
-    out.r2 = anim_offset;
-    out.r3 = 0xF;
-    out.flag_cmp_a = flags.a;
-    out.flag_cmp_b = flags.b;
-    return out;
+    /* Write the timer back into the high nibble and keep the row. */
+    store_anim_byte(&object[anim_offset],
+                    (object[anim_offset] & ANIM_ROW_MASK) | (timer << ANIM_TIMER_SHIFT));
 }
 
 Next battleObject_animateStepQueueOam(void) {
-    u32 entry_r4 = R4;   /* the queue wrapper overwrites r4; the original pops it back */
-    AnimStepOutcome out = battleObject_animateStepQueueOam_impl(G(Rec_anim_step_has_room_object, R5), R0, R1, R2, R3, entry_r4, R6);
-    R2 = out.r2;
-    R4 = entry_r4;
+    u32 table_address = R4;   /* the original saves and restores it */
+    animate_step_queue_oam(G(u8, R5), R0, R1, R2, R3, G(const u16, table_address), table_address, R6, G(u8, R7));
+    R4 = table_address;
     RETURN_TO_CALLER();
 }
 

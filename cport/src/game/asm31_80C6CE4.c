@@ -2744,14 +2744,10 @@ SendHelperResult send_helper_with_panel_list(u32 filter_a, u32 filter_b, BattleO
     return send_helper_to_random_panel(filter_a, filter_b, object, panel_list);
 }
 
-/* object_sendHelperToRandomColumnPanel_80C776C(r2, r3 = panel filters, r5 = battle object) -> r0-r3, C, V */
 Next object_sendHelperToRandomColumnPanel_80C776C(void) {
     SendHelperResult result = send_helper_with_panel_list(R2, R3, G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
-    R2 = result.r2;
-    R3 = result.r3;
-    SET_FLAGS_CMP(result.flag_lhs, 1);
     RETURN_TO_CALLER();
 }
 
@@ -41996,149 +41992,79 @@ Next battleObject_runCollisionGatedAction_80D0868(void) {
 }
 
 /* ── battle_countdownPhaseHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_spawnElementPanelHitbox_result;
-/* register form: generated wrapper: object_spawnElementPanelHitbox has no typed C interface yet */
-static inline call_object_spawnElementPanelHitbox_result call_object_spawnElementPanelHitbox(u32 r1, u32 r5) {
-    R1 = r1;    /* comes back when nothing is spawned */
-    R5 = r5;
-    GUEST_CALL(object_spawnElementPanelHitbox);
-    return (call_object_spawnElementPanelHitbox_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 spawn_element_panel_hitbox(BattleObject *obj, u32 obj_addr, CollisionRegionResult *region);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { bool z; bool n; bool c; bool v; } call_PlaySoundEffect_result_battle_countdownPhaseHandler;
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline call_PlaySoundEffect_result_battle_countdownPhaseHandler call_PlaySoundEffect_battle_countdownPhaseHandler(u32 sound_id, u32 sound_param) {
-    SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
-    return (call_PlaySoundEffect_result_battle_countdownPhaseHandler){ (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
-}
 
 /* battle_countdownPhaseHandler: 080D08CC-080D0916 THUMB, bn6f asm31.s:57723. Countdown phase of a
- * battle object (r5). Phase 0 (start) sets the phase to 4, spawns the panel hitbox, plays the warning
- * sound (0xB7), and loads the countdown length from a table indexed by Param1. Later calls tick the
- * timer down, re-spawn the hitbox when the timer reaches the respawn mark (10 ticks above Timer2), and
- * end the phase when the timer runs out. */
+ * battle object. The first tick sets the phase to "wait", spawns the panel hitbox, plays the warning
+ * sound and loads the countdown length from a table indexed by Param1. Later calls tick the
+ * timer down, spawn the hitbox again when the timer reaches the respawn mark (10 ticks into the
+ * countdown), and end the phase when the timer runs out. */
 
+enum {
+    WARNING_SOUND = 0xB7,
+    RESPAWN_DELAY_FRAMES = 10
+};
 
-typedef struct {
-    u32 left;
-    u32 right;
-} CmpOperands;
-
-static CmpOperands cmp_operands_for_flags(bool z, bool n, bool c, bool v) {
-    CmpOperands op;
-
-    op.left = 0;
-    op.right = 0;
-    if (z)
-        return op;
-    if (!n && !c && !v) {
-        op.left = 0;
-        op.right = 0x80000001u;
-    } else if (n && !c && !v) {
-        op.left = 1;
-        op.right = 2;
-    } else if (!n && c && !v) {
-        op.left = 2;
-        op.right = 1;
-    } else if (n && c && !v) {
-        op.left = 0x80000001u;
-        op.right = 1;
-    } else if (n && !c && v) {
-        op.left = 0x7FFFFFFFu;
-        op.right = 0xFFFFFFFFu;
-    } else if (!n && c && v) {
-        op.left = 0x80000000u;
-        op.right = 1;
-    }
-    return op;
-}
-
-/* Phase 0: start the countdown. */
-static CountdownResult_battle_countdownPhaseHandler countdown_start(BattleObject *obj) {
-    CountdownResult_battle_countdownPhaseHandler res;
-    call_object_spawnElementPanelHitbox_result hitbox;
-    call_PlaySoundEffect_result_battle_countdownPhaseHandler sound;
-    CmpOperands flags;
-    const u8 *table;
-    u32 index;
+/* First tick: start the countdown. Returns the address of the countdown length table. */
+static u32 countdown_start(BattleObject *obj, u32 obj_addr, u32 sound_param) {
+    CollisionRegionResult region = { 0 };
     u32 duration;
 
     obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-    hitbox = call_object_spawnElementPanelHitbox(BATTLE_OBJECT_PHASE_WAIT, (uintptr_t)obj);
-    /* r2 goes into the sound call as the hitbox spawn left it. */
-    sound = call_PlaySoundEffect_battle_countdownPhaseHandler(0xB7, hitbox.r2);
+    spawn_element_panel_hitbox(obj, obj_addr, &region);
+
+    /* The sound parameter is the hitbox's panel row if one was spawned, else it is unchanged. */
+    play_sound_effect(WARNING_SOUND, (sound_param & ~region.done_mask) | region.panel_y);
 
     /* Countdown length comes from a table indexed by Param1. */
-    table = byte_80D0914;
-    index = obj->Param1;
-    duration = table[index];
+    duration = byte_80D0914[obj->Param1];
     obj->Timer = duration;
     obj->Timer2 = duration;
 
-    /* The original's exit flags are PlaySoundEffect's. */
-    flags = cmp_operands_for_flags(sound.z, sound.n, sound.c, sound.v);
-    res.r0 = duration;
-    res.r1 = (u32)(uintptr_t)table;
-    res.flagLeft = flags.left;
-    res.flagRight = flags.right;
-    return res;
+    return A_byte_80D0914;
 }
 
-/* Later calls: tick the timer down and handle the respawn mark and expiry. */
-static CountdownResult_battle_countdownPhaseHandler countdown_tick(BattleObject *obj) {
-    CountdownResult_battle_countdownPhaseHandler res;
-    u32 timer;
-    u32 respawnMark;
+/* Later calls: tick the timer down and handle the respawn mark and expiry. Returns the respawn
+ * mark, or the hitbox's panel column if a hitbox was spawned. */
+static u32 countdown_tick(BattleObject *obj, u32 obj_addr) {
+    /* Signed 32-bit values: a zero timer counts down to -1. */
+    s32 timer = obj->Timer - 1;
+    s32 respawn_mark;
 
-    /* 32-bit arithmetic as in the original: a zero timer wraps to 0xFFFFFFFF. */
-    timer = obj->Timer - 1;
     obj->Timer = timer;
-    respawnMark = obj->Timer2 - 10;
+    respawn_mark = obj->Timer2 - RESPAWN_DELAY_FRAMES;
 
-    if (timer == respawnMark) {
-        /* Re-spawn the hitbox. */
-        call_object_spawnElementPanelHitbox_result hitbox;
-        CmpOperands flags;
+    if (timer == respawn_mark) {
+        /* Spawn the hitbox a second time. */
+        CollisionRegionResult region = { 0 };
 
-        hitbox = call_object_spawnElementPanelHitbox(respawnMark, (uintptr_t)obj);
-        flags = cmp_operands_for_flags(hitbox.z, hitbox.n, hitbox.c, hitbox.v);
-        res.r0 = hitbox.r0;
-        res.r1 = hitbox.r1;
-        res.flagLeft = flags.left;
-        res.flagRight = flags.right;
-        return res;
+        spawn_element_panel_hitbox(obj, obj_addr, &region);
+        return (respawn_mark & ~region.done_mask) | region.panel_x;
     }
 
-    res.r1 = respawnMark;
-    res.r0 = timer;
-    if ((s32)timer > 0) {
-        res.flagLeft = timer;
-        res.flagRight = 0;
-        return res;
+    if (timer <= 0) {
+        /* Expired: end the phase. */
+        obj->CurAction = CUR_ACTION_WAIT_ANIM;
+        obj->CurPhaseAndPhaseInitialized = 0;
     }
-
-    /* Expired: end the phase. */
-    obj->CurAction = CUR_ACTION_WAIT_ANIM;
-    obj->CurPhaseAndPhaseInitialized = 0;
-    res.r0 = 0;
-    res.flagLeft = 0;
-    res.flagRight = 0;
-    return res;
+    return respawn_mark;
 }
 
 /* Phase dispatch: phase 0 starts the countdown, any other phase ticks it. */
-CountdownResult_battle_countdownPhaseHandler battle_countdown_phase(BattleObject *obj) {
+static u32 update_countdown_phase(BattleObject *obj, u32 obj_addr, u32 sound_param) {
     if (obj->CurPhase == 0)
-        return countdown_start(obj);
-    return countdown_tick(obj);
+        return countdown_start(obj, obj_addr, sound_param);
+    return countdown_tick(obj, obj_addr);
 }
 
-/* battle_countdownPhaseHandler(r5 = battle object) */
+/* battle_countdownPhaseHandler(r5 = battle object, r2 = sound parameter) -> r1 */
 Next battle_countdownPhaseHandler(void) {
-    CountdownResult_battle_countdownPhaseHandler res = battle_countdown_phase(G(BattleObject, R5));
-    R1 = res.r1;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R1 = update_countdown_phase(G(BattleObject, R5), R5, R2);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

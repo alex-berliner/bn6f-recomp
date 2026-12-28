@@ -351,107 +351,59 @@ Next battle_getEnemyChipAttackParams(void) {
 }
 
 /* ── battle_applyEnemyChipDeduction ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; BattleObject *r5; u32 r6, r7; } call_getRemainingChipCount_result;
-/* register form: generated wrapper: getRemainingChipCount has no typed C interface yet */
-static inline call_getRemainingChipCount_result call_getRemainingChipCount(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(getRemainingChipCount);
-    return (call_getRemainingChipCount_result){ R0, G(BattleObject, R5), R6, R7 };
-}
-
+ChipCountResult_getRemainingChipCount count_remaining_chips(u32 entry_index, u32 chip_index, bool commit_increment);
 InvertResult battle_network_invert(u32 value);
-/* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
-static inline u32 call_battle_networkInvert_battle_applyEnemyChipDeduction(u32 value) {
-    return battle_network_invert(value).result;
-}
-
-typedef struct { u32 r2; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_sub_801E2BA_result;
-/* register form: generated wrapper: battle_showTextWithValue_801E2BA has no typed C interface yet */
-static inline call_sub_801E2BA_result call_sub_801E2BA(u32 r0, u32 r4, BattleObject *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_showTextWithValue_801E2BA);
-    return (call_sub_801E2BA_result){ R2, G(BattleObject, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_battle_applyEnemyChipDeduction;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_applyEnemyChipDeduction call_PlaySoundEffect_battle_applyEnemyChipDeduction(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_applyEnemyChipDeduction){ R3, R4, G(BattleObject, R5), R6, R7, R10 };
-}
-
+void show_timed_message(u16 *text_archive, u32 value);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
-/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_getChip8021DA8_battle_applyEnemyChipDeduction(u32 which_chip) {
-    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
-}
 
-/* Enemy-object fields used by the chip-deduction code. */
-#define ENEMY_CHIP_INDEX     0x34  /* u16: chip slot the enemy used */
-#define ENEMY_REMAINING      0x28  /* u16: remaining value, reduced by the chip's damage */
-#define ENEMY_CHIP_SOUND     0x8D  /* sound effect for an enemy chip deduction */
+enum {
+    ENEMY_CHIP_SOUND = 0x8D,     /* sound effect for an enemy chip deduction */
+    CHIP_FLAG_NO_DAMAGE = 0x80   /* chip data flag: the chip deducts nothing */
+};
 
-/* ChipData fields. */
-#define CHIP_FLAGS_OFF       0x16  /* u8 unk_16: bit 7 set means the chip deals no damage */
-#define CHIP_ELEM_IDX_OFF    0x07  /* u8 elemIdx: index into the damage table */
+/* The part of a chip data record that the deduction reads. */
+typedef struct {
+    u8 pad_00[0x07];
+    u8 ElemIdx;      /* index into the damage table */
+    u8 pad_08[0x0E];
+    u8 DamageFlags;
+} ChipDeductionData;
 
-/* Deducts the chip's damage from the enemy when the chip is not blocked.
- * r4_in and r7_in are passed through to getRemainingChipCount, which reads them. */
-static void apply_enemy_chip_deduction(u32 r4_in, BattleObject *battle_obj, u32 enemy, u32 r7_in) {
-    /* Count the remaining chips for this side. */
-    call_getRemainingChipCount_result rem = call_getRemainingChipCount(
-        battle_obj->Alliance,
-        LD16(enemy + ENEMY_CHIP_INDEX),
-        r4_in, (u32)(uintptr_t)battle_obj, enemy, r7_in);
-    u32 count = rem.r0;
-    battle_obj = rem.r5;
-    enemy = rem.r6;
-    u32 r7 = rem.r7;
+/* Counts the enemy's chip use, announces it when the inverted alliance is zero,
+ * then deducts the chip's damage from the enemy's remaining value.
+ * In the enemy's record, AngerTimer holds the ID of the chip used and
+ * JoypadReleased holds the remaining value. */
+static void apply_enemy_chip_deduction(BattleObject *battle_obj, AIData *enemy, u16 *text_archive) {
+    ChipCountResult_getRemainingChipCount chips =
+        count_remaining_chips(battle_obj->Alliance, enemy->AngerTimer, true);
 
-    /* If battle_networkInvert reports zero, run the follow-up effect and play its sound. */
-    u32 inv = call_battle_networkInvert_battle_applyEnemyChipDeduction(
-        battle_obj->Alliance);
-    if (inv == 0) {
-        call_sub_801E2BA_result fx = call_sub_801E2BA(count, count, battle_obj, enemy, r7);
-        battle_obj = fx.r5;
-        enemy = fx.r6;
-        call_PlaySoundEffect_result_battle_applyEnemyChipDeduction snd = call_PlaySoundEffect_battle_applyEnemyChipDeduction(ENEMY_CHIP_SOUND, fx.r2);
-        battle_obj = snd.r5;
-        enemy = snd.r6;
+    if (battle_network_invert(battle_obj->Alliance).result == 0) {
+        show_timed_message(text_archive, chips.remaining);
+        play_sound_effect(ENEMY_CHIP_SOUND, chips.count);
     }
 
     /* Look up the enemy's chip; stop if it deals no damage. */
-    u32 chip = call_getChip8021DA8_battle_applyEnemyChipDeduction(LD16(enemy + ENEMY_CHIP_INDEX));
-    if (LD8(chip + CHIP_FLAGS_OFF) & 0x80)
+    const ChipDeductionData *chip =
+        (const ChipDeductionData *)chip_data_ptr_getChip8021DA8(enemy->AngerTimer).addr;
+    if (chip->DamageFlags & CHIP_FLAG_NO_DAMAGE)
         return;
 
     /* Damage comes from the element table, indexed by the chip's element. */
-    u32 elem_idx = LD8(chip + CHIP_ELEM_IDX_OFF);
-    u32 damage = byte_800EEF8[elem_idx];
-    word_200F3C4[enemy] = damage;
+    u32 damage = byte_800EEF8[chip->ElemIdx];
+    /* The original indexes this halfword table by the record's address. */
+    word_200F3C4[(u32)(uintptr_t)enemy] = damage;
 
     /* Subtract the damage, clamping at zero. */
-    u32 remaining = LD16(enemy + ENEMY_REMAINING);
-    ST16(enemy + ENEMY_REMAINING, remaining >= damage ? remaining - damage : 0);
+    u32 remaining = enemy->JoypadReleased;
+    enemy->JoypadReleased = remaining >= damage ? remaining - damage : 0;
 }
 
-/* battle_applyEnemyChipDeduction: r4 r5 r6 r7 in, r5-r12 out (through the callees).
- * The original pushes and pops r0-r4, so the callee wrappers' changes to them are undone here. */
+/* battle_applyEnemyChipDeduction: r5 = battle object, r6 = enemy record.
+ * The original pushes and pops r0-r4, so the callees' changes to them are undone here. */
 Next battle_applyEnemyChipDeduction(void) {
     u32 entry_regs[5] = {R0, R1, R2, R3, R4};
-    apply_enemy_chip_deduction(R4, G(BattleObject, R5), R6, R7);
+    apply_enemy_chip_deduction(G(BattleObject, R5), G(AIData, R6), G(u16, A_TextScript86F0374));
     R0 = entry_regs[0];
     R1 = entry_regs[1];
     R2 = entry_regs[2];
@@ -7145,96 +7097,57 @@ Next battle_tickBattleObject_80107D4(void) {
 }
 
 /* ── battle_addNaviStatByteAndSpawnArmEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_addNaviStatByteAndSpawnArmEffect;
-/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_result_battle_addNaviStatByteAndSpawnArmEffect call_GetBattleNaviStatsByte_battle_addNaviStatByteAndSpawnArmEffect(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetBattleNaviStatsByte);
-    return (call_GetBattleNaviStatsByte_result_battle_addNaviStatByteAndSpawnArmEffect){ R0, R6 };
-}
-
-typedef struct { u32 r6; } call_SetBattleNaviStatsByte_result;
-/* register form: generated wrapper: SetBattleNaviStatsByte has no typed C interface yet */
-static inline call_SetBattleNaviStatsByte_result call_SetBattleNaviStatsByte_battle_addNaviStatByteAndSpawnArmEffect(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBattleNaviStatsByte);
-    return (call_SetBattleNaviStatsByte_result){ R6 };
-}
-
-typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result;
-/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
-static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(getBattleArmPositionMaybe_8018810);
-    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R5, R6 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_addNaviStatByteAndSpawnArmEffect;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_addNaviStatByteAndSpawnArmEffect call_spawn_t1_0x0_EffectObject_battle_addNaviStatByteAndSpawnArmEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_addNaviStatByteAndSpawnArmEffect){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
+NaviStatsByte read_navi_stats_byte(u32 alliance, u32 offset);
+void store_navi_stats_byte(u32 alliance, u32 offset, u32 value);
+ArmPosition_getBattleArmPositionMaybe_8018810 get_battle_arm_position(s32 id, u32 pose, u32 facing_a, u32 facing_b);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battle_addNaviStatByteAndSpawnArmEffect(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
+
+enum {
+    NAVI_STATS_ATTACK_OFFSET = 1,
+    ATTACK_STAT_OVERFLOW = 10,     /* totals from here on are capped */
+    ATTACK_STAT_MAX = 9,
+    ARM_ATTACHMENT_POSE = 0x20,
+    ATTACK_BOOST_EFFECT = 0x31,
+    ATTACK_BOOST_SOUND = 0x119
+};
+
+/* Adds `addend` (low byte) to the Attack stat of the battle object's side, capped at 9.
+ * Then spawns the arm effect at the object's arm position and plays the arm sound.
+ * Returns the Z coordinate the effect was spawned at. */
+static u32 add_navi_stat_and_spawn_arm_effect(u32 addend, Rec_add_navi_stat_and_spawn_arm_effect_battleObject *battleObject) {
+    u32 currentAttack = read_navi_stats_byte(battleObject->Alliance, NAVI_STATS_ATTACK_OFFSET).value;
+    s32 newAttack = currentAttack + (addend & 0xFF);
+    if (newAttack >= ATTACK_STAT_OVERFLOW)
+        newAttack = ATTACK_STAT_MAX;
+    store_navi_stats_byte(battleObject->Alliance, NAVI_STATS_ATTACK_OFFSET, newAttack);
+
+    /* The object's three coordinate words are read before the arm lookup. */
+    u32 objectX = battleObject->unk_34;
+    u32 objectY = battleObject->unk_38;
+    u32 objectZ = battleObject->unk_3C;
+
+    ArmPosition_getBattleArmPositionMaybe_8018810 armOffset = get_battle_arm_position(
+        battleObject->NameID, ARM_ATTACHMENT_POSE, battleObject->Alliance, battleObject->DirectionFlip);
+
+    /* The arm offsets go into the high halfword of the coordinates; the vertical one raises Z. */
+    u32 effectX = objectX + (armOffset.x << 16);
+    u32 effectZ = objectZ + (armOffset.y << 16);
+    spawn_effect_object_0(effectX, objectY, effectZ, ATTACK_BOOST_EFFECT);
+
+    /* The effect's Y coordinate is also what the sound call receives as its parameter. */
+    play_sound_effect(ATTACK_BOOST_SOUND, objectY);
+    return effectZ;
 }
 
-/* Adds `addend` (low byte) to navi stat 1 of the battle object, clamped to 9 when the
- * total reaches 10 or more. Then spawns the arm effect at the object's arm position
- * and plays the arm sound. */
-static void add_navi_stat_and_spawn_arm_effect(u32 addend, Rec_add_navi_stat_and_spawn_arm_effect_battleObject *battleObject) {
-    u32 alliance = battleObject->Alliance;
-    u32 currentValue = call_GetBattleNaviStatsByte_battle_addNaviStatByteAndSpawnArmEffect(alliance, 1).r0;
-    u32 newValue = currentValue + (addend & 0xFF);
-    if ((s32)newValue >= 10)
-        newValue = 9;
-    alliance = battleObject->Alliance;
-    call_SetBattleNaviStatsByte_battle_addNaviStatByteAndSpawnArmEffect(alliance, 1, newValue);
-
-    /* Snapshot the three words at +0x34..+0x3C before the arm lookup, since the
-     * original copies them to the stack for later use as spawn arguments. */
-    u32 offsetWord0 = battleObject->unk_34;
-    u32 offsetWord1 = battleObject->unk_38;
-    u32 offsetWord2 = battleObject->unk_3C;
-
-    u32 nameId = battleObject->NameID;
-    alliance = battleObject->Alliance;
-    u32 directionFlip = battleObject->DirectionFlip;
-    call_getBattleArmPositionMaybe_8018810_result armPos =
-        call_getBattleArmPositionMaybe_8018810(nameId, 0x20, alliance, directionFlip);
-
-    /* Arm position components are shifted into the high halfword before being
-     * added to the snapshot words. */
-    call_spawn_t1_0x0_EffectObject_result_battle_addNaviStatByteAndSpawnArmEffect effect = call_spawn_t1_0x0_EffectObject_battle_addNaviStatByteAndSpawnArmEffect(
-        offsetWord0 + (armPos.r0 << 16),
-        offsetWord1,
-        offsetWord2 + (armPos.r1 << 16),
-        0x31);
-
-    /* Sound 0x119 (0x1A + 0xFF). Pass the spawn's r2 through as the original does. */
-    call_PlaySoundEffect_battle_addNaviStatByteAndSpawnArmEffect(0x1A + 0xFF, effect.r2);
-}
-
-/* battle_addNaviStatByteAndSpawnArmEffect: r4 = addend, r5 = battle object.
- * The original restores r4 from its push, so the adapter does the same after the call. */
+/* battle_addNaviStatByteAndSpawnArmEffect: r4 = addend, r5 = battle object -> r3 = effect Z.
+ * r1 stays as the calls leave it; r4 and r5 are kept for the caller. */
 Next battle_addNaviStatByteAndSpawnArmEffect(void) {
-    u32 savedR4 = R4;
-    add_navi_stat_and_spawn_arm_effect(R4, G(Rec_add_navi_stat_and_spawn_arm_effect_battleObject, R5));
-    R4 = savedR4;
+    u32 savedAddend = R4;
+    u32 object = R5;
+    R3 = add_navi_stat_and_spawn_arm_effect(R4, G(Rec_add_navi_stat_and_spawn_arm_effect_battleObject, R5));
+    R4 = savedAddend;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
