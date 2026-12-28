@@ -1,7 +1,7 @@
 name: byte_81D081E
 address: '0x081D081E'
 kind: data
-status: probable
+status: hypothesis
 summary: 'Proposed name: unk_81D081E. A 33-byte block, zero except 0xA0 at +9 and 0x80 at +29, with no
   real user shown. Its one reference is very likely two palette colours that read as this address.'
 evidence:
@@ -49,6 +49,7 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s'
 open_questions:
 - No code that reads this block is shown, so its purpose and layout are unknown.
+- 'What the block is for: no code shown reads its bytes.'
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -65,3 +66,7 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261228-022926)
   tool: tools/name_data.py promote
+- date: '2026-12-28'
+  what: 'back to hypothesis: the meaning says who points to the block, not what it is for'
+  where: recomp symbols/db
+  tool: by hand

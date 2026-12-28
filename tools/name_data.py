@@ -1226,7 +1226,7 @@ def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
         seen |= words_of(f + " " + summ.get(f, ""))
     if not (meaning_words & seen):
         return "no referencing function's name or summary mentions what the label is said to be"
-    if re.search(r"\b(maybe|unknown|unclear|guess|unidentified|not known)\b", clean(p.get("meaning")).lower()):
+    if re.search(r"\b(maybe|unknown|unclear|guess|unidentified|not known|not shown|no (?:known|shown|real) (?:reader|code|use|user))\b", clean(p.get("meaning")).lower()):
         return "the meaning is itself a guess"
     es, ec = p.get("element_size"), p.get("element_count")
     if isinstance(es, int) and isinstance(ec, int) and es > 0 and ec > 0 and size:

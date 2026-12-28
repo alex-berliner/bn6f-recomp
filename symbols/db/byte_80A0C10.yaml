@@ -1,7 +1,7 @@
 name: byte_80A0C10
 address: '0x080A0C10'
 kind: data
-status: probable
+status: hypothesis
 summary: 'Proposed name: data_bytes_80A0C10. Two bytes 03 20 with no real use shown. The only reference
   is the four tier bytes 16, 12, 10, 8 at off_8103EF4, which look like the address 0x080A0C10.'
 evidence:
@@ -55,6 +55,7 @@ evidence:
 open_questions:
 - Whether any other code reads these two bytes, for example as the end of the data before them, is not
   shown.
+- 'What the block is for: no code shown reads its bytes.'
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -75,3 +76,7 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261228-022926)
   tool: tools/name_data.py promote
+- date: '2026-12-28'
+  what: 'back to hypothesis: the meaning says who points to the block, not what it is for'
+  where: recomp symbols/db
+  tool: by hand
