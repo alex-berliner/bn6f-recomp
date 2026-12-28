@@ -126,17 +126,7 @@ Next battleTutorial_getMessageId(void) {
 }
 
 /* ── battle_tutorialCheckEmotionMsg ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* The callee has no typed interface yet, so its generated wrapper stays. The
- * wrapper's result fields have game-side names; the callee's r2/r4/r6 are not
- * known, so they are spare. */
-typedef struct { u32 spareA, emotion, spareB, actorAddr, spareC; } call_battle_getActorEmotion_802A564_result;
-/* register form: generated wrapper: battle_getActorEmotion_802A564 has no typed C interface yet */
-static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmotion_802A564(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_getActorEmotion_802A564);
-    return (call_battle_getActorEmotion_802A564_result){ R2, R3, R4, R5, R6 };
-}
+BattleEmotion battle_getActorEmotion(Rec_battle_getActorEmotion_actor *actor);
 
 /* Named constants for the tutorial check. */
 enum {
@@ -145,27 +135,23 @@ enum {
 };
 
 /* What the tutorial check hands back: the message id (0 when none applies)
- * and the actor's object address, which the entry writes back to the actor register. */
+ * and the actor's object address. */
 
 /* Check whether a tutorial emotion message should be shown for the battle
- * actor: only when its type byte is TUTORIAL_ACTOR_TYPE and the actor currently
- * shows no emotion does it return TUTORIAL_EMOTION_MSG_ID; otherwise it returns 0.
- * The actor's address is returned unchanged unless the emotion lookup ran, in
- * which case the lookup's value is returned. */
+ * actor: only when its type byte is TUTORIAL_ACTOR_TYPE and the emotion lookup
+ * reports a zero Beast Out counter does it return TUTORIAL_EMOTION_MSG_ID;
+ * otherwise it returns 0. The actor's address is returned unchanged. */
 TutorialEmotionCheck tutorialCheckEmotionMsg(BattleObject *actor) {
     TutorialEmotionCheck check;
-    BattleObject *actorAddr = actor;
-    call_battle_getActorEmotion_802A564_result lookup;
+    BattleEmotion lookup;
 
     check.message = 0;
-    check.actorAddr = (u32)(uintptr_t)actorAddr;
-    /* +7 is oBattleObject_Param4 (the type byte) */
+    check.actorAddr = (u32)(uintptr_t)actor;
     if (actor->Param4 != TUTORIAL_ACTOR_TYPE)
         return check;
 
-    lookup = call_battle_getActorEmotion_802A564(actorAddr);
-    check.actorAddr = lookup.actorAddr;
-    if (lookup.emotion != 0)
+    lookup = battle_getActorEmotion((Rec_battle_getActorEmotion_actor *)actor);
+    if (lookup.beastOutCounter != 0)
         return check;
 
     check.message = TUTORIAL_EMOTION_MSG_ID;

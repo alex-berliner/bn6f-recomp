@@ -2601,16 +2601,9 @@ Next npc_ClearBusyFlagAndResetState_811A138(void) {
 }
 
 /* ── stateObj_advanceToState0x10_811A148 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { S2008450 *r5; u32 r10, r11; } call_menu_drawChipDescription_result;
-/* register form: generated wrapper: menu_drawChipDescription has no typed C interface yet */
-static inline call_menu_drawChipDescription_result call_menu_drawChipDescription(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_drawChipDescription);
-    return (call_menu_drawChipDescription_result){ G(S2008450, R5), R10, R11 };
-}
+void draw_chip_description(S2008450 *menu, u16 *clear_script, u16 *first_desc_script, u16 *second_desc_script);
 
-typedef struct { ObjectHeader *r5; } call_sprite_scaleShrinkStep_811A160_result;
+typedef struct { ObjectHeader *sprite; } call_sprite_scaleShrinkStep_811A160_result;
 ObjectHeader *sprite_scaleShrinkStep(S2008450 *sprite);
 /* generated wrapper: sprite_scaleShrinkStep_811A160 calls its typed function sprite_scaleShrinkStep directly (C values, no guest registers) */
 static inline call_sprite_scaleShrinkStep_811A160_result call_sprite_scaleShrinkStep_811A160(S2008450 *r5) {
@@ -2618,39 +2611,30 @@ static inline call_sprite_scaleShrinkStep_811A160_result call_sprite_scaleShrink
     return (call_sprite_scaleShrinkStep_811A160_result){ result };
 }
 
-/* Results of stateObj_advanceToState0x10: the object pointer and the two registers
- * the menu draw call may change. */
-typedef struct {
-    ObjectHeader *r5;
-    u32 r10;
-    u32 r11;
-} StateAdvanceResult;
+/* The shared state-0x10 names belong to battle and overworld NPC objects, not to this menu object. */
+enum {
+    STATE_SHRINK_STEP = 0x10
+};
 
-/* Advance the state object to state 0x10. If its byte at +4 is zero, first draw the
- * chip description. Then set the state byte at +9 to 0x10 and run the scale/shrink step. */
-static StateAdvanceResult stateObj_advanceToState0x10(S2008450 *obj, u32 r10, u32 r11) {
-    StateAdvanceResult out;
-    out.r10 = r10;
-    out.r11 = r11;
+/* Advance the state object to the shrink-step state and step it once.
+ * If its first parameter byte is zero, the chip description is drawn first. */
+static void stateObj_advanceToState0x10(S2008450 *obj, u16 *clear_script,
+                                        u16 *first_desc_script, u16 *second_desc_script) {
+    if (obj->Param1 == 0)
+        draw_chip_description(obj, clear_script, first_desc_script, second_desc_script);
 
-    if (obj->Param1 == 0) {
-        call_menu_drawChipDescription_result desc = call_menu_drawChipDescription((uintptr_t)obj);
-        obj = desc.r5;
-        out.r10 = desc.r10;
-        out.r11 = desc.r11;
-    }
-
-    obj->CurAction = 0x10;
-    out.r5 = call_sprite_scaleShrinkStep_811A160(obj).r5;
-    return out;
+    obj->CurAction = STATE_SHRINK_STEP;
+    call_sprite_scaleShrinkStep_811A160(obj);
 }
 
-/* stateObj_advanceToState0x10_811A148: r5 = state object, r10/r11 passed through. */
+/* stateObj_advanceToState0x10_811A148: r5 = state object, kept across the call. */
 Next stateObj_advanceToState0x10_811A148(void) {
-    StateAdvanceResult res = stateObj_advanceToState0x10(G(S2008450, R5), R10, R11);
-    R5 = (u32)(uintptr_t)res.r5;
-    R10 = res.r10;
-    R11 = res.r11;
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6, saved_r7 = R7;
+    stateObj_advanceToState0x10(G(S2008450, R5), G(u16, A_chipDescClearTileBuffer), G(u16, A_TextScriptChipDescriptions0), G(u16, A_TextScriptChipDesc1));
+    R4 = saved_r4;
+    R5 = object;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4020,37 +4004,24 @@ Next submenu_call811A718WithTableByte_811A6DC(void) {
 }
 
 /* ── submenu_showChapterBlurbEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10, r11; } call_sub_811A718_result_submenu_showChapterBlurbEntry;
-/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
-static inline call_sub_811A718_result_submenu_showChapterBlurbEntry call_sub_811A718_submenu_showChapterBlurbEntry(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_811A718);
-    return (call_sub_811A718_result_submenu_showChapterBlurbEntry){ R10, R11 };
-}
+void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
 /* submenu_showChapterBlurbEntry: 0811A704-0811A718 THUMB, bn6f asm32.s:27418
- * Looks up the one-byte blurb ID for the chapter index in r1 from the table at
- * dword_811A714, then shows that blurb through sub_811A718.
- * Returns the r10 and r11 that sub_811A718 leaves behind. */
-typedef struct {
-    u32 r10;
-    u32 r11;
-} blurb_entry_result;
-
-static blurb_entry_result show_chapter_blurb_entry(u32 chapter_index) {
+ * Looks up the one-byte blurb ID for the chapter index in the table at
+ * dword_811A714, then renders that blurb from the given text script, using the
+ * chapter index to pick the destination bank. */
+static void show_chapter_blurb_entry(u16 *blurb_script, u32 chapter_index) {
     u32 blurb_id = dword_811A714[chapter_index];
-    call_sub_811A718_result_submenu_showChapterBlurbEntry shown = call_sub_811A718_submenu_showChapterBlurbEntry(blurb_id, chapter_index);
-    blurb_entry_result result = { shown.r10, shown.r11 };
-    return result;
+    render_text_bank(blurb_script, blurb_id, chapter_index);
 }
 
-/* submenu_showChapterBlurbEntry(r1 = chapter index) -> r10, r11 */
+/* submenu_showChapterBlurbEntry(r1 = chapter index) -> r10, r11 as the text rendering leaves them */
 Next submenu_showChapterBlurbEntry(void) {
-    blurb_entry_result result = show_chapter_blurb_entry(R1);
-    R10 = result.r10;
-    R11 = result.r11;
+    u32 kept5 = R5, kept6 = R6, kept7 = R7;
+    show_chapter_blurb_entry(G(u16, A_eTextScript201BA20), R1);
+    R5 = kept5;
+    R6 = kept6;
+    R7 = kept7;
     RETURN_TO_CALLER();
 }
 

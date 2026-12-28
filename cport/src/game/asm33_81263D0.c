@@ -10503,44 +10503,23 @@ Next battle_submenuTickInput_8129B34(void) {
 }
 
 /* ── chipSelectInit_8129B90 ── */
-/* chip-use state and chip-select field values used by chipSelectInit_8129B90 */
 enum {
-    CHIP_USE_STATE_SELECT_REQUEST = 2,
+    CHIP_ANIM_SLOT_COUNT_chipSelectInit_8129B90 = 2,
     CHIP_SELECT_CONTACT_OFFSET = 3,
     CHIP_SELECT_OBJECT_TYPE = 4,
     CHIP_SELECT_LIST_INDEX = 0x10,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 animation_still_running;
-    u32 callee_temp_a;
-    u32 callee_temp_b;
-    u32 callee_temp_c;
-    u32 callee_temp_d;
-    u32 battle_object;
-    u32 callee_temp_e;
-    u32 callee_temp_f;
-} call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90;
-/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
-static inline call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 unused_passthrough);
 
 /* chipSelectInit_8129B90: 08129B90-08129BB0 THUMB, bn6f asm33.s:13898 */
 
-/* Ask the battle object's chip animation for one frame (chip-use state: select
- * request). If the animation is still running, the object is left alone.
- * Otherwise, set up the chip-select fields on the object. */
-void chip_select_init(BattleObject *obj) {
-    call_battleObject_advanceChipAnimFrames_812B318_result_chipSelectInit_8129B90 anim =
-        call_battleObject_advanceChipAnimFrames_812B318_chipSelectInit_8129B90(
-            CHIP_USE_STATE_SELECT_REQUEST, (uintptr_t)obj);
+/* Advance the chip animation on the object. If the animation is still running,
+ * the object is left alone. Otherwise, set up the chip-select fields on it. */
+void chip_select_init(BattleObject *obj, u32 passthrough) {
+    Result_812B318 anim = process_dealloc_slots(CHIP_ANIM_SLOT_COUNT_chipSelectInit_8129B90, obj, passthrough);
 
-    if (anim.animation_still_running != 0)
+    if (anim.success != 0)
         return;
 
     obj->ContactOffsetY = CHIP_SELECT_CONTACT_OFFSET;
@@ -10550,9 +10529,9 @@ void chip_select_init(BattleObject *obj) {
     obj->PanelY = 0;
 }
 
-/* chipSelectInit_8129B90: inputs r5; outputs r4 r5 r6 (left by the callee wrapper) */
+/* chipSelectInit_8129B90: inputs r5; outputs r4 r5 r6 (unchanged) */
 Next chipSelectInit_8129B90(void) {
-    chip_select_init(G(BattleObject, R5));
+    chip_select_init(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 

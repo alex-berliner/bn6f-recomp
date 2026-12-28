@@ -338,45 +338,41 @@ Next battle_waitScreenFadeEnd(void) {
 #define CHIP_FLAG_MASK    0x10000u
 #define CHIP_SOUND_EFFECT 0x173u
 
-/* register form: calls object_setBattleEffectParam2_800B884 outside this file, which has no typed C interface yet */
-static void alliance_set_state(u32 alliance, u32 state) {
-    R0 = alliance;
-    R1 = state;
-    GUEST_CALL(object_setBattleEffectParam2_800B884);
+void set_battle_effect_param2(u32 entryKey, u8 value);
+/* generated wrapper: object_setBattleEffectParam2_800B884 calls its typed function set_battle_effect_param2 directly (C values, no guest registers) */
+static inline void call_alliance_set_state(u32 alliance, u32 state) {
+    set_battle_effect_param2(alliance, (u8)state);
 }
 
-/* register form: calls battleObject_getIndex_800B892 outside this file, which has no typed C interface yet */
-static u32 alliance_phase_query(u32 value) {
-    R0 = value;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_alliance_phase_query(u32 value) {
+    return battleObject_getIndex(value);
 }
 
-/* register form: calls flags_clearBits_eStruct2035280_801BED6 outside this file,
- * which has no typed C interface yet */
-static void chip_flags_clear(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+/* generated wrapper: flags_clearBits_eStruct2035280_801BED6 calls its typed function flags_clear_bits_eStruct2035280 directly (C values, no guest registers) */
+static inline void call_chip_flags_clear(u32 mask) {
+    flags_clear_bits_eStruct2035280(mask);
 }
 
-/* register form: calls dispatch_801DACC outside this file, which has no typed C interface yet */
-static void event_dispatch(u32 flags) {
-    R0 = flags;
-    GUEST_CALL(dispatch_801DACC);
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
+static inline void call_event_dispatch(u32 flags) {
+    run_update_handlers_dispatch_801DACC(flags, false);
 }
 
-/* register form: calls getChip8021DA8 outside this file, which has no typed C interface yet */
-static u32 chip_data_ptr(u32 chip_idx) {
-    R0 = chip_idx;
-    GUEST_CALL(getChip8021DA8);
-    return R0;
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
+/* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
+static inline u32 call_chip_data_ptr(u32 chip_idx) {
+    ChipDataPtr result = chip_data_ptr_getChip8021DA8(chip_idx);
+    return ((u32)(uintptr_t)result.addr);
 }
 
-/* register form: calls battle_networkInvert outside this file, which has no typed C interface yet */
-static u32 network_invert(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(battle_networkInvert);
-    return R0;
+InvertResult battle_network_invert(u32 value);
+/* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
+static inline u32 call_network_invert(u32 alliance) {
+    return battle_network_invert(alliance).result;
 }
 
 /* register form: calls battle_dispatchKindEffect_801E792 outside this file, which has no typed C interface yet */
@@ -388,49 +384,46 @@ static void chip_display_write(u32 display_type, u32 damage, u32 extra, u32 chip
     GUEST_CALL(battle_dispatchKindEffect_801E792);
 }
 
-/* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_chip_sound(u32 sfx) {
-    R0 = sfx;
-    GUEST_CALL(PlaySoundEffect);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_play_chip_sound(u32 sfx) {
+    play_sound_effect(sfx, 0);
 }
 
-/* register form: calls comm_checkCrossNetBattleReady_801E754 outside this file,
- * which has no typed C interface yet */
-static u32 cross_net_ready(void) {
-    GUEST_CALL(comm_checkCrossNetBattleReady_801E754);
-    return R0;
+CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
+/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
+static inline u32 call_cross_net_ready(void) {
+    return check_cross_net_battle_ready(false).status;
 }
 
-/* register form: calls entryTable_isSlotIdMatch_800B8C2 outside this file, which has no typed C interface yet */
-static u32 alliance_ready_check(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
-    return R0;
+u32 entry_byte_matches(u32 value);
+/* generated wrapper: entryTable_isSlotIdMatch_800B8C2 calls its typed function entry_byte_matches directly (C values, no guest registers) */
+static inline u32 call_alliance_ready_check(u32 alliance) {
+    return entry_byte_matches(alliance);
 }
 
-/* register form: calls byte_203CF00_getEntryPtr_800BF5C outside this file,
- * which has no typed C interface yet */
-static Rec_run_chip_attack_state_entry *alliance_entry_ptr(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    return G(Rec_run_chip_attack_state_entry, R0);
+u32 byte_203CF00_entry_offset(u32 index);
+/* generated wrapper: byte_203CF00_getEntryPtr_800BF5C calls its typed function byte_203CF00_entry_offset directly (C values, no guest registers) */
+static inline Rec_run_chip_attack_state_entry *call_alliance_entry_ptr(u32 alliance) {
+    u32 result = byte_203CF00_entry_offset(alliance);
+    return G(Rec_run_chip_attack_state_entry, (result + A_byte_203CF00));
 }
 
 /* First visit: set alliance to state 2, then if the opposing alliance is in state 0 or 3,
  * clear the chip-display flag, dispatch the event, look up chip damage, and write the
  * chip-name banner. Finally mark PhaseInitialized so this runs only once per battle object. */
 static void draw_chip_name(BattleObject *obj) {
-    alliance_set_state(obj->Alliance, 2);
+    call_alliance_set_state(obj->Alliance, 2);
 
-    u32 opp_state = alliance_phase_query(obj->Alliance ^ 1);
+    u32 opp_state = call_alliance_phase_query(obj->Alliance ^ 1);
     if (opp_state != 3 && opp_state != 0)
         return;
 
-    chip_flags_clear(CHIP_FLAG_MASK);
-    event_dispatch(CHIP_FLAG_MASK);
+    call_chip_flags_clear(CHIP_FLAG_MASK);
+    call_event_dispatch(CHIP_FLAG_MASK);
 
     u32 chip_idx = obj->ChipID;
-    u32 data = chip_data_ptr(chip_idx);
+    u32 data = call_chip_data_ptr(chip_idx);
 
     u32 damage = 0;
     u32 extra = 0;
@@ -441,34 +434,34 @@ static void draw_chip_name(BattleObject *obj) {
     }
 
     /* Network battle uses a different banner ID than normal */
-    u32 is_network = network_invert(obj->Alliance);
+    u32 is_network = call_network_invert(obj->Alliance);
     chip_display_write(is_network ? 0x50 : 0x4C, damage, extra, chip_idx);
 
-    play_chip_sound(CHIP_SOUND_EFFECT);
+    call_play_chip_sound(CHIP_SOUND_EFFECT);
     obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 }
 
 /* Already initialized: if cross-net not ready, check alliance readiness and
  * advance CurAction by 4 or 8 depending on whether the opposing slot is idle. */
 static void advance_chip_name_phase(BattleObject *obj) {
-    if (cross_net_ready() != 0)
+    if (call_cross_net_ready() != 0)
         return;
 
     /* If the alliance itself is not ready (entryTable_isSlotIdMatch_800B8C2 == 0), peek at the opposing
      * alliance's phase: only when it is 0 or 5 do we fall through to the BA56 path;
      * otherwise set our own state to 3 and return without touching CurAction. */
-    if (alliance_ready_check(obj->Alliance) == 0) {
-        u32 opp = alliance_phase_query(obj->Alliance ^ 1);
+    if (call_alliance_ready_check(obj->Alliance) == 0) {
+        u32 opp = call_alliance_phase_query(obj->Alliance ^ 1);
         if (opp != 0 && opp != 5) {
-            alliance_set_state(obj->Alliance, 3);
+            call_alliance_set_state(obj->Alliance, 3);
             return;
         }
     }
 
     /* BA56: set alliance to state 4 and advance CurAction */
-    alliance_set_state(obj->Alliance, 4);
+    call_alliance_set_state(obj->Alliance, 4);
 
-    Rec_run_chip_attack_state_entry *entry = alliance_entry_ptr(obj->Alliance);
+    Rec_run_chip_attack_state_entry *entry = call_alliance_entry_ptr(obj->Alliance);
     u32 step = 4;
     if (entry->unk_02 == 0 && LD16(entry->unk_0C + 0x24) == 0)
         step = 8;

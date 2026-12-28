@@ -17763,61 +17763,64 @@ Next logoScreen_dispatch_803D1CA(void) {
 }
 
 /* ── logoScreen_init_803D1FC ── */
-/* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
-static void call_sub_80015FC(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_sub_80015FC(u32 arg) {
+    apply_overlay_palette(arg);
 }
 
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void call_SetRenderInfoLCDControl(u16 lcd_control, u32 fade_mode) {
-    R4 = fade_mode;
-    R0 = lcd_control;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u16 lcd_control, u32 fade_mode) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-/* register form: calls renderInfo_8001788 outside this file, which has no typed C interface yet */
-static void call_renderInfo_8001788(void) {
-    GUEST_CALL(renderInfo_8001788);
+void reset_frame_render_info(void);
+/* generated wrapper: renderInfo_8001788 calls its typed function reset_frame_render_info directly (C values, no guest registers) */
+static inline void call_renderInfo_8001788(void) {
+    reset_frame_render_info();
 }
 
-/* register form: calls renderInfo_80017A0 outside this file, which has no typed C interface yet */
-static void call_renderInfo_80017A0(void) {
-    GUEST_CALL(renderInfo_80017A0);
+void clear_render_mosaic_size(void);
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
+static inline void call_renderInfo_80017A0(void) {
+    clear_render_mosaic_size();
 }
 
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void call_SetScreenFade(s32 fade_mode, s32 level) {
-    R0 = fade_mode;
-    R1 = level;
-    GUEST_CALL(SetScreenFade);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade(s32 fade_mode, s32 level) {
+    set_screen_fade(fade_mode, level, 0, 0, 0);
 }
 
-/* register form: calls resetAllGraphicsState_8005F40 outside this file, which has no typed C interface yet */
-static void call_resetAllGraphicsState_8005F40(u32 fade_mode) {
-    R4 = fade_mode;
-    GUEST_CALL(resetAllGraphicsState_8005F40);
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40(u32 fade_mode) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
-/* register form: calls runSetupStepAndClearWorkArea_8005F6C outside this file, which has no typed C interface yet */
-static void call_runSetupStepAndClearWorkArea_8005F6C(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C(void) {
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
 }
 
-/* register form: calls sprite_initBattleFadeGfxState_80027C4 outside this file, which has no typed C interface yet */
-static void call_sub_80027C4(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+void init_battle_fade_gfx_state(void);
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
+static inline void call_sub_80027C4(void) {
+    init_battle_fade_gfx_state();
 }
 
-/* register form: calls logoScreen_loadLogoTiles_803D2B8 outside this file, which has no typed C interface yet */
-static void call_logoScreen_loadLogoTiles_803D2B8(void) {
-    GUEST_CALL(logoScreen_loadLogoTiles_803D2B8);
+u32 draw_logo_screen(void);
+/* generated wrapper: logoScreen_loadLogoTiles_803D2B8 calls its typed function draw_logo_screen directly (C values, no guest registers) */
+static inline void call_logoScreen_loadLogoTiles_803D2B8(void) {
+    draw_logo_screen();
 }
 
-/* register form: calls music_80005F2 outside this file, which has no typed C interface yet */
-static void call_music_80005F2(u8 bg_music_indicator) {
-    R0 = bg_music_indicator;
-    GUEST_CALL(music_80005F2);
+SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
+/* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
+static inline void call_music_80005F2(u8 bg_music_indicator) {
+    set_bg_music(bg_music_indicator, 0);
 }
 
 /* Initialise the logo/title screen: configure LCD control, fade in, reset graphics, load logo tiles,
@@ -21217,38 +21220,40 @@ Next link_clearStateAndSetByte1_803EABC(void) {
 }
 
 /* ── link_clearBuffersAndSetByte1_803EAD0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EAD0;
-/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
-static inline call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EAD0 call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EAD0(void) {
-    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
-    return (call_mem_fillZeroSharedStateBlock_8146CFC_result_sub_803EAD0){ R2, R3 };
-}
-
+ZeroFillOut zero_fill_shared_state_block(u32 sp_on_entry, u32 lr_on_entry);
 void clear_scratch_buffers(void);
-/* generated wrapper: battle_clearScratchBuffers_803EFCC calls its typed function clear_scratch_buffers directly (C values, no guest registers) */
-static inline void call_battle_clearScratchBuffers_803EFCC_sub_803EAD0(void) {
-    clear_scratch_buffers();
-}
-
 u32 set_struct_byte_01(u8 value);
-/* generated wrapper: eStruct200BC30_setByte01 calls its typed function set_struct_byte_01 directly (C values, no guest registers) */
-static inline u32 call_eStruct200BC30_setByte01_sub_803EAD0(u32 value) {
-    return set_struct_byte_01((u8)value);
+
+enum {
+    /* Return address (Thumb) that the shared state block fill is entered with */
+    SHARED_STATE_FILL_RETURN_ADDRESS = 0x0803EAD7,
+    /* This function's saved return address lies between its stack top and the fill's frame */
+    SAVED_RETURN_ADDRESS_BYTES = 4,
+    /* The fill keeps its zero source word on the stack. Callers that give no stack position
+     * use this spot in the stack area. */
+    DEFAULT_FILL_STACK_TOP = 0x03007C00,
+    /* Value of byte 01 of eStruct200BC30 after the reset */
+    STRUCT_200BC30_BYTE_01_SET = 1
+};
+
+/* Clears the shared state block and the scratch buffers, then sets byte 01 of eStruct200BC30.
+ * Returns what that last setter returns. */
+static u32 reset_scratch_state_on_stack(u32 fill_stack_top) {
+    zero_fill_shared_state_block(fill_stack_top, SHARED_STATE_FILL_RETURN_ADDRESS);
+    clear_scratch_buffers();
+    return set_struct_byte_01(STRUCT_200BC30_BYTE_01_SET);
 }
 
-/* Clears the shared state block and the scratch buffers, then sets byte 01 of eStruct200BC30 to 1.
- * Returns the callee's r1, which is the value the flags come from. */
+/* The same reset for callers that do not provide a stack position. */
 u32 reset_battle_scratch_state(void) {
-    call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EAD0();
-    call_battle_clearScratchBuffers_803EFCC_sub_803EAD0();
-    return call_eStruct200BC30_setByte01_sub_803EAD0(1);
+    return reset_scratch_state_on_stack(DEFAULT_FILL_STACK_TOP);
 }
 
-/* link_clearBuffersAndSetByte1_803EAD0: reset the battle scratch state, then return to the caller with lr.
- * r0, r2, r3 and c/v are left as the last callee leaves them. */
+/* link_clearBuffersAndSetByte1_803EAD0: reset the battle scratch state. */
 Next link_clearBuffersAndSetByte1_803EAD0(void) {
-    u32 r1_result = reset_battle_scratch_state();
+    SP -= SAVED_RETURN_ADDRESS_BYTES;
+    reset_scratch_state_on_stack(SP);
+    SP += SAVED_RETURN_ADDRESS_BYTES;
     RETURN_TO_CALLER();
 }
 

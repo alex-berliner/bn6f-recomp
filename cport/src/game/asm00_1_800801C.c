@@ -3170,21 +3170,27 @@ Next battle_wait30CallsThenSetState8_8008B10(void) {
 }
 
 /* ── battle_waitCrossNetReadyStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_waitCrossNetReadyStep;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_waitCrossNetReadyStep call_battle_dispatchKindEffect_801E792_battle_waitCrossNetReadyStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_waitCrossNetReadyStep){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
+/* Layout of the battle step object as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    union {
+        u16 StepAndPhase;     /* writing a step here also clears the phase */
+        struct {
+            u8 Step;
+            u8 Phase;         /* 0 until the step's first visit has run */
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} CrossNetWaitObject;
+
+enum {
+    CROSS_NET_WAIT_EFFECT_KIND = 0x58,
+    PHASE_POLLING = 4,
+    STEP_NOT_READY = 0xC
+};
+
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
@@ -3192,32 +3198,35 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNet
     return check_cross_net_battle_ready(false).status;
 }
 
-/* battle_waitCrossNetReadyStep (0x08008B2E): battle-object step that waits for the cross-network
- * battle-ready check. On its first visit it sends the 0x58 message and moves the sub-state from 3 to 4
- * (clearing the field at +8). Each call polls readiness; if not ready yet, it advances the step to
- * 0xC. */
-static u32 cross_net_ready_step(u32 battleObj, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    /* First visit: send the 0x58 message once, then move to sub-state 4. */
-    if (LD8(battleObj + 3) == 0) {
-        call_battle_dispatchKindEffect_801E792_battle_waitCrossNetReadyStep(0x58, r1, r2, r3, r4, G(Rec_winner_countdown_obj, battleObj), r6, r7);
-        ST16(battleObj + 8, 0);
-        ST8(battleObj + 3, 4);
+/* battle_waitCrossNetReadyStep (0x08008B2E): battle step that waits for the cross-network
+ * battle-ready check. The first visit starts effect kind 0x58, clears the timer and enters the
+ * polling phase. Every call then polls readiness; on a status of 0 (not ready) it sets the step
+ * to 0xC. Returns the effect dispatch result, which only carries a meaningful leftover value
+ * (the third effect argument, unchanged, when no effect was started on this visit). */
+static KindEffectResult cross_net_ready_step(CrossNetWaitObject *obj, u32 effectArg1, u32 effectArg2,
+                                             u32 effectArg3, bool entryOverflow) {
+    /* status, leftover value, compare operands */
+    KindEffectResult effect = { 0, effectArg3, 0, 0 };
+
+    if (obj->Phase == 0) {
+        effect = dispatch_kind_effect(CROSS_NET_WAIT_EFFECT_KIND, effectArg1, effectArg2, effectArg3,
+                                      entryOverflow);
+        obj->Timer = 0;
+        obj->Phase = PHASE_POLLING;
     }
 
-    /* Poll cross-network readiness. Not ready yet (0): advance the step to 0xC. */
-    {
-        u32 readyResult = call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep();
-        if (readyResult == 0) {
-            ST16(battleObj + 2, 0xC);
-            return 0xC;
-        }
-        return readyResult;
-    }
+    if (call_comm_checkCrossNetBattleReady_801E754_battle_waitCrossNetReadyStep() == 0)
+        obj->StepAndPhase = STEP_NOT_READY;
+
+    return effect;
 }
 
 /* battle_waitCrossNetReadyStep: 08008B2E-08008B52 THUMB */
 Next battle_waitCrossNetReadyStep(void) {
-    u32 r0Out = cross_net_ready_step(R5, R1, R2, R3, R4, R6, R7);
+    u32 object = R5, saved6 = R6, saved7 = R7;
+    KindEffectResult effect = cross_net_ready_step(G(CrossNetWaitObject, object), R1, R2, R3, OVERFLOW_FLAG());
+    R3 = effect.r3;
+    R5 = object, R6 = saved6, R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -15428,49 +15437,28 @@ Next battleObject_raiseNaviStatByTwoCapped_800B7D0(void) {
 }
 
 /* ── battle_incrementNaviStatsByte18Saturating ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsByte18Saturating;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsByte18Saturating call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsByte18Saturating(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsByte18Saturating){ R0, R6 };
-}
-
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 NaviStatsAddr write_navi_stats_byte(BattleObject *battle_object, u32 offset, u8 value);
-/* generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject calls its typed function write_navi_stats_byte directly (C values, no guest registers) */
-static inline u32 call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsByte18Saturating(u32 offset, u32 value, u32 battle_object) {
-    return write_navi_stats_byte(G(BattleObject, battle_object), offset, (u8)value).table_base;
-}
 
-/* Battle Navi stat byte 0x18 is the counter this function bumps. It is capped at 7. */
-#define NAVI_STAT_BYTE_INDEX   0x18
-#define NAVI_STAT_MAX          7
+/* NaviStats byte 0x18 is the counter this function bumps. It is capped at 7. */
+enum {
+    NAVI_STAT_BYTE_INDEX = 0x18,
+    NAVI_STAT_MAX = 7
+};
 
+/* Add one to the counter of the battle object's navi, saturating at the maximum.
+ * Returns the table base reported by the stat write. */
 u32 increment_navi_stat_byte18_saturating(BattleObject *battle_object) {
-    u32 result;
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementNaviStatsByte18Saturating current_stat;
-    s32 next_value;
-    u32 set_result;
+    u32 next_value = get_alliance_navi_stats_byte(battle_object, NAVI_STAT_BYTE_INDEX) + 1;
 
-    /* Read the current value and add one. */
-    current_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsByte18Saturating(NAVI_STAT_BYTE_INDEX, battle_object);
-    next_value = (s32)current_stat.r0 + 1;
-
-    /* Saturate at the maximum. */
     if (next_value > NAVI_STAT_MAX)
         next_value = NAVI_STAT_MAX;
 
-    /* Store the new value. The flags left by this call are the ones the adapter's caller sees. */
-    set_result = call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementNaviStatsByte18Saturating(NAVI_STAT_BYTE_INDEX, (u32)next_value, (u32)(uintptr_t)battle_object);
-
-    result = set_result;
-    return result;
+    return write_navi_stats_byte(battle_object, NAVI_STAT_BYTE_INDEX, next_value).table_base;
 }
 
 Next battle_incrementNaviStatsByte18Saturating(void) {
-    u32 result = increment_navi_stat_byte18_saturating(G(BattleObject, R5));
+    increment_navi_stat_byte18_saturating(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

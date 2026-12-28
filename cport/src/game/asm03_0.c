@@ -382,60 +382,54 @@ Next battle_getObjectPanelXY(void) {
 }
 
 /* ── battle_probePanelChainRows_8026622 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_findTargetablePanelInOffsets_8026450_result_battle_probePanelChainRows_8026622;
-/* register form: generated wrapper: battle_findTargetablePanelInOffsets_8026450 has no typed C interface yet */
-static inline call_battle_findTargetablePanelInOffsets_8026450_result_battle_probePanelChainRows_8026622 call_battle_findTargetablePanelInOffsets_8026450_battle_probePanelChainRows_8026622(u32 r0, u32 r1, u32 r2, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_findTargetablePanelInOffsets_8026450);
-    return (call_battle_findTargetablePanelInOffsets_8026450_result_battle_probePanelChainRows_8026622){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+TargetablePanel find_targetable_panel(u32 origin_column, u32 origin_row, const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offset, BattleObject *unit, u32 unit_address, u32 limit_column);
 
-/* Result of the panel probe: the (r0, r1) pair the routine leaves behind. */
-typedef struct { u32 r0; u32 r1; } PanelProbe;
+enum {
+    ROW_OFFSET_LIST_END = 0x7F,  /* terminator of the row offset list at byte_8026730 */
+    /* where the two panel offset tables lie, counted from the start of the row offset list */
+    OWN_ROW_PANEL_OFFSETS_START = A_byte_802673A - A_byte_8026730,
+    OTHER_ROW_PANEL_OFFSETS_START = A_byte_802673C - A_byte_8026730
+};
 
 /*
- * Walk the signed-byte offset table at byte_8026730, probing one candidate
- * panel per entry with battle_findTargetablePanelInOffsets_8026450. The first probe tests the object's own
- * panel X on row `row`, using table byte_802673A when the object already
- * stands on that row and byte_802673C otherwise. Each later entry gives a
- * Y offset from `row` and is probed at the object's panel X with byte_802673C.
- * Stop at the first nonzero probe result, or at the table's 0x7F terminator.
+ * Look for a targetable panel along a chain of rows. The first probe starts
+ * from the object's panel column on row `row`, using offset table byte_802673A
+ * when the object already stands on that row and byte_802673C otherwise. Each
+ * entry of byte_8026730 then gives a row offset from `row`, probed with
+ * byte_802673C. Stop at the first panel found (nonzero column), or at the end
+ * of the list, which yields column 0 and the terminator as the row.
  */
-static PanelProbe probe_panel_chain(BattleObject *object, u32 probeX, u32 row) {
-    u32 table = (object->PanelY == row)
-                    ? A_byte_802673A : A_byte_802673C;
-    u32 y = row;
-    const s8 *entry = byte_8026730;
+static TargetablePanel probe_panel_chain(BattleObject *object, u32 limit_column, u32 row) {
+    s32 table_start = (object->PanelY == row) ? OWN_ROW_PANEL_OFFSETS_START
+                                              : OTHER_ROW_PANEL_OFFSETS_START;
+    const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *offsets =
+        (const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)(byte_8026730 + table_start);
+    u32 probe_row = row;
+    const s8 *row_offset_entry = byte_8026730;
 
     for (;;) {
-        u32 x = object->PanelX;
-        call_battle_findTargetablePanelInOffsets_8026450_result_battle_probePanelChainRows_8026622 hit =
-            call_battle_findTargetablePanelInOffsets_8026450_battle_probePanelChainRows_8026622(x, y, table, (u32)(uintptr_t)object, probeX, row);
-        if (hit.r0 != 0)
-            return (PanelProbe){ hit.r0, hit.r1 };
+        TargetablePanel panel = find_targetable_panel(object->PanelX, probe_row, offsets, object,
+                                                      (u32)(uintptr_t)object, limit_column);
+        if (panel.column != 0)
+            return panel;
 
-        s32 yOffset = *entry;
-        if (yOffset == 0x7F)
-            return (PanelProbe){ 0, 0x7F };
+        s32 row_offset = *row_offset_entry;
+        if (row_offset == ROW_OFFSET_LIST_END)
+            return (TargetablePanel){ 0, ROW_OFFSET_LIST_END };
 
-        entry += 1;
-        y = yOffset + row;
-        table = A_byte_802673C;
+        row_offset_entry++;
+        probe_row = row_offset + row;
+        offsets = (const PanelOffset_battle_findTargetablePanelInOffsets_8026450 *)
+            (byte_8026730 + OTHER_ROW_PANEL_OFFSETS_START);
     }
 }
 
-/* battle_probePanelChainRows_8026622(r5 = object, r6 = probeX, r7 = row) -> r0 r1 (r5 unchanged) */
+/* battle_probePanelChainRows_8026622(r5 = object, r6 = limit column, r7 = row) -> r0 r1 (r5 unchanged) */
 Next battle_probePanelChainRows_8026622(void) {
     u32 object = R5;
-    PanelProbe result = probe_panel_chain(G(BattleObject, object), R6, R7);
-    R0 = result.r0;
-    R1 = result.r1;
+    TargetablePanel panel = probe_panel_chain(G(BattleObject, object), R6, R7);
+    R0 = panel.column;
+    R1 = panel.row;
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -9251,88 +9245,82 @@ Next customScreen_ExitSequence_8028E32(void) {
 }
 
 /* ── classifyActiveChipElements_8028E4C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_classify_active_chip_elements_chipLoc *r0; } call_getLocOfActiveChips_8027E1C_result_classifyActiveChipElements_8028E4C;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_classifyActiveChipElements_8028E4C call_getLocOfActiveChips_8027E1C_classifyActiveChipElements_8028E4C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_classifyActiveChipElements_8028E4C){ G(Rec_classify_active_chip_elements_chipLoc, R0) };
-}
-
 u32 get_chip_id(u32 chip_id);
-/* generated wrapper: getChipID_802A54E calls its typed function get_chip_id directly (C values, no guest registers) */
-static inline u32 call_getChipID_802A54E(u32 chip_id) {
-    return get_chip_id(chip_id);
-}
+u32 chip_id_is_13f(u32 chip_id);
+ActiveChipLoc locate_active_chip(u32 slot);
 
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_chipIDIs13f_8029FF4_result;
-/* register form: generated wrapper: chipIDIs13f_8029FF4 has no typed C interface yet */
-static inline call_chipIDIs13f_8029FF4_result call_chipIDIs13f_8029FF4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chipIDIs13f_8029FF4);
-    return (call_chipIDIs13f_8029FF4_result){ R0, R1, R3, R4, R5, R6, R7 };
-}
+/* An active-chip list entry, layout as this function uses it. */
+typedef struct {
+    u8 excluded;        /* nonzero: the entry is left out of the classification */
+    u8 pad_01[7];
+    u16 *chipAndCode;   /* chip ID in the low 9 bits, chip code above them */
+} ClassifiedChipEntry;
 
 /* Active-chip classification (bn6f 0x08028E4C).
- * Walks the chip slots of the battle object at base. Writes the element of a
- * special-element chip to base+0xA, and the collected chip ID and element to
- * base+0x20 and base+9. The original restores r4, r6 and r7 from the stack on
- * return, so the adapter writes no result registers. */
+ * Walks the chips selected on the Custom screen. Stores a chip code of 0x1B or
+ * 0x1C in Unk_0a (otherwise 0). The other chips decide the common chip ID
+ * (Unk_20) and the common chip code (Unk_09). */
 
-#define ACTIVE_CHIP_FIRST_SLOT  0x48         /* first chip slot offset */
-#define ELEMENT_NONE            0x1A         /* no element collected yet */
-#define ELEMENT_MIXED           0xFF         /* chips with different elements were seen */
-#define ELEMENT_RANGE_LO        0x1B         /* these elements go straight to base+0xA */
-#define ELEMENT_RANGE_HI        0x1C
-#define CHIP_ID_NONE            0xFFFFFFFFu  /* no chip ID collected yet */
-#define CHIP_ID_MIXED           0xFFFFFFFEu  /* chips with different IDs were seen */
+enum {
+    CHIP_ID_BITS = 9,
+    CHIP_ID_MASK_classifyActiveChipElements_8028E4C = 0x1FF,
+    CHIP_CODE_NONE = 0x1A,          /* no chip code collected yet */
+    CHIP_CODE_MIXED = 0xFF,         /* chips with different codes were seen */
+    CHIP_CODE_SEPARATE_FIRST = 0x1B, /* codes in this range count toward neither result */
+    CHIP_CODE_SEPARATE_LAST = 0x1C
+};
+
+#define CHIP_ID_NONE   0xFFFFFFFFu  /* no chip ID collected yet */
+#define CHIP_ID_MIXED  0xFFFFFFFEu  /* chips with different IDs were seen */
 
 void classify_active_chip_elements(S20364C0 *base) {
-    u32 chipId = CHIP_ID_NONE;
-    u32 element = ELEMENT_NONE;
-    u32 slot = ACTIVE_CHIP_FIRST_SLOT;
+    u32 commonId = CHIP_ID_NONE;
+    u32 commonCode = CHIP_CODE_NONE;
+    const u8 *selectedSlot = &base->Unk_48;
     u32 remaining;
 
     base->Unk_0a = 0;
     remaining = base->NumChipsSelected;
 
     while (remaining != 0) {
-        Rec_classify_active_chip_elements_chipLoc *chipLoc = call_getLocOfActiveChips_8027E1C_classifyActiveChipElements_8028E4C(LD8((uintptr_t)base + slot)).r0;
+        ClassifiedChipEntry *entry = (ClassifiedChipEntry *)locate_active_chip(*selectedSlot).entry;
 
-        if (chipLoc->unk_00 == 0) {    /* skip chips whose flag byte is set */
-            u32 chipInfo = call_getChipID_802A54E(LD16(chipLoc->unk_08));
-            u32 chipIdLow = chipInfo & 0x1FF;   /* low 9 bits: chip ID */
-            u32 chipElement = chipInfo >> 9;    /* high bits: element */
+        if (entry->excluded == 0) {
+            u32 chipInfo = get_chip_id(*entry->chipAndCode);
+            u32 chipId = chipInfo & CHIP_ID_MASK_classifyActiveChipElements_8028E4C;
+            u32 chipCode = chipInfo >> CHIP_ID_BITS;
 
-            if (call_chipIDIs13f_8029FF4(chipIdLow).r0 == 0) {
-                if (chipElement >= ELEMENT_RANGE_LO && chipElement <= ELEMENT_RANGE_HI) {
-                    base->Unk_0a = chipElement;
+            if (chip_id_is_13f(chipId) == 0) {
+                if (chipCode >= CHIP_CODE_SEPARATE_FIRST && chipCode <= CHIP_CODE_SEPARATE_LAST) {
+                    base->Unk_0a = chipCode;
                 } else {
-                    if (chipElement != ELEMENT_NONE) {
-                        if (element == ELEMENT_NONE)
-                            element = chipElement;
-                        else if (element != chipElement)
-                            element = ELEMENT_MIXED;
+                    if (chipCode != CHIP_CODE_NONE) {
+                        if (commonCode == CHIP_CODE_NONE)
+                            commonCode = chipCode;
+                        else if (commonCode != chipCode)
+                            commonCode = CHIP_CODE_MIXED;
                     }
-                    if (chipId == CHIP_ID_NONE)
-                        chipId = chipIdLow;
-                    else if (chipId != chipIdLow)
-                        chipId = CHIP_ID_MIXED;
+                    if (commonId == CHIP_ID_NONE)
+                        commonId = chipId;
+                    else if (commonId != chipId)
+                        commonId = CHIP_ID_MIXED;
                 }
             }
         }
 
         remaining--;
-        slot++;
+        selectedSlot++;
     }
 
-    base->Unk_20 = chipId;
-    base->Unk_09 = element;
+    base->Unk_20 = commonId;
+    base->Unk_09 = commonCode;
 }
 
 Next classifyActiveChipElements_8028E4C(void) {
+    u32 saved2 = R2, saved6 = R6;
     classify_active_chip_elements(G(S20364C0, R5));
+    R2 = saved2;
+    R6 = saved6;
     RETURN_TO_CALLER();
 }
 
@@ -9354,7 +9342,7 @@ static inline u32 call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC
 }
 
 /* register form: calls chipIDIs13f_8029FF4 outside this file, which has no typed C interface yet */
-static bool chip_id_is_13f(u32 id) {
+static bool is_chip_13f(u32 id) {
     u32 s2 = R2, s3 = R3, s4 = R4, s5 = R5, s6 = R6, s7 = R7;
     R0 = id;
     GUEST_CALL(chipIDIs13f_8029FF4);
@@ -9402,7 +9390,7 @@ u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
         u32 flag = 0;  /* assume selectable; set to 1 if a check rejects it */
 
         /* Chips with special ID 0x13f are always selectable */
-        if (chip_id_is_13f(id)) {
+        if (is_chip_13f(id)) {
             ST8(slot + SELECTED_FLAG_OFF, flag);
             slot += SLOT_SIZE;
             continue;

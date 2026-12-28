@@ -7015,55 +7015,67 @@ Next chatbox_8042184(void) {
 }
 
 /* ── chatbox_80421D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyBytes_result_chatbox_80421D8;
-/* register form: generated wrapper: CopyBytes has no typed C interface yet */
-static inline call_CopyBytes_result_chatbox_80421D8 call_CopyBytes_chatbox_80421D8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyBytes);
-    return (call_CopyBytes_result_chatbox_80421D8){ R3 };
-}
-
-#define CHATBOX_TEXT_SLOT_INDEX   0x64   /* u16: next free text slot */
-#define CHATBOX_RETURN_CURSORS_chatbox_80421D8    0x140  /* u32 per script depth: where to resume */
-#define CHATBOX_STRING_POINTERS   0x4C
 #define TEXT_SLOT_SHIFT           6      /* 64 bytes per slot */
 #define TEXT_SLOT_END_MARKER      0xE5
 
+enum {
+    SOURCE_OPERAND_OFFSET = 2,   /* command byte that selects the string pointer */
+    BUFFERED_STRING_LENGTH = 3,  /* bytes copied into the text slot */
+    CALL_COMMAND_LENGTH = 3      /* the script resumes this far past the command */
+};
+
+/* Chatbox memory as this function uses it: string pointers
+ * and the position to resume at for each script depth. */
+typedef struct {
+    u8 pad_00[0x4C];
+    const u8 *StringPointers[6];
+    u8 pad_64[0xDC];
+    const u8 *ReturnCursors[];
+} ChatboxBufferedCallRecord;
+
+typedef struct {
+    u8 *slot;
+    u8 lastCopiedByte;
+} BufferedStringCall;
+
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+
 /* Script command: run a 3-byte string as a nested text script.
- * Byte 2 of the command selects a string pointer held by the chatbox. The string is
+ * The command's operand selects a string pointer held by the chatbox. The string is
  * copied into a fresh text slot and terminated, and the position after the command
  * is saved for the return. */
-static u32 chatbox_call_buffered_string(u32 cursor, u32 chatbox) {
-    ST8(chatbox + oChatbox_TextScriptDepth, LD8(chatbox + oChatbox_TextScriptDepth) + 1);
+static BufferedStringCall chatbox_call_buffered_string(const u8 *cursor, Chatbox *chatbox) {
+    ChatboxBufferedCallRecord *record = (ChatboxBufferedCallRecord *)chatbox;
+    BufferedStringCall call;
 
-    u32 source = LD32(chatbox + LD8(cursor + 2) + CHATBOX_STRING_POINTERS);
-    u32 slot = A_chatboxTextSlots
-             + ((u32)LD16(chatbox + CHATBOX_TEXT_SLOT_INDEX) << TEXT_SLOT_SHIFT);
-    call_CopyBytes_chatbox_80421D8(source, slot, 3);
-    ST8(slot + 3, TEXT_SLOT_END_MARKER);
+    chatbox->TextScriptDepth++;
 
-    ST16(chatbox + CHATBOX_TEXT_SLOT_INDEX, LD16(chatbox + CHATBOX_TEXT_SLOT_INDEX) + 1);
+    /* the operand is a byte offset into the string pointers */
+    const u8 *source = *(const u8 *const *)((const u8 *)record->StringPointers
+                                             + cursor[SOURCE_OPERAND_OFFSET]);
+    /* TextScriptTimer holds the next free text slot here */
+    call.slot = &chatboxTextSlots[chatbox->TextScriptTimer << TEXT_SLOT_SHIFT];
+    call.lastCopiedByte = copy_bytes_backward(source, call.slot, BUFFERED_STRING_LENGTH);
+    call.slot[BUFFERED_STRING_LENGTH] = TEXT_SLOT_END_MARKER;
 
-    u32 next_cursor = cursor + 3;
-    ST32(chatbox + oChatbox_TextScriptCursorPtr, slot);
-    ST32(chatbox + oChatbox_ReturnScriptPtr, next_cursor);
+    chatbox->TextScriptTimer++;
 
-    u32 level = (u32)LD8(chatbox + oChatbox_TextScriptDepth) - 1;
-    u32 return_offset = CHATBOX_RETURN_CURSORS_chatbox_80421D8 + level * 4;
-    ST32(chatbox + return_offset, next_cursor);
+    const u8 *next_cursor = cursor + CALL_COMMAND_LENGTH;
+    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)call.slot;
+    chatbox->ReturnScriptPtr = (u32)(uintptr_t)next_cursor;
 
-    return slot;
+    record->ReturnCursors[chatbox->TextScriptDepth - 1] = next_cursor;
+
+    return call;
 }
 
 /* chatbox_80421D8(r4 = script cursor, r5 = chatbox) -> r0 = 1, r4 = new cursor */
 Next chatbox_80421D8(void) {
-    u32 r = chatbox_call_buffered_string(R4, R5);
+    BufferedStringCall call = chatbox_call_buffered_string(G(u8, R4), G(Chatbox, R5));
     R0 = 1;
     R2 = 4;
-    R4 = r;
+    R3 = call.lastCopiedByte;
+    R4 = (u32)(uintptr_t)call.slot;
     RETURN_TO_CALLER();
 }
 

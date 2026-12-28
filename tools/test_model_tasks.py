@@ -115,3 +115,9 @@ def test_a_codex_week_that_has_not_begun_may_begin(monkeypatch) -> None:
         out = text.format(3, week)
         monkeypatch.setattr(mt.subprocess, "run", lambda *a, **k: mt.subprocess.CompletedProcess(a, 0, stdout=out))
         assert mt.session("codex:gpt-6.3-astra:low") == expected
+
+
+def test_a_choice_between_the_same_two_values_is_a_trick() -> None:
+    old = "static void step(AIData *ai) {\n    run(ai);\n}\n"
+    assert any("both sides" in t for t in mt.tricks("static void step(void) {\n    run(ready ? NULL : NULL);\n}\n", old))
+    assert not any("both sides" in t for t in mt.tricks("static void step(AIData *ai) {\n    run(ready ? ai : NULL);\n}\n", old))

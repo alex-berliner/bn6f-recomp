@@ -25846,32 +25846,37 @@ static inline bool call_IsScreenFadeActive_startFadeState(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_startFadeState;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_startFadeState call_SetScreenFade_startFadeState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_startFadeState){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* Start the screen fade-in script on the fade object at fade_state (r5),
- * unless the wrapper's Z flag from IsScreenFadeActive is set. */
-static void start_fade_state(Rec_start_fade_state_fade_state *fade_state) {
+enum {
+    FADE_STATE_FADE_TYPE = 0x80,  /* fade type this state starts */
+    FADE_STATE_FADE_STEP = 0xFF,  /* step value; SetScreenFade takes it as 0x100 */
+    FADE_STATE_FIRST_STEP = 8,    /* step the state object starts at */
+    FIRST_FADE_SLOT_OFFSET_startFadeState = 0    /* the fade goes into the first fade slot */
+};
+
+/* Unless the wrapper reports a running screen fade, start one and set up the
+ * fade state object. Returns the fade parameters address left by the fade
+ * start, or the passed-in value when nothing was started. */
+static u32 start_fade_state(Rec_start_fade_state_fade_state *fade_state, u32 fade_params,
+                            u32 fade_state_address) {
     if (call_IsScreenFadeActive_startFadeState())
-        return;
+        return fade_params;
 
-    call_SetScreenFade_startFadeState(0x80, 0xFF);
+    ScreenFadeResult fade = set_screen_fade(FADE_STATE_FADE_TYPE, FADE_STATE_FADE_STEP,
+                                            fade_params, fade_state_address,
+                                            FIRST_FADE_SLOT_OFFSET_startFadeState);
     fade_state->unk_18 = A_screenFadeScriptPrimary_8138944;  /* script pointer */
     fade_state->unk_1C = A_byte_8138B90;                     /* script data */
     fade_state->unk_0C = 0;
-    fade_state->unk_01 = 8;
+    fade_state->unk_01 = FADE_STATE_FIRST_STEP;
     fade_state->unk_02 = 0;
+    return fade.fade_params;
 }
 
-/* startFadeState: r5 = fade object -> (r2 r5 as left by the callees) */
+/* startFadeState: r5 = fade object -> r2 = fade parameters (if a fade was started), r5 unchanged */
 Next startFadeState(void) {
-    start_fade_state(G(Rec_start_fade_state_fade_state, R5));
+    R2 = start_fade_state(G(Rec_start_fade_state_fade_state, R5), R2, R5);
     RETURN_TO_CALLER();
 }
 

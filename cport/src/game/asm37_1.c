@@ -3420,111 +3420,77 @@ Next ow_getAreaMapTilesOffset(void) {
 }
 
 /* ── ow_crowLessonSpawnObjects_8142ECC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 crow_lesson_text_id(void);
-/* generated wrapper: ow_crowLessonGetTextId calls its typed function crow_lesson_text_id directly (C values, no guest registers) */
-static inline u32 call_ow_crowLessonGetTextId_sub_8142ECC(void) {
-    return crow_lesson_text_id();
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlag_result_sub_8142ECC;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_8142ECC call_TestEventFlag_sub_8142ECC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_8142ECC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_sub_8142ECC;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8142ECC call_TestEventFlagFromImmediate_sub_8142ECC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8142ECC){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void clear_cybercrow_lesson_flags(void);
-/* generated wrapper: clearCybercrowLesson calls its typed function clear_cybercrow_lesson_flags directly (C values, no guest registers) */
-static inline void call_clearCybercrowLesson(void) {
-    clear_cybercrow_lesson_flags();
-}
-
 u32 crow_lesson_area_index(void);
-/* generated wrapper: ow_crowLessonGetAreaIndex_8143088 calls its typed function crow_lesson_area_index directly (C values, no guest registers) */
-static inline u32 call_ow_crowLessonGetAreaIndex_8143088_sub_8142ECC(void) {
-    return crow_lesson_area_index();
-}
-
-typedef struct { u32 r0, r1, r4, r6, r7; } call_ow_getEventFlagIds_result_sub_8142ECC;
-/* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
-static inline call_ow_getEventFlagIds_result_sub_8142ECC call_ow_getEventFlagIds_sub_8142ECC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_getEventFlagIds);
-    return (call_ow_getEventFlagIds_result_sub_8142ECC){ R0, R1, R4, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3; } call_SpawnOverworldMapObject_result_sub_8142ECC;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_8142ECC call_SpawnOverworldMapObject_sub_8142ECC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_8142ECC){ R1, R2, R3 };
-}
-
+event_flag_ids_result event_flag_ids_for_area(u32 base);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 void store_struct2001010_byte(u8 value);
-/* generated wrapper: ow_crowLessonSetByte2001018_81433C2 calls its typed function store_struct2001010_byte directly (C values, no guest registers) */
-static inline void call_sub_81433C2(u32 value) {
-    store_struct2001010_byte((u8)value);
-}
+u32 process_completed_rewards(u32 unchanged_value);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
-typedef struct { u32 r2; } call_reqBBS_processCompletedRewards_result;
-/* register form: generated wrapper: reqBBS_processCompletedRewards has no typed C interface yet */
-static inline call_reqBBS_processCompletedRewards_result call_reqBBS_processCompletedRewards(void) {
-    GUEST_CALL(reqBBS_processCompletedRewards);
-    return (call_reqBBS_processCompletedRewards_result){ R2 };
-}
+enum {
+    CROW_RESET_EVENT_HIGH = 0x09,       /* the event flag that requests a lesson reset, as two bytes */
+    CROW_RESET_EVENT_LOW = 0x60,
+    CROW_SPOT_MAP_OBJECT = 0x16,        /* overworld map object: entry of a lesson list */
+    CROW_RECORD_MAP_OBJECT = 0x18,      /* overworld map object: used lesson record */
+    CROW_LIST_END = 0xFF,
+    CROW_SECOND_LIST_OBJECT_ID = 0x100, /* marks object IDs that come from the second list */
+    CROW_RECORD_COUNT_ow_crowLessonSpawnObjects_8142ECC = 8,
+    CROW_RECORD_SIZE = 0x14
+};
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_sub_8142ECC;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_sub_8142ECC call_ClearEventFlagFromImmediate_sub_8142ECC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_sub_8142ECC){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* One entry of a Cybercrow spawn list; layout as this function uses it. */
+typedef struct {
+    u8 marker;  /* CROW_LIST_END ends the list */
+    u8 unk_01;  /* read from the end entry of the first list */
+    u16 x;
+    u16 y;
+    u16 z;
+} CrowSpawnEntry;
 
-/* Spawn the remaining Cybercrow objects and return the list terminator. */
-static Rec_setup_cybercrow_lesson_terminator *spawn_cybercrow_objects(u32 *areaTable, bool secondList) {
-    u32 area = call_ow_crowLessonGetAreaIndex_8143088_sub_8142ECC();
-    u32 entry = areaTable[area];
+/* Values the lesson setup leaves for its caller. */
+typedef struct {
+    u32 flagMask;
+    u32 passedValue;
+    u32 flagAddress;
+} CrowLessonLeftovers_ow_crowLessonSpawnObjects_8142ECC;
 
-    for (u32 index = 0; LD8(entry) != 0xFF; ++index, entry += 8) {
-        call_ow_getEventFlagIds_result_sub_8142ECC flags = call_ow_getEventFlagIds_sub_8142ECC(index);
-        u32 flag = secondList ? flags.r1 : flags.r0;
+/* Spawn the objects of one list whose event flag is clear and return the list's end entry.
+ * The area table holds one list per crow-lesson area.
+ * lastValue receives the Y position of the last object spawned. */
+static CrowSpawnEntry *spawn_cybercrow_objects(CrowSpawnEntry **areaTable, bool secondList, u32 *lastValue) {
+    u32 area = crow_lesson_area_index();
+    CrowSpawnEntry *entry = areaTable[area];
 
-        if (!call_TestEventFlag_sub_8142ECC(flag).z)
+    for (u32 index = 0; entry->marker != CROW_LIST_END; ++index, ++entry) {
+        event_flag_ids_result flags = event_flag_ids_for_area(index);
+        u32 flag = secondList ? flags.second_flag_id : flags.first_flag_id;
+        EventFlagByte done = story_flag_test(flag);
+
+        if ((done.value & done.mask) != 0)
             continue;
 
         /* Map coordinates are stored as integers and spawned in 16.16 format. */
-        u32 x = LD16(entry + 2) << 16;
-        u32 y = LD16(entry + 4) << 16;
-        u32 z = LD16(entry + 6) << 16;
-        u32 objectId = secondList ? (index | 0x100) : index;
+        u32 x = entry->x << 16;
+        u32 y = entry->y << 16;
+        u32 z = entry->z << 16;
+        u32 objectId = secondList ? (index | CROW_SECOND_LIST_OBJECT_ID) : index;
 
-        call_SpawnOverworldMapObject_sub_8142ECC(0x16, x, y, z, objectId);
+        /* the incoming overflow only affects flags that nobody reads here */
+        spawn_overworld_map_object(CROW_SPOT_MAP_OBJECT, x, y, z, objectId, 0);
+        *lastValue = y;
     }
 
-    return G(Rec_setup_cybercrow_lesson_terminator, entry);
+    return entry;
 }
 
-static u32 setup_cybercrow_lesson(void) {
-    if (!call_TestEventFlag_sub_8142ECC(call_ow_crowLessonGetTextId_sub_8142ECC()).z)
-        return 0;
+static CrowLessonLeftovers_ow_crowLessonSpawnObjects_8142ECC setup_cybercrow_lesson(u32 passedValue) {
+    EventFlagByte lessonDone = story_flag_test(crow_lesson_text_id());
+    if ((lessonDone.value & lessonDone.mask) != 0)
+        return (CrowLessonLeftovers_ow_crowLessonSpawnObjects_8142ECC){ lessonDone.mask, passedValue, lessonDone.address };
 
     GameState *gameState = eToolkit.GameStatePtr;
     u8 group = gameState->MapGroup;
@@ -3533,33 +3499,35 @@ static u32 setup_cybercrow_lesson(void) {
     u8 lastMap = gameState->LastMapNumber;
 
     /* Reset the lesson on a map change or an explicit reset request. */
-    if (!call_TestEventFlagFromImmediate_sub_8142ECC(9, 0x60).z ||
-        group != lastGroup || map != lastMap) {
-        call_clearCybercrowLesson();
-    }
+    EventFlagByte reset = story_flag_test_from_immediate(CROW_RESET_EVENT_HIGH, CROW_RESET_EVENT_LOW);
+    if ((reset.value & reset.mask) != 0 || group != lastGroup || map != lastMap)
+        clear_cybercrow_lesson_flags();
 
-    Rec_setup_cybercrow_lesson_terminator *terminator = spawn_cybercrow_objects(off_8142E14, false);
-    call_sub_81433C2(terminator->unk_01);
-    spawn_cybercrow_objects(off_8142E1C, true);
+    u32 lastValue = group;
+    CrowSpawnEntry *end = spawn_cybercrow_objects((CrowSpawnEntry **)off_8142E14, false, &lastValue);
+    store_struct2001010_byte(end->unk_01);
+    spawn_cybercrow_objects((CrowSpawnEntry **)off_8142E1C, true, &lastValue);
 
     /* Restore an overworld object for each active lesson slot. */
-    for (u32 slot = 0; slot < 8; ++slot) {
-        if (byte_2000D20[slot * 0x14] != 0)
-            call_SpawnOverworldMapObject_sub_8142ECC(0x18, 0, 0, 0, slot);
+    for (u32 slot = 0; slot < CROW_RECORD_COUNT_ow_crowLessonSpawnObjects_8142ECC; ++slot) {
+        if (byte_2000D20[slot * CROW_RECORD_SIZE] != 0) {
+            spawn_overworld_map_object(CROW_RECORD_MAP_OBJECT, 0, 0, 0, slot, 0);
+            lastValue = 0;
+        }
     }
 
-    call_reqBBS_processCompletedRewards();
-    call_ClearEventFlagFromImmediate_sub_8142ECC(9, 0x60);
-    return 0;
+    u32 rewardsValue = process_completed_rewards(lastValue);
+    EventFlagByte cleared = story_flag_clear_from_immediate(CROW_RESET_EVENT_HIGH, CROW_RESET_EVENT_LOW);
+    return (CrowLessonLeftovers_ow_crowLessonSpawnObjects_8142ECC){ cleared.mask, rewardsValue, cleared.address };
 }
 
 Next ow_crowLessonSpawnObjects_8142ECC(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    R0 = setup_cybercrow_lesson();
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
+    CrowLessonLeftovers_ow_crowLessonSpawnObjects_8142ECC left = setup_cybercrow_lesson(R2);
+    R1 = left.flagMask, R2 = left.passedValue, R3 = left.flagAddress;
+    R4 = saved4, R5 = saved5;
+    R6 = saved6, R7 = saved7;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

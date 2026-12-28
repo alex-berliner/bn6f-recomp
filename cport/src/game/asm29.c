@@ -9042,49 +9042,42 @@ Next owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(void) {
 }
 
 /* ── battleObject_runAIDispatchWithCurState_80A7D90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 battleObject;
-    BattleObject *actor;
-} call_battleObject_getByIndex_81428C2_result;
+u8 *battleObject_slotAddress(u32 index);
+void init_beast_sp(OverworldMapObject *object, Rec_apply_form_palette_work *battler);
+void update_beast_sp_battler(OverworldMapObject *battler, Rec_apply_form_palette_work *state);
+UnscalableResult free_overworld_map_object(ObjectHeader *object);
 
-/* register form: generated wrapper: battleObject_getByIndex_81428C2 has no typed C interface yet */
-static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getByIndex_81428C2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getByIndex_81428C2);
-    return (call_battleObject_getByIndex_81428C2_result){ R0, G(BattleObject, R5) };
-}
+/* States of the Beast SP battler object; each is a byte offset into the handler table. */
+enum {
+    BEAST_SP_STATE_INIT = 0,
+    BEAST_SP_STATE_UPDATE = 4,
+    BEAST_SP_STATE_FREE = 8
+};
 
-/* Call the AI handler at code address `handler`. The handler takes the state index
- * in r1, the battle object in r7 and the object reference in r5, which C cannot
- * pass as parameters.
- * Register form: r1, r5 and r7 are set directly before the guest call. */
-static void call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(u32 handler, u32 index, u32 battleObj, u32 objRef) {
-    R1 = index;
-    R5 = objRef;
-    R7 = battleObj;
-    GUEST_CALL_ADDR(handler);
-}
+/* Look up the battler slot this object refers to, then run the handler for the object's current state. */
+static void battleObject_runAIDispatch(OverworldMapObject *object) {
+    Rec_apply_form_palette_work *battler =
+        (Rec_apply_form_palette_work *)battleObject_slotAddress(object->Param1);
 
-/* Run the AI handler selected by the actor's current state. */
-static void battleObject_runAIDispatch(BattleObject *actor, const u8 *handlerTable) {
-    call_battleObject_getByIndex_81428C2_result found =
-        call_battleObject_getByIndex_81428C2(actor->Param1);
-
-    BattleObject *currentActor = (BattleObject *)(uintptr_t)found.actor;
-    u32 stateOffset = currentActor->CurState;
-
-    /* The state is a byte offset into the handler table. */
-    u32 handler = *(const u32 *)&handlerTable[stateOffset];
-
-    call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(
-        handler, stateOffset, found.battleObject, (uintptr_t)found.actor);
+    switch (object->CurState) {
+    case BEAST_SP_STATE_INIT:
+        init_beast_sp(object, battler);
+        break;
+    case BEAST_SP_STATE_UPDATE:
+        update_beast_sp_battler(object, battler);
+        break;
+    case BEAST_SP_STATE_FREE:
+        free_overworld_map_object((ObjectHeader *)object);
+        break;
+    default: /* past the end of the handler table: does not occur */
+        break;
+    }
 }
 
 /* Preserve the caller's saved registers across the AI handler. */
 Next battleObject_runAIDispatchWithCurState_80A7D90(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
-    battleObject_runAIDispatch(G(BattleObject, R5), G(u8, A_off_80A7DAC));
+    battleObject_runAIDispatch(G(OverworldMapObject, R5));
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;
@@ -9922,26 +9915,16 @@ Next sprite_restartAnimation(void) {
 }
 
 /* ── sprite_applyFormPalette_80A8020 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_sub_80A8020(u32 palette, u32 header) {
-    set_sprite_palette(palette, G(ObjectHeader, header));
-}
 
-/* sprite_applyFormPalette_80A8020 -- apply the sprite palette matching a work struct's current form.
- *
- * r7 points to a struct whose byte at +2 holds a form index.  That index is
- * looked up in the byte table at off_80A8034 to get a palette number, which
- * sprite_setPalette applies to the sprite data described by r5.
- * Both r5 and r7 are outputs but the original leaves them unchanged
- * (it merely saves/restores them around the call).
- */
+/* Apply the sprite palette that matches a work struct's current form.
+ * The form index picks a palette number from a ROM byte table, and that palette is set on
+ * the object's sprite.  Returns the object, unchanged. */
 OverworldMapObject *apply_form_palette(OverworldMapObject *sprite, Rec_apply_form_palette_work *work) {
-    u32 formIndex = work->unk_02;                       /* ldrb r0, [r7,#2]   */
-    u32 palette   = off_80A8034[formIndex];      /* ldrb r0, [r1,r0]   */
-    call_sprite_setPalette_sub_80A8020(palette, (uintptr_t)sprite);             /* bl sprite_setPalette (r0 = palette, r5 = sprite) */
-    return sprite;                                       /* r5 passes through unchanged */
+    u32 formIndex = work->unk_02;
+    u32 palette = off_80A8034[formIndex];
+    set_sprite_palette(palette, (ObjectHeader *)sprite);
+    return sprite;
 }
 
 /* sprite_applyFormPalette_80A8020(r5 = sprite, r7 = work struct) -> r5 r7 unchanged */
@@ -14377,39 +14360,52 @@ Next owMapObject_weatherTornado_restoreState_80A9268(void) {
 /* ── battle_weatherCompDispatch_80A92B8 ── */
 /* Weather-comparison state machine dispatcher (0x080A92B8).
  *
- * r5 holds a battle object; the byte at offset +8 selects the current weather
- * state and indexes the handler table off_80A92CC:
- *   0: sprite_initBeastSp   1: boss_updateStateByStoryFlags_80A931C
- *   2: ow_sprite_refreshLayerAndPriority_80A9360          3: freeOverworldMapObject_trampoline_80A93D0
- * Before the call, r6 is loaded with the address of the shared state block
- * eWeatherCompState, and r10 is passed through to the handler untouched. */
+ * The object's current state selects one of four handlers (the table
+ * off_80A92CC). The handlers that need it work with the shared state block
+ * eWeatherCompState. */
 
-/* register form: the handler is chosen at run time from the jump table
- * off_80A92CC, and it expects the object in r5, the shared state block
- * address in r6 and r10 passed through — none of which typed parameters
- * can express. r0 keeps the raw table entry exactly as the original's
- * `mov lr, pc; bx r0` leaves it. */
-static void weather_dispatch_handler(OverworldMapObject *object, u32 r10_value) {
-    u32 state = LD8((u32)(uintptr_t)object + 8);
-    u32 handler = LD32(A_off_80A92CC + state);
+/* Byte offsets into the handler table, as stored in the object's state. */
+enum {
+    STATE_INIT_SPRITE = 0,
+    STATE_UPDATE_BY_STORY = 4,
+    STATE_WHITE_FADE = 8,
+    STATE_FREE_OBJECT_battle_weatherCompDispatch_80A92B8 = 12
+};
 
-    R0 = handler;             /* table entry (Thumb address), as in the original */
-    R1 = state;               /* the state byte the dispatch was based on */
-    R5 = (u32)(uintptr_t)object;              /* object work area, also visible to the handler */
-    R6 = A_eWeatherCompState; /* shared weather state block */
-    R10 = r10_value;          /* passed through to every handler */
-    GUEST_CALL_ADDR(handler);
+void init_beast_out_sprite(OverworldMapObject *sprite, Rec_init_beast_out_sprite_owner *owner);
+BossUpdateResult update_boss_by_story_flags(OverworldMapObject *obj, u32 saved_first, u32 saved_third, u32 saved_fourth);
+SpriteUpdateResult refresh_layer_and_sprite(ObjectHeader *sprite);
+call_FreeOverworldMapObject_result_sub_80A93D0 free_overworld_map_object_via(OverworldMapObject *mapObject);
+
+/* Run the handler for the object's state. The story-flag update also takes two
+ * of the caller's values, which it keeps across the update. */
+static void dispatch_weather_comp_state(OverworldMapObject *object, u32 first_kept, u32 fourth_kept) {
+    switch (object->CurState) {
+    case STATE_INIT_SPRITE:
+        init_beast_out_sprite(object, (Rec_init_beast_out_sprite_owner *)eWeatherCompState);
+        break;
+    case STATE_UPDATE_BY_STORY:
+        update_boss_by_story_flags(object, first_kept, A_eWeatherCompState, fourth_kept);
+        break;
+    case STATE_WHITE_FADE:
+        refresh_layer_and_sprite((ObjectHeader *)object);
+        break;
+    case STATE_FREE_OBJECT_battle_weatherCompDispatch_80A92B8:
+        free_overworld_map_object_via(object);
+        break;
+    default:
+        break; /* past the end of the table: out of domain */
+    }
 }
 
-/* Typed body: everything the callers observe (r2-r5, r8-r12) is whatever the
- * chosen handler leaves behind, so there is nothing to compute or return. */
-static void sub_80A92B8_body(OverworldMapObject *object, u32 r10_value) {
-    weather_dispatch_handler(object, r10_value);
-}
-
-/* battle_weatherCompDispatch_80A92B8(r5 = object, r10) -> r2 r3 r4 r5 r8 r9 r10 r11 r12 */
+/* battle_weatherCompDispatch_80A92B8(r5 = object) -> r4 r5 r6 r10 r11 */
 Next battle_weatherCompDispatch_80A92B8(void) {
-    sub_80A92B8_body(G(OverworldMapObject, R5), R10);
+    u32 first_kept = R4;
+    u32 object = R5;
+    dispatch_weather_comp_state(G(OverworldMapObject, object), first_kept, R7);
+    R4 = first_kept;
+    R5 = object;
+    R6 = A_eWeatherCompState;
     RETURN_TO_CALLER();
 }
 
@@ -14440,7 +14436,7 @@ enum {
 
 /* Initialise the Beast Out sprite for its owning object: load the graphics, set up
  * animation, priority and palette, reset the counters and run the first update. */
-static void init_beast_out_sprite(OverworldMapObject *sprite, Rec_init_beast_out_sprite_owner *owner) {
+void init_beast_out_sprite(OverworldMapObject *sprite, Rec_init_beast_out_sprite_owner *owner) {
     ObjectHeader *header = (ObjectHeader *)sprite;
 
     sprite->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
@@ -14739,40 +14735,54 @@ Next battle_animOscillatePos_80A93E8(void) {
 /* Weather map-object dispatcher.
  *
  * The weather object keeps a small state number that is also the byte offset of
- * its handler in the jump table at off_80A9444. The table's handlers, in order:
- *   owMapObject_mrWeatherInit_80A9458  (spawn/init)
- *   object_mrWeatherStep_80A94DC       (per-frame step)
- *   object_fadeSpriteToWhiteStep       (extra state)
- *   owMapObject_freeThunk              (despawn/free)
- * A handler is entered with its own address, the state number, the object,
- * the address of eWeatherCompState and the toolkit. Whatever it leaves behind
- * is also this routine's output.
+ * its handler in the original's jump table. The init and per-frame step handlers
+ * are also given the address of the weather component's state block.
  */
 
-/* register form: dispatches through the state jump table address; the callee
- * leaves this routine's outputs (r2-r5, r8-r12) directly in the registers. */
-static void run_weather_handler(u32 handler, u32 state, u32 objectPtr, u32 r10In) {
-    R0 = handler;              /* handlers are entered with their own address in r0 */
-    R1 = state;
-    R5 = objectPtr;
-    R6 = A_eWeatherCompState;  /* handler argument: the weather component's state block */
-    R10 = r10In;
-    GUEST_CALL_ADDR(handler);
-}
+enum {
+    STATE_INIT_weatherMapObjectStateDispatch_80A9430 = 0,          /* spawn the object */
+    STATE_STEP = 4,          /* per-frame step */
+    STATE_FADE_TO_WHITE = 8, /* fade the sprite to white */
+    STATE_FREE_weatherMapObjectStateDispatch_80A9430 = 12          /* despawn the object */
+};
+
+void init_mrWeather_object(OverworldMapObject *object, u32 step_arg);
+u32 weather_step(u32 map_object, u32 object_index);
+call_sprite_update_result_object_fadeSpriteToWhiteStep fade_to_white_step(OverworldMapObject *obj);
+UnscalableResult free_map_object_owMapObject_freeThunk(OverworldMapObject *object);
 
 /* Run the handler for the weather object's current state. The object is given
- * both as a struct (to read its state) and as the address the handler expects. */
-static void weather_state_dispatch(const BattleObject *weatherObject, u32 objectAddress) {
+ * both as a struct and as the address the step handler expects. Returns the
+ * object address, as updated by the step handler. */
+static u32 weather_state_dispatch(OverworldMapObject *weatherObject, u32 objectAddress) {
     /* the state byte sits where the common object layout keeps CurState */
-    u32 state = weatherObject->CurState;
-    /* Handler jump table in ROM. */
-    u32 handler = off_80A9444[state / sizeof(*off_80A9444)];
-    run_weather_handler(handler, state, objectAddress, A_eToolkit);
+    u32 state = ((const BattleObject *)weatherObject)->CurState;
+
+    switch (state) {
+    case STATE_INIT_weatherMapObjectStateDispatch_80A9430:
+        init_mrWeather_object(weatherObject, A_eWeatherCompState);
+        break;
+    case STATE_STEP:
+        objectAddress = weather_step(objectAddress, A_eWeatherCompState);
+        break;
+    case STATE_FADE_TO_WHITE:
+        fade_to_white_step(weatherObject);
+        break;
+    case STATE_FREE_weatherMapObjectStateDispatch_80A9430:
+        free_map_object_owMapObject_freeThunk(weatherObject);
+        break;
+    default:
+        break; /* past the jump table: out of domain */
+    }
+    return objectAddress;
 }
 
 /* weatherMapObjectStateDispatch_80A9430(r5 = weather object) */
 Next weatherMapObjectStateDispatch_80A9430(void) {
-    weather_state_dispatch(G(BattleObject, R5), R5);
+    u32 saved_r4 = R4;
+    R5 = weather_state_dispatch(G(OverworldMapObject, R5), R5);
+    R4 = saved_r4;
+    R6 = A_eWeatherCompState;
     RETURN_TO_CALLER();
 }
 

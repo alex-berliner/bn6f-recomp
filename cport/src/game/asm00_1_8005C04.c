@@ -970,37 +970,35 @@ static inline void call_updatePlayerGameState_800107A_startMapTransition(void) {
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_startMapTransition;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_startMapTransition call_SetScreenFade_startMapTransition(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_startMapTransition){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* Begin a map change: remember the map being left, start the screen fade,
- * and switch the game state to the pet scene. Returns the registers
- * SetScreenFade left behind (r2, r3), and the caller's r5, which the original
- * restores from the stack. */
+enum {
+    MAP_TRANSITION_FADE_TYPE = 0xC,
+    MAP_TRANSITION_FADE_STEP = 0x10,
+    SUBSYSTEM_PET_SCENE_RELOAD = 0x2C  /* pet scene tick that reloads the map once the fade ends */
+};
 
-MapTransitionRegs begin_map_transition(u32 callerR5) {
+/* Begin a map change: remember the map being left and where the player stood,
+ * start the screen fade, and switch the game state to the pet scene. Returns the
+ * fade's parameter address and slot offset, and hands the caller's value back. */
+MapTransitionRegs begin_map_transition(u32 keptValue) {
     GameState *gameState = eToolkit.GameStatePtr;
 
-    /* Remember the map we are leaving. */
-    ST16((u32)(uintptr_t)gameState + oGameState_LastMapGroup, gameState->MapId);
+    /* Remember the map we are leaving (group and number, stored as one halfword). */
+    *(u16 *)&gameState->LastMapGroup = gameState->MapId;
 
     call_updatePlayerGameState_800107A_startMapTransition();
 
-    call_SetScreenFade_result_startMapTransition fade = call_SetScreenFade_startMapTransition(0xC, 0x10);
+    /* The fade is started here, so there is no earlier parameter address or slot offset to keep. */
+    ScreenFadeResult fade = set_screen_fade(MAP_TRANSITION_FADE_TYPE, MAP_TRANSITION_FADE_STEP, 0,
+                                            (u32)(uintptr_t)gameState, 0);
 
     /* Switch the game state to the pet scene once the fade completes.
      * The store goes through the game state pointer loaded at entry. */
-    gameState->SubsystemIndex = 0x2C;
+    gameState->SubsystemIndex = SUBSYSTEM_PET_SCENE_RELOAD;
 
-    /* The original pops r5 back from the stack, so the caller's r5 is returned. */
-    MapTransitionRegs regs = { fade.r2, fade.r3, callerR5 };
-    return regs;
+    MapTransitionRegs result = { fade.fade_params, fade.slot_offset, keptValue };
+    return result;
 }
 
 /* startMapTransition: 08005EA2 THUMB inputs: r10 lr; clobbers: nz r0 */

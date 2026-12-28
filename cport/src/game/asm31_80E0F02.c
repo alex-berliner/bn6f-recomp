@@ -5693,18 +5693,7 @@ Next battleObject_tickPeriodicSpawnOrFree_80E2208(void) {
 }
 
 /* ── battleObject_spawnLinkedType1A_80E2244 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E2244;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E2244 call_object_spawnType4_sub_80E2244(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E2244){ R3, R4, G(BattleObject, R5), R6, R7 };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Type-4 object index spawned by this function */
 #define SPAWNED_OBJECT_INDEX 0x1A
@@ -5712,11 +5701,11 @@ static inline call_object_spawnType4_result_sub_80E2244 call_object_spawnType4_s
 /* Spawn a type-4 object at (x, y, z) belonging to `parent`: it remembers its
  * parent and takes on the parent's alliance and facing direction.
  * Does nothing more if no object slot is free. Returns `parent`, which the
- * caller keeps in r5 (the spawn call leaves the new object there). */
+ * caller keeps as its current object. */
 u32 spawn_child_effect(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
-    BattleObject *child = call_object_spawnType4_sub_80E2244(SPAWNED_OBJECT_INDEX, x, y, z, params).r5;
+    BattleObject *child = spawn_type4(SPAWNED_OBJECT_INDEX, x, y, z, params).object;
 
-    if (child != 0) {
+    if (child != NULL) {
         child->RelatedObject1Ptr = parent;
         child->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     }
@@ -12047,46 +12036,36 @@ Next object_waitTimerThenDestroy(void) {
 }
 
 /* ── battle_spawnAndPlacePanelObject_80E3A92 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6; BattleObject *r7; } call_object_spawnType4_result_sub_80E3A92;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E3A92 call_object_spawnType4_sub_80E3A92(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E3A92){ R3, R4, G(BattleObject, R5), R6, G(BattleObject, R7) };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
-#define OBJECT_SPAWN_TYPE 0x2E   /* object type spawned by this helper */
-#define OBJECT_FLAG_0x10  0x10   /* object flag set on the new object */
+enum {
+    PANEL_OBJECT_SPAWN_INDEX_battle_spawnAndPlacePanelObject_80E3A92 = 0x2E    /* type 4 battle object spawned by this helper */
+};
 
-/* Spawns an object of OBJECT_SPAWN_TYPE at the given panel. If the spawn
- * returned an object, place it on the panel, link it to the spawned object's
- * related object, copy alliance and direction-flip from srcObj, and set
- * OBJECT_FLAG_0x10. Always returns srcObj, which the original leaves unchanged. */
-u32 spawn_and_place_object(u32 panelX, u32 panelY, u32 spawnArg2,
-                                  u32 spawnArg3, u32 spawnArg4, BattleObject *srcObj) {
-    call_object_spawnType4_result_sub_80E3A92 spawned =
-        call_object_spawnType4_sub_80E3A92(OBJECT_SPAWN_TYPE, panelY, spawnArg2, spawnArg3, spawnArg4);
-    BattleObject *object = spawned.r5;
+/* Spawns a type 4 battle object for the given panel. If there was a free slot,
+ * places it on the panel, links it to relatedObject, copies alliance and
+ * direction flip from srcObj, and lets it update during time stop.
+ * Always returns srcObj, which stays the caller's current object. */
+u32 spawn_and_place_object(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams,
+                           BattleObject *srcObj, BattleObject *relatedObject) {
+    BattleObject *object =
+        spawn_type4(PANEL_OBJECT_SPAWN_INDEX_battle_spawnAndPlacePanelObject_80E3A92, panelY, spawnY, spawnZ, spawnParams).object;
 
-    if (object == 0)
+    if (object == NULL)
         return (uintptr_t)srcObj;
 
     object->PanelX = panelX;
     object->PanelY = panelY;
-    object->RelatedObject1Ptr = spawned.r7;
+    object->RelatedObject1Ptr = relatedObject;
     object->AllianceAndDirectionFlip = srcObj->AllianceAndDirectionFlip;
-    ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_0x10;
+    object->Flags |= OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     return (uintptr_t)srcObj;
 }
 
-/* battle_spawnAndPlacePanelObject_80E3A92(r0 = panelX, r1 = panelY, r2..r4 = spawn args, r5 = srcObj) -> r5 */
+/* battle_spawnAndPlacePanelObject_80E3A92(r0 = panelX, r1 = panelY, r2..r4 = spawn args,
+ * r5 = srcObj, r7 = relatedObject) -> r5 */
 Next battle_spawnAndPlacePanelObject_80E3A92(void) {
-    R5 = spawn_and_place_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
+    R5 = spawn_and_place_object(R0, R1, R2, R3, R4, G(BattleObject, R5), G(BattleObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -13825,39 +13804,27 @@ Next sub_80E403E(void) {
 }
 
 /* ── battleObject_spawnLinkedChildAtOwnerPos_80E40C2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2 call_object_spawnType4_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2){ R1, R2, R3, G(BattleObject, R5), R6, R7 };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Spawn a type-4 object and, if it succeeds, link it to the owner object: copy the owner's position
- * and alliance/direction into the child, point the child back at the owner, and store the child
- * pointer in the extra-vars slot. */
-#define SPAWN_TYPE_LINKED_CHILD 0x32
+ * and alliance/direction into the child, point the child back at the owner, and make the child and
+ * the caller's slot remember each other. */
+enum { SPAWN_TYPE_LINKED_CHILD = 0x32 };
 
-u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *owner, u16 *extra_vars_addr) {
-    u32 *extra_vars = G(u32, extra_vars_addr);
-    call_object_spawnType4_result_battleObject_spawnLinkedChildAtOwnerPos_80E40C2 spawned =
-        call_object_spawnType4_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(SPAWN_TYPE_LINKED_CHILD, r1, r2, r3, r4);
-    BattleObject *child = spawned.r5;
+u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 x, u32 y, u32 z, u32 params, BattleObject *owner, u16 *child_slot) {
+    SpawnedBattleObject spawned = spawn_type4(SPAWN_TYPE_LINKED_CHILD, x, y, z, params);
+    BattleObject *child = spawned.object;
 
-    if (child == 0)
-        return spawned.r1;
+    if (child == NULL)
+        return spawned.list_head_or_slot_map;
 
     child->XCoord = owner->XCoord;
     child->YCoord = owner->YCoord;
     child->ZCoord = owner->ZCoord;
     child->RelatedObject1Ptr = owner;
-    child->ExtraWord60 = (u32)(uintptr_t)extra_vars_addr;
-    *extra_vars = (u32)(uintptr_t)child;
+    child->ExtraWord60 = (u32)(uintptr_t)child_slot;
+    /* the slot takes the whole child address, a 32-bit store */
+    *(u32 *)child_slot = (u32)(uintptr_t)child;
 
     /* Read after the store above, same order as the original. */
     {
@@ -29615,62 +29582,50 @@ Next battleObject_spawnTimedChild_80E6FCC(void) {
 }
 
 /* ── battle_spawnType4LinkedCopy_80E7008 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E7008;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E7008 call_object_spawnType4_sub_80E7008(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E7008){ R4, G(BattleObject, R5), R6, R7 };
-}
-
 /* Type 4 object kind spawned by this routine. */
-#define SPAWN_TYPE4_ID 0x58
+enum {
+    LINKED_COPY_TYPE4_INDEX = 0x58
+};
+
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 typedef struct {
     u32 object;        /* new object, or 0 if none could be spawned */
     u32 element;
-    u32 parent;        /* the caller's object (r5), restored after the spawn */
-} spawn_type4_58_result;
+    u32 parent;        /* the caller's object, restored after the spawn */
+} LinkedCopySpawn;
 
-/* Spawn type 4 object #0x58 on a panel, owned by `parent` and sharing its alliance.
- * The damage word and chip ID are taken from r6/r7 as the spawn routine leaves them. */
-static spawn_type4_58_result spawn_child_object_58(u32 panelX, u32 panelY, u32 element,
-                                                          u32 spawnR3, u32 spawnR4, BattleObject *parent) {
-    spawn_type4_58_result result;
-    call_object_spawnType4_result_sub_80E7008 spawned =
-        call_object_spawnType4_sub_80E7008(SPAWN_TYPE4_ID, panelY, element, spawnR3, spawnR4);
-    BattleObject *object = spawned.r5;
+/* Spawn type 4 object #0x58 on a panel, linked to `parent` and sharing its alliance,
+ * with the given element, damage word and chip ID. */
+static LinkedCopySpawn spawn_linked_copy(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                         BattleObject *parent, u32 damage, u32 chipId) {
+    LinkedCopySpawn result;
+    /* the spawn routine receives the panel Y and element in its first two coordinate arguments */
+    SpawnedBattleObject spawned = spawn_type4(LINKED_COPY_TYPE4_INDEX, panelY, element, spawnZ, spawnParams);
+    BattleObject *object = spawned.object;
 
     result.object = (u32)(uintptr_t)object;
     result.element = element;
     result.parent = (uintptr_t)parent;
 
-    if (object != 0) {
-        u8 alliance;
-
+    if (object != NULL) {
         object->PanelX = panelX;
         object->PanelY = panelY;
         object->Element = element;
         object->RelatedObject1Ptr = parent;
 
-        alliance = parent->Alliance;
-        object->Alliance = alliance;
+        object->Alliance = parent->Alliance;
 
-        object->DamageAndStaminaDamageCounterDisabler = spawned.r6;
-        object->ChipIDAndZ16Save = spawned.r7;
+        object->DamageAndStaminaDamageCounterDisabler = damage;
+        object->ChipIDAndZ16Save = chipId;
     }
     return result;
 }
 
 /* battle_spawnType4LinkedCopy_80E7008(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
- *             r6 = damage word, r7 = chip ID) -> r0 = new object or 0, Z set if none */
+ *             r6 = damage word, r7 = chip ID) -> r0 = new object or 0 */
 Next battle_spawnType4LinkedCopy_80E7008(void) {
-    spawn_type4_58_result result = spawn_child_object_58(R0, R1, R2, R3, R4, G(BattleObject, R5));
+    LinkedCopySpawn result = spawn_linked_copy(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
     R0 = result.object;
     R3 = result.element;
     R5 = result.parent;
@@ -46445,49 +46400,35 @@ Next battleObject_tickDiagonalPanelEffects_80EA3A4(void) {
 }
 
 /* ── battle_spawnLinkedType4Object ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; BattleObject *r5; } call_object_spawnType4_result_battle_spawnLinkedType4Object;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_battle_spawnLinkedType4Object call_object_spawnType4_battle_spawnLinkedType4Object(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_battle_spawnLinkedType4Object){ R1, R2, R3, G(BattleObject, R5) };
-}
+enum {
+    LINKED_OBJECT_TYPE4_INDEX_battle_spawnLinkedType4Object = 0x90 /* type-4 object id spawned by this function */
+};
 
-/* battle_spawnLinkedType4Object (080EA438): spawn a type-4 object and link it to `related`. Nothing
- * else is passed through: r3 is left by the wrapper call, and r5 is the input `related`. */
+/* battle_spawnLinkedType4Object (080EA438): spawn a type-4 object and link it to `related`, giving it
+ * the same alliance, direction and panel. The result is built in the header struct's field order. */
 
 LinkedSpawnRegs_battle_spawnLinkedType4Object spawn_linked_type4_battle_spawnLinkedType4Object(u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *related) {
-    call_object_spawnType4_result_battle_spawnLinkedType4Object spawn_regs = call_object_spawnType4_battle_spawnLinkedType4Object(0x90, arg1, arg2, arg3, arg4);
-    BattleObject *spawned = spawn_regs.r5;
+    SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
-    LinkedSpawnRegs_battle_spawnLinkedType4Object out;
-    out.r5 = (uintptr_t)related;  /* the original pops the saved r5 back on every path */
+    SpawnedBattleObject spawn = spawn_type4(LINKED_OBJECT_TYPE4_INDEX_battle_spawnLinkedType4Object, arg1, arg2, arg3, arg4);
+    BattleObject *spawned = spawn.object;
 
-    if (spawned == 0) {
-        out.r2 = spawn_regs.r2;
-        return out;
-    }
+    if (spawned == NULL)
+        return (LinkedSpawnRegs_battle_spawnLinkedType4Object){ spawn.neighbor_or_slot_mask, (uintptr_t)related };
 
     /* Link the new object to the related one and copy its alliance, direction and panel position. */
     spawned->RelatedObject1Ptr = related;
     spawned->AllianceAndDirectionFlip = related->AllianceAndDirectionFlip;
 
-    u32 panel_x = related->PanelX;
-    u32 panel_y = related->PanelY;
+    u8 panel_x = related->PanelX;
+    u8 panel_y = related->PanelY;
     spawned->PanelX = panel_x;
     spawned->PanelY = panel_y;
 
-    /* Set bit 2 (0x04) in the object's header flags. */
-    u32 flags = ((ObjectHeader *)spawned)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
-    ((ObjectHeader *)spawned)->Flags = flags;
+    spawned->Flags |= OBJECT_FLAG_PAUSE_UPDATE;
 
-    out.r2 = 0x04;
-    return out;
+    /* On success the flag bit just set is also handed back to the caller. */
+    return (LinkedSpawnRegs_battle_spawnLinkedType4Object){ OBJECT_FLAG_PAUSE_UPDATE, (uintptr_t)related };
 }
 
 Next battle_spawnLinkedType4Object(void) {

@@ -618,6 +618,9 @@ def tricks(code: str, old: str) -> list[str]:
     for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?[ \t]*((?:[^\n]*\\\n)*[^\n]*)", new, re.M):
         if (m[2] or re.search(r"\b(?:LDS?|ST)\d+\b|\bG\(|\*\)|->", m[3])) and squash(m[0]) not in squash(was):
             out.append(f"#define {m[1]}: a macro that holds code hides it from the check; write it in the function")
+    for m in re.finditer(r"\?\s*([^?:;{}]+?)\s*:\s*\1\s*[;,)]", new):       # 2026-12-28: a NULL made to look like the AI data; four routes differed
+        if squash(m[0]) not in squash(was):
+            out.append(f"`{squash(m[0])}`: both sides of the choice are the same, so a value is missing here; pass the real one")
     if code.count("register form:") > old.count("register form:"):
         out.append("a new `register form` note: this rewrite may not add one")
     if re.search(r"\bunion\b", new) and not re.search(r"\bunion\b", was) and re.search(r"\bunion\b[^{]*\{[^}]*\*[^}]*\}", new):
@@ -1029,7 +1032,7 @@ def cmd_recheck(a: argparse.Namespace) -> None:
 
 # ── what the calls reach ────────────────────────────────────────────────────────────────────────────────────
 
-FILL_TRIES = 2                     # tools/synth_calls.py fill with other random seeds, for a branch no call takes
+FILL_TRIES = int(os.environ.get("FILL_TRIES", "2"))                     # tools/synth_calls.py fill with other random seeds, for a branch no call takes
 
 
 def fill_record(name: str) -> dict[str, Any] | None:

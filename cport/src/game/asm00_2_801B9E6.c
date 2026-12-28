@@ -2055,70 +2055,73 @@ Next battle_drawChipCountsOAM_801C082(void) {
 }
 
 /* ── battleObject_updateHPMeters_801C168 ── */
+u32 step_toward_target_easeStepTowardTarget_801C1D0(u32 value, u32 target, BattleObject *object);
+u32 ease_value_toward_target(u32 value, u32 target, BattleObject *object);
+
+/* The actor an HP meter follows; layout as this function uses it. */
+typedef struct HpMeterOwner {
+    u8 pad_00[0x24];
+    u16 HP;
+    u8 pad_26[0x2E];
+    Rec_update_hp_meters_state *State;
+} HpMeterOwner;
+
 enum {
     HP_METER_COUNT = 4,
-    HP_METER_SIZE = 0x14,
+    HP_METER_ACTIVE = 1,
+    /* byte offsets into the HP adjustment handler table */
+    HP_STEP_RISING = 0,
+    HP_STEP_FALLING = 4,
+    METER_EFFECT_HOLD_FRAMES = 2,
     HP_METER_RESET = 0x0B0B0B0B
 };
-
-/* register form: The indirect HP adjustment routines receive the meter
- * and remaining slot count in the caller's preserved registers. */
-static u32 call_hp_adjustment(u32 address, u32 displayedHP, u32 actualHP,
-                              u32 meter, u32 remaining) {
-    u32 savedMeter = R4;
-    u32 savedRemaining = R6;
-
-    R0 = displayedHP;
-    R1 = actualHP;
-    R2 = address;
-    R3 = A_off_801C33C;
-    R4 = meter;
-    R6 = remaining;
-    GUEST_CALL_ADDR(address);
-    R4 = savedMeter;
-    R6 = savedRemaining;
-    return R0;
-}
 
 /* Update the four battle HP meters and their display timers. */
 static void update_hp_meters(void) {
     Rec_byte_203EB50 *meter = byte_203EB50;
 
     for (u32 remaining = HP_METER_COUNT; remaining != 0;
-         --remaining, meter += 1) {
-        if (!(meter->unk_00 & 1))
+         --remaining, meter++) {
+        if (!(meter->unk_00 & HP_METER_ACTIVE))
             continue;
 
-        Rec_update_hp_meters_object *object = meter->unk_0C;
+        HpMeterOwner *owner = (HpMeterOwner *)meter->unk_0C;
         u32 displayedHP = meter->unk_02;
-        u32 actualHP = object->unk_24;
+        u32 actualHP = owner->HP;
 
         if (actualHP == 0) {
             /* Disable the meter when its owner runs out of HP. */
             displayedHP = 0;
             meter->unk_00 = 0;
         } else if (displayedHP != actualHP) {
-            /* Select the increasing or decreasing HP routine. */
-            u32 offset = displayedHP < actualHP ? 0 : 4;
-            u32 adjustment = off_801C33C[offset / sizeof(*off_801C33C)];
-            displayedHP = call_hp_adjustment(adjustment, displayedHP,
-                                              actualHP, (uintptr_t)meter, remaining);
+            /* Ease the shown HP up or down toward the real HP. */
+            u32 step = displayedHP < actualHP ? HP_STEP_RISING : HP_STEP_FALLING;
+
+            switch (step) {
+            case HP_STEP_RISING:
+                displayedHP = step_toward_target_easeStepTowardTarget_801C1D0(
+                    displayedHP, actualHP, (BattleObject *)meter);
+                break;
+            case HP_STEP_FALLING:
+                displayedHP = ease_value_toward_target(
+                    displayedHP, actualHP, (BattleObject *)meter);
+                break;
+            default: /* no other table entries */
+                break;
+            }
             meter->unk_10 = HP_METER_RESET;
         } else {
-            Rec_update_hp_meters_state *state = G(Rec_update_hp_meters_state, object->unk_54);
+            Rec_update_hp_meters_state *state = owner->State;
 
             if (state->unk_08 != 0) {
                 /* Keep the meter effect active for two more frames. */
                 meter->unk_08 = 1;
-                meter->unk_09 = 2;
+                meter->unk_09 = METER_EFFECT_HOLD_FRAMES;
             } else {
-                u32 timer = meter->unk_09;
-                if (timer == 0)
+                if (meter->unk_09 == 0)
                     continue;
 
-                --timer;
-                meter->unk_09 = timer;
-                if (timer == 0) {
+                if (--meter->unk_09 == 0) {
                     meter->unk_08 = 0;
                     meter->unk_10 = HP_METER_RESET;
                 }

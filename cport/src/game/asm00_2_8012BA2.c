@@ -18370,37 +18370,44 @@ Next battleObject_runWindRecoveryState_8017122(void) {
 }
 
 /* ── battleObject_runDestroyPhaseUnlessPaused_80171A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 pausedFlag, gameState; bool z, n; } call_battle_isPaused_result_sub_80171A6;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
-static inline call_battle_isPaused_result_sub_80171A6 call_battle_isPaused_sub_80171A6(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_sub_80171A6){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+BattlePauseQuery query_battle_paused(void);
+void destroy_battle_and_mute_music(u32 battle_object);
+VanishRegs white_flash_vanish(BattleObject *self, u32 r1, u32 r3);
+FadeEndResult step_on_fade_end(BattleObject *object);
 
-/* Look up the phase handler in the jump table and call it. The handler is entered
- * with the phase offset in the first argument register and its own address in the
- * second, as the original leaves them. */
-static void call_phase_handler_sub_80171A6(u32 phase) { /* register form: calls through a guest code address read from a jump table with no struct */
-    u32 handler = LD32(A_off_80171C0 + phase);   /* no struct: destroy phase handler jump table */
-    R0 = phase;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* Byte offsets of the destroy phases, as held in the object's CurPhase. */
+enum {
+    DESTROY_PHASE_DESTROY_AND_MUTE = 0,
+    DESTROY_PHASE_WHITE_FLASH = 4,
+    DESTROY_PHASE_STEP_ON_FADE_END = 8
+};
 
 /* Unless the battle is paused, run the handler for the object's current phase:
- * destroy and mute music, white flash vanish, or step once the fade ends. */
-static void update_destroy_phase(BattleObject *object) {
-    if (!call_battle_isPaused_sub_80171A6().z)          /* Z clear while paused */
+ * destroy and mute music, white flash vanish, or step once the fade ends.
+ * carried_value is the incoming value that the white flash handler carries along. */
+static void update_destroy_phase(BattleObject *object, u32 carried_value) {
+    if (query_battle_paused().paused)
         return;
 
-    u32 phase = object->CurPhase;   /* byte offset into the table */
-    call_phase_handler_sub_80171A6(phase);
+    switch (object->CurPhase) {
+    case DESTROY_PHASE_DESTROY_AND_MUTE:
+        destroy_battle_and_mute_music((u32)(uintptr_t)object);
+        break;
+    case DESTROY_PHASE_WHITE_FLASH:
+        /* the handler's first pass-through value is not read by this function's callers */
+        white_flash_vanish(object, 0, carried_value);
+        break;
+    case DESTROY_PHASE_STEP_ON_FADE_END:
+        step_on_fade_end(object);
+        break;
+    default:
+        break; /* past the phase table: out of domain */
+    }
 }
 
 /* battleObject_runDestroyPhaseUnlessPaused_80171A6(r5 = battle object) */
 Next battleObject_runDestroyPhaseUnlessPaused_80171A6(void) {
-    update_destroy_phase(G(BattleObject, R5));
+    update_destroy_phase(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 

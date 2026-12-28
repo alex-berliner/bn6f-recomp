@@ -3819,11 +3819,10 @@ Next dead_810EBF4(void) {
 /* ── battle_aiAttackDispatch_810ED70 ── */
 AiPanelPosition choose_ai_target_panel(u32 target, u32 chooser, u32 requiredFlags, u32 excludedFlags, BattleObject *object, AIAttackVars *vars);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70 call_battle_isBattleOver_battle_aiAttackDispatch_810ED70(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70){ R0, R3 };
+BattleOverResult check_battle_over(void);
+/* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
+static inline u32 call_battle_isBattleOver_battle_aiAttackDispatch_810ED70(void) {
+    return check_battle_over().result;
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6; AIAttackVars *r7; bool c, v; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70;
@@ -3857,9 +3856,9 @@ static void call_attack_step(u32 step_offset, u32 handler, BattleObject *object,
  * step runs. */
 static void dispatch_ai_attack(BattleObject *object, AIAttackVars *attack_vars) {
     if (LD32(attack_vars->PanelChooseCallback) != 0) {
-        call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70 battle_over = call_battle_isBattleOver_battle_aiAttackDispatch_810ED70();
+        u32 battle_over = call_battle_isBattleOver_battle_aiAttackDispatch_810ED70();
 
-        if (battle_over.r0 != 0) {
+        if (battle_over != 0) {
             u32 enemy_alliance = object->Alliance ^ 1;
             call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_aiAttackDispatch_810ED70 search =
                 call_battleObject_findClosestEnemyBattleObject_80103F8_battle_aiAttackDispatch_810ED70(enemy_alliance, object);
@@ -4759,30 +4758,21 @@ Next ai_beastAttackStepTick(void) {
 }
 
 /* ── battle_spawnObj71Extra ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; bool z, n, c, v; } call_battle_spawnType4Obj71_result;
-/* register form: generated wrapper: battle_spawnType4Obj71 has no typed C interface yet */
-static inline call_battle_spawnType4Obj71_result call_battle_spawnType4Obj71(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4Obj71);
-    return (call_battle_spawnType4Obj71_result){ R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+Type4Obj71Spawn spawn_type4_obj71(u32 x, u32 y, u32 z, u32 params, BattleObject *caller_object);
+
+/* Spawns a type-4 obj71 and stores it in the caller battle object at ExtraVars+8. */
+static void spawn_obj71_extra(u32 x, u32 y, u32 z, u32 params, BattleObject *caller_object) {
+    Type4Obj71Spawn spawn = spawn_type4_obj71(x, y, z, params, caller_object);
+    spawn.caller_object->ExtraWord68 = (u32)(uintptr_t)spawn.spawned.object;
 }
 
-/* Spawns a type-4 obj71 and stores it in the battle object at ExtraVars+8.
- * The spawn call may overwrite LR, so the caller's return address is passed in and handed back. */
-static u32 spawn_obj71_extra(u32 r1, u32 r2, u32 r3, u32 r4, u32 return_addr) {
-    call_battle_spawnType4Obj71_result spawn = call_battle_spawnType4Obj71(r1, r2, r3, r4);
-    /* Store into the battle object, as r5 stands after the spawn call */
-    spawn.r5->ExtraWord68 = spawn.r0;
-    return return_addr;
-}
-
-/* Thin adapter. The original's pop {pc} restores the entry LR, so LR is set to it before returning. */
+/* Thin adapter. The caller object and the return address are the same on exit as on entry. */
 Next battle_spawnObj71Extra(void) {
-    LR = spawn_obj71_extra(R1, R2, R3, R4, LR);
+    u32 caller_object = R5;
+    u32 return_addr = LR;
+    spawn_obj71_extra(R1, R2, R3, R4, G(BattleObject, R5));
+    R5 = caller_object;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -6357,42 +6347,32 @@ Next battle_clearCollisionRegionOnFlagsThenCommit_810FD90(void) {
 }
 
 /* ── object_clearRegionIfCollided ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_object_clearRegionIfCollided(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_hoverBobObjectUpdate_result;
-/* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
-static inline call_battle_hoverBobObjectUpdate_result call_battle_hoverBobObjectUpdate(BattleObject *r5, u32 r7, u32 r8) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_hoverBobObjectUpdate);
-    return (call_battle_hoverBobObjectUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Collision flags that make the object give up its claimed collision region. */
 #define REGION_CLEARING_COLLISION_FLAGS 0x0C000000
 
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+HoverBobResult hover_bob_update(u32 unused_value, BattleObject *object, u32 attack_vars, u32 collision_address);
+
 /* If the object collided with something that matches the mask above, clear its
- * collision region. Then run the usual hover-bob update in every case. */
-static void clear_region_if_collided(BattleObject *object, u32 r7, u32 r8) {
-    CollisionData *collisionData = object->CollisionDataPtr;
-    u32 hitFlags = collisionData->FlagsFromCollision;
+ * collision region. Then run the usual hover-bob update in every case and hand
+ * back its result. */
+static HoverBobResult clear_region_if_collided(u32 unused_value, BattleObject *object, u32 attack_vars,
+                                               u32 collision_address) {
+    CollisionData *collision_data = object->CollisionDataPtr;
+    u32 hit_flags = collision_data->FlagsFromCollision;
 
-    if (hitFlags & REGION_CLEARING_COLLISION_FLAGS)
-        call_object_clearCollisionRegion_object_clearRegionIfCollided((uintptr_t)object);
+    if (hit_flags & REGION_CLEARING_COLLISION_FLAGS)
+        clear_collision_region_object_clearCollisionRegion(object);
 
-    /* Its registers and flags are also what this function hands back. */
-    call_battle_hoverBobObjectUpdate(object, r7, r8);
+    return hover_bob_update(unused_value, object, attack_vars, collision_address);
 }
 
 /* object_clearRegionIfCollided(r5 = battle object, r7, r8 passed to the hover-bob update) */
 Next object_clearRegionIfCollided(void) {
-    clear_region_if_collided(G(BattleObject, R5), R7, R8);
+    u32 saved_r4 = R4;
+    HoverBobResult result = clear_region_if_collided(R4, G(BattleObject, R5), R7, R8);
+    R1 = result.r1;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -17904,45 +17884,31 @@ Next ai_restartAttackAnimOnLoop(void) {
 }
 
 /* ── battle_spawnAndStoreLinkedObj3_8113626 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool v; } call_battle_spawnLinkedType1Obj3_result;
-/* register form: generated wrapper: battle_spawnLinkedType1Obj3 has no typed C interface yet */
-static inline call_battle_spawnLinkedType1Obj3_result call_battle_spawnLinkedType1Obj3(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_spawnLinkedType1Obj3);
-    return (call_battle_spawnLinkedType1Obj3_result){ R0, R1, R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+LinkedSpawnResult_battle_spawnLinkedType1Obj3 spawn_linked_type1_obj3(u32 x, u32 y, u32 extraVars, u32 params, BattleObject *parent);
 
-/* Spawn a linked Type 1 Obj3 and record the result into the battle object
- * pointed to by r5.  Writes ExtraVars, Z=0x80000, ExtraVars+8=0.
- * Returns the V flag left by the callee (unchanged by the subsequent LSL/MOV). */
-struct spawn_store_result {
-    bool v;
+enum {
+    CHILD_EXTRA_VARS = 0,             /* extra var handed to the spawned child */
+    PARENT_Z_AFTER_SPAWN = 8 << 16    /* Z position given to the spawning object (16.16 fixed point) */
 };
 
-static struct spawn_store_result spawn_and_store(u32 r1, u32 r2, u32 r4, BattleObject *r5) {
-    call_battle_spawnLinkedType1Obj3_result spawn = call_battle_spawnLinkedType1Obj3(r1, r2, 0, r4, (uintptr_t)r5);
-    r5->ExtraWord60 = spawn.r0;
-    r5->ZCoord = 0x80000;          /* 8 << 16 */
-    r5->ExtraWord68 = 0;
-    struct spawn_store_result out;
-    out.v = spawn.v;
-    return out;
+/* Spawn a linked Type 1 Obj3 child, record its pointer in the spawning object's
+ * extra vars, and set the spawning object's Z position.
+ * Returns the extra var value that was handed to the child. */
+static u32 spawn_and_store(u32 x, u32 y, u32 params, BattleObject *parent) {
+    LinkedSpawnResult_battle_spawnLinkedType1Obj3 spawn =
+        spawn_linked_type1_obj3(x, y, CHILD_EXTRA_VARS, params, parent);
+
+    parent->ExtraWord60 = (u32)(uintptr_t)spawn.obj;   /* 0 if the spawn failed */
+    parent->ZCoord = PARENT_Z_AFTER_SPAWN;
+    parent->ExtraWord68 = 0;
+    return CHILD_EXTRA_VARS;
 }
 
-/* battle_spawnAndStoreLinkedObj3_8113626(r1 r2 r4 r5 lr) -> r0 r1 r2 r3 r4 r5 r6 r7 lr nz c v */
+/* battle_spawnAndStoreLinkedObj3_8113626(r1 r2 r4 r5 lr) -> r3 r4 r5 r6 r7 lr */
 Next battle_spawnAndStoreLinkedObj3_8113626(void) {
-    struct spawn_store_result res = spawn_and_store(R1, R2, R4, G(BattleObject, R5));
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    /* register form: THUMB MOV #0 updates N,Z only; C=0 (from prior LSL #16)
-     * and V (from callee) cannot be set by any single port macro */
-    cpu.c = 0;
-    cpu.v = res.v;
+    u32 object = R5;
+    R3 = spawn_and_store(R1, R2, R4, G(BattleObject, R5));
+    R5 = object;   /* the spawning object stays current for the caller */
     RETURN_TO_CALLER();
 }
 

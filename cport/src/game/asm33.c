@@ -1325,30 +1325,29 @@ Next battleObject_advanceStateIfSpriteFlagged_8123678(void) {
 /* Lookup table: mode 0 -> byte-table at 0x140C08, mode 1 -> byte-table at 0xC */
 #define A_navi_state_tables  0x08123768u
 
-/* register form: calls IsButtonPressed outside this file, which has no typed C interface yet */
-static bool is_button_pressed(u32 button) {
-    R0 = button;
-    GUEST_CALL(IsButtonPressed);
-    return !ZERO_FLAG();
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_is_button_pressed(u32 button) {
+    u32 result = read_pressed_buttons();
+    return !((button & result) == 0);
 }
 
-/* register form: calls sprite_startAnimNoShadow_811B314 outside this file, which has no typed C interface yet */
-static void call_811B314(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
-    R0 = a0; R1 = a1; R4 = r4; R5 = (u32)(uintptr_t)r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(sprite_startAnimNoShadow_811B314);
+u32 setup_sprite_animation(u32 structKey, u32 animationIndex);
+/* generated wrapper: sprite_startAnimNoShadow_811B314 calls its typed function setup_sprite_animation directly (C values, no guest registers) */
+static inline void call_811B314(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
+    setup_sprite_animation(a0, a1);
 }
 
-/* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound_sub_812368C(u32 sound) {
-    R0 = sound;
-    GUEST_CALL(PlaySoundEffect);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_play_sound_sub_812368C(u32 sound) {
+    play_sound_effect(sound, 0);
 }
 
-/* register form: calls struct2008450_setByte8To8IfInUse_8119118 outside this file, which has no typed C interface yet;
- * leaves r0-r2 and nz/c/v for the caller */
-static void call_8119118(u32 a0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    R0 = a0; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(struct2008450_setByte8To8IfInUse_8119118);
+void update_entry_if_present(u32 entryId);
+/* generated wrapper: struct2008450_setByte8To8IfInUse_8119118 calls its typed function update_entry_if_present directly (C values, no guest registers) */
+static inline void call_8119118(u32 a0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+    update_entry_if_present(a0);
 }
 
 /* register form: calls battle_isObjectSlotFlag20Set_8123E08 outside this file, which has no typed C interface yet;
@@ -1360,33 +1359,30 @@ static u32 get_navi_mode(u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10, u32 *o
     return R0;
 }
 
-/* register form: calls GetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static u8 get_pet_stat(u32 pet_slot, u32 stat_idx, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    R0 = pet_slot; R1 = stat_idx; R2 = r2; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (u8)R0;
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+/* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
+static inline u8 call_get_pet_stat(u32 pet_slot, u32 stat_idx, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+    NaviStatsByteResult result = find_curpet_navi_stats_byte(pet_slot, stat_idx);
+    return (u8)result.value;
 }
 
-/* register form: calls SetCurPETNaviStatsByte outside this file, which has no typed C interface yet */
-static void set_pet_stat(u32 pet_slot, u32 stat_idx, u32 value,
-                         u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    R0 = pet_slot; R1 = stat_idx; R2 = value; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(SetCurPETNaviStatsByte);
+NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 value);
+/* generated wrapper: SetCurPETNaviStatsByte calls its typed function store_cur_pet_navi_stats_byte directly (C values, no guest registers) */
+static inline void call_set_pet_stat(u32 pet_slot, u32 stat_idx, u32 value, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+    store_cur_pet_navi_stats_byte(pet_slot, stat_idx, (u8)value);
 }
 
-/* register form: calls petNaviTryGiveElementFolder_8120D10 outside this file, which has no typed C interface yet;
- * R4 carries the saved stat as context */
-static bool call_8120D10_is_zero(u32 flag, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    R0 = flag; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(petNaviTryGiveElementFolder_8120D10);
-    return ZERO_FLAG();
+ElementFolderOutcome try_give_element_folder(u32 skip_check);
+/* generated wrapper: petNaviTryGiveElementFolder_8120D10 calls its typed function try_give_element_folder directly (C values, no guest registers) */
+static inline bool call_8120D10_is_zero(u32 flag, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+    ElementFolderOutcome result = try_give_element_folder(flag);
+    return (result.code == 0);
 }
 
-/* register form: calls battle_getPlayerCurState_8137884 outside this file, which has no typed C interface yet */
-static u32 get_navi_status(u32 navi_idx, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = navi_idx; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7;
-    GUEST_CALL(battle_getPlayerCurState_8137884);
-    return R0;
+u32 battle_getPlayerCurState(u32 playerIndex);
+/* generated wrapper: battle_getPlayerCurState_8137884 calls its typed function battle_getPlayerCurState directly (C values, no guest registers) */
+static inline u32 call_get_navi_status(u32 navi_idx, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    return battle_getPlayerCurState(navi_idx);
 }
 
 /* register form: calls petNaviMenu_runTextScript_8123A40 outside this file, which has no typed C interface yet;
@@ -1397,26 +1393,23 @@ static void call_8123A40(u32 dialog_id, u32 r1_val, u32 r6_val, u32 r7, u32 r10,
     *out_r5 = R5;
 }
 
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade_petNaviMenuFrame_812368C(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
-    R0 = a0; R1 = a1; R4 = r4; R5 = (u32)(uintptr_t)r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(SetScreenFade);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_set_screen_fade_petNaviMenuFrame_812368C(u32 a0, u32 a1, u32 r4, SubMenu *r5, u32 r6, u32 r7, u32 r10) {
+    set_screen_fade(a0, a1, 0, (u32)(uintptr_t)r5, 0);
 }
 
-/* register form: calls battleObject_refreshSlotForStatusIndex_8123D70 outside this file, which has no typed C interface yet;
- * returns r0-r3 and nz/c/v */
-static void call_8123D70(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
-    R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
+BattleObject *refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *spawnOffsets);
+/* generated wrapper: battleObject_refreshSlotForStatusIndex_8123D70 calls its typed function refresh_slot_for_status_index directly (C values, no guest registers) */
+static inline void call_8123D70(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
+    refresh_slot_for_status_index(G(BattleObject, r5), G(u32, A_byte_8123D90));
 }
 
-/* register form: calls menu_moveCursorUpDown_811FA22 outside this file, which has no typed C interface yet */
-static u16 move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor, u32 r4_val,
-                            u32 r5, u32 r6, u32 r7, u32 r10) {
-    R0 = held; R1 = step; R2 = wrap; R3 = cursor; R4 = r4_val;
-    R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(menu_moveCursorUpDown_811FA22);
-    return (u16)R0;
+CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
+/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
+static inline u16 call_move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor, u32 r4_val, u32 r5, u32 r6, u32 r7, u32 r10) {
+    CursorMove result = move_cursor_up_down(held, step, wrap, cursor);
+    return (u16)result.index;
 }
 
 /* Handle one frame of the PET navi sub-menu.
@@ -1426,17 +1419,17 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
                                 u32 r6, u32 r7, Toolkit *toolkit_ptr) {
 
     /* --- B pressed: go back --- */
-    if (is_button_pressed(JOYPAD_B)) {
+    if (call_is_button_pressed(JOYPAD_B)) {
         menu_ptr->JumpOffset02 = MSTATE_BACK;
         call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
-        play_sound_sub_812368C(SOUND_EXIT_SUBMENU);
+        call_play_sound_sub_812368C(SOUND_EXIT_SUBMENU);
         call_8119118(0, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
         return;
     }
 
     /* --- A pressed: confirm selection --- */
-    if (is_button_pressed(JOYPAD_A)) {
-        play_sound_sub_812368C(SOUND_MENU_SELECT);
+    if (call_is_button_pressed(JOYPAD_A)) {
+        call_play_sound_sub_812368C(SOUND_MENU_SELECT);
 
         u32 mode = get_navi_mode(r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr, NULL);
         u8 *table_addr = G(u8, LD32(A_navi_state_tables + mode * 4));
@@ -1445,7 +1438,7 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
         menu_ptr->JumpOffset02 = state;
 
         if (state != MSTATE_TRANSITION) {
-            set_screen_fade_petNaviMenuFrame_812368C(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
+            call_set_screen_fade_petNaviMenuFrame_812368C(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             call_8123D70(r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             return;
         }
@@ -1454,25 +1447,25 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
         u32 pet_slot = menu_ptr->PetSlot;
         u32 navi_idx = menu_ptr->SubStateOffset;
 
-        u8 saved_stat = get_pet_stat(pet_slot, STAT_IDX_TRANSITION,
+        u8 saved_stat = call_get_pet_stat(pet_slot, STAT_IDX_TRANSITION,
                                      r2, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
-        set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx,
+        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx,
                      r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
 
         if (call_8120D10_is_zero(1, saved_stat, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr)) {
             /* Rejected: back to previous menu */
             menu_ptr->JumpOffset02 = MSTATE_BACK;
             call_811B314(1, 0, r4, menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
-            play_sound_sub_812368C(SOUND_NAVI_REJECT);
+            call_play_sound_sub_812368C(SOUND_NAVI_REJECT);
             call_8119118(0, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
             return;
         }
 
         /* Accepted: restore original stat, show status dialog */
-        set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat,
+        call_set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat,
                      r4, (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
 
-        u32 status = get_navi_status(navi_idx, r2, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7) >> 4;
+        u32 status = call_get_navi_status(navi_idx, r2, r3, r4, (u32)(uintptr_t)menu_ptr, r6, r7) >> 4;
         u32 dialog = (status >= 2) ? DIALOG_READY : DIALOG_NOT_READY;
 
         u32 updated_r5;
@@ -1490,7 +1483,7 @@ void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, SubMenu *menu_ptr,
     u32 held = joypad_ptr->LowSensitivityHeld;
     u16 cur = menu_ptr->CursorA;
 
-    u16 new_cursor = move_menu_cursor(held, step, 1, cur, step,
+    u16 new_cursor = call_move_menu_cursor(held, step, 1, cur, step,
                                       (u32)(uintptr_t)menu_ptr, r6, r7, (u32)(uintptr_t)toolkit_ptr);
     menu_ptr->CursorA = new_cursor;
 
@@ -8065,9 +8058,9 @@ Next packBuildChipLibraryTable_8125A6C(void) {
 }
 
 /* ── library_rebuildCollectedChipList_8125B3C ── */
-/* Chip collection list at dword_201F420: one u32 entry per library slot,
- * halfword chip id at +0, "how obtained" byte at +2, 0x578 bytes total
- * (list end = eCollectedChipListBuffer). Standard chip ids run 1..0x13F. */
+/* Chip collection list at dword_201F420: one word-sized entry per library slot,
+ * 0x578 bytes total (list end = eCollectedChipListBuffer). Standard chip ids
+ * run 1..0x13F. */
 #define CHIP_LIST         A_dword_201F420
 #define CHIP_LIST_END     A_eCollectedChipListBuffer
 #define CHIP_LIST_BYTES   0x578
@@ -8076,6 +8069,32 @@ Next packBuildChipLibraryTable_8125A6C(void) {
 /* "Which libara page registered this chip" flag, passed to the immediate
  * form of the event-flag test as page 0x17 / bit 0x11. */
 #define EVENT_1711 0x1711
+
+enum {
+    CHIP_OWNED_BIT = 0x40,          /* in the chip data byte at +9 */
+    CHIP_REGISTERED_BIT = 1,        /* in the chip data byte at +0x16 */
+
+    /* "obtained" event flags, each indexed by chip id */
+    OBTAINED_FIRST_FLAGS = 0x1E20,
+    OBTAINED_SECOND_FLAGS = 0x2220,
+    OBTAINED_THIRD_FLAGS = 0x2020,
+
+    /* how a collected chip was obtained */
+    SOURCE_FIRST = 0,
+    SOURCE_SECOND = 1,
+    SOURCE_THIRD = 1,
+    SOURCE_THIRD_EVENT_1711 = 2
+};
+
+/* layout as this function uses it: one collected-chip list entry, empty when the word is 0 */
+typedef union {
+    u32 word;
+    struct {
+        u16 ChipId;
+        u8 Source;
+        u8 pad_03[1];
+    };
+} CollectedChipEntry;
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -8105,80 +8124,66 @@ static inline u8 call_immediate_event_flag_set(u16 flag) {
 
 
 /* Rebuild the player's collected-chip list: clear it, then for every standard
- * chip that is owned (chip data +9 bit 0x40) and registered (+0x16 bit 1),
- * record chip id and source byte at the slot named by the chip's library
- * index (+0x15, 1-based); the source byte says which "obtained" event flag
- * answered (0x1E20+id, 0x2220+id, or 0x2020+id, the last split by EVENT_1711).
+ * chip that is owned and registered, record chip id and source byte at the slot
+ * named by the chip's library index (1-based); the source byte says which
+ * "obtained" event flag answered, the third one split by EVENT_1711.
  * Afterwards slide entries down so the list is left without gaps.
- * r3 is left exactly as the last event-flag probe left it: the typed code
- * never touches R3, so the GUEST_CALL leftover stands in for the original's. */
-ChipListResult rebuild_chip_collection_list(void) {
-    u32 list = CHIP_LIST;
-    call_zero_fill_by_word_sub_8125B3C(list, CHIP_LIST_BYTES);
+ * Returns the number of chips recorded. */
+u32 rebuild_chip_collection_list(CollectedChipEntry *list, CollectedChipEntry *list_end) {
+    call_zero_fill_by_word_sub_8125B3C(CHIP_LIST, CHIP_LIST_BYTES);
 
     u32 count = 0;
-    u32 scratch = 0x40;
     for (u32 chip = 1; chip <= STANDARD_CHIP_MAX; chip++) {
         Rec_rebuild_chip_collection_list_data *data = call_chip_data_sub_8125B3C(chip);
-        u32 lib_slot = data->unk_15;          /* library index, 1-based */
-        u32 entry = list + (lib_slot - 1) * 4;
-        scratch = 0x40;
-        if ((data->unk_09 & 0x40) == 0)
-            continue;                             /* chip not owned */
-        scratch = 1;
-        if ((data->unk_16 & 1) == 0)
-            continue;                             /* chip not registered */
-        scratch = entry;
-        if (call_event_flag_set_sub_8125B3C(0x1E20 + chip)) {
+        CollectedChipEntry *entry = &list[data->unk_15 - 1];   /* library index */
+        if ((data->unk_09 & CHIP_OWNED_BIT) == 0)
+            continue;
+        if ((data->unk_16 & CHIP_REGISTERED_BIT) == 0)
+            continue;
+        if (call_event_flag_set_sub_8125B3C(OBTAINED_FIRST_FLAGS + chip)) {
             count++;
-            ST16(entry, chip);
-            ST8(entry + 2, 0);
-        } else if (call_event_flag_set_sub_8125B3C(0x2220 + chip)) {
+            entry->ChipId = chip;
+            entry->Source = SOURCE_FIRST;
+        } else if (call_event_flag_set_sub_8125B3C(OBTAINED_SECOND_FLAGS + chip)) {
             count++;
-            ST16(entry, chip);
-            ST8(entry + 2, 1);
-        } else if (call_event_flag_set_sub_8125B3C(0x2020 + chip)) {
+            entry->ChipId = chip;
+            entry->Source = SOURCE_SECOND;
+        } else if (call_event_flag_set_sub_8125B3C(OBTAINED_THIRD_FLAGS + chip)) {
             count++;
-            ST16(entry, chip);
+            entry->ChipId = chip;
             u8 source;
             if (call_immediate_event_flag_set(EVENT_1711))
-                source = 2;
+                source = SOURCE_THIRD_EVENT_1711;
             else
-                source = 1;
-            ST8(entry + 2, source);
+                source = SOURCE_THIRD;
+            entry->Source = source;
         }
     }
 
     /* Compact: over every empty slot, pull the following entries down. */
-    u32 slot = list;
+    CollectedChipEntry *slot = list;
     for (u32 i = 0; i < STANDARD_CHIP_MAX; i++) {
-        if (LD32(slot) == 0) {
-            u32 dst = slot;
-            for (u32 src = slot + 4; src < CHIP_LIST_END; src += 4) {
-                u32 word = LD32(src);
-                scratch = word;
+        if (slot->word == 0) {
+            CollectedChipEntry *dst = slot;
+            for (CollectedChipEntry *src = slot + 1; src < list_end; src++) {
+                u32 word = src->word;
                 if (word != 0) {
-                    ST32(dst, word);
-                    ST32(src, 0);
-                    dst += 4;
-                    scratch = 0;
+                    dst->word = word;
+                    src->word = 0;
+                    dst++;
                 }
             }
         }
-        slot += 4;
+        slot++;
     }
 
-    ChipListResult result;
-    result.count = count;
-    result.scratch_r2 = scratch;
-    return result;
+    return count;
 }
 
-/* r3 keeps whatever the last event-flag probe left in it; r4-r7 (including the entry count in r5) are
- * popped unchanged, no flags are returned. */
+/* Returns the number of collected chips. */
 Next library_rebuildCollectedChipList_8125B3C(void) {
-    ChipListResult result = rebuild_chip_collection_list();
-    R0 = result.count;
+    R0 = rebuild_chip_collection_list(G(CollectedChipEntry, CHIP_LIST),
+                                      G(CollectedChipEntry, CHIP_LIST_END));
     RETURN_TO_CALLER();
 }
 

@@ -24106,67 +24106,68 @@ static inline void call_mplay_trackHandler_814ECB4(u32 arg0, u32 arg4) {
     run_track_handler(arg0, arg4);
 }
 
-/* mplay_initPlayer (0x0814F08C) — link a music player into the m4a driver.
+/* mplay_initPlayer (0x0814F08C): link a music player into the m4a driver.
  *
- * r0 = player struct, r1 = first track slot (0x50 bytes each), r2 = track
- * count, read as a byte: 0 aborts, values above 0x10 are clamped to 0x10.
+ * Takes the player, its first track slot and the track count (a byte: 0
+ * aborts, values above the maximum are clamped to it).
  *
- * The driver control block is *byte_3007FF0. Its first word is the "Shsm"
- * structure tag: this routine increments it to claim the driver while the
- * player is being linked and restores it at the end. If the tag does not
- * match, or the count is 0, the driver is left completely untouched.
- *
- * The original saves r4-r7 on entry and pops them on exit, so r4-r7 end as
- * they started; mplay_trackHandler_814ECB4 keeps r5-r7 across the call, and
- * r8-r12 end exactly as that callee leaves them (on paths that never reach
- * the call they are simply untouched).
+ * The driver control block is reached through the pointer at byte_3007FF0.
+ * Its first word is the "Shsm" structure tag: this routine increments it to
+ * claim the driver while the player is being linked and restores it at the
+ * end. If the tag does not match, or the count is 0, the driver is left
+ * completely untouched.
  */
-#define MPLAY_DRIVER_PTR   A_byte_3007FF0   /* -> driver control block */
 #define MPLAY_TAG          0x68736D53u      /* "Shsm" structure tag */
-#define MPLAY_MAX_TRACKS   0x10u
-#define MPLAY_TRACK_SIZE   0x50u
+#define MPLAY_STATUS_PAUSE 0x80000000u      /* player status: not playing yet */
 
-/* Typed body. Returns the value the original leaves in r4, which is its
- * entry value on every path (pushed on entry, popped on exit). */
-u32 mplay_link_player(Rec_mplay_link_player_player *player, u32 tracks, u32 count_raw, u32 r4_in) {
-    u32 count = (count_raw << 24) >> 24;    /* the count arrives as a byte */
+enum {
+    MPLAY_MAX_TRACKS = 0x10,
+    MPLAY_TRACK_SIZE = 0x50
+};
+
+/* One track slot, layout as this function uses it: only the first byte is cleared. */
+typedef u8 MPlayTrack[MPLAY_TRACK_SIZE];
+
+/* The word at byte_3007FF0, layout as this function uses it: the driver control block. */
+typedef struct {
     Rec_mplay_link_player_driver *driver;
-    u32 pending;
+} MPlayDriverSlot;
+
+/* Returns caller_value unchanged on every path. */
+static u32 mplay_link_player(Rec_mplay_link_player_player *player, MPlayTrack *tracks, u8 count,
+                             const MPlayDriverSlot *driver_slot, u32 caller_value) {
+    Rec_mplay_link_player_driver *driver;
+    MPlayTrack *track;
+    u32 queued_player;
 
     if (count == 0)
-        return r4_in;                       /* nothing to link */
+        return caller_value;                /* nothing to link */
     if (count > MPLAY_MAX_TRACKS)
         count = MPLAY_MAX_TRACKS;
 
-    driver = G(Rec_mplay_link_player_driver, LD32(MPLAY_DRIVER_PTR));
+    driver = driver_slot->driver;
     if (driver->unk_00 != MPLAY_TAG)
-        return r4_in;                       /* driver not initialised */
+        return caller_value;                /* driver not initialised */
 
     /* Claim the driver while linking (tag word + 1). */
-    driver->unk_00 = driver->unk_00 + 1;
+    driver->unk_00++;
 
-    /* Initialise the player's track structures. The callee is entered with
-     * the track count in r4 and preserves r4-r7, so the locals below still
-     * describe this player afterwards. Its r8-r12 results stay in the guest
-     * registers, which is where the original leaves them too. */
-    (void)call_mplay_trackHandler_814ECB4((uintptr_t)player, count);
+    /* Initialise the player's track structures. */
+    call_mplay_trackHandler_814ECB4((u32)(uintptr_t)player, count);
 
-    player->unk_2C = tracks;            /* track list base */
-    player->unk_08 = count;                 /* active track count */
-    player->unk_04 = 0x80000000u;          /* player status word */
+    player->unk_2C = (u32)(uintptr_t)tracks;    /* track list base */
+    player->unk_08 = count;                     /* active track count */
+    player->unk_04 = MPLAY_STATUS_PAUSE;        /* player status word */
 
     /* Clear the first byte of every track slot. */
-    while (count != 0) {
-        ST8(tracks, 0);
-        tracks += MPLAY_TRACK_SIZE;
-        count--;
-    }
+    for (track = tracks; count != 0; track++, count--)
+        (*track)[0] = 0;
 
     /* If the driver still holds a queued player, hand its saved state to
      * the new player before dropping it. */
-    pending = driver->unk_20;
-    if (pending != 0) {
-        player->unk_38 = pending;
+    queued_player = driver->unk_20;
+    if (queued_player != 0) {
+        player->unk_38 = queued_player;
         player->unk_3C = driver->unk_24;
         driver->unk_20 = 0;
     }
@@ -24174,19 +24175,18 @@ u32 mplay_link_player(Rec_mplay_link_player_player *player, u32 tracks, u32 coun
     /* Hook the player into the driver: it becomes the queued player,
      * MPlayMain takes over as the driver's tick routine, and the tag word
      * is restored both in the driver and in the player. */
-    driver->unk_24 = (uintptr_t)player;
+    driver->unk_24 = (u32)(uintptr_t)player;
     driver->unk_20 = A_MPlayMain + 1;
     driver->unk_00 = MPLAY_TAG;
     player->unk_34 = MPLAY_TAG;
 
-    return r4_in;
+    return caller_value;
 }
 
-/* Thin adapter: r4 passes through unchanged (the original pops it back),
- * r5-r7 are never modified, and r8-r12 are left behind by the wrapper's
- * call exactly as the original leaves them. */
+/* mplay_initPlayer(r0 = player, r1 = first track slot, r2 = track count) */
 Next mplay_initPlayer(void) {
-    R4 = mplay_link_player(G(Rec_mplay_link_player_player, R0), R1, R2, R4);
+    R4 = mplay_link_player(G(Rec_mplay_link_player_player, R0), G(MPlayTrack, R1), R2,
+                           G(MPlayDriverSlot, A_byte_3007FF0), R4);
     RETURN_TO_CALLER();
 }
 

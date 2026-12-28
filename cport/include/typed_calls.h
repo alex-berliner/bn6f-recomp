@@ -15096,4 +15096,10 @@ typedef struct {
     u8 unk_44[HAND_SLOT_COUNT];
 } HandSlotArrays;
 
+/* aiAttack_startOrTickStepPhase_80F7DBA */
+typedef struct {
+    u32 spawn_link;
+    u32 spawn_element;
+} attack_step_out;
+
 #endif
