@@ -10319,68 +10319,42 @@ Next battle_aiMenuRunPhaseStep_8129A98(void) {
 }
 
 /* ── decideBattleAction_8129AC8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; SubMenu *r5; u32 r6, r7; } call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8;
-/* register form: generated wrapper: battleObject_advanceChipAnimFrames_812B318 has no typed C interface yet */
-static inline call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8 call_battleObject_advanceChipAnimFrames_812B318_decideBattleAction_8129AC8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_advanceChipAnimFrames_812B318);
-    return (call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8){ R0, R1, R2, R3, G(SubMenu, R5), R6, R7 };
-}
+/* Result type and prototypes of the callees. */
+Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 unused_passthrough);
+SlotInitResult init_next_emotion_slot(SubMenu *menu, u32 entry_flags, u32 initialized);
+SetEntityAnimResult set_entity_animation(u32 animation, u32 entity_index);
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; } call_sub_812B218_result;
-/* register form: generated wrapper: battle_fillNextTableSlot_812B218 has no typed C interface yet */
-static inline call_sub_812B218_result call_sub_812B218(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_fillNextTableSlot_812B218);
-    return (call_sub_812B218_result){ R0, R1, R2, R3, R5, R6, R7 };
-}
+enum {
+    LOCKED_SLOTS_FINISH = 2,   /* locked slot count that ends the action */
+    JUMP_OFFSET_FINISHED = 4,  /* sub-menu step once the action has ended */
+    FINISH_ANIMATION = 2       /* entity animation played when the action ends */
+};
 
-typedef struct { u32 r2, r5; bool v; } call_sprite_setEntityAnimation_result;
-/* register form: generated wrapper: sprite_setEntityAnimation has no typed C interface yet */
-static inline call_sprite_setEntityAnimation_result call_sprite_setEntityAnimation(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_setEntityAnimation);
-    return (call_sprite_setEntityAnimation_result){ R2, R5, OVERFLOW_FLAG() };
-}
-
-/* Caller-visible result registers of decideBattleAction_8129AC8. */
-
-/* Advances the chip animation of a battle object. If the chip has finished and
- * the advance reports state 2, marks the object as done and plays the entity
- * animation. Otherwise runs the follow-up update. The original's push/pop
- * restores r4 on return, so r4 is not part of the result. */
-BattleActionRegs decide_battle_action(SubMenu *battleObject) {
-    call_battleObject_advanceChipAnimFrames_812B318_result_decideBattleAction_8129AC8 advance =
-        call_battleObject_advanceChipAnimFrames_812B318_decideBattleAction_8129AC8(battleObject->AnimArg, (uintptr_t)battleObject);
-    BattleActionRegs out;
-
-    out.r5 = (u32)(uintptr_t)advance.r5;
-    out.r6 = advance.r6;
+/* Advances the chip animation slots of the sub-menu. When the advance reports
+ * empty slots, either finishes the action (step change and entity animation) or
+ * fills the next emotion table slot. */
+void decide_battle_action(SubMenu *menu, u32 passthrough) {
+    Result_812B318 advance = process_dealloc_slots(menu->AnimArg, (BattleObject *)menu, passthrough);
 
     /* Nothing more to do unless the advance reported a result. */
-    if (advance.r1 == 0)
-        return out;
+    if (advance.null_slots == 0)
+        return;
 
-    if (advance.r2 == 2) {
-        /* Mark the object as finished and play the entity animation. */
-        advance.r5->JumpOffset03 = 4;
-        out.r5 = call_sprite_setEntityAnimation(2, 0).r5;
+    if (advance.locked_slots == LOCKED_SLOTS_FINISH) {
+        menu->JumpOffset03 = JUMP_OFFSET_FINISHED;
+        set_entity_animation(FINISH_ANIMATION, 0);
     } else {
-        call_sub_812B218_result follow_up = call_sub_812B218((u32)(uintptr_t)advance.r5);
-        out.r5 = follow_up.r5;
-        out.r6 = follow_up.r6;
+        init_next_emotion_slot(menu, advance.locked_slots, passthrough);
     }
-    return out;
 }
 
-/* decideBattleAction_8129AC8: r5 -> r5, r6 (r4 is restored by the original's pop) */
+/* decideBattleAction_8129AC8: r5 = sub-menu; r4, r5 and r6 are kept */
 Next decideBattleAction_8129AC8(void) {
-    BattleActionRegs regs = decide_battle_action(G(SubMenu, R5));
-    R5 = regs.r5;
-    R6 = regs.r6;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    decide_battle_action(G(SubMenu, R5), R3);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -13468,65 +13442,45 @@ Next commMenu_runStateHandlerAndDraw_812ADFC(void) {
 }
 
 /* ── chatbox_dispatchEventByOffset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 JumpOffsetResult read_jump_offset00(void);
-/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
-static inline u32 call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset(void) {
-    return read_jump_offset00().offset_byte;
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_chatbox_dispatchEventByOffset;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_chatbox_dispatchEventByOffset call_SetScreenFade_chatbox_dispatchEventByOffset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_chatbox_dispatchEventByOffset){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8132614_result_chatbox_dispatchEventByOffset;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result_chatbox_dispatchEventByOffset call_sub_8132614_chatbox_dispatchEventByOffset(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result_chatbox_dispatchEventByOffset){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    EVENT_FLAG_HOLD = 0x80,         /* while set, dispatch only if the release flag is also set */
+    EVENT_FLAG_RELEASE = 0x08,
+    EVENT_STATE_FADING = 8,         /* value of JumpOffset02 once the fade is started */
+    EVENT_SCREEN_FADE_TYPE = 0x0C,
+    EVENT_SCREEN_FADE_STEP = 0x10
+};
 
 /* chatbox_dispatchEventByOffset: 0812AE3C-0812AE74 THUMB
- * Input r5 is the chatbox event object. Nothing is returned directly: the
- * registers and flags are whatever the last callee left behind, as in the original. */
-static void dispatch_event_by_offset(SubMenu *target) {
-    /* If flag 0x80 is set and flag 0x08 is clear, there is nothing to dispatch. */
-    if (!call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x80)) {
-        if (call_chatbox_mask_eFlags2009F38_chatbox_dispatchEventByOffset(0x08))
-            return;
+ * Dispatches the chatbox event on the jump offset: either advances the menu choice
+ * or starts a screen fade. Returns the event object, as the menu step may replace it. */
+static SubMenu *dispatch_event_by_offset(u32 object_addr, SubMenu *menu, BattleObject *object) {
+    /* If the hold flag is set and the release flag is clear, there is nothing to dispatch. */
+    if (chatbox_mask_eFlags(EVENT_FLAG_HOLD) != 0) {
+        if (chatbox_mask_eFlags(EVENT_FLAG_RELEASE) == 0)
+            return menu;
     }
 
     /* Otherwise, dispatch on the jump offset. */
-    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_chatbox_dispatchEventByOffset();
-    if (jump_offset == 0) {
-        call_sub_8132614_chatbox_dispatchEventByOffset((uintptr_t)target);
-        return;
-    }
+    if (read_jump_offset00().offset_byte == 0)
+        return update_menu_sub_state(object_addr, object).objectAddr;
 
-    /* Start the screen fade and mark the object's state fields. */
-    target->JumpOffset02 = 8;
-    target->JumpOffset03 = 0;
-    call_SetScreenFade_chatbox_dispatchEventByOffset(0x0C, 0x10);
+    /* Mark the object's state fields and start the screen fade. */
+    menu->JumpOffset02 = EVENT_STATE_FADING;
+    menu->JumpOffset03 = 0;
+    set_screen_fade(EVENT_SCREEN_FADE_TYPE, EVENT_SCREEN_FADE_STEP, 0, object_addr, 0);
+    return menu;
 }
 
-/* Entry point: pass the event object (r5) to the typed function, then return to the caller.
+/* Entry point: pass the event object to the typed function, then return to the caller.
  * The original's pop {pc} returns to the entry LR, which the callees overwrite, so save it first. */
 Next chatbox_dispatchEventByOffset(void) {
     u32 return_addr = LR;
-    dispatch_event_by_offset(G(SubMenu, R5));
+    R5 = (u32)(uintptr_t)dispatch_event_by_offset(R5, G(SubMenu, R5), G(BattleObject, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }

@@ -16714,74 +16714,53 @@ Next ai_stepPanelAttack(void) {
 }
 
 /* ── ai_attackState_SetupSpecial_8112FBA ── */
-/* register form: calls battle_spawnOwnedObject54 outside this file, which has no typed C interface yet */
-static u32 call_sub_80C4038(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) {
-    R0 = a0; R1 = a1; R2 = a2; R3 = a3; R4 = a4;
-    GUEST_CALL(battle_spawnOwnedObject54);
-    return R0;
-}
+SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *owner);
+void set_object_extra_flag14(BattleObject *object);
+FrontDirection front_direction_of(BattleObject *obj);
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 
-/* register form: calls battle_SetObjectExtraFlag14_80C4086 outside this file, which has no typed C interface yet */
-static BattleObject *battle_SetObjectExtraFlag14_helper(void) {
-    GUEST_CALL(battle_SetObjectExtraFlag14_80C4086);
-    return G(BattleObject, R0);
-}
+enum {
+    SPECIAL_SPAWN_PAYLOAD = 0x12810,      /* fifth parameter of the spawned helper object */
+    SPAWNED_TIMER_FRAMES_PER_STEP = 10,   /* spawned object's timer per attack sub-step index */
+    SPECIAL_COUNTER_FRAMES = 30           /* counter time given to the attacker */
+};
 
-/* register form: calls object_getFrontDirection outside this file, which has no typed C interface yet */
-static s32 object_getFrontDirection_helper(void) {
-    GUEST_CALL(object_getFrontDirection);
-    return (s32)R0;
-}
+/* "Special" attack setup of an AI attacker, selected by the value held in its RelatedObject1Ptr:
+ *   1: set the attacker's animation, spawn the helper object and set its extra flag and timer,
+ *      remember the attacker's front direction, open the counter window and go to the next step.
+ *   0: go to the intro step.
+ *   anything else: do nothing.
+ * Returns what set_counter_time reports (actor type or effect mask) after a setup,
+ * else other_value unchanged. */
+static u32 do_ai_special_attack(BattleObject *attacker, AIAttackVars *ai_vars, u32 other_value) {
+    u32 setup_selector = (uintptr_t)attacker->RelatedObject1Ptr;
 
-/* register form: calls object_setCounterTime outside this file, which has no typed C interface yet */
-static u32 object_setCounterTime_helper(u32 frames) {
-    R0 = frames;
-    GUEST_CALL(object_setCounterTime);
-    return R0;
-}
-
-/* "Special" attack setup on an AI attacker.
- * Phase depends on attacker.oBattleObject_RelatedObject1Ptr:
- *   1 -> set attacker anim=2, clear AI Unk_28, look up the victim object
- *        (battle_spawnOwnedObject54 with payload 0x12810) and store as AI Unk_30, turn the
- *        victim's extra flag 14 on, set its timer to AI Unk_0e * 10, save the
- *        front direction as AI Unk_34, set the counter time to 30 frames,
- *        and write AI Unk_00 = 8.
- *   0 -> write AI Unk_00 = 0xC (a different phase).
- *   anything else -> leave AI Unk_00 untouched.
- * Returns the value the original leaves in r0. */
-static u32 do_ai_special_attack(BattleObject *attacker, AIAttackVars *ai_vars) {
-    BattleObject *related = attacker->RelatedObject1Ptr;
-    u32 final_r0 = (u32)(uintptr_t)related;
-
-    if ((u32)(uintptr_t)related == 1) {
+    if (setup_selector == 1) {
         attacker->CurAnim = CUR_ANIM_SETTLE;
         ai_vars->PanelChooseCallback = 0;
 
-        u32 victim = call_sub_80C4038(0, 0, 0, 0, 0x12810);
-        ai_vars->ScratchVarWord = victim;
+        SpawnOwnedResult spawned = spawn_owned_object54(0, 0, 0, 0, SPECIAL_SPAWN_PAYLOAD, attacker);
+        ai_vars->ScratchVarWord = (uintptr_t)spawned.object;
 
-        BattleObject *flag_target = battle_SetObjectExtraFlag14_helper();
-        u32 scaled = (u32)ai_vars->SubStepIndex * 0xA;
-        flag_target->Timer = scaled;
+        set_object_extra_flag14(spawned.object);
+        spawned.object->Timer = ai_vars->SubStepIndex * SPAWNED_TIMER_FRAMES_PER_STEP;
 
-        ai_vars->AiAttackParamWord = object_getFrontDirection_helper();
+        ai_vars->AiAttackParamWord = front_direction_of(attacker).facing_multiplier;
 
-        object_setCounterTime_helper(0x1E);
+        /* the collision address reported back is not used, so there is no previous one to keep */
+        CounterResult counter = set_counter_time(SPECIAL_COUNTER_FRAMES, attacker, 0);
         ai_vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
-        final_r0 = 8;
-    } else if (related == 0) {
-        ai_vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
-        final_r0 = 0xC;
+        return counter.actor_type_or_mask;
     }
 
-    return final_r0;
+    if (setup_selector == 0)
+        ai_vars->StepAndInitFlag = AI_ATTACK_STEP_INTRO;
+
+    return other_value;
 }
 
 Next ai_attackState_SetupSpecial_8112FBA(void) {
-    u32 result = do_ai_special_attack(G(BattleObject, R5), G(AIAttackVars, R7));
-    R0 = result;
-    SET_FLAGS_CMP(result, 0);
+    R1 = do_ai_special_attack(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }
 

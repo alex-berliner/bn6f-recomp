@@ -3186,64 +3186,59 @@ Next object_breakPanelLoud(void) {
 }
 
 /* ── object_panel_setPoison ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_panel_setPoison;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_panel_setPoison call_object_getPanelDataOffset_object_panel_setPoison(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_panel_setPoison){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_object_panel_setPoison(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
-#define POISON_PANEL_DATA_TYPE          0x02  /* panel's current type */
-#define POISON_PANEL_DATA_TYPE_COPY     0x06  /* second copy of the type, written together with it */
-#define POISON_PANEL_DATA_FLAGS         0x14
+enum {
+    POISON_PANEL_FLAG_CHANGEABLE = 0x10,    /* panel must have this to be turned to poison */
+    POISON_PANEL_FLAGS_CLEARED   = 0x3F5F,  /* flag bits belonging to the old panel type */
+    POISON_PANEL_FLAGS_SET       = 0x114,   /* flag bits of a poison panel */
+    POISON_PANEL_TYPE            = 4,
+    POISON_PANEL_SOUND           = 0x90
+};
 
-#define POISON_PANEL_FLAG_CHANGEABLE    0x10    /* panel must have this to be turned to poison */
-#define POISON_PANEL_FLAGS_CLEARED      0x3F5F  /* flag bits belonging to the old panel type */
-#define POISON_PANEL_FLAGS_SET          0x114   /* flag bits of a poison panel */
-#define POISON_PANEL_TYPE               4
-#define POISON_PANEL_SOUND              0x90
+/* panel data layout as this function uses it */
+typedef struct {
+    u8 pad_00[2];
+    u8 Type;          /* panel's current type */
+    u8 pad_03[3];
+    u8 TypeCopy;      /* second copy of the type, written together with it */
+    u8 pad_07[0xD];
+    u32 Flags;
+} PoisonPanel;
 
 typedef struct {
-    u32 changed;  /* 1 if the panel became poison, else 0 */
-    u32 r1;
+    u32 changed;       /* 1 if the panel became poison, else 0 */
+    u32 panelValue;    /* the panel's flags, or the lookup's leftover value when there is no panel */
+    u32 checkedIndex;  /* last index range-checked by the panel lookup */
 } SetPoisonResult;
 
 /* Turn the panel at (panelX, panelY) into a poison panel, with its sound effect.
  * Does nothing if there is no panel there or it cannot be changed. */
 static SetPoisonResult set_panel_poison(u32 panelX, u32 panelY) {
-    call_object_getPanelDataOffset_result_object_panel_setPoison lookup = call_object_getPanelDataOffset_object_panel_setPoison(panelX, panelY);
-    u32 panel = lookup.r0;
-    if (panel == 0)
-        return (SetPoisonResult){ 0, lookup.r1};
+    PanelDataLookup lookup = panel_data_lookup(panelX, panelY);
+    PoisonPanel *panel = (PoisonPanel *)lookup.panelData;
+    if (panel == NULL)
+        return (SetPoisonResult){ 0, lookup.auxValue, lookup.checkedIndex };
 
-    u32 flags = LD32(panel + POISON_PANEL_DATA_FLAGS);
+    u32 flags = panel->Flags;
     if (!(flags & POISON_PANEL_FLAG_CHANGEABLE))
-        return (SetPoisonResult){ 0, flags};
+        return (SetPoisonResult){ 0, flags, lookup.checkedIndex };
 
-    flags = (flags & ~(u32)POISON_PANEL_FLAGS_CLEARED) | POISON_PANEL_FLAGS_SET;
-    ST32(panel + POISON_PANEL_DATA_FLAGS, flags);
-    ST8(panel + POISON_PANEL_DATA_TYPE, POISON_PANEL_TYPE);
-    ST8(panel + POISON_PANEL_DATA_TYPE_COPY, POISON_PANEL_TYPE);
+    flags = (flags & ~POISON_PANEL_FLAGS_CLEARED) | POISON_PANEL_FLAGS_SET;
+    panel->Flags = flags;
+    panel->Type = POISON_PANEL_TYPE;
+    panel->TypeCopy = POISON_PANEL_TYPE;
 
-    /* the sound call leaves r1 alone, so the new flags stay in it */
-    call_PlaySoundEffect_object_panel_setPoison(POISON_PANEL_SOUND, POISON_PANEL_TYPE);
-    return (SetPoisonResult){ 1, flags};
+    play_sound_effect(POISON_PANEL_SOUND, POISON_PANEL_TYPE);
+    return (SetPoisonResult){ 1, flags, lookup.checkedIndex };
 }
 
 Next object_panel_setPoison(void) {
     SetPoisonResult result = set_panel_poison(R0, R1);
     R0 = result.changed;
-    R1 = result.r1;
+    R1 = result.panelValue;
+    R3 = result.checkedIndex;
     RETURN_TO_CALLER();
 }
 

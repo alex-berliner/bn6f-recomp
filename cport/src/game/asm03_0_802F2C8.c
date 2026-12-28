@@ -5229,11 +5229,11 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_80312D0(u32 dx_raw, u32 dy
 /* Halve a signed camera offset the way the original does: negate, shift right
  * logically by one, negate again. */
 static u32 halve_camera_offset(u32 offset) {
-    return 0u - ((0u - offset) >> 1);
+    return -(-offset >> 1);
 }
 
-/* Fixed probe distance below the target (the original's 32-pixel y offset),
- * and the low two state bits that the nudge sets. */
+/* The probe reaches this many pixels to either side of the reference point;
+ * the state bits are the ones the nudge sets. */
 enum {
     PROBE_OFFSET_PIXELS = 0x20,
     NUDGE_STATE_BITS = 0x3,
@@ -5245,29 +5245,27 @@ typedef struct {
     u32 state_word;
 } CameraNudgeResult;
 
-/* Look up the camera target, measure it against a fixed probe offset,
- * halve the offset, and nudge the camera by that amount. */
-static CameraNudgeResult camera_nudge(u32 lookup_key, u32 scroll_object, u32 state_word) {
-    u32 target = call_sub_80311B6_sub_80312D0(lookup_key, scroll_object);
+/* Update the scroll delta, hit-test a fixed probe at the resulting point,
+ * halve the hit offset, and nudge the camera by that amount. */
+static CameraNudgeResult camera_nudge(u32 scroll_source, u32 view_owner, u32 state_word) {
+    u32 target = call_sub_80311B6_sub_80312D0(scroll_source, view_owner);
 
-    /* Fixed probe: no x offset, y offset PROBE_OFFSET_PIXELS, zero x/y start, step mode 1 */
+    /* Probe from (0, 0) to (+offset, -offset) in step mode 1 */
     call_sub_8030E14_result_sub_80312D0 probe = call_sub_8030E14_sub_80312D0(
-        target, 0, PROBE_OFFSET_PIXELS, 0, 0u - PROBE_OFFSET_PIXELS, 1);
+        target, 0, PROBE_OFFSET_PIXELS, 0, -PROBE_OFFSET_PIXELS, 1);
 
     u32 dx = halve_camera_offset(probe.hit_x);
     u32 dy = halve_camera_offset(probe.hit_y);
 
-    u32 moved = call_camera_moveByDelta_80310B0_sub_80312D0(dx, dy);
-
     CameraNudgeResult out;
-    out.moved_pos = moved;
+    out.moved_pos = call_camera_moveByDelta_80310B0_sub_80312D0(dx, dy);
     out.state_word = state_word | NUDGE_STATE_BITS;
     return out;
 }
 
 /* sub_80312D0: thin adapter. */
 Next sub_80312D0(void) {
-    /* register form: the wrappers overwrite LR and the argument registers, so the
+    /* register form: the callees may overwrite LR and the argument registers, so the
      * caller's return address and the preserved registers are saved here and restored before returning */
     u32 return_addr = LR;
     u32 kept_arg0 = R0, kept_arg1 = R1, kept_arg2 = R2, kept_arg5 = R5;

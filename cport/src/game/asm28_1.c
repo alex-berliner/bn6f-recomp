@@ -828,85 +828,69 @@ Next record_writeU16IfIdMatches_809FDCE(void) {
 }
 
 /* ── rollInternetMysteryData_809FDE0 ── */
-/* Result of the mystery-data roll: the values the original leaves behind in r1 and r3.
- * (r2 ends up holding whatever the hash callee leaves in the register, and r0 is a
- * clobber, so neither is carried through here.) */
-struct MysteryDataRoll {
-    u32 r1;
-    u32 r3;
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+weighted_pick pick_weighted_index(u8 *table, s32 count);
+
+enum {
+    SPOT_WEIGHT_COUNT = 16,         /* size of the weight table built for the pick */
+    SPOT_WEIGHT = 0x20,             /* every candidate is equally likely */
+    INTERNET_MAP_GROUP_BASE = 0x80, /* first map group of the internet areas */
+    ENTRY_LIST_END = 0,
+    ENTRY_MYSTERY_DATA = 5
 };
 
-/* register form: fills a 16-byte scratch buffer on the guest stack with 0x20 through
- * ByteFill and hashes it with pickWeightedIndex_8000E3A; both are outside this file with no typed C
- * interface yet, and the buffer's guest address has to live in SP. 0x24 bytes are
- * reserved so the buffer sits at the same guest stack address the original uses (it
- * pushes five registers before subtracting 0x10), which also keeps SP identical while
- * the callees run. */
-static u32 hash_scratch_state(S2000210 *stateAddr) {
-    SP -= 0x24;
-    R0 = SP;
-    R1 = 0x10;
-    R2 = 0x20;
-    GUEST_CALL(ByteFill);
-    R0 = SP;
-    R1 = LD16((u32)(uintptr_t)stateAddr + 6);   /* re-read the state halfword, as the original does after the fill */
-    GUEST_CALL(pickWeightedIndex_8000E3A);
-    SP += 0x24;
-    return R0;
-}
+/* Map position of the pending roll, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 MapGroup;
+    u8 MapNumber;
+} MysteryRollLocation;
 
-/* Roll which mystery data the current internet map block spawns. The state halfword at
- * byte_2000210+6 is hashed (via a 0x20-filled scratch buffer) into a 1-based slot
- * number; the entry list of map byte+4 (biased by 0x80) / group byte+5 is then walked
- * (12 bytes per entry: type, pad, halfword payload) and the payload of the slot-th
- * type-5 entry is stored back into the state halfword, or 0 when the list ends first.
- * When the state is still zero nothing happens and r1/r3 pass through unchanged. */
-static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
-    struct MysteryDataRoll out = { inR1, inR3 };
+/* One record of a map's entry list, layout as this function uses it. */
+typedef struct {
+    u8 Type;
+    u8 pad_01;
+    u16 SpotId;
+    u8 pad_04[8];
+} MysteryDataEntry;
 
-    u32 state = byte_2000210.PickedSpotId;
-    if (state == 0)
-        return out;
+/* One internet map group of the entry table, layout as this function uses it: the second word
+ * points to the group's per-map entry lists. */
+typedef struct {
+    u32 unk_00;
+    const MysteryDataEntry *const *EntryLists;
+} MysteryDataMapGroup;
 
-    u32 target = hash_scratch_state(&byte_2000210) + 1;
+/* Roll which mystery data the current internet map spawns. A nonzero PickedSpotId is the number
+ * of candidates: one is picked at random (1-based), and the spot id of that mystery-data entry
+ * in the map's entry list replaces it, or 0 when the list ends first. */
+static void roll_mystery_data(void) {
+    if (byte_2000210.PickedSpotId == 0)
+        return;
 
-    u32 map = LD8(A_byte_2000210 + 4);
-    u32 group = LD8(A_byte_2000210 + 5);
-    u32 *entryList = G(u32, LD32(A_InternetMysteryDataMapGroupEntries + ((map - 0x80) * 8 + 4)));
-    u32 entry = entryList[group];
+    u8 weights[SPOT_WEIGHT_COUNT];
+    fill_bytes_down(weights, SPOT_WEIGHT_COUNT, SPOT_WEIGHT);
+    u32 target = pick_weighted_index(weights, byte_2000210.PickedSpotId).index + 1;
 
-    u32 hits = 0;
-    for (;;) {
-        u32 type = LD8(entry);
-        if (type == 0) {                      /* end of list: nothing to place */
-            byte_2000210.PickedSpotId = 0;
-            break;
+    const MysteryRollLocation *location = (const MysteryRollLocation *)&byte_2000210;
+    u32 group = location->MapGroup;
+    u32 map = location->MapNumber;
+    const MysteryDataMapGroup *map_groups = (const MysteryDataMapGroup *)InternetMysteryDataMapGroupEntries;
+    const MysteryDataEntry *entry = map_groups[group - INTERNET_MAP_GROUP_BASE].EntryLists[map];
+
+    u32 found = 0;
+    for (; entry->Type != ENTRY_LIST_END; entry++) {
+        if (entry->Type == ENTRY_MYSTERY_DATA && ++found == target) {
+            byte_2000210.PickedSpotId = entry->SpotId;
+            return;
         }
-        if (type == 5) {                      /* a mystery-data slot: count it */
-            hits++;
-            if (hits == target) {             /* target-th slot reached: take it */
-                byte_2000210.PickedSpotId = LD16(entry + 2);
-                break;
-            }
-        }
-        entry += 0xC;
     }
-
-    out.r1 = group << 2;                      /* r1 keeps the group table index shift */
-    out.r3 = hits;                            /* r3 keeps the slot counter */
-    return out;
+    byte_2000210.PickedSpotId = 0;
 }
 
-/* rollInternetMysteryData_809FDE0() — roll the mystery data for the current internet map block.
- * Inputs r4-r7/r10 and r6 are preserved (the original only borrows them and restores
- * them with its pop); r2 is left exactly as pickWeightedIndex_8000E3A leaves it, so the adapter
- * never writes it. Both table-walk exits end on an equal compare, which leaves
- * Z set, N clear, C set and V clear. */
+/* rollInternetMysteryData_809FDE0() */
 Next rollInternetMysteryData_809FDE0(void) {
-    struct MysteryDataRoll out = roll_mystery_data(R1, R3);
-    R1 = out.r1;
-    R3 = out.r3;
-    SET_FLAGS_CMP(0, 0);
+    roll_mystery_data();
     RETURN_TO_CALLER();
 }
 

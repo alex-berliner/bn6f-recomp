@@ -9422,63 +9422,40 @@ Next MapScriptCutsceneCmd_cmd_8038346(void) {
 }
 
 /* ── CutsceneCmd_give_or_take_zenny ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_zenny;
-/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
-static inline call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_zenny call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_zenny(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptHalfword);
-    return (call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_zenny){ R4, R7 };
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+MapScriptHalfword read_map_script_halfword(const u8 *operand);
+GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3);
+TakeZennyResult take_zenny(u32 amount, u32 entry_zenny, u32 entry_state_address, u32 entry_status_copy);
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_zenny;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_zenny call_ReadMapScriptByte_CutsceneCmd_give_or_take_zenny(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_zenny){ R4, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_GiveZenny_result;
-/* register form: generated wrapper: GiveZenny has no typed C interface yet */
-static inline call_GiveZenny_result call_GiveZenny(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GiveZenny);
-    return (call_GiveZenny_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_TakeZenny_result;
-/* register form: generated wrapper: TakeZenny has no typed C interface yet */
-static inline call_TakeZenny_result call_TakeZenny(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TakeZenny);
-    return (call_TakeZenny_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    MODE_OFFSET = 1,       /* script offset of the give/take byte */
+    AMOUNT_OFFSET = 2,     /* script offset of the 16-bit zenny amount */
+    MODE_TAKE_ZENNY = 1
+};
 
 /* Give or take zenny from a map-script cutscene command.
  * Reads a 16-bit amount and an 8-bit mode from the script. Mode 1 takes zenny,
- * any other mode gives it. Returns the script pointer after the command's
- * data, before the 4-byte advance that the caller applies. */
-static u32 give_or_take_zenny(u32 scriptPtr) {
-    call_ReadMapScriptHalfword_result_CutsceneCmd_give_or_take_zenny amountRead = call_ReadMapScriptHalfword_CutsceneCmd_give_or_take_zenny(2, scriptPtr);
-    u32 amount = amountRead.r4;
+ * any other mode gives it. Returns the mode byte that was read.
+ * The three kept values are only handed on to the zenny routines. */
+static u8 give_or_take_zenny(u8 *script, u32 kept1, u32 kept2, u32 kept3) {
+    u32 amount = read_map_script_halfword(script + AMOUNT_OFFSET).halfword;
+    u8 mode = read_map_script_byte(script, MODE_OFFSET);
 
-    call_ReadMapScriptByte_result_CutsceneCmd_give_or_take_zenny modeRead = call_ReadMapScriptByte_CutsceneCmd_give_or_take_zenny(1, amountRead.r7);
-    u32 nextPtr;
-    if (modeRead.r4 == 1)
-        nextPtr = call_TakeZenny(amount).r7;
+    if (mode == MODE_TAKE_ZENNY)
+        take_zenny(amount, kept1, kept2, kept3);
     else
-        nextPtr = call_GiveZenny(amount).r7;
+        give_zenny(amount, kept1, kept2, kept3);
 
-    return nextPtr;
+    return mode;
 }
 
 Next CutsceneCmd_give_or_take_zenny(void) {
-    u32 ptrAfterCall = give_or_take_zenny(R7);
-    R7 = ptrAfterCall + 4;              /* add r7, #4 */
-    SET_FLAGS_ADD(ptrAfterCall, 4);     /* ADDS sets C and V; the MOV below sets N and Z */
+    u32 script = R7;
+    u32 saved_r5 = R5;
+    R4 = give_or_take_zenny(G(u8, script), R1, R2, R3);
+    R5 = saved_r5;
+    R7 = script + 4;                    /* add r7, #4 */
+    SET_FLAGS_ADD(script, 4);           /* ADDS sets C and V; the MOV below sets N and Z */
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

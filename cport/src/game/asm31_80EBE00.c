@@ -28602,31 +28602,29 @@ Next aiAttack_dispatchFrontAttackStep_80F19D4(void) {
 }
 
 /* ── ai_frontAttackStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_ai_spawnFrontAttackRegions_result;
-/* register form: generated wrapper: ai_spawnFrontAttackRegions has no typed C interface yet */
-static inline call_ai_spawnFrontAttackRegions_result call_ai_spawnFrontAttackRegions(Rec_front_attack_step_battleObject *r5, u32 r7) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    GUEST_CALL(ai_spawnFrontAttackRegions);
-    return (call_ai_spawnFrontAttackRegions_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+void spawn_front_attack_regions(BattleObject *object, Rec_front_attack_step_attackVars *attack_vars, CollisionRegionResult *region);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6; AIAttackVars *r7; u32 r10; bool c, v; } call_PlaySoundEffect_result_ai_frontAttackStep;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_ai_frontAttackStep call_PlaySoundEffect_ai_frontAttackStep(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_ai_frontAttackStep){ R1, R2, R3, R4, R5, R6, G(AIAttackVars, R7), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FRONT_ATTACK_ANIM = 0x16,
+    FRONT_ATTACK_SOUND = 0xFB,
+    /* Written over the whole step halfword once the delay ends. It is a later step,
+     * not the starting one that AI_ATTACK_STEP_START names. */
+    FRONT_ATTACK_STEP_AFTER_DELAY = 4
+};
 
+/* Addition operands: every bit set, only the sign bit set, or every bit but the sign bit set. */
+#define ADD_OPERAND_ALL_ONES 0xFFFFFFFFu
+#define ADD_OPERAND_SIGN_BIT 0x80000000u
+#define ADD_OPERAND_MAX_POSITIVE 0x7FFFFFFFu
+
+/* Picks two addends whose sum produces the wanted carry and overflow. */
 static void carry_overflow_operands_ai_frontAttackStep(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry) {
-        *a = overflow ? 0x80000000u : 0xFFFFFFFFu;
-        *b = overflow ? 0x80000000u : 1u;
+        *a = overflow ? ADD_OPERAND_SIGN_BIT : ADD_OPERAND_ALL_ONES;
+        *b = overflow ? ADD_OPERAND_SIGN_BIT : 1u;
     } else {
-        *a = overflow ? 0x7FFFFFFFu : 0u;
+        *a = overflow ? ADD_OPERAND_MAX_POSITIVE : 0u;
         *b = overflow ? 1u : 0u;
     }
 }
@@ -28635,23 +28633,28 @@ static void carry_overflow_operands_ai_frontAttackStep(bool carry, bool overflow
 /* Front attack, one step per frame.
  * First call: mark the attack as started, play the front attack animation and
  * sound, and arm the step timer (30 frames). Later calls: count the timer down,
- * and when it runs out, set the hit element to 4. */
+ * and when it runs out, move the attack on to its next step. */
 FrontAttackStepResult front_attack_step(Rec_front_attack_step_battleObject *battleObject, Rec_front_attack_step_attackVars *attackVars) {
     FrontAttackStepResult out;
 
     if (attackVars->AttackElement == 0) {
-        attackVars->AttackElement = 4;
-        battleObject->CurAnim = 0x16;
+        attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
+        battleObject->CurAnim = FRONT_ATTACK_ANIM;
 
-        call_ai_spawnFrontAttackRegions_result spawned =
-            call_ai_spawnFrontAttackRegions(battleObject, (u32)(uintptr_t)attackVars);
-        call_PlaySoundEffect_result_ai_frontAttackStep sound = call_PlaySoundEffect_ai_frontAttackStep(0xFB, spawned.r2);
+        CollisionRegionResult region = { 0 };
+        spawn_front_attack_regions((BattleObject *)battleObject, attackVars, &region);
 
-        /* The original writes through r7 as the sound call left it. */
-        sound.r7->StepTimer = 0x1E;
+        /* The sound call is given the panel row the region spawn ended on. */
+        SoundQueueFlags sound = play_sound_effect(FRONT_ATTACK_SOUND, region.panel_y);
 
-        out.timer_or_next_step = 0x1E;
-        carry_overflow_operands_ai_frontAttackStep(sound.c, sound.v, &out.flagA, &out.flagB);
+        attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
+        out.timer_or_next_step = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
+
+        /* Carry and signed overflow of the addition the sound call reports. */
+        u32 sum = sound.lhs + sound.rhs;
+        bool carry = sum < sound.lhs;
+        bool overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
+        carry_overflow_operands_ai_frontAttackStep(carry, overflow, &out.flagA, &out.flagB);
     } else {
         u32 timer = attackVars->StepTimer;
         u32 remaining = timer - 1;
@@ -28660,8 +28663,8 @@ FrontAttackStepResult front_attack_step(Rec_front_attack_step_battleObject *batt
         if ((s32)remaining > 0) {
             out.timer_or_next_step = remaining;
         } else {
-            attackVars->HitElement = 4;
-            out.timer_or_next_step = 4;
+            attackVars->HitElement = FRONT_ATTACK_STEP_AFTER_DELAY;
+            out.timer_or_next_step = FRONT_ATTACK_STEP_AFTER_DELAY;
         }
 
         carry_overflow_operands_ai_frontAttackStep(timer != 0, false, &out.flagA, &out.flagB);
@@ -124213,56 +124216,28 @@ Next ai_attackCleanupPhase(void) {
 }
 
 /* ── ai_attackInitClearHitAndAux ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r5; } call_ai_attackHitClearState8_result_ai_attackInitClearHitAndAux;
-/* register form: generated wrapper: ai_attackHitClearState8 has no typed C interface yet */
-static inline call_ai_attackHitClearState8_result_ai_attackInitClearHitAndAux call_ai_attackHitClearState8_ai_attackInitClearHitAndAux(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ai_attackHitClearState8);
-    return (call_ai_attackHitClearState8_result_ai_attackInitClearHitAndAux){ G(BattleObject, R5) };
-}
-
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; bool c, v; } call_ai_attackFreeAuxObjects_result_ai_attackInitClearHitAndAux;
-/* register form: generated wrapper: ai_attackFreeAuxObjects has no typed C interface yet */
-static inline call_ai_attackFreeAuxObjects_result_ai_attackInitClearHitAndAux call_ai_attackFreeAuxObjects_ai_attackInitClearHitAndAux(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ai_attackFreeAuxObjects);
-    return (call_ai_attackFreeAuxObjects_result_ai_attackInitClearHitAndAux){ R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_hoverBobObjectUpdate_result;
-/* register form: generated wrapper: battle_hoverBobObjectUpdate has no typed C interface yet */
-static inline call_battle_hoverBobObjectUpdate_result call_battle_hoverBobObjectUpdate(BattleObject *r5, u32 r7, u32 r8) {
-    R5 = (u32)(uintptr_t)r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_hoverBobObjectUpdate);
-    return (call_battle_hoverBobObjectUpdate_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Attack-state word passed to ai_attackHitClearState8. */
-#define ATTACK_HIT_STATE_OFFSET 0x64
+AttackHitClearResult clear_attack_hit_state8(Rec_clear_attack_hit_state8_attack *attack, u32 hitValue);
+bool free_attack_aux_objects(BattleObject *battleObject);
+HoverBobResult hover_bob_update(u32 unused_value, BattleObject *object, u32 attack_vars, u32 collision_address);
 
 /* Run one frame of an attack's hover-bob. On the first frame of the phase,
  * first clear the attack's hit state and free its auxiliary objects. */
-static void attack_init_clear_hit_and_aux(BattleObject *object, u32 r7, u32 r8) {
+static HoverBobResult attack_init_clear_hit_and_aux(u32 unused_value, BattleObject *object, u32 hit_value,
+                                                    u32 attack_vars, u32 collision_address) {
     if (object->PhaseInitialized == 0) {
-        u32 hit_state = object->ExtraWord64;
-
-        call_ai_attackHitClearState8_result_ai_attackInitClearHitAndAux cleared = call_ai_attackHitClearState8_ai_attackInitClearHitAndAux(hit_state);
-        call_ai_attackFreeAuxObjects_result_ai_attackInitClearHitAndAux freed = call_ai_attackFreeAuxObjects_ai_attackInitClearHitAndAux(cleared.r5);
-
-        object = freed.r5;
-        r7 = freed.r7;
+        clear_attack_hit_state8((Rec_clear_attack_hit_state8_attack *)object->ExtraWords64, hit_value);
+        free_attack_aux_objects(object);
     }
 
-    call_battle_hoverBobObjectUpdate(object, r7, r8);
+    return hover_bob_update(unused_value, object, attack_vars, collision_address);
 }
 
 /* ai_attackInitClearHitAndAux(r5 = battle object, r7, r8) */
 Next ai_attackInitClearHitAndAux(void) {
-    /* The original's `cmp r0, #0` leaves V clear, and callees may pass V through. */
-    attack_init_clear_hit_and_aux(G(BattleObject, R5), R7, R8);
+    u32 saved_r4 = R4;
+    HoverBobResult result = attack_init_clear_hit_and_aux(R4, G(BattleObject, R5), R1, R7, R8);
+    R1 = result.r1;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -124481,14 +124456,10 @@ enum {
     PANEL_REFRESH_LEFTOVER = 0x62    /* value the panel refresh leaves for the caller */
 };
 
-/* What the step leaves for its caller. The N/Z/C/V flags are those of flag_lhs + flag_rhs. */
+/* What the step leaves for its caller. */
 typedef struct {
-    u32 value;
     u32 detail;
-    u32 extra;
-    u32 leftover;
     u32 flag_lhs;
-    u32 flag_rhs;
 } KillrEyeStepOutcome;
 
 /* ai_killrEyeStep (0810BCFC): killer-eye AI step.
@@ -124504,26 +124475,18 @@ static KillrEyeStepOutcome killr_eye_step(BattleObject *object, u8 *ai_script_id
         PanelRefreshResult refresh = refresh_battle_object_panel(object, attack_vars);
         *ai_script_id = 0;
 
-        outcome.value = 0;
         outcome.detail = PANEL_REFRESH_LEFTOVER;
-        outcome.extra = A_off_810BE5C;
-        outcome.leftover = refresh.rngSignBit;
         /* zero result; carry only if the picked panel row is 0 */
         outcome.flag_lhs = refresh.panelY == 0;
-        outcome.flag_rhs = 0 - outcome.flag_lhs;
         return outcome;
     }
 
     struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)object);
-    outcome.leftover = (u32)(uintptr_t)frame.sprite;
 
     if ((frame.attr_flags & FRAME_ATTR_ADVANCE_EYE) == 0) {
-        outcome.value = frame.attr_flags;
         outcome.detail = FRAME_ATTR_ADVANCE_EYE;
-        outcome.extra = frame.anim_index;
         /* zero result with carry set */
         outcome.flag_lhs = 1;
-        outcome.flag_rhs = -1;
         return outcome;
     }
 
@@ -124535,25 +124498,17 @@ static KillrEyeStepOutcome killr_eye_step(BattleObject *object, u8 *ai_script_id
     u32 next_step = step + 1;
     /* flags of comparing the new step with the cycle length */
     outcome.flag_lhs = next_step;
-    outcome.flag_rhs = 0u - EYE_CYCLE_STEPS;
     if (next_step == EYE_CYCLE_STEPS)
         next_step = 0;
     *cycle_step = next_step;
 
-    outcome.value = next_step;
     outcome.detail = offsetof(BattleObject, ExtraWord88);
-    outcome.extra = anim;
     return outcome;
 }
 
-/* ai_killrEyeStep(r5 = object, r6 = AI state, r7 = attack variables) -> r0 r1 r2 r3, flags N/Z/C/V */
 Next ai_killrEyeStep(void) {
     KillrEyeStepOutcome outcome = killr_eye_step(G(BattleObject, R5), G(u8, R6), G(AIAttackVars, R7));
-    R0 = outcome.value;
     R1 = outcome.detail;
-    R2 = outcome.extra;
-    R3 = outcome.leftover;
-    SET_FLAGS_ADD(outcome.flag_lhs, outcome.flag_rhs);
     RETURN_TO_CALLER();
 }
 

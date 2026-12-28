@@ -12458,13 +12458,7 @@ static inline void call_sub_804AB4C_submenu_confirmSelection(u32 selector, u32 d
     latch_coordinate_pair(selector, object, dest_offset);
 }
 
-typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result_submenu_confirmSelection;
-/* register form: generated wrapper: submenu_stageEntry has no typed C interface yet */
-static inline call_submenu_stageEntry_result_submenu_confirmSelection call_submenu_stageEntry_submenu_confirmSelection(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_stageEntry);
-    return (call_submenu_stageEntry_result_submenu_confirmSelection){ R2, R5, R6, R7, R10 };
-}
+void stage_entry(SubMenu *menu);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -12473,9 +12467,8 @@ static inline void call_PlaySoundEffect_submenu_confirmSelection(u32 sound_id, u
 }
 
 enum {
-    SUBMENU_CURSOR_BYTE    = 0x03, /* upper six bits hold the highlighted choice */
-    SUBMENU_SELECTION      = 0x44, /* chosen entry, counted from 1 */
-    SUBMENU_SELECTION_COPY = 0x45
+    SUBMENU_SELECTION_OFFSET = 0x44, /* where the latch helper writes: the chosen entry */
+    NO_SOUND_PARAM           = 0     /* the confirm sound needs no extra parameter */
 };
 
 /* When A is pressed, record the highlighted submenu entry, stage it and play
@@ -12484,15 +12477,16 @@ u32 confirm_submenu_selection(SubMenu *menu) {
     if (call_IsButtonPressed_submenu_confirmSelection(JOYPAD_A))
         return 0;
 
+    /* entries are counted from 1; the upper six bits of the cursor byte pick one */
     u32 selection = (menu->JumpOffset03 >> 2) + 1;
     menu->MarkedChipList = selection;
-    call_sub_804AB4C_submenu_confirmSelection(selection, SUBMENU_SELECTION, menu);
+    call_sub_804AB4C_submenu_confirmSelection(selection, SUBMENU_SELECTION_OFFSET, menu);
 
     /* re-read: the call above may have changed the stored selection */
     menu->FolderSlotAPrev = menu->MarkedChipList;
 
-    call_submenu_stageEntry_result_submenu_confirmSelection staged = call_submenu_stageEntry_submenu_confirmSelection((uintptr_t)menu);
-    call_PlaySoundEffect_submenu_confirmSelection(SOUND_MENU_SELECT, staged.r2);
+    stage_entry(menu);
+    call_PlaySoundEffect_submenu_confirmSelection(SOUND_MENU_SELECT, NO_SOUND_PARAM);
     return 1;
 }
 

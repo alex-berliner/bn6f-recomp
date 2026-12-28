@@ -15521,7 +15521,6 @@ void end_link_connection(u32 arg7, u32 arg8, u32 arg9) {
 
 Next rfu_endLinkConnection(void) {
     CmpOperands_sub_8146C20 compare = step_and_end_link(R7, R8, R9, &R3);
-    SET_FLAGS_CMP(compare.lhs, compare.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -23354,23 +23353,14 @@ Next testAndClearWorkFlag(void) {
 /* ── rfu_prepareLinkState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ScanResult_sub_803F17C scan_entries_and_call(u8 *base);
-typedef struct { u32 value; u32 value2; } call_sub_803F17C_result;
-/* generated wrapper: link_compareWithPreviousSlot_803F17C calls its typed function scan_entries_and_call directly (C values, no guest registers) */
+typedef struct { u32 status; u32 leftover; } call_sub_803F17C_result;
+/* generated wrapper: sub_803F17C calls its typed function scan_entries_and_call directly (C values, no guest registers) */
 static inline call_sub_803F17C_result call_sub_803F17C(u8 *base) {
     ScanResult_sub_803F17C result = scan_entries_and_call(base);
     return (call_sub_803F17C_result){ result.r0, result.r2 };
 }
 
-typedef struct { u32 r6, r7; } call_copyAdvanceAnimTileFrame_result;
-/* register form: generated wrapper: copyAdvanceAnimTileFrame has no typed C interface yet */
-static inline call_copyAdvanceAnimTileFrame_result call_copyAdvanceAnimTileFrame(u8 *r0, u32 r1, u32 r2, u32 r3) {
-    R0 = (u32)(uintptr_t)r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(copyAdvanceAnimTileFrame);
-    return (call_copyAdvanceAnimTileFrame_result){ R6, R7 };
-}
+void copy_advance_anim_tile_frame(AnimTileSource *src, u32 size, Rec_copy_advance_anim_tile_frame_state *state, u32 dest_base);
 
 void test_and_clear_work_flag(void);
 /* generated wrapper: testAndClearWorkFlag calls its typed function test_and_clear_work_flag directly (C values, no guest registers) */
@@ -23378,14 +23368,7 @@ static inline void call_testAndClearWorkFlag(void) {
     test_and_clear_work_flag();
 }
 
-typedef struct { u32 r6, r7; } call_sub_803F26C_result;
-/* register form: generated wrapper: rfu_stepRingEntryMatch_803F26C has no typed C interface yet */
-static inline call_sub_803F26C_result call_sub_803F26C(u8 *r0, u32 r2) {
-    R0 = (u32)(uintptr_t)r0;
-    R2 = r2;
-    GUEST_CALL(rfu_stepRingEntryMatch_803F26C);
-    return (call_sub_803F26C_result){ R6, R7 };
-}
+void process_incoming_packet(RingEntry *packet);
 
 void set_flag_bits_e_setFlagBits(u32 bits);
 /* generated wrapper: e_setFlagBits calls its typed function set_flag_bits_e_setFlagBits directly (C values, no guest registers) */
@@ -23393,39 +23376,46 @@ static inline void call_e_setFlagBits_rfu_prepareLinkState(u32 bits) {
     set_flag_bits_e_setFlagBits(bits);
 }
 
-#define LINK_STATUS_RESYNC_MASK 0x1C  /* these status bits run rfu_stepRingEntryMatch_803F26C before the copy */
+#define LINK_STATUS_RESYNC_MASK 0x1C  /* these status bits process the incoming packet before the copy */
 #define LINK_STATUS_FLAG_MASK   0x03  /* these status bits raise flag bit 1 before the copy */
 #define LINK_FLAG_BITS          2
 
-static void copy_main_link_frame(u8 *arg0, u32 arg1) {
-    call_copyAdvanceAnimTileFrame(arg0, arg1, A_unk_200AC30, A_word_200A010);
+/* Copy the current frame of the main link buffer. */
+static void copy_main_link_frame(u8 *packet, u32 size) {
+    copy_advance_anim_tile_frame((AnimTileSource *)packet, size,
+                                 (Rec_copy_advance_anim_tile_frame_state *)&unk_200AC30, A_word_200A010);
 }
 
 /* Check the link status and copy this frame's link data accordingly. */
 void prepare_link_state(u8 *arg0, u32 arg1) {
     call_sub_803F17C_result link = call_sub_803F17C(arg0);
 
-    if (link.value == 0) {
+    if (link.status == 0) {
         /* Clean status: copy both buffer pairs, then clear the work flag. */
-        call_copyAdvanceAnimTileFrame(arg0, arg1, A_byte_200AC20, A_byte_200BC70);
+        copy_advance_anim_tile_frame((AnimTileSource *)arg0, arg1,
+                                     (Rec_copy_advance_anim_tile_frame_state *)&byte_200AC20, A_byte_200BC70);
         copy_main_link_frame(arg0, arg1);
         call_testAndClearWorkFlag();
         return;
     }
 
-    if (link.value & LINK_STATUS_RESYNC_MASK) {
-        /* rfu_stepRingEntryMatch_803F26C also takes the r2 left behind by the status check */
-        call_sub_803F26C(arg0, link.value2);
-    } else if (link.value & LINK_STATUS_FLAG_MASK) {
+    if (link.status & LINK_STATUS_RESYNC_MASK) {
+        process_incoming_packet((RingEntry *)arg0);
+    } else if (link.status & LINK_STATUS_FLAG_MASK) {
         call_e_setFlagBits_rfu_prepareLinkState(LINK_FLAG_BITS);
     }
 
     copy_main_link_frame(arg0, arg1);
 }
 
-/* rfu_prepareLinkState(r0, r1); r5-r7 are left as the caller had them */
+/* rfu_prepareLinkState(r0, r1); r4-r7 are left as the caller had them */
 Next rfu_prepareLinkState(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     prepare_link_state(G(u8, R0), R1);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

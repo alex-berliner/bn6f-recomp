@@ -4635,88 +4635,73 @@ Next spawnRock_8007450(void) {
 }
 
 /* ── spawnMetalCube_800748A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_object_getPanelParameters_result;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result call_object_getPanelParameters(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result){ R0, R3 };
-}
-
-typedef struct { u32 r0, r5; u32 *r7; } call_sub_80D85F0_result;
-/* register form: generated wrapper: spawnBattleObject_Type98_80D85F0 has no typed C interface yet */
-static inline call_sub_80D85F0_result call_sub_80D85F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(spawnBattleObject_Type98_80D85F0);
-    return (call_sub_80D85F0_result){ R0, R5, G(u32, R7) };
-}
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+battle_spawn_result spawn_battle_object_sub_80D85F0(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 alliance, u32 caller_object, u32 damage, u32 extra_word);
 
 /* spawnMetalCube_800748A: 0800748A-080074C4 THUMB (bn6f asm00_1.s:9394)
  *
- * Spawns a metal cube into this enemy's two-slot pair at 0xB8 + r5
- * (slot 0 at +0, slot 1 at +4). Nothing happens if both slots are in use.
- * Otherwise the cube is created with the panel-derived flag and its handle
- * is stored in the first free slot. r4, r6 and r7 are restored on return.
+ * Spawns a metal cube into the battle state's two-slot cube pair.
+ * Nothing happens if both slots are in use. Otherwise the cube is created on
+ * the setup entry's panel, with the alliance taken from that panel's flags,
+ * and its handle is stored in the first free slot.
  */
 
-#define METAL_CUBE_SLOT_BASE_OFFSET 0xB8
-#define METAL_CUBE_INIT_PARAM       0x64   /* r6 passed to spawnBattleObject_Type98_80D85F0 */
-#define PANEL_FLAG_MASK             0x20
+enum {
+    METAL_CUBE_SLOTS_OFFSET = 0xB8,
+    PANEL_COLUMN_MASK_spawnMetalCube_800748A = 0x7,          /* low bits of the packed panel position; the row is the high nibble */
+    PANEL_ALLIANCE_MASK = 0x20,       /* panel flags bit giving the side the panel belongs to */
+    PANEL_ALLIANCE_SHIFT = 5,
+    METAL_CUBE_DURABILITY = 0x64      /* damage/stamina counter of a new cube */
+};
 
+/* layout as this function uses it: the metal cube handles kept in the battle state */
 typedef struct {
-    u32 r4, r5, r6, r7;
-} MetalCubeRegs;
+    u8 pad_00[METAL_CUBE_SLOTS_OFFSET];
+    u32 cube_slots[2];
+} MetalCubeBattleState;
 
-static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, Rec_spawn_metal_cube_r6 *r6, u32 entry_r7) {
-    MetalCubeRegs out = { entry_r4, r5, (uintptr_t)r6, entry_r7 };
-    Rec_spawn_metal_cube_slot_base *slot_base = G(Rec_spawn_metal_cube_slot_base, r5 + METAL_CUBE_SLOT_BASE_OFFSET);
-    u32 free_slot;
+/* The spawn height is a value the panel lookup leaves behind without returning it in its
+ * result, so it is read through leftover_height only after the lookup has run. */
+static void spawn_metal_cube(BattleState *battle, Rec_spawn_metal_cube_r6 *setup,
+                             const u32 *leftover_height) {
+    MetalCubeBattleState *cubes = (MetalCubeBattleState *)battle;
+    u32 *free_slot;
 
-    /* Use slot 0 if free, else slot 1 if free, else leave everything alone. */
-    if (slot_base->unk_00 == 0) {
-        free_slot = (uintptr_t)slot_base;
-    } else if (slot_base->unk_04 == 0) {
-        free_slot = (uintptr_t)slot_base + 4;
+    /* Use the first slot if free, else the second if free, else leave everything alone. */
+    if (cubes->cube_slots[0] == 0) {
+        free_slot = &cubes->cube_slots[0];
+    } else if (cubes->cube_slots[1] == 0) {
+        free_slot = &cubes->cube_slots[1];
     } else {
-        return out;
+        return;
     }
 
-    /* Panel index and row come from the byte at [r6 + 1]. */
-    u32 panel_index = r6->unk_01 & 7;
-    u32 panel_row = r6->unk_01 >> 4;
-    call_object_getPanelParameters_result panel =
-        call_object_getPanelParameters(panel_index, panel_row);
+    /* The setup entry packs the panel position into one byte. */
+    u32 lookup_column = setup->unk_01 & PANEL_COLUMN_MASK_spawnMetalCube_800748A;
+    u32 lookup_row = setup->unk_01 >> 4;
+    PanelLookup_object_getPanelParameters panel = find_panel_parameters(lookup_column, lookup_row);
 
-    /* The cube flag is bit 5 of the panel's returned r0. */
-    u32 cube_flag = (panel.r0 & PANEL_FLAG_MASK) >> 5;
+    u32 alliance = (panel.flags & PANEL_ALLIANCE_MASK) >> PANEL_ALLIANCE_SHIFT;
 
-    u32 cube_index = r6->unk_01 & 7;
-    u32 cube_row = r6->unk_01 >> 4;
-    call_sub_80D85F0_result cube =
-        call_sub_80D85F0(cube_index, cube_row, 0, panel.r3,
-                         cube_flag, METAL_CUBE_INIT_PARAM, free_slot);
+    u32 cube_column = setup->unk_01 & PANEL_COLUMN_MASK_spawnMetalCube_800748A;
+    u32 cube_row = setup->unk_01 >> 4;
+    battle_spawn_result cube =
+        spawn_battle_object_sub_80D85F0(cube_column, cube_row, 0, *leftover_height, alliance,
+                                        (uintptr_t)battle, METAL_CUBE_DURABILITY,
+                                        (uintptr_t)free_slot);
 
-    /* Store the new handle at the slot the callee returned in r7. */
-    *cube.r7 = cube.r0;
-    out.r5 = cube.r5;
-    return out;
+    /* Remember the new cube (0 if the spawn failed). */
+    *free_slot = cube.object;
 }
 
-/* Thin entry adapter. Inputs: r5, r6, lr. Outputs: r4-r7. */
+/* Thin entry adapter. Inputs: r5, r6, lr. Outputs: r4-r7, all as on entry. */
 Next spawnMetalCube_800748A(void) {
-    MetalCubeRegs out = spawn_metal_cube(R4, R5, G(Rec_spawn_metal_cube_r6, R6), R7);
-    R4 = out.r4;
-    R5 = out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    spawn_metal_cube(G(BattleState, R5), G(Rec_spawn_metal_cube_r6, R6), &R3);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

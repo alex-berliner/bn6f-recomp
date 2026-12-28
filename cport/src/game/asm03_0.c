@@ -9341,13 +9341,11 @@ static inline u32 call_get_chip_id_updateCustomScreen_WhenUnselectingChip_8028EC
     return res;
 }
 
-/* register form: calls chipIDIs13f_8029FF4 outside this file, which has no typed C interface yet */
-static bool is_chip_13f(u32 id) {
-    u32 s2 = R2, s3 = R3, s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    R0 = id;
-    GUEST_CALL(chipIDIs13f_8029FF4);
-    bool res = R0 != 0;
-    R2 = s2; R3 = s3; R4 = s4; R5 = s5; R6 = s6; R7 = s7;
+u32 chip_id_is_13f(u32 chip_id);
+/* generated wrapper: chipIDIs13f_8029FF4 calls its typed function chip_id_is_13f directly (C values, no guest registers) */
+static inline bool call_is_chip_13f(u32 id) {
+    u32 result = chip_id_is_13f(id);
+    bool res = result != 0;
     return res;
 }
 
@@ -9362,11 +9360,8 @@ static bool is_chip_13f(u32 id) {
 #define ACTIVE_CODE_OFF 0x0A
 #define SELECTED_FLAG_OFF 7
 
-/*
- * Mark each of the 10 active-chip slots as selectable (0) or unselectable (1).
- * state: custom-screen control block.
- * Returns the final scratch value that the loop leaves in r2 (used as output).
- */
+/* Mark each of the 10 active-chip slots as selectable (0) or unselectable (1). state: custom-screen
+ * control block. */
 u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
     u32 slot = call_get_loc_of_active_chips(0);
 
@@ -9390,7 +9385,7 @@ u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
         u32 flag = 0;  /* assume selectable; set to 1 if a check rejects it */
 
         /* Chips with special ID 0x13f are always selectable */
-        if (is_chip_13f(id)) {
+        if (call_is_chip_13f(id)) {
             ST8(slot + SELECTED_FLAG_OFF, flag);
             slot += SLOT_SIZE;
             continue;
@@ -9460,9 +9455,8 @@ u32 update_chip_slot_selections(S20364C0 *state, u32 r2_scratch) {
     return r2_scratch;
 }
 
-/* updateCustomScreen_WhenUnselectingChip_8028EC8(r2,r4,r5,r6,r7,r10) -> r2,r3; r4,r5,r6,r7 preserved */
 Next updateCustomScreen_WhenUnselectingChip_8028EC8(void) {
-    R2 = update_chip_slot_selections(G(S20364C0, R5), R2);
+    update_chip_slot_selections(G(S20364C0, R5), R2);
     R3 = 0;
     RETURN_TO_CALLER();
 }

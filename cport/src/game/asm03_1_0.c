@@ -614,53 +614,35 @@ Next onUpdateInInternet_8033B1E(void) {
 }
 
 /* ── internet_updateOverworldHud ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud;
-/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(S2011E30 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(internet_drawHpDigits_8033E0C);
-    return (call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7, R8 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud call_battle_drawBattleStartOverlay_8033F80_internet_updateOverworldHud(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7 };
-}
-
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 incomingEaseDir);
+u32 draw_overlay_on_layer(u32 table_index, u32 previous_layer);
 TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 sound_param, S2011E30 *ui_state);
-/* generated wrapper: internet_tickAlertSoundTimer calls its typed function tick_alert_sound_timer directly (C values, no guest registers) */
-static inline void call_internet_tickAlertSoundTimer_internet_updateOverworldHud(u32 sound_param, u32 ui_state) {
-    tick_alert_sound_timer(sound_param, G(S2011E30, ui_state));
-}
+void render_map_name(void);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_internet_updateOverworldHud;
-/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
-static inline call_RenderMapName_8033EE8_result_internet_updateOverworldHud call_RenderMapName_8033EE8_internet_updateOverworldHud(void) {
-    GUEST_CALL(RenderMapName_8033EE8);
-    return (call_RenderMapName_8033EE8_result_internet_updateOverworldHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BATTLE_START_OVERLAY_INDEX_internet_updateOverworldHud = 1,
+    NO_PREVIOUS_LAYER = 0,
+};
 
 /* Refresh the overworld HUD: HP digits, battle-start overlay, alert sound timer, map name.
- * `hud` is the HUD state pointer the original passes in r5 (S2011E30). */
-void update_overworld_hud(S2011E30 *hud) {
-    call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(hud);
+ * Returns what the HP digit drawing leaves behind for the caller. */
+hp_draw_regs update_overworld_hud(S2011E30 *hud, u32 incoming_ease_direction) {
+    hp_draw_regs hp_draw = draw_hp_digits(hud, incoming_ease_direction);
 
-    /* Overlay mode 1 reports its result registers (r2, r5) to the alert timer. */
-    call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud overlay =
-        call_battle_drawBattleStartOverlay_8033F80_internet_updateOverworldHud(1);
-    call_internet_tickAlertSoundTimer_internet_updateOverworldHud(overlay.r2, overlay.r5);
+    /* The overlay's layer is handed on to the alert sound timer. */
+    u32 overlay_layer = draw_overlay_on_layer(BATTLE_START_OVERLAY_INDEX_internet_updateOverworldHud, NO_PREVIOUS_LAYER);
+    tick_alert_sound_timer(overlay_layer, hud);
 
-    call_RenderMapName_8033EE8_internet_updateOverworldHud();
+    render_map_name();
+    return hp_draw;
 }
 
-/* internet_updateOverworldHud(r5 = HUD state) -> nothing; flags and registers
- * are left by the last wrapper call (RenderMapName). */
+/* internet_updateOverworldHud(r5 = HUD state) -> r8 as the HP digit drawing leaves it */
 Next internet_updateOverworldHud(void) {
-    update_overworld_hud(G(S2011E30, R5));
+    u32 hud_address = R5;
+    hp_draw_regs out = update_overworld_hud(G(S2011E30, R5), R6);
+    R5 = hud_address;
+    R8 = out.r8;
     RETURN_TO_CALLER();
 }
 

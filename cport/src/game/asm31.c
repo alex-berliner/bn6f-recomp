@@ -4362,12 +4362,8 @@ WaitResult_sub_80B9376 update_timed_wait(BattleObject *obj, u32 incoming_phase) 
     return result;
 }
 
-/* sub_80B9376(r5 = battle object) -> r0, r1, flags */
 Next sub_80B9376(void) {
     WaitResult_sub_80B9376 result = update_timed_wait(G(BattleObject, R5), R1);
-    R0 = result.frames_left;
-    R1 = result.phase;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

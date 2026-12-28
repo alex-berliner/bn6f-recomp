@@ -8531,75 +8531,61 @@ Next naviSelect_SetupBackgrounds_811EF0C(void) {
 }
 
 /* ── initPetSelectScreen_811EF28 ── */
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void call_sub_8046664_sub_811EF28(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
+/* The PET/Navi-select screen's work area; layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 pad_01[0xF];
+    u16 BgColumn; /* tile column the PET background is drawn at */
+} PetSelectScreen;
 
-/* register form: calls battle_spawnEStructRecordsFromTable_80465A0 outside this file, which has no typed C interface yet */
-static void call_sub_80465A0_sub_811EF28(void *a1) {
-    R0 = (u32)a1;
-    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
-}
+enum {
+    SCREEN_STATE_AFTER_INIT = 4
+};
 
-/* register form: calls LoadGFXAnim outside this file, which has no typed C interface yet */
-static void call_LoadGFXAnim(void *script) {
-    R0 = (u32)script;
-    GUEST_CALL(LoadGFXAnim);
-}
-
-/* register form: calls startScreen_queueFourCornerArrows_811F1B8 outside this file, which has no typed C interface yet */
-static void call_sub_811F1B8(void) {
-    GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
-}
-
-/* register form: calls naviSelect_queueFixedOamEntries_811F214 outside this file, which has no typed C interface yet */
-static void call_sub_811F214(void) {
-    GUEST_CALL(naviSelect_queueFixedOamEntries_811F214);
-}
-
-/* register form: calls battle_updateCursorPulsate_811F0C8 outside this file, which has no typed C interface yet */
-static void call_sub_811F0C8(void) {
-    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
-}
-
-/* register form: calls petCommSaveInit_811F11C outside this file, which has no typed C interface yet */
-static void call_sub_811F11C(void) {
-    GUEST_CALL(petCommSaveInit_811F11C);
-}
-
-/* register form: calls CopyBackgroundTiles_PET_811EF70 outside this file, which has no typed C interface yet */
-static void call_CopyBackgroundTiles_PET_811EF70(void) {
-    GUEST_CALL(CopyBackgroundTiles_PET_811EF70);
-}
-
-/* register form: calls CopyBackgroundTiles_onNaviSelect_811F54C outside this file, which has no typed C interface yet */
-static void call_CopyBackgroundTiles_onNaviSelect_811F54C(void) {
-    GUEST_CALL(CopyBackgroundTiles_onNaviSelect_811F54C);
-}
+void reset_entity_records(void);
+EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+void queue_four_corner_arrows(const CornerArrowOam *top_arrows, const CornerArrowOam *bottom_arrows);
+void queue_fixed_oam_entries(void);
+void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
+void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
+void copy_pet_background_tiles(Rec_copy_pet_background_tiles_pet_state *pet_state);
+u32 navi_select_scroll_background(Rec_navi_select_scroll_background_work *work);
 
 /* Initialize the PET/Navi-select screen background. */
-static void init_pet_select_screen(void *state) {
-    u8 *state8 = state;
-    u16 *state16 = state;
-
-    state16[0x10 / 2] = 0;
-    call_sub_8046664_sub_811EF28();
-    call_sub_80465A0_sub_811EF28((void *)A_byte_811EBA4);
-    state8[0] = 4;
-    call_LoadGFXAnim((void *)A_byte_811EAD4);
-    call_LoadGFXAnim((void *)A_byte_811EAEC);
-    call_sub_811F1B8();
-    call_sub_811F214();
-    call_sub_811F0C8();
-    call_sub_811F11C();
-    call_CopyBackgroundTiles_PET_811EF70();
-    call_CopyBackgroundTiles_onNaviSelect_811F54C();
+static void init_pet_select_screen(PetSelectScreen *screen,
+                                   EmotionRecord *emotion_records,
+                                   Rec_load_gfx_anim_script *first_gfx_anim,
+                                   Rec_load_gfx_anim_script *second_gfx_anim,
+                                   const CornerArrowOam *top_arrows,
+                                   const CornerArrowOam *bottom_arrows) {
+    screen->BgColumn = 0;
+    reset_entity_records();
+    /* the table walk sets its own offset and parameter for each entry */
+    walk_emotion_records(emotion_records, 0, 0);
+    screen->State = SCREEN_STATE_AFTER_INIT;
+    load_gfx_anim(first_gfx_anim);
+    load_gfx_anim(second_gfx_anim);
+    queue_four_corner_arrows(top_arrows, bottom_arrows);
+    queue_fixed_oam_entries();
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)screen, off_811F0F8);
+    pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)screen);
+    copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)screen);
+    navi_select_scroll_background((Rec_navi_select_scroll_background_work *)screen);
 }
 
 /* initPetSelectScreen_811EF28(r5 = screen state) -> void */
 Next initPetSelectScreen_811EF28(void) {
-    init_pet_select_screen((void *)R5);
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r7 = R7;
+    init_pet_select_screen(G(PetSelectScreen, R5),
+                           G(EmotionRecord, A_byte_811EBA4),
+                           G(Rec_load_gfx_anim_script, A_byte_811EAD4),
+                           G(Rec_load_gfx_anim_script, A_byte_811EAEC),
+                           G(CornerArrowOam, A_dword_811F1F0),
+                           G(CornerArrowOam, A_dword_811F204));
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

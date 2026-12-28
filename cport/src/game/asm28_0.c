@@ -598,46 +598,38 @@ static inline Rec_gather_mystery_data_for_navi_record *call_getMysteryDataId(voi
 }
 
 MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id);
-typedef struct { u32 value; u32 value2; u32 type_offset; } call_mysteryData_lookupForNavi_809FC96_result;
+typedef struct { u32 contents_first; u32 contents_second; u32 type_offset; } call_mysteryData_lookupForNavi_809FC96_result;
 /* generated wrapper: mysteryData_lookupForNavi_809FC96 calls its typed function lookup_mystery_data_mysteryData_lookupForNavi_809FC96 directly (C values, no guest registers) */
 static inline call_mysteryData_lookupForNavi_809FC96_result call_mysteryData_lookupForNavi_809FC96(u32 navi_id) {
     MysteryDataResult_mysteryData_lookupForNavi_809FC96 result = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(navi_id);
     return (call_mysteryData_lookupForNavi_809FC96_result){ result.r0, result.r1, result.type_offset };
 }
 
-/* Byte offsets used by the mystery data gather step */
-enum {
-    GATHER_SOURCE_DATA_ID  = 0x90, /* mystery data ID, in the record from getMysteryDataId */
-    GATHER_TOOLKIT_STATE   = 0x2C, /* toolkit slot pointing to the state that receives the result */
-    GATHER_STATE_DATA_ID   = 0x4C,
-    GATHER_STATE_CONTENT_0 = 0x54, /* first word of the looked-up contents */
-    GATHER_STATE_CONTENT_1 = 0x58, /* second word of the looked-up contents */
-    GATHER_OBJECT_RESULT   = 0x04, /* byte in the caller's object */
-};
-
 /* A Navi picks up a mystery data: record which one it is, look up what it holds for this
  * Navi, and store the contents for later use. Always returns 0. */
-static u32 gather_mystery_data_for_navi(Rec_gather_mystery_data_for_navi_object *object, Rec_gather_mystery_data_for_navi_toolkit *toolkit) {
+static u32 gather_mystery_data_for_navi(CutsceneState *cutscene) {
     Rec_gather_mystery_data_for_navi_record *record = call_getMysteryDataId();
     u32 data_id = record->unk_90;
 
-    Rec_gather_mystery_data_for_navi_state *state = toolkit->unk_2C;
+    /* layout of the toolkit as this function uses it: the slot of the state that receives the result */
+    Rec_gather_mystery_data_for_navi_state *state =
+        ((Rec_gather_mystery_data_for_navi_toolkit *)&eToolkit)->unk_2C;
     state->unk_4C = data_id;
 
     call_mysteryData_lookupForNavi_809FC96_result found =
         call_mysteryData_lookupForNavi_809FC96(data_id);
-    state->unk_54 = found.value;
-    state->unk_58 = found.value2;
-    object->unk_04 = found.type_offset;
+    state->unk_54 = found.contents_first;
+    state->unk_58 = found.contents_second;
+    cutscene->CutsceneParam32 = found.type_offset;
 
     return 0;
 }
 
-/* mysteryData_gatherForNavi(r5 = object, r10 = toolkit) -> r0 = 0
+/* mysteryData_gatherForNavi(r5 = cutscene state) -> r0 = 0
  * r1-r3, r12, C and V are left as the content lookup returns them. */
 Next mysteryData_gatherForNavi(void) {
     u32 saved_r7 = R7; /* getMysteryDataId returns its record in r7 */
-    R0 = gather_mystery_data_for_navi(G(Rec_gather_mystery_data_for_navi_object, R5), G(Rec_gather_mystery_data_for_navi_toolkit, R10));
+    R0 = gather_mystery_data_for_navi(G(CutsceneState, R5));
     R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
