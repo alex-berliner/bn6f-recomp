@@ -1919,12 +1919,28 @@ Next refreshChipUseStats_8123A80(void) {
 }
 
 /* ── drawBattleBackground_8123AB8 ── */
-/* The tileset ID for the current field: byte at obj+0xC indexes a ROM table
- * of u16 offsets; the u16 at (obj + offset) is the tileset number. */
-static u32 get_tileset_id(u32 battle_obj) {
-    u32 index  = LD8(battle_obj + 0xC);
-    u32 offset = dword_8123BBC[index];
-    return LD16(battle_obj + offset);
+/* Tile rectangles of the chip list in the background: every column starts on the same row
+ * and is as tall as the list. */
+enum {
+    LIST_TOP_ROW_drawBattleBackground_8123AB8        = 8,
+    LIST_HEIGHT         = 10,
+    NAMES_COLUMN        = 14,
+    NAMES_WIDTH         = 8,
+    CHIP_GFX_COLUMN     = 12,
+    CHIP_GFX_WIDTH      = 2,
+    CHIP_ICON_COLUMN    = 22,
+    CHIP_ICON_WIDTH     = 2,
+    ICON_SLOT_COLUMN    = 24,
+    ICON_SLOT_WIDTH     = 1,
+    CHIP_PACK_COLUMN    = 25,
+    CHIP_PACK_WIDTH     = 2
+};
+
+/* The first list entry shown: the menu's sub-state selects, through a ROM table of byte
+ * offsets, which halfword of the menu holds it. */
+static u32 get_list_top_entry(const SubMenu *menu) {
+    u32 field_offset = dword_8123BBC[menu->SubStateOffset];
+    return *(const u16 *)((const u8 *)menu + field_offset);
 }
 
 void draw_chip_select_names(u32 first_index, ChipFolderEntry *list, u16 *dest, u32 palette, s32 count);
@@ -1963,27 +1979,27 @@ static inline void call_copy_tiles(u32 j, u32 i, u32 tile_ids, u32 j_size, u32 i
     copy_background_tile_block(j, i, 2, G(u16, tile_ids), j_size, i_size);
 }
 
-/* Build the five battle-background tile regions for the current field.
- * Each region: read tileset ID → call a prep routine (decompresses tile data
- * into a staging buffer) → call CopyBackgroundTiles to blit into tile block 2. */
-void draw_battle_background(SubMenu *battle_obj) {
-    call_prep_wide(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
-    call_copy_tiles(0xE, 8, A_unk_201D6E0, 8, 0xA);
+/* Build the five tile regions of the chip list in the battle background.
+ * Each region: read the first list entry shown, build that column's tiles into a
+ * staging buffer, then copy them into background tile block 2. */
+void draw_battle_background(SubMenu *menu) {
+    call_prep_wide(get_list_top_entry(menu), (uintptr_t)menu);
+    call_copy_tiles(NAMES_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D6E0, NAMES_WIDTH, LIST_HEIGHT);
 
-    call_prep_narrow(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
-    call_copy_tiles(0xC, 8, A_unk_201D7C0, 2, 0xA);
+    call_prep_narrow(get_list_top_entry(menu), (uintptr_t)menu);
+    call_copy_tiles(CHIP_GFX_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D7C0, CHIP_GFX_WIDTH, LIST_HEIGHT);
 
-    call_prep_left_panel(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
-    call_copy_tiles(0x16, 8, A_unk_201D7F8, 2, 0xA);
+    call_prep_left_panel(get_list_top_entry(menu), (uintptr_t)menu);
+    call_copy_tiles(CHIP_ICON_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D7F8, CHIP_ICON_WIDTH, LIST_HEIGHT);
 
-    call_prep_mid_strip(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
-    call_copy_tiles(0x18, 8, A_unk_201D830, 1, 0xA);
+    call_prep_mid_strip(get_list_top_entry(menu), (uintptr_t)menu);
+    call_copy_tiles(ICON_SLOT_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D830, ICON_SLOT_WIDTH, LIST_HEIGHT);
 
-    call_prep_right_edge(get_tileset_id((uintptr_t)battle_obj), (uintptr_t)battle_obj);
-    call_copy_tiles(0x19, 8, A_unk_201D84C, 2, 0xA);
+    call_prep_right_edge(get_list_top_entry(menu), (uintptr_t)menu);
+    call_copy_tiles(CHIP_PACK_COLUMN, LIST_TOP_ROW_drawBattleBackground_8123AB8, A_unk_201D84C, CHIP_PACK_WIDTH, LIST_HEIGHT);
 }
 
-/* drawBattleBackground_8123AB8(r5 = battle_object_ptr) — preserves r4–r7, c/v from last callee */
+/* drawBattleBackground_8123AB8(r5 = submenu) — preserves r4–r7, c/v from last callee */
 Next drawBattleBackground_8123AB8(void) {
     draw_battle_background(G(SubMenu, R5));
     RETURN_TO_CALLER();

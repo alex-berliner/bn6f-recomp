@@ -2609,27 +2609,6 @@ static inline u32 call_getTable2036720EntryFields_802CE78(u32 index) {
     return read_table_entry(index).hw_00;
 }
 
-typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E192C;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E192C call_object_spawnType4_sub_80E192C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E192C){ R4, G(BattleObject, R5), R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result;
-/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
-static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
-    return (call_sub_800ABC6_result){ R2, R3, R4, R5, R6, R7, R10 };
-}
-
 u32 clear_impact_slot(u32 slotIndex, u32 r2);
 /* generated wrapper: battle_clearImpactSlot calls its typed function clear_impact_slot directly (C values, no guest registers) */
 static inline void call_battle_clearImpactSlot(u32 slotIndex) {
@@ -2642,94 +2621,84 @@ static inline u32 call_sub_80E199A(u32 raw_slot) {
     return record_offset_from_slot(raw_slot);
 }
 
-typedef struct { u32 r0, r3, r4; BattleObject *r5; u32 r6; } call_sub_80E37D2_result;
-/* register form: generated wrapper: battle_spawnType4Obj2CAtPanel_80E37D2 has no typed C interface yet */
-static inline call_sub_80E37D2_result call_sub_80E37D2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnType4Obj2CAtPanel_80E37D2);
-    return (call_sub_80E37D2_result){ R0, R3, R4, G(BattleObject, R5), R6 };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
+SpawnRelatedResult_sub_80E37D2 spawn_related_object_sub_80E37D2(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *related, u32 damage, u32 chip_id_word);
 
 /* Battle object placement (battle_placeObjectOnSourcePanel_80E192C).
- * If r3 is 0 and the panel's table entry is special, the panel-impact path runs.
- * Otherwise a new object is spawned from template 0x10 and copies the source
- * object's panel and effect state into it. */
+ * If the spawn Z is 0 and the opposing side's table entry is special, the panel-impact path runs.
+ * Otherwise a new object is spawned and takes its panel, element and alliance state
+ * from the arguments and the source object. */
 #define TABLE_SPECIAL_PANEL  0xBD
-#define IMPACT_EFFECT_ID     0xBD
+#define IMPACT_CHIP_ID       0xBD
 #define PLACED_OBJECT_TYPE   0x10
-#define IMPACT_POS_OFFSET    0x001E0000u
+#define IMPACT_DAMAGE_BASE   0x001E0000u
+#define PANEL_EFFECT_Z       0x00200000u  /* height left over from the panel effect, reused by the impact object */
 
 
-static u32 opposite_alliance(BattleObject *obj_addr) {
-    BattleObject *obj = obj_addr;
+static u32 opposite_alliance(BattleObject *obj) {
     return obj->Alliance ^ 1;
 }
 
-/* Panel-impact path: clear the impact slot for the source's panel, then run the impact effect. */
-static PlaceResult impact_panel(u32 r0, u32 r1, BattleObject *source, u32 r6) {
-    u32 panelX = source->PanelX;
-    u32 panelY = source->PanelY;
-    call_sub_800ABC6_result panel = call_sub_800ABC6(panelX, panelY);
+/* Panel-impact path: show the effect on the source's panel, clear the opposing impact slot,
+ * then spawn the impact object linked to the source at the panel effect's height. */
+static SpawnRelatedResult_sub_80E37D2 impact_panel(u32 panelX, u32 panelY, u32 spawnParams,
+                                                   BattleObject *source, u32 baitSlot) {
+    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(source->PanelX, source->PanelY);
 
     call_battle_clearImpactSlot(opposite_alliance(source));
 
-    u32 effectPos = call_sub_80E199A(r6) + IMPACT_POS_OFFSET;
-    call_sub_80E37D2_result fx =
-        call_sub_80E37D2(r0, r1, 0, panel.r3, panel.r4, (uintptr_t)source, effectPos, IMPACT_EFFECT_ID);
-
-    PlaceResult out = { fx.r0, fx.r3, fx.r4, fx.r5, fx.r6, panel.r10 };
-    return out;
+    u32 impactDamage = call_sub_80E199A(baitSlot) + IMPACT_DAMAGE_BASE;
+    return spawn_related_object_sub_80E37D2(panelX, panelY, 0, PANEL_EFFECT_Z, spawnParams,
+                                            source, impactDamage, IMPACT_CHIP_ID);
 }
 
-/* Spawn path: the new object takes the panel position, element and effect state
- * of the source object. A failed spawn (null object) sets up nothing. */
-static PlaceResult spawn_placed_object(u32 panelX, u32 panelY, u32 element,
-                                       u32 r3, u32 r4, BattleObject *source, u32 r10) {
-    call_object_spawnType4_result_sub_80E192C spawned =
-        call_object_spawnType4_sub_80E192C(PLACED_OBJECT_TYPE, panelY, element, r3, r4);
+/* Spawn path: the new object takes the panel position, element, damage and chip of the
+ * arguments and the alliance of the source object. A failed spawn (null object) sets up nothing. */
+static SpawnRelatedResult_sub_80E37D2 spawn_placed_object(u32 panelX, u32 panelY, u32 element,
+                                                          u32 spawnZ, u32 spawnParams,
+                                                          BattleObject *source, u32 damage,
+                                                          u32 chipIdWord) {
+    SpawnedBattleObject spawned =
+        spawn_type4(PLACED_OBJECT_TYPE, panelY, element, spawnZ, spawnParams);
+    BattleObject *obj = spawned.object;
 
-    PlaceResult out = { (u32)(uintptr_t)spawned.r5, element, spawned.r4, source, spawned.r6, r10 };
-
-    if (spawned.r5 != 0) {
-        BattleObject *obj = spawned.r5;
+    if (obj != NULL) {
         obj->PanelX = panelX;
         obj->PanelY = panelY;
         obj->Element = element;
         obj->WobbleOrEffectTimer = obj->ZCoord;
         obj->RelatedObject1Ptr = source;
         obj->AllianceAndDirectionFlip = source->AllianceAndDirectionFlip;
-        obj->DamageAndStaminaDamageCounterDisabler = spawned.r6;
-        obj->ChipIDAndZ16Save = spawned.r7;
+        obj->DamageAndStaminaDamageCounterDisabler = damage;
+        obj->ChipIDAndZ16Save = chipIdWord;
     }
+
+    SpawnRelatedResult_sub_80E37D2 out = { (u32)(uintptr_t)obj, element, source, damage };
     return out;
 }
 
-PlaceResult place_panel_object(u32 r0, u32 r1, u32 r2, u32 r3,
-                                      u32 r4, BattleObject *r5, u32 r6, u32 r10) {
-    if (r3 == 0) {
-        u32 table = call_getTable2036720EntryFields_802CE78(opposite_alliance(r5));
-        if (table == TABLE_SPECIAL_PANEL)
-            return impact_panel(r0, r1, r5, r6);
+static SpawnRelatedResult_sub_80E37D2 place_panel_object(u32 panelX, u32 panelY, u32 element,
+                                                         u32 spawnZ, u32 spawnParams,
+                                                         BattleObject *source, u32 damage,
+                                                         u32 chipIdWord) {
+    if (spawnZ == 0) {
+        u32 entry = call_getTable2036720EntryFields_802CE78(opposite_alliance(source));
+        if (entry == TABLE_SPECIAL_PANEL)
+            return impact_panel(panelX, panelY, spawnParams, source, damage);
     }
-    return spawn_placed_object(r0, r1, r2, r3, r4, r5, r10);
+    return spawn_placed_object(panelX, panelY, element, spawnZ, spawnParams, source, damage, chipIdWord);
 }
 
-/* battle_placeObjectOnSourcePanel_80E192C(r0..r3, r4, r5, r6, r10) -> r0 r3 r4 r5 r6 r10 */
+/* battle_placeObjectOnSourcePanel_80E192C(r0..r3, r4, r5, r6, r7) -> r0 r3 r5 r6 */
 Next battle_placeObjectOnSourcePanel_80E192C(void) {
-    PlaceResult res = place_panel_object(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R10);
-    R0 = res.r0;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = (u32)(uintptr_t)res.r5;
+    u32 savedR4 = R4, sourceObject = R5;
+    SpawnRelatedResult_sub_80E37D2 res = place_panel_object(R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7);
+    R0 = res.object;
+    R3 = res.element;
+    R4 = savedR4;
+    R5 = sourceObject;
     R6 = res.r6;
-    R10 = res.r10;
     RETURN_TO_CALLER();
 }
 
@@ -10470,37 +10439,29 @@ Next battle_despawnEnemyObject(void) {
 }
 
 /* ── spawnIllusionObject_80E33FA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; } call_object_spawnType4_result_spawnIllusionObject_80E33FA;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_spawnIllusionObject_80E33FA call_object_spawnType4_spawnIllusionObject_80E33FA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_spawnIllusionObject_80E33FA){ R1, R2, R3, R4, G(BattleObject, R5) };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
-/* Registers the original leaves behind after spawning an illusion object. */
+enum {
+    ILLUSION_OBJECT_INDEX = 0x28 /* type 4 battle object spawned as an illusion */
+};
 
-/* Spawn a 0x28-byte object of type 4. If the spawn returns NULL, nothing is written.
- * Otherwise the new object links to the parent, copies the parent's alliance,
- * stores the two extra vars and sets header flag 4. */
-illusion_spawn_result spawn_illusion_object(u32 r1, u32 r2, u32 r3, u32 r4,
-                                                   BattleObject *parent, u32 extra0, u32 extra1) {
-    call_object_spawnType4_result_spawnIllusionObject_80E33FA spawned = call_object_spawnType4_spawnIllusionObject_80E33FA(0x28, r1, r2, r3, r4);
-    BattleObject *object = spawned.r5;
+/* Spawn an illusion object (type 4) from a parent object. If the spawn returns NULL, nothing
+ * is written. Otherwise the new object links to the parent, copies the parent's alliance,
+ * stores the two extra vars and sets the pause-update header flag.
+ * The result also carries the values the spawn leaves behind for the callers. */
+illusion_spawn_result spawn_illusion_object(u32 x, u32 y, u32 z, u32 params,
+                                            BattleObject *parent, u32 extra0, u32 extra1) {
+    SpawnedBattleObject spawned = spawn_type4(ILLUSION_OBJECT_INDEX, x, y, z, params);
+    BattleObject *object = spawned.object;
 
     illusion_spawn_result out;
     out.object_address = (u32)(uintptr_t)object;
-    out.header_flags_or_slot_map = spawned.r1;
-    out.pause_flag_or_slot_mask = spawned.r2;
-    out.z_or_pool_end = spawned.r3;
-    out.parent = parent;              /* the original restores its saved r5 (the parent) */
+    out.header_flags_or_slot_map = spawned.list_head_or_slot_map;
+    out.pause_flag_or_slot_mask = spawned.neighbor_or_slot_mask;
+    out.z_or_pool_end = spawned.z_or_pool_end;
+    out.parent = parent;
 
-    if (object == 0)
+    if (object == NULL)
         return out;
 
     object->RelatedObject1Ptr = parent;
@@ -10508,11 +10469,10 @@ illusion_spawn_result spawn_illusion_object(u32 r1, u32 r2, u32 r3, u32 r4,
     object->ExtraWord64 = extra1;
     object->Alliance = parent->Alliance;
 
-    /* Set bit 2 in the object's header flags. */
-    u8 flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
-    ((ObjectHeader *)object)->Flags = flags;
+    u8 flags = object->Flags | OBJECT_FLAG_PAUSE_UPDATE;
+    object->Flags = flags;
     out.header_flags_or_slot_map = flags;
-    out.pause_flag_or_slot_mask = 4;
+    out.pause_flag_or_slot_mask = OBJECT_FLAG_PAUSE_UPDATE;
     return out;
 }
 

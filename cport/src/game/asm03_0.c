@@ -3159,122 +3159,67 @@ Next customScreen_startShuffle_802721C(void) {
 }
 
 /* ── customScreen_shuffleAnimationTick ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7; } call_sub_802983C_result;
-/* register form: generated wrapper: customScreen_refillFolderFromShuffle_802983C has no typed C interface yet */
-static inline call_sub_802983C_result call_sub_802983C(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(customScreen_refillFolderFromShuffle_802983C);
-    return (call_sub_802983C_result){ R3, R4, R6, R7 };
-}
-
-typedef struct { Rec_tick_shuffle_animation_entry *r0; } call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick call_getLocOfActiveChips_8027E1C_customScreen_shuffleAnimationTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_customScreen_shuffleAnimationTick){ G(Rec_tick_shuffle_animation_entry, R0) };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick;
-/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
-static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_shuffleAnimationTick(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
-    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sub_8029688_result;
-/* register form: generated wrapper: customScreen_shuffleBattleFolderStep_8029688 has no typed C interface yet */
-static inline call_sub_8029688_result call_sub_8029688(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(customScreen_shuffleBattleFolderStep_8029688);
-    return (call_sub_8029688_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick;
-/* register form: generated wrapper: customScreen_ExitSequence_8028E32 has no typed C interface yet */
-static inline call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick call_customScreen_ExitSequence_8028E32_customScreen_shuffleAnimationTick(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(customScreen_ExitSequence_8028E32);
-    return (call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_customScreen_shuffleAnimationTick;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_customScreen_shuffleAnimationTick call_PlaySoundEffect_customScreen_shuffleAnimationTick(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_customScreen_shuffleAnimationTick){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+s32 refill_battle_folder(Rec_refill_battle_folder_hand *hand);
+ActiveChipLoc locate_active_chip(u32 slot);
+void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+void shuffle_battle_folder(u32 count, S20364C0 *hand);
+S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 enum {
     SHUFFLE_STEP_FRAMES  = 4,           /* one animation step every 4 frames */
     SHUFFLE_ANIM_STEPS   = 8,           /* steps before the shuffle is committed */
     SHUFFLE_SOUND_EFFECT = 0x14 + 0xFF,
+    SHUFFLE_CHIP_SLOT_customScreen_shuffleAnimationTick    = 8,           /* active chip entry that pays for the shuffle */
+    CUST_MENU_STATE_AFTER_SHUFFLE = 4,
 };
 
-/* register form: only a waiting frame sets r0, r1 and the flags; on a stepping frame
- * the values PlaySoundEffect leaves must survive, so the adapter cannot write them. */
-static void leave_waiting_results(u32 frames, u32 phase) {
-    R0 = frames;
-    R1 = phase;
-    SET_FLAGS_ADD(frames - 1, 1);   /* C and V from the frame counter increment */
-    SET_FLAGS_NZ(phase);            /* N and Z from the step phase test */
-}
-
-/* Advance the Custom Screen's chip shuffle animation by one frame.
- * `screen` is the Custom Screen state; `r2` is passed through to the callees. */
-void tick_shuffle_animation(u32 r2, S20364C0 *screen) {
+/* One frame of the chip shuffle animation. `effect_value_a` and `effect_value_b` are handed on
+ * to the chip effect. Returns the Custom Screen state the exit sequence leaves selected,
+ * or `screen` itself on a waiting frame. */
+static S20364C0 *run_shuffle_tick(u32 shuffle_count, S20364C0 *screen,
+                                  u32 effect_value_a, u32 effect_value_b) {
     u32 frames = screen->StepTimer + 1;
     screen->StepTimer = frames;
 
-    u32 phase = frames % SHUFFLE_STEP_FRAMES;
-    if (phase != 0) {
-        leave_waiting_results(frames, phase);
-        return;
-    }
+    if (frames % SHUFFLE_STEP_FRAMES != 0)
+        return screen;
 
-    if ((frames / SHUFFLE_STEP_FRAMES) >= SHUFFLE_ANIM_STEPS) {
+    u32 sound_param = shuffle_count;
+    if (frames / SHUFFLE_STEP_FRAMES >= SHUFFLE_ANIM_STEPS) {
         /* animation finished: commit the shuffle */
-        call_sub_802983C_result shuffled = call_sub_802983C(r2, (u32)(uintptr_t)screen);
-        screen->ShuffleUseCount = (u32)screen->ShuffleUseCount + 1;     /* count this shuffle */
+        s32 refill_result = refill_battle_folder((Rec_refill_battle_folder_hand *)screen);
+        screen->ShuffleUseCount++;     /* count this shuffle */
 
-        /* use up one count in active chip entry 8, and flag it when none are left */
-        Rec_tick_shuffle_animation_entry *entry = call_getLocOfActiveChips_8027E1C_customScreen_shuffleAnimationTick(8).r0;
-        u32 remaining = (u32)entry->unk_04 - 1;
-        u32 used_up = 0;
-        entry->unk_04 = remaining;
-        if (remaining == 0)
-            used_up = 1;
+        /* use up one count in the shuffle chip's entry, and flag it when none are left */
+        Rec_tick_shuffle_animation_entry *entry =
+            (Rec_tick_shuffle_animation_entry *)locate_active_chip(SHUFFLE_CHIP_SLOT_customScreen_shuffleAnimationTick).entry;
+        u32 used_up = --entry->unk_04 == 0;
         entry->unk_07 = used_up;
 
-        call_battleObject_runCustomScreenChipPickerEffect_8028476_result_customScreen_shuffleAnimationTick effect =
-            call_battleObject_runCustomScreenChipPickerEffect_8028476_customScreen_shuffleAnimationTick(
-                used_up, shuffled.r3, shuffled.r4, (u32)(uintptr_t)screen, shuffled.r6);
-        r2 = effect.r2;
-        screen = G(S20364C0, effect.r5);
+        run_active_chip(screen, used_up, refill_result, effect_value_a, effect_value_b);
+        sound_param = used_up;
 
-        screen->CustMenuState = 4;     /* move to the next Custom Screen state */
+        screen->CustMenuState = CUST_MENU_STATE_AFTER_SHUFFLE;
         screen->StateHandledAndCustMenuStep = 0;    /* and reset its substates */
     } else {
-        screen = G(S20364C0, call_sub_8029688(r2, (u32)(uintptr_t)screen).r5);       /* next animation step */
+        shuffle_battle_folder(shuffle_count, screen);       /* next animation step */
     }
 
-    call_customScreen_ExitSequence_8028E32_result_customScreen_shuffleAnimationTick exit_seq =
-        call_customScreen_ExitSequence_8028E32_customScreen_shuffleAnimationTick(screen);
-    call_PlaySoundEffect_customScreen_shuffleAnimationTick(SHUFFLE_SOUND_EFFECT, exit_seq.r2);
+    S20364C0 *selected = customScreen_exitSequence(screen);
+    play_sound_effect(SHUFFLE_SOUND_EFFECT, sound_param);
+    return selected;
+}
+
+/* Advance the Custom Screen's chip shuffle animation by one frame.
+ * `screen` is the Custom Screen state. This entry receives no values to hand on to the
+ * chip effect, so it gives 0 for both. */
+void tick_shuffle_animation(u32 shuffle_count, S20364C0 *screen) {
+    run_shuffle_tick(shuffle_count, screen, 0, 0);
 }
 
 Next customScreen_shuffleAnimationTick(void) {
-    tick_shuffle_animation(R2, G(S20364C0, R5));
+    R5 = (u32)(uintptr_t)run_shuffle_tick(R2, G(S20364C0, R5), R4, R6);
     RETURN_TO_CALLER();
 }
 

@@ -13520,19 +13520,27 @@ static inline u32 call_sprite_getFrameParameters_ai_falzarAttackSpawnStep(u32 ob
     return read_sprite_frame_params(G(ObjectHeader, object)).attr_flags;
 }
 
+enum {
+    SPAWN_TICK = 25,                  /* step timer value on which the projectile appears */
+    PROJECTILE_ELEMENT = 4,           /* element given to the spawned projectile */
+    PROJECTILE_SPAWN_Z = 0x80000,     /* starting height of the projectile */
+    SPAWN_SOUND_FIRST = 0x1A6,        /* the two sound effects played on the spawn tick */
+    SPAWN_SOUND_SECOND = 0x1A7,
+    SPRITE_FRAME_HIT_ACTIVE = 0x80    /* frame attribute bit: the attack is active */
+};
+
 /* One tick of Falzar's attack spawn animation.
- * Advances the step timer; at tick 0x19 (25) it spawns a linked battle object
+ * Advances the step timer; on the spawn tick it spawns a linked battle object
  * in the front-facing direction and plays two attack sounds. Then checks the
  * sprite frame's "hit-active" bit; if set, restarts the timer to the attack
- * duration and stamps hit element 8 (electric).
- * Returns the value left in r1 (always 0x80). */
-
+ * duration and moves the attack on to its next step.
+ * Always returns the hit-active bit mask. */
 u32 falzar_attack_spawn_step(BattleObject *battle_obj, AIAttackVars *attack_vars) {
     /* Advance the 16-bit step timer. */
-    u16 timer = (u32)attack_vars->StepTimer + 1;
+    u16 timer = attack_vars->StepTimer + 1;
     attack_vars->StepTimer = timer;
 
-    if (timer == 0x19) {
+    if (timer == SPAWN_TICK) {
         /* Spawn tick: compute the front-panel position. */
         u32 direction = call_object_getFrontDirection_ai_falzarAttackSpawnStep(battle_obj);
         u32 panel_x   = battle_obj->PanelX;
@@ -13545,27 +13553,27 @@ u32 falzar_attack_spawn_step(BattleObject *battle_obj, AIAttackVars *attack_vars
         u32 callback  = attack_vars->PanelChooseCallback;
 
         u32 spawn =
-            call_battle_spawnObject66Linked(spawn_x, step_idx, 4, 0x80000,
-                                           boost, (u32)(uintptr_t)battle_obj, damage, callback);
+            call_battle_spawnObject66Linked(spawn_x, step_idx, PROJECTILE_ELEMENT, PROJECTILE_SPAWN_Z,
+                                            boost, (u32)(uintptr_t)battle_obj, damage, callback);
 
-        /* Play Falzar's two attack sound effects (IDs 0x1A6 and 0x1A7). */
-        u32 snd1 =
-            call_PlaySoundEffect_ai_falzarAttackSpawnStep(0x1A6, spawn);
+        /* Play Falzar's two attack sound effects. */
+        u32 first_sound_param =
+            call_PlaySoundEffect_ai_falzarAttackSpawnStep(SPAWN_SOUND_FIRST, spawn);
 
-        call_PlaySoundEffect_ai_falzarAttackSpawnStep(0x1A7, snd1);
+        call_PlaySoundEffect_ai_falzarAttackSpawnStep(SPAWN_SOUND_SECOND, first_sound_param);
     }
 
     /* Check whether the sprite frame's hit-active bit is set. */
     u32 frame =
         call_sprite_getFrameParameters_ai_falzarAttackSpawnStep((u32)(uintptr_t)battle_obj);
 
-    if (frame & 0x80) {
+    if (frame & SPRITE_FRAME_HIT_ACTIVE) {
         u16 duration = attack_vars->AttackDuration;
         attack_vars->StepTimer = duration;
         attack_vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     }
 
-    return 0x80;
+    return SPRITE_FRAME_HIT_ACTIVE;
 }
 
 /* ai_falzarAttackSpawnStep(r5=battle_obj, r7=attack_vars, r10) -> r1; r4, r6
@@ -17683,28 +17691,35 @@ static inline void call_object_setCounterTime(u32 value, u32 obj) {
 }
 
 SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *owner);
-typedef struct { u32 value; u32 value2; } call_battle_spawnOwnedObject54_result_sub_81134B0;
+typedef struct { u32 object; u32 leftover; } call_battle_spawnOwnedObject54_result_sub_81134B0;
 /* generated wrapper: battle_spawnOwnedObject54 calls its typed function spawn_owned_object54 directly (C values, no guest registers) */
 static inline call_battle_spawnOwnedObject54_result_sub_81134B0 call_battle_spawnOwnedObject54_sub_81134B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 owner) {
     SpawnOwnedResult result = spawn_owned_object54(arg0, arg1, arg2, arg3, arg4, G(BattleObject, owner));
     return (call_battle_spawnOwnedObject54_result_sub_81134B0){ (u32)(uintptr_t)result.object, result.r1 };
 }
 
-/* AI charge-attack step for the beast-type enemy (battle_beastAiChargeShotStep_81134B0).
+enum {
+    CHARGE_SHOT_CYCLES = 9,
+    PANELS_PER_COLUMN = 3,            /* all three adjacent panels belong to the other side */
+    CHARGE_SHOT_COUNTER_FRAMES = 0x1E,
+    CHARGE_SHOT_SPAWN_PARAM = 0x12810 /* fifth spawn parameter of the charge shot */
+};
+
+/* AI charge-attack step for the beast-type enemy.
  *
  * Runs every frame while the enemy winds up its charged shot:
  *  - On the first frame it picks a default attack element, switches to the
- *    wind-up animation and starts a 30-frame step timer.
+ *    wind-up animation and starts the step timer.
  *  - While that timer still has time it just counts it down and returns.
  *  - When it expires the enemy plays the charge animation, picks its target
  *    panel by walking forward along its facing direction until the candidate
  *    panel borders all three rows of the opposing alliance, re-arms the
  *    counter timer, spawns the charge shot and records the hit element.
  *
- * Returns what the original leaves in r1: the caller's r1 while still
- * charging, the spawn helper's r1 once the shot has been created. */
-u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 r1_in) {
-    /* First frame: default element, wind-up animation, 30-frame timer. */
+ * Returns the value passed in while still charging, and the spawn helper's
+ * second result once the shot has been created. */
+u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 carried_value) {
+    /* First frame: default element, wind-up animation, wind-up timer. */
     if (ai_vars->AttackElement == 0) {
         ai_vars->AttackElement = 1;
         battle_obj->CurAnim = 1;
@@ -17715,11 +17730,11 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
     s32 timer = (s32)ai_vars->StepTimer - 1;
     ai_vars->StepTimer = timer;
     if (timer > 0)
-        return r1_in;
+        return carried_value;
 
     /* Wind-up over: charge animation, new charge cycle, target row 1. */
     battle_obj->CurAnim = CUR_ANIM_SETTLE;
-    ai_vars->ChargeCycles = 9;
+    ai_vars->ChargeCycles = CHARGE_SHOT_CYCLES;
     ai_vars->TargetPanelY = 1;
 
     /* Scan forward from our panel along the facing direction until the
@@ -17728,21 +17743,21 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
     u32 target_x = (u32)battle_obj->PanelX + dir;
 
     while (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(
-               target_x, battle_obj->Alliance) != 3)
+               target_x, battle_obj->Alliance) != PANELS_PER_COLUMN)
         target_x += dir;
 
     ai_vars->TargetPanelX = target_x;
 
-    /* Arm the shot's counter timer (r10 reaches the callee unchanged). */
-    call_object_setCounterTime(0x1E, (u32)(uintptr_t)battle_obj);
+    /* Arm the shot's counter timer. */
+    call_object_setCounterTime(CHARGE_SHOT_COUNTER_FRAMES, (u32)(uintptr_t)battle_obj);
 
-    /* Spawn the charge shot (kind 0x12810) owned by this object. */
+    /* Spawn the charge shot owned by this object. */
     call_battle_spawnOwnedObject54_result_sub_81134B0 shot =
-        call_battle_spawnOwnedObject54_sub_81134B0(0, 0, 1, 0, 0x12810, (u32)(uintptr_t)battle_obj);
-    battle_obj->ExtraWord68 = shot.value;
+        call_battle_spawnOwnedObject54_sub_81134B0(0, 0, 1, 0, CHARGE_SHOT_SPAWN_PARAM, (u32)(uintptr_t)battle_obj);
+    battle_obj->ExtraWord68 = shot.object;
     ai_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
 
-    return shot.value2;
+    return shot.leftover;
 }
 
 /* battle_beastAiChargeShotStep_81134B0(r5 = battle object, r7 = AI attack vars, r1 = pass-through) -> r1.

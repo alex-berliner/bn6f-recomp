@@ -14820,23 +14820,26 @@ static inline call_sub_801DC7C_result call_sub_801DC7C(u32 param0, u32 param1, u
 
 /* battle_objectIntroEntryAndActedSetup_8016460 (0x08016460)
  * Gate on the state bit, then (unless the object is on the player's side in a
- * normal battle mode) run the intro offset setup for this object, and mark it
- * as acted. r1 and r3 are returned as the original leaves them on each path. */
+ * normal battle mode) claim a status list slot for this object, and mark it
+ * as acted. */
 
-#define INTRO_NAME_ID_FIRST 0x49
-#define INTRO_NAME_ID_LAST  0x4E
-#define BATTLE_MODE_SPECIAL 6
-#define INTRO_OFFSET_X      0xFFFFFFE0u  /* -0x20 */
-#define INTRO_OFFSET_Y      3u
+enum {
+    INTRO_NAME_ID_FIRST = 0x49,   /* first name ID that claims with nonzero arguments */
+    INTRO_NAME_ID_LAST = 0x4E,    /* last such name ID */
+    BATTLE_MODE_SPECIAL = 6,      /* mode in which the player's side claims a slot too */
+    INTRO_CLAIM_SHIFT_X = -0x20,  /* first claim argument for those name IDs */
+    INTRO_CLAIM_SHIFT_Y = 3       /* second claim argument for those name IDs */
+};
 
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 sideOrRequestBase;   /* player side, or the claim's request base once a slot is claimed */
+    u32 slotsLeftOrNewKind;  /* from the status slot claim */
 } IntroSetupResult;
 
 static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj,
-                                                             u32 r1_in, u32 r3_in) {
-    IntroSetupResult res = { r1_in, r3_in };
+                                                             u32 sideOrRequestBase,
+                                                             u32 slotsLeftOrNewKind) {
+    IntroSetupResult res = { sideOrRequestBase, slotsLeftOrNewKind };
 
     /* Bit 1 of the state gates the whole setup. */
     u32 state = call_battle_getStateUnk5c_800139A();
@@ -14844,29 +14847,29 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battl
         return res;
 
     u32 mode = call_GetBattleMode_battle_objectIntroEntryAndActedSetup_8016460();
-    bool run_intro_offset = true;
+    bool claimSlot = true;
 
     if (mode != BATTLE_MODE_SPECIAL) {
-        /* Normal battle: objects on the player's side skip the intro offset. */
+        /* Normal battle: objects on the player's side skip the slot claim. */
         BattleState *battleState = eToolkit.BattleStatePtr;
         u8 playerSide = battleState->PlayerSide;
         u8 alliance = battleObj->Alliance;
-        res.r1 = playerSide;
+        res.sideOrRequestBase = playerSide;
         if (alliance == playerSide)
-            run_intro_offset = false;
+            claimSlot = false;
     }
 
-    if (run_intro_offset) {
-        u32 offsetX = 0;
-        u32 offsetY = 0;
+    if (claimSlot) {
+        u32 shiftX = 0;
+        u32 shiftY = 0;
         u16 nameId = battleObj->NameID;
         if (nameId >= INTRO_NAME_ID_FIRST && nameId <= INTRO_NAME_ID_LAST) {
-            offsetX = INTRO_OFFSET_X;
-            offsetY = INTRO_OFFSET_Y;
+            shiftX = INTRO_CLAIM_SHIFT_X;
+            shiftY = INTRO_CLAIM_SHIFT_Y;
         }
-        call_sub_801DC7C_result offsetResult = call_sub_801DC7C(offsetX, offsetY, (uintptr_t)battleObj);
-        res.r1 = offsetResult.request_base;
-        res.r3 = offsetResult.value;
+        call_sub_801DC7C_result claim = call_sub_801DC7C(shiftX, shiftY, (uintptr_t)battleObj);
+        res.sideOrRequestBase = claim.request_base;
+        res.slotsLeftOrNewKind = claim.value;
     }
 
     /* Mark the object as acted and reset its phase. */
@@ -14879,8 +14882,8 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battl
  * on paths that do not write them. */
 Next battle_objectIntroEntryAndActedSetup_8016460(void) {
     IntroSetupResult out = battle_objectIntroEntryAndActedSetup(G(BattleObject, R5), R1, R3);
-    R1 = out.r1;
-    R3 = out.r3;
+    R1 = out.sideOrRequestBase;
+    R3 = out.slotsLeftOrNewKind;
     RETURN_TO_CALLER();
 }
 
@@ -16995,13 +16998,7 @@ static inline call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfC
     return (call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ result.result, (u32)(uintptr_t)result.battleState };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 call_callPossiblyGetBattleEmotion_8015B54_battleObject_applyEmotionShaderIfCounterReady_8016CA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ R0, R1, R2, R3, R4, R5, R6 };
-}
+BattleEmotion forward_battle_emotion(u32 alliance);
 
 u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
@@ -17016,35 +17013,47 @@ static inline u32 call_sprite_setColorShader_battleObject_applyEmotionShaderIfCo
     return (u32)(uintptr_t)header + result;
 }
 
-/* Flash opposing objects during their counter window when the player's emotion is 2. */
-u32 apply_emotion_shader_if_counter_ready(BattleObject *object) {
+enum {
+    SHADER_TRIGGER_EMOTION = 2, /* player emotion that enables the counter highlight */
+    SHADER_BLINK_FRAME_BIT = 2  /* bit of the frame counter that alternates the shader */
+};
+
+typedef struct {
+    u32 mood;     /* the player's mood if it was queried, else the value passed in */
+    u32 leftover; /* last working value of the check that ended the function */
+} EmotionShaderResult;
+
+/* Flash opposing objects during their counter window when the player has the triggering emotion. */
+static EmotionShaderResult apply_emotion_shader_if_counter_ready(BattleObject *object, u32 mood) {
     call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 battle = call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4();
     if (battle.result)
-        return battle.battleState;
+        return (EmotionShaderResult){ mood, battle.battleState };
 
     BattleState *battleState = eToolkit.BattleStatePtr;
     u8 playerSide = battleState->PlayerSide;
     u8 alliance = object->Alliance;
     if (alliance == playerSide)
-        return battle.battleState;
+        return (EmotionShaderResult){ mood, battle.battleState };
 
-    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 emotion =
-        call_callPossiblyGetBattleEmotion_8015B54_battleObject_applyEmotionShaderIfCounterReady_8016CA4(alliance ^ 1);
-    if (emotion.r0 != 2)
-        return emotion.r3;
+    BattleEmotion playerEmotion = forward_battle_emotion(alliance ^ 1);
+    if (playerEmotion.emotion != SHADER_TRIGGER_EMOTION)
+        return (EmotionShaderResult){ playerEmotion.mood, playerEmotion.beastOutCounter };
 
     CollisionData *collisionData = object->CollisionDataPtr;
     if (!collisionData->CounterTimer)
-        return (uintptr_t)collisionData;
+        return (EmotionShaderResult){ playerEmotion.mood, (uintptr_t)collisionData };
 
     /* Alternate between the normal color and the counter highlight. */
-    u32 shaderOffset = call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4() & 2;
+    u32 shaderOffset = call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4() & SHADER_BLINK_FRAME_BIT;
     u16 shader = dword_8016CE4[shaderOffset / sizeof(*dword_8016CE4)];
-    return call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(shader, (ObjectHeader *)object);
+    u32 spriteAddress = call_sprite_setColorShader_battleObject_applyEmotionShaderIfCounterReady_8016CA4(shader, (ObjectHeader *)object);
+    return (EmotionShaderResult){ playerEmotion.mood, spriteAddress };
 }
 
 Next battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
-    R3 = apply_emotion_shader_if_counter_ready(G(BattleObject, R5));
+    EmotionShaderResult result = apply_emotion_shader_if_counter_ready(G(BattleObject, R5), R2);
+    R2 = result.mood;
+    R3 = result.leftover;
     RETURN_TO_CALLER();
 }
 

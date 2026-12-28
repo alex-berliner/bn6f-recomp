@@ -689,6 +689,10 @@ static inline void call_battle_dispatchDestroyEvents_802EF5C(u32 dispatch_state)
     dispatch_destroy_events(dispatch_state);
 }
 
+enum {
+    DESTROYED_OBJECT_NO_CHIP = 0xFFFF /* halfword -1: no chip selected */
+};
+
 /* Tear down a battle object: clear its collision and attack state, release its
  * panel reservation and AI link, then fire its destroy events. */
 void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *object) {
@@ -698,9 +702,9 @@ void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *obje
     call_battleObject_clearPwrAtkState_8012EA8_battle_destroyBattleObject_801741C(object);
     call_releaseSlotByValue_801DC36((u32)(uintptr_t)object);
 
-    /* No chips held, and no chip selected (-1 stored as a halfword). */
+    /* No chips held, and no chip selected. */
     object->ChipsHeld = 0;
-    object->Chip = 0xFFFF;
+    object->Chip = DESTROYED_OBJECT_NO_CHIP;
 
     /* Apply the object's flip to its sprite, then release its future panel reservation. */
     u32 flip = call_object_getFlip_battle_destroyBattleObject_801741C(object);
@@ -3555,49 +3559,33 @@ Next battle_initChipPoseState(void) {
 }
 
 /* ── battle_wobbleThenLaunchAtPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6; } call_AddRandomVarianceToTwoCoords_result_battle_wobbleThenLaunchAtPanel;
-/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
-static inline call_AddRandomVarianceToTwoCoords_result_battle_wobbleThenLaunchAtPanel call_AddRandomVarianceToTwoCoords_battle_wobbleThenLaunchAtPanel(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(AddRandomVarianceToTwoCoords);
-    return (call_AddRandomVarianceToTwoCoords_result_battle_wobbleThenLaunchAtPanel){ R1, R2, R3, R4, R6 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_battle_launchObjectAtPanel_result;
-/* register form: generated wrapper: battle_launchObjectAtPanel has no typed C interface yet */
-static inline call_battle_launchObjectAtPanel_result call_battle_launchObjectAtPanel(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_launchObjectAtPanel);
-    return (call_battle_launchObjectAtPanel_result){ R0, R1, R2, R3, R4, R5 };
-}
-
+VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c, u32 kept_d);
+u32 launch_object_at_panel(u32 panel_a, u32 panel_b, Rec_launch_object_at_panel_object *object);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_battle_wobbleThenLaunchAtPanel(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
-}
 
-/* Wobble around the saved X and Z coordinates until the launch timer expires. */
-static void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object) {
+enum {
+    WOBBLE_VARIANCE_MASK = 3,       /* range of the per-frame random jitter */
+    LAUNCH_SOUND = 0x10C,           /* sound effect played when the object is lobbed */
+    LAUNCH_PREVENT_ANIM = 0x10      /* PreventAnim value set on launch */
+};
+
+/* Wobble around the saved X and Z coordinates until the hold timer expires, then lob the object
+ * at its contact panel. The scratch output gets the jittered X while still wobbling; on launch it
+ * gets the target panel Y before the launch, which the launch itself may then replace. */
+static void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object, u32 *scratch_out) {
     u32 savedX = (u32)object->ChipID << 16;
     u32 y = object->Y;
     u32 savedZ = (u32)object->Z16Save << 16;
 
-    call_AddRandomVarianceToTwoCoords_result_battle_wobbleThenLaunchAtPanel wobble =
-        call_AddRandomVarianceToTwoCoords_battle_wobbleThenLaunchAtPanel(3, savedX, savedZ);
-    object->unk_34 = wobble.r1;
-    object->Y = y;
-    object->unk_3C = wobble.r3;
+    /* Only X and Z are jittered; Y is carried through unchanged. */
+    VarianceResult wobble =
+        add_random_variance_to_two_coords(savedX, savedZ, WOBBLE_VARIANCE_MASK, y, 0, 0, 0);
+    object->unk_34 = wobble.x;
+    object->Y = wobble.kept_a;
+    object->unk_3C = wobble.y;
+    *scratch_out = wobble.x;
 
-    u32 timer = (u32)object->WobbleOrEffectTimer - 1u;
-    object->WobbleOrEffectTimer = timer;
-    if (timer != 0)
+    if (--object->WobbleOrEffectTimer != 0)
         return;
 
     /* Restore the original position before launching toward the contact panel. */
@@ -3609,16 +3597,15 @@ static void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *objec
     object->FuturePanelX = panelX;
     object->FuturePanelY = panelY;
 
-    call_battle_launchObjectAtPanel_result launch =
-        call_battle_launchObjectAtPanel(panelX, panelY, (u32)(uintptr_t)object);
-    object->WobbleOrEffectTimer = launch.r0;
+    *scratch_out = panelY;
+    object->WobbleOrEffectTimer = launch_object_at_panel(panelX, panelY, object);
 
-    call_PlaySoundEffect_battle_wobbleThenLaunchAtPanel(0x10C, launch.r2);
-    object->PreventAnim = 0x10;
+    play_sound_effect(LAUNCH_SOUND, 0);
+    object->PreventAnim = LAUNCH_PREVENT_ANIM;
 }
 
 Next battle_wobbleThenLaunchAtPanel(void) {
-    wobble_then_launch_at_panel(G(Rec_launch_object_at_panel_object, R5));
+    wobble_then_launch_at_panel(G(Rec_launch_object_at_panel_object, R5), &R1);
     RETURN_TO_CALLER();
 }
 

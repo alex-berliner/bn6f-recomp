@@ -15489,39 +15489,39 @@ Next rfu_initLinkBufferAndSetState4_803CA64(void) {
 }
 
 /* ── rfu_endLinkConnection ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CmpOperands_sub_8146C20 link_state_step_sub_8146C20(Rec_copy_words_from_request_request *state_addr, u32 r7, u32 r8, u32 r9);
-/* generated wrapper: rfu_stepSendState_8146C20 calls its typed function link_state_step_sub_8146C20 directly (C values, no guest registers) */
-static inline void call_sub_8146C20(u32 state_addr, u32 r7, u32 r8, u32 r9) {
-    link_state_step_sub_8146C20(G(Rec_copy_words_from_request_request, state_addr), r7, r8, r9);
-}
-
 void set_rfu_state_ended(void);
-/* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
-static inline void call_rfu_setStateEnded_rfu_endLinkConnection(void) {
-    set_rfu_state_ended();
-}
+u32 rfu_or_flags(u32 mask);
 
-typedef struct { u32 r1, r3; bool z, n; } call_rfu_orFlags_result_rfu_endLinkConnection;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_rfu_endLinkConnection call_rfu_orFlags_rfu_endLinkConnection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_rfu_endLinkConnection){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+enum {
+    RFU_FLAG_LINK_ENDED = 0x08
+};
+
+/* Step the link state machine, then mark the link as ended once the RFU status byte is clear.
+ * Returns the operands of the state step's last compare. When the link is ended, the address of
+ * the RFU shared state (whose flags were updated) is stored in *shared_state_addr. */
+static CmpOperands_sub_8146C20 step_and_end_link(u32 arg7, u32 arg8, u32 arg9, u32 *shared_state_addr) {
+    CmpOperands_sub_8146C20 compare = link_state_step_sub_8146C20(
+        (Rec_copy_words_from_request_request *)&byte_200AF80, arg7, arg8, arg9);
+
+    if (byte_200AF82 == 0) {
+        set_rfu_state_ended();
+        rfu_or_flags(RFU_FLAG_LINK_ENDED);
+        *shared_state_addr = A_eS200BC50;
+    }
+    return compare;
 }
 
 /* Mark the link as ended once the RFU status byte clears. */
 void end_link_connection(u32 arg7, u32 arg8, u32 arg9) {
-    call_sub_8146C20(A_byte_200AF80, arg7, arg8, arg9);
-    if (byte_200AF82 != 0)
-        return;
+    u32 unused_shared_state_addr;
 
-    call_rfu_setStateEnded_rfu_endLinkConnection();
-    call_rfu_orFlags_rfu_endLinkConnection(0x08);
+    step_and_end_link(arg7, arg8, arg9, &unused_shared_state_addr);
 }
 
 Next rfu_endLinkConnection(void) {
-    end_link_connection(R7, R8, R9);
+    CmpOperands_sub_8146C20 compare = step_and_end_link(R7, R8, R9, &R3);
+    SET_FLAGS_CMP(compare.lhs, compare.rhs);
     RETURN_TO_CALLER();
 }
 

@@ -4143,11 +4143,14 @@ Next handleDriveOutEvents_803522E(void) {
  * movflag EVENT_1700 loads it as group 0x17 / index 0x00. */
 #define EVENT_1700 0x1700
 
-/* GameState field holding the current map group (ldrb r0,[r7,#4]). */
-#define oGameState_MapGroup_ghostNaviCheck_8035274 4
+/* Range of coordinate trigger ids that belong to ghost Navis. */
+enum {
+    FIRST_GHOST_NAVI_TRIGGER = 0xD0,
+    LAST_GHOST_NAVI_TRIGGER = 0xEF
+};
 
 /* ------------------------------------------------------------------ */
-/* Register-form call helpers                                         */
+/* Callees                                                            */
 /* ------------------------------------------------------------------ */
 
 bool is_not_slip_running_and_not_in_cutscene(void);
@@ -4171,12 +4174,7 @@ static inline u32 call_event_flag_set_ghostNaviCheck_8035274(u32 flag) {
     return !((result.value & result.mask) == 0);
 }
 
-/* register form: calls checkCoordinateTrigger_8031a7a outside this file, which has no typed C interface yet */
-static s32 check_coordinate_trigger(u32 coords) {
-    R0 = coords;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    return (s32)R0;               /* coordinate trigger id the player stands on */
-}
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
 
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
@@ -4188,61 +4186,68 @@ static inline void call_start_cutscene(u32 script, u32 param) {
 /* Ghost Navi encounter check                                         */
 /* ------------------------------------------------------------------ */
 
-/* Table over the ghost Navi coordinate triggers (map groups 0xD0..0xD6),
- * one 6-byte entry per map: { trigger id, required flag, cleared flag },
+/* word_80352DC: table over the ghost Navi coordinate triggers (map groups
+ * 0xD0..0xD6), one entry per map: { trigger id, required flag, cleared flag },
  * terminated by a trigger id of 0. */
-#define GHOST_NAVI_TABLE        A_word_80352DC
-#define GHOST_NAVI_ENTRY_SIZE   6
 
-/* Cutscene parameter words, 4 bytes per table entry above. */
+/* Cutscene parameter words, one per table entry above. */
 #define GHOST_NAVI_PARAMS       byte_803530C
-#define GHOST_NAVI_PARAM_SIZE   4
 
 /* Shared cutscene script run for every ghost Navi encounter. */
 #define GHOST_NAVI_SCRIPT       A_byte_80990B8
 
 /* If the player stands on a ghost Navi coordinate trigger in a high map
  * group (>= 0x80), that ghost's encounter flag is set and its "already
- * beaten" flag is clear, start the ghost Navi cutscene for that map. */
-void ghost_navi_check(void) {
+ * beaten" flag is clear, start the ghost Navi cutscene for that map.
+ * Returns the shape type of the trigger lookup, or the value passed in when
+ * no lookup was made. */
+static u32 check_ghost_navi_trigger(u32 shape_type) {
     /* Only act while the player has normal overworld control. */
     if (!call_no_slip_or_cutscene_running())
-        return;
+        return shape_type;
     /* One-shot gate: once this event flag is set, the check is disabled. */
     if (call_immediate_flag_set(EVENT_1700))
-        return;
+        return shape_type;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    if ((u32)game_state->MapGroup < MAP_GROUP_REAL_WORLD_START)
-        return;
+    if (game_state->MapGroup < MAP_GROUP_REAL_WORLD_START)
+        return shape_type;
 
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    s32 trigger = check_coordinate_trigger((u32)(uintptr_t)player + 0x1C);
-    if (trigger < 0xD0 || trigger > 0xEF)
-        return;                   /* not on a ghost Navi trigger */
+    CoordinateTrigger trigger =
+        find_coordinate_trigger((Rec_check_player_interaction_coords *)&player->X);
+    if (trigger.id < FIRST_GHOST_NAVI_TRIGGER || trigger.id > LAST_GHOST_NAVI_TRIGGER)
+        return trigger.type;      /* not on a ghost Navi trigger */
 
     for (u32 i = 0; ; i++) {
-        Rec_word_80352DC *entry = G(Rec_word_80352DC, GHOST_NAVI_TABLE + i * GHOST_NAVI_ENTRY_SIZE);
-        u16 id = entry->unk_00;
+        u16 id = word_80352DC[i].unk_00;
         if (id == 0)
-            return;               /* end of table */
-        if (id != (u16)trigger)
+            break;                /* end of table */
+        if (id != trigger.id)
             continue;             /* different map's ghost */
-        if (!call_event_flag_set_ghostNaviCheck_8035274(entry->unk_02))
+        if (!call_event_flag_set_ghostNaviCheck_8035274(word_80352DC[i].unk_02))
             continue;             /* this ghost hasn't appeared yet */
-        if (call_event_flag_set_ghostNaviCheck_8035274(entry->unk_04))
+        if (call_event_flag_set_ghostNaviCheck_8035274(word_80352DC[i].unk_04))
             continue;             /* this ghost was already deleted */
 
         call_start_cutscene(GHOST_NAVI_SCRIPT,
                        GHOST_NAVI_PARAMS[i]);
-        return;
+        break;
     }
+    return trigger.type;
 }
 
-/* ghostNaviCheck_8035274: no results in registers; r2/r4-r12 are left as
- * they arrived, and callers do not branch on the flags. */
+void ghost_navi_check(void) {
+    check_ghost_navi_trigger(0);
+}
+
+/* ghostNaviCheck_8035274: the only computed register result is the trigger's
+ * shape type when a lookup was made; callers do not branch on the flags.
+ * The trigger lookup can disturb saved registers, so they are put back. */
 Next ghostNaviCheck_8035274(void) {
-    ghost_navi_check();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    R2 = check_ghost_navi_trigger(R2);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

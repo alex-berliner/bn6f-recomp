@@ -126,19 +126,29 @@ static inline void call_battle_initWaitTimer_sub_812F014(S200BC50 *self) {
     init_wait_timer(self, &status);
 }
 
+#define COMM_MENU_INT32_MIN_BITS 0x80000000u
+#define COMM_MENU_INT32_MAX_BITS 0x7FFFFFFFu
+
+enum {
+    COMM_MENU_FADE_MODE_FADED_OUT = 0xC,    /* fade mode that triggers a new fade */
+    COMM_MENU_FADE_TYPE = 8,                /* fade type passed to SetScreenFade */
+    COMM_MENU_FADE_STEP = 0x10,             /* fade step passed to SetScreenFade */
+    COMM_MENU_STATE_AFTER_LINK_SETUP = 0x1C /* menu state entered after the reset or wait start */
+};
+
 static CmpOperands_sub_812F014 cmpOperandsForCarryOverflow(bool carry, bool overflow) {
     CmpOperands_sub_812F014 ops = {0, 1};                   /* 0 - 1: C=0, V=0 */
     if (carry) {
         if (overflow) {
-            ops.a = 0x80000000u;                /* 0x80000000 - 1: C=1, V=1 */
+            ops.a = COMM_MENU_INT32_MIN_BITS;   /* INT32_MIN - 1: C=1, V=1 */
             ops.b = 1;
         } else {
             ops.a = 0;                          /* 0 - 0: C=1, V=0 */
             ops.b = 0;
         }
     } else if (overflow) {
-        ops.a = 0x7FFFFFFFu;                    /* 0x7FFFFFFF - 0x80000000: C=0, V=1 */
-        ops.b = 0x80000000u;
+        ops.a = COMM_MENU_INT32_MAX_BITS;       /* INT32_MAX - INT32_MIN: C=0, V=1 */
+        ops.b = COMM_MENU_INT32_MIN_BITS;
     }
     return ops;
 }
@@ -149,8 +159,8 @@ CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct
     bool carry = true;
     bool overflow = false;
 
-    if (call_screenFade_80062C8_sub_812F014() == 0xC)
-        call_SetScreenFade_sub_812F014(8, 0x10);
+    if (call_screenFade_80062C8_sub_812F014() == COMM_MENU_FADE_MODE_FADED_OUT)
+        call_SetScreenFade_sub_812F014(COMM_MENU_FADE_TYPE, COMM_MENU_FADE_STEP);
 
     if (call_eStruct200BC30_getJumpOffset00_sub_812F014() == 0) {
         call_link_resetHardwareAndClearLinkBuffers_81440D8_result_sub_812F014 link =
@@ -161,7 +171,7 @@ CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct
         call_battle_initWaitTimer_sub_812F014(battleObj);
     }
 
-    eStruct->unk_02 = 0x1C;
+    eStruct->unk_02 = COMM_MENU_STATE_AFTER_LINK_SETUP;
     eStruct->unk_0C = 0;
     eStruct->unk_03 = 0;
 

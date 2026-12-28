@@ -4000,69 +4000,47 @@ Next battle_mulTableLookup(void) {
 }
 
 /* ── battle_aiActorKind_getBeastOutCostBase_800FD0A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_aiActorKind_getBeastOutCostBase_800FD0A){ R0, R6 };
-}
-
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
 BattleEmotion forward_battle_emotion(u32 alliance);
-typedef struct { u32 emotion; u32 transformation; u32 mood; } call_callPossiblyGetBattleEmotion_8015B54_result;
-/* generated wrapper: callPossiblyGetBattleEmotion_8015B54 calls its typed function forward_battle_emotion directly (C values, no guest registers) */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossiblyGetBattleEmotion_8015B54(u32 alliance) {
-    BattleEmotion result = forward_battle_emotion(alliance);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result){ result.emotion, result.transformation, result.mood };
-}
-
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
-/* generated wrapper: GetAIDataUnk0x48Flag calls its typed function read_ai_data_flags_GetAIDataUnk0x48Flag directly (C values, no guest registers) */
-static inline u32 call_GetAIDataUnk0x48Flag(u32 battle_object) {
-    return read_ai_data_flags_GetAIDataUnk0x48Flag(G(BattleObject, battle_object)).flags;
-}
 
 /* battle_aiActorKind_getBeastOutCostBase_800FD0A: 0800FD0A-0800FD44 THUMB, bn6f asm00_2.s:2437 Returns
  * the beast-out cost base for a battle object: 4 if the emotion check reports beast-out, else 1 for a
  * flagged actor of type 2, else a per-version table value. The result is scaled by a per-navi stat
  * byte. */
 
-#define BEAST_OUT_STAT_INDEX     0x29     /* stat byte queried for the navi */
-#define EMOTION_BEAST_OUT        2        /* emotion result that forces the base cost */
-#define ACTOR_TYPE_FLAG_CHECKED  2        /* actor type whose unk 0x48 flag is consulted */
-#define AI_UNK48_FLAG_BIT        0x200    /* flag bit in the AI data unk 0x48 word */
-
+enum {
+    BEAST_OUT_STAT_INDEX    = 0x29,   /* stat byte queried for the navi */
+    EMOTION_BEAST_OUT       = 2,      /* emotion result that forces the base cost */
+    BEAST_OUT_BASE_COST     = 4,      /* base cost while the emotion is beast-out */
+    ACTOR_TYPE_FLAG_CHECKED = 2,      /* actor type whose AI data flag is consulted */
+    AI_UNK48_FLAG_BIT       = 0x200   /* flag bit in the AI data unk 0x48 word */
+};
 
 BeastOutCost beast_out_cost_base(BattleObject *battleObj) {
-    BeastOutCost out;
     AIData *aiData = battleObj->AIDataPtr;
 
-    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, battleObj).r0;
-    u32 costScale = byte_80212BB[statIndex];
+    u32 statValue = get_alliance_navi_stats_byte(battleObj, BEAST_OUT_STAT_INDEX);
+    u32 costScale = byte_80212BB[statValue];
 
-    u32 alliance = battleObj->Alliance;
-    call_callPossiblyGetBattleEmotion_8015B54_result emotion = call_callPossiblyGetBattleEmotion_8015B54(alliance);
+    BattleEmotion emotion = forward_battle_emotion(battleObj->Alliance);
 
-    out.r1 = emotion.transformation;
-    out.r2 = emotion.mood;
+    u32 baseCost;
+    u32 costSource;   /* handed back with the cost: what the deciding path last looked up */
 
     if (emotion.emotion == EMOTION_BEAST_OUT) {
-        out.cost = 4;
+        baseCost = BEAST_OUT_BASE_COST;
+        costSource = emotion.transformation;
     } else if (aiData->ActorType == ACTOR_TYPE_FLAG_CHECKED &&
-               (call_GetAIDataUnk0x48Flag((uintptr_t)battleObj) & AI_UNK48_FLAG_BIT) != 0) {
-        out.cost = 1;
-        out.r1 = AI_UNK48_FLAG_BIT;
+               (read_ai_data_flags_GetAIDataUnk0x48Flag(battleObj).flags & AI_UNK48_FLAG_BIT) != 0) {
+        baseCost = 1;
+        costSource = AI_UNK48_FLAG_BIT;
     } else {
-        u32 version = aiData->Version_16;
-        out.cost = byte_800FD5C[version];
-        out.r1 = A_byte_800FD5C;
-        out.r2 = version;
+        baseCost = byte_800FD5C[aiData->Version_16];
+        costSource = A_byte_800FD5C;
     }
 
-    out.cost = out.cost * costScale;
-    return out;
+    return (BeastOutCost){ .cost = baseCost * costScale, costSource };
 }
 
 Next battle_aiActorKind_getBeastOutCostBase_800FD0A(void) {

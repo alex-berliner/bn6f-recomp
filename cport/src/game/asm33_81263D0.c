@@ -546,36 +546,38 @@ Next battle_queueAnimatedOamEntry(void) {
 }
 
 /* ── drawBattleRowSprites_81265DC ── */
-/* register form: calls sprite_positionSubmenuEntries_8116FDC outside this file, which has no typed C interface yet */
-static void draw_row_cell(u32 x, u32 anim, u32 tile_offset) {
-    R0 = x;
-    R1 = anim;
-    R2 = tile_offset;
-    GUEST_CALL(sprite_positionSubmenuEntries_8116FDC);
-}
+u32 layoutSubmenuEntrySprites(u32 baseX, u32 baseY, u32 firstIndex, u32 spriteBlock);
 
-/* Battle-row sprite setup: iterates r7 = 1, then 0. For each, the screen x is
- * base[(r7<<2)] + ((battle_x - 0x100) << 3), clamped to >= -40 via up to two
- * 0x120 wrap-arounds. Then blits the row sprite via sprite_positionSubmenuEntries_8116FDC at tile
- * offset r4 (advancing 3 each iteration). */
+enum {
+    FIRST_ROW_ENTRY_INDEX = 4,  /* submenu entry slot of the first row drawn */
+    ENTRIES_PER_ROW = 3,        /* selected entry and its two neighbours */
+    ROW_ANCHOR_Y = 0x1B,
+    SCROLL_ORIGIN = 0x100,      /* frame timer value at which a row sits at its table x */
+    MIN_ANCHOR_X = -40,         /* rows further left than this wrap around */
+    ROW_WRAP_WIDTH = 0x120
+};
+
+/* Draw the two battle rows of the field transition, row 1 first. Each row's
+ * anchor x is its table x scrolled by the frame timer; an anchor left of the
+ * limit is wrapped to the right, at most twice. */
 void draw_battle_rows(SubMenu *battle) {
-    u32 r4 = 4;
-    for (u32 r7 = 1; (s32)r7 >= 0; r7--) {
-        u32 base = off_812661C[r7];
-        u32 coord = battle->FrameTimer;
-        u32 x_val = base + ((coord - 0x100u) << 3);
-        s32 threshold = 0xFFFFFFD8u;  /* -40 */
-        if ((s32)x_val < threshold) {
-            x_val += 0x120u;
-            if ((s32)x_val < threshold)
-                x_val += 0x120u;
+    u32 entry_index = FIRST_ROW_ENTRY_INDEX;
+    for (s32 row = 1; row >= 0; row--) {
+        u32 table_x = off_812661C[row];
+        u32 timer = battle->FrameTimer;
+        u32 anchor_x = table_x + ((timer - SCROLL_ORIGIN) << 3);
+        if ((s32)anchor_x < MIN_ANCHOR_X) {
+            anchor_x += ROW_WRAP_WIDTH;
+            if ((s32)anchor_x < MIN_ANCHOR_X)
+                anchor_x += ROW_WRAP_WIDTH;
         }
-        draw_row_cell(x_val, 0x1Bu, r4);
-        r4 += 3;
+        /* the sprite block argument is not set by this function */
+        layoutSubmenuEntrySprites(anchor_x, ROW_ANCHOR_Y, entry_index, 0);
+        entry_index += ENTRIES_PER_ROW;
     }
 }
 
-/* drawBattleRowSprites_81265DC(r4, r5, r6, r7, lr) -> r3 r4 r5 r6 r7 */
+/* drawBattleRowSprites_81265DC(r5 = submenu) */
 Next drawBattleRowSprites_81265DC(void) {
     draw_battle_rows(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -7364,53 +7366,46 @@ Next init_eventSceneState(void) {
 void update_enemy_display(BattleObject *obj);
 void chip_select_update_sub_8128E2C(SubMenu *menu);
 void chatbox_setMessage_body(Chatbox *box, u32 boxAddress);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+
+/* the per-frame updates that follow the handler */
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_battle_tickStateAndEntities(void) {
-    run_all_update_handlers();
-}
+EStructLastValues update_estruct_sprites(void);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities call_battle_updateEStructSprites_80465F8_battle_tickStateAndEntities(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_tickStateAndEntities){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Selectors of off_8128DE8 (a byte offset; the ROM words, in order: 0x08128df5, 0x08128e2d, 0x08128ed5). */
+/* Selectors of the handler table off_8128DE8 (byte offsets of its entries). */
 enum {
-    RUN_SUB_8128DF4 = 0,
-    RUN_SUB_8128E2C = 4,
+    RUN_ENEMY_DISPLAY = 0,
+    RUN_CHIP_SELECT = 4,
     RUN_CHATBOX_SET_MESSAGE = 8,
 };
 
-/* Run the current battle state's handler, then update all entities and sprites.
- * Each step uses the registers the previous step left behind. */
+/* Run the current battle state's handler, then update all entities and sprites. */
 void battle_tickStateAndEntities_impl(const BattleState *battle, BattleObject *obj, SubMenu *menu, Chatbox *box, u32 boxAddress) {
     /* The state phase is a byte offset into the handler table. */
-    u32 state_offset = battle->StatePhase;
+    u32 handlerOffset = battle->StatePhase;
 
-    switch (state_offset) {
-    case RUN_SUB_8128DF4:
+    switch (handlerOffset) {
+    case RUN_ENEMY_DISPLAY:
         update_enemy_display(obj);
         break;
-    case RUN_SUB_8128E2C:
+    case RUN_CHIP_SELECT:
         chip_select_update_sub_8128E2C(menu);
         break;
     case RUN_CHATBOX_SET_MESSAGE:
         chatbox_setMessage_body(box, boxAddress);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x78e8b500) */
+    default:   /* out of domain: the offset is past the table or between two entries */
         break;
     }
-    call_entity_runAllUpdateHandlers_80465BC_battle_tickStateAndEntities();
-    call_battle_updateEStructSprites_80465F8_battle_tickStateAndEntities();
+    run_all_update_handlers();
+    update_estruct_sprites();
 }
 
-/* battle_tickStateAndEntities: r5 = battle state. Results and flags are left by the last callee. */
+/* battle_tickStateAndEntities: r5 = battle state. The registers the sprite update does not keep
+ * are held across the call. */
 Next battle_tickStateAndEntities(void) {
+    u32 state = R5, savedR8 = R8, savedR9 = R9, savedR12 = R12;
     battle_tickStateAndEntities_impl(G(BattleState, R5), G(BattleObject, R5), G(SubMenu, R5), G(Chatbox, R5), R5);
+    R5 = state, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 
@@ -10147,90 +10142,38 @@ static inline call_SetScreenFade_result_battle_dealChipsOnFadeIn call_SetScreenF
     return (call_SetScreenFade_result_battle_dealChipsOnFadeIn){ (u32)result.cmpLhs == (u32)result.cmpRhs, (s32)((u32)result.cmpLhs - (u32)result.cmpRhs) < 0, (u32)result.cmpLhs >= (u32)result.cmpRhs, ((((u32)result.cmpLhs ^ (u32)result.cmpRhs) & ((u32)result.cmpLhs ^ ((u32)result.cmpLhs - (u32)result.cmpRhs))) >> 31) != 0 };
 }
 
-/* Field offsets of the object in r5 that drives the chip dealing. */
-#define DEAL_ANIM_ARG_OFFSET    0x1D  /* byte handed to the chip animation stepper */
-#define DEAL_STATE_OFFSET       0x03
-
-#define DEAL_STEP_FINISHED      3     /* stepper result once the chips are dealt */
-#define DEAL_STATE_FADING_IN    0x14
-#define DEAL_DONE_ANIMATION     3
-#define DEAL_FADE_MODE          8
-#define DEAL_FADE_SPEED         0x10
-
-typedef struct {
-    u32 step;            /* animation step, left in r4 */
-    u32 flag_lhs;        /* lhs + rhs reproduces the final condition flags */
-    u32 flag_rhs;
-} DealChipsResult;
-
-static void encode_flags_as_sum(bool n, bool z, bool c, bool v, u32 *lhs, u32 *rhs) {
-    if (z) {
-        if (!c) {
-            *lhs = 0;
-            *rhs = 0;
-        } else if (!v) {
-            *lhs = 1;
-            *rhs = 0xFFFFFFFF;
-        } else {
-            *lhs = 0x80000000;
-            *rhs = 0x80000000;
-        }
-    } else if (n) {
-        if (c) {
-            *lhs = 0xFFFFFFFF;
-            *rhs = 0xFFFFFFFF;
-        } else if (v) {
-            *lhs = 0x40000000;
-            *rhs = 0x40000000;
-        } else {
-            *lhs = 0x80000000;
-            *rhs = 0;
-        }
-    } else {
-        if (!c) {
-            *lhs = 1;
-            *rhs = 0;
-        } else if (!v) {
-            *lhs = 2;
-            *rhs = 0xFFFFFFFF;
-        } else {
-            *lhs = 0x80000000;
-            *rhs = 0x80000001;
-        }
-    }
-}
+enum {
+    DEAL_STEP_FINISHED = 3,        /* stepper result once the chips are dealt */
+    DEAL_STATE_FADING_IN = 0x14,
+    DEAL_DONE_ANIMATION = 3,
+    DEAL_DONE_ENTITY_INDEX = 0,    /* entity that gets the animation */
+    DEAL_FADE_TYPE = 8,
+    DEAL_FADE_SPEED = 0x10
+};
 
 /* Step the chip-dealing animation during the battle fade-in. When it
- * finishes, move the object to its next state and start the screen fade. */
-static DealChipsResult deal_chips_on_fade_in(SubMenu *object) {
-    DealChipsResult result;
-    u32 anim_arg = object->AnimArg;
+ * finishes, move the menu to its next state and start the screen fade.
+ * Returns the animation step. */
+static u32 deal_chips_on_fade_in(SubMenu *menu) {
+    u32 anim_arg = menu->AnimArg;
     call_battleObject_advanceChipAnimFrames_812B318_result_battle_dealChipsOnFadeIn anim =
-        call_battleObject_advanceChipAnimFrames_812B318_battle_dealChipsOnFadeIn(anim_arg, (u32)(uintptr_t)object);
+        call_battleObject_advanceChipAnimFrames_812B318_battle_dealChipsOnFadeIn(anim_arg, (u32)(uintptr_t)menu);
+    u32 step = anim.locked_slots;
 
-    result.step = anim.locked_slots;
     if (anim.null_slots != 0)
-        call_sub_812B218_battle_dealChipsOnFadeIn((u32)(uintptr_t)object);
+        call_sub_812B218_battle_dealChipsOnFadeIn((u32)(uintptr_t)menu);
 
-    if (result.step != DEAL_STEP_FINISHED) {
-        /* flags of "cmp step, #3", expressed as an addition */
-        result.flag_lhs = result.step;
-        result.flag_rhs = -DEAL_STEP_FINISHED;
-        return result;
+    if (step == DEAL_STEP_FINISHED) {
+        menu->JumpOffset03 = DEAL_STATE_FADING_IN;
+        call_sprite_setEntityAnimation_battle_dealChipsOnFadeIn(DEAL_DONE_ANIMATION, DEAL_DONE_ENTITY_INDEX);
+        call_SetScreenFade_battle_dealChipsOnFadeIn(DEAL_FADE_TYPE, DEAL_FADE_SPEED);
     }
-
-    object->JumpOffset03 = DEAL_STATE_FADING_IN;
-    call_sprite_setEntityAnimation_battle_dealChipsOnFadeIn(DEAL_DONE_ANIMATION, 0);
-
-    call_SetScreenFade_result_battle_dealChipsOnFadeIn fade = call_SetScreenFade_battle_dealChipsOnFadeIn(DEAL_FADE_MODE, DEAL_FADE_SPEED);
-    encode_flags_as_sum(fade.n, fade.z, fade.c, fade.v, &result.flag_lhs, &result.flag_rhs);
-    return result;
+    return step;
 }
 
-/* battle_dealChipsOnFadeIn(r5 = object) -> r4 = animation step, flags */
+/* battle_dealChipsOnFadeIn(r5 = submenu) -> r4 = animation step */
 Next battle_dealChipsOnFadeIn(void) {
-    DealChipsResult result = deal_chips_on_fade_in(G(SubMenu, R5));
-    R4 = result.step;
+    R4 = deal_chips_on_fade_in(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 

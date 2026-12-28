@@ -6228,16 +6228,7 @@ Next resetOverworldScene_800260C(void) {
 }
 
 /* ── copyPalletesToIWRAM_8002650 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyByEightWords_result_copyPalletesToIWRAM_8002650;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result_copyPalletesToIWRAM_8002650 call_CopyByEightWords_copyPalletesToIWRAM_8002650(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result_copyPalletesToIWRAM_8002650){ R3 };
-}
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
 
 /* copyPalletesToIWRAM_8002650: copies the 0x200-byte palette block at
  * iPallete3001750 into the OBJ palette area at 0x05000200.
@@ -6245,12 +6236,16 @@ static inline call_CopyByEightWords_result_copyPalletesToIWRAM_8002650 call_Copy
 #define OBJ_PALETTE_DEST  0x05000200u
 #define OBJ_PALETTE_SIZE  (0x20u << 4)   /* 0x200 bytes */
 
-static void copy_palettes_to_obj_ram(void) {
-    call_CopyByEightWords_copyPalletesToIWRAM_8002650(A_iPallete3001750, OBJ_PALETTE_DEST, OBJ_PALETTE_SIZE);
+/* The block copy also takes the caller's value that it keeps across the copy. */
+static void copy_palettes_to_obj_ram(u32 preserved) {
+    copy_by_eight_words_CopyByEightWords(A_iPallete3001750, OBJ_PALETTE_DEST,
+                                         OBJ_PALETTE_SIZE, preserved);
 }
 
 Next copyPalletesToIWRAM_8002650(void) {
-    copy_palettes_to_obj_ram();
+    u32 preserved = R3;
+    copy_palettes_to_obj_ram(preserved);
+    R3 = preserved;
     RETURN_TO_CALLER();
 }
 

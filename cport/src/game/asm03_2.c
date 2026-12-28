@@ -11962,7 +11962,19 @@ static inline void call_battle_loadChipIconSlots_8120458(u32 list_pos, u32 list,
     load_chip_icon_slots(list_pos, G(ChipIconListEntry, list), G(Rec_load_chip_icon_slots_entry, table), (s32)r5, tile_base);
 }
 
-#define CHIP_SELECT_MAX_NAME_ROWS 7
+enum {
+    CHIP_SELECT_MAX_NAME_ROWS = 7,
+    CHIP_SELECT_PALETTE = 0xB,      /* BG palette of the names and icons */
+    CHIP_SELECT_TILE_BLOCK_battle_drawChipSelectNameAndIconRows = 2,     /* background tile block of both tile maps */
+    CHIP_SELECT_TOP_ROW = 4,        /* tile row where both areas start */
+    NAME_AREA_COLUMN = 20,
+    NAME_AREA_WIDTH = 8,            /* in tiles */
+    ICON_COLUMN = 28,
+    ICON_COLUMN_WIDTH = 1,          /* in tiles */
+    ICON_COLUMN_HEIGHT = 14,        /* in tiles */
+    ICON_SLOT_COUNT_battle_drawChipSelectNameAndIconRows = 7,
+    ICON_FIRST_TILE = 0x216         /* first tile number of the chip icons */
+};
 
 /* Number of fighter name rows to show on the chip select screen, capped at 7. */
 static s32 chip_select_name_row_count(void) {
@@ -11973,25 +11985,29 @@ static s32 chip_select_name_row_count(void) {
 }
 
 /* Render the chip select screen's fighter names and chip icon column, then
- * place both tile maps on the background. `state` is the caller's r5 struct;
- * its halfword at +0x24 is handed to both renderers. */
+ * place both tile maps on the background. Both renderers start at the submenu's
+ * second cursor. */
 void draw_chip_select_name_and_icon_rows(SubMenu *state) {
     /* Draw the name graphics, one row per fighter. */
     call_battle_drawChipSelectFighterNames_81200EC(
-        state->CursorB, A_word_202A020, A_unk_2034458, 0xB,
+        state->CursorB, A_word_202A020, A_unk_2034458, CHIP_SELECT_PALETTE,
         chip_select_name_row_count());
 
-    /* Name rows: 8 tiles wide, 2 tiles high per fighter, at (20, 4). */
-    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(20, 4, 2, A_unk_2034458,
-                             8, chip_select_name_row_count() << 1);
+    /* Name rows: two tiles high per fighter. */
+    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(
+        NAME_AREA_COLUMN, CHIP_SELECT_TOP_ROW, CHIP_SELECT_TILE_BLOCK_battle_drawChipSelectNameAndIconRows, A_unk_2034458,
+        NAME_AREA_WIDTH, chip_select_name_row_count() << 1);
 
     /* Load the chip icons. */
     call_battle_loadChipIconSlots_8120458(
-        state->CursorB, A_word_202A020, A_unk_20345A8, (0xB << 12) | 0x216,
-        7);
+        state->CursorB, A_word_202A020, A_unk_20345A8,
+        (CHIP_SELECT_PALETTE << 12) | ICON_FIRST_TILE,
+        ICON_SLOT_COUNT_battle_drawChipSelectNameAndIconRows);
 
-    /* Icon column: 1 tile wide, 14 tiles high, at (28, 4). */
-    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(28, 4, 2, A_unk_20345A8, 1, 14);
+    /* Icon column beside the names. */
+    call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(
+        ICON_COLUMN, CHIP_SELECT_TOP_ROW, CHIP_SELECT_TILE_BLOCK_battle_drawChipSelectNameAndIconRows, A_unk_20345A8,
+        ICON_COLUMN_WIDTH, ICON_COLUMN_HEIGHT);
 }
 
 /* battle_drawChipSelectNameAndIconRows(r5 = state); r4-r7 are left as on entry */
@@ -12287,6 +12303,13 @@ Next object_queueOamEntryPacked(void) {
 }
 
 /* ── pet_menuCancel ── */
+enum {
+    PET_MENU_STATE_CANCELLED = 8,   /* menu state entered after B backs out */
+    PET_MENU_CANCEL_FADE_TYPE = 0xC,
+    PET_MENU_CANCEL_FADE_STEP = 0x10,
+    NEGATIVE_FLAGS_VALUE_BIT = 31
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_pressed_buttons(void);
 typedef struct { bool z; bool n; } call_IsButtonPressed_result_pet_menuCancel;
@@ -12322,16 +12345,16 @@ static inline call_SetScreenFade_result_pet_menuCancel call_SetScreenFade_pet_me
 static u32 flags_value(bool z, bool n) {
     if (z)
         return 0;
-    return n ? 0x80000000u : 1;
+    return n ? 1u << NEGATIVE_FLAGS_VALUE_BIT : 1;
 }
 
 /* PET menu: handle the B (cancel) button.
  * menu points to the menu's state block; its first byte is the menu state.
- * While the halfword at +0x1E is nonzero, B only steps the cursor spin along.
- * Otherwise B plays the cancel sound, switches to state 8 and starts the screen fade.
- * sound_r2 is the caller's r2, handed on to PlaySoundEffect.
+ * While the halfword at EntryCount is nonzero, B only steps the cursor spin along.
+ * Otherwise B plays the cancel sound, switches to the cancelled state and starts the screen fade.
+ * sound_param is handed on to PlaySoundEffect.
  * Returns a value carrying the N/Z flags of the last callee, which callers test. */
-u32 pet_menu_cancel(u32 sound_r2, SubMenu *menu) {
+u32 pet_menu_cancel(u32 sound_param, SubMenu *menu) {
     call_IsButtonPressed_result_pet_menuCancel button = call_IsButtonPressed_pet_menuCancel(JOYPAD_B);
     if (button.z)
         return flags_value(button.z, button.n);
@@ -12342,9 +12365,10 @@ u32 pet_menu_cancel(u32 sound_r2, SubMenu *menu) {
         return flags_value(step.z, step.n);
     }
 
-    call_PlaySoundEffect_pet_menuCancel(SOUND_UNSELECT_68, sound_r2);
-    menu->idx_00 = 8;
-    call_SetScreenFade_result_pet_menuCancel fade = call_SetScreenFade_pet_menuCancel(0xC, 0x10);
+    call_PlaySoundEffect_pet_menuCancel(SOUND_UNSELECT_68, sound_param);
+    menu->idx_00 = PET_MENU_STATE_CANCELLED;
+    call_SetScreenFade_result_pet_menuCancel fade =
+        call_SetScreenFade_pet_menuCancel(PET_MENU_CANCEL_FADE_TYPE, PET_MENU_CANCEL_FADE_STEP);
     return flags_value(fade.z, fade.n);
 }
 

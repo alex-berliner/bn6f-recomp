@@ -8791,24 +8791,11 @@ Next battle_setFlagBits200_801E144(void) {
 
 /* ── battle_playBeastOutSequence_801E15C ── */
 /* battle_playBeastOutSequence_801E15C: 0801E15C-0801E1A4 THUMB.
- * Takes no arguments; returns to LR.
- *
- * Not applied from the register-free request:
- * - The callees have no typed C interface yet, so their call wrappers stay. A
- *   wrapper is the only call form that reaches them without a register note.
- * - flags_clearBits' result is not written to the output register. The later
- *   PlaySoundEffect call sets the flags and the output register that the entry
- *   leaves, so writing flags_clearBits' value there would change the results.
- */
+ * Takes no arguments; returns to LR. */
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 Result1, Result2; } call_flags_clearBits_eStruct2035280_801BED6_result;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
-}
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
+void run_selected_routines(u32 mask);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
@@ -8822,37 +8809,24 @@ static inline void call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E
     queue_gfx_transfers_in_list_QueueGFXTransfersInList((u32 *)(uintptr_t)list);
 }
 
-typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7, Result8, Result9, Result10, Result11, Result12; } call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+enum {
+    BEAST_OUT_UPDATE_FLAG = 1u << 16,   /* flag cleared, then requested from the screen update handlers */
+    BEAST_OUT_SCENE_ROUTINE = 1u << 9,  /* battle scene setup routine to run */
+    SOUND_BEAST_OUT = 0x9F,             /* sound effect played as a beast comes out */
+    SOUND_PARAM_NONE = 0
+};
 
-typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7, Result8; bool Zero, Negative, Carry, Overflow; } call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Sound effect played as a beast comes out. */
-#define SOUND_BEAST_OUT 0x9F
-
-/* Starts the beast-out sequence: sets the two bit flags, queues the GFX transfers,
- * then plays the beast-out sound. The final call's flags are left for the caller. */
+/* Starts the beast-out sequence: clears the update flag and runs its handler, queues
+ * the GFX transfers, runs the scene setup routine, then plays the beast-out sound. */
 void play_beast_out_sequence(void) {
-    call_flags_clearBits_eStruct2035280_801BED6(1u << 16);
-    call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(1u << 16);
+    flags_clear_bits_eStruct2035280(BEAST_OUT_UPDATE_FLAG);
+    call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(BEAST_OUT_UPDATE_FLAG);
     call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(A_off_801E188);
+    run_selected_routines(BEAST_OUT_SCENE_ROUTINE);
 
-    /* The sound call's second argument is the second result of the dispatch
-     * that runs just before it. */
-    call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C dispatch = call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(1u << 9);
-    call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(SOUND_BEAST_OUT, dispatch.Result2);
+    /* The original passes on whatever the scene setup left over as the sound
+     * parameter; it is not a value of this sequence, so none is given here. */
+    play_sound_effect(SOUND_BEAST_OUT, SOUND_PARAM_NONE);
 }
 
 /* battle_playBeastOutSequence_801E15C adapter: takes no arguments; returns to LR. */

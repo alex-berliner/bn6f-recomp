@@ -11889,16 +11889,6 @@ static inline bool call_chatbox_mask_eFlags2009F38_submenu_tickBeastSpTextSequen
     return result == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7 };
-}
-
 u32 chatbox_get_state(void);
 /* generated wrapper: chatbox_GetState_8045F4C calls its typed function chatbox_get_state directly (C values, no guest registers) */
 static inline u32 call_chatbox_GetState_8045F4C_submenu_tickBeastSpTextSequence_8133A68(void) {
@@ -11911,127 +11901,51 @@ static inline void call_submenu_setStateTo8(void) {
     submenu_set_state_to_8();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_81207C4_result;
-/* register form: generated wrapper: packRecordFieldsToHalfwords_81207C4 has no typed C interface yet */
-static inline call_sub_81207C4_result call_sub_81207C4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(packRecordFieldsToHalfwords_81207C4);
-    return (call_sub_81207C4_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_pet_applyStatModsToCurNavi_result;
-/* register form: generated wrapper: pet_applyStatModsToCurNavi has no typed C interface yet */
-static inline call_pet_applyStatModsToCurNavi_result call_pet_applyStatModsToCurNavi(u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(pet_applyStatModsToCurNavi);
-    return (call_pet_applyStatModsToCurNavi_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 void submenu_store_unk26(u16 value);
 /* generated wrapper: submenu_setUnk26 calls its typed function submenu_store_unk26 directly (C values, no guest registers) */
 static inline void call_submenu_setUnk26(u32 value) {
     submenu_store_unk26((u16)value);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_battle_setFieldsFromObj_81340FC_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: battle_setFieldsFromObj_81340FC has no typed C interface yet */
-static inline call_battle_setFieldsFromObj_81340FC_result_submenu_tickBeastSpTextSequence_8133A68 call_battle_setFieldsFromObj_81340FC_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setFieldsFromObj_81340FC);
-    return (call_battle_setFieldsFromObj_81340FC_result_submenu_tickBeastSpTextSequence_8133A68){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+/* 0x20-byte record read by the row packer; layout as that routine uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u32 unk_1C;
+} PackedRowRecord;
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_submenu_tickBeastSpTextSequence_8133A68 call_entity_runAllUpdateHandlers_80465BC_submenu_tickBeastSpTextSequence_8133A68(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_submenu_tickBeastSpTextSequence_8133A68){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_submenu_tickBeastSpTextSequence_8133A68 call_battle_updateEStructSprites_80465F8_submenu_tickBeastSpTextSequence_8133A68(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: battleObject_runActionShieldOrStatusEffect_81345D4 has no typed C interface yet */
-static inline call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_tickBeastSpTextSequence_8133A68 call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runActionShieldOrStatusEffect_81345D4);
-    return (call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: battle_spawnFixedArgEffect_wrapper_81345E8 has no typed C interface yet */
-static inline call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_tickBeastSpTextSequence_8133A68 call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_spawnFixedArgEffect_wrapper_81345E8);
-    return (call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_tickBeastSpTextSequence_8133A68){ R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
-static inline call_submenu_clearBgIfClosed_8134594_result_submenu_tickBeastSpTextSequence_8133A68 call_submenu_clearBgIfClosed_8134594_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_clearBgIfClosed_8134594);
-    return (call_submenu_clearBgIfClosed_8134594_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
-static inline call_object_resolveTableEntryByIndex_8134538_result_submenu_tickBeastSpTextSequence_8133A68 call_object_resolveTableEntryByIndex_8134538_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
-    return (call_object_resolveTableEntryByIndex_8134538_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: battleObject_runBeastStatusEffect_81345B0 has no typed C interface yet */
-static inline call_battleObject_runBeastStatusEffect_81345B0_result_submenu_tickBeastSpTextSequence_8133A68 call_battleObject_runBeastStatusEffect_81345B0_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
-    return (call_battleObject_runBeastStatusEffect_81345B0_result_submenu_tickBeastSpTextSequence_8133A68){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_resolveTableEntryWrapper_8134548_result_submenu_tickBeastSpTextSequence_8133A68;
-/* register form: generated wrapper: object_resolveTableEntryWrapper_8134548 has no typed C interface yet */
-static inline call_object_resolveTableEntryWrapper_8134548_result_submenu_tickBeastSpTextSequence_8133A68 call_object_resolveTableEntryWrapper_8134548_submenu_tickBeastSpTextSequence_8133A68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
-    return (call_object_resolveTableEntryWrapper_8134548_result_submenu_tickBeastSpTextSequence_8133A68){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
+void pack_row_entries(PackedRowRecord *rows, u16 *out);
+void apply_stat_mods_to_cur_navi(u32 entry_r5, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+void run_shield_or_status_effect_action(u32 object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c);
+void ensure_submenu_cleared(u32 entry_r5);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
+void apply_beast_status_effect(u32 object);
+void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
 /* Beast SP text sequence tick (bn6f 08133A68).
- * The object (r5) holds the sequence state:
- *   +1 text mode, +2 step, +3 flag, +0xD saved step.
- * Object pointer and scratch values are threaded through the callees' returned registers. */
-#define BEAST_SP_OBJ_MODE            1
-#define BEAST_SP_OBJ_STEP            2
-#define BEAST_SP_OBJ_FLAG            3
-#define BEAST_SP_OBJ_SAVED_STEP      0xD
+ * The submenu object holds the sequence state: text mode, step, flag and the step saved while suspended. */
+#define BEAST_SP_MODE_TEXT               0x04
+#define BEAST_SP_STEP_SUSPENDED          0x08
+#define BEAST_SP_STEP_SHOW_TEXT          0x04
+#define BEAST_SP_STEP_SHOW_CONFIRM       0x0C
 
-#define BEAST_SP_MODE_TEXT           0x04
-#define BEAST_SP_STEP_SUSPENDED      0x08
-#define BEAST_SP_STEP_SHOW_TEXT      0x04
-#define BEAST_SP_STEP_SHOW_CONFIRM   0x0C
+#define BEAST_SP_MENU_READY              0x30
+#define BEAST_SP_FLAG_A                  0x120
+#define BEAST_SP_FLAG_B                  0x100
+#define BEAST_SP_SCRIPT_INTRO            0x0B
+#define BEAST_SP_SCRIPT_CONFIRM          0x1B
+#define BEAST_SP_SCRIPT_APPLY            0x18
 
-#define BEAST_SP_MENU_READY          0x30
-#define BEAST_SP_FLAG_A              0x120
-#define BEAST_SP_FLAG_B              0x100
-#define BEAST_SP_SCRIPT_INTRO        0x0B
-#define BEAST_SP_SCRIPT_CONFIRM      0x1B
-#define BEAST_SP_SCRIPT_APPLY        0x18
+#define BEAST_SP_CHAT_STATE_CONFIRM      2
+#define BEAST_SP_SUBMENU_STATE_APPLIED   4
 
-void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
-                                        u32 arg11, u32 arg12) {
+/* kept_value is only carried into the stat modifier routine. */
+static void run_beast_sp_text_sequence(SubMenu *obj, u32 script_context, u32 kept_value, u32 arg8, u32 arg9,
+                                       u32 arg11, u32 arg12) {
     if (call_submenu_getUnk02_submenu_tickBeastSpTextSequence_8133A68() == BEAST_SP_MENU_READY) {
         /* Menu closed: park the sequence and remember the step to resume at. */
         obj->YesNoCursor = obj->JumpOffset02;
@@ -12039,29 +11953,17 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
     } else if (!call_chatbox_mask_eFlags2009F38_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_FLAG_A)) {
         if (call_chatbox_mask_eFlags2009F38_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_FLAG_B)) {
             /* Flag B clear: follow the chatbox state. */
-            u32 chatState = call_chatbox_GetState_8045F4C_submenu_tickBeastSpTextSequence_8133A68();
-            if (chatState == 0) {
+            u32 chat_state = call_chatbox_GetState_8045F4C_submenu_tickBeastSpTextSequence_8133A68();
+            if (chat_state == 0) {
                 /* Apply the stat modifiers, then show the result text. */
-                call_sub_81207C4_result subRes = call_sub_81207C4(A_word_202A020, A_unk_2039AA0);
-                call_pet_applyStatModsToCurNavi_result petRes =
-                    call_pet_applyStatModsToCurNavi(subRes.r5, subRes.r7, arg8, arg9, arg11, arg12);
-                scratch4 = petRes.r4;
-                obj = G(SubMenu, petRes.r5);
-
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_APPLY, scratch4, (uintptr_t)obj);
-                scratch4 = scriptRes.r4;
-                obj = G(SubMenu, scriptRes.r5);
-
-                call_submenu_setUnk26(4);
+                pack_row_entries((PackedRowRecord *)word_202A020, unk_2039AA0);
+                apply_stat_mods_to_cur_navi((u32)(uintptr_t)obj, kept_value, arg8, arg9, arg11, arg12);
+                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_APPLY, script_context, (u32)(uintptr_t)obj);
+                call_submenu_setUnk26(BEAST_SP_SUBMENU_STATE_APPLIED);
                 obj->JumpOffset02 = BEAST_SP_STEP_SHOW_TEXT;
-            } else if (chatState == 2) {
+            } else if (chat_state == BEAST_SP_CHAT_STATE_CONFIRM) {
                 /* Confirmation dialog. */
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                    call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_CONFIRM, scratch4, (uintptr_t)obj);
-                scratch4 = scriptRes.r4;
-                obj = G(SubMenu, scriptRes.r5);
-
+                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_CONFIRM, script_context, (u32)(uintptr_t)obj);
                 obj->JumpOffset01 = BEAST_SP_MODE_TEXT;
                 obj->JumpOffset02 = BEAST_SP_STEP_SHOW_CONFIRM;
                 obj->JumpOffset03 = 0;
@@ -12070,33 +11972,36 @@ void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
             }
         } else {
             /* Intro text, then move to the text step. */
-            call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_tickBeastSpTextSequence_8133A68 scriptRes =
-                call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_tickBeastSpTextSequence_8133A68(BEAST_SP_SCRIPT_INTRO, scratch4, (uintptr_t)obj);
-            scratch4 = scriptRes.r4;
-            obj = G(SubMenu, scriptRes.r5);
-
+            run_eTextScript2028A20_script(BEAST_SP_SCRIPT_INTRO, script_context, (u32)(uintptr_t)obj);
             obj->JumpOffset01 = BEAST_SP_MODE_TEXT;
             obj->JumpOffset02 = BEAST_SP_STEP_SHOW_TEXT;
             obj->JumpOffset03 = 0;
         }
     }
 
-    /* Common tail: run every per-frame object update. Each callee returns r5,
-     * which is the object pointer for the next one. */
-    obj = G(SubMenu, call_battle_setFieldsFromObj_81340FC_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_entity_runAllUpdateHandlers_80465BC_submenu_tickBeastSpTextSequence_8133A68().r5);
-    obj = G(SubMenu, call_battle_updateEStructSprites_80465F8_submenu_tickBeastSpTextSequence_8133A68().r5);
-    obj = G(SubMenu, call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_submenu_clearBgIfClosed_8134594_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_object_resolveTableEntryByIndex_8134538_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    obj = G(SubMenu, call_battleObject_runBeastStatusEffect_81345B0_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj).r5);
-    call_object_resolveTableEntryWrapper_8134548_submenu_tickBeastSpTextSequence_8133A68((uintptr_t)obj);
+    /* Common tail: run every per-frame object update. */
+    setBattleFieldsFromObject(obj);
+    run_all_update_handlers();
+    update_estruct_sprites();
+    run_shield_or_status_effect_action((u32)(uintptr_t)obj);
+    battle_spawnFixedArgEffect_wrapper(script_context, (u32)(uintptr_t)obj, 0);
+    ensure_submenu_cleared((u32)(uintptr_t)obj);
+    obj = resolve_table_entry_by_index(obj).value_b;
+    apply_beast_status_effect((u32)(uintptr_t)obj);
+    resolve_table_entry_fixed_args(obj);
 }
 
-/* submenu_tickBeastSpTextSequence_8133A68 (r5 = object, r4/r8/r9/r11/r12 passed to callees) */
+/* Entry for the submenu dispatcher, which has no kept value to hand to the stat modifier routine. */
+void tick_beast_sp_text_sequence(SubMenu *obj, u32 scratch4, u32 arg8, u32 arg9,
+                                        u32 arg11, u32 arg12) {
+    run_beast_sp_text_sequence(obj, scratch4, 0, arg8, arg9, arg11, arg12);
+}
+
+/* submenu_tickBeastSpTextSequence_8133A68 (r5 = object, r4/r7/r8/r9/r11/r12 passed to callees) */
 Next submenu_tickBeastSpTextSequence_8133A68(void) {
-    tick_beast_sp_text_sequence(G(SubMenu, R5), R4, R8, R9, R11, R12);
+    u32 object = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12, return_addr = LR;
+    run_beast_sp_text_sequence(G(SubMenu, R5), R4, R7, R8, R9, R11, R12);
+    R5 = object, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12, LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -13234,15 +13139,42 @@ static inline void call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChip
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* Submenu object fields */
-#define SUBMENU_SLIDE       0x18   /* s16: how many tile columns the panel has slid left */
-#define SUBMENU_PREV_SLIDE  0x1A   /* s16: slide amount to erase the old picture from */
-#define SUBMENU_LIST_POS    0x24   /* u16: position in the chip list */
+enum {
+    LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0    = 7,   /* chip rows shown at once */
+    PANEL_BLOCK                                                   = 2,   /* background tile block the panel is drawn on */
 
-#define LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0     7            /* chip rows shown at once */
-#define PANEL_BLOCK   2            /* background tile block the panel is drawn on */
-#define PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0     4
-#define PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0  0xE
+    /* panel rows: a header strip, then the list body */
+    HEADER_TOP                                                    = 2,
+    HEADER_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0                                                 = 2,
+    PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0    = 4,
+    PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0 = 0xE,
+    WHOLE_PANEL_HEIGHT                                            = 0x10, /* header and body together */
+
+    /* home columns and widths of the strips when the panel has not slid */
+    NAMES_COLUMN                                                  = 0xF,
+    NAMES_WIDTH                                                   = 8,
+    CHIP_GFX_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0                                               = 0xD,
+    CHIP_GFX_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0                                                = 2,
+    FOLDER_PAGE_COLUMN                                            = 0x17,
+    FOLDER_PAGE_WIDTH                                             = 2,
+    CHIP_ICON_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0                                              = 0x19,
+    CHIP_ICON_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0                                               = 1,
+    CHIP_PACK_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0                                              = 0x1A,
+    CHIP_PACK_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0                                               = 2,
+
+    /* edges of the panel, for blanking uncovered columns */
+    HEADER_LEFT_COLUMN                                            = 0xB,
+    BODY_LEFT_COLUMN                                              = CHIP_GFX_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0,
+    PANEL_RIGHT_EDGE                                              = 0x1C,
+
+    /* tile settings and graphics destinations of the chip list */
+    NAMES_PALETTE                                                 = 0xB,
+    CHIP_GFX_VRAM_battleObject_submenuRenderFolderAndChips_81341A0                                                 = 0x6007200,
+    FOLDER_PAGE_TILE_BASE                                         = 0xA35C,
+    FOLDER_PAGE_VRAM                                              = 0x6006B80,
+    CHIP_ICON_TILE_BASE                                           = 0xB216,
+    CHIP_PACK_TILE_BASE                                           = 0x934F
+};
 
 /* Copy one vertical strip of the panel to the background, shifted by the slide amount. */
 static void draw_panel_strip(SubMenu *submenu, s32 homeColumn, u32 tileIds, u32 width) {
@@ -13271,45 +13203,48 @@ static void clear_left_of_panel(s32 homeColumn, s32 slide, s32 width, u32 top, u
 void render_folder_and_chips(SubMenu *submenu) {
     /* fighter names */
     call_battle_drawChipSelectFighterNames_81200EC_battleObject_submenuRenderFolderAndChips_81341A0(
-        submenu->CursorB, A_word_202A020, A_unk_2034458, 0xB, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
-    draw_panel_strip(submenu, 0xF, A_unk_2034458, 8);
+        submenu->CursorB, A_word_202A020, A_unk_2034458, NAMES_PALETTE,
+        LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, NAMES_COLUMN, A_unk_2034458, NAMES_WIDTH);
 
     /* chip graphics */
     call_battle_loadFolderChipGfx_8120390_battleObject_submenuRenderFolderAndChips_81341A0(
         submenu->CursorB, A_word_202A020, A_submenuChipPanelTileIds,
-        A_byte_813317C, 0x6007200, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
-    draw_panel_strip(submenu, 0xD, A_submenuChipPanelTileIds, 2);
+        A_byte_813317C, CHIP_GFX_VRAM_battleObject_submenuRenderFolderAndChips_81341A0, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, CHIP_GFX_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0, A_submenuChipPanelTileIds, CHIP_GFX_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0);
 
     call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(
         submenu->CursorB, A_word_202A020, A_chipFolderPageTileIds,
-        0xA35C, 0x6006B80, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
-    draw_panel_strip(submenu, 0x17, A_chipFolderPageTileIds, 2);
+        FOLDER_PAGE_TILE_BASE, FOLDER_PAGE_VRAM, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, FOLDER_PAGE_COLUMN, A_chipFolderPageTileIds, FOLDER_PAGE_WIDTH);
 
     /* chip icons */
     call_battle_loadChipIconSlots_8120458_battleObject_submenuRenderFolderAndChips_81341A0(
-        submenu->CursorB, A_word_202A020, A_unk_20345A8, 0xB216, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
-    draw_panel_strip(submenu, 0x19, A_unk_20345A8, 1);
+        submenu->CursorB, A_word_202A020, A_unk_20345A8, CHIP_ICON_TILE_BASE,
+        LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, CHIP_ICON_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0, A_unk_20345A8, CHIP_ICON_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0);
 
     call_battle_fillChipPackEntries_81204C4_battleObject_submenuRenderFolderAndChips_81341A0(
-        submenu->CursorB, A_word_202A020, unk_20345C4, 0x934F, LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
-    draw_panel_strip(submenu, 0x1A, A_unk_20345C4, 2);
+        submenu->CursorB, A_word_202A020, unk_20345C4, CHIP_PACK_TILE_BASE,
+        LIST_ROWS_battleObject_submenuRenderFolderAndChips_81341A0);
+    draw_panel_strip(submenu, CHIP_PACK_COLUMN_battleObject_submenuRenderFolderAndChips_81341A0, A_unk_20345C4, CHIP_PACK_WIDTH_battleObject_submenuRenderFolderAndChips_81341A0);
 
     s32 slide = submenu->ScrollX;
     s32 prevSlide = submenu->ScrollXPrev;
 
     if (slide >= prevSlide) {
         /* moved left (or not at all): blank the columns uncovered on the right */
-        s32 column = 0x1C - slide;
+        s32 column = PANEL_RIGHT_EDGE - slide;
 
         if (column >= 0)
-            call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0(column, 2, PANEL_BLOCK, 0,
-                                  slide - prevSlide, 0x10);
+            call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0(column, HEADER_TOP, PANEL_BLOCK, 0,
+                                  slide - prevSlide, WHOLE_PANEL_HEIGHT);
     } else {
         /* moved right: blank the columns uncovered on the left, in two parts */
         s32 distance = prevSlide - slide;
 
-        clear_left_of_panel(0xB, slide, distance, 2, 2);
-        clear_left_of_panel(0xD, slide, distance, PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
+        clear_left_of_panel(HEADER_LEFT_COLUMN, slide, distance, HEADER_TOP, HEADER_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
+        clear_left_of_panel(BODY_LEFT_COLUMN, slide, distance, PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
     }
 }
 
@@ -13376,21 +13311,46 @@ static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile,
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* Fields of the folder edit screen object */
-#define FOLDER_SCROLL_X       0x18  /* s16: current horizontal scroll, in tiles */
-#define FOLDER_PREV_SCROLL_X  0x1A  /* s16: scroll the columns are compared against to clear leftovers */
-#define FOLDER_LIST_TOP       0x2E  /* u16: chip list position passed to the row builders */
-
 enum {
     LIST_ROWS = 7,            /* chip rows shown at once */
     PANEL_TOP = 4,            /* tile row where the list starts */
     PANEL_HEIGHT = 14,        /* two tiles per chip row */
-    PANEL_TILE_BLOCK = 2
+    PANEL_TILE_BLOCK = 2,
+
+    /* tile columns of the list's parts before scrolling, and their widths */
+    NAME_COLUMN = 0x21,
+    NAME_WIDTH = 8,
+    CHIP_GFX_COLUMN = 0x1F,
+    CHIP_GFX_WIDTH = 2,
+    CHIP_ICON_COLUMN = 0x29,
+    CHIP_ICON_WIDTH = 2,
+    ICON_SLOT_COLUMN = 0x2B,
+    ICON_SLOT_WIDTH = 1,
+    CHIP_PACK_COLUMN = 0x2C,
+    CHIP_PACK_WIDTH = 2,
+    PANEL_COLUMN = 0x2E,
+    PANEL_WIDTH_battleObject_drawFolderEditScreenGfx_8134310 = 2,
+
+    LIST_LEFT_COLUMN = CHIP_GFX_COLUMN,
+    LIST_RIGHT_COLUMN = PANEL_COLUMN + PANEL_WIDTH_battleObject_drawFolderEditScreenGfx_8134310,
+
+    /* palettes, first tiles and VRAM destinations of the list graphics */
+    NAME_PALETTE = 0xB,
+    CHIP_GFX_VRAM = 0x6007600,
+    CHIP_ICON_PALETTE = 0xA,
+    CHIP_ICON_FIRST_TILE = 0x35C,
+    CHIP_ICON_VRAM = 0x6006B80,
+    ICON_SLOT_PALETTE = 0xB,
+    ICON_SLOT_FIRST_TILE = 0x216,
+    CHIP_PACK_PALETTE = 9,
+    CHIP_PACK_FIRST_TILE = 0x34F,
+    PANEL_PALETTE = 0xB,
+    PANEL_FIRST_TILE = 0x200
 };
 
 /* Copy one column group of the chip list to the background, shifted left by the scroll. */
 static void copy_list_column(SubMenu *object, u32 base_x, u32 tile_ids, u32 width) {
-    u32 x = base_x - (u32)object->ScrollX;
+    u32 x = base_x - object->ScrollX;
 
     call_CopyBackgroundTiles_battleObject_drawFolderEditScreenGfx_8134310(x, PANEL_TOP, PANEL_TILE_BLOCK, tile_ids, width, PANEL_HEIGHT);
 }
@@ -13403,17 +13363,17 @@ static void clear_list_strip(s32 x, s32 width) {
 /* Clear the columns that the list has scrolled away from. */
 static void clear_scrolled_columns(SubMenu *object) {
     s32 scroll = object->ScrollX;
-    s32 delta = scroll - (u32)object->ScrollXPrev;
+    s32 delta = scroll - object->ScrollXPrev;
 
     if (delta >= 0) {
         /* clear to the right of the list */
-        s32 x = 0x30 - scroll;
+        s32 x = LIST_RIGHT_COLUMN - scroll;
         if (x >= 0)
             clear_list_strip(x, delta);
     } else {
         /* clear to the left of the list, clipped at column 0 */
         s32 width = -delta;
-        s32 x = 0x1F - scroll - width;
+        s32 x = LIST_LEFT_COLUMN - scroll - width;
         if (x < 0) {
             width += x;
             if (width < 0)
@@ -13428,34 +13388,34 @@ static void clear_scrolled_columns(SubMenu *object) {
 void draw_folder_edit_screen(SubMenu *object) {
     /* chip names */
     call_battle_drawChipSelectFighterNames_81200EC(
-        object->ListTop, A_unk_202A3E0, A_eTileIds20345FC, 0xB, LIST_ROWS);
-    copy_list_column(object, 0x21, A_eTileIds20345FC, 8);
+        object->ListTop, A_unk_202A3E0, A_eTileIds20345FC, NAME_PALETTE, LIST_ROWS);
+    copy_list_column(object, NAME_COLUMN, A_eTileIds20345FC, NAME_WIDTH);
 
     /* chip graphics */
     call_battle_loadFolderChipGfx_8120390(
         object->ListTop, A_unk_202A3E0, A_eTileIds20346DC,
-        A_byte_81331B4, 0x6007600, LIST_ROWS);
-    copy_list_column(object, 0x1F, A_eTileIds20346DC, 2);
+        A_byte_81331B4, CHIP_GFX_VRAM, LIST_ROWS);
+    copy_list_column(object, CHIP_GFX_COLUMN, A_eTileIds20346DC, CHIP_GFX_WIDTH);
 
     call_battle_buildChipFolderOamPack_81203E4(
         object->ListTop, A_unk_202A3E0, A_eTileIds2034714,
-        (0xA << 12) | 0x35C, 0x6006B80, LIST_ROWS);
-    copy_list_column(object, 0x29, A_eTileIds2034714, 2);
+        (CHIP_ICON_PALETTE << 12) | CHIP_ICON_FIRST_TILE, CHIP_ICON_VRAM, LIST_ROWS);
+    copy_list_column(object, CHIP_ICON_COLUMN, A_eTileIds2034714, CHIP_ICON_WIDTH);
 
     call_battle_loadChipIconSlots_8120458(
         object->ListTop, A_unk_202A3E0, A_eTileIds203474C,
-        (0xB << 12) | 0x216, LIST_ROWS);
-    copy_list_column(object, 0x2B, A_eTileIds203474C, 1);
+        (ICON_SLOT_PALETTE << 12) | ICON_SLOT_FIRST_TILE, LIST_ROWS);
+    copy_list_column(object, ICON_SLOT_COLUMN, A_eTileIds203474C, ICON_SLOT_WIDTH);
 
     call_battle_fillChipPackEntries_81204C4(
         object->ListTop, A_unk_202A3E0, eTileIds2034768,
-        (9 << 12) | 0x34F, LIST_ROWS);
-    copy_list_column(object, 0x2C, A_eTileIds2034768, 2);
+        (CHIP_PACK_PALETTE << 12) | CHIP_PACK_FIRST_TILE, LIST_ROWS);
+    copy_list_column(object, CHIP_PACK_COLUMN, A_eTileIds2034768, CHIP_PACK_WIDTH);
 
     call_sub_8120618(
         object->ListTop, A_unk_202A3E0, eTileIds20347A0,
-        (0xB << 12) | 0x200, LIST_ROWS);
-    copy_list_column(object, 0x2E, A_eTileIds20347A0, 2);
+        (PANEL_PALETTE << 12) | PANEL_FIRST_TILE, LIST_ROWS);
+    copy_list_column(object, PANEL_COLUMN, A_eTileIds20347A0, PANEL_WIDTH_battleObject_drawFolderEditScreenGfx_8134310);
 
     clear_scrolled_columns(object);
 }

@@ -299,67 +299,67 @@ static inline u32 call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(u32 high
 
 #define EVENT_EVENT_CUR_DIR_LOCKED 0x15
 
-/* Load and apply one overworld cutscene entry. Reads the current entry index from context+6, looks up
- * a 20-byte record in the cutscene table, optionally decompresses its text archive, advances the
- * index, and (if the entry's flag bit 0 is set) configures the player and camera. Always stores bit 7
- * of the flags byte to context+8 (direction-lock status). Returns 0, so the caller sees Z set and N
- * clear. */
-static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *context, u32 *outR1) {
+enum {
+    EVENT_CUR_DIR_LOCKED_HIGH_BYTE = 0x17, /* high byte of the "facing direction locked" event flag */
+    ENTRY_FLAG_SETUP_SCENE = 1,            /* entry flag: configure the player and camera */
+    ENTRY_FLAG_DIR_LOCK_SHIFT = 7          /* entry flag bit holding the direction-lock status */
+};
+
+/* Load and apply one overworld cutscene entry. Reads the current entry index from the cutscene state,
+ * looks up its 20-byte record in the cutscene table, optionally decompresses its text archive,
+ * advances the index, and (if the entry asks for it) configures the player and camera. Always stores
+ * the entry's direction-lock status. Returns 0, so the caller sees Z set and N clear. */
+static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *context) {
     u32 entryIdx = context->unk_06;
     const Rec_byte_8098E9C *tableEntry = &byte_8098E9C[entryIdx];
 
     /* Decompress the text archive referenced by this entry (if any) */
     u32 archivePtr = tableEntry->unk_00;
     if (archivePtr != 0) {
-        u32 res =
-            call_DecompressTextArchiveForCutscene(archivePtr);
-        context->unk_30 = res;
+        u32 archive = call_DecompressTextArchiveForCutscene(archivePtr);
+        context->unk_30 = archive;
     }
 
-    /* Advance the cutscene state to the next entry index stored in field 4 */
+    /* Advance the cutscene state to the entry's next index */
     context->unk_06 = tableEntry->unk_04;
 
-    /* Bit 0 of the flags field (byte +7) gates the player/camera setup block */
     u32 flags = tableEntry->unk_07;
-    *outR1 = 1;
-    if (flags & 1) {
-        /* Set the player's facing direction from field +5 */
+    if (flags & ENTRY_FLAG_SETUP_SCENE) {
+        /* Set the player's facing direction */
         call_SetOWPlayerFacingDirection_ow_cutsceneLoadEntry(tableEntry->unk_05);
 
-        /* Select a fixed animation based on fields +6 and +5 */
+        /* Select a fixed animation: animation base plus facing direction */
         call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_cutsceneLoadEntry(
-            (u32)tableEntry->unk_06 + (u32)tableEntry->unk_05);
+            tableEntry->unk_06 + tableEntry->unk_05);
 
-        /* Player position: signed shorts at +8, +10, +12 converted to 16.16 fixed */
-        u32 px = (tableEntry->unk_08)  << 16;
-        u32 py = (tableEntry->unk_0A) << 16;
-        u32 pz = (tableEntry->unk_0C) << 16;
+        /* Player position, converted to 16.16 fixed */
+        u32 px = tableEntry->unk_08 << 16;
+        u32 py = tableEntry->unk_0A << 16;
+        u32 pz = tableEntry->unk_0C << 16;
         call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_cutsceneLoadEntry(px, py, pz);
 
         /* Reset a camera auxiliary field */
         call_camera_writeUnk03_14_80301b2_ow_cutsceneLoadEntry(0, py);
 
-        /* Camera position: signed shorts at +14, +16, +18 in 16.16 fixed */
-        u32 cx = (tableEntry->unk_0E) << 16;
-        u32 cy = (tableEntry->unk_10) << 16;
-        u32 cz = (tableEntry->unk_12) << 16;
+        /* Camera position in 16.16 fixed */
+        u32 cx = tableEntry->unk_0E << 16;
+        u32 cy = tableEntry->unk_10 << 16;
+        u32 cz = tableEntry->unk_12 << 16;
         call_SetCameraXYZ_ow_cutsceneLoadEntry(cx, cy, cz);
 
         /* Unlock the player's facing direction */
-        u32 cleared =
-            call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(0x17, EVENT_EVENT_CUR_DIR_LOCKED);
-        *outR1 = cleared;
+        call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(EVENT_CUR_DIR_LOCKED_HIGH_BYTE,
+                                                              EVENT_EVENT_CUR_DIR_LOCKED);
     }
 
-    /* Store bit 7 of the flags field as the direction-lock indicator */
-    context->unk_08 = (flags >> 7) & 1;
+    /* Store the direction-lock indicator */
+    context->unk_08 = (flags >> ENTRY_FLAG_DIR_LOCK_SHIFT) & 1;
 
     return 0;
 }
 
 Next ow_cutsceneLoadEntry(void) {
-    u32 r1;
-    R0 = ow_cutsceneLoadEntry_logic(G(Rec_ow_cutsceneLoadEntry_logic_context, R5), &r1);
+    R0 = ow_cutsceneLoadEntry_logic(G(Rec_ow_cutsceneLoadEntry_logic_context, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
