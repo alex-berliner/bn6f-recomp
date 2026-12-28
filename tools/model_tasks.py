@@ -777,7 +777,12 @@ def callee_types(name: str, part: str) -> list[str]:
     return protos + [squash(re.sub(r"/\*.*?\*/", "", d, flags=re.S)) for t, d in sorted(shared_result_types().items()) if t.split()[-1] in words]
 
 
+RESUME: dict[str, Path] = {}      # part -> the last attempt of an earlier run to go on from (run --resume)
+
+
 def convert(task: str, name: str, model: str, rounds: int = 2) -> dict[str, Any]:
+    """Up to ROUNDS answers of MODEL for a part. With an attempt in RESUME: it is checked in today's tree first (a pass costs nothing: its
+    callees may have been converted since), and the model goes on from it when all that is wrong is that it is not idiomatic."""
     d = rdir(name)
     d.mkdir(parents=True, exist_ok=True)
     old = cc.typed_file_parts()[name][1].text
@@ -787,8 +792,18 @@ def convert(task: str, name: str, model: str, rounds: int = 2) -> dict[str, Any]
     (d / "old_part.c").write_text(old + "\n")
     (d / "deps.json").write_text(json.dumps(interface(name), indent=1) + "\n")
     attempts, code, report, ok = [], "", "", False
+    if name in RESUME:
+        code = RESUME[name].read_text().rstrip("\n")
+        (d / "attempt0.c").write_text(code + "\n")
+        ok, report = check(name, code, body, task)
+        (d / "report0.txt").write_text(report + "\n")
+        attempts.append({"model": "resume", "round": 0, "tokens": 0, "passed": ok, "failure": None if ok else cc.failure_kind(report)})
+        if ok:
+            (d / "code.c").write_text(code + "\n")
+        if ok or attempts[0]["failure"] != "not idiomatic" or model == "check":
+            rounds = 0
     for number in range(1, rounds + 1):
-        blocks = [first] if number == 1 else cc.repair_blocks(first, report, code)
+        blocks = cc.repair_blocks(first, report, code) if code else [first]
         reply = backends.ask(model, system_prompt(task), blocks)
         got = farm.extract_code(reply.text)
         row = {"model": model, "round": number, **reply.usage, "tokens": cc.tokens(reply.usage)}
@@ -886,7 +901,9 @@ def open_parts(task: str, which: str = "", retry: bool = False) -> list[str]:
 
 def cmd_run(a: argparse.Namespace) -> None:
     warm(test=True)
-    todo = a.names or open_parts(a.task, a.group)
+    if a.resume:
+        RESUME.update((n, Path(f)) for n, f in (x.split("\t") for x in Path(a.resume).read_text().splitlines()))
+    todo = a.names or list(RESUME) or open_parts(a.task, a.group)
     if a.sample:
         import random
         random.Random(a.sample).shuffle(todo)
@@ -903,7 +920,7 @@ def cmd_run(a: argparse.Namespace) -> None:
             while len(jobs) < a.jobs and sent < len(todo) and not stopped:
                 if sent % (8 if a.model.startswith("codex") else 40) == 0:   # the meter is read before each run of 40 (Codex: 8 are about 1% of its week)
                     while True:
-                        used = session(a.model)
+                        used = 0.0 if a.model == "check" else session(a.model)
                         if (STORE / "stop").exists():     # a new limit while a run goes on
                             a.stop = float((STORE / "stop").read_text())
                         if used < a.stop or not a.wait:
@@ -1454,6 +1471,7 @@ def main() -> None:
             p.add_argument("names", nargs="*")
             p.add_argument("-j", "--jobs", type=int, default=6)
             p.add_argument("--model", default="sonnet")
+            p.add_argument("--resume", default="", help="a file of PART<tab>ATTEMPT.c: go on from these attempts of an earlier run (--model check: only check them in today's tree)")
             p.add_argument("--stop", type=float, default=72)
             p.add_argument("--wait", action="store_true", help="at the limit wait for the next window (or a new limit in STORE/stop)")
             p.add_argument("--tests", type=int, default=4, help="function tests at a time")
