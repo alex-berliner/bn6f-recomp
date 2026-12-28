@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BN6 dependency graph</title>
+<meta name="claude:search" content="Interactive dependency graph of the @@OPEN@@ functions still open in the BN6 readable-C port. Dots are functions stacked in layers by how long a chain of open functions sits below them; size shows how many others they hold up. Tap a dot or search a name to see its current C code, what it waits on and what waits on it. Also: call graph, blocker map, work order.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#111,#f1f1ee);--mute:light-dark(#5c5c58,#aaa9a3);--line:light-dark(#dcdcd7,#363633);--soft:light-dark(#f4f4f1,#1f1f1d);
+--c0:light-dark(#257de0,#338ced);--c1:light-dark(#00b894,#00a888);--c2:light-dark(#f47230,#e76624);--hot:light-dark(#111,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1440px;margin:auto;padding:28px max(16px,3vw) 56px}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;font-weight:800;margin:0 0 12px;max-width:22ch}
+h2{font-size:22px;margin:40px 0 10px;line-height:1.2}p{max-width:68ch;margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0;font-size:15px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:var(--k);vertical-align:-1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,var(--side,480px));border-top:4px solid var(--ink);padding-top:14px}
+#box{position:relative}canvas{display:block;width:100%;cursor:pointer;touch-action:pan-y}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:4px;max-width:260px;overflow-wrap:anywhere;display:none;z-index:2}
+#grip{cursor:col-resize;touch-action:none;display:flex;justify-content:center;border-radius:4px}#grip::before{content:"";width:2px;background:var(--line)}#grip::after{content:"";position:sticky;top:45vh;width:8px;height:48px;border-radius:4px;background:var(--mute);margin-left:-5px}#grip:hover::before,#grip.on::before{background:var(--c0)}#grip:hover::after,#grip.on::after{background:var(--c0)}#grip:focus-visible{outline:3px solid var(--c0)}
+aside{position:sticky;top:12px;align-self:start;max-height:94vh;overflow:auto}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+input{width:100%;height:44px;font:16px Archivo,sans-serif;padding:0 12px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+#info h3{font-size:18px;line-height:1.25;overflow-wrap:anywhere;margin:16px 0 6px}#info h4{font-size:14px;margin:14px 0 4px}
+.big{font-size:40px;font-weight:800;line-height:1}
+button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+.l button{display:block;width:100%;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}.l button:hover{background:var(--soft)}
+.top button{display:grid;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);font-size:15px}.top button:hover{background:var(--soft)}
+.top b{overflow-wrap:anywhere;font-weight:600}.top small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.bar{display:flex;align-items:center;gap:8px}.bar i{height:14px;border-radius:0 4px 4px 0;background:var(--k)}
+ol{padding-left:22px;max-width:70ch}li{margin:6px 0}
+pre{margin:0;max-height:52vh;overflow:auto;background:var(--soft);padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4}pre i{font-style:normal;color:var(--mute)}pre b{font-weight:700}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}.ch button{border:2px solid var(--ink);border-radius:4px;padding:0 14px;min-height:44px;font-weight:600;font-size:14px;flex:none}.ch .mute{overflow-wrap:anywhere}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}#grip{display:none}aside{position:static;max-height:none;order:-1;margin-bottom:20px}}
+</style></head><body><main>
+<h1 id="ttl">One function holds up @@TOP@@ of the @@OPEN@@ left</h1>
+<p>Each dot is a function that is not finished yet. A function counts as finished only when everything it calls has a clean C interface, so the ones at the bottom come first. A bigger dot holds up more functions above it. Tap one to see its code and its connections; dots with no link to it fade.</p>
+<div class="key"><span style="--k:var(--c0)">No open function below it: can be worked on now</span><span style="--k:var(--c1)">Its own C is clean, only waiting on others</span><span style="--k:var(--c2)">Needs a rewrite and is waiting on others</span></div>
+<div class="wrap"><div id="box"><canvas id="cv" role="img" aria-label="Layered dependency graph of open functions; the same data can be searched by name"></canvas><div id="tip"></div></div>
+<div id="grip" role="separator" aria-orientation="vertical" aria-label="Resize the graph and the details" tabindex="0" title="Drag to resize, double-click to reset"></div>
+<aside><label for="q">Find a function</label><input id="q" list="dl" autocomplete="off" placeholder="Type part of a name"><datalist id="dl"></datalist><div id="info"><p class="mute">Loading the graph…</p></div></aside></div>
+<h2>The functions that hold up the most others</h2><p class="mute">Counts every open function above it, through any chain. Tap one to light it up in the graph.</p><div class="top" id="top"></div>
+<h2>How a function gets picked</h2>
+<ol><li>Free fixes come first: anything a script can convert without a model, such as turning a call through registers into a normal C call.</li><li>Then functions with nothing open below them, ranked by expected score gain per token. The gain counts the function itself plus the callers it is the last blocker for.</li><li>A function that keeps failing waits until something below it changes.</li></ol>
+<p>In practice I also choose by hand which kind of work to run next, so the ranking is a guide and not a fixed queue.</p>
+<p class="mute">Snapshot of @@SNAPSHOT@@. A call through a jump table counts as waiting on every open function in that table. Functions with no open callee can still need work on their own calls.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d'),css=v=>{const s=document.createElement('i');s.style.color=`var(${v})`;document.body.append(s);const c=getComputedStyle(s).color;s.remove();return c};
+let N=[],P=[],up=[],sel=-1,hov=-1,H=0,bands=[];
+const stat={'never tried':'no rewrite tried in the recent rounds','not idiomatic':'tried: works, but the C was not clean enough','has pass':'has a passing rewrite, not on master in finished form','behaviour':'tried: behaved differently from the original','preserves':'tried: changed a register its callers rely on','registers':'tried: left the wrong value in a register','compile':'tried: did not compile'};
+const rad=n=>2.1+Math.sqrt(n[2])*.62;
+function reach(i,next){const s=new Set(),t=[i];while(t.length)for(const j of next(t.pop()))if(!s.has(j)&&j!==i){s.add(j);t.push(j)}return s}
+function layout(){const w=cv.clientWidth,max=Math.max(...N.map(n=>n[1]));bands=[];let y=4;P=[];
+ for(let d=max;d>=0;d--){const ids=N.map((_,i)=>i).filter(i=>N[i][1]===d).sort((a,b)=>N[b][2]-N[a][2]||N[a][4]-N[b][4]);bands.push([d,y,ids.length]);y+=26;let x=0,rowMax=0;
+  for(const i of ids){const r=rad(N[i]);if(x+2*r>w){x=0;y+=rowMax*2+2;rowMax=0}rowMax=rowMax||r;P[i]=[x+r,y+rowMax,r];x+=2*r+2.4}y+=rowMax*2+14}H=y}
+function draw(){const w=cv.clientWidth,k=devicePixelRatio||1;cv.style.height=H+'px';cv.width=w*k;cv.height=H*k;cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,w,H);
+ const C=[css('--c0'),css('--c1'),css('--c2')],ink=css('--ink'),mute=css('--mute'),line=css('--line');cx.font='600 13px Archivo,sans-serif';
+ for(const [d,y,n] of bands){cx.fillStyle=line;cx.fillRect(0,y,w,1);}
+ const a=sel<0?null:reach(sel,i=>up[i]),b=sel<0?null:reach(sel,i=>N[i][8]);
+ if(sel>=0){const set=new Set([...a,...b,sel]);cx.lineWidth=1;cx.strokeStyle=ink;cx.globalAlpha=a.size+b.size>120?.14:.35;cx.beginPath();for(const i of set)for(const j of N[i][8])if(set.has(j)&&((a.has(i)||i===sel)&&(a.has(j)||j===sel)||(b.has(j))&&(b.has(i)||i===sel))){const p=P[i],q=P[j],m=(p[1]+q[1])/2;cx.moveTo(p[0],p[1]);cx.bezierCurveTo(p[0],m,q[0],m,q[0],q[1])}cx.stroke()}
+ N.forEach((n,i)=>{const p=P[i],on=sel<0||i===sel||a.has(i)||b.has(i);cx.globalAlpha=on?1:.17;cx.fillStyle=C[n[4]];cx.beginPath();cx.arc(p[0],p[1],p[2],0,7);cx.fill();if(i===sel||i===hov){cx.globalAlpha=1;cx.strokeStyle=ink;cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],p[2]+2.5,0,7);cx.stroke()}});cx.globalAlpha=1;const bg=css('--bg');for(const [d,y,n] of bands){const s=(d?`${d} open step${d>1?'s':''} below`:'Nothing open below')+` · ${n.toLocaleString('en-US')}`;cx.fillStyle=bg;cx.fillRect(0,y+3,cx.measureText(s).width+8,19);cx.fillStyle=mute;cx.fillText(s,0,y+17)}}
+const mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+function list(box,title,ids){if(!ids.length)return;box.append(mk('h4',`${title} (${ids.length})`));const l=mk('div',null,'l');for(const i of ids.slice(0,12)){const b=mk('button',N[i][0]);b.onclick=()=>pick(i);l.append(b)}box.append(l);if(ids.length>12)box.append(mk('p',`and ${ids.length-12} more`,'mute'))}
+const grip=$('grip'),wrap=grip.parentNode,side=()=>document.querySelector('aside').offsetWidth;
+function size(v,save=true){const w=wrap.clientWidth;v=v&&Math.round(Math.max(240,Math.min(v,w-266)));if(v)wrap.style.setProperty('--side',v+'px');else wrap.style.removeProperty('--side');grip.setAttribute('aria-valuenow',Math.round(100-side()/w*100));if(save)try{v?localStorage.setItem('side',v):localStorage.removeItem('side')}catch{}}
+grip.onpointerdown=e=>{e.preventDefault();grip.setPointerCapture(e.pointerId);grip.classList.add('on');const x=e.clientX,s=side();grip.onpointermove=m=>size(s+x-m.clientX)};
+grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null;grip.classList.remove('on')};
+grip.ondblclick=()=>size(0);grip.onkeydown=e=>{const d={ArrowLeft:40,ArrowRight:-40}[e.key];if(d){e.preventDefault();size(side()+d)}};
+try{const v=+localStorage.getItem('side');if(v)size(v,false)}catch{}
+const shard={};
+function paint(pre,src){for(const m of src.matchAll(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|\b(if|else|for|while|do|switch|case|default|break|continue|return|static|inline|const|void|struct|enum|typedef|sizeof|goto)\b|[\s\S]+?(?=\/\*|\/\/|\b(?:if|else|for|while|do|switch|case|default|break|continue|return|static|inline|const|void|struct|enum|typedef|sizeof|goto)\b|$)/g))pre.append(m[1]?mk('i',m[1]):m[2]?mk('b',m[2]):m[0])}
+async function code(box,i){const k=Math.floor(i/100);try{const c=(await(shard[k]??=fetch(`code/${k}.json`).then(r=>{if(!r.ok)throw r.status;return r.json()})))[i%100];if(sel!==i)return;if(!c){box.textContent='No code found for this function.';return}
+ const h=mk('div',null,'ch'),b=mk('button','Copy code'),pre=mk('pre');pre.tabIndex=0;b.onclick=()=>navigator.clipboard.writeText(c[2]).then(()=>b.textContent='Copied',()=>b.textContent='Copy failed');h.append(mk('span',`${c[0].split('/').pop()}, line ${c[1]}`,'mute'),b);paint(pre,c[2]);box.replaceChildren(h,pre)}catch(e){delete shard[k];if(sel===i)box.textContent='The code did not load. Tap the dot again.'}}
+function pick(i){sel=i===sel?-1:i;const f=$('info');f.replaceChildren();if(sel<0){f.append(mk('p','Tap a dot to see its connections.','mute'));draw();return}
+ const n=N[sel],by=(x,y)=>N[y][2]-N[x][2];f.append(mk('h3',n[0]),mk('div',n[2].toLocaleString('en-US'),'big'),mk('p','open functions above it','mute'),mk('p',`State: ${stat[n[7]]||'tried: '+(n[7]||'no result')}.`));const cb=mk('div','Loading the code…');f.append(cb);code(cb,sel);if(n[5])f.append(mk('p',`Also calls ${n[5]} finished function${n[5]>1?'s':''} in the old register style.`,'mute'));
+ list(f,'Waits on',[...n[8]].sort(by));list(f,'Directly waiting on it',[...up[sel]].sort(by));draw()}
+const hit=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=-1,m=100;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y)-p[2];if(d<m){m=d;b=i}});return m<7?b:-1};
+cv.onmousemove=e=>{const h=hit(e);if(h!==hov){hov=h;draw()}const t=$('tip');if(h<0){t.style.display='none';return}t.textContent=`${N[h][0]} · holds up ${N[h][2]}`;t.style.display='block';const x=P[h][0];t.style.left=Math.max(0,Math.min(x-60,cv.clientWidth-t.offsetWidth))+'px';t.style.top=P[h][1]+P[h][2]+8+'px'};
+cv.onmouseleave=()=>{hov=-1;$('tip').style.display='none';draw()};cv.onclick=e=>{const h=hit(e);if(h>=0)pick(h);else if(sel>=0)pick(sel)};
+$('q').oninput=e=>{const v=e.target.value.trim(),i=N.findIndex(n=>n[0]===v);if(i>=0&&i!==sel)pick(i)};
+$('q').onkeydown=e=>{if(e.key==='Enter'){const v=e.target.value.trim().toLowerCase(),i=N.findIndex(n=>n[0].toLowerCase().includes(v));if(v&&i>=0&&i!==sel)pick(i)}};
+fetch('nodes.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{N=d;up=N.map(()=>[]);N.forEach((n,i)=>n[8].forEach(j=>up[j].push(i)));for(const n of N){const o=document.createElement('option');o.value=n[0];$('dl').append(o)}
+ const best=N.map((_,i)=>i).sort((a,b)=>N[b][2]-N[a][2]).slice(0,12),mx=N[best[0]][2];for(const i of best){const b=mk('button'),t=mk('b',N[i][0]),r=mk('span',null,'bar'),z=mk('i');t.append(mk('small',stat[N[i][7]]||N[i][7]));z.style.cssText=`width:${N[i][2]/mx*80}%;--k:var(--c${N[i][4]})`;r.append(z,mk('span',N[i][2]));b.append(t,r);b.onclick=()=>{if(sel!==i)pick(i);$('box').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};$('top').append(b)}
+ layout();pick(best[0]);let lw=cv.clientWidth;const ro=new ResizeObserver(()=>{if(cv.clientWidth!==lw){lw=cv.clientWidth;layout();draw()}});ro.observe(cv);
+ const mo=new MutationObserver(draw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);document.fonts?.ready.then(draw)}).catch(()=>{$('info').textContent='The graph data did not load. Reload the page.'});
+}</script></body></html>
