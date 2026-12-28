@@ -100,6 +100,8 @@ class Tree:
         self.left: Counter = Counter()
         self.left_where: list[tuple[str, str, str]] = []
         self.groups_uf: dict[str, str] = {}
+        self.lost: set[str] = set()
+        self.refused: set[tuple[str, str, int]] = set()      # (owner, function, parameter index) that stay u32 (keep_clean)
 
     def _reindex(self, owner: str) -> None:
         for w in set(IDENT.findall(self.blank(owner))):
@@ -250,6 +252,10 @@ def analyse(tree: Tree, fn: Fn, index: int) -> Param:
 CALL_KIND = ("typed pointer passed", "register (R<n>)", "u32 variable", "expression", "ObjectHeader cast", "byte view cast")
 
 
+# a pointer variable passed as a number, in each form the tree has: (u32)(uintptr_t)p, (uintptr_t)p (after tools/cast_pass.py), (u32)p
+ADDRESS_OF_VAR = re.compile(r"(?:\(u32\)\(uintptr_t\)|\(uintptr_t\)|\(u32\))(?:([A-Za-z_]\w*)|\(([A-Za-z_]\w*)\))")
+
+
 def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Counter) -> tuple[str, str]:
     """(kind, new text) of one argument ARG of a call whose parameter becomes `T *`; Left when it cannot."""
     m = sp.model()
@@ -267,7 +273,7 @@ def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Cou
     whole = re.fullmatch(r"A_(e\w+)", a)
     if whole and m.globals.get(whole[1]) and m.canon(m.globals[whole[1]]) == m.canon(T):
         return "typed pointer passed", "&" + whole[1]
-    if "&" in a.replace("&&", "") or "uintptr_t" in a and not re.fullmatch(r"\(u32\)\(uintptr_t\)\(?\w+\)?", a):
+    if "&" in a.replace("&&", "") or "uintptr_t" in a and not ADDRESS_OF_VAR.fullmatch(a):
         raise Left("pointer expression of unknown type")
     env_p = pointer_vars(tree.text[owner], tree.blank(owner), at) if at else {}
     g = re.fullmatch(r"G\((\w+),\s*(.*)\)", a, re.S)
@@ -275,8 +281,8 @@ def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Cou
         if g[1] == T:
             return "typed pointer passed", a
         raise Left("argument is G(another struct)")
-    q = re.fullmatch(r"\(u32\)\(uintptr_t\)\(?(\w+)\)?", a)
-    ident = q[1] if q else (a if re.fullmatch(r"[A-Za-z_]\w*", a) else None)
+    q = ADDRESS_OF_VAR.fullmatch(a)
+    ident = (q[1] or q[2]) if q else (a if re.fullmatch(r"[A-Za-z_]\w*", a) else None)
     if ident and ident in env_p:
         have = env_p[ident]
         if have == T or m.canon(have) == m.canon(T):
@@ -340,6 +346,8 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
     """Retype parameter INDEX of FN to `T *` and update every use site; Left (and no change) when impossible."""
     param = analyse(tree, fn, index)
     name, T = fn.name, param.struct
+    if (fn.owner, name, index) in tree.refused:
+        raise Left("a clean caller would get a conversion")
     if name in header_names() and not fn.static:
         raise Left("declared in a header")
     scope = tree.scope(fn)
@@ -348,6 +356,7 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
     sites = call_sites(tree, name, scope)
     edits: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
     kinds: Counter = Counter()
+    added: list[tuple[str, str]] = []
     for owner, pos, what in sites:
         b = tree.blank(owner)
         if what == "def":
@@ -370,6 +379,8 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
         kinds[kind] += 1
         if new != tree.text[owner][lo:hi]:
             edits[owner].append((lo, hi, new))
+            if at is not None and not at.name.startswith("call_"):
+                added.append((owner, new))
     # the definition's own edits (offsets of the part's text before any edit)
     do = fn.owner
     lo, hi = sp.strip_range(tree.blank(do), *fn.params[index])
@@ -394,7 +405,7 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
     for owner, t in new_text.items():
         tree.set_text(owner, t)
     return {"fn": name, "param": param.name, "struct": T, "owners": touched, "callers": dict(kinds),
-            "decl": bool(param.decl)}
+            "decl": bool(param.decl), "key": (do, name, index), "added": added}
 
 
 # ── the fixpoint ────────────────────────────────────────────────────────────────────────────────────────
@@ -438,6 +449,33 @@ def run(tree: Tree, only: set[str] | None = None) -> Tree:
     tree.left = Counter(seen_left.values())
     tree.left_where = [(o, n, why) for (o, n), why in sorted(seen_left.items())]
     return tree
+
+
+def keep_clean(texts: dict[str, str], files: dict[str, str]) -> Tree:
+    """run() without the retypes that take a part from idiomatic text to text with a conversion: the parameters whose callers got a
+    `G(T, x)` there stay u32, and the run is done again, until every part that was clean still is."""
+    import north_star as ns
+    memo: dict[str, bool] = {}
+
+    def clean(text: str) -> bool:
+        if text not in memo:
+            memo[text] = ns.idiomatic_text(text)[0]
+        return memo[text]
+
+    refused: set[tuple[str, str, int]] = set()
+    while True:
+        tree = Tree(texts, files)
+        tree.refused = refused
+        run(tree)
+        lost = {o for o, t in tree.text.items() if t != tree.old[o] and clean(tree.old[o]) and not clean(t)}
+        new = {op["key"] for op in tree.ops for o, snippet in op["added"] if o in lost and "G(" in snippet and snippet in tree.text[o]}
+        for o in lost - {o for op in tree.ops if op["key"] in new for o in op["owners"]}:     # no conversion explains it: none of its retypes
+            new |= {op["key"] for op in tree.ops if o in op["owners"]}
+        if not new:
+            tree.lost = lost
+            return tree
+        refused = refused | new
+        print(f"{len(lost)} clean parts lost, {len(new)} parameters stay u32", flush=True)
 
 
 def groups_of(tree: Tree) -> list[dict]:
@@ -490,8 +528,12 @@ def executed() -> set[str]:
     return sp.executed()
 
 
+KEEP_CLEAN = False          # --keep-clean
+
+
 def groups(game: Path = GAME, tree: Tree | None = None) -> tuple[Tree, list[dict]]:
-    tree = run(tree or load(game))
+    tree = tree or load(game)
+    tree = keep_clean(tree.old, tree.file) if KEEP_CLEAN else run(tree)
     return tree, groups_of(tree)
 
 
@@ -699,6 +741,7 @@ def main() -> None:
     for n in ("stats", "apply", "check", "show", "list"):
         p = sub.add_parser(n)
         p.add_argument("--game", default=str(GAME))
+        p.add_argument("--keep-clean", action="store_true", help="no retype that puts a conversion into a part that is idiomatic text")
         if n == "stats":
             p.add_argument("--list", metavar="FILE")
         elif n == "list":
@@ -707,6 +750,8 @@ def main() -> None:
         else:
             p.add_argument("names", nargs="+")
     a = ap.parse_args()
+    global KEEP_CLEAN
+    KEEP_CLEAN = a.keep_clean
     game = Path(a.game)
     if a.cmd == "stats":
         stats(game, a.list)

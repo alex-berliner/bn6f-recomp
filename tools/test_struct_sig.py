@@ -185,3 +185,29 @@ def test_idempotent():
     t = tree(a=CALLEE)
     again = ss.run(ss.Tree(t.text))
     assert again.text == t.text and not again.ops
+
+
+HIDE = """/* ── callee ── */
+void hide(u32 object_address) {
+    G(BattleObject, object_address)->Flags = 0;
+}
+"""
+
+
+def with_caller(caller: str) -> ss.Tree:
+    return ss.Tree({"callee": HIDE, "caller": "/* ── caller ── */\nvoid hide(u32 object_address);\n" + caller})
+
+
+def test_a_pointer_passed_as_a_number_in_each_form_is_passed_as_it_is():
+    for cast in ("(u32)(uintptr_t)", "(uintptr_t)", "(u32)"):
+        t = ss.run(with_caller(f"static void step(BattleObject *object) {{\n    hide({cast}object);\n}}\n"))
+        assert "hide(object);" in t.text["caller"], cast
+        assert "void hide(BattleObject *object_address);" in t.text["caller"]
+
+
+def test_keep_clean_refuses_a_parameter_that_puts_a_conversion_into_a_clean_part():
+    caller = "static void step(u32 *slots) {\n    hide(slots[0]);\n}\n"
+    assert "G(BattleObject, slots[0])" in ss.run(with_caller(caller)).text["caller"]
+    t = with_caller(caller)
+    kept = ss.keep_clean(t.old, t.file)
+    assert kept.text == t.old and not kept.lost
