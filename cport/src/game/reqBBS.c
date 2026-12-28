@@ -139,9 +139,9 @@ static inline ReqBBSGui *call_reqBBS_813E834_reqBBS_static_draw_813E0F8(ReqBBSGu
 
 void load_bbs_background(ReqBBSGui *object);
 /* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
-static inline u32 call_reqBBS_813E890_reqBBS_static_draw_813E0F8(u32 r5) {
-    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
-    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
+static inline u32 call_reqBBS_813E890_reqBBS_static_draw_813E0F8(ReqBBSGui *r5) {
+    load_bbs_background((ReqBBSGui *)(r5));
+    return (u32)(uintptr_t)((ReqBBSGui *)(r5));
 }
 
 typedef struct { u32 r5; } call_reqBBS_uncomp_813E5A0_result;
@@ -203,9 +203,9 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_reqBBS_sta
 
 void draw_header_text(ReqBBSGui *gui);
 /* generated wrapper: reqBBS_drawHeaderText calls its typed function draw_header_text directly (C values, no guest registers) */
-static inline u32 call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(u32 gui) {
-    draw_header_text(G(ReqBBSGui, gui));
-    return gui;
+static inline u32 call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(ReqBBSGui *gui) {
+    draw_header_text(gui);
+    return (u32)(uintptr_t)gui;
 }
 
 /* reqBBS_static_draw_813E0F8: resets the request-list GUI state, redraws the static
@@ -223,7 +223,7 @@ void reqBBS_static_draw(ReqBBSGui *gui) {
     /* Redraw the static screen parts. */
     gui = G(ReqBBSGui, call_reqBBS_vram_813E6D0((u32)(uintptr_t)gui).r5);
     gui = call_reqBBS_813E834_reqBBS_static_draw_813E0F8(gui);
-    gui = G(ReqBBSGui, call_reqBBS_813E890_reqBBS_static_draw_813E0F8((u32)(uintptr_t)gui));
+    gui = G(ReqBBSGui, call_reqBBS_813E890_reqBBS_static_draw_813E0F8(gui));
     gui = G(ReqBBSGui, call_reqBBS_uncomp_813E5A0((u32)(uintptr_t)gui).r5);
 
     u32 page_pos = gui->PagePos;
@@ -242,7 +242,7 @@ void reqBBS_static_draw(ReqBBSGui *gui) {
         /* No new requests to show: header-text state, render info 0x40 (stored as 0x5E40). */
         ST8((u32)(uintptr_t)gui, 4);
         ST8((u32)(uintptr_t)gui + 8, 5);
-        gui = G(ReqBBSGui, call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8((u32)(uintptr_t)gui));
+        gui = G(ReqBBSGui, call_reqBBS_drawHeaderText_reqBBS_static_draw_813E0F8(gui));
         RenderInfo *render_info = eToolkit.RenderInfoPtr;
         render_info->LCDControl = 0x5E40;
     } else {
@@ -286,8 +286,8 @@ static inline ReqBBSGui *call_reqBBS_813E534(ReqBBSGui *bbs) {
 
 struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, ReqBBSGui *obj);
 /* generated wrapper: reqBBS_813EDE4 calls its typed function reqbbs_stream_and_queue directly (C values, no guest registers) */
-static inline void call_reqBBS_813EDE4(u32 obj) {
-    reqbbs_stream_and_queue(0, 0, 0, 0, G(ReqBBSGui, obj));
+static inline void call_reqBBS_813EDE4(ReqBBSGui *obj) {
+    reqbbs_stream_and_queue(0, 0, 0, 0, obj);
 }
 
 /* reqBBS_draw_813E188: per-frame draw for the BBS request screen. */
@@ -326,7 +326,7 @@ void reqBBS_draw_body(ReqBBSGui *gui, u32 fade_params) {
     }
 
     gui = call_reqBBS_813E534(gui);
-    call_reqBBS_813EDE4((uintptr_t)gui);
+    call_reqBBS_813EDE4(gui);
 }
 
 /* reqBBS_draw_813E188: r2 r5 r10 lr -> r10 r11 */
@@ -529,8 +529,8 @@ static inline void call_chatbox_8040818_reqBBS_draw_813E2AC(void) {
 
 ReqBBSGui *reqBBS_rebuild_request_entries(ReqBBSGui *gui);
 /* generated wrapper: reqBBS_813E834 calls its typed function reqBBS_rebuild_request_entries directly (C values, no guest registers) */
-static inline void call_reqBBS_813E834(u32 gui) {
-    reqBBS_rebuild_request_entries(G(ReqBBSGui, gui));
+static inline void call_reqBBS_813E834(ReqBBSGui *gui) {
+    reqBBS_rebuild_request_entries(gui);
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E2AC;
@@ -586,7 +586,7 @@ void reqbbs_draw_step(ReqBBSGui *gui) {
 
     /* Switch to the active request screen. */
     call_chatbox_8040818_reqBBS_draw_813E2AC();
-    call_reqBBS_813E834((uintptr_t)gui);
+    call_reqBBS_813E834(gui);
     gui->SubsystemJumpTableOffset = 0x14;
     eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     gui->AnimationTimer0 = 6;
@@ -611,9 +611,9 @@ Next reqBBS_draw_813E2AC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void load_bbs_background(ReqBBSGui *object);
 /* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
-static inline u32 call_reqBBS_813E890_reqBBS_draw_813E33C(u32 r5) {
-    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
-    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
+static inline u32 call_reqBBS_813E890_reqBBS_draw_813E33C(ReqBBSGui *r5) {
+    load_bbs_background((ReqBBSGui *)(r5));
+    return (u32)(uintptr_t)((ReqBBSGui *)(r5));
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E33C;
@@ -654,7 +654,7 @@ void reqBBS_draw_frame(u32 gui) {
     /* Timer expired (signed result <= 0): advance the state and reset the sprite. */
     if (timer <= 0) {
         r5->SubsystemJumpTableOffset = 4;
-        handover = call_reqBBS_813E890_reqBBS_draw_813E33C((u32)(uintptr_t)r5);
+        handover = call_reqBBS_813E890_reqBBS_draw_813E33C(r5);
         r5 = G(ReqBBSGui, handover);
 
         /* The original sets r7 to the toolkit (r10) before this call, and the
@@ -960,9 +960,9 @@ static inline call_SetScreenFade_result_reqBBS_draw_813E4F4 call_SetScreenFade_r
 
 void load_bbs_background(ReqBBSGui *object);
 /* generated wrapper: reqBBS_813E890 calls its typed function load_bbs_background directly (C values, no guest registers) */
-static inline u32 call_reqBBS_813E890_reqBBS_draw_813E4F4(u32 r5) {
-    load_bbs_background((ReqBBSGui *)(G(ReqBBSGui, r5)));
-    return (u32)(uintptr_t)((ReqBBSGui *)(G(ReqBBSGui, r5)));
+static inline u32 call_reqBBS_813E890_reqBBS_draw_813E4F4(ReqBBSGui *r5) {
+    load_bbs_background((ReqBBSGui *)(r5));
+    return (u32)(uintptr_t)((ReqBBSGui *)(r5));
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E4F4;
@@ -997,7 +997,7 @@ void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
         } else {
             /* Something pending: move to state 4 and run its update. */
             ST8(obj, 4);
-            obj = call_reqBBS_813E890_reqBBS_draw_813E4F4(obj);
+            obj = call_reqBBS_813E890_reqBBS_draw_813E4F4(G(ReqBBSGui, obj));
         }
     }
 
@@ -1591,8 +1591,8 @@ static inline bool call_TestEventFlag_reqBBS_static_813EA94(u32 flag) {
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_reqBBS_static_813EA94(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
+static inline void call_CopyBackgroundTiles_reqBBS_static_813EA94(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -1617,14 +1617,14 @@ ReqBBSGui *reqBBS_draw_tiles(ReqBBSGui *gui) {
         u32 row = 2 * j + 3;
 
         if (!call_TestEventFlag_reqBBS_static_813EA94(flag)) {          /* flag set: draw the frame's tiles */
-            call_CopyBackgroundTiles_reqBBS_static_813EA94(2, row, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
+            call_CopyBackgroundTiles_reqBBS_static_813EA94(2, row, 2, G(u16, off_813EB10[frame_index / sizeof(*off_813EB10)]), 2, 2);
         } else {                                    /* flag clear: draw blank tiles */
             call_call_sub_3005EBA_reqBBS_static_813EA94(2, row, 2, 0, 2, 2);
         }
     }
 
     /* Footer block. */
-    call_CopyBackgroundTiles_reqBBS_static_813EA94(0x13, 0, 2, off_813EB10[frame_index / sizeof(*off_813EB10)], 2, 2);
+    call_CopyBackgroundTiles_reqBBS_static_813EA94(0x13, 0, 2, G(u16, off_813EB10[frame_index / sizeof(*off_813EB10)]), 2, 2);
     return gui;
 }
 
@@ -3301,8 +3301,8 @@ static inline void call_SetScreenFade_reqBBS_813F8B0(u32 fadeIndex, u32 timer) {
 
 RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
 /* generated wrapper: reqBBS_813FEB0 calls its typed function draw_request_bbs_background directly (C values, no guest registers) */
-static inline void call_reqBBS_813FEB0_reqBBS_813F8B0(u32 menu) {
-    draw_request_bbs_background(G(ReqBBSGui, menu), 0);
+static inline void call_reqBBS_813FEB0_reqBBS_813F8B0(ReqBBSGui *menu) {
+    draw_request_bbs_background(menu, 0);
 }
 
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
@@ -3334,7 +3334,7 @@ static void bbs_transition_step(ReqBBSGui *gui) {
             gui->SubsystemJumpTableOffset = STATE_FADE_OUT;
         } else {
             gui->SubsystemJumpTableOffset = STATE_REQUEST_LIST;
-            call_reqBBS_813FEB0_reqBBS_813F8B0((uintptr_t)gui);
+            call_reqBBS_813FEB0_reqBBS_813F8B0(gui);
         }
     }
 
@@ -4613,8 +4613,8 @@ static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile,
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_reqBBS_renderRankStars(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
+static inline void call_CopyBackgroundTiles_reqBBS_renderRankStars(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* reqBBS_renderRankStars: render rank-star overlays on the request BBS page.
@@ -4644,7 +4644,7 @@ void render_rank_stars(ReqBBSGui *gui) {
             u32 stars = (u32)LD8(A_byte_813F380 + entry_id) + 1;
             for (u32 j = 0; j < stars; j++) {
                 call_CopyBackgroundTiles_reqBBS_renderRankStars(0x1a - j, 2 * slot + 3, 2,
-                                         A_dword_81402C8, 1, 2);
+                                         G(u16, A_dword_81402C8), 1, 2);
             }
         }
 
@@ -4775,8 +4775,8 @@ static inline call_reqBBS_81403C0_result call_reqBBS_81403C0(u32 r2, u32 r5) {
 
 MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 /* generated wrapper: menu_adjustCursorOrValue_811F7F8 calls its typed function adjust_menu_cursor directly (C values, no guest registers) */
-static inline void call_sub_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base) {
-    adjust_menu_cursor(keys, options, mode, menuOffset, G(u8, base));
+static inline void call_sub_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base) {
+    adjust_menu_cursor(keys, options, mode, menuOffset, base);
 }
 
 /* Dispatch a BBS joypad request through the toolkit's joypad input.
@@ -4823,7 +4823,7 @@ static void reqBBS_8140358_impl(u32 input_r2, ReqBBSGui *input_r5) {
     /* Start + Select + … mask 0x3C0 opens the menu through menu_adjustCursorOrValue_811F7F8. */
     u32 held = joypad->LowSensitivityHeld;
     if (held & 0x3C0) {
-        call_sub_811F7F8(held, 8, 0, 0, (u32)(uintptr_t)input_r5);
+        call_sub_811F7F8(held, 8, 0, 0, (u8 *)input_r5);
         /* The original uses r7 (the joypad pointer) for the byte value. */
         input_r5->UnkState_0B = (u32)(uintptr_t)joypad;
     }

@@ -1766,14 +1766,14 @@ static inline void call_decompress_copy_data(u32 *table) {
 
 void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 /* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
-static inline void call_load_text_script_block(u32 table, u8 *dest, u32 *buffer) {
-    decompress_navi_graphic(G(u32, table), dest, buffer);
+static inline void call_load_text_script_block(u32 *table, u8 *dest, u32 *buffer) {
+    decompress_navi_graphic(table, dest, buffer);
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_copy_background_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32 j_size, u32 i_size) {
-    copy_background_tile_block(j, i, block, G(u16, tile_ids), j_size, i_size);
+static inline void call_copy_background_tiles(u32 j, u32 i, u32 block, u16 *tile_ids, u32 j_size, u32 i_size) {
+    copy_background_tile_block(j, i, block, tile_ids, j_size, i_size);
 }
 
 /* Initialize the chip-folder PET screen: build a decompression descriptor table from a
@@ -1806,11 +1806,11 @@ static void chipFolder_initGfx(void) {
     call_decompress_copy_data(G(u32, A_dword_8123964));
 
     /* Load compressed text scripts for the folder page labels */
-    call_load_text_script_block(A_off_81238E4, G(u8, A_eTextScript201C220), G(u32, A_eDecompBuffer2013A00));
+    call_load_text_script_block(G(u32, A_off_81238E4), G(u8, A_eTextScript201C220), G(u32, A_eDecompBuffer2013A00));
 
     /* Copy background tile data for the folder grid (two regions in tile block 1) */
-    call_copy_background_tiles(0, 0, 1, A_eTextScript201BA20, 0x1E, 0x14);
-    call_copy_background_tiles(9, 6, 1, A_eTextScript201BF20, 0x14, 0xD);
+    call_copy_background_tiles(0, 0, 1, G(u16, A_eTextScript201BA20), 0x1E, 0x14);
+    call_copy_background_tiles(9, 6, 1, G(u16, A_eTextScript201BF20), 0x14, 0xD);
 
     /* register form: restore preserved caller registers (original's pop {r4-r7,pc}) */
     R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
@@ -1872,42 +1872,44 @@ Next sfx_playChipUseSound_8123A50(void) {
 }
 
 /* ── refreshChipUseStats_8123A80 ── */
-/* Game state pointers used by refreshChipUseStats_8123A80. */
-#define gBattleFieldState A_unk_201D220
-#define gBattleOrderList   A_unk_20343E0
-
-/* register form: calls battle_buildChipPackFromFolderEntries_811FCB8 outside this file, which has no typed C interface yet */
-static void call_sub_811FCB8(u32 slot, Rec_register_counter_hit_source *field_state, u32 one, u32 order_list) {
-    R0 = slot;
-    R1 = (u32)(uintptr_t)field_state;
-    R2 = one;
-    R3 = order_list;
-    GUEST_CALL(battle_buildChipPackFromFolderEntries_811FCB8);
-}
-
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+u32 build_pack_for_slot(u32 slot, u32 pack, u32 take_skip, Rec_unk_20343E0 *hit_list, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+
+enum {
+    SLOT_STAT_PAIRS_OFFSET = 0x56  /* NaviStats offset of the two-byte stat pairs, one pair per slot */
+};
+
 /* generated wrapper: GetCurPETNaviStatsByte calls its typed function find_curpet_navi_stats_byte directly (C values, no guest registers) */
 static inline u8 call_navi_stats_byte(u32 navi_id, u32 stat_index) {
     NaviStatsByteResult result = find_curpet_navi_stats_byte(navi_id, stat_index);
     return (u8)result.value;
 }
 
-/* Refresh a chip-use record: stamp the battle field/order list with the current
- * PET navi's slot id, then store the sum of the Atk-byte and Next-byte stats
- * for that navi into the +0x64 field of the chip-use struct passed in r5. */
-void refresh_chip_stats(SubMenu *me_addr) {
-    u8 slot = me_addr->SubStateOffset;
-    call_sub_811FCB8(slot, G(Rec_register_counter_hit_source, gBattleFieldState), 1, gBattleOrderList);
+/* Build the chip pack for the menu's slot, then cache the sum of the current
+ * PET navi's Atk and Next stat bytes for that slot in the menu.
+ * The carried value is only handed on to the pack builder, which gets 0 for
+ * the other saved values that this function has no use for. */
+static void refresh_slot_chip_stats(SubMenu *menu, u32 carried_value) {
+    build_pack_for_slot(menu->SubStateOffset, A_unk_201D220, 1, unk_20343E0,
+                        0, (uintptr_t)menu, 0, carried_value);
 
-    u32 stat_index = slot * 2u + 0x56u;
-    u8 navi_id = me_addr->PetSlot;
-    u8 atk  = call_navi_stats_byte(navi_id, stat_index);
-    u8 next = call_navi_stats_byte(navi_id, stat_index + 1u);
-    me_addr->AltFlag = atk + next;
+    u32 stat_index = SLOT_STAT_PAIRS_OFFSET + (menu->SubStateOffset << 1);
+    u8 atk = call_navi_stats_byte(menu->PetSlot, stat_index);
+    u8 next = call_navi_stats_byte(menu->PetSlot, stat_index + 1);
+    menu->AltFlag = atk + next;
+}
+
+/* Entry for C callers, which have no value to carry on to the pack builder. */
+void refresh_chip_stats(SubMenu *me_addr) {
+    refresh_slot_chip_stats(me_addr, 0);
 }
 
 Next refreshChipUseStats_8123A80(void) {
-    refresh_chip_stats(G(SubMenu, R5));
+    u32 kept_first = R4;
+    u32 kept_third = R6;
+    refresh_slot_chip_stats(G(SubMenu, R5), R7);
+    R4 = kept_first;
+    R6 = kept_third;
     RETURN_TO_CALLER();
 }
 
@@ -2000,10 +2002,10 @@ Next drawBattleBackground_8123AB8(void) {
 
 /* ── battleObject_applyAIDataToAttackTable_8123BC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, EmotionRecord *spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
 /* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
 static inline void call_battleObject_applyAIDataToAttackTable_8123C20(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
-    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, G(EmotionRecord, spawnTable), attackParam, statFieldOffset, rangeParam);
 }
 
 /* Fixed arguments this variant passes to the shared attack-entry routine. */
@@ -2036,10 +2038,10 @@ Next battleObject_applyAIDataToAttackTable_8123BC0(void) {
 
 /* ── battleObject_runAttackTableApply_8123BE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, EmotionRecord *spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
 /* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
 static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAttackTableApply_8123BE0(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
-    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, G(EmotionRecord, spawnTable), attackParam, statFieldOffset, rangeParam);
 }
 
 /* Fixed settings this entry point hands to the attack-table apply routine. */
@@ -2073,10 +2075,10 @@ Next battleObject_runAttackTableApply_8123BE0(void) {
 
 /* ── battleObject_runAITurnPhase_8123C00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, EmotionRecord *spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
 /* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
 static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAITurnPhase_8123C00(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
-    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+    apply_ai_attack_entry(G(SubMenu, obj), (u8 *)(uintptr_t)statIdTable, flagMask, G(EmotionRecord, spawnTable), attackParam, statFieldOffset, rangeParam);
 }
 
 /* Arguments this AI turn phase passes when applying its attack data. */
@@ -2124,8 +2126,8 @@ static inline void call_battleObject_setFlags6Bit_81171F4(u32 setBit, u32 object
 
 u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battleObject_applyAIDataToAttackTable_8123C20(u32 record) {
-    spawn_emotion_records(G(EmotionRecord, record));
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_battleObject_applyAIDataToAttackTable_8123C20(EmotionRecord *record) {
+    spawn_emotion_records(record);
 }
 
 AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX, u32 targetY, u32 index, u32 maxRange, SubMenu *obj, u32 attackParam);
@@ -2153,7 +2155,7 @@ enum {
 /* Apply one AI attack entry to the menu. The navi stat picked by the menu's current list says whether
  * the attack is available: if so, store the stat, spawn the entry's records the first time, and run
  * its range check; if not, but it was set up before, call setFlags6Bit for it. */
-void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam) {
+void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, EmotionRecord *spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam) {
     /* the callers hand the menu over as a u32 address */
     SubMenu *menu = obj;
     u32 statId = statIdTable[menu->SubStateOffset];
@@ -2187,7 +2189,7 @@ void apply_ai_attack_entry(SubMenu *obj, u8 *statIdTable, u32 flagMask, u32 spaw
 /* battleObject_applyAIDataToAttackTable_8123C20(r0 = stat id table, r1 = flag mask, r2 = spawn table,
  * r3 = attack param, r4 = stat field offset, r5 = object, r6 = range param) */
 Next battleObject_applyAIDataToAttackTable_8123C20(void) {
-    apply_ai_attack_entry(G(SubMenu, R5), G(u8, R0), R1, R2, R3, R4, R6);
+    apply_ai_attack_entry(G(SubMenu, R5), G(u8, R0), R1, G(EmotionRecord, R2), R3, R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -2455,10 +2457,10 @@ static inline u32 call_sub_8123E08_sub_8123D70(BattleObject *object) {
     return object_slot_flag_set(object);
 }
 
-u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, u32 base, u32 fwd_r4);
+u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off, u16 *fwd_r3, u32 base, u32 fwd_r4);
 /* generated wrapper: battle_refreshSpawnSlot_8123D98 calls its typed function refresh_spawn_slot directly (C values, no guest registers) */
 static inline void call_sub_8123D98(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, BattleObject *base, u32 fwd_r4) {
-    refresh_spawn_slot(page, offset, table_idx, slot_off, fwd_r3, (u32)(uintptr_t)base, fwd_r4);
+    refresh_spawn_slot(page, offset, table_idx, slot_off, G(u16, fwd_r3), (u32)(uintptr_t)base, fwd_r4);
 }
 
 enum {
@@ -2498,9 +2500,9 @@ Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr, u32 *leftover_r1);
 /* generated wrapper: battleObject_queueOamFromTableRow_811FAF4 calls its typed function queue_oam_from_table_row directly (C values, no guest registers) */
-static inline u32 call_sub_811FAF4(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr) {
+static inline u32 call_sub_811FAF4(u32 coords, u32 packed, u32 row, u16 *table, u32 extra_attr) {
     u32 left_r1 = packed;
-    u32 result = queue_oam_from_table_row(coords, packed, row, G(u16, table), extra_attr, &left_r1);
+    u32 result = queue_oam_from_table_row(coords, packed, row, table, extra_attr, &left_r1);
     return result;
 }
 
@@ -2531,7 +2533,7 @@ static inline call_sub_8120CC8_result call_sub_8120CC8_sub_8123D98(u32 index, u8
  * for the adapter to restore - the battleObject_queueOamFromTableRow_811FAF4 wrapper leaves its own
  * argument in the machine R4. */
 u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
-                              u32 fwd_r3, u32 base, u32 fwd_r4) {
+                              u16 *fwd_r3, u32 base, u32 fwd_r4) {
     /* Descriptor = (page << 16) | (offset + 16 * weight_table[table_idx]),
        where the weight entry lives in the object array itself and counts
        as 0 when table_idx is 0. */
@@ -2563,7 +2565,7 @@ u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
     u32 merged = (LD8(base + slot_off) & 0xFu) | new_tier;
     ST8(base + slot_off, merged);
 
-    return fwd_r3; /* the caller's r4, passed through unchanged */
+    return (u32)(uintptr_t)fwd_r3; /* the caller's r4, passed through unchanged */
 }
 
 /* battle_refreshSpawnSlot_8123D98(r0 page, r1 offset, r2 table_idx, r3 slot_off,
@@ -2574,7 +2576,7 @@ u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
  * So R4 is read as an argument before the call and written back afterwards
  * with the value the typed function returns. */
 Next battle_refreshSpawnSlot_8123D98(void) {
-    R4 = refresh_spawn_slot(R0, R1, R2, R3, R4, R5, R6);
+    R4 = refresh_spawn_slot(R0, R1, R2, R3, G(u16, R4), R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -5900,7 +5902,7 @@ void redraw_chip_select_scroll_column(SubMenu *scroll);
 u32 queue_transition_anim_oam(SubMenu *caller_r5);
 SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first);
 OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
-BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in);
+BattleOamResult queue_battle_oam_entry(SubMenu *object, u32 r3_in);
 
 enum {
     ENTRY_YES_NO_CURSOR = 3,            /* value the yes/no cursor byte is set to on every run */
@@ -5956,7 +5958,7 @@ static ChipSelectSpritesResult queue_chip_select_sprites(SubMenu *menu, u32 unre
 
     queue_status_oam_entries(preserved_low, (uintptr_t)menu, preserved_mid, preserved_high);
 
-    result.oam = queue_battle_oam_entry((uintptr_t)menu, *live_oam_value);
+    result.oam = queue_battle_oam_entry(menu, *live_oam_value);
     return result;
 }
 
@@ -6494,7 +6496,7 @@ Next battle_drawIntroScene(void) {
 
 /* ── battle_transitionAnimUpdate ── */
 OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
-BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in);
+BattleOamResult queue_battle_oam_entry(SubMenu *object, u32 r3_in);
 u32 battle_runTransition(SubMenu *entity);
 void redraw_chip_select_scroll_column(SubMenu *scroll);
 u32 queue_transition_anim_oam(SubMenu *caller_r5);
@@ -6513,7 +6515,7 @@ static u32 battle_transitionAnimUpdate_impl(SubMenu *transitionObj, u32 keptFirs
 
     /* Queue the sprites and draw each layer of the transition. */
     queue_status_oam_entries(keptFirst, (uintptr_t)objectAddress, keptSecond, keptThird);
-    queue_battle_oam_entry((uintptr_t)objectAddress, oamDetail);
+    queue_battle_oam_entry(objectAddress, oamDetail);
     battle_runTransition(objectAddress);
     redraw_chip_select_scroll_column(transitionObj);
     u32 animOamResult = queue_transition_anim_oam(transitionObj);
@@ -6891,8 +6893,8 @@ static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile,
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_sub_81252C0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
+static inline void call_CopyBackgroundTiles_sub_81252C0(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Loads background tile graphics and the static + scene-specific tilemaps into VRAM.
@@ -6910,11 +6912,11 @@ void load_scene_backgrounds(Rec_load_scene_backgrounds_scene_ptr *scene_ptr) {
     call_call_sub_3005EBA(0, 2, 3, 0, 0x1E, 2);
 
     /* Copy the fixed (scripted) background tilemap into VRAM. */
-    call_CopyBackgroundTiles_sub_81252C0(0, 0, 1, A_eTextScript201BA20, 0x1E, 0x14);
+    call_CopyBackgroundTiles_sub_81252C0(0, 0, 1, G(u16, A_eTextScript201BA20), 0x1E, 0x14);
 
     /* Copy the scene-specific tilemap; the tileset id source is (scene->0x74) - 0x95. */
     u32 tilemap = LD32((u32)(uintptr_t)scene_ptr + 0x74) - 0x95;
-    call_CopyBackgroundTiles_sub_81252C0(tilemap, 2, 2, A_eTextScript201BF20, 0x5B, 0x11);
+    call_CopyBackgroundTiles_sub_81252C0(tilemap, 2, 2, G(u16, A_eTextScript201BF20), 0x5B, 0x11);
 
     R4 = save_r4; R5 = save_r5; R6 = save_r6; R7 = save_r7;
 }
@@ -8585,14 +8587,14 @@ static inline void call_bg_drawTileStrip3Wide_battle_redrawChipSelectScrollColum
 
 void draw_chip_name_tiles(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout);
 /* generated wrapper: submenu_drawChipNameTiles calls its typed function draw_chip_name_tiles directly (C values, no guest registers) */
-static inline void call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout) {
-    draw_chip_name_tiles(first_index, G(ChipNameListEntry, chip_list), G(u16, tiles), normal_color, alt_color, layout);
+static inline void call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(u32 first_index, ChipNameListEntry *chip_list, u16 *tiles, u32 normal_color, u32 alt_color, u32 layout) {
+    draw_chip_name_tiles(first_index, chip_list, tiles, normal_color, alt_color, layout);
 }
 
 u32 draw_tile_strip_block(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu);
 /* generated wrapper: bg_drawTileStripTileBlock2_8126404 calls its typed function draw_tile_strip_block directly (C values, no guest registers) */
-static inline void call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(u32 col, u32 row, u32 tile_ids_addr, u32 height, u32 submenu) {
-    draw_tile_strip_block(col, row, G(u16, tile_ids_addr), height, G(SubMenu, submenu));
+static inline void call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(u32 col, u32 row, u16 *tile_ids_addr, u32 height, SubMenu *submenu) {
+    draw_tile_strip_block(col, row, tile_ids_addr, height, submenu);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_battle_redrawChipSelectScrollColumn;
@@ -8615,8 +8617,8 @@ static inline void call_bg_drawTileRegion2x14_8126484_battle_redrawChipSelectScr
 
 void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr);
 /* generated wrapper: packSelectionSlots_8126494 calls its typed function fill_chip_slots directly (C values, no guest registers) */
-static inline void call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
-    fill_chip_slots(chipIndex, G(ChipListEntry, baseAddr), G(SelectionSlot, slotAddr));
+static inline void call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr) {
+    fill_chip_slots(chipIndex, baseAddr, slotAddr);
 }
 
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
@@ -8649,27 +8651,27 @@ static u32 scroll_tile_origin(SubMenu *scroll) {
 static void draw_special_column(SubMenu *scroll) {
     call_battle_drawBcdRowNumbers_81261FC_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_byte_2017A00);
     call_bg_drawTileStrip3Wide_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 1, 4, A_byte_2017A00, 7);
-    call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420, A_byte_2017A00,
+    call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(scroll_row(scroll), G(ChipNameListEntry, A_dword_201F420), G(u16, A_byte_2017A00),
                                    0xA, 0xB, 0x71);
     call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 6, 4,
-                                            A_byte_2017A00, 0xE, (u32)(uintptr_t)scroll);
+                                            G(u16, A_byte_2017A00), 0xE, scroll);
     call_battle_loadChipIconSprites_8126430_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420,
                                             byte_2017A00, byte_8124A4C, G(u32, CHIP_ICON_VRAM));
     call_bg_drawTileRegion2x14_8126484_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 4, 4, A_byte_2017A00);
-    call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420, A_byte_2017A00);
+    call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(scroll_row(scroll), G(ChipListEntry, A_dword_201F420), G(SelectionSlot, A_byte_2017A00));
     call_bg_copyTilePatchBlock2_81264E4_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 0xE, 4, A_byte_2017A00);
 }
 
 /* Column layout for any other nonzero mode. */
 static void draw_normal_column(SubMenu *scroll) {
-    call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420, A_byte_2017A00,
+    call_submenu_drawChipNameTiles_battle_redrawChipSelectScrollColumn(scroll_row(scroll), G(ChipNameListEntry, A_dword_201F420), G(u16, A_byte_2017A00),
                                    0xA, 0xB, 0x71);
     call_bg_drawTileStripTileBlock2_8126404_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 3, 4,
-                                            A_byte_2017A00, 0xE, (u32)(uintptr_t)scroll);
+                                            G(u16, A_byte_2017A00), 0xE, scroll);
     call_battle_loadChipIconSprites_8126430_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420,
                                             byte_2017A00, byte_8124A4C, G(u32, CHIP_ICON_VRAM));
     call_bg_drawTileRegion2x14_8126484_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 1, 4, A_byte_2017A00);
-    call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(scroll_row(scroll), A_dword_201F420, A_byte_2017A00);
+    call_packSelectionSlots_8126494_battle_redrawChipSelectScrollColumn(scroll_row(scroll), G(ChipListEntry, A_dword_201F420), G(SelectionSlot, A_byte_2017A00));
     call_bg_copyTilePatchBlock2_81264E4_battle_redrawChipSelectScrollColumn(scroll_tile_origin(scroll) + 0xB, 4, A_byte_2017A00);
 }
 

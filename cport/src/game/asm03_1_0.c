@@ -1164,8 +1164,8 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 /* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
-static inline u32 call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
-    return render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset).glyph_count;
+static inline u32 call_renderTextGfx_8045F8C(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    return render_text_entry(text_base, entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset).glyph_count;
 }
 
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
@@ -1176,8 +1176,8 @@ static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
+static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 enum {
@@ -1200,7 +1200,7 @@ void render_map_name(void) {
     u32 name_index = call_getCurrentMapBgm_811F290();
 
     /* render the name's glyphs; the result is how many tile columns it takes */
-    u32 name_width = call_renderTextGfx_8045F8C(A_TextScriptMapNames, name_index,
+    u32 name_width = call_renderTextGfx_8045F8C(G(u16, A_TextScriptMapNames), name_index,
                                                 A_unk_2027400, MAP_NAME_TILE_VRAM,
                                                 0xB, 1, A_dword_86B7AE0, 0);
 
@@ -1208,7 +1208,7 @@ void render_map_name(void) {
 
     /* place the name's tilemap so that the text ends at the right screen edge */
     call_CopyBackgroundTiles(SCREEN_WIDTH_TILES - name_width, MAP_NAME_ROW, 0,
-                             A_byte_8033F50, MAP_NAME_COLUMNS, MAP_NAME_ROWS);
+                             G(u16, A_byte_8033F50), MAP_NAME_COLUMNS, MAP_NAME_ROWS);
 }
 
 Next RenderMapName_8033EE8(void) {

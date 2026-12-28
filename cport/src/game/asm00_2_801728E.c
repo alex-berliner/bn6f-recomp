@@ -30,9 +30,9 @@ static inline u32 call_battle_getStateUnk40_800A704(void) {
 
 u32 set_color_shader(u32 color_shader, ObjectHeader *header);
 /* generated wrapper: sprite_setColorShader calls its typed function set_color_shader directly (C values, no guest registers) */
-static inline u32 call_sprite_setColorShader(u32 color_shader, u32 header) {
-    u32 result = set_color_shader(color_shader, G(ObjectHeader, header));
-    return header + result;
+static inline u32 call_sprite_setColorShader(u32 color_shader, ObjectHeader *header) {
+    u32 result = set_color_shader(color_shader, header);
+    return (u32)(uintptr_t)header + result;
 }
 
 /* One entry of the per-alliance array at unk_2036120; layout as this function uses it. */
@@ -73,7 +73,7 @@ u32 battle_applyDimmerShader(u32 passed_through, BattleObject *object) {
     shade_level = byte_80172C8[pulse_step];
     color_shader = shade_level + (shade_level << 5);
 
-    return call_sprite_setColorShader(color_shader, (uintptr_t)object);
+    return call_sprite_setColorShader(color_shader, (ObjectHeader *)object);
 }
 
 /* battle_applyDimmerShaderTo_801728E(r5 = battle object, r3 = passed-through value) -> r3 */
@@ -202,9 +202,9 @@ static inline call_object_createCollisionData_result_playerObject_init_80172F0 c
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* generated wrapper: object_freeMemory calls its typed function release_battle_object_memory directly (C values, no guest registers) */
-static inline u32 call_object_freeMemory(u32 obj) {
-    release_battle_object_memory(G(BattleObject, obj));
-    return obj;
+static inline u32 call_object_freeMemory(BattleObject *obj) {
+    release_battle_object_memory(obj);
+    return (u32)(uintptr_t)obj;
 }
 
 u32 no_custom_plus_status(void);
@@ -457,7 +457,7 @@ u32 init_player_object(u32 r4, BattleObject *obj, AIAttackVars *r7, u32 r8) {
     call_object_createCollisionData_result_playerObject_init_80172F0 collision = call_object_createCollisionData((uintptr_t)obj);
     r4 = collision.r4;
     if (collision.r0 == 0)
-        return call_object_freeMemory((uintptr_t)obj);
+        return call_object_freeMemory(obj);
 
     u32 custom_plus = call_battle_IsNoCustomPlusActive_80107C0();
     call_object_setupCollisionData_result_playerObject_init_80172F0 setup =
@@ -1984,8 +1984,8 @@ static inline call_object_getPanelDataOffset_result_battleObject_applyVerticalMo
 
 PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y, u32 r3_in, BattleObject *object);
 /* generated wrapper: battle_objectCheckPanelByAlliance_800E5AC calls its typed function check_panel_by_alliance directly (C values, no guest registers) */
-static inline bool call_battle_objectCheckPanelByAlliance_800E5AC(u32 panel_x, u32 panel_y, u32 object) {
-    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC result = check_panel_by_alliance(panel_x, panel_y, 0, G(BattleObject, object));
+static inline bool call_battle_objectCheckPanelByAlliance_800E5AC(u32 panel_x, u32 panel_y, BattleObject *object) {
+    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC result = check_panel_by_alliance(panel_x, panel_y, 0, object);
     return (u32)result.flag_a + (u32)result.flag_b == 0;
 }
 
@@ -2062,7 +2062,7 @@ void apply_vertical_movement(BattleObject *object) {
         u32 nextX = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
         u32 nextY = object->FuturePanelY + (s8)object->ContactOffsetY;
 
-        if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, (u32)(uintptr_t)object)) {
+        if (!call_battle_objectCheckPanelByAlliance_800E5AC(nextX, nextY, object)) {
             object->FuturePanelX = nextX;
             object->FuturePanelY = nextY;
             call_object_reservePanel(nextX, nextY, (ObjectHeader *)object);
@@ -2701,8 +2701,8 @@ static inline void call_object_setFlag1_object_continuePanelMoveStep(u32 r0, u32
 
 void set_coordinates_from_panels(BattleObject *battleObject);
 /* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_object_continuePanelMoveStep(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
+static inline void call_object_setCoordinatesFromPanels_object_continuePanelMoveStep(BattleObject *battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_object_continuePanelMoveStep;
@@ -2780,7 +2780,7 @@ u32 continue_panel_move_step(BattleObject *obj) {
     call_object_setFlag1_object_continuePanelMoveStep(PANEL_FLAG_SET_MOVING, (u32)(uintptr_t)obj);
     ST32((u32)(uintptr_t)obj + oBattleObject_RelatedObject1Ptr, 0);
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_object_continuePanelMoveStep((u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_object_continuePanelMoveStep(obj);
     call_object_updateCollisionPanels_object_continuePanelMoveStep((u32)(uintptr_t)obj);
     call_object_clearFlag_object_continuePanelMoveStep(PANEL_FLAG_CLEAR_MOVING, (u32)(uintptr_t)obj);
 
@@ -3020,26 +3020,26 @@ Next ai_dispatchMoveSubState(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 /* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_ai_beginPanelSlideMove(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
+static inline void call_object_setFlag1_ai_beginPanelSlideMove(u32 flagBits, BattleObject *object) {
+    object_set_flag1(flagBits, object);
 }
 
 void set_coordinates_from_panels(BattleObject *battleObject);
 /* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_ai_beginPanelSlideMove(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
+static inline void call_object_setCoordinatesFromPanels_ai_beginPanelSlideMove(BattleObject *battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
 /* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
-static inline void call_object_updateCollisionPanels_ai_beginPanelSlideMove(u32 object) {
-    update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
+static inline void call_object_updateCollisionPanels_ai_beginPanelSlideMove(BattleObject *object) {
+    update_collision_panels_object_updateCollisionPanels(object);
 }
 
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 /* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_ai_beginPanelSlideMove(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
+static inline void call_object_clearFlag_ai_beginPanelSlideMove(u32 clear_mask, BattleObject *object) {
+    clear_object_flags(clear_mask, object);
 }
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -3051,8 +3051,8 @@ static inline void call_object_removePanelReserve_ai_beginPanelSlideMove(u32 gri
 HitSlide get_hit_slide_delta(BattleObject *object, bool carry, bool overflow);
 typedef struct { u32 dx; u32 dy; u32 direction; } call_battle_getHitSlideDelta_result;
 /* generated wrapper: battle_getHitSlideDelta calls its typed function get_hit_slide_delta directly (C values, no guest registers) */
-static inline call_battle_getHitSlideDelta_result call_battle_getHitSlideDelta(u32 object) {
-    HitSlide result = get_hit_slide_delta(G(BattleObject, object), false, false);
+static inline call_battle_getHitSlideDelta_result call_battle_getHitSlideDelta(BattleObject *object) {
+    HitSlide result = get_hit_slide_delta(object, false, false);
     return (call_battle_getHitSlideDelta_result){ result.dx, result.dy, result.direction };
 }
 
@@ -3129,21 +3129,21 @@ static PanelSlideResult stop_panel_slide(BattleObject *obj, u32 check_r1, bool c
 /* Finish the current panel move, then try to start a slide to the next panel
  * in the direction given by the hit. */
 PanelSlideResult begin_panel_slide_move(BattleObject *obj) {
-    call_object_setFlag1_ai_beginPanelSlideMove(SLIDE_SET_FLAG1, (u32)(uintptr_t)obj);
+    call_object_setFlag1_ai_beginPanelSlideMove(SLIDE_SET_FLAG1, obj);
     ST32((u32)(uintptr_t)obj + oBattleObject_RelatedObject1Ptr, 0);
 
     /* snap onto the panel that was being moved to */
     obj->PanelXY = obj->FuturePanelXY;
-    call_object_setCoordinatesFromPanels_ai_beginPanelSlideMove((u32)(uintptr_t)obj);
-    call_object_updateCollisionPanels_ai_beginPanelSlideMove((u32)(uintptr_t)obj);
-    call_object_clearFlag_ai_beginPanelSlideMove(SLIDE_CLEAR_FLAGS, (u32)(uintptr_t)obj);
+    call_object_setCoordinatesFromPanels_ai_beginPanelSlideMove(obj);
+    call_object_updateCollisionPanels_ai_beginPanelSlideMove(obj);
+    call_object_clearFlag_ai_beginPanelSlideMove(SLIDE_CLEAR_FLAGS, obj);
     {
         u32 future_x = obj->FuturePanelX;
         u32 future_y = obj->FuturePanelY;
         call_object_removePanelReserve_ai_beginPanelSlideMove(future_x, future_y, (u32)(uintptr_t)obj);
     }
 
-    call_battle_getHitSlideDelta_result delta = call_battle_getHitSlideDelta((u32)(uintptr_t)obj);
+    call_battle_getHitSlideDelta_result delta = call_battle_getHitSlideDelta(obj);
     obj->ContactPanelOffsetX = delta.dx;
     obj->ContactOffsetY = delta.dy;
     obj->DirectionAngle = delta.direction;
@@ -3808,8 +3808,8 @@ static inline u32 call_battle_spawnFieldPanelObject(u32 panelX, u32 panelY, u32 
 
 u32 setup_a3_object(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 damageWord, BattleObject *parent);
 /* generated wrapper: battle_spawnA3SetupObject calls its typed function setup_a3_object directly (C values, no guest registers) */
-static inline u32 call_battle_spawnA3SetupObject(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, u32 parent, u32 damageWord) {
-    return setup_a3_object(panelX, panelY, spawnY, spawnZ, spawnParams, damageWord, G(BattleObject, parent));
+static inline u32 call_battle_spawnA3SetupObject(u32 panelX, u32 panelY, u32 spawnY, u32 spawnZ, u32 spawnParams, BattleObject *parent, u32 damageWord) {
+    return setup_a3_object(panelX, panelY, spawnY, spawnZ, spawnParams, damageWord, parent);
 }
 
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
@@ -3860,7 +3860,7 @@ u32 step_erase_and_spawn_panel_replacement(BattleObject *object) {
             panelX, panelY, alliance, dropResult, panelParams + FIELD_PANEL_PARAMS_VARIANT, damageData);
     } else {
         result = call_battle_spawnA3SetupObject(
-            panelX, panelY, alliance, dropResult, 1, (uintptr_t)object, damageData);
+            panelX, panelY, alliance, dropResult, 1, object, damageData);
     }
 
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
@@ -5486,14 +5486,14 @@ Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 /* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
+static inline void call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(u32 clear_mask, BattleObject *object) {
+    clear_object_flags(clear_mask, object);
 }
 
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(u32 clearMask, u32 object) {
-    clear_object_flags2(clearMask, G(BattleObject, object));
+static inline void call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(u32 clearMask, BattleObject *object) {
+    clear_object_flags2(clearMask, object);
 }
 
 enum {
@@ -5504,9 +5504,9 @@ enum {
 /* Clear both collision status flags and reset the status effect timer. */
 u32 clear_flags_and_reset_status_timer(BattleObject *battleObject) {
     call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(
-        STATUS_FLAGS1_CLEAR_MASK, (uintptr_t)battleObject);
+        STATUS_FLAGS1_CLEAR_MASK, battleObject);
     call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(
-        STATUS_FLAGS2_CLEAR_MASK, (uintptr_t)battleObject);
+        STATUS_FLAGS2_CLEAR_MASK, battleObject);
 
     CollisionData *collisionData = battleObject->CollisionDataPtr;
     collisionData->ParalyzeTimer = 0;
@@ -5741,8 +5741,8 @@ static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffs
 
 void start_player_contact(BattleObject *object);
 /* generated wrapper: battle_startPlayerContact calls its typed function start_player_contact directly (C values, no guest registers) */
-static inline void call_battle_startPlayerContact(u32 object) {
-    start_player_contact(G(BattleObject, object));
+static inline void call_battle_startPlayerContact(BattleObject *object) {
+    start_player_contact(object);
 }
 
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
@@ -5754,8 +5754,8 @@ static inline void call_object_clearFlag_object_tickIcePanelFreeze_801A36A(u32 r
 
 void check_object_contact(BattleObject *object);
 /* generated wrapper: object_checkAndMarkContact_801A3DA calls its typed function check_object_contact directly (C values, no guest registers) */
-static inline void call_sub_801A3DA(u32 object) {
-    check_object_contact(G(BattleObject, object));
+static inline void call_sub_801A3DA(BattleObject *object) {
+    check_object_contact(object);
 }
 
 /* Ice-panel freeze constants (bn6f object_tickIcePanelFreeze_801A36A). */
@@ -5793,7 +5793,7 @@ void ice_panel_freeze_tick(BattleObject *object) {
         PanelData *panel = call_object_getPanelDataOffset(panelX, panelY).r0;
         u8 panelType = panel->Type;
         if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
-            call_battle_startPlayerContact((uintptr_t)object);
+            call_battle_startPlayerContact(object);
             return;
         }
 
@@ -5810,7 +5810,7 @@ void ice_panel_freeze_tick(BattleObject *object) {
     if (panel == 0)
         return;
     if (panel->Type == PANEL_TYPE_ICE)
-        call_sub_801A3DA((uintptr_t)object);
+        call_sub_801A3DA(object);
 }
 
 Next object_tickIcePanelFreeze_801A36A(void) {
@@ -6521,8 +6521,8 @@ Next battle_clearInvisFlashTimer_801A648(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 /* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_battle_setObjectInvisible(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
+static inline void call_object_setFlag1_battle_setObjectInvisible(u32 flagBits, BattleObject *object) {
+    object_set_flag1(flagBits, object);
 }
 
 enum {
@@ -6536,7 +6536,7 @@ void set_object_invisible(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
 
     collision->FlashingInvisTimer = INVISIBLE_FRAMES;
-    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, (uintptr_t)object);
+    call_object_setFlag1_battle_setObjectInvisible(OBJECT_FLAG_INVISIBLE, object);
 }
 
 /* battle_setObjectInvisible(r5 = battle object) */
@@ -7730,8 +7730,8 @@ u32 update_barrier_status(BattleObject *obj, u32 barrier_arg);
 
 PoisonPanelResult update_poison_panel(BattleObject *object);
 /* generated wrapper: object_updatePoisonPanelStatus_801A186 calls its typed function update_poison_panel directly (C values, no guest registers) */
-static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(u32 object) {
-    update_poison_panel(G(BattleObject, object));
+static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(BattleObject *object) {
+    update_poison_panel(object);
 }
 
 void ice_panel_freeze_tick(BattleObject *object);
@@ -7761,20 +7761,20 @@ static inline call_battle_aiAddCounterFromCollision_8013B20_result call_battle_a
 
 void process_poison_tick(BattleObject *object);
 /* generated wrapper: battleObject_processPoisonTick_801026A calls its typed function process_poison_tick directly (C values, no guest registers) */
-static inline void call_battleObject_processPoisonTick_801026A(u32 unused_r4, u32 object) {
-    process_poison_tick(G(BattleObject, object));
+static inline void call_battleObject_processPoisonTick_801026A(u32 unused_r4, BattleObject *object) {
+    process_poison_tick(object);
 }
 
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 /* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
-static inline void call_object_setFlag2(u32 flagsToSet, u32 battleObject) {
-    object_setFlag2_update(flagsToSet, G(BattleObject, battleObject));
+static inline void call_object_setFlag2(u32 flagsToSet, BattleObject *battleObject) {
+    object_setFlag2_update(flagsToSet, battleObject);
 }
 
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(u32 clearMask, u32 object) {
-    clear_object_flags2(clearMask, G(BattleObject, object));
+static inline void call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(u32 clearMask, BattleObject *object) {
+    clear_object_flags2(clearMask, object);
 }
 
 void apply_flatten_hit_status(BattleObject *object);
@@ -7807,8 +7807,8 @@ static inline call_object_calculateFinalDamage1_result_battleObject_processColli
 
 void tick_counter_timer(BattleObject *battle_object);
 /* generated wrapper: battleObject_tickCounterTimer_801A420 calls its typed function tick_counter_timer directly (C values, no guest registers) */
-static inline void call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8(u32 battle_object) {
-    tick_counter_timer(G(BattleObject, battle_object));
+static inline void call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8(BattleObject *battle_object) {
+    tick_counter_timer(battle_object);
 }
 
 typedef struct { u32 result; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result_battleObject_processCollisionResultsForEnemy_801ABB8;
@@ -7837,12 +7837,12 @@ static inline call_object_spawnHiteffect_result_battleObject_processCollisionRes
 static void apply_hit_modifier_status(BattleObject *obj, u8 hit_modifier) {
     if (hit_modifier & HIT_MODIFIER_ALT_BIT) {
         if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_HIT_SEEN_battleObject_processCollisionResultsForEnemy_801ABB8) == 0) {
-            call_object_setFlag2(OBJ_FLAG_LOCKED, (uintptr_t)obj);
-            call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(OBJ_FLAG2_HIT_CLEAR, (uintptr_t)obj);
+            call_object_setFlag2(OBJ_FLAG_LOCKED, obj);
+            call_object_clearFlag2_battleObject_processCollisionResultsForEnemy_801ABB8(OBJ_FLAG2_HIT_CLEAR, obj);
             obj->ContactState = 1;
         }
     } else if ((call_object_getFlag_battleObject_processCollisionResultsForEnemy_801ABB8(obj) & OBJ_FLAG_BLOCK_MASK) == 0) {
-        call_object_setFlag2(OBJ_FLAG2_PENDING_HIT, (uintptr_t)obj);
+        call_object_setFlag2(OBJ_FLAG2_PENDING_HIT, obj);
         obj->ContactState = 1;
     }
 }
@@ -7871,14 +7871,14 @@ static BattleObject *process_enemy_collision_results_inner(BattleObject *obj, u3
 
     /* The second argument is the value the removal call left behind */
     update_barrier_status(obj, removed.result);
-    call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
+    call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
     ice_panel_freeze_tick(obj);
     call_battle_objectDieOnCollisionHit_801A6D6_result death =
         call_battle_objectDieOnCollisionHit_801A6D6((uintptr_t)obj);
     call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(death.hit_arg, obj);
     call_battle_aiAddCounterFromCollision_8013B20_result counter =
         call_battle_aiAddCounterFromCollision_8013B20((uintptr_t)obj);
-    call_battleObject_processPoisonTick_801026A(counter.poison_arg, (uintptr_t)obj);
+    call_battleObject_processPoisonTick_801026A(counter.poison_arg, obj);
 
     /* The collision data pointer as left by the callees above */
     u8 hit_modifier = death.collision_data->HitModifierFinal;
@@ -7891,7 +7891,7 @@ static BattleObject *process_enemy_collision_results_inner(BattleObject *obj, u3
     call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
     call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8 damage =
         call_object_calculateFinalDamage1_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
-    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
+    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResultsForEnemy_801ABB8(obj);
     battle_object_clear_pending_hit_if_collision_processed(obj);
     call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsForEnemy_801ABB8((uintptr_t)obj);
     call_object_spawnHiteffect_battleObject_processCollisionResultsForEnemy_801ABB8(damage.hit_effect_arg, obj);
@@ -8058,8 +8058,8 @@ Next battleObject_processCollisionResultsForPlayer_801AC6C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpritePaletteInfo clear_final_palette(ObjectHeader *header);
 /* generated wrapper: sprite_clearFinalPalette calls its typed function clear_final_palette directly (C values, no guest registers) */
-static inline void call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12(u32 header) {
-    clear_final_palette(G(ObjectHeader, header));
+static inline void call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12(ObjectHeader *header) {
+    clear_final_palette(header);
 }
 
 u32 battle_get_flags(void);
@@ -8134,7 +8134,7 @@ static inline call_object_spawnHiteffect_result_object_finishCollisionHitReactio
 /* Finish a battle object's reaction to a collision hit: clear its hit palette,
  * remove its collision data, apply the final damage and spawn the hit effect. */
 void finish_collision_hit_reaction(u32 entry_r4, BattleObject *object) {
-    call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12((u32)(uintptr_t)object);
+    call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12((ObjectHeader *)object);
 
     CollisionData *collision = object->CollisionDataPtr;
     if (!(call_battle_getFlags_object_finishCollisionHitReaction_801AD12() & BATTLE_FLAG_FINISH_HITS))
@@ -8231,8 +8231,8 @@ Next object_resolveCollisionHit(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpritePaletteInfo clear_final_palette(ObjectHeader *header);
 /* generated wrapper: sprite_clearFinalPalette calls its typed function clear_final_palette directly (C values, no guest registers) */
-static inline void call_sprite_clearFinalPalette_object_applyCollisionHit_801AD9E(u32 header) {
-    clear_final_palette(G(ObjectHeader, header));
+static inline void call_sprite_clearFinalPalette_object_applyCollisionHit_801AD9E(ObjectHeader *header) {
+    clear_final_palette(header);
 }
 
 u32 battle_get_flags(void);
@@ -8315,7 +8315,7 @@ void object_applyCollisionHit(u32 savedR4, BattleObject *obj) {
     CollisionData *collisionData;
     u32 hitModifier;
 
-    call_sprite_clearFinalPalette_object_applyCollisionHit_801AD9E((u32)(uintptr_t)obj);
+    call_sprite_clearFinalPalette_object_applyCollisionHit_801AD9E((ObjectHeader *)obj);
     collisionData = obj->CollisionDataPtr;
 
     if ((call_battle_getFlags_object_applyCollisionHit_801AD9E() & 1) == 0)
@@ -8642,8 +8642,8 @@ static inline u32 call_object_getFlag_battle_applyHitModifierFlags(BattleObject 
 
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 /* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
-static inline void call_object_setFlag2_battle_applyHitModifierFlags(u32 flagsToSet, u32 battleObject) {
-    object_setFlag2_update(flagsToSet, G(BattleObject, battleObject));
+static inline void call_object_setFlag2_battle_applyHitModifierFlags(u32 flagsToSet, BattleObject *battleObject) {
+    object_setFlag2_update(flagsToSet, battleObject);
 }
 
 /* Hit modifier bits (collision data) and the object flags they lead to */
@@ -8660,10 +8660,10 @@ void apply_hit_modifier_flags(BattleObject *object, CollisionData *collision) {
 
     /* bit 0 only applies if the object has none of the blocking flags */
     if (!(object_flags_battle_applyHitModifierFlags & OBJECT_FLAGS_BLOCK_BIT_0) && (modifiers & HIT_MODIFIER_BIT_0))
-        call_object_setFlag2_battle_applyHitModifierFlags(OBJECT_FLAG2_FROM_BIT_0, (uintptr_t)object);
+        call_object_setFlag2_battle_applyHitModifierFlags(OBJECT_FLAG2_FROM_BIT_0, object);
 
     if (modifiers & HIT_MODIFIER_BIT_1)
-        call_object_setFlag2_battle_applyHitModifierFlags(OBJECT_FLAG2_FROM_BIT_1, (uintptr_t)object);
+        call_object_setFlag2_battle_applyHitModifierFlags(OBJECT_FLAG2_FROM_BIT_1, object);
 }
 
 /* battle_applyHitModifierFlags(r5 = battle object, r7 = collision data) */

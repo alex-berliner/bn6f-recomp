@@ -254,8 +254,8 @@ static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
 
 u32 position_outside_map(Rec_position_outside_map_pos *pos);
 /* generated wrapper: sub_80303FC calls its typed function position_outside_map directly (C values, no guest registers) */
-static inline u32 call_sub_80303FC(u32 pos) {
-    return position_outside_map(G(Rec_position_outside_map_pos, pos));
+static inline u32 call_sub_80303FC(Rec_position_outside_map_pos *pos) {
+    return position_outside_map(pos);
 }
 
 typedef struct { u32 r7; } call_sprite_queueIndexedOamEntry_result;
@@ -346,7 +346,7 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     ST32((u32)(uintptr_t)record + 4, target_y);
     ST32((u32)(uintptr_t)record + 8, 0);
 
-    u32 reached = call_sub_80303FC((u32)(uintptr_t)record);
+    u32 reached = call_sub_80303FC(record);
     if (reached != 0) {
         /* Target reached: queue the move's sprite and keep the camera where it is. */
         call_sprite_queueIndexedOamEntry(queue_arg);
@@ -625,9 +625,9 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
 
 void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj);
 /* generated wrapper: field_calcFacingTargetTile_808CCAC calls its typed function set_facing_adjusted_coords directly (C values, no guest registers) */
-static inline u32 call_field_calcFacingTargetTile_808CCAC(u32 obj) {
-    set_facing_adjusted_coords(G(Rec_set_facing_adjusted_coords_obj, obj));
-    return obj;
+static inline u32 call_field_calcFacingTargetTile_808CCAC(Rec_set_facing_adjusted_coords_obj *obj) {
+    set_facing_adjusted_coords(obj);
+    return (u32)(uintptr_t)obj;
 }
 
 typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
@@ -724,7 +724,7 @@ static void try_start_random_encounter_step(void) {
     u8 timer = (u8)(LD8(data + STEP_FACING_TIMER) - 1);
     ST8(data + STEP_FACING_TIMER, timer);
     if (timer == 0) {
-        data = call_field_calcFacingTargetTile_808CCAC(data);
+        data = call_field_calcFacingTargetTile_808CCAC(G(Rec_set_facing_adjusted_coords_obj, data));
         ST8(data + STEP_FACING_TIMER, FACING_TIMER_RESET);
     }
 
@@ -928,8 +928,8 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 
 story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6);
 /* generated wrapper: battle_checkPlayerActorStoryFlag_808CC10 calls its typed function check_player_actor_story_flag directly (C values, no guest registers) */
-static inline bool call_battle_checkPlayerActorStoryFlag_808CC10(u32 r5) {
-    story_flag_check result = check_player_actor_story_flag(0, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, r5), 0);
+static inline bool call_battle_checkPlayerActorStoryFlag_808CC10(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
+    story_flag_check result = check_player_actor_story_flag(0, r5, 0);
     return ((u32)result.flag_set) == 0;
 }
 
@@ -965,7 +965,7 @@ BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextF
 
     if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
         pick.init_ptr = A_byte_808C930;
-    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((uintptr_t)r5)) {
+    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10(r5)) {
         pick.init_ptr = A_byte_808CA48;
     } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
         pick.init_ptr = A_byte_808C428;

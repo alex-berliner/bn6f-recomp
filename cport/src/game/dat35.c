@@ -514,8 +514,8 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F190(void) {
 
 SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
-static inline u32 call_sub_81323B0_sub_812F190(u32 record, u32 obj) {
-    return scan_and_advance(G(LinkRecord_sub_81323B0, record), G(SubMenu, obj)).result;
+static inline u32 call_sub_81323B0_sub_812F190(LinkRecord_sub_81323B0 *record, SubMenu *obj) {
+    return scan_and_advance(record, obj).result;
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_e_compareLinkStates_result;
@@ -626,7 +626,7 @@ static bool entry_pair_matches(u32 entry, Rec_entry_pair_matches_linkState *link
 /* Look up the link partner's entry pair and act on how the link states compare. */
 static void handle_link_entries(SubMenu *menu) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F190();
-    u32 entry = call_sub_81323B0_sub_812F190(call_get_eLinkStateUnk38_sub_812F190(), (uintptr_t)menu);
+    u32 entry = call_sub_81323B0_sub_812F190(G(LinkRecord_sub_81323B0, call_get_eLinkStateUnk38_sub_812F190()), menu);
 
     if (entry == ENTRY_NOT_FOUND)
         return;
@@ -798,8 +798,8 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F2D0(void) {
 SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 typedef struct { u32 result; u32 value; } call_sub_81323B0_result_sub_812F2D0;
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
-static inline call_sub_81323B0_result_sub_812F2D0 call_sub_81323B0_sub_812F2D0(u32 record, SubMenu *obj) {
-    SlotScanResult_sub_81323B0 result = scan_and_advance(G(LinkRecord_sub_81323B0, record), obj);
+static inline call_sub_81323B0_result_sub_812F2D0 call_sub_81323B0_sub_812F2D0(LinkRecord_sub_81323B0 *record, SubMenu *obj) {
+    SlotScanResult_sub_81323B0 result = scan_and_advance(record, obj);
     return (call_sub_81323B0_result_sub_812F2D0){ result.result, result.r2 };
 }
 
@@ -946,7 +946,7 @@ Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F2D0();
     u32 unk38 = call_get_eLinkStateUnk38_sub_812F2D0();
-    call_sub_81323B0_result_sub_812F2D0 lookup = call_sub_81323B0_sub_812F2D0(unk38, object);
+    call_sub_81323B0_result_sub_812F2D0 lookup = call_sub_81323B0_sub_812F2D0(G(LinkRecord_sub_81323B0, unk38), object);
     u32 compared = lookup.value;
     if (lookup.result != 0xFFFFFFFF)
         compared = scan_link_records(lookup.result, G(Rec_scan_link_records_linkState, linkState));
@@ -1030,8 +1030,8 @@ static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
 LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 entry_r7);
 typedef struct { u32 value; u32 value2; } call_e_compareLinkStates_result_sub_812F390;
 /* generated wrapper: e_compareLinkStates calls its typed function compare_link_states directly (C values, no guest registers) */
-static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(u32 list) {
-    LinkCompareResult result = compare_link_states(G(LinkEntry_e_compareLinkStates, list), 0);
+static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(LinkEntry_e_compareLinkStates *list) {
+    LinkCompareResult result = compare_link_states(list, 0);
     return (call_e_compareLinkStates_result_sub_812F390){ result.r0, result.r3 };
 }
 
@@ -1205,7 +1205,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
         return check_link_cancel(G(Rec_check_link_cancel_state, state), expected, progress, record, lastRecord);
 
     call_e_compareLinkStates_result_sub_812F390 comparison =
-        call_e_compareLinkStates_sub_812F390(records);
+        call_e_compareLinkStates_sub_812F390(G(LinkEntry_e_compareLinkStates, records));
     u32 outcome = comparison.value;
 
     if ((s32)outcome > 2) {
@@ -1504,14 +1504,14 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F530(void) {
 
 SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
-static inline u32 call_sub_81323B0_sub_812F530(u32 record, u32 obj) {
-    return scan_and_advance(G(LinkRecord_sub_81323B0, record), G(SubMenu, obj)).result;
+static inline u32 call_sub_81323B0_sub_812F530(LinkRecord_sub_81323B0 *record, SubMenu *obj) {
+    return scan_and_advance(record, obj).result;
 }
 
 LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 incoming_value);
 /* generated wrapper: e_compareLinkStates calls its typed function compare_link_states directly (C values, no guest registers) */
-static inline u32 call_e_compareLinkStates_sub_812F530(u32 list) {
-    return compare_link_states(G(LinkEntry_e_compareLinkStates, list), 0).r0;
+static inline u32 call_e_compareLinkStates_sub_812F530(LinkEntry_e_compareLinkStates *list) {
+    return compare_link_states(list, 0).r0;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_camera_beginLinkPan_result;
@@ -1655,7 +1655,7 @@ static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812F530();
     u32 linkData = call_get_eLinkStateUnk38_sub_812F530();
-    u32 records = call_sub_81323B0_sub_812F530(linkData, (u32)(uintptr_t)menu);
+    u32 records = call_sub_81323B0_sub_812F530(G(LinkRecord_sub_81323B0, linkData), menu);
 
     if (records == 0xFFFFFFFFu) {
         R1 = 0xFFFFFFFFu;
@@ -1693,7 +1693,7 @@ static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
     } while ((s32)record <= (s32)lastRecord);
 
     R2 = LD16((u32)(uintptr_t)linkState + 0xA);
-    if (call_e_compareLinkStates_sub_812F530(records) == 4)
+    if (call_e_compareLinkStates_sub_812F530(G(LinkEntry_e_compareLinkStates, records)) == 4)
         return call_camera_beginLinkPan(menu).r0;
 
     u32 player = call_sub_803DD60_sub_812F530();
@@ -2379,8 +2379,8 @@ static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copy
 
 u32 write_sprite_fields(Rec_write_sprite_fields_dst *dst, SubMenu *obj);
 /* generated wrapper: writeTableHalfwordOrZero_81306F0 calls its typed function write_sprite_fields directly (C values, no guest registers) */
-static inline u32 call_sub_81306F0(u32 dst, u32 obj) {
-    return write_sprite_fields(G(Rec_write_sprite_fields_dst, dst), G(SubMenu, obj));
+static inline u32 call_sub_81306F0(Rec_write_sprite_fields_dst *dst, SubMenu *obj) {
+    return write_sprite_fields(dst, obj);
 }
 
 LinkState *eLinkState_address(void);
@@ -2535,7 +2535,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
         return puzzle_result(status, LINK_MODE_BIT_SKIP_PUZZLE, handler.r2, handler.r3, carried);
     }
 
-    u32 table_position = call_sub_81306F0(status, (uintptr_t)object);
+    u32 table_position = call_sub_81306F0(G(Rec_write_sprite_fields_dst, status), object);
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_sub_812F858();
     u32 puzzle_id = call_get_eLinkStateUnk38_sub_812F858();
     call_sub_81323B0_result_sub_812F858 lookup = call_sub_81323B0_sub_812F858(puzzle_id, table_position, (uintptr_t)object);
@@ -3676,8 +3676,8 @@ static inline call_screens3_loadBackgroundTiles_result_sub_812FDC0 call_screens3
 
 EmotionWalkResult walk_emotion_records(EmotionRecord *record, u32 entry_offset, u32 value);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function walk_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(u32 record) {
-    walk_emotion_records(G(EmotionRecord, record), 0, 0);
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(EmotionRecord *record) {
+    walk_emotion_records(record, 0, 0);
 }
 
 /* Choice-state reset (battle_initSceneAfterFadeCheck_812FDC0). Returns early if the fade check says so. If the
@@ -3716,7 +3716,7 @@ static void choice_state_reset(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9, u32
     call_screens3_loadBackgroundTiles_sub_812FDC0();
 
     /* Spawn the choice E-structs from their spawn table. */
-    call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(A_byte_8129150);
+    call_battle_spawnEStructRecordsFromTable_80465A0_sub_812FDC0(G(EmotionRecord, A_byte_8129150));
 }
 
 Next battle_initSceneAfterFadeCheck_812FDC0(void) {
@@ -3801,8 +3801,8 @@ static inline u32 call_sub_803DD60_sub_812FE10(void) {
 LinkConnectionTypes read_link_connection_type(Rec_link_players_ready_records *base);
 typedef struct { u32 first; u32 second; } call_camera_readLinkConnectionType_result_sub_812FE10;
 /* generated wrapper: camera_readLinkConnectionType calls its typed function read_link_connection_type directly (C values, no guest registers) */
-static inline call_camera_readLinkConnectionType_result_sub_812FE10 call_camera_readLinkConnectionType_sub_812FE10(u32 base) {
-    LinkConnectionTypes result = read_link_connection_type(G(Rec_link_players_ready_records, base));
+static inline call_camera_readLinkConnectionType_result_sub_812FE10 call_camera_readLinkConnectionType_sub_812FE10(Rec_link_players_ready_records *base) {
+    LinkConnectionTypes result = read_link_connection_type(base);
     return (call_camera_readLinkConnectionType_result_sub_812FE10){ result.first, result.second };
 }
 
@@ -3912,7 +3912,7 @@ static void update_link_choice_sub_812FE10(u32 menu, u32 arg8, u32 arg9, u32 arg
     /* The player's side determines the order of the connection types. */
     bool secondPlayer = call_sub_803DD60_sub_812FE10() != 0;
     call_camera_readLinkConnectionType_result_sub_812FE10 types =
-        call_camera_readLinkConnectionType_sub_812FE10((u32)(uintptr_t)records);
+        call_camera_readLinkConnectionType_sub_812FE10(records);
     u32 localType = secondPlayer ? types.second : types.first;
     u32 remoteType = secondPlayer ? types.first : types.second;
 

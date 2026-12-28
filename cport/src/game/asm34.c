@@ -357,10 +357,10 @@ static inline bool call_getStructFrom2008450_battle_spawnEStructGroupSlot3_812D5
     return result.flagByte == 0;
 }
 
-void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader);
+void spawn_estruct_group(EmotionRecord *recordTable, s32 firstIndex, u32 x, u32 leader);
 /* generated wrapper: battle_spawnEStructGroup calls its typed function spawn_estruct_group directly (C values, no guest registers) */
 static inline void call_battle_spawnEStructGroup(u32 recordTable, u32 r1, u32 x, u32 leader) {
-    spawn_estruct_group(recordTable, (s32)r1, x, leader);
+    spawn_estruct_group(G(EmotionRecord, recordTable), (s32)r1, x, leader);
 }
 
 enum {
@@ -387,8 +387,8 @@ Next battle_spawnEStructGroupSlot3_812D54C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(G(EmotionRecord, record));
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(EmotionRecord *record) {
+    spawn_emotion_records(record);
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -420,7 +420,7 @@ typedef struct {
  * 3-slot group at (x, ESTRUCT_SPRITE_Y) and link it to the leader.
  * The leader is the struct in slot 0. It is only picked up when the group starts
  * at index 0; otherwise the `leader` passed in by the caller is stored as the link. */
-void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
+void spawn_estruct_group(EmotionRecord *recordTable, s32 firstIndex, u32 x, u32 leader) {
     s32 lastIndex = firstIndex + ESTRUCT_GROUP_EXTRA;
     s32 index = firstIndex;
 
@@ -445,7 +445,7 @@ void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
 /* battle_spawnEStructGroup(r0 = record table, r1 = first index, r2 = x, r7 = leader) */
 Next battle_spawnEStructGroup(void) {
     u32 savedR5 = R5;   /* sprite_setCoordinates takes its struct in r5 */
-    spawn_estruct_group(R0, (s32)R1, R2, R7);
+    spawn_estruct_group(G(EmotionRecord, R0), (s32)R1, R2, R7);
     R5 = savedR5;
     RETURN_TO_CALLER();
 }
@@ -896,9 +896,9 @@ static inline u32 call_submenu_getWork_submenu_updateCursorAndTiles(void) {
 u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
 typedef struct { u32 aux; u32 menu; bool z; } call_submenu_toggle_result;
 /* generated wrapper: submenu_toggle calls its typed function submenu_toggle_nz directly (C values, no guest registers) */
-static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 aux, u32 menu) {
-    u32 result = submenu_toggle_nz(aux, G(SubMenu, menu));
-    return (call_submenu_toggle_result){ aux, menu, result == 0 };
+static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 aux, SubMenu *menu) {
+    u32 result = submenu_toggle_nz(aux, menu);
+    return (call_submenu_toggle_result){ aux, (u32)(uintptr_t)menu, result == 0 };
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_confirmSelectionEntry_result;
@@ -934,7 +934,7 @@ static inline void call_sub_812D668_submenu_updateCursorAndTiles(void) {
  * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
  * the cursor stored at work+0x34. The background tiles are refreshed unless the
  * toggle returned early. */
-void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirmArg8) {
+void update_submenu_cursor_and_tiles(u32 toggleArg2, SubMenu *toggleArg5, u32 confirmArg8) {
     u32 work = call_submenu_getWork_submenu_updateCursorAndTiles();
 
     call_submenu_toggle_result toggle = call_submenu_toggle_submenu_updateCursorAndTiles(toggleArg2, toggleArg5);
@@ -964,7 +964,7 @@ void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirm
  * The original pushes and pops r7, so the adapter restores it after the typed call. */
 Next submenu_updateCursorAndTiles(void) {
     u32 savedR7 = R7;
-    update_submenu_cursor_and_tiles(R2, R5, R8);
+    update_submenu_cursor_and_tiles(R2, G(SubMenu, R5), R8);
     R7 = savedR7;
     RETURN_TO_CALLER();
 }
@@ -983,9 +983,18 @@ static inline void call_sub_812D668(void) {
     draw_submenu_sprite();
 }
 
-void render_chip_pack_screen_tiles(u32 screen) {
-    /* Refresh the chip pack tiles only in screen state 0x20. */
-    if (LD8(screen + 2) != 0x20)
+enum {
+    CHIP_PACK_TILES_STATE = 0x20 /* submenu state in which the chip pack tiles are refreshed */
+};
+
+void render_chip_pack_screen_tiles(SubMenu *screen) {
+    /* Not fully typed: the exported signature, shared with other callers, passes the
+     * submenu's address as a number, so it is converted to a pointer here. This cast
+     * remains until the signature and its callers take a SubMenu pointer. */
+    const SubMenu *menu = screen;
+
+    /* Refresh the chip pack tiles and draw the submenu sprite only in that state. */
+    if (menu->JumpOffset02 != CHIP_PACK_TILES_STATE)
         return;
 
     call_copyBgTilesToBlock0();
@@ -993,7 +1002,7 @@ void render_chip_pack_screen_tiles(u32 screen) {
 }
 
 Next battle_renderChipPackScreenTiles(void) {
-    render_chip_pack_screen_tiles(R5);
+    render_chip_pack_screen_tiles(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 

@@ -267,10 +267,10 @@ static inline bool call_getStructFrom2008450(u32 index) {
     return result.flagByte == 0;
 }
 
-void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y);
+void spawn_from_table_and_place_by_alt_y(EmotionRecord *record_table, u32 struct_id, u32 alt_y);
 /* generated wrapper: e_spawnFromTableAndPlaceByAltY calls its typed function spawn_from_table_and_place_by_alt_y directly (C values, no guest registers) */
 static inline void call_e_spawnFromTableAndPlaceByAltY(u32 record_table, u32 struct_id, u32 alt_y) {
-    spawn_from_table_and_place_by_alt_y(record_table, struct_id, alt_y);
+    spawn_from_table_and_place_by_alt_y(G(EmotionRecord, record_table), struct_id, alt_y);
 }
 
 enum {
@@ -296,8 +296,8 @@ Next battle_spawnTableEntryIfSlotFree_812EBB8(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 spawn_emotion_records(EmotionRecord *record);
 /* generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 calls its typed function spawn_emotion_records directly (C values, no guest registers) */
-static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) {
-    spawn_emotion_records(G(EmotionRecord, record));
+static inline void call_battle_spawnEStructRecordsFromTable_80465A0(EmotionRecord *record) {
+    spawn_emotion_records(record);
 }
 
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -320,7 +320,7 @@ enum {
 };
 
 /* Spawn the table's records and place the selected sprite on the alternate row. */
-void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y) {
+void spawn_from_table_and_place_by_alt_y(EmotionRecord *record_table, u32 struct_id, u32 alt_y) {
     call_battle_spawnEStructRecordsFromTable_80465A0(record_table);
 
     call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found =
@@ -340,7 +340,7 @@ void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 al
 /* e_spawnFromTableAndPlaceByAltY(r0 = record table, r1 = struct id, r2 = alt Y) */
 Next e_spawnFromTableAndPlaceByAltY(void) {
     u32 entry_r5 = R5;
-    spawn_from_table_and_place_by_alt_y(R0, R1, R2);
+    spawn_from_table_and_place_by_alt_y(G(EmotionRecord, R0), R1, R2);
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }

@@ -937,8 +937,8 @@ Next ow_setPlayerAnimByDirection(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 owPlayer_TickCountdownOrWait(OWPlayerObject *player);
 /* generated wrapper: owPlayer_TickCountdownOrWait_809DDCC calls its typed function owPlayer_TickCountdownOrWait directly (C values, no guest registers) */
-static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(u32 player) {
-    return owPlayer_TickCountdownOrWait(G(OWPlayerObject, player));
+static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(OWPlayerObject *player) {
+    return owPlayer_TickCountdownOrWait(player);
 }
 
 typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result;
@@ -961,7 +961,7 @@ static inline bool call_TestEventFlagFromImmediate_owPlayer_applyCountdownUpdate
  * scaled by 2 when a Z-coordinate modifier applies. Once it finishes, the
  * player snaps to the pending target position. */
 void apply_countdown_update(OWPlayerObject *obj) {
-    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4((uintptr_t)obj) == 0) {
+    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(obj) == 0) {
         /* Countdown finished: snap to the pending target position. */
         u32 next_x = obj->NextX;
         u32 next_y = obj->NextY;
@@ -2624,8 +2624,8 @@ Next owPlayer_isMoving_809DFA0(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 MovingCheck owPlayer_checkMoving(OWPlayerObject *player);
 /* generated wrapper: owPlayer_isMoving_809DFA0 calls its typed function owPlayer_checkMoving directly (C values, no guest registers) */
-static inline u32 call_owPlayer_isMoving_809DFA0(u32 player) {
-    return owPlayer_checkMoving(G(OWPlayerObject, player)).moving;
+static inline u32 call_owPlayer_isMoving_809DFA0(OWPlayerObject *player) {
+    return owPlayer_checkMoving(player).moving;
 }
 
 enum {
@@ -2666,7 +2666,7 @@ static void owPlayer_checkJumpLandingAccumulateFacing(OWPlayerObject *player) {
     u8 actionState = player->ActionState;
     bool isJumpOrLanding = (actionState == OW_ACTION_JUMP || actionState == OW_ACTION_LANDING);
 
-    if (isJumpOrLanding && call_owPlayer_isMoving_809DFA0((uintptr_t)player) == 0) {
+    if (isJumpOrLanding && call_owPlayer_isMoving_809DFA0(player) == 0) {
         accumulate_landing_facing(player);
     } else {
         ((OWPlayerFacingRecord *)player)->FacedBitsHalf = 0;
@@ -4143,8 +4143,8 @@ Next owPlayer_writeS200aec0_Unk20_809e496(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object);
 /* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
-static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
-    set_sprite_alpha_blend(alpha_level, G(ObjectHeader, object));
+static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, ObjectHeader *object) {
+    set_sprite_alpha_blend(alpha_level, object);
 }
 
 /* Set the alpha-blend level of the overworld player's sprite. */
@@ -4152,7 +4152,7 @@ void ow_player_set_alpha(u32 alpha) {
     GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
-    call_sprite_setAlpha_8002c7a(alpha, (uintptr_t)player);
+    call_sprite_setAlpha_8002c7a(alpha, (ObjectHeader *)player);
 }
 
 /* owPlayer_setAlpha_8002c7a_809e4a0(r0 = alpha) -> r1 r2 r3 r7 as left by the sprite helper, r5 kept */
@@ -4211,9 +4211,9 @@ static inline void call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 /* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-    return object;
+static inline u32 call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *object) {
+    load_sprite_animation_data_sprite_loadAnimationData(object);
+    return (u32)(uintptr_t)object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -4265,7 +4265,7 @@ static call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc copybot_tog
     /* Animation and shadow setup on the player object. */
     call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(player_obj->AnimationSelect,
                                                                  (ObjectHeader *)player_obj);
-    call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc((uintptr_t)player_obj);
+    call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc((ObjectHeader *)player_obj);
     call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc((ObjectHeader *)player_obj);
 
     /* The caller sees the final sprite update's results. */
@@ -4302,9 +4302,9 @@ static inline void call_sprite_setAnimation_sub_809E4F8(u32 animationIndex, Obje
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 /* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_sub_809E4F8(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-    return object;
+static inline u32 call_sprite_loadAnimationData_sub_809E4F8(ObjectHeader *object) {
+    load_sprite_animation_data_sprite_loadAnimationData(object);
+    return (u32)(uintptr_t)object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -4331,7 +4331,7 @@ void setup_overworld_player_sprite(void) {
     call_sprite_load_sub_809E4F8(OW_PLAYER_SPRITE_FLAGS, OW_PLAYER_SPRITE_CATEGORY, OW_PLAYER_SPRITE_INDEX,
                                  (ObjectHeader *)player);
     call_sprite_setAnimation_sub_809E4F8(player->AnimationSelect, (ObjectHeader *)player);
-    call_sprite_loadAnimationData_sub_809E4F8((uintptr_t)player);
+    call_sprite_loadAnimationData_sub_809E4F8((ObjectHeader *)player);
     call_sprite_noShadow_sub_809E4F8((ObjectHeader *)player);
     call_sprite_update_sub_809E4F8(player);
 }

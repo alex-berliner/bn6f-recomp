@@ -1890,12 +1890,12 @@ static inline call_screenFade_startOrLoadPalettes_8006444_result call_screenFade
 /* Advance a downward fade by one update. While the level is above the end level,
  * fill the two software palette slots with a gray of that brightness and reload
  * the sprite palettes; otherwise hand off to the screen fade routine. */
-void update_fade_down(u32 fade) {
-    s32 level = LD16(fade + FADE_LEVEL_sub_80063C0);
-    s32 step = LD16(fade + FADE_STEP_sub_80063C0);
-    u8 started = LD8(fade + FADE_STARTED);
+void update_fade_down(ScreenFade *fade) {
+    s32 level = LD16((u32)(uintptr_t)fade + FADE_LEVEL_sub_80063C0);
+    s32 step = LD16((u32)(uintptr_t)fade + FADE_STEP_sub_80063C0);
+    u8 started = LD8((u32)(uintptr_t)fade + FADE_STARTED);
 
-    ST8(fade + FADE_STARTED, 1);
+    ST8((u32)(uintptr_t)fade + FADE_STARTED, 1);
 
     /* the first update shows the starting level unchanged */
     if (started != 0) {
@@ -1903,10 +1903,10 @@ void update_fade_down(u32 fade) {
         if (level < 0)
             level = 0;
     }
-    ST16(fade + FADE_LEVEL_sub_80063C0, level);
+    ST16((u32)(uintptr_t)fade + FADE_LEVEL_sub_80063C0, level);
 
-    if (level <= (s32)LD16(fade + FADE_END_LEVEL)) {
-        call_screenFade_startOrLoadPalettes_8006444(level, G(ScreenFade, fade));
+    if (level <= (s32)LD16((u32)(uintptr_t)fade + FADE_END_LEVEL)) {
+        call_screenFade_startOrLoadPalettes_8006444(level, fade);
         return;
     }
 
@@ -1915,18 +1915,18 @@ void update_fade_down(u32 fade) {
     u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
     call_palette_fillSoftwareSlot_8002378_sub_80063C0(
-        LD16(fade + FADE_FILL_ARG), gray, LD16(fade + FADE_FILL_A_ARG),
-        LD8(fade + FADE_PALETTE_SLOT) + 0x12, LD32(fade + FADE_FILL_A_PTR));
+        LD16((u32)(uintptr_t)fade + FADE_FILL_ARG), gray, LD16((u32)(uintptr_t)fade + FADE_FILL_A_ARG),
+        LD8((u32)(uintptr_t)fade + FADE_PALETTE_SLOT) + 0x12, LD32((u32)(uintptr_t)fade + FADE_FILL_A_PTR));
     call_palette_fillSoftwareSlot_8002378_sub_80063C0(
-        LD16(fade + FADE_FILL_ARG), gray, LD16(fade + FADE_FILL_B_ARG),
-        LD8(fade + FADE_PALETTE_SLOT) + 0x13, LD32(fade + FADE_FILL_B_PTR));
-    call_sprite_loadPalettes_sub_80063C0(G(ScreenFade, fade), gray);
+        LD16((u32)(uintptr_t)fade + FADE_FILL_ARG), gray, LD16((u32)(uintptr_t)fade + FADE_FILL_B_ARG),
+        LD8((u32)(uintptr_t)fade + FADE_PALETTE_SLOT) + 0x13, LD32((u32)(uintptr_t)fade + FADE_FILL_B_PTR));
+    call_sprite_loadPalettes_sub_80063C0(fade, gray);
 }
 
 /* screenFade_tickGreyCountdown_80063C0(r5 = fade state); r0-r3 and flags are left as the last callee set them */
 Next screenFade_tickGreyCountdown_80063C0(void) {
     u32 saved_r4 = R4, saved_r6 = R6;  /* the callee wrappers load these as arguments */
-    update_fade_down(R5);
+    update_fade_down(G(ScreenFade, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -5482,7 +5482,7 @@ static inline call_battle_addObjectToAllianceEntryList_80077D2_result call_battl
  * AI data and object, and such enemies are not added to the alliance entry list.
  * Returns the new object; on failure, whatever the failing step leaves in r0. */
 u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
-                              u32 bubbleSource, u32 counterDisabled) {
+                              BattleObject *bubbleSource, u32 counterDisabled) {
     /* (version, actor type, AI index) for this enemy */
     Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actorInfo = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
 
@@ -5540,7 +5540,7 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     object->FuturePanelX = panelX;
     object->FuturePanelY = panelY;
 
-    G(AIData, aiData)->BubbleSourceObjectPtr = G(BattleObject, bubbleSource);
+    G(AIData, aiData)->BubbleSourceObjectPtr = bubbleSource;
     object->Chip = 0xFFFF;
     G(AIData, aiData)->AISubordinateSlot = 0xFF;
 
@@ -5552,10 +5552,10 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
 
 /* Entry with the frame already set up: the counter-disable flag is in its stack slot. */
 static u32 spawn_enemy_object_from_frame(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
-                                         u32 bubbleSource, u32 frame) {
+                                         BattleObject *bubbleSource, u32 frame) {
     u32 counterDisabled = LD32(frame + stack_800768C_unk_10);
     /* this slot is the saved r4, so the caller gets the bubble source back in r4 */
-    ST32(frame + stack_800768C_unk_14, bubbleSource);
+    ST32(frame + stack_800768C_unk_14, (u32)(uintptr_t)bubbleSource);
     return spawn_enemy_object(enemyIndex, panelX, panelY, alliance, bubbleSource,
                               counterDisabled);
 }
@@ -5564,7 +5564,7 @@ static u32 spawn_enemy_object_from_frame(u32 enemyIndex, u32 panelX, u32 panelY,
  * r5 = bubble source object) -> r0 = object, r4 = bubble source object */
 Next battle_spawnEnemyObject(void) {
     u32 bubbleSource = R5, savedR6 = R6, savedR7 = R7;
-    R0 = spawn_enemy_object(R0, R1, R2, R3, bubbleSource, 0);
+    R0 = spawn_enemy_object(R0, R1, R2, R3, G(BattleObject, bubbleSource), 0);
     R4 = bubbleSource;
     R5 = bubbleSource;
     R6 = savedR6;
@@ -5574,7 +5574,7 @@ Next battle_spawnEnemyObject(void) {
 
 /* Shared body entered with r4-r7, lr and the 0x14-byte local area already on the stack. */
 Next loc_80076A8(void) {
-    R0 = spawn_enemy_object_from_frame(R0, R1, R2, R3, R5, SP);
+    R0 = spawn_enemy_object_from_frame(R0, R1, R2, R3, G(BattleObject, R5), SP);
     SP += 0x14;
     RETURN_POP_FRAME(0xF0);
 }

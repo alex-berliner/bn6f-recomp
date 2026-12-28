@@ -194,8 +194,8 @@ Next mysteryData_processMapGroups_809F9DC(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 weighted_pick pick_weighted_index(u8 *table, s32 count);
 /* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
-static inline u32 call_pickWeightedIndex_8000E3A(u32 table, u32 r1) {
-    return pick_weighted_index(G(u8, table), (s32)r1).index;
+static inline u32 call_pickWeightedIndex_8000E3A(u8 *table, u32 r1) {
+    return pick_weighted_index(table, (s32)r1).index;
 }
 
 /* Result pair: first and second weighted picks. */
@@ -224,7 +224,7 @@ WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeL
             ST8((u32)(uintptr_t)buf + count, LD8(entry + 1));
             count++;
         }
-        first = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count);
+        first = call_pickWeightedIndex_8000E3A(buf, count);
     }
 
     count = 0;
@@ -248,7 +248,7 @@ WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeL
     }
 
     result.first = first;
-    result.second = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count);
+    result.second = call_pickWeightedIndex_8000E3A(buf, count);
 
     SP += 0x20;
     return result;
@@ -741,8 +741,8 @@ Next mysteryData_lookupForNavi_809FC96(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 weighted_pick pick_weighted_index(u8 *table, s32 count);
 /* generated wrapper: pickWeightedIndex_8000E3A calls its typed function pick_weighted_index directly (C values, no guest registers) */
-static inline u32 call_pickWeightedIndex_8000E3A_sub_809FD70(u32 table, u32 r1) {
-    return pick_weighted_index(G(u8, table), (s32)r1).index;
+static inline u32 call_pickWeightedIndex_8000E3A_sub_809FD70(u8 *table, u32 r1) {
+    return pick_weighted_index(table, (s32)r1).index;
 }
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
@@ -789,7 +789,7 @@ void pick_gold_mystery_data(void) {
         count++;
     }
 
-    index = call_pickWeightedIndex_8000E3A_sub_809FD70((u32)(uintptr_t)weights, count);
+    index = call_pickWeightedIndex_8000E3A_sub_809FD70(weights, count);
 
     SP -= MYSTERY_OUT_BUF_SIZE;
     outBuf = G(u8, SP);

@@ -7353,7 +7353,7 @@ Next CutsceneCmd_set_player_coords_anim_facing_as_npc(void) {
 
 /* ── CutsceneCmd_spawn_free_ow_map_object_specials ── */
 u8 read_map_script_byte(u8 *base, u32 offset);
-OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, u32 slot, u8 *command);
+OwMapObjectSpawnResult spawn_ow_map_object_from_script(CutsceneState *cutscene_state_addr, u32 slot, u8 *command);
 u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script);
 SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, CutsceneState *cutscene_state_addr, u8 *script_cursor);
 FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, u32 script_pos, u32 pass, u32 offset);
@@ -7396,7 +7396,7 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
 
     switch (table_offset) {
     case SUBCMD_SPAWN: {
-        OwMapObjectSpawnResult spawned = spawn_ow_map_object_from_script((uintptr_t)state_addr, script_byte, script);
+        OwMapObjectSpawnResult spawned = spawn_ow_map_object_from_script(state_addr, script_byte, script);
         *map_param = spawned.word_param;
         *state_address = spawned.cutscene_state;
         *script_pos = spawned.next_command;
@@ -7489,9 +7489,8 @@ static inline u32 call_spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_o
  *   +2        byte      object type
  *   +3,+5,+7  halfword  parameters handed to the spawn, packed up top
  *   +9        word      extra parameter */
-OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, u32 slot, u8 *command) {
-    CutsceneState *cutscene_state = G(CutsceneState, cutscene_state_addr);
-    u32 *slot_address = G(u32, cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44 + (slot & 0xF) * 4);
+OwMapObjectSpawnResult spawn_ow_map_object_from_script(CutsceneState *cutscene_state, u32 slot, u8 *command) {
+    u32 *slot_address = G(u32, (u32)(uintptr_t)cutscene_state + oCutsceneState_owMapObjectPtrs_44 + (slot & 0xF) * 4);
 
     u32 type       = call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, 2);
     u32 halfword_3 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object(command, 3);
@@ -7505,7 +7504,7 @@ OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, 
 
     OwMapObjectSpawnResult result;
     result.word_param     = word_9;          /* r4: word parameter passed on to the interpreter */
-    result.cutscene_state = cutscene_state_addr;  /* r5: the original preserves it */
+    result.cutscene_state = (u32)(uintptr_t)cutscene_state;  /* r5: the original preserves it */
     result.next_command   = (uintptr_t)command + 13;    /* r7: skip the 13-byte command */
     return result;
 }
@@ -7513,7 +7512,7 @@ OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, 
 /* MapScriptSubCmd_spawn_ow_map_object(r4 = slot, r5 = cutscene state, r7 = script command)
  * -> nz r1 r2 r4 r5 r7 */
 Next MapScriptSubCmd_spawn_ow_map_object(void) {
-    OwMapObjectSpawnResult r = spawn_ow_map_object_from_script(R5, R4, G(u8, R7));
+    OwMapObjectSpawnResult r = spawn_ow_map_object_from_script(G(CutsceneState, R5), R4, G(u8, R7));
     R4 = r.word_param;
     R5 = r.cutscene_state;
     R7 = r.next_command;
@@ -8588,46 +8587,42 @@ Next CutsceneCmd_start_fixed_battle(void) {
 }
 
 /* ── CutsceneCmd_start_random_battle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_chooseRandomEncounterMaybe_80aa5e4_result;
-/* register form: generated wrapper: chooseRandomEncounterMaybe_80aa5e4 has no typed C interface yet */
-static inline call_chooseRandomEncounterMaybe_80aa5e4_result call_chooseRandomEncounterMaybe_80aa5e4(void) {
-    GUEST_CALL(chooseRandomEncounterMaybe_80aa5e4);
-    return (call_chooseRandomEncounterMaybe_80aa5e4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_StartBattle_result;
-/* register form: generated wrapper: StartBattle has no typed C interface yet */
-static inline call_StartBattle_result call_StartBattle(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(StartBattle);
-    return (call_StartBattle_result){ R2, R4, R5, R6, R7, R10 };
-}
-
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 /* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
 static inline void call_SetScreenFade_CutsceneCmd_start_random_battle(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-/* Starts a random encounter battle, then fades the screen with parameters 0x2C / 0x10.
- * Returns r7 as it stands after the battle call; the adapter adds 1 to it. */
-static u32 start_random_battle_and_fade(void) {
-    call_chooseRandomEncounterMaybe_80aa5e4_result encounter =
-        call_chooseRandomEncounterMaybe_80aa5e4();
-    call_StartBattle_result battle = call_StartBattle(encounter.r0, 1, encounter.r2);
-    call_SetScreenFade_CutsceneCmd_start_random_battle(0x2C, 0x10);
-    return battle.r7;
+u32 choose_random_encounter_maybe(u32 kept_first, u32 kept_second, u32 kept_third);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state, u32 sound_param);
+
+enum {
+    UPDATE_PLAYER_STATE = 1,
+    /* the encounter pick's filter value, which StartBattle receives as its sound parameter */
+    BATTLE_START_SOUND_PARAM = 0x1F,
+    BATTLE_FADE_TYPE = 0x2C,
+    BATTLE_FADE_STEP = 0x10
+};
+
+/* Picks a random encounter, starts that battle from the overworld, then starts the screen fade.
+ * The three kept values are handed through to the encounter pick. */
+static void start_random_battle_and_fade(u32 kept_first, u32 kept_second, u32 kept_third) {
+    choose_random_encounter_maybe(kept_first, kept_second, kept_third);
+    /* the encounter pick leaves the chosen battle settings in the game state */
+    start_battle_StartBattle(
+        (Rec_get_battle_effects_from_settings_settings *)eToolkit.GameStatePtr->CurBattleDataPtr,
+        UPDATE_PLAYER_STATE, BATTLE_START_SOUND_PARAM);
+    call_SetScreenFade_CutsceneCmd_start_random_battle(BATTLE_FADE_TYPE, BATTLE_FADE_STEP);
 }
 
-/* CutsceneCmd_start_random_battle (0x080381E0): r7 += 1, r0 = 1.
+/* CutsceneCmd_start_random_battle (0x080381E0): advances the script position by 1, r0 = 1.
  * The original's ADDS sets C and V, then MOVS sets N and Z, so flags are set in that order. */
 Next CutsceneCmd_start_random_battle(void) {
-    u32 counter = start_random_battle_and_fade();
-    SET_FLAGS_ADD(counter, 1);
-    R7 = counter + 1;
+    u32 kept_first = R4, kept_second = R5, kept_third = R6, script_position = R7;
+    start_random_battle_and_fade(kept_first, kept_second, kept_third);
+    R4 = kept_first, R5 = kept_second, R6 = kept_third;
+    SET_FLAGS_ADD(script_position, 1);
+    R7 = script_position + 1;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

@@ -924,8 +924,8 @@ Next chatbox_startDispatchEntry(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
 /* generated wrapper: uses_svc_8084308 calls its typed function store_value_div5 directly (C values, no guest registers) */
-static inline void call_uses_svc_8084308(u32 object) {
-    store_value_div5(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, object));
+static inline void call_uses_svc_8084308(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
+    store_value_div5(object);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
@@ -949,7 +949,7 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
 void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
     u8 initDone = obj->unk_02;
     if (initDone == 0) {
-        call_uses_svc_8084308((u32)(uintptr_t)obj);
+        call_uses_svc_8084308(obj);
         obj->unk_02 = initDone + 1;
     }
 

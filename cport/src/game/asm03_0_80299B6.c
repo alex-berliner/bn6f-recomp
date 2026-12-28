@@ -5399,9 +5399,9 @@ Next comm_waitCrossNetReady(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_copy_for_state(Rec_queue_copy_for_state_object *object);
 /* generated wrapper: chip_queueVariantGfxCopy_802B9E4 calls its typed function queue_copy_for_state directly (C values, no guest registers) */
-static inline u32 call_sub_802B9E4(u32 object) {
-    queue_copy_for_state(G(Rec_queue_copy_for_state_object, object));
-    return object;
+static inline u32 call_sub_802B9E4(Rec_queue_copy_for_state_object *object) {
+    queue_copy_for_state(object);
+    return (u32)(uintptr_t)object;
 }
 
 NameTextTableSelection select_name_text_table(u32 chip_id);
@@ -5465,7 +5465,7 @@ enum {
 /* Every 8 frames, show the next chip of the folder: draw its name (and code),
  * then add its row to the list, highlighting the chips in the marked range.
  * Returns what the original leaves in r1. */
-static u32 chip_anim_folder_cycle(u32 entry_r5) {
+static u32 chip_anim_folder_cycle(Rec_queue_copy_for_state_object *entry_r5) {
     SP -= 4;                                    /* the saved return address */
 
     u32 anim = call_sub_802B9E4(entry_r5);
@@ -5525,7 +5525,7 @@ static u32 chip_anim_folder_cycle(u32 entry_r5) {
 /* chipAnimFolderCycle(r5 = animation state); r4-r7 come back as they went in */
 Next chipAnimFolderCycle(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    R1 = chip_anim_folder_cycle(r5);
+    R1 = chip_anim_folder_cycle(G(Rec_queue_copy_for_state_object, r5));
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -6612,8 +6612,8 @@ typedef struct {
 
 ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
 /* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
-static inline void call_shuffle_byte_list(u32 list_ptr, u32 count, u32 swaps) {
-    shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list_ptr), count, swaps);
+static inline void call_shuffle_byte_list(u8 *list_ptr, u32 count, u32 swaps) {
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(list_ptr, count, swaps);
 }
 
 PackedIdFields decode_packed_id_decodePackedIdFields_802C54C(u32 packed, u32 high_in);
@@ -6641,7 +6641,7 @@ static u32 setup_chip_soul_visual(S20364C0 *menu) {
     u8 *pool = unk_2035320;
     for (u32 i = 0; i < CHIP_LIST_SIZE; i++)
         pool[i] = i;
-    call_shuffle_byte_list((uintptr_t)pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
+    call_shuffle_byte_list(pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
 
     /* Decode the packed chip/soul ID to choose image sources */
     u32 packed_id = menu->ChipSelectScrollTimer;
@@ -7041,8 +7041,8 @@ Next runObjectStateHandler_802C1D4(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
 /* generated wrapper: ShuffleByteList_PrimaryRNG calls its typed function shuffle_byte_list_ShuffleByteList_PrimaryRNG directly (C values, no guest registers) */
-static inline void call_ShuffleByteList_PrimaryRNG(u32 list, u32 modulus, u32 count) {
-    shuffle_byte_list_ShuffleByteList_PrimaryRNG(G(u8, list), modulus, count);
+static inline void call_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count) {
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(list, modulus, count);
 }
 
 enum {
@@ -7058,7 +7058,7 @@ u32 reset_shuffled_order_table(S20364C0 *object) {
     for (u32 i = 0; i < SHUFFLE_ORDER_COUNT; i++)
         table[i] = i;
 
-    call_ShuffleByteList_PrimaryRNG((uintptr_t)table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
+    call_ShuffleByteList_PrimaryRNG(table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
 
     object->CustMenuStepTimer = 0;
     object->CustMenuStep = CUST_MENU_STEP_AFTER_SHUFFLE;
@@ -9666,9 +9666,8 @@ static inline void call_SetAIData_Unk_44_Flag(u32 flag_bits, BattleObject *battl
 #define ALLIANCE_TYPE_OTHER     0x157
 #define ALLIANCE_TYPE_ANTISWORD 0xBC
 
-static void clear_collision_damage(u32 c_addr) {
-    CollisionData *c = G(CollisionData, c_addr);
-    Rec_clear_collision_damage_panel *panel = G(Rec_clear_collision_damage_panel, c_addr + oCollisionData_PanelDamage1);
+static void clear_collision_damage(CollisionData *c) {
+    Rec_clear_collision_damage_panel *panel = G(Rec_clear_collision_damage_panel, (u32)(uintptr_t)c + oCollisionData_PanelDamage1);
     panel->unk_00 = 0;
     panel->unk_02 = 0;
     panel->unk_04 = 0;
@@ -9677,10 +9676,10 @@ static void clear_collision_damage(u32 c_addr) {
     c->MoodDamage = 0;
     c->MoodHitAccumulator = 0;
     c->CounterHealHits = 0;
-    ST32(c_addr + 0x74, 0);
+    ST32((u32)(uintptr_t)c + 0x74, 0);
     c->HitModifierFinal = 0;
     c->StatusEffectFinal = 0;
-    ST16(c_addr + 0xA4, 0);
+    ST16((u32)(uintptr_t)c + 0xA4, 0);
     c->ParalyzeTimer = 0;
     c->HitInvulTimer = 0;
     c->HitStunTimer = 0;
@@ -9701,10 +9700,10 @@ void hive_block(BattleObject *object) {
             AIAttackVars *aidata = G(AIAttackVars, (uintptr_t)object->AIDataPtr + 0xA0);
             aidata->ScratchVarWord = 1;
             (void)call_PlaySoundEffect_hiveBlockHappensHere_802CEF4(0x6E, or_dmg);
-            clear_collision_damage((uintptr_t)c);
+            clear_collision_damage(c);
             return;
         }
-        clear_collision_damage((uintptr_t)c);
+        clear_collision_damage(c);
         return;
     }
 
@@ -9728,7 +9727,7 @@ void hive_block(BattleObject *object) {
                 return;
             u32 f44 = call_GetAIData_Unk_44_Flag(object);
             if ((f44 & FLAG_ANTISWORD) != 0) {
-                clear_collision_damage((uintptr_t)c);
+                clear_collision_damage(c);
                 return;
             }
             u32 col_flags = c->FlagsFromCollision;
@@ -9737,7 +9736,7 @@ void hive_block(BattleObject *object) {
             if ((col_flags & FLAG_HIVE_INTACT) != 0)
                 return;
             (void)call_SetAIData_Unk_44_Flag(FLAG_ANTISWORD, object);
-            clear_collision_damage((uintptr_t)c);
+            clear_collision_damage(c);
             return;
         }
     }
@@ -9745,7 +9744,7 @@ void hive_block(BattleObject *object) {
     /* --- Shared hive-broken logic --- */
     u32 f44 = call_GetAIData_Unk_44_Flag(object);
     if ((f44 & FLAG_AI_44_DONE) != 0) {
-        clear_collision_damage((uintptr_t)c);
+        clear_collision_damage(c);
         return;
     }
     u32 col_flags = c->FlagsFromCollision;
@@ -9760,11 +9759,11 @@ void hive_block(BattleObject *object) {
         u32 flag = (hive_type == ALLIANCE_TYPE_HIVE_BB)
                    ? FLAG_HIVE_BROKEN : FLAG_HIVE_REBUILT;
         (void)call_SetAIData_Unk_44_Flag(flag, object);
-        clear_collision_damage((uintptr_t)c);
+        clear_collision_damage(c);
         return;
     }
     if (threshold == 1) {
-        clear_collision_damage((uintptr_t)c);
+        clear_collision_damage(c);
         return;
     }
 }
@@ -11281,7 +11280,7 @@ Next playerAI_stepTryAttackChipOnTarget(void) {
 }
 
 /* ── battle_aiPickRandomRowObject ── */
-RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
+RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 
 /* The values the random row-object picker leaves behind: the picked object's id (0 if the pick failed),
  * its attribute field and two further values that this step only passes on. */
@@ -11294,7 +11293,7 @@ typedef struct {
 
 static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(
     u32 panel_y, BattleObject *obj, AIAttackVars *attack_vars) {
-    RowPickRegs picked = pick_random_row_object_field(panel_y, (uintptr_t)obj, attack_vars);
+    RowPickRegs picked = pick_random_row_object_field(panel_y, obj, attack_vars);
     return (call_battle_pickRandomRowObjectFields_810971A_result){ picked.column_or_count, picked.row, picked.r2, picked.r3 };
 }
 
@@ -11611,10 +11610,10 @@ static inline void call_PlaySoundEffect_sub_802D4F0(u32 sound_id, u32 sound_para
 void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY);
 typedef struct { u32 value; u32 value2; } call_ai_getTargetObjectPos_result_sub_802D4F0;
 /* generated wrapper: ai_getTargetObjectPos calls its typed function get_target_object_pos directly (C values, no guest registers) */
-static inline call_ai_getTargetObjectPos_result_sub_802D4F0 call_ai_getTargetObjectPos_sub_802D4F0(u32 battleObject) {
+static inline call_ai_getTargetObjectPos_result_sub_802D4F0 call_ai_getTargetObjectPos_sub_802D4F0(BattleObject *battleObject) {
     u32 x;
     u32 y;
-    get_target_object_pos(G(BattleObject, battleObject), &x, &y);
+    get_target_object_pos(battleObject, &x, &y);
     return (call_ai_getTargetObjectPos_result_sub_802D4F0){ x, y };
 }
 
@@ -11630,9 +11629,9 @@ static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_r
 
 u32 pick_random_entry_by_stat_tier(BattleObject *battle_object, u32 *rollQuotient);
 /* generated wrapper: battle_pickRandomEntryByStatTier calls its typed function pick_random_entry_by_stat_tier directly (C values, no guest registers) */
-static inline u32 call_battle_pickRandomEntryByStatTier(u32 battle_object) {
+static inline u32 call_battle_pickRandomEntryByStatTier(BattleObject *battle_object) {
     u32 rollQuotient;
-    u32 result = pick_random_entry_by_stat_tier(G(BattleObject, battle_object), &rollQuotient);
+    u32 result = pick_random_entry_by_stat_tier(battle_object, &rollQuotient);
     return result;
 }
 
@@ -11694,7 +11693,7 @@ static void encode_carry_overflow(bool carry, bool overflow, AiChipChoice *out) 
 
 /* Is there an actor on the target's panel with object flag 0x200 set? */
 static bool target_panel_has_flagged_actor(BattleObject *obj) {
-    call_ai_getTargetObjectPos_result_sub_802D4F0 target = call_ai_getTargetObjectPos_sub_802D4F0((uintptr_t)obj);
+    call_ai_getTargetObjectPos_result_sub_802D4F0 target = call_ai_getTargetObjectPos_sub_802D4F0(obj);
     u32 alliance = obj->Alliance;
     BattleObject *actor = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_sub_802D4F0(
                     target.value, target.value2, alliance).r0;
@@ -11707,7 +11706,7 @@ static bool target_panel_has_flagged_actor(BattleObject *obj) {
 }
 
 /* Roll a random chip and load its attack parameters into the attack variables. */
-static AiChipChoice set_up_random_chip(u32 obj, Rec_ai_decide_chip_attack_ai_state *ai_state, Rec_set_up_random_chip_attack_vars *attack_vars) {
+static AiChipChoice set_up_random_chip(BattleObject *obj, Rec_ai_decide_chip_attack_ai_state *ai_state, Rec_set_up_random_chip_attack_vars *attack_vars) {
     ai_state->unk_04 = 0;
 
     u32 chip_id = call_battle_pickRandomEntryByStatTier(obj);
@@ -11726,7 +11725,7 @@ static AiChipChoice set_up_random_chip(u32 obj, Rec_ai_decide_chip_attack_ai_sta
     }
 
     call_object_setAttack5_result attack =
-        call_object_setAttack5(LD8(chip + CHIP_ATTACK_TYPE), obj);
+        call_object_setAttack5(LD8(chip + CHIP_ATTACK_TYPE), (u32)(uintptr_t)obj);
 
     attack_vars->PwrAtkState = LD8(chip + CHIP_PWR_ATK_STATE);
     ai_state->unk_00 = 8;
@@ -11766,7 +11765,7 @@ AiChipChoice ai_decide_chip_attack(u32 r2, BattleObject *obj, Rec_ai_decide_chip
     if (ai_state->unk_04 <= 3 && target_panel_has_flagged_actor(obj))
         return wait_before_attacking(obj, ai_state);
 
-    return set_up_random_chip((uintptr_t)obj, ai_state, attack_vars);
+    return set_up_random_chip(obj, ai_state, attack_vars);
 }
 
 Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
@@ -11776,7 +11775,7 @@ Next playerAI_startRandomChipUnlessTargetFlag200_802D4F0(void) {
 }
 
 /* ── ai_tryPickRowObject ── */
-RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
+RowPickRegs pick_random_row_object_field(u32 r0_in, BattleObject *r5_in, AIAttackVars *saved_r7);
 
 enum {
     PICK_FAILED = 0,
@@ -11797,7 +11796,7 @@ typedef struct {
 RowPickAttempt try_pick_row_object(BattleObject *battle_object, Rec_try_pick_row_object_pick_state *pick_state,
                                    AIAttackVars *attack_vars) {
     RowPickAttempt attempt;
-    attempt.pick = pick_random_row_object_field(battle_object->PanelY, (uintptr_t)battle_object, attack_vars);
+    attempt.pick = pick_random_row_object_field(battle_object->PanelY, battle_object, attack_vars);
 
     if (attempt.pick.column_or_count == 0) {
         pick_state->unk_00 = PICK_STATE_AFTER_GIVE_UP;
@@ -12199,27 +12198,27 @@ static inline void call_sub_801E0D0_sub_802D8F0(u32 value) {
 
 AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_object);
 /* generated wrapper: SetAIDataUnk0x48Flag calls its typed function set_ai_data_flag_bits directly (C values, no guest registers) */
-static inline void call_SetAIDataUnk0x48Flag(u32 flag_bits, u32 battle_object) {
-    set_ai_data_flag_bits(flag_bits, G(BattleObject, battle_object));
+static inline void call_SetAIDataUnk0x48Flag(u32 flag_bits, BattleObject *battle_object) {
+    set_ai_data_flag_bits(flag_bits, battle_object);
 }
 
 ClearAIFlagResult clear_ai_data_flags_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *battle_object);
 /* generated wrapper: ClearAIDataUnk0x48Flag calls its typed function clear_ai_data_flags_ClearAIDataUnk0x48Flag directly (C values, no guest registers) */
-static inline void call_ClearAIDataUnk0x48Flag_sub_802D8F0(u32 clear_mask, u32 battle_object) {
-    clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, G(BattleObject, battle_object));
+static inline void call_ClearAIDataUnk0x48Flag_sub_802D8F0(u32 clear_mask, BattleObject *battle_object) {
+    clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, battle_object);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
 /* generated wrapper: ClearAIData_Unk_44_Flag calls its typed function clear_ai_data_flags_ClearAIData_Unk_44_Flag directly (C values, no guest registers) */
-static inline void call_ClearAIData_Unk_44_Flag_sub_802D8F0(u32 mask, u32 battle_object) {
-    clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, G(BattleObject, battle_object));
+static inline void call_ClearAIData_Unk_44_Flag_sub_802D8F0(u32 mask, BattleObject *battle_object) {
+    clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 typedef struct { bool c; bool v; } call_object_exitAttackState_result_sub_802D8F0;
 /* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
-static inline call_object_exitAttackState_result_sub_802D8F0 call_object_exitAttackState_sub_802D8F0(u32 battle_object, u32 unused_r6, u32 unused_r7) {
-    ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+static inline call_object_exitAttackState_result_sub_802D8F0 call_object_exitAttackState_sub_802D8F0(BattleObject *battle_object, u32 unused_r6, u32 unused_r7) {
+    ExitAttackResult result = exit_attack_state_object_exitAttackState(battle_object);
     return (call_object_exitAttackState_result_sub_802D8F0){ (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
 }
 
@@ -12243,11 +12242,11 @@ static void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
 
     /* Timer expired: clear the attack state and exit the attack. */
     call_sub_801E0D0_sub_802D8F0(0);
-    call_SetAIDataUnk0x48Flag(ATTACK_END_SET_FLAGS_48, (uintptr_t)object);
-    call_ClearAIDataUnk0x48Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_48, (uintptr_t)object);
-    call_ClearAIData_Unk_44_Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_44, (uintptr_t)object);
+    call_SetAIDataUnk0x48Flag(ATTACK_END_SET_FLAGS_48, object);
+    call_ClearAIDataUnk0x48Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_48, object);
+    call_ClearAIData_Unk_44_Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_44, object);
     /* The last two arguments are unused by the exit. */
-    call_object_exitAttackState_sub_802D8F0((uintptr_t)object, 0, 0);
+    call_object_exitAttackState_sub_802D8F0(object, 0, 0);
 }
 
 /* aiAttack_waitThenExitAttackState_802D8F0: 0802D8F0-0802D926 THUMB, bn6f asm03_0.s:16922
@@ -12689,8 +12688,8 @@ static inline void call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_8
 
 ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 /* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
-static inline u32 call_object_exitAttackState(u32 battle_object, u32 unused_r6, u32 r7) {
-    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+static inline u32 call_object_exitAttackState(BattleObject *battle_object, u32 unused_r6, u32 r7) {
+    exit_attack_state_object_exitAttackState(battle_object);
     return r7;
 }
 
@@ -12723,7 +12722,7 @@ static u32 countdown_and_exit_attack(BattleObject *battle_object, u32 exit_passt
     call_sub_801E0D0_aiAttack_countdownAndExitState_802DA78(0);
     call_ClearAIDataUnk0x48Flag(EXIT_CLEARED_AI_DATA_48_FLAGS, battle_object);
     call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_802DA78(EXIT_CLEARED_AI_DATA_44_FLAGS, battle_object);
-    return call_object_exitAttackState((uintptr_t)battle_object, exit_passthrough, attack_vars_address);
+    return call_object_exitAttackState(battle_object, exit_passthrough, attack_vars_address);
 }
 
 Next aiAttack_countdownAndExitState_802DA78(void) {
@@ -15282,8 +15281,8 @@ static inline bool call_battle_isTimeStop(void) {
 
 u32 compute_scaled_value(Rec_commit_network_chip_entry *obj);
 /* generated wrapper: battle_getChipUseDelay_802E69C calls its typed function compute_scaled_value directly (C values, no guest registers) */
-static inline u32 call_sub_802E69C(u32 obj) {
-    return compute_scaled_value(G(Rec_commit_network_chip_entry, obj));
+static inline u32 call_sub_802E69C(Rec_commit_network_chip_entry *obj) {
+    return compute_scaled_value(obj);
 }
 
 typedef struct { u32 r2; } call_battle_addCappedCounter_result;
@@ -15512,7 +15511,7 @@ static void select_chip(u32 side, Rec_commit_network_chip_entry *entry) {
     if (!call_battle_isTimeStop())
         return;
 
-    u32 counter = call_sub_802E69C((uintptr_t)entry);
+    u32 counter = call_sub_802E69C(entry);
     call_battle_addCappedCounter(side, counter);
     if (call_battle_isBattleOver().r0 != 0)
         return;
@@ -16443,8 +16442,8 @@ static inline void call_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_valu
 
 void shuffle_hword_pair(u16 *base, u32 divisor, u32 count);
 /* generated wrapper: ShuffleHwordList_PrimaryRNG calls its typed function shuffle_hword_pair directly (C values, no guest registers) */
-static inline void call_ShuffleHwordList_PrimaryRNG(u32 base, u32 divisor, u32 count) {
-    shuffle_hword_pair(G(u16, base), divisor, count);
+static inline void call_ShuffleHwordList_PrimaryRNG(u16 *base, u32 divisor, u32 count) {
+    shuffle_hword_pair(base, divisor, count);
 }
 
 #define HWORD_EMPTY 0xFFFF   /* empty record slot, and the end marker of the list */
@@ -16481,7 +16480,7 @@ u32 rebuild_record(u32 index) {
     if (count != 0) {
         /* The shuffle works in place on the scratch list; the record pointer is still
          * the one looked up above. */
-        call_ShuffleHwordList_PrimaryRNG(scratch, count, count);
+        call_ShuffleHwordList_PrimaryRNG(G(u16, scratch), count, count);
 
         /* Write the shuffled values back into the fixed slots that were occupied. */
         u32 cursor = scratch;

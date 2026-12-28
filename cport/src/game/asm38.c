@@ -3180,8 +3180,8 @@ Next applyElecOnBubbleMultipler_30074a2(void) {
 
 u32 clear_hit_flags(BattleObject *object);
 /* generated wrapper: battleObject_clearHitFlags_801A29A calls its typed function clear_hit_flags directly (C values, no guest registers) */
-static inline void call_clearHitFlags_801A29A(u32 parent) {
-    clear_hit_flags(G(BattleObject, parent));
+static inline void call_clearHitFlags_801A29A(BattleObject *parent) {
+    clear_hit_flags(parent);
 }
 
 /* End the hit state of collision object `obj` against `other`. If the hit state is active
@@ -3197,7 +3197,7 @@ u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other) {
         return 0;
 
     BattleObject *parent = obj->ParentObjectPtr;
-    call_clearHitFlags_801A29A((uintptr_t)parent);
+    call_clearHitFlags_801A29A(parent);
     return 1;
 }
 
@@ -3534,8 +3534,8 @@ Next applyHeatOnGrassDamage_300766c(void) {
 HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
 typedef struct { u32 damage; u32 checkedIndex; } call_applyHeatOnGrassDamage_300766c_result;
 /* generated wrapper: applyHeatOnGrassDamage_300766c calls its typed function heat_on_grass_self_damage directly (C values, no guest registers) */
-static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(u32 collision, u32 attack) {
-    HeatOnGrassDamage result = heat_on_grass_self_damage(G(CollisionData, collision), G(CollisionData, attack));
+static inline call_applyHeatOnGrassDamage_300766c_result call_applyHeatOnGrassDamage_300766c(CollisionData *collision, CollisionData *attack) {
+    HeatOnGrassDamage result = heat_on_grass_self_damage(collision, attack);
     return (call_applyHeatOnGrassDamage_300766c_result){ result.damage, result.checkedIndex };
 }
 
@@ -3592,7 +3592,7 @@ u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
 
     /* Apply the grass heat damage and add it to the primary-element damage slot. */
     call_applyHeatOnGrassDamage_300766c_result heat =
-        call_applyHeatOnGrassDamage_300766c((uintptr_t)self, (uintptr_t)other);
+        call_applyHeatOnGrassDamage_300766c(self, other);
     self->PrimaryElementDamages = self->PrimaryElementDamages + heat.damage;
     return heat.checkedIndex;
 }

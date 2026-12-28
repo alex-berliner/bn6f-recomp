@@ -674,9 +674,9 @@ Next spawnBattleObjectTypeFour(void) {
 BattleObjectLink append_battle_object(BattleObjectsLinkedListSentinel *linkField);
 typedef struct { u32 object; u32 value; u32 value2; bool z; bool n; bool c; bool v; } call_UpdateBattleObjectLinkedList_result;
 /* generated wrapper: UpdateBattleObjectLinkedList calls its typed function append_battle_object directly (C values, no guest registers) */
-static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(u32 linkField) {
-    BattleObjectLink result = append_battle_object(G(BattleObjectsLinkedListSentinel, linkField));
-    return (call_UpdateBattleObjectLinkedList_result){ (u32)(uintptr_t)result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)linkField ^ ((u32)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
+static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(BattleObjectsLinkedListSentinel *linkField) {
+    BattleObjectLink result = append_battle_object(linkField);
+    return (call_UpdateBattleObjectLinkedList_result){ (u32)(uintptr_t)result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)(u32)(uintptr_t)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)(u32)(uintptr_t)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)(u32)(uintptr_t)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)(u32)(uintptr_t)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)(u32)(uintptr_t)linkField ^ ((u32)(u32)(uintptr_t)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
 }
 
 /* object_attachToEUnkBattleObjectLinkedList_8003400 (08003400). Inserts this object's linked-list node
@@ -726,7 +726,7 @@ AttachOutcome attach_or_update(BattleObjectsLinkedListSentinel *object_base) {
 
     /* Node is already the head, or the list is empty: refresh via the update routine. */
     if (node == head || head == NULL) {
-        call_UpdateBattleObjectLinkedList_result update = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400((uintptr_t)object_base);
+        call_UpdateBattleObjectLinkedList_result update = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(object_base);
         CompareOperands cv = compare_operands_for_cv(update.c, update.v);
         u32 nz_value = update.z ? 0 : (update.n ? MOST_NEGATIVE_WORD : 1);
 
@@ -3176,8 +3176,8 @@ Next SpawnOverworldNPCObject(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
 /* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
-static inline void call_sprite_makeUnscalable_FreeOverworldNPCObject(u32 object) {
-    sprite_makeUnscalable_body(G(ObjectHeader, object), 0);
+static inline void call_sprite_makeUnscalable_FreeOverworldNPCObject(ObjectHeader *object) {
+    sprite_makeUnscalable_body(object, 0);
 }
 
 /* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
@@ -3195,7 +3195,7 @@ void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object
     /* register form: sprite_makeUnscalable reads the updated bitfield from r2 on entry,
      * and no wrapper parameter carries it, so r2 is set before the call. */
     R2 = active_bits;
-    call_sprite_makeUnscalable_FreeOverworldNPCObject((u32)(uintptr_t)object);
+    call_sprite_makeUnscalable_FreeOverworldNPCObject((ObjectHeader *)object);
 }
 
 /* FreeOverworldNPCObject: r5 = object. The original pops the saved lr at the end,

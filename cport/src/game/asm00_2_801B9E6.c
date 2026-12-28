@@ -924,20 +924,20 @@ static inline call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(u32 animationIndex, ObjectHeader *object) {
+    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 /* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 object) {
-    return load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object)).palette_row;
+static inline u32 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(ObjectHeader *object) {
+    return load_sprite_animation_data_sprite_loadAnimationData(object).palette_row;
 }
 
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline u32 call_sprite_update(u32 header) {
-    return sprite_update_frame(G(ObjectHeader, header)).palette_row;
+static inline u32 call_sprite_update(ObjectHeader *header) {
+    return sprite_update_frame(header).palette_row;
 }
 
 #define OBJ_FLAG_HIDDEN            0x08  /* this bit set: the object is not animated */
@@ -968,14 +968,14 @@ u32 tick_battle_object_sprite_anim(BattleObject *obj) {
     u8 anim = obj->CurAnim;
     if (anim != obj->CurAnimCopy) {
         /* The animation changed: load the new one and remember it. */
-        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, (uintptr_t)obj);
-        u32 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24((uintptr_t)obj);
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, (ObjectHeader *)obj);
+        u32 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24((ObjectHeader *)obj);
         obj->CurAnimCopy = obj->CurAnim;
         return loaded;
     }
 
     /* Same animation: advance it. */
-    return call_sprite_update((uintptr_t)obj);
+    return call_sprite_update((ObjectHeader *)obj);
 }
 
 /* battleObject_tickSpriteAnim_801BC24(r5 = battle object) -> r1 */
@@ -5756,42 +5756,22 @@ Next battle_tickBlinkTimer_801D514(void) {
 }
 
 /* ── object_countdownDispatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
-/* generated wrapper: flags_clearBits_eStruct2035280_801BED6 calls its typed function flags_clear_bits_eStruct2035280 directly (C values, no guest registers) */
-static inline void call_flags_clearBits_eStruct2035280_801BED6_object_countdownDispatch(u32 mask) {
-    flags_clear_bits_eStruct2035280(mask);
-}
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-/* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
-static inline u32 call_dispatch_801DACC_object_countdownDispatch(u32 requested) {
-    return run_update_handlers_dispatch_801DACC(requested, false).r0;
-}
 
-/* register form: the SUB's flags must be set before the calls; setting them in the adapter would overwrite dispatch_801DACC's flags on the expiry path */
-static void set_countdown_flags(u32 timer) {
-    SET_FLAGS_CMP(timer, 1);
-}
-
-/* Clear and dispatch the countdown flag when the object's timer expires.
- * Returns the decremented timer while it is running, else dispatch_801DACC's r0. */
-static u32 tick_object_countdown(Rec_tick_object_countdown_object *object) {
+/* Count down the object's timer; when it expires, clear the countdown flag and run its update handlers. */
+static void tick_object_countdown(Rec_tick_object_countdown_object *object) {
     const u32 countdown_flag = 1u << 21;
-    u32 timer = object->unk_1B;
-    u32 remaining = timer - 1;
-    object->unk_1B = remaining;
-    set_countdown_flags(timer);
 
-    if (remaining != 0)
-        return remaining;
+    if (--object->unk_1B != 0)
+        return;
 
-    call_flags_clearBits_eStruct2035280_801BED6_object_countdownDispatch(countdown_flag);
-    return call_dispatch_801DACC_object_countdownDispatch(countdown_flag);
+    flags_clear_bits_eStruct2035280(countdown_flag);
+    run_update_handlers_dispatch_801DACC(countdown_flag, false);
 }
 
 Next object_countdownDispatch(void) {
-    R0 = tick_object_countdown(G(Rec_tick_object_countdown_object, R5));
+    tick_object_countdown(G(Rec_tick_object_countdown_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7816,8 +7796,8 @@ static inline void call_ClearCustGauge(void) {
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
 /* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
-static inline void call_QueueGFXTransfersInList(u32 list) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, list));
+static inline void call_QueueGFXTransfersInList(u32 *list) {
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(list);
 }
 
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
@@ -7851,7 +7831,7 @@ GaugeResetOutputs reset_custom_gauge_for_new_turn(void) {
     call_ClearCustGauge();
 
     /* Queue the data list that redraws the gauge display. */
-    call_QueueGFXTransfersInList(A_off_801DF60);
+    call_QueueGFXTransfersInList(G(u32, A_off_801DF60));
 
     /* Set request bit 17 (0x20000) on eStruct2035280; its r1 survives
      * everything after it, so keep it for the caller. */

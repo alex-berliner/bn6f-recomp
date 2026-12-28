@@ -120,14 +120,14 @@ static inline void call_setStruct2035280Field26_801E0C8(u32 value) {
 
 /* Run one frame of this story step: update both navis' AI input, dispatch the
  * battle effect on the first frame, then advance once the cross-net battle is ready. */
-static void run_per_frame_story_step(u32 state) {
+static void run_per_frame_story_step(Rec_winner_countdown_obj *state) {
     call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(0);
     call_battle_updateNaviAIJoypad_8012DFC_result_battle_runPerFrameStoryStep_8008064 joypad =
         call_battle_updateNaviAIJoypad_8012DFC_battle_runPerFrameStoryStep_8008064(1);
 
-    if (LD8(state + STEP_STARTED) == 0) {
-        ST16(state + STEP_TIMER, 30);
-        ST8(state + STEP_STARTED, 4);
+    if (LD8((u32)(uintptr_t)state + STEP_STARTED) == 0) {
+        ST16((u32)(uintptr_t)state + STEP_TIMER, 30);
+        ST8((u32)(uintptr_t)state + STEP_STARTED, 4);
 
         call_battle_IsBattleEnding_800A97A_result_battle_runPerFrameStoryStep_8008064 ending =
             call_battle_IsBattleEnding_800A97A_battle_runPerFrameStoryStep_8008064();
@@ -135,7 +135,7 @@ static void run_per_frame_story_step(u32 state) {
         u32 effectKind = 0;
         u32 effectArg = 0;
         if (ending.r0 != 0) {
-            ST16(state + STEP_ENDING_ARG, 0x293);
+            ST16((u32)(uintptr_t)state + STEP_ENDING_ARG, 0x293);
             effectKind = 0x10;
         } else if (call_GetBattleEffects_battle_runPerFrameStoryStep_8008064() & BATTLE_EFFECT_FLAG_8_battle_runPerFrameStoryStep_8008064) {
             BattleState *battleState = eToolkit.BattleStatePtr;
@@ -145,19 +145,19 @@ static void run_per_frame_story_step(u32 state) {
 
         /* r2-r7 are passed on as the calls above left them */
         call_battle_dispatchKindEffect_801E792_battle_runPerFrameStoryStep_8008064(effectKind, effectArg, joypad.r2, ending.r3,
-                                               joypad.r4, G(Rec_winner_countdown_obj, state), joypad.r6, joypad.r7);
+                                               joypad.r4, state, joypad.r6, joypad.r7);
     }
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_runPerFrameStoryStep_8008064() == 0) {
         call_naviStatus_SetGfxAndStatus_801E724(0xFF, 0);
         call_setStruct2035280Field26_801E0C8(0xFFFF);
-        ST32(state + STEP_STATE, 8);
+        ST32((u32)(uintptr_t)state + STEP_STATE, 8);
     }
 }
 
 /* battle_runPerFrameStoryStep_8008064(r5 = step state) */
 Next battle_runPerFrameStoryStep_8008064(void) {
-    run_per_frame_story_step(R5);
+    run_per_frame_story_step(G(Rec_winner_countdown_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -488,7 +488,7 @@ static inline void call_eStruct200A008_setUnk02_battle_runVictorySequence_80081A
 /* First frame of the victory sequence: stop the battle, mark the loser side,
  * pick and play the winner jingle, arm the countdown and dispatch the
  * win-kind effect. */
-static void start_victory_sequence(u32 obj) {
+static void start_victory_sequence(Rec_winner_countdown_obj *obj) {
     call_dispatch_801DACC(VICTORY_FLAGS);
     call_flags_clearBits_eStruct2035280_801BED6(VICTORY_FLAGS);
     call_battle_playerHPRegenTick_8014040(call_battle_getStateByte0d_800A7E2_battle_runVictorySequence_80081A4());
@@ -496,12 +496,12 @@ static void start_victory_sequence(u32 obj) {
     /* The player's opponent lost: loser side = player side value. */
     BattleState *battleState = eToolkit.BattleStatePtr;
     battleState->LoserSide = battleState->PlayerSide;
-    ST8(obj + 3, 4);
+    ST8((u32)(uintptr_t)obj + 3, 4);
 
     /* Certain opponents: no jingle, just the long countdown. */
     if (call_battle_countOpponentActorsWithNameIdInRange_800A7A6_battle_runVictorySequence_80081A4(VICTORY_NAMEID_MIN,
                                                                  VICTORY_NAMEID_MAX).r0 != 0) {
-        ST16(obj + 8, VICTORY_TIMER_LONG);
+        ST16((u32)(uintptr_t)obj + 8, VICTORY_TIMER_LONG);
         return;
     }
 
@@ -520,7 +520,7 @@ static void start_victory_sequence(u32 obj) {
     }
 
     call_PlayMusic_result_battle_runVictorySequence_80081A4 music = call_PlayMusic_battle_runVictorySequence_80081A4(song, song);
-    ST16(obj + 8, timer);
+    ST16((u32)(uintptr_t)obj + 8, timer);
 
     /* Choose the effect kind; r1/r2 reaching the dispatcher are whatever the
      * last callee left there, as in the original. */
@@ -541,24 +541,24 @@ static void start_victory_sequence(u32 obj) {
     }
 
     call_battle_dispatchKindEffect_801E792_battle_runVictorySequence_80081A4(kind, argR1, argR2, music.r3, music.r4,
-                                           G(Rec_winner_countdown_obj, obj), kind, music.r7);
+                                           obj, kind, music.r7);
 }
 
 /* Per-frame victory handler: start the sequence on the first frame, then
  * count down; when the timer runs out (and no CrossNet sync is pending)
  * end the battle. */
-static void run_victory_sequence(u32 obj) {
-    if (LD8(obj + 3) == 0)
+static void run_victory_sequence(Rec_winner_countdown_obj *obj) {
+    if (LD8((u32)(uintptr_t)obj + 3) == 0)
         start_victory_sequence(obj);
 
-    ST16(obj + 8, LD16(obj + 8) - 1);
+    ST16((u32)(uintptr_t)obj + 8, LD16((u32)(uintptr_t)obj + 8) - 1);
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4() != 0)
         return;
-    if ((s32)LDS16(obj + 8) > 0)
+    if ((s32)LDS16((u32)(uintptr_t)obj + 8) > 0)
         return;
 
-    ST8(obj + 4, 1);
+    ST8((u32)(uintptr_t)obj + 4, 1);
     eToolkit.GameStatePtr->BattleEndSubState = 1;
     call_eStruct200A008_setUnk02_battle_runVictorySequence_80081A4(0);
 }
@@ -568,7 +568,7 @@ static void run_victory_sequence(u32 obj) {
 Next battle_runVictorySequence_80081A4(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    run_victory_sequence(R5);
+    run_victory_sequence(G(Rec_winner_countdown_obj, R5));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -2281,14 +2281,14 @@ typedef struct {
 } EffectWaitResult;
 
 /* First-time setup: dispatch the effect kind and reset the countdown. */
-static void battle_effectWait_begin(u32 battle) {
+static void battle_effectWait_begin(Rec_winner_countdown_obj *battle) {
     call_dispatch_801DACC_result_battle_effectWaitDispatch dispatch = call_dispatch_801DACC_battle_effectWaitDispatch(EFFECT_WAIT_FLAGS_ARG);
     call_flags_clearBits_eStruct2035280_801BED6_result_battle_effectWaitDispatch flags =
         call_flags_clearBits_eStruct2035280_801BED6_battle_effectWaitDispatch(EFFECT_WAIT_FLAGS_ARG);
-    ST16(battle + oEffectWait_Timer, EFFECT_WAIT_START_TIMER);
-    ST8(battle + oEffectWait_StateByte, 4);
+    ST16((u32)(uintptr_t)battle + oEffectWait_Timer, EFFECT_WAIT_START_TIMER);
+    ST8((u32)(uintptr_t)battle + oEffectWait_StateByte, 4);
     call_battle_dispatchKindEffect_801E792_battle_effectWaitDispatch(EFFECT_WAIT_DISPATCH_KIND,
-        flags.r1, flags.r2, dispatch.r3, dispatch.r4, G(Rec_winner_countdown_obj, battle), dispatch.r6, dispatch.r7);
+        flags.r1, flags.r2, dispatch.r3, dispatch.r4, battle, dispatch.r6, dispatch.r7);
 }
 
 /* Battle-end hand-off: mark the battle object and the game state as ending.
@@ -2302,7 +2302,7 @@ static EffectWaitResult battle_effectWait_finish(Rec_battle_effectWait_finish_ba
 
 static EffectWaitResult battle_effectWait_tick(u32 battle) {
     if (LD8(battle + oEffectWait_StateByte) == 0)
-        battle_effectWait_begin(battle);
+        battle_effectWait_begin(G(Rec_winner_countdown_obj, battle));
 
     /* Count down. The original then tests the sign bit of the zero-extended
      * halfword, which is never set, so that branch is omitted. */
@@ -2787,14 +2787,14 @@ enum {
 
 /* Start a CrossNet battle: update both navis' AI joypads, do the one-time
  * turn setup, and move to the next state once the link check returns 0. */
-static void start_crossnet_battle(u32 battle) {
+static void start_crossnet_battle(Rec_winner_countdown_obj *battle) {
     call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(0);
     call_battle_updateNaviAIJoypad_8012DFC_battle_startCrossNet_800898C(1);
 
-    if (LD8(battle + CROSSNET_SETUP_STEP) == 0) {
-        ST8(battle + CROSSNET_SUB_STEP, 0);
-        ST16(battle + CROSSNET_TIMER, CROSSNET_START_TIMER);
-        ST8(battle + CROSSNET_SETUP_STEP, CROSSNET_SETUP_DONE);
+    if (LD8((u32)(uintptr_t)battle + CROSSNET_SETUP_STEP) == 0) {
+        ST8((u32)(uintptr_t)battle + CROSSNET_SUB_STEP, 0);
+        ST16((u32)(uintptr_t)battle + CROSSNET_TIMER, CROSSNET_START_TIMER);
+        ST8((u32)(uintptr_t)battle + CROSSNET_SETUP_STEP, CROSSNET_SETUP_DONE);
 
         /* reset and empty the custom gauge for the first turn */
         call_battle_customGaugeResetForNewTurn_result_battle_startCrossNet_800898C gauge =
@@ -2803,16 +2803,16 @@ static void start_crossnet_battle(u32 battle) {
 
         /* the effect dispatcher also takes r2-r7 as the gauge reset left them */
         call_battle_dispatchKindEffect_801E792_battle_startCrossNet_800898C(0, 0, gauge.r2, gauge.r3, gauge.r4,
-                                               G(Rec_winner_countdown_obj, battle), gauge.r6, gauge.r7);
+                                               battle, gauge.r6, gauge.r7);
     }
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_startCrossNet_800898C() == 0)
-        ST32(battle + CROSSNET_MAIN_STATE, CROSSNET_NEXT_STATE);
+        ST32((u32)(uintptr_t)battle + CROSSNET_MAIN_STATE, CROSSNET_NEXT_STATE);
 }
 
 /* battle_startCrossNet_800898C(r5 = battle control block) */
 Next battle_startCrossNet_800898C(void) {
-    start_crossnet_battle(R5);
+    start_crossnet_battle(G(Rec_winner_countdown_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3075,8 +3075,8 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattl
     return check_cross_net_battle_ready(false).status;
 }
 
-static void tick_pre_battle_init(u32 state) {
-    if (LD8(state + 3) == 0) {
+static void tick_pre_battle_init(Rec_winner_countdown_obj *state) {
+    if (LD8((u32)(uintptr_t)state + 3) == 0) {
         const u32 flags = 0x4C43;
         u32 phase = call_battle_getPhase_battle_tickPreBattleInit_8008AA0();
 
@@ -3086,7 +3086,7 @@ static void tick_pre_battle_init(u32 state) {
 
         BattleState *battle = G(BattleState, LD32(A_eToolkit + oToolkit_BattleStatePtr));
         ST8((u32)(uintptr_t)battle + oBattleState_LoserSide, LD8((u32)(uintptr_t)battle + oBattleState_PlayerSide));
-        ST8(state + 3, 4);
+        ST8((u32)(uintptr_t)state + 3, 4);
 
         /* Select the music and countdown for this battle effect. */
         u32 song;
@@ -3107,22 +3107,22 @@ static void tick_pre_battle_init(u32 state) {
         R1 = 2;
         call_PlayMusic_result_battle_tickPreBattleInit_8008AA0 music = call_PlayMusic_battle_tickPreBattleInit_8008AA0(song, song);
 
-        ST16(state + 8, delay);
+        ST16((u32)(uintptr_t)state + 8, delay);
         call_battle_dispatchKindEffect_801E792_battle_tickPreBattleInit_8008AA0(
-            0x14, music.r1, music.r2, music.r3, delay, G(Rec_winner_countdown_obj, state), phase, music.r7);
+            0x14, music.r1, music.r2, music.r3, delay, state, phase, music.r7);
     }
 
     /* Keep counting down while waiting for the network battle. */
-    ST16(state + 8, LD16(state + 8) - 1);
+    ST16((u32)(uintptr_t)state + 8, LD16((u32)(uintptr_t)state + 8) - 1);
     if (call_comm_checkCrossNetBattleReady_801E754_battle_tickPreBattleInit_8008AA0() == 0 &&
-        (s32)LDS16(state + 8) <= 0) {
-        ST16(state + 2, 0xC);
+        (s32)LDS16((u32)(uintptr_t)state + 8) <= 0) {
+        ST16((u32)(uintptr_t)state + 2, 0xC);
     }
 }
 
 Next battle_tickPreBattleInit_8008AA0(void) {
     u32 saved4 = R4, saved6 = R6;
-    tick_pre_battle_init(R5);
+    tick_pre_battle_init(G(Rec_winner_countdown_obj, R5));
     R4 = saved4;
     R6 = saved6;
     RETURN_TO_CALLER();
@@ -3341,7 +3341,7 @@ static inline void call_eStruct200A008_setUnk02_battle_updateLoseSequence(u32 va
 
 /* One-time setup of the lose sequence: mark the losing side, start the jingle
  * if this battle has one, set the countdown and show the effect. */
-static void battle_startLoseSequence(u32 seq) {
+static void battle_startLoseSequence(Rec_winner_countdown_obj *seq) {
     const u32 hudFlags = 0x4C43;
     call_dispatch_801DACC_result_battle_updateLoseSequence regs = call_dispatch_801DACC_battle_updateLoseSequence(hudFlags);
     call_flags_clearBits_eStruct2035280_801BED6_battle_updateLoseSequence(hudFlags);
@@ -3364,28 +3364,28 @@ static void battle_startLoseSequence(u32 seq) {
     }
 
     u32 duration = (call_GetBattleEffects_battle_updateLoseSequence() & LOSE_EFFECT_SHORT_SEQUENCE) ? 0x41 : 0x66;
-    ST16(seq + LOSE_SEQ_TIMER, duration);
+    ST16((u32)(uintptr_t)seq + LOSE_SEQ_TIMER, duration);
     call_battle_dispatchKindEffect_801E792_battle_updateLoseSequence(0x18, LOSE_EFFECT_SHORT_SEQUENCE, r2, r3,
-                                           duration, G(Rec_winner_countdown_obj, seq), r6, r7);
-    ST8(seq + LOSE_SEQ_STEP, 4);
+                                           duration, seq, r6, r7);
+    ST8((u32)(uintptr_t)seq + LOSE_SEQ_STEP, 4);
 }
 
 /* Per-frame update of the lose sequence. */
-static void battle_runLoseSequence(u32 seq) {
-    if (LD8(seq + LOSE_SEQ_STEP) == 0)
+static void battle_runLoseSequence(Rec_winner_countdown_obj *seq) {
+    if (LD8((u32)(uintptr_t)seq + LOSE_SEQ_STEP) == 0)
         battle_startLoseSequence(seq);
 
-    ST16(seq + LOSE_SEQ_TIMER, LD16(seq + LOSE_SEQ_TIMER) - 1);
+    ST16((u32)(uintptr_t)seq + LOSE_SEQ_TIMER, LD16((u32)(uintptr_t)seq + LOSE_SEQ_TIMER) - 1);
 
     u32 netStatus = call_comm_checkCrossNetBattleReady_801E754_battle_updateLoseSequence();
     if (netStatus != 0)
         return;
 
-    s32 timeLeft = LDS16(seq + LOSE_SEQ_TIMER);
+    s32 timeLeft = LDS16((u32)(uintptr_t)seq + LOSE_SEQ_TIMER);
     if (timeLeft > 0)
         return;
 
-    ST8(seq + LOSE_SEQ_STATE, 2);
+    ST8((u32)(uintptr_t)seq + LOSE_SEQ_STATE, 2);
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->BattleEndSubState = 2;
     call_eStruct200A008_setUnk02_battle_updateLoseSequence(1);
@@ -3393,7 +3393,7 @@ static void battle_runLoseSequence(u32 seq) {
 
 Next battle_updateLoseSequence(void) {
     u32 callerR4 = R4;   /* r4 is preserved, but the effect call takes it as an argument */
-    battle_runLoseSequence(R5);
+    battle_runLoseSequence(G(Rec_winner_countdown_obj, R5));
     R4 = callerR4;
     RETURN_TO_CALLER();
 }
@@ -4459,7 +4459,7 @@ static inline void call_eStruct200A008_setUnk02_battle_stepLoseSequence(u32 valu
 
 /* First frame of the lose sequence: show the defeat effect, mark the loser, play the
  * loss jingle if the battle effect asks for it, and start the defeat animation. */
-static void begin_lose_sequence(u32 state) {
+static void begin_lose_sequence(Rec_winner_countdown_obj *state) {
     call_dispatch_801DACC_result_battle_stepLoseSequence dispatched = call_dispatch_801DACC_battle_stepLoseSequence(LOSE_SEQUENCE_FLAGS);
     call_flags_clearBits_eStruct2035280_801BED6_battle_stepLoseSequence(LOSE_SEQUENCE_FLAGS);
 
@@ -4485,20 +4485,20 @@ static void begin_lose_sequence(u32 state) {
     /* The animation value depends on the second battle effect bit. */
     u32 effects = call_GetBattleEffects_battle_stepLoseSequence();
     u32 animValue = (effects & 2) ? 0x41 : 0x66;
-    ST16(state + 8, animValue);
+    ST16((u32)(uintptr_t)state + 8, animValue);
 
-    call_battle_dispatchKindEffect_801E792_battle_stepLoseSequence(0x18, 2, r2, r3, animValue, G(Rec_winner_countdown_obj, state), r6, r7);
-    ST8(state + 3, 4);
+    call_battle_dispatchKindEffect_801E792_battle_stepLoseSequence(0x18, 2, r2, r3, animValue, state, r6, r7);
+    ST8((u32)(uintptr_t)state + 3, 4);
 }
 
 /* One step of the lose sequence. */
-static void battle_lose_step(u32 state) {
-    if (LD8(state + 3) == 0)
+static void battle_lose_step(Rec_winner_countdown_obj *state) {
+    if (LD8((u32)(uintptr_t)state + 3) == 0)
         begin_lose_sequence(state);
 
     /* Count the timer down. */
-    u16 timer = (u16)(LD16(state + 8) - 1);
-    ST16(state + 8, timer);
+    u16 timer = (u16)(LD16((u32)(uintptr_t)state + 8) - 1);
+    ST16((u32)(uintptr_t)state + 8, timer);
 
     /* Wait while the cross-net battle is not ready, then wait for the timer to run out. */
     u32 crossNetReady = call_comm_checkCrossNetBattleReady_801E754_battle_stepLoseSequence();
@@ -4508,7 +4508,7 @@ static void battle_lose_step(u32 state) {
         return;
 
     /* Lose sequence done: hand off to the battle-end substate. */
-    ST8(state + 4, 2);
+    ST8((u32)(uintptr_t)state + 4, 2);
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->BattleEndSubState = 2;
     call_eStruct200A008_setUnk02_battle_stepLoseSequence(1);
@@ -4519,7 +4519,7 @@ static void battle_lose_step(u32 state) {
  * not expose. */
 Next battle_stepLoseSequence(void) {
     u32 savedR4 = R4;
-    battle_lose_step(R5);
+    battle_lose_step(G(Rec_winner_countdown_obj, R5));
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -13837,20 +13837,20 @@ static void init_navi_stats_battle1(u32 navi_stats, u32 battle_buf) {
 
 void init_navi_stats(NaviStats *stats);
 /* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
-static inline void call_init_navi_stats_default(u32 navi_stats, u32 battle_buf) {
-    init_navi_stats(G(NaviStats, navi_stats));
+static inline void call_init_navi_stats_default(NaviStats *navi_stats, u32 battle_buf) {
+    init_navi_stats(navi_stats);
 }
 
 void init_navi_struct(NaviStats *base);
 /* generated wrapper: initBattleNaviData_8013554 calls its typed function init_navi_struct directly (C values, no guest registers) */
-static inline void call_init_navi_stats_battle7(u32 navi_stats, u32 battle_buf) {
-    init_navi_struct(G(NaviStats, navi_stats));
+static inline void call_init_navi_stats_battle7(NaviStats *navi_stats, u32 battle_buf) {
+    init_navi_struct(navi_stats);
 }
 
 void init_chip_select_state(ChipSelectState *state);
 /* generated wrapper: battle_initChipSelectState calls its typed function init_chip_select_state directly (C values, no guest registers) */
-static inline void call_init_navi_stats_battle9(u32 navi_stats, u32 battle_buf) {
-    init_chip_select_state(G(ChipSelectState, navi_stats));
+static inline void call_init_navi_stats_battle9(ChipSelectState *navi_stats, u32 battle_buf) {
+    init_chip_select_state(navi_stats);
 }
 
 u32 is_battle_flag_0x40_set(void);
@@ -13930,18 +13930,18 @@ void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input) {
         if (mode == 1) {
             init_navi_stats_battle1(navi_stats, (uintptr_t)buf);
         } else if (mode == 2 || mode == 3 || mode == 4) {
-            call_init_navi_stats_default(navi_stats, (uintptr_t)buf);
+            call_init_navi_stats_default(G(NaviStats, navi_stats), (uintptr_t)buf);
         } else if (mode == 5 || mode == 8) {
-            call_init_navi_stats_default(navi_stats, (uintptr_t)buf);
+            call_init_navi_stats_default(G(NaviStats, navi_stats), (uintptr_t)buf);
             u32 src = (u32)(uintptr_t)call_get_navi_stats_addr(0);
             ST16(navi_stats + 0x3E, LD16(src + 0x3E));
             u32 word = LD32(src + 0x40);
             u32 hi = word >> 16;
             ST32(navi_stats + 0x40, (hi << 16) | hi);
         } else if (mode == 7) {
-            call_init_navi_stats_battle7(navi_stats, (uintptr_t)buf);
+            call_init_navi_stats_battle7(G(NaviStats, navi_stats), (uintptr_t)buf);
         } else if (mode == 9) {
-            call_init_navi_stats_battle9(navi_stats, (uintptr_t)buf);
+            call_init_navi_stats_battle9(G(ChipSelectState, navi_stats), (uintptr_t)buf);
         } else {
             /* Default: copy current PET-Navi stats */
             u32 pet = call_get_cur_pet_navi_sub_800B144();

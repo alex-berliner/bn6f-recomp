@@ -160,8 +160,8 @@ static inline u32 call_object_getFrontDirection_sub_8026510(BattleObject *obj) {
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result;
 /* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
-static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 table, u32 object) {
-    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 table, BattleObject *object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), object);
     return (call_GetAllianceDependentPanelParamArgs_result){ result.param, result.args };
 }
 
@@ -180,7 +180,7 @@ bool all_panels_ahead_pass(u32 x, u32 y, u32 end_x, BattleObject *object) {
 
     do {
         call_GetAllianceDependentPanelParamArgs_result params =
-            call_GetAllianceDependentPanelParamArgs(A_byte_8026544, (uintptr_t)object);
+            call_GetAllianceDependentPanelParamArgs(A_byte_8026544, object);
 
         if (call_object_checkPanelParameters(x, y, params.param, params.args) == 0)
             return false;
@@ -1505,8 +1505,8 @@ static void damage_player_leave_1hp(u32 player_index) {
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_s20364c0_finalize(u32 self) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, self));
+static inline void call_s20364c0_finalize(S20364C0 *self) {
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
 }
 
 /* Update the tile-scrolling battle object (S20364C0).
@@ -1600,7 +1600,7 @@ void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     }
 
     /* --- Finalize: call object method that produces this function's return registers --- */
-    call_s20364c0_finalize((u32)(uintptr_t)self);
+    call_s20364c0_finalize(self);
 }
 
 /* battle_custMenuAnimateCursorToOK_8026B04(r5=self, r10=toolkit, r4, r6=state for battleObject_chipSelectAnimTick_8029C08) -> all regs + flags */
@@ -1761,9 +1761,9 @@ static inline call_battle_custMenuDispatchSelection_8028820_result call_battle_c
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline u32 call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(u32 obj) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, obj));
-    return obj;
+static inline u32 call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(S20364C0 *obj) {
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+    return (u32)(uintptr_t)obj;
 }
 
 typedef struct { u32 r2, r3, r4; Rec_update_ending_background_object *r5; u32 r6, r7; bool c, v; } call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC;
@@ -1815,7 +1815,7 @@ CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
     call_battle_custMenuDispatchSelection_8028820_result dispatch =
         call_battle_custMenuDispatchSelection_8028820(menu.r5, menu.r6);
     u32 anim =
-        call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(dispatch.r5);
+        call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(G(S20364C0, dispatch.r5));
     call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC sub =
         call_battleStreamingGfxTransfer_802899C_custMenuUpdateWaitSelectionState_8026CCC(anim);
     call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelectionState_8026CCC bg =
@@ -3633,8 +3633,8 @@ static inline u32 call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden
 
 ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
 /* generated wrapper: battleObject_chipSelectAnimTick_8029C08 calls its typed function chip_select_tick_battleObject_chipSelectAnimTick_8029C08 directly (C values, no guest registers) */
-static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(u32 obj) {
-    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(G(S20364C0, obj));
+static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(S20364C0 *obj) {
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
 }
 
 /* Flag passed to the chatbox mask test: set while the chatbox is hidden. */
@@ -3649,7 +3649,7 @@ void reset_text_state_if_hidden(S20364C0 *chatbox) {
         chatbox->CustMenuState = chatbox->Unk_0d;
         chatbox->StateHandledAndCustMenuStep = 0;
     }
-    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC((uintptr_t)chatbox);
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(chatbox);
 }
 
 /* chatbox_resetTextStateIfHidden_80273EC: r5 = chatbox. No results of its own;
@@ -9921,8 +9921,8 @@ static inline call_submenu_storeHalfwordListRecord_result call_submenu_storeHalf
 
 void process_chip_command_queue(ChipFlagMergeRecord *target_obj);
 /* generated wrapper: processChipCommandQueue_8029224 calls its typed function process_chip_command_queue directly (C values, no guest registers) */
-static inline void call_processChipCommandQueue_8029224(u32 target_obj) {
-    process_chip_command_queue(G(ChipFlagMergeRecord, target_obj));
+static inline void call_processChipCommandQueue_8029224(ChipFlagMergeRecord *target_obj) {
+    process_chip_command_queue(target_obj);
 }
 
 #define CHIP_BUFFER          A_dword_2033000  /* scratch table built from the selection */
@@ -10043,7 +10043,7 @@ u32 confirm_selected_chips(S20364C0 *menu) {
                 menu->CustMenuStepTimer = 0x10;
             }
         }
-        call_processChipCommandQueue_8029224(queue_arg);
+        call_processChipCommandQueue_8029224(G(ChipFlagMergeRecord, queue_arg));
     }
 
     /* first byte: 0xFF when nothing was picked */

@@ -491,14 +491,14 @@ Next npc_nonCutsceneMovementInit_809E704(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
 /* generated wrapper: npc_enableScript0x19_809f516 calls its typed function enable_npc_script_0x19 directly (C values, no guest registers) */
-static inline void call_npc_enableScript0x19_809f516_npc_nonCutsceneMovementUpdate_809E7D8(u32 npc) {
-    enable_npc_script_0x19(G(OverworldNPCObject, npc));
+static inline void call_npc_enableScript0x19_809f516_npc_nonCutsceneMovementUpdate_809E7D8(OverworldNPCObject *npc) {
+    enable_npc_script_0x19(npc);
 }
 
 void start_npc_walk_step(OverworldNPCObject *npc);
 /* generated wrapper: npc_nonCutsceneMovementInit_809E704 calls its typed function start_npc_walk_step directly (C values, no guest registers) */
-static inline void call_npc_nonCutsceneMovementInit_809E704(u32 npc) {
-    start_npc_walk_step(G(OverworldNPCObject, npc));
+static inline void call_npc_nonCutsceneMovementInit_809E704(OverworldNPCObject *npc) {
+    start_npc_walk_step(npc);
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_checkZCoordModifiers_8031612_result_npc_nonCutsceneMovementUpdate_809E7D8;
@@ -522,18 +522,18 @@ static inline call_npc_rebuildInteractionArea_809F5B0_result_npc_nonCutsceneMove
 
 StateFlagCheck npc_check_interaction_state_50000(OverworldNPCObject *npc);
 /* generated wrapper: npc_overworld_CheckStateFlags50000_809F638 calls its typed function npc_check_interaction_state_50000 directly (C values, no guest registers) */
-static inline u32 call_check_npc_blocked(u32 npc) {
-    return npc_check_interaction_state_50000(G(OverworldNPCObject, npc)).result;
+static inline u32 call_check_npc_blocked(OverworldNPCObject *npc) {
+    return npc_check_interaction_state_50000(npc).result;
 }
 
 /* The current step's frames have run out: land exactly on its target, then
  * start the next step or end the walk. */
-static void finish_npc_step(u32 npc) {
-    ST32(npc + oOverworldNPCObject_X, LD32(npc + oOverworldNPCObject_NextYBackup));
-    ST32(npc + oOverworldNPCObject_Y, LD32(npc + oOverworldNPCObject_Unk_74));
+static void finish_npc_step(OverworldNPCObject *npc) {
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextYBackup));
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Unk_74));
 
-    u32 steps_left = LD8(npc + oOverworldNPCObject_MovementDistance) - 1;
-    ST8(npc + oOverworldNPCObject_MovementDistance, steps_left);
+    u32 steps_left = LD8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDistance) - 1;
+    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_MovementDistance, steps_left);
 
     if (steps_left == 0)
         call_npc_enableScript0x19_809f516_npc_nonCutsceneMovementUpdate_809E7D8(npc);          /* walk finished */
@@ -559,34 +559,34 @@ static void advance_npc_target(u32 npc) {
 
 /* Per-frame update of a walking NPC outside cutscenes. A blocked NPC does not
  * move this frame; NPCs with collision disabled are never checked for that. */
-static void update_npc_walk(u32 npc) {
-    u32 flags60 = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+static void update_npc_walk(OverworldNPCObject *npc) {
+    u32 flags60 = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_UnkFlags_60);
     if (!(flags60 & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
         if (call_check_npc_blocked(npc) != 0) {
-            call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8(npc);
+            call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8((u32)(uintptr_t)npc);
             return;
         }
     }
 
     /* Move to the position prepared last frame. */
-    ST32(npc + oOverworldNPCObject_X, LD32(npc + oOverworldNPCObject_NextX));
-    ST32(npc + oOverworldNPCObject_Y, LD32(npc + oOverworldNPCObject_NextY));
-    ST32(npc + oOverworldNPCObject_Z, LD32(npc + oOverworldNPCObject_NextZ));
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextX));
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextY));
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, LD32((u32)(uintptr_t)npc + oOverworldNPCObject_NextZ));
 
-    u32 frames_left = LD16(npc + oOverworldNPCObject_Timer) - 1;
-    ST16(npc + oOverworldNPCObject_Timer, frames_left);
+    u32 frames_left = LD16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer) - 1;
+    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Timer, frames_left);
     if (frames_left == 0) {
         finish_npc_step(npc);
         return;
     }
 
-    advance_npc_target(npc);
-    call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8(npc);
+    advance_npc_target((u32)(uintptr_t)npc);
+    call_npc_rebuildInteractionArea_809F5B0_npc_nonCutsceneMovementUpdate_809E7D8((u32)(uintptr_t)npc);
 }
 
 /* npc_nonCutsceneMovementUpdate_809E7D8(r5 = NPC object) */
 Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
-    update_npc_walk(R5);
+    update_npc_walk(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2146,8 +2146,8 @@ Next NPCCommand_set_coords(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void npc_terminate_script_19(OverworldNPCObject *npc);
 /* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
-static inline void call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction(u32 npc) {
-    npc_terminate_script_19(G(OverworldNPCObject, npc));
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction(OverworldNPCObject *npc) {
+    npc_terminate_script_19(npc);
 }
 
 enum {
@@ -2173,7 +2173,7 @@ static NPCMoveCommandResult move_npc_in_direction(OverworldNPCObject *npc, const
     npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
     npc->MovementFlag_0a_Unk_0b = 0;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction((uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_move_in_direction(npc);
 
     return (NPCMoveCommandResult){
         .distance = distance,
@@ -2494,8 +2494,8 @@ typedef struct {
 } call_sprite_hasShadow_result;
 ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
 /* generated wrapper: sprite_hasShadow calls its typed function set_sprite_shadow_flags directly (C values, no guest registers) */
-static inline void call_sprite_hasShadow(u32 object) {
-    set_sprite_shadow_flags(G(ObjectHeader, object));
+static inline void call_sprite_hasShadow(ObjectHeader *object) {
+    set_sprite_shadow_flags(object);
 }
 
 /* NPCCommand_give_detatched_shadow: sets the shadow flags on an overworld NPC,
@@ -2506,7 +2506,7 @@ static u32 give_detatched_shadow(OverworldNPCObject *npc, u32 command_counter) {
     npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100
                       | OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
 
-    call_sprite_hasShadow((uintptr_t)npc);   /* sprite_hasShadow(npc); its results are discarded */
+    call_sprite_hasShadow((ObjectHeader *)npc);   /* sprite_hasShadow(npc); its results are discarded */
 
     return command_counter + 1;
 }
@@ -3594,8 +3594,8 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(
 
 void npc_terminate_script_19(OverworldNPCObject *npc);
 /* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
-static inline void call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(u32 npc) {
-    npc_terminate_script_19(G(OverworldNPCObject, npc));
+static inline void call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(OverworldNPCObject *npc) {
+    npc_terminate_script_19(npc);
 }
 
 /* The wait_mystery_data_taken script command, layout as this function uses it:
@@ -3619,7 +3619,7 @@ static WaitMysteryDataTakenCommand *npc_command_wait_mystery_data_taken(Overworl
     mystery_data_id = call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(&command->mystery_data_id);
     npc->MysteryDataId = mystery_data_id;
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken((uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken(npc);
 
     return command + 1;
 }
@@ -4246,8 +4246,8 @@ static inline call_checkZCoordModifiers_8031612_result_npc_createInteractionArea
 InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
 typedef struct { u32 zRadiusReach; u32 radiusReach; } call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526;
 /* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
-static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
-    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, G(u32, interactionFlags));
+static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags) {
+    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags);
     return (call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526){ result.zRadiusReach, result.radiusReach };
 }
 
@@ -4294,7 +4294,7 @@ static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u3
             OW_OBJECT_INTERACTION_AREA_FLAG_0x1
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x10000
                 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-            npc + oOverworldNPCObject_InteractionFlags);
+            G(u32, npc + oOverworldNPCObject_InteractionFlags));
 
         if (npcFlags & (OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION
                         | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10)) {
@@ -4308,7 +4308,7 @@ static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u3
                     OW_OBJECT_INTERACTION_AREA_FLAG_0x400000,
                     OW_OBJECT_INTERACTION_AREA_FLAG_0x200000
                         | OW_OBJECT_INTERACTION_AREA_FLAG_0x800000,
-                    npc + oOverworldNPCObject_InteractionAreaHandle);
+                    G(u32, npc + oOverworldNPCObject_InteractionAreaHandle));
             out.r2 = area.zRadiusReach;
             out.r3 = area.radiusReach;
         }

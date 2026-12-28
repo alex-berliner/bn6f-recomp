@@ -2274,8 +2274,8 @@ EStructLastValues update_estruct_sprites(void);
 
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 /* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_object_updateChatboxProgressSprites(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
+static inline void call_menu_drawTraderTilesAndText_809A80C_object_updateChatboxProgressSprites(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
+    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
 }
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
@@ -2326,7 +2326,7 @@ static ChatboxProgressResult update_chatbox_progress_sprites(Rec_chip_trader_men
                            (uintptr_t)obj);
     call_entity_runAllUpdateHandlers_80465BC_object_updateChatboxProgressSprites();
     update_estruct_sprites();
-    call_menu_drawTraderTilesAndText_809A80C_object_updateChatboxProgressSprites(obj->unk_74, (uintptr_t)obj);
+    call_menu_drawTraderTilesAndText_809A80C_object_updateChatboxProgressSprites(obj->unk_74, obj);
 
     EventFlagByte flag = story_flag_test_from_immediate(CHATBOX_EVENT_FLAG_HIGH, CHATBOX_EVENT_FLAG_LOW);
     ChatboxProgressResult result;
@@ -2394,8 +2394,8 @@ static inline u32 call_chatbox_GetState_8045F4C_sub_809A6EC(void) {
 
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 /* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
+static inline void call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
+    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A6EC;
@@ -2430,18 +2430,18 @@ static inline void call_ClearEventFlagFromImmediate_sub_809A6EC(u32 r0, u32 r1) 
 #define CHATBOX_MASK_BIT     8
 
 /* Redraws the trader menu tiles and text for this entity. */
-static void redraw_trader_menu(u32 entity) {
-    call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(LD32(entity + ENTITY_MENU_OBJ), entity);
+static void redraw_trader_menu(Rec_chip_trader_menu_step_traderObj *entity) {
+    call_menu_drawTraderTilesAndText_809A80C_sub_809A6EC(LD32((u32)(uintptr_t)entity + ENTITY_MENU_OBJ), entity);
 }
 
 /* Per-frame update of the trader menu entity.
  * Returns 1 when the chatbox is idle, 0 otherwise. */
-static u32 trader_menu_update(u32 entity) {
+static u32 trader_menu_update(Rec_chip_trader_menu_step_traderObj *entity) {
     /* Slide the position byte down by 16 each frame, clamped at 0 (signed compare). */
-    u32 slide = LD8(entity + ENTITY_SLIDE_BYTE) - 0x10;
+    u32 slide = LD8((u32)(uintptr_t)entity + ENTITY_SLIDE_BYTE) - 0x10;
     if ((s32)slide < 0)
         slide = 0;
-    ST8(entity + ENTITY_SLIDE_BYTE, slide);
+    ST8((u32)(uintptr_t)entity + ENTITY_SLIDE_BYTE, slide);
 
     /* Position the sprites from the slide offset (slide - 0x30), then update the entity sprites. */
     call_sprite_setPositionForIdRange3_8119854_sub_809A6EC(slide - 0x30, 0x58, 0);
@@ -2456,7 +2456,7 @@ static u32 trader_menu_update(u32 entity) {
 
     /* Chatbox busy with a script that is already showing: hide the menu and redraw. */
     if (call_chatbox_GetState_8045F4C_sub_809A6EC() != 0) {
-        ST8(entity + ENTITY_MENU_FLAG, 0);
+        ST8((u32)(uintptr_t)entity + ENTITY_MENU_FLAG, 0);
         redraw_trader_menu(entity);
         return 0;
     }
@@ -2464,15 +2464,15 @@ static u32 trader_menu_update(u32 entity) {
     /* Chatbox free: start the trade script, clear the flag, and enter the trade state. */
     call_chatbox_runScript_sub_809A6EC(A_TextScriptChipTrader86C580C, TRADER_SCRIPT_ID);
     call_ClearEventFlagFromImmediate_sub_809A6EC(TRADER_FLAG_HI, TRADER_FLAG_LO);
-    ST32(entity + ENTITY_STATE_WORD, 8);
-    ST8(entity + ENTITY_MENU_FLAG, 1);
+    ST32((u32)(uintptr_t)entity + ENTITY_STATE_WORD, 8);
+    ST8((u32)(uintptr_t)entity + ENTITY_MENU_FLAG, 1);
     redraw_trader_menu(entity);
     return 0;
 }
 
 /* chipTrader_slideSpritesAndRunScript33_809A6EC: r5 = entity -> r0 = 1 if idle, else 0; nz set from r0. */
 Next chipTrader_slideSpritesAndRunScript33_809A6EC(void) {
-    R0 = trader_menu_update(R5);
+    R0 = trader_menu_update(G(Rec_chip_trader_menu_step_traderObj, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2538,14 +2538,14 @@ static inline u32 call_chatbox_GetState_8045F4C_npc_chipTraderStep(void) {
 
 void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader, u16 *trader_text_archive);
 /* generated wrapper: menu_drawTraderTilesAndText_809A80C calls its typed function draw_trader_tiles_and_text directly (C values, no guest registers) */
-static inline void call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(u32 tile_column, u32 trader) {
-    draw_trader_tiles_and_text(tile_column, G(Rec_chip_trader_menu_step_traderObj, trader), G(u16, A_eTextScript2033404));
+static inline void call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader) {
+    draw_trader_tiles_and_text(tile_column, trader, G(u16, A_eTextScript2033404));
 }
 
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_npc_chipTraderStep(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
+static inline void call_chatbox_runScript_npc_chipTraderStep(u16 *archive, u32 script_idx) {
+    chatbox_runScript_impl(archive, script_idx);
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -2574,20 +2574,20 @@ enum {
  * (tiles redrawn), 0 when the intro is running or the chatbox was busy.
  * Callee wrappers leave their flags in the CPU state, so C and V pass through
  * from the last call made here. */
-static u32 chip_trader_step(u32 npc) {
-    u32 countdown = LD16(npc + OFS_COUNTDOWN);
+static u32 chip_trader_step(Rec_chip_trader_menu_step_traderObj *npc) {
+    u32 countdown = LD16((u32)(uintptr_t)npc + OFS_COUNTDOWN);
 
     /* Countdown still running: tick it down and slide the position. */
     if (countdown != 0) {
-        ST16(npc + OFS_COUNTDOWN, countdown - 1);
-        ST32(npc + OFS_POS, LD32(npc + OFS_POS) - LD8(npc + OFS_POS_STEP));
-        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32(npc + OFS_DRAW_DATA), npc);
+        ST16((u32)(uintptr_t)npc + OFS_COUNTDOWN, countdown - 1);
+        ST32((u32)(uintptr_t)npc + OFS_POS, LD32((u32)(uintptr_t)npc + OFS_POS) - LD8((u32)(uintptr_t)npc + OFS_POS_STEP));
+        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
         return 1;
     }
 
     /* Countdown finished: check chatbox flag 0x20. If it is clear, just redraw. */
     if (call_chatbox_mask_eFlags2009F38_npc_chipTraderStep(0x20)) {
-        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32(npc + OFS_DRAW_DATA), npc);
+        call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
         return 1;
     }
 
@@ -2596,24 +2596,24 @@ static u32 chip_trader_step(u32 npc) {
     if (chatbox_state != 0) {
         SET_FLAGS_CMP(chatbox_state, 0);    /* the carry of this compare outlives the call below */
         call_chatbox_8040818_npc_chipTraderStep();
-        ST8(npc + OFS_BUSY, 1);
+        ST8((u32)(uintptr_t)npc + OFS_BUSY, 1);
         R1 = 1;    /* register form: the original leaves the busy value in r1; the callers go through a table */
         return 0;
     }
 
     /* Chatbox is free: redraw, start the chip trader script, set EVENT_1725,
      * and start the intro timer. */
-    call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32(npc + OFS_DRAW_DATA), npc);
-    ST8(npc + OFS_BUSY, 0);
-    call_chatbox_runScript_npc_chipTraderStep(A_TextScriptChipTrader86C580C, 0x33);
+    call_menu_drawTraderTilesAndText_809A80C_npc_chipTraderStep(LD32((u32)(uintptr_t)npc + OFS_DRAW_DATA), npc);
+    ST8((u32)(uintptr_t)npc + OFS_BUSY, 0);
+    call_chatbox_runScript_npc_chipTraderStep(G(u16, A_TextScriptChipTrader86C580C), 0x33);
     call_ClearEventFlagFromImmediate_npc_chipTraderStep(0x17, 0x25);  /* movflag EVENT_1725 */
-    ST32(npc + OFS_INTRO_TIMER, 8);
+    ST32((u32)(uintptr_t)npc + OFS_INTRO_TIMER, 8);
     R1 = OFS_INTRO_TIMER;    /* register form: as above, the field offset stays in r1 */
     return 0;
 }
 
 Next npc_chipTraderStep(void) {
-    R0 = chip_trader_step(R5);
+    R0 = chip_trader_step(G(Rec_chip_trader_menu_step_traderObj, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5698,8 +5698,8 @@ static inline void call_PlaySoundEffect_pet_confirmNaviSelect(u32 sound_id, u32 
 
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_pet_confirmNaviSelect(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
+static inline void call_chatbox_runScript_pet_confirmNaviSelect(u16 *archive, u32 script_idx) {
+    chatbox_runScript_impl(archive, script_idx);
 }
 
 call_SWI_CpuSet_result reset_comm_hardware(void);
@@ -5762,7 +5762,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
         pet_state->TextParam1 = navi_id;
         call_SetCurPETNavi_pet_confirmNaviSelect(navi_id);
         call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, (u32)(uintptr_t)pet_state);
-        call_chatbox_runScript_pet_confirmNaviSelect(A_eTextScript2033404, 0x23);
+        call_chatbox_runScript_pet_confirmNaviSelect(G(u16, A_eTextScript2033404), 0x23);
 
         close_navi_select(battle_obj);
         return 0;
@@ -5775,7 +5775,7 @@ static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32
 
     call_PlaySoundEffect_pet_confirmNaviSelect(SOUND_UNSELECT_68, PETCONFIRM_RANGE_TABLE);
     call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
-    call_chatbox_runScript_pet_confirmNaviSelect(A_eTextScript2033404, 0x20);
+    call_chatbox_runScript_pet_confirmNaviSelect(G(u16, A_eTextScript2033404), 0x20);
 
     close_navi_select(battle_obj);
     return 0;
@@ -6067,8 +6067,8 @@ static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiv
 
 void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_petNaviGrantElementFolderEvent(u32 archive, u32 script_idx) {
-    chatbox_runScript_impl(G(u16, archive), script_idx);
+static inline void call_chatbox_runScript_petNaviGrantElementFolderEvent(u16 *archive, u32 script_idx) {
+    chatbox_runScript_impl(archive, script_idx);
 }
 
 /* petNaviGrantElementFolderEvent: 0809CDD4-0809CE14 THUMB, bn6f asm28_0.s:5456.
@@ -6132,7 +6132,7 @@ static void grant_element_folder_event(u32 entry_r5, u32 entry_r8, u32 entry_r9,
     else
         script_index = 0x33;
 
-    call_chatbox_runScript_petNaviGrantElementFolderEvent(A_eTextScript2033404, script_index);
+    call_chatbox_runScript_petNaviGrantElementFolderEvent(G(u16, A_eTextScript2033404), script_index);
 }
 
 /* sub_809CDD4 entry: r5 r8 r9 r11 r12 are the inputs the typed function reads. */

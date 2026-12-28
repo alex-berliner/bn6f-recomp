@@ -3093,17 +3093,17 @@ static inline call_rfu_waitREQComplete_result_rfu_handleConnectionEvent call_rfu
 ConnectParentResult get_connect_parent_status(u8 *out_first, u8 *out_second);
 typedef struct { u32 status; u32 state_ptr; } call_rfu_getConnectParentStatus_result;
 /* generated wrapper: rfu_getConnectParentStatus calls its typed function get_connect_parent_status directly (C values, no guest registers) */
-static inline call_rfu_getConnectParentStatus_result call_rfu_getConnectParentStatus(u32 out_first, u32 out_second) {
-    ConnectParentResult result = get_connect_parent_status(G(u8, out_first), G(u8, out_second));
+static inline call_rfu_getConnectParentStatus_result call_rfu_getConnectParentStatus(u8 *out_first, u8 *out_second) {
+    ConnectParentResult result = get_connect_parent_status(out_first, out_second);
     return (call_rfu_getConnectParentStatus_result){ result.status, result.state_ptr };
 }
 
 u32 child_get_connect_recovery_status(u8 *status_out);
 typedef struct { u32 result; u32 status_out; } call_rfu_CHILD_getConnectRecoveryStatus_result;
 /* generated wrapper: rfu_CHILD_getConnectRecoveryStatus calls its typed function child_get_connect_recovery_status directly (C values, no guest registers) */
-static inline call_rfu_CHILD_getConnectRecoveryStatus_result call_rfu_CHILD_getConnectRecoveryStatus(u32 status_out) {
-    u32 result = child_get_connect_recovery_status(G(u8, status_out));
-    return (call_rfu_CHILD_getConnectRecoveryStatus_result){ result, status_out };
+static inline call_rfu_CHILD_getConnectRecoveryStatus_result call_rfu_CHILD_getConnectRecoveryStatus(u8 *status_out) {
+    u32 result = child_get_connect_recovery_status(status_out);
+    return (call_rfu_CHILD_getConnectRecoveryStatus_result){ result, (u32)(uintptr_t)status_out };
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_forceDisconnect_result_rfu_handleConnectionEvent;
@@ -3318,7 +3318,7 @@ static void conn_set_both_states(u32 state) {
 }
 
 /* The state machine step for an event the link was waiting on */
-static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u32 buf) {
+static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u8 *buf) {
     const u32 conn = A_eStruct200FE00;
 
     switch (event) {
@@ -3382,7 +3382,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
             out->r2 = built.r2;
             out->r9 = built.r9;
             out->r12 = built.r12;
-            ST8(buf, connected);
+            ST8((u32)(uintptr_t)buf, connected);
             ST16(conn + CONN_EVENT_PARAM, connected);
             if (connected != 0)
                 conn_fire_callback(out, 0x20, 1);
@@ -3428,9 +3428,9 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
     case 0x20:
         if (status == 0) {
             call_rfu_getConnectParentStatus_result parent =
-                call_rfu_getConnectParentStatus(buf, A_byte_200FE10);
+                call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
             out->r2 = parent.state_ptr;
-            if ((u16)parent.status == 0 && LD8(buf) == 0)
+            if ((u16)parent.status == 0 && LD8((u32)(uintptr_t)buf) == 0)
                 ST8(conn + CONN_STATE, 0xE);
         }
         if (conn_tick_timer(conn + CONN_TIMER))
@@ -3440,11 +3440,11 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
     case 0x21:  /* result of connecting to a parent */
         if (status == 0) {
             call_rfu_getConnectParentStatus_result parent =
-                call_rfu_getConnectParentStatus(buf, A_byte_200FE10);
+                call_rfu_getConnectParentStatus(buf, G(u8, A_byte_200FE10));
             out->r2 = parent.state_ptr;
             if ((u16)parent.status != 0)
                 break;
-            if (LD8(buf) == 0) {
+            if (LD8((u32)(uintptr_t)buf) == 0) {
                 ST8(conn + CONN_STATE, 0x13);
                 ST8(conn + CONN_NEXT_STATE, 0xF);
                 ST16(conn + CONN_CALLBACK_CODE, 0x22);
@@ -3452,7 +3452,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
             } else {
                 conn_set_both_states(0);
                 ST16(conn + CONN_CALLBACK_CODE, 0x23);
-                ST16(conn + CONN_EVENT_PARAM, LD8(buf));
+                ST16(conn + CONN_EVENT_PARAM, LD8((u32)(uintptr_t)buf));
                 if (LD8(conn + CONN_RECOVERY_MODE) != 0) {
                     ST8(conn + CONN_RECOVERY_MODE, 3);
                     ST8(conn + CONN_STATE, 9);
@@ -3485,11 +3485,11 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
                 call_rfu_clearSlot_result_rfu_handleConnectionEvent cleared = call_rfu_clearSlot_rfu_handleConnectionEvent(4, LD8(conn + CONN_SLOT));
                 out->r9 = cleared.r9;
                 call_rfu_NI_CHILD_setSendGameName_result named = call_rfu_NI_CHILD_setSendGameName(
-                    LD8(conn + CONN_SLOT), 0xE, buf, conn, status, 0, event, out->r9);
+                    LD8(conn + CONN_SLOT), 0xE, (u32)(uintptr_t)buf, conn, status, 0, event, out->r9);
                 out->r2 = named.r2;
                 out->r9 = named.r9;
                 out->r12 = named.r12;
-                ST8(buf, named.r0);
+                ST8((u32)(uintptr_t)buf, named.r0);
 
                 if ((u8)named.r0 != 0) {
                     conn_set_both_states(0);
@@ -3497,7 +3497,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
                     u32 link = LD32(A_dword_2010CC0);
                     u32 slots = LD8(link + 2);
                     conn_force_disconnect(out, LD8(link + 3) | slots, 0, event);
-                    ST16(conn + CONN_EVENT_PARAM, LD8(buf));
+                    ST16(conn + CONN_EVENT_PARAM, LD8((u32)(uintptr_t)buf));
                     conn_fire_callback(out, 0x25, 1);
                 }
             }
@@ -3529,7 +3529,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
         if (status == 0) {
             call_rfu_CHILD_getConnectRecoveryStatus_result recovery =
                 call_rfu_CHILD_getConnectRecoveryStatus(buf);
-            if ((u16)recovery.result == 0 && LD8(buf) <= 1)
+            if ((u16)recovery.result == 0 && LD8((u32)(uintptr_t)buf) <= 1)
                 ST8(conn + CONN_STATE, 0x12);
         }
         u32 slot = LD8(conn + CONN_SLOT);
@@ -3546,7 +3546,7 @@ static void conn_handle_awaited_event(ConnResult *out, u32 event, u32 status, u3
             out->r2 = recovery.status_out;
             if ((u16)recovery.result != 0)
                 break;
-            if (LD8(buf) == 0) {
+            if (LD8((u32)(uintptr_t)buf) == 0) {
                 ST8(conn + CONN_STATE, 0x13);
                 ST8(conn + CONN_NEXT_STATE, 0x16);
                 ST16(conn + CONN_CALLBACK_CODE, 0x32);
@@ -3649,7 +3649,7 @@ static ConnResult conn_handle_event(u32 event, u32 status, u32 r2, u32 r9, u32 r
     out.r1 = awaiting;
     if (awaiting != 0) {
         ST8(conn + CONN_AWAITING_EVENT, 0);
-        conn_handle_awaited_event(&out, event, status, buf);
+        conn_handle_awaited_event(&out, event, status, G(u8, buf));
         ST8(conn + CONN_AWAITING_EVENT, 1);
         out.r1 = conn;
     } else if (status == 3 && LD8(conn + CONN_FLAG_0F) != 0
@@ -5131,8 +5131,8 @@ static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r
 
 void init_timer_interrupt(u32 *timer_arg, u32 timer_word);
 /* generated wrapper: rfu_setTimerInterrupt calls its typed function init_timer_interrupt directly (C values, no guest registers) */
-static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 timer_arg) {
-    init_timer_interrupt(G(u32, timer_arg), timer_word);
+static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 *timer_arg) {
+    init_timer_interrupt(timer_arg, timer_word);
 }
 
 void link_request_disconnect(void);
@@ -5179,7 +5179,7 @@ link_init_result init_link_session(u32 saved_lr) {
         return res;
     }
 
-    call_rfu_setTimerInterrupt(3, session_block - 4);
+    call_rfu_setTimerInterrupt(3, G(u32, session_block - 4));
     call_link_RequestDisconnect_813D8C4();
 
     call_eLinkState_ResetForNewUse_803DE88_result link =
@@ -11490,34 +11490,63 @@ static inline void call_rfu_STC_clearAPIVariables(void) {
 }
 
 /* librfu (GBA Wireless Adapter) work-area setup. */
-#define RFU_SLOT_COUNT_rfu_initializeAPI        4
-#define RFU_SIZE_WITH_INTR    0xE64   /* work area size if the interrupt code is copied into it */
-#define RFU_SIZE_WITHOUT_INTR 0x504
-
-/* offsets of the pieces inside the work area */
-#define RFU_LINK_STATUS_OFFSET 0xB4
-#define RFU_STATIC_OFFSET      (RFU_LINK_STATUS_OFFSET + 0x28)
-#define RFU_SLOT_STATUS_OFFSET 0x1BC
-#define RFU_NI_DATA_OFFSET     0x37C
-#define RFU_SLOT_STATUS_SIZE   0x70
-#define RFU_NI_DATA_SIZE       0x1C
-
 enum {
+    RFU_SLOT_COUNT_rfu_initializeAPI = 4,
+
+    RFU_SIZE_WITH_INTR = 0xE64,     /* work area size if the interrupt code is copied into it */
+    RFU_SIZE_WITHOUT_INTR = 0x504,
+
+    /* sizes of the pieces inside the work area */
+    RFU_LINK_STATUS_SIZE = 0xB4,
+    RFU_STATIC_STATE_SIZE = 0x28,
+    RFU_FIXED_STATE_SIZE = 0xE0,
+
+    /* layout of the fixed state */
+    RFU_FAST_COPY_POINTER_OFFSET = 4,
+    RFU_FAST_COPY_CODE_HALFWORDS = 0x6A,
+
+    RFU_ADDRESS_REGION_MASK = 0x0F000000,
+    RFU_EWRAM_REGION = 0x02000000,
+    RFU_WORD_ALIGN_MASK = 3,
+    RFU_THUMB_BIT = 1,
+
     RFU_INIT_OK = 0,
     RFU_INIT_ERR_SIZE = 1,
     RFU_INIT_ERR_ADDRESS = 2
 };
 
-/* r0 is the result; r2 and r3 are the leftover values the original returns in those registers. */
+/* Caller's work buffer, layout as this function carves it up (the STWI driver's buffer follows). */
+typedef struct {
+    u8 linkStatus[RFU_LINK_STATUS_SIZE];
+    u8 staticState[RFU_STATIC_STATE_SIZE];
+    u8 fixedState[RFU_FIXED_STATE_SIZE];
+    Rec_set_recv_buffer_conn slotStatus[RFU_SLOT_COUNT_rfu_initializeAPI];
+    Rec_rfu_initialize_niData niData[RFU_SLOT_COUNT_rfu_initializeAPI];
+} RfuWorkArea;
 
-RfuInitResult rfu_initialize(u32 workArea, u32 sizeArg, u32 *interruptTable, u32 copyInterruptArg) {
+/* Fixed state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[RFU_FAST_COPY_POINTER_OFFSET];
+    u32 fastCopyFunction;                            /* Thumb pointer to the code below */
+    u16 fastCopyCode[RFU_FAST_COPY_CODE_HALFWORDS];  /* RAM copy of rfu_STC_fastCopy */
+    u32 stwiBuffer;                                  /* address of the STWI driver's buffer */
+} RfuInitFixedArea;
+
+/* Returns the status plus the two leftover values the original also hands back.
+ * fastCopyRoutine is the code of rfu_STC_fastCopy. */
+RfuInitResult rfu_initialize(RfuWorkArea *workArea, u32 sizeArg, u32 *interruptTable, u32 copyInterruptArg,
+                             const u16 *fastCopyRoutine) {
+    u32 workAddress = (uintptr_t)workArea;
     u32 size = (u16)sizeArg;
     u32 copyInterrupt = (u8)copyInterruptArg;
-    u32 requiredSize, slot, source, dest; Rec_rfu_initialize_fixedArea *fixedArea; u32 stwiBuffer;
+    u32 requiredSize, slot, stwiBuffer;
+    RfuInitFixedArea *fixedArea;
+    u16 *dest;
     u16 halfwords;
 
     /* The work area must be word-aligned, and not in EWRAM if interrupt code goes in it. */
-    if (((workArea & 0x0F000000) == 0x02000000 && copyInterrupt != 0) || (workArea & 3) != 0)
+    if (((workAddress & RFU_ADDRESS_REGION_MASK) == RFU_EWRAM_REGION && copyInterrupt != 0)
+        || (workAddress & RFU_WORD_ALIGN_MASK) != 0)
         return (RfuInitResult){ RFU_INIT_ERR_ADDRESS, size, copyInterruptArg << 24 };
 
     requiredSize = copyInterrupt != 0 ? RFU_SIZE_WITH_INTR : RFU_SIZE_WITHOUT_INTR;
@@ -11525,55 +11554,53 @@ RfuInitResult rfu_initialize(u32 workArea, u32 sizeArg, u32 *interruptTable, u32
         return (RfuInitResult){ RFU_INIT_ERR_SIZE, size, requiredSize };
 
     /* Carve the work area into its parts and record their addresses. */
-    dword_2010CC0 = G(RfuLinkStatus, workArea);
-    dword_2010CC4 = G(RfuStaticState, workArea + RFU_LINK_STATUS_OFFSET);
-    dword_2010CC8 = G(RfuFixedState, workArea + RFU_STATIC_OFFSET);
-    rfuConnectionSlots[0] = G(Rec_set_recv_buffer_conn, workArea + RFU_SLOT_STATUS_OFFSET);
-    off_2010CA0[0] = G(RfuSlotState, workArea + RFU_NI_DATA_OFFSET);
+    dword_2010CC0 = (RfuLinkStatus *)workArea->linkStatus;
+    dword_2010CC4 = (RfuStaticState *)workArea->staticState;
+    dword_2010CC8 = (RfuFixedState *)workArea->fixedState;
+    rfuConnectionSlots[0] = workArea->slotStatus;
+    off_2010CA0[0] = (RfuSlotState *)workArea->niData;
     for (slot = 1; slot < RFU_SLOT_COUNT_rfu_initializeAPI; slot++) {
-        rfuConnectionSlots[slot] = G(Rec_set_recv_buffer_conn, (u32)(uintptr_t)rfuConnectionSlots[(slot - 1)] + RFU_SLOT_STATUS_SIZE);
-        off_2010CA0[slot] = G(RfuSlotState, (u32)(uintptr_t)off_2010CA0[(slot - 1)] + RFU_NI_DATA_SIZE);
+        rfuConnectionSlots[slot] = rfuConnectionSlots[slot - 1] + 1;
+        off_2010CA0[slot] = off_2010CA0[slot - 1] + 1;
     }
 
     /* The low-level (STWI) driver's buffer follows the last slot's data. */
-    stwiBuffer = dword_2010CAC + RFU_NI_DATA_SIZE;
-    ST32((u32)(uintptr_t)dword_2010CC8 + 0xDC, stwiBuffer);
+    stwiBuffer = dword_2010CAC + sizeof(Rec_rfu_initialize_niData);
+    ((RfuInitFixedArea *)dword_2010CC8)->stwiBuffer = stwiBuffer;
     call_STWI_init_all(stwiBuffer, interruptTable, copyInterrupt);
     call_rfu_STC_clearAPIVariables();
 
     for (slot = 0; slot < RFU_SLOT_COUNT_rfu_initializeAPI; slot++) {
-        Rec_rfu_initialize_slotStatus *slotStatus = G(Rec_rfu_initialize_slotStatus, rfuConnectionSlots[slot]);
+        Rec_set_recv_buffer_conn *slotStatus = rfuConnectionSlots[slot];
         Rec_rfu_initialize_niData *niData;
 
         slotStatus->unk_68 = 0;
         slotStatus->unk_6C = 0;
-        niData = G(Rec_rfu_initialize_niData, off_2010CA0[slot]);
+        niData = (Rec_rfu_initialize_niData *)off_2010CA0[slot];
         niData->unk_14 = 0;
         niData->unk_18 = 0;
     }
 
     /* Copy the Thumb routine rfu_STC_fastCopy into RAM (it ends where the next function begins). */
-    source = (A_rfu_STC_fastCopy + 1) & ~1u;
-    dest = (u32)(uintptr_t)dword_2010CC8 + 8;
-    halfwords = ((A_rfu_REQ_changeMasterSlave + 1) - (A_rfu_STC_fastCopy + 1)) >> 1;
-    while (halfwords-- != 0) {
-        ST16(dest, LD16(source));
-        source += 2;
-        dest += 2;
-    }
+    dest = ((RfuInitFixedArea *)dword_2010CC8)->fastCopyCode;
+    halfwords = ((A_rfu_REQ_changeMasterSlave + RFU_THUMB_BIT) - (A_rfu_STC_fastCopy + RFU_THUMB_BIT)) >> 1;
+    while (halfwords-- != 0)
+        *dest++ = *fastCopyRoutine++;
 
     /* Store a Thumb function pointer to the RAM copy. */
-    fixedArea = (Rec_rfu_initialize_fixedArea *)dword_2010CC8;
-    fixedArea->unk_04 = (u32)(uintptr_t)fixedArea + 9;
+    fixedArea = (RfuInitFixedArea *)dword_2010CC8;
+    fixedArea->fastCopyFunction = (uintptr_t)fixedArea->fastCopyCode + RFU_THUMB_BIT;
 
-    return (RfuInitResult){ RFU_INIT_OK, A_dword_2010CC8, 0xFFFF };
+    /* The exhausted copy counter has wrapped around and is one of the leftover values. */
+    return (RfuInitResult){ RFU_INIT_OK, A_dword_2010CC8, halfwords };
 }
 
 /* rfu_initializeAPI(r0 = work area, r1 = its size, r2 = interrupt table, r3 = copy interrupt flag)
  * -> r0 = status */
 Next rfu_initializeAPI(void) {
     R12 = R2;
-    RfuInitResult result = rfu_initialize(R0, R1, G(u32, R12), R3);
+    RfuInitResult result = rfu_initialize(G(RfuWorkArea, R0), R1, G(u32, R12), R3,
+                                          G(u16, (A_rfu_STC_fastCopy + RFU_THUMB_BIT) & ~1u));
     R0 = result.status;
     R2 = result.size_or_state_address;
     R3 = result.required_size;
@@ -21503,8 +21530,8 @@ static inline void call_ply_goto(u32 patt) {
 
 void finish_track(FinishTrackRecord *track);
 /* generated wrapper: ply_fine calls its typed function finish_track directly (C values, no guest registers) */
-static inline void call_ply_fine(u32 patt) {
-    finish_track(G(FinishTrackRecord, patt));
+static inline void call_ply_fine(FinishTrackRecord *patt) {
+    finish_track(patt);
 }
 
 enum {
@@ -21524,7 +21551,7 @@ typedef struct {
 /* Call a pattern: save the address following the target address as the resume
  * point, go one level deeper, then jump to the target with ply_goto.
  * If all levels are already in use, stop the track with ply_fine. */
-static void ply_patt_step(MusicTrack *track, u32 track_addr) {
+static void ply_patt_step(MusicTrack *track, FinishTrackRecord *track_addr) {
     u32 level = track->patternLevel;
     if (level >= PATTERN_STACK_DEPTH) {
         call_ply_fine(track_addr);
@@ -21532,12 +21559,12 @@ static void ply_patt_step(MusicTrack *track, u32 track_addr) {
     }
     track->patternStack[level] = track->cmdPtr + PATTERN_ADDRESS_BYTES;
     track->patternLevel++;
-    call_ply_goto(track_addr);
+    call_ply_goto((uintptr_t)track_addr);
 }
 
 /* ply_patt: 0814E0FC – enter a music pattern, or end the track if nested too deeply. */
 Next ply_patt(void) {
-    ply_patt_step(G(MusicTrack, R1), R1);
+    ply_patt_step(G(MusicTrack, R1), G(FinishTrackRecord, R1));
     RETURN_TO_CALLER();
 }
 
@@ -22804,8 +22831,8 @@ static inline call_soundInit_result call_soundInit(u32 r0, u32 r6, u32 r7, u32 r
 
 void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf);
 /* generated wrapper: cgbSoundInit_814EB84 calls its typed function init_cgb_sound directly (C values, no guest registers) */
-static inline void call_cgbSoundInit_814EB84(u32 sound_buf) {
-    init_cgb_sound(G(Rec_init_cgb_sound_sound_buf, sound_buf));
+static inline void call_cgbSoundInit_814EB84(Rec_init_cgb_sound_sound_buf *sound_buf) {
+    init_cgb_sound(sound_buf);
 }
 
 M4AControlResult sound_setM4AControl_core(u32 control, u32 r2_in);
@@ -22845,7 +22872,7 @@ enum {
  * The r6..r11 values are only handed through to soundInit. */
 void m4a_sound_init(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
     call_soundInit(A_iSoundInfo, r6, r7, r8, r9, r11);
-    call_cgbSoundInit_814EB84(A_iCgbChannels);
+    call_cgbSoundInit_814EB84(G(Rec_init_cgb_sound_sound_buf, A_iCgbChannels));
     call_sound_setM4AControl_814EE2C_m4aSoundInit(SOUND_MODE_INIT);
 
     for (u32 i = 0; i < MPLAY_COUNT; i++) {

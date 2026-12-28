@@ -987,9 +987,9 @@ Next battle_beginScreenFadeTransition_800BCF6(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 UnscalableResult release_battle_object_memory(BattleObject *obj);
 /* generated wrapper: object_freeMemory calls its typed function release_battle_object_memory directly (C values, no guest registers) */
-static inline u32 call_object_freeMemory(u32 obj) {
-    release_battle_object_memory(G(BattleObject, obj));
-    return obj;
+static inline u32 call_object_freeMemory(BattleObject *obj) {
+    release_battle_object_memory(obj);
+    return (u32)(uintptr_t)obj;
 }
 
 void set_battle_effect_param2(u32 entryKey, u8 value);
@@ -1067,7 +1067,7 @@ static void clear_opposing_freeze_entry(BattleObject *obj) {
  * returned by object_freeMemory when the object is released. */
 u32 end_time_freeze(BattleObject *obj) {
     if (obj->PhaseInitialized != 0)
-        return call_object_freeMemory((uintptr_t)obj);
+        return call_object_freeMemory(obj);
 
     call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), FREEZE_STATE_ENDING);
     u32 opposing_state = call_battleObject_getIndex_800B892(opposing_side(obj));
@@ -1084,7 +1084,7 @@ u32 end_time_freeze(BattleObject *obj) {
     call_battle_resetObjAnimState_800B89C(alliance_of(obj));
     Rec_clear_opposing_freeze_entry_entry *entry = call_byte_203CF00_getEntryPtr_800BF5C(alliance_of(obj));
     entry->unk_0C = 0;
-    return call_object_freeMemory((uintptr_t)obj);
+    return call_object_freeMemory(obj);
 }
 
 /* object_timefreezeEnd(r5 = battle object) -> r5 */
@@ -6062,8 +6062,8 @@ static inline call_getTable2036720EntryFields_802CE78_result_battleObject_applyH
 
 void object_add_hp(BattleObject *object, s32 amount);
 /* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
-static inline void call_object_addHP(u32 r0, u32 object) {
-    object_add_hp(G(BattleObject, object), (s32)r0);
+static inline void call_object_addHP(u32 r0, BattleObject *object) {
+    object_add_hp(object, (s32)r0);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
@@ -6155,7 +6155,7 @@ u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, BattleObj
 
     /* Normal path: apply the HP change, spawn a hit effect at the object's
      * position (three words at +0x34), and play the hit sound. */
-    call_object_addHP(hp, (uintptr_t)obj);
+    call_object_addHP(hp, obj);
     call_spawn_t1_0x0_EffectObject_result spawned =
         call_spawn_t1_0x0_EffectObject(obj->XCoord, obj->YCoord,
                                        obj->ZCoord, 6);
@@ -7742,8 +7742,8 @@ Next object_clearInvulnerableTime(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 /* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
+static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, BattleObject *object) {
+    object_set_flag1(flagBits, object);
 }
 
 /* object_setHalf22AndFlag4000_800EB18: stores the low halfword of its argument into the sub-struct
@@ -7755,7 +7755,7 @@ static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, u32 object) {
 static void store_value_and_set_flag(u32 value, BattleObject *object) {
     CollisionData *substruct = object->CollisionDataPtr;
     substruct->StatusEffectTimer8 = value;
-    call_object_setFlag1_sub_800EB18(OBJECT_FLAG_SET_4000, (uintptr_t)object);
+    call_object_setFlag1_sub_800EB18(OBJECT_FLAG_SET_4000, object);
 }
 
 /* object_setHalf22AndFlag4000_800EB18(r0 = value, r5 = object) -> - */
@@ -7768,14 +7768,14 @@ Next object_setHalf22AndFlag4000_800EB18(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 /* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
-static inline void call_object_setFlag2(u32 flagsToSet, u32 battleObject) {
-    object_setFlag2_update(flagsToSet, G(BattleObject, battleObject));
+static inline void call_object_setFlag2(u32 flagsToSet, BattleObject *battleObject) {
+    object_setFlag2_update(flagsToSet, battleObject);
 }
 
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
-static inline void call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(u32 clearMask, u32 object) {
-    clear_object_flags2(clearMask, G(BattleObject, object));
+static inline void call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(u32 clearMask, BattleObject *object) {
+    clear_object_flags2(clearMask, object);
 }
 
 /* battle_applyFlattenHitStatus_800EB26: 0800EB26-0800EB4E THUMB, bn6f object.s:6276 */
@@ -7804,8 +7804,8 @@ void apply_flatten_hit_status(BattleObject *object) {
         return;
 
     collision->StatusEffectFinal = STATUS_EFFECT_FLATTEN;
-    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, (uintptr_t)object);
-    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, (uintptr_t)object);
+    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, object);
+    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, object);
 }
 
 /* Thin adapter: no results or flags to return. */
