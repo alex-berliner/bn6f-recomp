@@ -2,9 +2,9 @@ name: byte_80216F4
 address: '0x080216F4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: unkHalfwordList30_80216F4. 60-byte block, readable as 30 two-byte values, whose
-  address is one entry of the 13-word pointer table at off_802E290 that sub_802E284 indexes by r0. That
-  function is marked as unused code.'
+summary: 'Proposed name: unkPairList30_80216F4. 60 bytes of constant data (30 byte pairs, same bytes as
+  byte_802167C), listed as entry 2 of the pointer table off_802E290, which the unused getter sub_802E284
+  indexes by r0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,9 +34,15 @@ evidence:
     marks it unused.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_802E290 lists byte_802167C, byte_80216B8, byte_80216F4 in that order, so this label is index
+    2. sub_802E284 returns the word at index r0 of off_802E290 and is marked as unused code. The 60 bytes
+    in the definition match those of byte_802167C byte for byte.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- No reader of the block's contents is shown. The values would fit 30 chips with id and code, like a folder,
-  but no code in the context confirms this.
+- No shown code reads the bytes, so the element width and the meaning of the values are unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,5 +58,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Second near-identical variant used by sub_802E284
-  in the same pointer table.'
+  in the same pointer table.
+
+  Earlier reading by a model, judged not quite right: 60-byte block, readable as 30 two-byte values, whose
+  address is one entry of the 13-word pointer table at off_802E290 that sub_802E284 indexes by r0. That
+  function is marked as unused code.'

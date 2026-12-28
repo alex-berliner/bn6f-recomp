@@ -2,9 +2,9 @@ name: dword_86E9A2C
 address: '0x086E9A2C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_chipNameTextGfxA_86E9A2C. 1280-byte block that reads as 4bpp tile pixels;
-  it is the first of three pointers in off_801D3C0, a table belonging to the chip name and icon upload
-  routine battle_uploadChipNameTextGfx_801D344, which is marked unreachable.'
+summary: 'Proposed name: battle_chipNameTextGfxA_86E9A2C. 1280-byte block that looks like 4bpp tile pixels;
+  it is the first of three pointers in off_801D3C0, a table belonging to battle_uploadChipNameTextGfx_801D344,
+  which is marked unreachable.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,9 +41,16 @@ evidence:
     E, as in 4bpp pixel rows. The existing comment on the routine says coverage-exclude.tsv marks it unreachable.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_801D3C0 holds dword_86E9A2C, dword_86E9F2C and dword_86EA42C, spaced 0x500 bytes apart,
+    and is reached through off_801D3BC in the upload routine. The words are runs of nibbles such as 0x9,
+    0xA and 0xB, as in 4bpp pixels. The routine's comment says coverage-exclude.tsv marks it unreachable.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - The instructions that read off_801D3C0 are not shown, so what selects this entry, how many bytes are
-  copied from it and what it depicts are unknown.
+  copied and what it depicts are unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -59,3 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 1280-byte block that reads as 4bpp tile
+  pixels; it is the first of three pointers in off_801D3C0, a table belonging to the chip name and icon
+  upload routine battle_uploadChipNameTextGfx_801D344, which is marked unreachable.'

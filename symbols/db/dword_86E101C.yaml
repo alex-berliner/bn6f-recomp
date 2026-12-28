@@ -2,9 +2,8 @@ name: dword_86E101C
 address: '0x086E101C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sprite_pixelRowsTail_86E101C. Seven words of 4bpp-like pixel rows (three 0x09EE9000,
-  one 0x09999000, three zero), apparently the end of a 64-byte 8x16 graphic starting at dword_86E0FF8;
-  an NPC group script holds a pointer to this address after a 0x16 byte.'
+summary: 'Proposed name: gfx_pixelRowsTail_86E101C. 28 bytes of 4bpp-like pixel rows (three 0x09EE9000,
+  one 0x09999000, three zero words); an NPC group script holds this address after a 0x16 byte.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,9 +39,17 @@ evidence:
     overworldNpcGroupScript_8138CA1 has .byte ... 0x16 followed by .word dword_86E101C.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word 0x9EE9000 three times, 0x9999000, then three zeros, using only nibbles
+    0, 9 and E. overworldNpcGroupScript_8138CA1 has the byte 0x16 followed by .word dword_86E101C. The
+    label ends at dword_86E1038, 0x40 bytes after dword_86E0FF8, so it may be the end of one 8x16 picture
+    starting there.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show what script byte 0x16 does with the pointer, or whether the pointer is meant
-  to address graphics.
+- It is not shown what script byte 0x16 does with the address, or whether the script really means to point
+  at pixel data.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -54,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Seven words of 4bpp-like pixel rows (three
+  0x09EE9000, one 0x09999000, three zero), apparently the end of a 64-byte 8x16 graphic starting at dword_86E0FF8;
+  an NPC group script holds a pointer to this address after a 0x16 byte.'

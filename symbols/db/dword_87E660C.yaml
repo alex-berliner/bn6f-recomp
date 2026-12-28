@@ -1,10 +1,10 @@
 name: dword_87E660C
 address: '0x087E660C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfx_palettes_87E660C. 224 bytes of 16-bit color data, seven rows of 16. The first
-  0x20 bytes are the second frame of a t3 scene palette animation, and copyData_803B2E4 and copyData_803B45C
-  also list this address as a copy source.'
+status: probable
+summary: 'Proposed name: gfx_palettes_87E660C. Palette colour data: the first 0x20 bytes are a palette
+  animation frame, and the address is the source of 0x140 and 0x120 byte copies that run on into the following
+  labels.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -40,8 +40,32 @@ evidence:
     into the data that follows.
   refs:
   - bn6f/data/dat38_90.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: In the script listed under t3_decrementRenderInfo14, gfx_anim_pal_copy (dest unk_30019C0, size
+    0x20, index 2) is followed by palAnimFrame_87E66EC with delay 10, then dword_87E660C with delay 1.
+    copyData_803B2E4 lists dword_87E660C with unk_30019C0 and 0x140, and with byte_30015D0 and 0x120.
+    copyData_803B45C lists it with unk_30019C0 and 0x140.
+  refs:
+  - bn6f/data/dat38_90.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: copyData_803B2E4 lists copies from this address of 0x140 bytes to unk_30019C0 and 0x120 bytes
+    to byte_30015D0. copyData_803B45C lists the 0x140 byte copy to unk_30019C0.
+  refs:
+  - bn6f/data/dat38_90.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E660C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_90.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: A gfx anim script, listed under t3_decrementRenderInfo14, copies 0x20 bytes to unk_30019C0 (index
+    2) and uses this address as the frame with delay 1. The function's own logic is not shown to read
+    it.
+  refs:
+  - bn6f/data/dat38_90.s
 open_questions:
-- Which on-screen graphics use each of the seven rows is not shown.
+- Which on-screen graphics use each row is not shown. The 0x140 and 0x120 copies run past the 224 bytes
+  of this label into the data after it.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,5 +77,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Palette frames for the t3 scene animation,
-  copied into the palette buffers and stepped by a delay.'
+  copied into the palette buffers and stepped by a delay.
+
+  Earlier reading by a model, judged not quite right: 224 bytes of 16-bit color data, seven rows of 16.
+  The first 0x20 bytes are the second frame of a t3 scene palette animation, and copyData_803B2E4 and
+  copyData_803B45C also list this address as a copy source.'

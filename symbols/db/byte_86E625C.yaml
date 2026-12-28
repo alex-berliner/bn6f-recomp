@@ -1,10 +1,9 @@
 name: byte_86E625C
 address: '0x086E625C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_customScreenTilemap_86E625C. Background tilemap of 300 halfword entries
-  (600 bytes, palette 9, some tiles flipped horizontally) that the battle custom screen setup takes the
-  address of.'
+status: probable
+summary: 'Proposed name: battle_customScreenTilemap_86E625C. 600-byte block of halfword background tilemap
+  entries whose address is loaded during battle custom screen setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -34,9 +33,30 @@ evidence:
     bit. The next label is battleCustomScreenTilemap_86E64B4.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The data is halfwords such as 0x9001 and 0x940D, which read as tile number, flip bit 0x400 and
+    palette 9. battle_initCustomScreen_8026840 does ldr r0, =byte_86E625C then tst r4, r4 and beq. init_custom_screen
+    sets u32 tilemap = A_byte_86E625C. The label is 0x258 bytes long, ending where battleCustomScreenTilemap_86E64B4
+    begins.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_initCustomScreen_8026840 loads =byte_86E625C into r0 and then tests r4. The next pool
+    word is battleCustomScreenTilemap_86E64B4.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E625C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The C port init_custom_screen assigns the address to a variable named tilemap.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The map width is not shown (300 entries would fit 15 by 20). The code tests r4 right after loading the
-  address, and the shown context does not say when this map is used or replaced.
+- The context does not show the map width, what r4 holds, or whether the other path replaces this map
+  with battleCustomScreenTilemap_86E64B4.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -48,5 +68,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Background tilemap for the battle custom
-  (chip-select) screen, stored as tile index and attribute byte pairs, loaded when the screen is initialised.'
+  (chip-select) screen, stored as tile index and attribute byte pairs, loaded when the screen is initialised.
+
+  Earlier reading by a model, judged not quite right: Background tilemap of 300 halfword entries (600
+  bytes, palette 9, some tiles flipped horizontally) that the battle custom screen setup takes the address
+  of.'

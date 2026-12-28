@@ -2,9 +2,9 @@ name: byte_8370817
 address: '0x08370816'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteCat10_22_innerData_8370817. Not a real data start: 4bpp-like pixel bytes
-  that follow spriteCat10_22_836EDB8, most likely part of that sprite, split off at an odd address because
-  a word in palette data happens to equal 0x08370817.'
+summary: 'Proposed name: sprite_pixelBytes_8370817. Bytes that look like 4bpp sprite pixels, following
+  spriteCat10_22_836EDB8 and probably part of it; the only reference is a word in palette data that equals
+  this address, so the label is likely a false split.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,6 +42,14 @@ evidence:
     nibble-packed values such as 0xEE, 0xBB and 0x77.
   refs:
   - bn6f/data/dat38_32.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The sole use is .word byte_8370817 inside gfxData_87F4194, which is copied to BG palette 0.
+    Its neighbouring words 0xC350C36 and 0x8320833 are pairs of similar colour values. The label sits
+    at an odd address, and its bytes are nibble patterns such as 0xEE, 0xBB and 0x77. The next label is
+    sprite_8370D6C.
+  refs:
+  - bn6f/data/dat38_32.s
 open_questions:
 - The sprite header offsets are not shown, so it is not confirmed that these bytes belong to spriteCat10_22_836EDB8.
 sources:
@@ -55,3 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Not a real data start: 4bpp-like pixel bytes
+  that follow spriteCat10_22_836EDB8, most likely part of that sprite, split off at an odd address because
+  a word in palette data happens to equal 0x08370817.'

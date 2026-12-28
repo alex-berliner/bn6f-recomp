@@ -3,7 +3,8 @@ address: '0x086E1178'
 kind: data
 status: hypothesis
 summary: 'Proposed name: gfx_digit7Tiles_86E1178. 64 bytes of 4bpp graphics, two 8x8 tiles stacked as
-  8x16, that draw an outlined digit 7 in colour indices 9 and 0xE.'
+  8x16, that draw a digit 7 filled with colour 0xE and outlined with colour 9; its address is in a pointer
+  list between dword_86E1138 and dword_86E11B8.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,6 +41,13 @@ evidence:
     battle_shouldUseSimpleAnimMode_801D814 in asm00_2.s.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Read low nibble first, the rows form a top bar, a short left stub, then a stroke going down
+    from the right side, using only values 0, 9 and 0xE. The list reads .word dword_86E10F8, dword_86E1138,
+    dword_86E1178, dword_86E11B8, dword_86E11F8.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - The code that reads the pointer list is not shown, so where the digit is drawn is unknown.
 sources:
@@ -53,3 +61,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 64 bytes of 4bpp graphics, two 8x8 tiles
+  stacked as 8x16, that draw an outlined digit 7 in colour indices 9 and 0xE.'

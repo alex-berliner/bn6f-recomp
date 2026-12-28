@@ -2,9 +2,9 @@ name: byte_80215C8
 address: '0x080215C8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: folderChipList_80215C8. List of 30 halfwords, likely a 30-chip folder (chip id
-  in the low 9 bits, code above), in the pointer table of the routine that handles giving a folder over
-  a used slot.'
+summary: 'Proposed name: folder_halfwordList_80215C8. 60-byte list of 30 halfwords, one of four such labels
+  in a word table used by the pool of the routine that handles giving a folder over a used slot. The values
+  look like folder chip entries, but the read of them is not shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -35,8 +35,15 @@ evidence:
     times. The chip id and code split is read from the values, not from code shown here.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C has the words byte_802158C, byte_8021604,
+    byte_80215C8, byte_8021640 in its table. The definition is 60 bytes, mostly repeated byte pairs such
+    as 0x0F 0x04 and 0x10 0x22.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- Which folder id selects this list, and the code that decodes each halfword, are not shown.
+- Which folder id selects this list and how each halfword is decoded are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -48,5 +55,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Second data set in the folder chip-giving
-  family, used when the routine selects its table.'
+  family, used when the routine selects its table.
+
+  Earlier reading by a model, judged not quite right: List of 30 halfwords, likely a 30-chip folder (chip
+  id in the low 9 bits, code above), in the pointer table of the routine that handles giving a folder
+  over a used slot.'

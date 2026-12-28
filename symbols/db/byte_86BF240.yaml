@@ -2,9 +2,9 @@ name: byte_86BF240
 address: '0x086BF240'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatbox_tilemap_86BF240. 480 bytes of BG tilemap entries (palette 15, tiles around
-  0x2E6 to 0x2ED, some flipped vertically), a size that fits 30 by 8 tiles. It is one of three such blocks
-  listed in a pointer table in chatbox.s.'
+summary: 'Proposed name: chatbox_tilemap_86BF240. 480 bytes that read as 240 BG tilemap entries (the visible
+  ones use palette 15, some flipped vertically). It is one of three such blocks listed in a pointer table
+  in chatbox.s, where it appears twice in a row.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,9 +33,16 @@ evidence:
     in a 10-word sequence, with byte_86BF240 at positions 2, 3, 6 and 7 counting from 0.
   refs:
   - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Halfwords such as 0xF2E6, 0xF2EB and 0xFAED decode as palette 15, tiles 0x2E6 to 0x2ED, with
+    the vertical flip bit set in 0xFAED. The pointer run in chatbox.s is byte_86BEE80, byte_86BF060, byte_86BF240,
+    byte_86BF240, byte_86BF060, byte_86BEE80. The blocks are 0x1E0 bytes apart.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
-- The code that indexes the pointer list and copies the block is not shown, so what selects this block
-  is unknown.
+- No code shown indexes the table or copies the block, so what selects it, its width and height, and where
+  it is drawn are unknown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,5 +54,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Border tile index table for the chatbox,
-  the variant with the longest run of the high-index edge tiles.'
+  the variant with the longest run of the high-index edge tiles.
+
+  Earlier reading by a model, judged not quite right: 480 bytes of BG tilemap entries (palette 15, tiles
+  around 0x2E6 to 0x2ED, some flipped vertically), a size that fits 30 by 8 tiles. It is one of three
+  such blocks listed in a pointer table in chatbox.s.'

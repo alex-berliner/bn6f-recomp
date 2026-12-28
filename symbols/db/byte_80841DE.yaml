@@ -1,9 +1,9 @@
 name: byte_80841DE
 address: '0x080841DE'
 kind: data
-status: hypothesis
-summary: 'Proposed name: ow_avoidedChoiceTableMap1_80841DE. Byte table used when the current map number
-  is 1: its entry is the previous choice that the random picker (0 to 3) must not repeat.'
+status: probable
+summary: 'Proposed name: ow_avoidedChoiceTableMap1_80841DE. Overworld byte table used when the map number
+  is 1; the looked-up byte is the choice that the random 0 to 3 picker must differ from.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -38,8 +38,30 @@ evidence:
     from the value sub_80841B0 returns from these tables. byte_80841D0 is the pointer word .word byte_80841DE.
   refs:
   - bn6f/data/dat21.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The C comment on lookup_object_table_byte says the table is ow_avoidedChoiceTableMap0_80841D8
+    for map 0, byte_80841DE for map 1 and ow_objectByteTableOtherMaps_80841E7 otherwise. ow_pickNonRepeatingRandomChoice_8084180
+    picks a value from 0 to 3 that differs from the one returned by the lookup at 80841B0.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: lookup_object_table_byte selects this table when the current map number is 1, and byte_80841D0
+    is the pointer word to it.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841DE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: ow_pickNonRepeatingRandomChoice_8084180 picks a random choice that differs from the value returned
+    by sub_80841B0, which comes from this table on map 1.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
-- The context does not show how the index into the table is formed.
+- The context does not show how the index into the table is formed. The definition lists 9 bytes but the
+  given symbol size is 8.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,5 +73,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Byte lookup table for an object, used when
-  the object''s state byte is 1.'
+  the object''s state byte is 1.
+
+  Earlier reading by a model, judged not quite right: Byte table used when the current map number is 1:
+  its entry is the previous choice that the random picker (0 to 3) must not repeat.'

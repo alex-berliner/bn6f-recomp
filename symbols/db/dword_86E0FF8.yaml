@@ -2,9 +2,8 @@ name: dword_86E0FF8
 address: '0x086E0FF8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_tileData_86E0FF8. First 36 bytes of a pixel-like block: three blank words,
-  then six rows of a shape in nibbles 9 and E. Its address is the second of four pointers in off_801D8AC,
-  which are spaced 64 bytes apart.'
+summary: 'Proposed name: battle_tileData_86E0FF8. First 36 bytes of a 64-byte pixel-like block (three
+  blank words, then six rows in nibbles 9 and E), listed second of four pointers in off_801D8AC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -38,8 +37,15 @@ evidence:
     holds 9 words and dword_86E101C starts 0x24 bytes later, before the next pointer target at 0x86E1038.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The words are 0, 0, 0, 0x999900, 0x99EE900, 0x9EEE900, 0x9EE9900, 0x9EE9000, 0x9EE9000. off_801D8AC
+    lists dword_86E0FB8, dword_86E0FF8, dword_86E1038, dword_86E1078, spaced 0x40 apart, so the block
+    runs on into dword_86E101C.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads off_801D8AC is not shown, so the image, its copy size and when it is used are unknown.
+- The code that reads off_801D8AC is not shown, so the image, the copy size and when it is used are unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -51,3 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: First 36 bytes of a pixel-like block: three
+  blank words, then six rows of a shape in nibbles 9 and E. Its address is the second of four pointers
+  in off_801D8AC, which are spaced 64 bytes apart.'

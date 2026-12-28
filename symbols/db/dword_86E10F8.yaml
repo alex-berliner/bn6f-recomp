@@ -2,8 +2,8 @@ name: dword_86E10F8
 address: '0x086E10F8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digit5Color14Tiles_86E10F8. An 8x16 4bpp image (two tiles) of the digit 5,
-  drawn with colour 14 inside a colour 9 outline, listed in a pointer table of similar blocks.'
+summary: 'Proposed name: gfx_digit5Color14Tiles_86E10F8. 64-byte 4bpp image, 8x16 pixels, of a digit 5
+  in colour 14 with a colour 9 outline; its address is one entry in a list of similar image pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -38,8 +38,15 @@ evidence:
     a 5. It is listed by address between dword_86E10B8 and dword_86E1138 in the table near battle_shouldUseSimpleAnimMode_801D814.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 words are 8-pixel rows. Rows 3 to 12 use nibbles 9 and E and draw a top bar, upper left
+    stroke, middle bar, lower right stroke and bottom bar. asm00_2.s lists .word dword_86E10F8 between
+    dword_86E10B8 and dword_86E1138.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the pointer table is not shown, so where the digit is displayed is unknown.
+- The code that reads the pointer list is not shown, so where the digit is drawn is unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -51,3 +58,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An 8x16 4bpp image (two tiles) of the digit
+  5, drawn with colour 14 inside a colour 9 outline, listed in a pointer table of similar blocks.'

@@ -2,9 +2,9 @@ name: dword_86E0DF8
 address: '0x086E0DF8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digit3Tiles_86E0DF8. 64 bytes that decode as an 8x16 4bpp picture (two tiles)
-  of the digit 3, drawn in colour 8 with a colour 9 outline, listed by address in a pointer list after
-  dword_86E0DB8.'
+summary: 'Proposed name: gfx_digit3Tiles_86E0DF8. 64 bytes of 4bpp pixels that form an 8x16 picture of
+  the digit 3 (colour 8 with a colour 9 outline), listed by address between dword_86E0DB8 and dword_86E0E38
+  in a pointer list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -33,8 +33,15 @@ evidence:
     dword_86E0DF8, dword_86E0E38, dword_86E0E78.'
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Read low nibble first, the ten non-zero words (0x09999999, 0x99888889, 0x98888889, 0x98899999
+    and so on) draw a 3 with three empty rows above and below. The pointer list reads .word dword_86E0D78,
+    dword_86E0DB8, dword_86E0DF8, dword_86E0E38, dword_86E0E78.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show the code that reads the pointer list or where the picture is drawn.
+- The code that reads the pointer list and draws the picture is not shown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,6 +53,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Fourth entry in the pointer table used by
   the simple battle animation path. Holds one 16 row picture of packed pixel nibbles, with empty rows
-  at the top and bottom, close in shape to the previous frame.'
+  at the top and bottom, close in shape to the previous frame.
+
+  Earlier reading by a model, judged not quite right: 64 bytes that decode as an 8x16 4bpp picture (two
+  tiles) of the digit 3, drawn in colour 8 with a colour 9 outline, listed by address in a pointer list
+  after dword_86E0DB8.'

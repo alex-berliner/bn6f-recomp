@@ -2,9 +2,9 @@ name: byte_850100F
 address: '0x0850100E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: acdcTownMap0TilesetData_850100F. Data between the ACDC Town map 0 tileset label
-  and the town''s palette data, probably the rest of that tileset; the only apparent pointer to it sits
-  unaligned in an NPC script byte stream and may be a chance match of script bytes.'
+summary: 'Proposed name: acdcTownMap0TilesetData_850100F. Unaligned label inside the data that follows
+  the ACDC Town map 0 tileset label and runs up to the town''s palette data; its only listed reference
+  is a word embedded in the bytes of overworld NPC script overworldNpcGroupScript_8138D61.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,9 +41,15 @@ evidence:
     0xF3 bytes after the tileset label.
   refs:
   - bn6f/data/dat38_59.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: It starts 0xF3 bytes after acdcTownMap0Tileset_8500F1C and is followed by acdcTownMapPaletteData_8503098.
+    The one reference is .word byte_850100F between .byte runs in overworldNpcGroupScript_8138D61.
+  refs:
+  - bn6f/data/dat38_59.s
 open_questions:
-- Whether the NPC script really uses this word as a pointer. Decoding the script commands around it would
-  settle that.
+- Whether the script really uses that word as a pointer or its bytes only happen to match this address.
+  No code that reads this data is shown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -55,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Data between the ACDC Town map 0 tileset
+  label and the town''s palette data, probably the rest of that tileset; the only apparent pointer to
+  it sits unaligned in an NPC script byte stream and may be a chance match of script bytes.'

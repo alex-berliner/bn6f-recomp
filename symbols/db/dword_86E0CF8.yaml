@@ -2,9 +2,9 @@ name: dword_86E0CF8
 address: '0x086E0CF8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_digit9Tiles_86E0CF8. Two 4bpp tiles (64 bytes, 8x16) drawing a shape like
-  the digit 9, filled with color 5 and outlined with color 9; its address is listed in a pointer table
-  next to battle_shouldUseSimpleAnimMode_801D814.'
+summary: 'Proposed name: gfx_digit9Tiles_86E0CF8. 64-byte graphic, read as two stacked 4bpp tiles (8x16),
+  that draws a digit 9 in colour 5 with a colour 9 outline. Its address is in a pointer list right after
+  that of dword_86E0CB8.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,8 +41,15 @@ evidence:
     lists it among blocks spaced 0x40 bytes apart.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The words hold only nibbles 0, 5 and 9. Drawn low nibble first, they show a closed upper loop,
+    a right stroke and a bottom bar. asm00_2.s:31987 lists .word dword_86E0C78, dword_86E0CB8, dword_86E0CF8,
+    dword_86B7AE0.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the pointer table is not shown, so where the tiles are drawn is unknown.
+- The code that reads the pointer list is not shown, so where the digit is drawn is unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -54,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Two 4bpp tiles (64 bytes, 8x16) drawing
+  a shape like the digit 9, filled with color 5 and outlined with color 9; its address is listed in a
+  pointer table next to battle_shouldUseSimpleAnimMode_801D814.'

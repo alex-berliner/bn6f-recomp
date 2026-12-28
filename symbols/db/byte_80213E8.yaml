@@ -2,8 +2,8 @@ name: byte_80213E8
 address: '0x080213E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: folder_chipList_80213E8. 60 bytes read as 30 two-byte entries. It is the second
-  of four pointers (after newGameDefaultFolder_80213AC) in a folder list table used by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
+summary: 'Proposed name: folder_data_80213E8. 60 bytes laid out as 30 two-byte entries, listed second
+  (after newGameDefaultFolder_80213AC) in a four-pointer list referenced in takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,9 +32,16 @@ evidence:
     in the data.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The list reads .word newGameDefaultFolder_80213AC, byte_80213E8, byte_802158C, byte_8021604.
+    The definition is 60 bytes of byte pairs, and the next symbol, battleModeFolderSourceOne_8021424,
+    starts 0x3C bytes later.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The context does not show how the table is indexed, how the function reads the entries, or what each
-  of the two bytes means.
+- How the pointer list is indexed and how the two bytes of each entry are read are not shown. That this
+  is a 30-chip folder is suggested by the neighbours but not shown by code.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,5 +53,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Chip list data used when handing chips to
-  the player''s folder, one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
+  the player''s folder, one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.
+
+  Earlier reading by a model, judged not quite right: 60 bytes read as 30 two-byte entries. It is the
+  second of four pointers (after newGameDefaultFolder_80213AC) in a folder list table used by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'

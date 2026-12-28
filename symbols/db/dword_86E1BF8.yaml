@@ -1,9 +1,9 @@
 name: dword_86E1BF8
 address: '0x086E1BF8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: plusColonGlyphGfx_86E1BF8. Two 8x16 4bpp glyphs (128 bytes), a plus-like shape
-  and then a colon-like pair of dots, listed in fourDigitGlyphGfxTable_801FD90 after the blank tile entry.'
+status: probable
+summary: 'Proposed name: plusColonGlyphGfx_86E1BF8. 128 bytes of 4bpp glyph graphics, two 8x16 glyphs
+  (a plus shape, then a colon-like pair of dots), listed in the digit glyph graphics pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,8 +40,29 @@ evidence:
     .word byte_801FDC0, .word dword_86E1BF8.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The first 16 words draw a cross with a wide horizontal bar (0x29999990). The second 16 words
+    draw two small separate dots (0x2AA000, 0x299000, 0x222000). The table line reads .word digitGlyphGfxTiles_86E1B78,
+    byte_801FDC0, dword_86E1BF8.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: fourDigitGlyphGfxTable_801FD90 lists its address after digitGlyphGfxTiles_86E1B78 and the blank
+    tile byte_801FDC0, so it is used as glyph graphics.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1BF8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The 32 words split into two 64-byte halves. The nonzero pixels of the first form a plus shape
+    and those of the second form two dots. This comes from the data itself, not from reading code.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show which table index or number value selects these glyphs.
+- Which table index or number value selects these glyphs is not shown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -53,3 +74,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Two 8x16 4bpp glyphs (128 bytes), a plus-like
+  shape and then a colon-like pair of dots, listed in fourDigitGlyphGfxTable_801FD90 after the blank tile
+  entry.'

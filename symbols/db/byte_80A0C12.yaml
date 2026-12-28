@@ -3,7 +3,7 @@ address: '0x080A0C12'
 kind: data
 status: hypothesis
 summary: 'Proposed name: data_off80F3100Target_80A0C12. 18 bytes (FF FF A4 06 00 00 05 20 FF FF 01, then
-  zeros) whose only listed reference is the pointer word at off_80F3100. No code shown reads them.'
+  seven zeros) whose one listed reference is the pointer word at off_80F3100.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -39,9 +39,15 @@ evidence:
     just before mysteryDataEntries_map85_01_80A0C24, but nothing shown ties these bytes to that table.
   refs:
   - bn6f/data/dat28.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_80F3100 is .word byte_80A0C12, and off_80F30FC is .word off_80F3100. The label sits just
+    before mysteryDataEntries_map85_01_80A0C24 in dat28.s.
+  refs:
+  - bn6f/data/dat28.s
 open_questions:
-- What reads the bytes through off_80F3100, and what the fields mean. It is not shown that aiAttack_windupAndScanFrontPanels_80F30B2
-  reads them.
+- No code shown reads these bytes or shows what the fields mean. It is not shown that they belong to the
+  mystery data or that aiAttack_windupAndScanFrontPanels_80F30B2 reads them.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -57,3 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 18 bytes (FF FF A4 06 00 00 05 20 FF FF
+  01, then zeros) whose only listed reference is the pointer word at off_80F3100. No code shown reads
+  them.'

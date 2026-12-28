@@ -3,7 +3,7 @@ address: '0x086F2E20'
 kind: data
 status: hypothesis
 summary: 'Proposed name: battle_colorData_86F2E20. 20 bytes of constants that read as ten 15-bit colour
-  values, the first 0; its address is the second entry of the pointer table off_801D92C.'
+  values (0x0000, 0x7FFF, then others), pointed to by the second entry of the four-pointer table off_801D92C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -37,9 +37,16 @@ evidence:
     0x6A727738, 0x3CED5995, 0x518E5E71, 0x5DA048CA split into halfwords that all have bit 15 clear.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The words 0x7FFF0000, 0x6A727738, 0x3CED5995, 0x518E5E71, 0x5DA048CA split into ten halfwords,
+    all with bit 15 clear. off_801D92C lists dword_86F2E00, dword_86F2E20, dword_86F2E40, dword_86F2E14.
+    The table is listed with battle_shouldUseSimpleAnimMode_801D814.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the table entry is not shown. It is also not shown whether this data continues into
-  dword_86F2E34 to make a 32-byte palette.
+- No code shown reads the table entry, so use as a palette is not confirmed. It is not shown whether the
+  data continues into dword_86F2E34.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -51,3 +58,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 20 bytes of constants that read as ten 15-bit
+  colour values, the first 0; its address is the second entry of the pointer table off_801D92C.'

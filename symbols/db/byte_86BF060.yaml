@@ -2,9 +2,8 @@ name: byte_86BF060
 address: '0x086BF060'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatbox_tilemapStep3_86BF060. 480-byte tilemap, 30 entries wide by 8 rows, using
-  palette 15; it is listed in a pointer list near chatbox_8043A5C between byte_86BEE80 and byte_86BF240,
-  and again in reverse order.'
+summary: 'Proposed name: chatbox_tilemap_86BF060. 480 bytes of tile map entries using palette 15 (30 by
+  8 if screen width), listed third and eighth in a mirrored list of ten pointers next to chatbox_8043A5C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,9 +32,16 @@ evidence:
     byte_86BF240 and later byte_86BF240, byte_86BF060, byte_86BEE80, byte_86BECA0.
   refs:
   - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The data is halfwords such as 0xF2E4 and 0xF2E6, with palette nibble 0xF. The first 30 entries
+    are all 0xF2E4. The pointer list runs byte_86BECA0, byte_86BEE80, byte_86BF060, byte_86BF240 four
+    times, byte_86BF060, byte_86BEE80, byte_86BECA0.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
-- The code that reads the pointer list is not shown. The mirrored order suggests an open and close sequence,
-  but that is not confirmed.
+- The code that reads the pointer list is not shown, so the screen position, the 30 by 8 layout and the
+  purpose of the mirrored order are unconfirmed.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,5 +53,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Border tile index table for the chatbox,
-  a variant whose tile indices shift from flat edge tiles into a gradient sequence.'
+  a variant whose tile indices shift from flat edge tiles into a gradient sequence.
+
+  Earlier reading by a model, judged not quite right: 480-byte tilemap, 30 entries wide by 8 rows, using
+  palette 15; it is listed in a pointer list near chatbox_8043A5C between byte_86BEE80 and byte_86BF240,
+  and again in reverse order.'

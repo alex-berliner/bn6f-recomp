@@ -3,7 +3,7 @@ address: '0x08021368'
 kind: data
 status: hypothesis
 summary: 'Proposed name: battle_laneThresholdTable_8021369. Byte of value 3 whose address is loaded into
-  r4 by code next to aiAttackingBuster_8013396; the C port calls it LANE_THRESHOLD_TABLE.'
+  r4 by code listed with aiAttackingBuster_8013396; the C port calls it LANE_THRESHOLD_TABLE.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,9 +31,15 @@ evidence:
     byte_8021369.'
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The definition is .byte 0x3. off_80133E8 holds byte_8021369 and is loaded with ldr r4, off_80133E8.
+    asm00_2_8012BA2.c has #define LANE_THRESHOLD_TABLE byte_8021369.'
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The context does not show how the address in r4 is indexed or compared, or whether the following bytes
-  at 802136A belong to the same table.
+- How the address in r4 is indexed or compared is not shown, nor whether the following bytes belong to
+  the same table.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -45,5 +51,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Single byte constant read alongside the
-  buster attack check in the battle object AI.'
+  buster attack check in the battle object AI.
+
+  Earlier reading by a model, judged not quite right: Byte of value 3 whose address is loaded into r4
+  by code next to aiAttackingBuster_8013396; the C port calls it LANE_THRESHOLD_TABLE.'

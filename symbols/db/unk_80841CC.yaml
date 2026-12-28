@@ -1,10 +1,9 @@
 name: unk_80841CC
 address: '0x080841CC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: ow_mapByteTableBasePtr_80841CC. Pointer word holding the address of ow_avoidedChoiceTableMap0_80841D8;
-  ow_getTableByteByMapNumber_80841B0 loads it into r2 as part of reading a byte from a table chosen by
-  map number.'
+status: probable
+summary: 'Proposed name: ow_mapChoiceTableBasePtr_80841CC. Literal pool word holding the address of ow_avoidedChoiceTableMap0_80841D8,
+  which ow_getTableByteByMapNumber_80841B0 loads into r2 for its choice of table by map number.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,8 +21,22 @@ evidence:
     for map 0 and byte_80841DE for map 1.
   refs:
   - bn6f/data/dat21.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word ow_avoidedChoiceTableMap0_80841D8. ow_getTableByteByMapNumber_80841B0
+    begins with push {lr}, then ldr r2, unk_80841CC.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: ow_getTableByteByMapNumber_80841B0 runs ldr r2, unk_80841CC, which loads the address of the
+    map 0 table. Its entry says it then returns a byte from a table picked by map number.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_80841CC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
-- The instructions that step from this base to the table of another map are not shown.
+- The instructions that step from this base to the tables of other maps are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -39,5 +52,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to a lookup table that sub_80841B0
-  uses to pick a byte from the object state.'
+  uses to pick a byte from the object state.
+
+  Earlier reading by a model, judged not quite right: Pointer word holding the address of ow_avoidedChoiceTableMap0_80841D8;
+  ow_getTableByteByMapNumber_80841B0 loads it into r2 as part of reading a byte from a table chosen by
+  map number.'

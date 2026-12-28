@@ -2,9 +2,9 @@ name: dword_86F2E00
 address: '0x086F2E00'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_data32Bytes_86F2E00. First 20 bytes of a data block that is entry 0 of the
-  pointer table off_801D92C (next entry 0x20 later) and is also listed, with 0x3001670 and size 0x20,
-  in the transfer batch of sprite_queueGfxBatchAndDispatch.'
+summary: 'Proposed name: gfx_palette_86F2E00. Start of a 0x20-byte block that reads as 16 15-bit colours.
+  sprite_queueGfxBatchAndDispatch lists it with 0x3001670 and size 0x20 in its transfer batch, and it
+  is the first pointer in off_801D92C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -38,9 +38,17 @@ evidence:
     label is 20 bytes and dword_86F2E14 follows it, inside the 0x20 bytes.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The batch data in sprite_queueGfxBatchAndDispatch has .word dword_86F2E00, .word 0x3001670,
+    .word 0x20. off_801D92C lists dword_86F2E00, dword_86F2E20 and dword_86F2E40, spaced 0x20 bytes apart.
+    The halfwords of the five words shown are all below 0x8000, such as 0x0000, 0x7FFF, 0x5F7F and 0x5298.
+    The label holds 20 bytes, so the 0x20-byte block runs on into dword_86F2E14.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show the code that reads entries of off_801D92C, or whether the bytes are palette
-  colours.
+- The code that reads off_801D92C is not shown. That the block is a palette is read from the values and
+  size, not from a palette load.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,5 +60,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Small 20-byte data block used as a graphics
-  transfer source and selected by the battle animation mode table.'
+  transfer source and selected by the battle animation mode table.
+
+  Earlier reading by a model, judged not quite right: First 20 bytes of a data block that is entry 0 of
+  the pointer table off_801D92C (next entry 0x20 later) and is also listed, with 0x3001670 and size 0x20,
+  in the transfer batch of sprite_queueGfxBatchAndDispatch.'

@@ -2,9 +2,9 @@ name: dword_8731DF4
 address: '0x08731DF4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleResultTilemap_8731DF4. 864 bytes of halfwords of the form 0x90xx, which
-  look like BG tilemap entries using palette 9; it is the first of three pointers in off_802C434, used
-  by the battle result screen setup setupNaviDisplay_802C34E.'
+summary: 'Proposed name: battleResult_tilemap_8731DF4. 864 bytes of 0x90xx halfwords, which look like
+  BG tilemap entries with palette 9; first of three pointers in off_802C434, used by the battle result
+  screen setup.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,8 +41,16 @@ evidence:
     points to that list inside setupNaviDisplay_802C34E.
   refs:
   - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_802C434 lists .word dword_8731DF4, dword_8732154, dword_87324B4, and off_802C430 points
+    to off_802C434 inside setupNaviDisplay_802C34E. The data starts 0x9001, 0x9002, 0x9003, 0x9004, so
+    it has a fixed upper nibble 9 and small, mostly rising low numbers.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- The width and height of the map, where it is copied, and what selects among the three entries.
+- The map dimensions, its copy destination and what selects among the three pointers are not shown. The
+  tilemap reading comes from the data format.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -54,3 +62,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 864 bytes of halfwords of the form 0x90xx,
+  which look like BG tilemap entries using palette 9; it is the first of three pointers in off_802C434,
+  used by the battle result screen setup setupNaviDisplay_802C34E.'

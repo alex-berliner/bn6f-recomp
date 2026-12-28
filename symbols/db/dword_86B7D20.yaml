@@ -2,9 +2,9 @@ name: dword_86B7D20
 address: '0x086B7D20'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxData_86B7D20. Bytes that look like 4bpp tile graphics: 16 zero bytes, then
-  nibbles of 0, 1 and 2. It is listed in a pointer list among gfxData entries, and the block continues
-  in byte_86B7D4B.'
+summary: 'Proposed name: gfxData_86B7D20. Start of a 64-byte piece of 4bpp graphics (16 zero bytes, then
+  pixels of colors 0, 1 and 2) that continues in byte_86B7D4B and is pointed to by a list of graphics
+  pointers in asm00_2.s.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,8 +41,15 @@ evidence:
     the 0x40 bytes that start here.
   refs:
   - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pointer list reads gfxData_86B7CA0, gfxData_86B7CE0, dword_86B7D20, gfxData_86B7D60, dword_86B7AE0.
+    The neighbouring graphics labels are 0x40 apart, and byte_86B7D4B lies between this label and gfxData_86B7D60.
+    The bytes here use only the nibbles 0, 1 and 2.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
-- The code that reads the pointer list and draws these tiles is not shown, nor is what the picture is.
+- The code that reads the pointer list is not shown, nor is what the picture depicts.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -54,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Bytes that look like 4bpp tile graphics:
+  16 zero bytes, then nibbles of 0, 1 and 2. It is listed in a pointer list among gfxData entries, and
+  the block continues in byte_86B7D4B.'

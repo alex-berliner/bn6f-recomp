@@ -2,9 +2,8 @@ name: dword_8734934
 address: '0x08734934'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chipPreview_gfxBase_8734934. Base of graphics data for the chip or soul preview:
-  setupChipListVisual_802BF6C adds an offset to this address and uses the result as an image transfer
-  source. It begins with 32-byte groups that look like 16-colour palettes.'
+summary: 'Proposed name: chipPreview_paletteBase_8734934. Base of the chip or soul preview palette data:
+  setupChipListVisual_802BF6C adds an offset to it and uses the result as a graphics transfer source.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,8 +33,16 @@ evidence:
     four 8-word groups that start alike, each with a zero first halfword.
   refs:
   - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: At loc_802BFD8, r1 is loaded with dword_8734934 and r2 is added to it, while r0 is loaded with
+    dword_87343F4. The C port writes extra_src = A_dword_8734934 + palette_offset. The data starts with
+    32-byte groups that look like 16-colour palettes.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- The values the offset can take, the transfer length, and the format of the rest of the 9280 bytes.
+- The possible offsets and the transfer length are not shown. The bytes after the first palette-like groups
+  look like 4bpp pixels, and their use is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,5 +54,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of extra preview graphics indexed
-  by a per-chip offset, read in 0x60 byte steps when a preview is built.'
+  by a per-chip offset, read in 0x60 byte steps when a preview is built.
+
+  Earlier reading by a model, judged not quite right: Base of graphics data for the chip or soul preview:
+  setupChipListVisual_802BF6C adds an offset to this address and uses the result as an image transfer
+  source. It begins with 32-byte groups that look like 16-colour palettes.'

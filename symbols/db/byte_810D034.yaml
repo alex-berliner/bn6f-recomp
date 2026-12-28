@@ -2,9 +2,9 @@ name: byte_810D034
 address: '0x0810D034'
 kind: data
 status: hypothesis
-summary: 'Proposed name: enemyAiRecordFillerBlock_810D034. 192-byte block, 0xFF in every byte shown, that
-  is one of the entries in the pointer table used with resolveEnemyAiRecord_80AED50 to find enemy AI data
-  records.'
+summary: 'Proposed name: enemyAiRecordFFBlock_810D034. Block of about 192 bytes, 0xFF in every byte shown,
+  whose address is the third word on the pointer line used with resolveEnemyAiRecord_80AED50, between
+  battleEnemyAiDataRecord_810C8F8 and enemyAiRecordSubtable_810D198.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,9 +32,17 @@ evidence:
     is 192 bytes further on.
   refs:
   - bn6f/data/dat31.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The visible .byte lines of the definition contain only 0xFF. The reference in resolveEnemyAiRecord_80AED50
+    is .word byte_810C388, battleEnemyAiDataRecord_810C8F8, byte_810D034, enemyAiRecordSubtable_810D198,
+    byte_810D724. That function is described as resolving an enemy index through a two-level actor_type
+    and ai_index table.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- Part of the definition is cut off. The context does not show whether any enemy actually resolves to
-  a record in this block.
+- The last 10 lines of the definition are not shown. The context also does not show which actor type selects
+  this entry, or whether any enemy reads a record from it.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,5 +54,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Block of per-version enemy AI records, filled
-  with 0xFF placeholder bytes, that is read when resolving an enemy''s AI data.'
+  with 0xFF placeholder bytes, that is read when resolving an enemy''s AI data.
+
+  Earlier reading by a model, judged not quite right: 192-byte block, 0xFF in every byte shown, that is
+  one of the entries in the pointer table used with resolveEnemyAiRecord_80AED50 to find enemy AI data
+  records.'

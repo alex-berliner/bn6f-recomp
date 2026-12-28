@@ -2,8 +2,9 @@ name: byte_810D700
 address: '0x0810D700'
 kind: data
 status: hypothesis
-summary: 'Proposed name: enemyAi_sixRecordTable_810D700. 36 bytes laid out as six 6-byte records (third
-  byte counts 0 to 5, last halfword is 10, 20, 40, 60, 60, 100), listed at offset 0x30 of a pointer table.'
+summary: 'Proposed name: enemyAi_sixRecordTable_810D700. 36 bytes laid out as six 6-byte records: the
+  third byte counts 0 to 5 and the last halfword is 10, 20, 40, 60, 60, 100. Its address is the entry
+  at offset 0x30 of a pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,8 +34,15 @@ evidence:
     0x30, between byte_810D174 and byte_810DD18, listed under battle_8108F74 in asm31.s.'
   refs:
   - bn6f/data/dat31.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The bytes repeat in groups of six: xx 10 nn 08 vv 00, with nn from 0 to 5 and vv = 0x0A, 0x14,
+    0x28, 0x3C, 0x3C, 0x64. The table listed with battle_8108F74 has .word byte_810D700 at the position
+    commented 0x30.'
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- The context does not show the code that reads these records or what any field means.
+- The code that reads these records is not shown, so the meaning of the fields is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,5 +54,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of six 12-byte entries for the virus
-  AI, each keyed by an index from 0 to 5.'
+  AI, each keyed by an index from 0 to 5.
+
+  Earlier reading by a model, judged not quite right: 36 bytes laid out as six 6-byte records (third byte
+  counts 0 to 5, last halfword is 10, 20, 40, 60, 60, 100), listed at offset 0x30 of a pointer table.'

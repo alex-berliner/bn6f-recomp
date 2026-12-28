@@ -2,9 +2,9 @@ name: dword_86EA42C
 address: '0x086EA42C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_chipNameGfx3_86EA42C. Data that looks like 4bpp tile pixels, listed third
-  in a table of three graphics pointers in battle_uploadChipNameTextGfx_801D344 (a function marked as
-  unreachable).'
+summary: 'Proposed name: battle_chipNameGfx3_86EA42C. Graphics-like data (words that read as 4bpp tile
+  pixels), listed third in a table of three data pointers at battle_uploadChipNameTextGfx_801D344, a function
+  marked as unreachable.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,9 +42,16 @@ evidence:
     says symbols/coverage-exclude.tsv marks the function unreachable.'
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The table is .word dword_86E9A2C, dword_86E9F2C, dword_86EA42C, followed by off_801D3CC holding
+    0x280. The words are made of small repeated nibble values such as 0x55555555, 0x66666666 and 0x77777777.
+    The three pointers are 0x500 bytes apart, and gfxData_86EA92C starts 0x500 bytes after this label.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that selects a table entry and the copy size used for it are not shown. byte_86EA925 may be
-  the tail of this block, since gfxData_86EA92C starts 0x500 bytes after this label.
+- The code that selects a table entry and sets the copy size is not shown. byte_86EA925 may be the tail
+  of this block.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -60,3 +67,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Data that looks like 4bpp tile pixels, listed
+  third in a table of three graphics pointers in battle_uploadChipNameTextGfx_801D344 (a function marked
+  as unreachable).'

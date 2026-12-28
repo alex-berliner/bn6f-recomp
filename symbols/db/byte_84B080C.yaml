@@ -2,9 +2,10 @@ name: byte_84B080C
 address: '0x084B080C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sprite_data_84B080C. Data between sprite_84AF710 and sprite_84B1BA0, mostly zeros
-  with nibble patterns that look like 4bpp pixels. Its only reference appears to be two palette colours
-  (0x080C, 0x084B) misread as a pointer.'
+summary: 'Proposed name: sprite_unreadData_84B080C. About 5012 bytes between two sprites, starting with
+  a long run of zeros and then nibble patterns that look like 4bpp pixels. No real reader is shown: the
+  only reference is a word inside the palette data gfxData_87F4194, likely two colours that happen to
+  match the address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,9 +42,15 @@ evidence:
     and 0xC0, and the block lies between two sprite labels.
   refs:
   - bn6f/data/dat38_45.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The only reference is .word byte_84B080C among other raw words in gfxData_87F4194, which is
+    copied to BG palette 0. The neighbours are sprite_84AF710 and sprite_84B1BA0, and later bytes are
+    values such as 0xBB, 0xAA and 0xB0.
+  refs:
+  - bn6f/data/dat38_45.s
 open_questions:
-- No real reader is shown. Whether these bytes belong to sprite_84AF710, and that they are pixel data,
-  is inferred from layout and byte patterns.
+- Whether these bytes belong to sprite_84AF710 and whether they are pixel data is not shown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -59,3 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Data between sprite_84AF710 and sprite_84B1BA0,
+  mostly zeros with nibble patterns that look like 4bpp pixels. Its only reference appears to be two palette
+  colours (0x080C, 0x084B) misread as a pointer.'

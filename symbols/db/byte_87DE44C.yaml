@@ -1,10 +1,10 @@
 name: byte_87DE44C
 address: '0x087DE44C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenu_entryPaletteTable_87DE44C. Table of 32-byte blocks (64 bytes, so two
-  up to the next symbol) picked by menu entry number and copied to the decompression work buffer on a
-  menu cursor move; the halfwords look like two 16-colour palettes.'
+status: probable
+summary: 'Proposed name: submenu_entryPaletteBlocks_87DE44C. 32-byte blocks picked by menu entry index,
+  used as the source for loading the selected entry''s graphics into the decompression work buffer. The
+  64 bytes here look like two 16-colour palettes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -38,9 +38,30 @@ evidence:
     a palette load.'
   refs:
   - bn6f/data/dat38_87.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'submenu_loadSelectedEntryGfx does ldr r1 =byte_87DE44C, lsl r0, r0, #5, add r0, r0, r1. load_menu_entry_gfx
+    computes src_block = (entry_index << ENTRY_BLOCK_SHIFT) + A_byte_87DE44C and copies the block into
+    the decompression work buffer. All halfwords in the definition are below 0x8000, as 15-bit colours
+    are.'
+  refs:
+  - bn6f/data/dat38_87.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_loadSelectedEntryGfx shifts the index left by 5 and adds it to byte_87DE44C. gfxDecompressWorkBuffer
+    is in the next pool word.
+  refs:
+  - bn6f/data/dat38_87.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87DE44C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm23.s, bn6f/data/dat38_87.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: load_menu_entry_gfx computes src_block as the entry index shifted by the block shift plus byte_87DE44C,
+    to copy into the decompression work buffer.
+  refs:
+  - bn6f/data/dat38_87.s
 open_questions:
-- The copy length and the later use of the copied bytes as a palette are not shown. The function entry
-  speaks of a 0x80-byte record, which does not match the 32-byte index step.
+- The copy length and the later use of the bytes as a palette are not shown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -52,3 +73,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Table of 32-byte blocks (64 bytes, so two
+  up to the next symbol) picked by menu entry number and copied to the decompression work buffer on a
+  menu cursor move; the halfwords look like two 16-colour palettes.'

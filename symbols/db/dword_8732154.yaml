@@ -2,9 +2,8 @@ name: dword_8732154
 address: '0x08732154'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_resultTilemap2_8732154. 864-byte block of 16-bit values in tile map entry
-  form (upper nibble 9), listed second of three equal-sized blocks in the pointer table at off_802C434
-  used by setupNaviDisplay_802C34E.'
+summary: 'Proposed name: battle_resultTilemap_8732154. 864-byte block of tile map entries using palette
+  9, the second of three equally spaced blocks pointed to by off_802C434 in the battle result screen setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -34,9 +33,16 @@ evidence:
     0x360 (864) bytes apart.
   refs:
   - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The halfwords are values such as 0x9001, 0x9002 and 0x9006, with upper nibble 9. off_802C434,
+    used by setupNaviDisplay_802C34E, lists dword_8731DF4, dword_8732154, dword_87324B4, which are 0x360
+    bytes apart.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- The code that copies the block is not shown, so its width, height, screen position and the way one of
-  the three is chosen are unknown.
+- The code that picks one of the three and copies it is not shown, so the width, height and screen position
+  are unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -48,6 +54,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of six 32-bit words holding 16-bit
   tilemap entries (palette 9, mostly tile 0x071 with edge tiles 0x072 and 0x073). Likely one of three
-  frame rows drawn on the battle result screen.'
+  frame rows drawn on the battle result screen.
+
+  Earlier reading by a model, judged not quite right: 864-byte block of 16-bit values in tile map entry
+  form (upper nibble 9), listed second of three equal-sized blocks in the pointer table at off_802C434
+  used by setupNaviDisplay_802C34E.'

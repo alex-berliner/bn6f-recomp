@@ -2,9 +2,8 @@ name: dword_86F2E14
 address: '0x086F2E14'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_colorData_86F2E14. 12 bytes that read as six 15-bit colours, at offset
-  0x14 of the 32-byte span that starts at dword_86F2E00; its address is listed third in a pointer table
-  by battle_shouldUseSimpleAnimMode_801D814.'
+summary: 'Proposed name: battle_colorData_86F2E14. 12 bytes that read as six 15-bit colours; its address
+  is the third of five pointers in a table in the literal pool of battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,9 +41,15 @@ evidence:
     dword_86F2E14, dword_86F2E34, dword_86F2E54.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The table reads dword_86F2E20, dword_86F2E40, dword_86F2E14, dword_86F2E34, dword_86F2E54. The
+    six halfwords 0x14A3, 0x1CE5, 0x39A8, 0x7E6E, 0x7334 and 0x109D are all below 0x8000.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the table is not shown, so the use as palette colours and the number of bytes read
-  are not confirmed.
+- The code that reads the table is not shown, so the use as colours, the number of bytes read and the
+  purpose are not confirmed.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -56,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 12 bytes that read as six 15-bit colours,
+  at offset 0x14 of the 32-byte span that starts at dword_86F2E00; its address is listed third in a pointer
+  table by battle_shouldUseSimpleAnimMode_801D814.'

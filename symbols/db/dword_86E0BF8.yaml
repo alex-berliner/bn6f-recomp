@@ -2,9 +2,9 @@ name: dword_86E0BF8
 address: '0x086E0BF8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digit5Tiles_86E0BF8. 64-byte graphic, apparently two 4bpp tiles stacked into
-  an 8x16 digit 5 (colour 5 with a colour 9 outline), fifth of five consecutive digit graphics in a pointer
-  list.'
+summary: 'Proposed name: gfx_digit5Tiles_86E0BF8. 64-byte graphic, read as two stacked 4bpp tiles (8x16),
+  that draws a digit 5 in colour 5 with a colour 9 outline. Its address is in a pointer list between those
+  of dword_86E0BB8 and dword_86E0C38.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,9 +42,16 @@ evidence:
     the list line shown from dword_86E0B78 continues to dword_86E0C38 and dword_86E0C78.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The words hold only nibbles 0, 5 and 9. Drawn low nibble first, they show a top bar, a left
+    stroke, a middle bar, a right stroke and a bottom bar. asm00_2.s:31983 lists .word dword_86E0B78,
+    dword_86E0BB8, dword_86E0BF8, dword_86E0C38, dword_86E0C78 in that order.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the pointer list is not shown. The list continues past this entry, so what the later
-  entries hold and how the list is indexed are unknown.
+- The code that reads the pointer list is not shown, so where the digit is drawn and how the list is indexed
+  are unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -56,3 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 64-byte graphic, apparently two 4bpp tiles
+  stacked into an 8x16 digit 5 (colour 5 with a colour 9 outline), fifth of five consecutive digit graphics
+  in a pointer list.'

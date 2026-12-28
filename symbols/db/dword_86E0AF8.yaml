@@ -2,9 +2,9 @@ name: dword_86E0AF8
 address: '0x086E0AF8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digitOneTiles_86E0AF8. Two 8x8 4bpp tiles (64 bytes) that stacked draw an
-  8x16 shape looking like the digit 1, filled with colour 5 and outlined with colour 9. It is the second
-  entry of the four-pointer list shown at off_801D854.'
+summary: 'Proposed name: gfx_digitOneTiles_86E0AF8. 64 bytes of pixel data, read as two 8x8 4bpp tiles
+  stacked into an 8x16 shape like the digit 1 (colour 5 fill, colour 9 outline); it is the second of the
+  four pointers listed at off_801D854.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,8 +41,16 @@ evidence:
     and dword_86E0B78.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 words are 3 zero rows, 10 rows built from nibbles 5 and 9, then 3 zero rows. Read low
+    nibble first, they draw a vertical stroke with a small flag at the top left. off_801D854 lists dword_86E0AB8,
+    dword_86E0AF8, dword_86E0B38 and dword_86E0B78, which are 0x40 bytes apart.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show the code that reads off_801D854 or where the tiles are drawn.
+- The context does not show the code that reads off_801D854, or where or when these tiles are drawn. The
+  digit reading comes from the pixel shape alone.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -54,3 +62,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Two 8x8 4bpp tiles (64 bytes) that stacked
+  draw an 8x16 shape looking like the digit 1, filled with colour 5 and outlined with colour 9. It is
+  the second entry of the four-pointer list shown at off_801D854.'

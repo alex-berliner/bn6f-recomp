@@ -2,9 +2,9 @@ name: dword_86E0D38
 address: '0x086E0D38'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digitZeroTiles_86E0D38. 64 bytes of 4-bit values 0, 8 and 9 that, read as
-  an 8x16 4bpp image, draw a shape like an outlined digit 0; it is the first entry of the pointer table
-  off_801D880.'
+summary: 'Proposed name: gfx_digit0Tiles_86E0D38. 64 bytes that read as an 8x16 4bpp image (two tiles)
+  of a digit 0 with a slanted mark inside, in colours 8 and 9 on colour 0. It is the first entry of the
+  pointer table off_801D880.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -41,9 +41,15 @@ evidence:
     starts .word dword_86E0D38, dword_86E0D78, dword_86E0DB8, and off_801C34C lists off_801D880.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_801D880 begins .word dword_86E0D38, dword_86E0D78, dword_86E0DB8, and off_801C34C holds
+    a pointer to off_801D880. Read low nibble first, the rows draw an outlined oval. The middle rows 0x98889889
+    and 0x98898889 put one colour 9 pixel on a slant inside it.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The context does not show the code that draws these tiles, so the 4bpp 8x16 layout and the digit reading
-  come from the data alone.
+- No code shown draws these tiles, so the 8x16 layout and the digit reading come from the data alone.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -55,3 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 64 bytes of 4-bit values 0, 8 and 9 that,
+  read as an 8x16 4bpp image, draw a shape like an outlined digit 0; it is the first entry of the pointer
+  table off_801D880.'

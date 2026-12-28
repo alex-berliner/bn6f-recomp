@@ -2,9 +2,9 @@ name: byte_810D008
 address: '0x0810D008'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_virusBytes_810D008. Eight bytes (4, 9, 1, 0, 9, 0, 0, 0) whose address
-  is one entry in a pointer table of battle_8108F74, the per-frame virus update; how the bytes are read
-  is not shown.'
+summary: 'Proposed name: battle_virusBytes_810D008. Eight bytes (04 09 01 00 09 00 00 00) whose address
+  is one entry in a pointer list in the data of battle_8108F74, the per-frame virus update. How they are
+  read is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -32,6 +32,12 @@ evidence:
     between .word byte_810C8CC and .word byte_810D16C.
   refs:
   - bn6f/data/dat31.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pointer list in battle_8108F74 has .word byte_810C8CC, .word byte_810D008, .word byte_810D16C
+    in sequence. The definition is .byte 0x4, 0x9, 0x1, 0x0, 0x9, 0x0, 0x0, 0x0.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
 - What reads this pointer and what each byte selects.
 sources:
@@ -45,5 +51,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Eight-byte table of small values, one of
-  the four AI tables that the virus update indexes by AI index.'
+  the four AI tables that the virus update indexes by AI index.
+
+  Earlier reading by a model, judged not quite right: Eight bytes (4, 9, 1, 0, 9, 0, 0, 0) whose address
+  is one entry in a pointer table of battle_8108F74, the per-frame virus update; how the bytes are read
+  is not shown.'

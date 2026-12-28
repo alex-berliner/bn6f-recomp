@@ -2,9 +2,9 @@ name: dword_8732874
 address: '0x08732874'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_resultGlyphTiles_8732874. 4bpp tile graphics (1504 bytes, 47 tiles) that
-  begin with 8x16 character shapes, reached by setupNaviDisplay_802C34E through off_802C448, with VRAM
-  address 0x6009400 listed beside it.'
+summary: 'Proposed name: battle_resultGlyphTiles_8732874. 1504 bytes of 4bpp tile graphics (47 tiles)
+  that begin with 8x16 digit shapes, pointed to by off_802C448 with VRAM address 0x6009400 listed next
+  to it.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -43,8 +43,15 @@ evidence:
     later.
   refs:
   - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The first words, taken as pairs of 8x8 tiles with the low nibble as the left pixel, draw the
+    digits 0, 1, 2 and 3. off_802C448 holds .word dword_8732874 and is followed by .word 0x6009400. It
+    is reached from off_802C444 in data listed with the battle result setup function setupNaviDisplay_802C34E.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- The copy length used by setupNaviDisplay_802C34E and the full set of characters are not shown.
+- The copy call and its length are not shown, and not all of the tile shapes were checked.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -56,3 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 4bpp tile graphics (1504 bytes, 47 tiles)
+  that begin with 8x16 character shapes, reached by setupNaviDisplay_802C34E through off_802C448, with
+  VRAM address 0x6009400 listed beside it.'

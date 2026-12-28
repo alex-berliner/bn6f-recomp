@@ -2,9 +2,9 @@ name: byte_86C18A0
 address: '0x086C18A0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: pet_naviColorData_86C18A0. 64 bytes forming two 32-byte sets of 16 halfwords
-  that look like 15-bit colours (first is 0, the sets differ only in entry 4); it is the first pointer
-  in table off_8033DD4, used for a 32-byte DMA queued by gfxTransfer_8033DA0 into 0x30016D0.'
+summary: 'Proposed name: pet_naviColorSets_86C18A0. 64 bytes read as two 32-byte sets of 16 halfwords
+  that look like 15-bit colours and differ only in entry 4; its address is the first pointer of table
+  off_8033DD4, listed for the 32-byte DMA that gfxTransfer_8033DA0 queues into 0x30016D0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -36,9 +36,16 @@ evidence:
     as queuing a 32-byte DMA to 0x30016D0.'
   refs:
   - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The bytes give two runs of 16 halfwords, each starting with 0x0000 and all below 0x8000. Only
+    halfword 4 differs (0x4107 and 0x57EA). off_8033DD4 lists byte_86C18A0, petNaviTilesetGFX_86C18E0
+    and petNaviTilesetFrame_86C1920. gfxTransfer_8033DA0 is described as queuing a 32-byte DMA to 0x30016D0.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
-- The colour reading comes from the values only; the code shown does not say whether 0x30016D0 holds palettes
-  or tiles. It also does not show whether the second 32-byte half is ever used.
+- The colour reading comes from the values only. The context does not show how the table is indexed, whether
+  0x30016D0 holds palettes or tiles, or whether the second 32 bytes are used.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -50,5 +57,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Source tile data for a PET navi tileset,
-  two 32-byte tiles, queued for DMA into VRAM staging.'
+  two 32-byte tiles, queued for DMA into VRAM staging.
+
+  Earlier reading by a model, judged not quite right: 64 bytes forming two 32-byte sets of 16 halfwords
+  that look like 15-bit colours (first is 0, the sets differ only in entry 4); it is the first pointer
+  in table off_8033DD4, used for a 32-byte DMA queued by gfxTransfer_8033DA0 into 0x30016D0.'

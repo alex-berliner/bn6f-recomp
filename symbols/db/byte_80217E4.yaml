@@ -2,8 +2,9 @@ name: byte_80217E4
 address: '0x080217E4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: folderChipList_80217E4. List of 30 halfwords, likely a 30-chip folder (chip id
-  in the low 9 bits, code above), listed in the pointer table off_802E290.'
+summary: 'Proposed name: folder_halfwordList_80217E4. 60-byte list of 30 halfwords, listed in the pointer
+  table off_802E290 that sub_802E284 indexes by r0 to return a pointer. That routine is marked unused,
+  and no read of the list''s contents is shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,8 +34,14 @@ evidence:
     and that routine is marked unused.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The table holds byte_802176C, byte_80217A8, byte_80217E4, byte_8021820, byte_802185C in a row.
+    The C comment on sub_802E284_getTablePointerByIndex_802E284 says it is dead code, listed in coverage-exclude.tsv.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- Whether any live code reads this list, and which folder it is.
+- What the halfwords mean is not shown. The idea that this is a chip folder rests only on the byte pattern.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -50,5 +57,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Copy of a 60-byte tile index block that
-  sub_802E284 selects from a five-entry pointer window, probably one frame of battle tile data.'
+  sub_802E284 selects from a five-entry pointer window, probably one frame of battle tile data.
+
+  Earlier reading by a model, judged not quite right: List of 30 halfwords, likely a 30-chip folder (chip
+  id in the low 9 bits, code above), listed in the pointer table off_802E290.'

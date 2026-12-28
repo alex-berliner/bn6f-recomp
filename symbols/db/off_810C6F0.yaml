@@ -3,8 +3,8 @@ address: '0x0810C6F0'
 kind: data
 status: hypothesis
 summary: 'Proposed name: battle_objectHandlerTable_810C6F0. Table of 12 Thumb function pointers to battle
-  object update, state and AI dispatch routines. Its address is listed in battle_8108F74''s data between
-  off_810C170 and battleObjectAiStateTable_810CD60.'
+  object spawn, update, state, AI and attack handler routines; its address is stored in a pointer list
+  between off_810C170 and battleObjectAiStateTable_810CD60.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,8 +33,15 @@ evidence:
     and then .word battleObjectAiStateTable_810CD60.
   refs:
   - bn6f/data/dat31.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 12 words run from RunSpawnAnimationMaybe_8016380+1 to aiAttack_dispatchHitElementHandler_810C448+1.
+    In the data listed with battle_8108F74, .word off_810C6F0 is marked 0x20, after off_810C170 marked
+    0x1C.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- The code that indexes this table and the meaning of each slot are not shown.
+- The code that indexes this table and the role of each slot are not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,5 +53,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of twelve battle object state and
-  update routines, one of the per-AI-index tables.'
+  update routines, one of the per-AI-index tables.
+
+  Earlier reading by a model, judged not quite right: Table of 12 Thumb function pointers to battle object
+  update, state and AI dispatch routines. Its address is listed in battle_8108F74''s data between off_810C170
+  and battleObjectAiStateTable_810CD60.'

@@ -2,9 +2,9 @@ name: byte_802167C
 address: '0x0802167C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: indexedDataList0_802167C. 60 bytes of constant data that read as 30 two-byte
-  values, many of them repeated back to back. It is entry 0 of the pointer tables off_802E260 and off_802E290,
-  which two index getters read.'
+summary: 'Proposed name: unkPairList30_802167C. 60 bytes of constant data (30 byte pairs, many repeated
+  back to back), entry 0 of the pointer tables off_802E260 and off_802E290, each read by an index getter
+  that is marked as dead code.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -35,9 +35,16 @@ evidence:
     or unused.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_802E260 and off_802E290 both start with .word byte_802167C. getPointerFromTable802E260_802E252
+    and sub_802E284 return the word at index r0 of these tables. The first is marked unreachable and the
+    second unused. The bytes are the same as those of byte_80216F4.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- No shown code reads the bytes, so the element width and meaning are not shown. The 30 halfwords may
-  be a 30-chip folder (chip and code), but nothing in the context confirms it.
+- No shown code reads the bytes, so the element width and meaning are unknown. A 30-chip folder is possible
+  but not shown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
 changes:
@@ -49,5 +56,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of byte pairs that one of several
-  pointer lists in the battle code selects between.'
+  pointer lists in the battle code selects between.
+
+  Earlier reading by a model, judged not quite right: 60 bytes of constant data that read as 30 two-byte
+  values, many of them repeated back to back. It is entry 0 of the pointer tables off_802E260 and off_802E290,
+  which two index getters read.'

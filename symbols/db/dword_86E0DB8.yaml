@@ -2,8 +2,8 @@ name: dword_86E0DB8
 address: '0x086E0DB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_digit2TilesA_86E0DB8. 8x16 4bpp picture (64 bytes) of a digit 2, filled
-  with colour index 8 and outlined with index 9, third entry shown in a pointer table after battle_shouldUseSimpleAnimMode_801D814.'
+summary: 'Proposed name: battle_digit2Tiles_86E0DB8. 8x16 4bpp picture of a digit 2 (colour 8 with a colour
+  9 outline), listed in a pointer table placed after battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -33,8 +33,14 @@ evidence:
     dword_86E0E38.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 words are two 8x8 4bpp tiles. Read low nibble first, the colour 8 pixels draw a 2. The
+    pointer table lists dword_86E0D38, dword_86E0D78, dword_86E0DB8, dword_86E0DF8, dword_86E0E38.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the table, and what number the digit displays, are not shown.
+- The code that reads the table is not shown, nor where the digit is displayed.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,6 +52,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Third entry in the pointer table used by
   the simple battle animation path. Holds one 16 row picture of packed pixel nibbles, with empty rows
-  at the top and bottom, forming a rounded shape.'
+  at the top and bottom, forming a rounded shape.
+
+  Earlier reading by a model, judged not quite right: 8x16 4bpp picture (64 bytes) of a digit 2, filled
+  with colour index 8 and outlined with index 9, third entry shown in a pointer table after battle_shouldUseSimpleAnimMode_801D814.'

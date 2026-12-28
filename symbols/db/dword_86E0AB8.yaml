@@ -2,9 +2,8 @@ name: dword_86E0AB8
 address: '0x086E0AB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_boxTilesFill5_86E0AB8. 64 bytes of 4bpp pixel data (two 8x8 tiles, an 8x16
-  picture when stacked): a rounded box in colour 9 with colour 5 fill and a small colour 9 mark in the
-  middle, first entry of the pointer list off_801D854.'
+summary: 'Proposed name: gfx_digit0Color5Tiles_86E0AB8. 8x16 4bpp picture of the digit 0 in colour 5 with
+  a colour 9 outline. It is the first pointer in the list at off_801D854.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,8 +41,14 @@ evidence:
     listed in off_801C34C.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The colour 5 pixels form a closed ring with a hollow middle, inside colour 9. There are 3 blank
+    rows above and below. off_801D854 starts with .word dword_86E0AB8, followed by dword_86E0AF8 and dword_86E0B38.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- No shown code reads the list, so what the picture stands for and when it is drawn are unknown.
+- No shown code reads the list, so where and when the digit is drawn is unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -55,3 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: 64 bytes of 4bpp pixel data (two 8x8 tiles,
+  an 8x16 picture when stacked): a rounded box in colour 9 with colour 5 fill and a small colour 9 mark
+  in the middle, first entry of the pointer list off_801D854.'

@@ -2,8 +2,8 @@ name: dword_86E11B8
 address: '0x086E11B8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfx_digit8Tiles_86E11B8. Two 4bpp tiles (64 bytes) forming an 8x16 image of an
-  outlined figure 8, listed in a run of pointers to neighbouring 64-byte images.'
+summary: 'Proposed name: gfx_digit8Tiles_86E11B8. Two 4bpp tiles (64 bytes) that form an 8 by 16 figure
+  shaped like an 8, filled with color 0xE and outlined with color 9, listed in a run of image pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,9 +32,16 @@ evidence:
     dword_86E11B8, dword_86E11F8, each 0x40 apart.
   refs:
   - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The sixteen words draw two stacked loops using only nibbles 0, 9 and 0xE, with three blank rows
+    above and below. A pointer list near battle_shouldUseSimpleAnimMode_801D814 holds dword_86E1138, dword_86E1178,
+    dword_86E11B8, dword_86E11F8 in order.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The code that reads the pointer list is not shown, so where the digit is drawn is unknown. The digit
-  reading comes from the pixel shape alone.
+- The code that reads the pointer list is not shown. Reading the shape as the digit 8 rests on the pixels
+  alone.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,5 +53,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: One 4bpp sprite tile of an outlined round
-  shape, picked as a graphics source by the battle simple animation check.'
+  shape, picked as a graphics source by the battle simple animation check.
+
+  Earlier reading by a model, judged not quite right: Two 4bpp tiles (64 bytes) forming an 8x16 image
+  of an outlined figure 8, listed in a run of pointers to neighbouring 64-byte images.'

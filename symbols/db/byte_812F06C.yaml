@@ -1,10 +1,10 @@
 name: byte_812F06C
 address: '0x0812F06C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_folderScreenTileMap_812F06C. 20 consecutive background map entries (0xC390
-  to 0xC3A3: tiles 0x390 to 0x3A3, palette 12) that the folder screen drawing code passes on together
-  with VRAM address 0x6007200.'
+status: probable
+summary: 'Proposed name: battle_folderScreenTileEntries_812F06C. 20 halfwords 0xC390 to 0xC3A3, which
+  look like map entries for tiles 0x390 to 0x3A3 with palette 12. The folder screen drawing code passes
+  their address in r3 along with VRAM address 0x6007200 and the value 5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +33,27 @@ evidence:
     which matches the first tile number.
   refs:
   - bn6f/data/dat35.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: battle_drawFolderScreen loads r1=unk_2023FB0, r2=unk_20244C8, r3=byte_812F06C, r4=0x6007200
+    and r5=5. 0x6007200 is offset 0x390 tiles of 32 bytes from 0x6000000, which matches the first tile
+    number 0x390.
+  refs:
+  - bn6f/data/dat35.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_drawFolderScreen loads the address into r3, with r1=unk_2023FB0, r2=unk_20244C8, r4=0x6007200
+    and r5=5. draw_folder_screen passes the same set of arguments.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F06C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Tile 0x390 at 32 bytes per tile is offset 0x7200, which matches the VRAM address 0x6007200 if
+    the character base is 0x6000000.
+  refs:
+  - bn6f/data/dat35.s
 open_questions:
 - The callee that receives r3 is not shown, so how the entries are laid out on screen is unknown.
 sources:
@@ -46,5 +67,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-041652)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Run of 20 consecutive tile indices (0xC390
-  to 0xC3A3) copied into VRAM for the chip folder panel.'
+  to 0xC3A3) copied into VRAM for the chip folder panel.
+
+  Earlier reading by a model, judged not quite right: 20 consecutive background map entries (0xC390 to
+  0xC3A3: tiles 0x390 to 0x3A3, palette 12) that the folder screen drawing code passes on together with
+  VRAM address 0x6007200.'

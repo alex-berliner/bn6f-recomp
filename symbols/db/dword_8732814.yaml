@@ -3,8 +3,8 @@ address: '0x08732814'
 kind: data
 status: hypothesis
 summary: 'Proposed name: battle_resultScreenPalettes_8732814. 96 bytes that read as three 16-colour palettes
-  (each 32-byte row starts with colour 0); the battle result screen setup setupNaviDisplay_802C34E holds
-  its address in a literal pointer.'
+  (each 32-byte row starts with colour 0); its address is in a literal pointer used by the battle result
+  screen setup, setupNaviDisplay_802C34E.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -33,9 +33,16 @@ evidence:
     have 0x0000 as the low halfword, which fits three rows of 16 BGR555 colours.
   refs:
   - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_802C424 holds .word dword_8732814, and off_802C420 holds .word off_802C424, in setupNaviDisplay_802C34E,
+    whose entry says it sets up the battle result screen. The halfwords at offsets 0x00, 0x20 and 0x40
+    are 0x0000 and the values are all below 0x8000, which fits 15-bit colour palettes.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- The instructions that read through off_802C424 are not shown, so the copy size, destination and the
-  on-screen element are not confirmed.
+- The instructions that read through the pointer are not shown, so the copy size, destination and on-screen
+  element are not confirmed.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,6 +54,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-023848, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Table of eleven 32-bit words holding 16-bit
   tilemap entries (palette 9, tiles 0x063 to 0x065 with 0x064 at the ends). Likely the lower block of
-  the battle result screen frame.'
+  the battle result screen frame.
+
+  Earlier reading by a model, judged not quite right: 96 bytes that read as three 16-colour palettes (each
+  32-byte row starts with colour 0); the battle result screen setup setupNaviDisplay_802C34E holds its
+  address in a literal pointer.'

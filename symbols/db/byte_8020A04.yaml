@@ -2,9 +2,8 @@ name: byte_8020A04
 address: '0x08020A04'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battle_statusEffectRecords0_8020A04. Six 8-byte records, the first sub-table
-  of battleStatusEffectTable_80209EC; each holds the word 8, then a halfword (90, 120, 150, 4, 300, 600),
-  then the halfword 0x1C.'
+summary: 'Proposed name: battle_statusEffectRecords0_8020A04. Six 8-byte records, each holding the word
+  8, a halfword (90, 120, 150, 4, 300 or 600) and the halfword 0x1C; it is the first sub-table of battleStatusEffectTable_80209EC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,8 +32,15 @@ evidence:
     The 48 bytes repeat the pattern 08 00 00 00, xx xx, 1C 00 six times.
   refs:
   - bn6f/data/dat01.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The bytes repeat 08 00 00 00, xx xx, 1C 00 six times, with middle values 0x5A, 0x78, 0x96, 0x4,
+    0x12C and 0x258. battleStatusEffectTable_80209EC starts with .word byte_8020A04, followed by off_8020A34
+    and byte_8020A64.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The code that reads the records is not shown, so the meaning of each field and which status effect selects
+- The code that reads the records is not shown, so the meaning of each field and which status selects
   this sub-table are unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
@@ -47,5 +53,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-041112, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Set of 8-byte status effect records for
-  panel status effects on battle objects, first of six sub-tables.'
+  panel status effects on battle objects, first of six sub-tables.
+
+  Earlier reading by a model, judged not quite right: Six 8-byte records, the first sub-table of battleStatusEffectTable_80209EC;
+  each holds the word 8, then a halfword (90, 120, 150, 4, 300, 600), then the halfword 0x1C.'
