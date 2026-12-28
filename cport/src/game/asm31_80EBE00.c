@@ -6668,27 +6668,66 @@ Next ai_attackWaitTempObject(void) {
 }
 
 /* ── aiAttack_dispatchHitElement ── */
-/* Call one hit-element handler through its code address. The handlers get the
- * table offset in r0 and their own address in r1, as the original leaves them. */
-static void call_hit_element_handler_aiAttack_dispatchHitElement(u32 element_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = element_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void ai_attack_step_sub_80ED668(u32 soundParam, BattleObject *object, AIAttackVars *attackVars, u32 *leftoverValue);
+ExitAttackResult aiAttack_tickTimerAndExitWhenDone(BattleObject *object, AIAttackVars *attack);
+
+/* Byte offsets into the handler table, as stored in HitElement. */
+enum {
+    HIT_ELEMENT_SPAWN_PANEL_OBJECTS = 0,
+    HIT_ELEMENT_TICK_TIMER = 4
+};
+
+/* What the chosen attack step leaves behind for the caller, besides its leftover value. */
+typedef struct {
+    u32 keep_mask;          /* bits of the step's working value that survive */
+    u32 ai_data;            /* AI data address handed back by the timer step, or 0 */
+    u32 spawn_step_mask;    /* all ones when the panel object spawn step ran, else 0 */
+} HitElementResult_aiAttack_dispatchHitElement;
 
 /* Run the attack's behaviour for its hit element. HitElement is used directly as
- * a byte offset into the handler table. */
-static void dispatch_hit_element_aiAttack_dispatchHitElement(AIAttackVars *attack_vars) {
+ * a byte offset into the handler table. The leftover value starts as the handler
+ * address; the step and the functions it calls may replace it at any point. */
+static HitElementResult_aiAttack_dispatchHitElement dispatch_hit_element_aiAttack_dispatchHitElement(u32 sound_param, BattleObject *object,
+                                                                        AIAttackVars *attack_vars,
+                                                                        u32 *leftover_value) {
     u32 element_offset = attack_vars->HitElement;
-    u32 handler = off_80ED660[element_offset / sizeof(*off_80ED660)];
+    HitElementResult_aiAttack_dispatchHitElement result;
 
-    call_hit_element_handler_aiAttack_dispatchHitElement(element_offset, handler);
+    *leftover_value = off_80ED660[element_offset / sizeof(*off_80ED660)];
+    result.keep_mask = -1;
+    result.ai_data = 0;
+    result.spawn_step_mask = 0;
+
+    switch (element_offset) {
+    case HIT_ELEMENT_SPAWN_PANEL_OBJECTS:
+        ai_attack_step_sub_80ED668(sound_param, object, attack_vars, leftover_value);
+        result.spawn_step_mask = -1;
+        break;
+    case HIT_ELEMENT_TICK_TIMER: {
+        ExitAttackResult exit_result = aiAttack_tickTimerAndExitWhenDone(object, attack_vars);
+
+        *leftover_value = (*leftover_value & exit_result.goes_on) | exit_result.ai_or_collision_data;
+        result.keep_mask = exit_result.keep_mask;
+        result.ai_data = exit_result.ai_data;
+        break;
+    }
+    default: /* past the end of the table: out of domain */
+        break;
+    }
+
+    return result;
 }
 
-/* aiAttack_dispatchHitElement(r7 = AIAttackVars); registers and flags are left
- * as the chosen handler returns them */
+/* aiAttack_dispatchHitElement(r5 = BattleObject, r7 = AIAttackVars); registers are
+ * left as the chosen handler returns them */
 Next aiAttack_dispatchHitElement(void) {
-    dispatch_hit_element_aiAttack_dispatchHitElement(G(AIAttackVars, R7));
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    HitElementResult_aiAttack_dispatchHitElement result = dispatch_hit_element_aiAttack_dispatchHitElement(R2, G(BattleObject, R5),
+                                                                              G(AIAttackVars, R7), &R1);
+    R3 = (R3 & result.keep_mask) | result.ai_data;
+    R4 = saved_r4;
+    R6 = (saved_r6 & result.spawn_step_mask) | (R6 & ~result.spawn_step_mask);
     RETURN_TO_CALLER();
 }
 
@@ -12829,75 +12868,18 @@ Next ai_chipAttackDispatch(void) {
 }
 
 /* ── aiAttack_landAndSpawnImpactEffect_80EE92C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
-static inline void call_object_setAnimation_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAnimation);
-}
-
-typedef struct { u32 r3; bool v; } call_object_removePanelReserve_result_aiAttack_landAndSpawnImpactEffect_80EE92C;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_aiAttack_landAndSpawnImpactEffect_80EE92C call_object_removePanelReserve_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_aiAttack_landAndSpawnImpactEffect_80EE92C){ R3, OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline void call_object_setFlag1_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-}
-
-typedef struct { u32 r2, r3; bool c, v; } call_object_reservePanel_result_aiAttack_landAndSpawnImpactEffect_80EE92C;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result_aiAttack_landAndSpawnImpactEffect_80EE92C call_object_reservePanel_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result_aiAttack_landAndSpawnImpactEffect_80EE92C){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
-
-typedef struct { u32 r1, r2; } call_battle_clearImpactSlot_result;
-/* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
-static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearImpactSlot);
-    return (call_battle_clearImpactSlot_result){ R1, R2 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_aiAttack_landAndSpawnImpactEffect_80EE92C;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_aiAttack_landAndSpawnImpactEffect_80EE92C call_spawn_t1_0x0_EffectObject_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_aiAttack_landAndSpawnImpactEffect_80EE92C){ R1, R2, R3, R4, R5, R6, R7 };
-}
+/* typed game functions called directly */
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+u32 clear_impact_slot(u32 slotIndex, u32 unlinked);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-typedef struct { bool c; bool v; } call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C;
+typedef struct { bool carry; bool overflow; } call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C;
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
 static inline call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C call_PlaySoundEffect_aiAttack_landAndSpawnImpactEffect_80EE92C(u32 sound_id, u32 sound_param) {
     SoundQueueFlags result = play_sound_effect(sound_id, sound_param);
@@ -12905,7 +12887,6 @@ static inline call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE
 }
 
 enum {
-    OBJECT_POSITION_XYZ = 0x34,    /* BattleObject X, Y, Z (three words) */
     LANDING_ANIMATION = 4,
     LANDING_CLEAR_FLAG = 0x1000,
     LANDING_PHASE_STARTED = 4,
@@ -12916,6 +12897,21 @@ enum {
     IMPACT_HIT_VALUE = 4
 };
 
+/* comparison operands used to express a carry/overflow pair */
+#define CMP_MOST_NEGATIVE 0x80000000u
+#define CMP_MOST_POSITIVE 0x7FFFFFFFu
+#define CMP_ALL_ONES 0xFFFFFFFFu
+
+/* mask that leaves a working value as it was */
+#define KEEP_ALL_aiAttack_landAndSpawnImpactEffect_80EE92C 0xFFFFFFFFu
+
+/* How the landing step changes the two working values its caller can see:
+ * each mask keeps (all ones) or drops (zero) what is already there. */
+typedef struct {
+    u32 scratch_keep_mask;  /* dropped on the landing frame, which leaves zero */
+    u32 height_keep_mask;   /* dropped when the effect is spawned */
+    u32 spawn_height;       /* height of the spawned effect, else zero */
+} LandingLeftovers;
 
 /* Comparison operands that produce the given carry and overflow flags. */
 static LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C landing_result(u32 value, bool carry, bool overflow) {
@@ -12923,8 +12919,8 @@ static LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C landing_result(u3
 
     result.timer_or_next_step = value;
     if (overflow) {
-        result.cmp_a = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmp_b = carry ? 1u : 0xFFFFFFFFu;
+        result.cmp_a = carry ? CMP_MOST_NEGATIVE : CMP_MOST_POSITIVE;
+        result.cmp_b = carry ? 1u : CMP_ALL_ONES;
     } else {
         result.cmp_a = 0;
         result.cmp_b = carry ? 0u : 1u;
@@ -12935,35 +12931,41 @@ static LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C landing_result(u3
 /* First frame: land on the current panel and clear the impact slot. */
 static void land_on_panel(BattleObject *object, AIAttackVars *attack_vars) {
     u32 panel_x, panel_y;
+    reserve_panel_result reservation;
 
-    call_object_setAnimation_aiAttack_landAndSpawnImpactEffect_80EE92C(LANDING_ANIMATION, (uintptr_t)object);
-    call_object_removePanelReserve_aiAttack_landAndSpawnImpactEffect_80EE92C(object->FuturePanelX,
-                                   object->FuturePanelY, (uintptr_t)object);
-    call_object_clearFlag_aiAttack_landAndSpawnImpactEffect_80EE92C(LANDING_CLEAR_FLAG, (uintptr_t)object);
-    call_object_setFlag1_aiAttack_landAndSpawnImpactEffect_80EE92C(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)object);
+    set_object_animation_object_setAnimation(object, LANDING_ANIMATION);
+    remove_panel_reserve(object->FuturePanelX, object->FuturePanelY, (uintptr_t)object);
+    clear_object_flags(LANDING_CLEAR_FLAG, object);
+    object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
 
     /* the panel the object stands on becomes its reserved destination */
     panel_x = object->PanelX;
     panel_y = object->PanelY;
     object->FuturePanelX = panel_x;
     object->FuturePanelY = panel_y;
-    call_object_reservePanel_aiAttack_landAndSpawnImpactEffect_80EE92C(panel_x, panel_y, (uintptr_t)object);
+    reservation = reserve_panel(panel_x, panel_y, (ObjectHeader *)object);
 
-    call_object_clearCollisionRegion_aiAttack_landAndSpawnImpactEffect_80EE92C((uintptr_t)object);
-    call_battle_clearImpactSlot(object->Alliance);
+    clear_collision_region_object_clearCollisionRegion(object);
+    clear_impact_slot(object->Alliance, reservation.panel_flags_or_reserver);
 
     attack_vars->StepTimer = LANDING_DELAY_FRAMES;
     attack_vars->AttackElement = LANDING_PHASE_STARTED;
 }
 
 /* Land, wait a few frames, then spawn the impact effect with its sound. */
-LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C land_and_spawn_impact(BattleObject *object, AIAttackVars *attack_vars) {
+static LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C run_landing_step(BattleObject *object, AIAttackVars *attack_vars, LandingLeftovers *leftovers) {
     u32 timer, x, y, z;
     s32 remaining;
 
+    leftovers->scratch_keep_mask = KEEP_ALL_aiAttack_landAndSpawnImpactEffect_80EE92C;
+    leftovers->height_keep_mask = KEEP_ALL_aiAttack_landAndSpawnImpactEffect_80EE92C;
+    leftovers->spawn_height = 0;
+
     /* AttackElement doubles as the "already landed" marker here */
-    if (attack_vars->AttackElement == 0)
+    if (attack_vars->AttackElement == 0) {
         land_on_panel(object, attack_vars);
+        leftovers->scratch_keep_mask = 0;
+    }
 
     timer = attack_vars->StepTimer;
     remaining = timer - 1;
@@ -12975,19 +12977,30 @@ LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C land_and_spawn_impact(Ba
     x = object->XCoord;
     y = object->YCoord;
     z = object->ZCoord + IMPACT_HEIGHT_OFFSET;
-    call_spawn_t1_0x0_EffectObject_result_aiAttack_landAndSpawnImpactEffect_80EE92C effect =
-        call_spawn_t1_0x0_EffectObject_aiAttack_landAndSpawnImpactEffect_80EE92C(x, y, z, IMPACT_EFFECT_TYPE);
-    call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C sound = call_PlaySoundEffect_aiAttack_landAndSpawnImpactEffect_80EE92C(IMPACT_SOUND, effect.r2);
+    spawn_effect_object_0(x, y, z, IMPACT_EFFECT_TYPE);
+    call_PlaySoundEffect_result_aiAttack_landAndSpawnImpactEffect_80EE92C sound = call_PlaySoundEffect_aiAttack_landAndSpawnImpactEffect_80EE92C(IMPACT_SOUND, y);
+    leftovers->height_keep_mask = 0;
+    leftovers->spawn_height = z;
 
     attack_vars->StepAndInitFlag = IMPACT_HIT_VALUE;
-    return landing_result(IMPACT_HIT_VALUE, sound.c, sound.v);
+    return landing_result(IMPACT_HIT_VALUE, sound.carry, sound.overflow);
+}
+
+/* The landing step for callers that only need its result. */
+LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C land_and_spawn_impact(BattleObject *object, AIAttackVars *attack_vars) {
+    LandingLeftovers leftovers;
+
+    return run_landing_step(object, attack_vars, &leftovers);
 }
 
 /* aiAttack_landAndSpawnImpactEffect_80EE92C(r5 = object, r7 = attack vars) */
 Next aiAttack_landAndSpawnImpactEffect_80EE92C(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    LandingResult_aiAttack_landAndSpawnImpactEffect_80EE92C result = land_and_spawn_impact(G(BattleObject, R5), G(AIAttackVars, R7));
-    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    LandingLeftovers leftovers;
+    run_landing_step(G(BattleObject, R5), G(AIAttackVars, R7), &leftovers);
+    R1 = R1 & leftovers.scratch_keep_mask;
+    R3 = (R3 & leftovers.height_keep_mask) | leftovers.spawn_height;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -38267,110 +38280,68 @@ Next battle_pickRandomAdjacentPanel_80F45B8(void) {
 }
 
 /* ── ai_pickAttackTargetIndex_80F4658 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PositiveRngResult step_positive_rng(void);
-/* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
-static inline u32 call_GetPositiveSignedRNG_ai_pickAttackTargetIndex_80F4658(void) {
-    return step_positive_rng().value;
-}
-
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool c, v; } call_sub_80F4728_result;
-/* register form: generated wrapper: battle_pickRandomOccupiedRow_80F4728 has no typed C interface yet */
-static inline call_sub_80F4728_result call_sub_80F4728(Rec_pick_present_type_slots *r0) {
-    R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(battle_pickRandomOccupiedRow_80F4728);
-    return (call_sub_80F4728_result){ R0, R1, R2, R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 PanelOnGrid panel_on_grid(u32 column, u32 row);
-typedef struct { u32 valid; bool c; bool v; } call_object_isValidPanel_result_ai_pickAttackTargetIndex_80F4658;
-/* generated wrapper: object_isValidPanel calls its typed function panel_on_grid directly (C values, no guest registers) */
-static inline call_object_isValidPanel_result_ai_pickAttackTargetIndex_80F4658 call_object_isValidPanel_ai_pickAttackTargetIndex_80F4658(u32 column, u32 row) {
-    PanelOnGrid result = panel_on_grid(column, row);
-    return (call_object_isValidPanel_result_ai_pickAttackTargetIndex_80F4658){ result.valid, (u32)result.compared >= (u32)result.limit, ((((u32)result.compared ^ (u32)result.limit) & ((u32)result.compared ^ ((u32)result.compared - (u32)result.limit))) >> 31) != 0 };
-}
+PickResult_sub_80F4728 pick_present_type(Rec_pick_present_type_slots *slots_addr);
 
-/* CMP a, b sets C = (a >= b) unsigned and V = signed overflow of a - b.
- * Result of the picker: r0..r3 as the original leaves them, plus a pair of
- * CMP operands that reproduce the C and V flags. */
+enum {
+    TARGET_ROLL_MASK = 3,          /* the roll is 0 to 3 */
+    HEALTHY_ROLL_THRESHOLD = 3,    /* minimum roll for the lookup while HP is above a quarter */
+    LOW_HP_ROLL_THRESHOLD = 1      /* minimum roll for the lookup at a quarter of max HP or less */
+};
+
+/* Outcome of the picker. compare_a and compare_b are the operands of the comparison
+ * that determines the carry and overflow flags the picker ends with. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 cmp_a;
-    u32 cmp_b;
+    u32 row;                        /* chosen panel row, 0 if none */
+    u32 compare_a;
+    u32 compare_b;
 } PanelPick_sub_80F4658;
 
-static PanelPick_sub_80F4658 make_result(u32 r0, u32 r1, u32 r2, u32 r3, bool carry, bool overflow) {
-    PanelPick_sub_80F4658 res;
-    res.r0 = r0;
-    res.r1 = r1;
-    res.r2 = r2;
-    res.r3 = r3;
-    if (carry) {
-        /* C=1: a >= b. V=1: a - b overflows (0x80000000 - 1). */
-        res.cmp_a = overflow ? 0x80000000u : 1u;
-        res.cmp_b = overflow ? 1u : 0u;
-    } else {
-        /* C=0: a < b. V=1: 0x7FFFFFFF - 0x80000000 overflows. */
-        res.cmp_a = overflow ? 0x7FFFFFFFu : 0u;
-        res.cmp_b = overflow ? 0x80000000u : 1u;
-    }
-    return res;
-}
+/* Pick an attack target row: on a high enough roll, take a row from the objects in
+ * the slots; otherwise, or if that finds none, use the row of the fallback object's
+ * panel if that panel is on the grid.
+ * quarter_or_row and roll_needed are further values the picker leaves behind. They are
+ * stored before the lookup because the lookup may overwrite both. */
+static PanelPick_sub_80F4658 pick_panel_target(BattleObject *panel_ref, Rec_pick_present_type_slots **slots_ref, BattleObject *obj,
+                                               u32 *quarter_or_row, u32 *roll_needed) {
+    u32 roll = step_positive_rng().value & TARGET_ROLL_MASK;
+    u32 hp_quarter = obj->MaxHP >> 2;
+    u32 hp = obj->HP;
+    u32 threshold = (hp_quarter < hp) ? HEALTHY_ROLL_THRESHOLD : LOW_HP_ROLL_THRESHOLD;
 
-/* register form: battle_pickRandomOccupiedRow_80F4728 leaves some of r1-r3 untouched on some paths, and they are
- * outputs of the picker, so they must hold the original's values when it is called. */
-static call_sub_80F4728_result find_candidate(Rec_pick_present_type_slots *target, u32 ratio, u32 limit, u32 threshold) {
-    R1 = ratio;
-    R2 = limit;
-    R3 = threshold;
-    return call_sub_80F4728(target);
-}
-
-/* Pick a target: sometimes try the candidate at *target_ref, otherwise
- * use the panel at panel_ref if it is valid. obj holds two u16 counters
- * at +0x24 and +0x26. r2 and r3 are returned as the original leaves them:
- * the limit and threshold, or what the candidate lookup left behind. */
-static PanelPick_sub_80F4658 pick_panel_target(BattleObject *panel_ref, u32 *target_ref, BattleObject *obj) {
-    u32 roll = call_GetPositiveSignedRNG_ai_pickAttackTargetIndex_80F4658() & 3;
-    u32 ratio = obj->MaxHP >> 2;
-    u32 limit = obj->HP;
-    u32 threshold = (ratio < limit) ? 3 : 1;
-    u32 r2_out = limit;
-    u32 r3_out = threshold;
+    *quarter_or_row = hp_quarter;
+    *roll_needed = threshold;
 
     if (roll >= threshold) {
-        call_sub_80F4728_result found = find_candidate(G(Rec_pick_present_type_slots, *target_ref), ratio, limit, threshold);
-        if (found.r0 != 0)
-            return make_result(found.r0, found.r1, found.r2, found.r3, found.c, found.v);
-        r2_out = found.r2;
-        r3_out = found.r3;
+        PickResult_sub_80F4728 lookup = pick_present_type(*slots_ref);
+        if (lookup.type != 0) {
+            /* flags stay as the lookup leaves them: its carry compared with 1 */
+            return (PanelPick_sub_80F4658){ lookup.type, lookup.carry, 1 };
+        }
     }
 
-    /* Fall back to the panel: its coordinates are at +0x12 and +0x13.
-     * object_isValidPanel leaves r2 and r3 alone. */
-    {
-        u32 panel_x = panel_ref->PanelX;
-        u32 panel_y = panel_ref->PanelY;
-        call_object_isValidPanel_result_ai_pickAttackTargetIndex_80F4658 valid = call_object_isValidPanel_ai_pickAttackTargetIndex_80F4658(panel_x, panel_y);
-        if (valid.valid != 0)
-            /* the original's `mov r0, r1` is ADDS r0, r1, #0, which clears C and V */
-            return make_result(panel_y, panel_y, r2_out, r3_out, false, false);
-        return make_result(0, panel_y, r2_out, r3_out, valid.c, valid.v);
+    /* Fall back to the panel of the given object. */
+    u32 panel_x = panel_ref->PanelX;
+    u32 panel_y = panel_ref->PanelY;
+    PanelOnGrid grid = panel_on_grid(panel_x, panel_y);
+    *quarter_or_row = panel_y;
+
+    if (grid.valid != 0) {
+        /* copying the row into the result clears carry and overflow (0 compared with 1) */
+        return (PanelPick_sub_80F4658){ panel_y, 0, 1 };
     }
+    /* flags stay as the grid check leaves them */
+    return (PanelPick_sub_80F4658){ 0, grid.compared, grid.limit };
 }
 
-/* ai_pickAttackTargetIndex_80F4658(r0 = panel_ref, r1 = target_ref, r5 = obj) -> r0 */
+/* ai_pickAttackTargetIndex_80F4658(r0 = panel_ref, r1 = slots_ref, r5 = obj) -> r0 */
 Next ai_pickAttackTargetIndex_80F4658(void) {
-    PanelPick_sub_80F4658 res = pick_panel_target(G(BattleObject, R0), G(u32, R1), G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);   /* sets C and V */
-    SET_FLAGS_NZ(R0);                      /* then N and Z from the result */
+    PanelPick_sub_80F4658 res = pick_panel_target(G(BattleObject, R0), G(Rec_pick_present_type_slots *, R1), G(BattleObject, R5),
+                                                  &R1, &R3);
+    R0 = res.row;
+    SET_FLAGS_CMP(res.compare_a, res.compare_b);   /* sets C and V */
+    SET_FLAGS_NZ(R0);                              /* then N and Z from the result */
     RETURN_TO_CALLER();
 }
 

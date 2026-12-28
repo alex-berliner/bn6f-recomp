@@ -13102,79 +13102,55 @@ Next ai_checkFrontPanelSide(void) {
 }
 
 /* ── battle_hasTwoOrMoreActorsWithParam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-
-/* Filter arguments of the actor count call. */
-enum {
-    ACTOR_FILTER_KIND = 0x60,   /* first filter argument of the count call */
-    ACTOR_PARAM_OFFSET = 0x73,  /* offset of the field tested for nonzero */
-    ACTOR_FILTER_EXTRA = 0x78,  /* third filter argument of the count call */
-    MIN_ACTORS_FOR_EFFECT = 2,  /* at least two matching actors trigger the effect */
-};
-
-/* Names of the result registers follow their use; r3, r4, r6 and r7 are not
- * fully known, so they are named by the role they play in this part. */
-typedef struct {
-    u32 matchCount, paramSum, scanCursor, actorSlot; BattleObject *object; u32 lastMatch, lastValue;
-} call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result;
-/* register form: generated wrapper: FindBattleActorsWithNonzeroParam_ReturnCountAndSum has no typed C interface yet */
-static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FindBattleActorsWithNonzeroParam_ReturnCountAndSum);
-    return (call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result){ R0, R1, R3, R4, G(BattleObject, R5), R6, R7 };
-}
-
+NonzeroParamSum find_nonzero_params(u32 offset, u32 sum_in, u32 r2_in, BattleObject *battle_object, AIData *entry_r4, AIState *entry_r6, AIAttackVars *entry_r7);
 FrontPanelCheck check_front_panel_side(BattleObject *object_addr, BattleObject *obj);
-typedef struct { u32 onEnemySide; u32 frontPanelIndex; u32 frontPanelInfo; } call_ai_checkFrontPanelSide_result;
-/* generated wrapper: ai_checkFrontPanelSide calls its typed function check_front_panel_side directly (C values, no guest registers) */
-static inline call_ai_checkFrontPanelSide_result call_ai_checkFrontPanelSide(BattleObject *r5) {
-    FrontPanelCheck result = check_front_panel_side(r5, r5);
-    return (call_ai_checkFrontPanelSide_result){ result.result, result.panel_attr, result.side_mask };
-}
+
+enum {
+    SCAN_VALUE_OFFSET = 0x60,  /* where in each actor the scan looks for a nonzero value */
+    SCAN_INITIAL_SUM_battle_hasTwoOrMoreActorsWithParam = 0x73,   /* sum argument handed to the actor scan */
+    SCAN_THIRD_ARG = 0x78,     /* third argument handed to the actor scan */
+    MIN_ACTORS_FOR_CHECK = 2,  /* matching actors needed to run the front panel check */
+};
 
 /* Result values of battle_hasTwoOrMoreActorsWithParam. */
 typedef struct {
-    u32 result, paramSum, scanCursor, object, lastMatch, lastValue;
+    u32 result;
+    u32 paramSum;
 } BattleTwoActorsResult;
 
-/* Count the battle actors matching the filter. If there are at least two, return
- * the front-panel side check; otherwise return 0 as the result. The sum, cursor,
- * object, and last-match values carry over from the count call on the 0 path. */
-static BattleTwoActorsResult battle_has_two_or_more_actors(BattleObject *object) {
+/* Count the enemy actors with a nonzero value in their extra variables. With at least
+ * two, return the front panel side check of the object and store its side mask;
+ * otherwise the result is 0, the sum comes from the scan and the side mask is left
+ * as the scan left it. */
+static BattleTwoActorsResult battle_has_two_or_more_actors(BattleObject *object, AIData *ai_data, AIState *ai_state,
+                                                          AIAttackVars *attack_vars, u32 *side_mask_out) {
+    NonzeroParamSum scan = find_nonzero_params(SCAN_VALUE_OFFSET, SCAN_INITIAL_SUM_battle_hasTwoOrMoreActorsWithParam, SCAN_THIRD_ARG, object,
+                                               ai_data, ai_state, attack_vars);
     BattleTwoActorsResult out;
-    call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result scan =
-        call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum(ACTOR_FILTER_KIND, ACTOR_PARAM_OFFSET, ACTOR_FILTER_EXTRA, object);
 
-    out.paramSum = scan.paramSum;
-    out.scanCursor = scan.scanCursor;
-    out.object = (uintptr_t)scan.object;
-    out.lastMatch = scan.lastMatch;
-    out.lastValue = scan.lastValue;
+    out.paramSum = scan.sum;
 
-    if ((s32)scan.matchCount < MIN_ACTORS_FOR_EFFECT) {
+    if ((s32)scan.count < MIN_ACTORS_FOR_CHECK) {
         out.result = 0;
         return out;
     }
 
-    /* The original passes the object as it is after the count call, not the original input. */
-    call_ai_checkFrontPanelSide_result front = call_ai_checkFrontPanelSide(scan.object);
-    out.result = front.onEnemySide;
-    out.paramSum = front.frontPanelIndex;
-    out.scanCursor = front.frontPanelInfo;
+    FrontPanelCheck front = check_front_panel_side(object, object);
+    out.result = front.result;
+    out.paramSum = front.panel_attr;
+    *side_mask_out = front.side_mask;
     return out;
 }
 
 Next battle_hasTwoOrMoreActorsWithParam(void) {
-    BattleTwoActorsResult res = battle_has_two_or_more_actors(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    BattleTwoActorsResult res = battle_has_two_or_more_actors(G(BattleObject, R5), G(AIData, saved_r4),
+                                                              G(AIState, saved_r6), G(AIAttackVars, saved_r7), &R3);
     R0 = res.result;
     R1 = res.paramSum;
-    R3 = res.scanCursor;
-    R5 = res.object;
-    R6 = res.lastMatch;
-    R7 = res.lastValue;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -32767,89 +32743,57 @@ Next battleObject_setPaletteFromOffsetTable_81185E4(void) {
 }
 
 /* ── battleObject_updateBeastSpSlotMask_8118604 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; ObjectHeader *r5; u32 r8, r9, r10, r11, r12; } call_battleObject_runAIDispatchTable_813B7A0_result_battleObject_updateBeastSpSlotMask_8118604;
-/* register form: generated wrapper: battleObject_runAIDispatchTable_813B7A0 has no typed C interface yet */
-static inline call_battleObject_runAIDispatchTable_813B7A0_result_battleObject_updateBeastSpSlotMask_8118604 call_battleObject_runAIDispatchTable_813B7A0_battleObject_updateBeastSpSlotMask_8118604(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_runAIDispatchTable_813B7A0);
-    return (call_battleObject_runAIDispatchTable_813B7A0_result_battleObject_updateBeastSpSlotMask_8118604){ R0, R1, G(ObjectHeader, R5), R8, R9, R10, R11, R12 };
-}
-
 SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
-/* generated wrapper: sprite_setUnk0x2c calls its typed function store_script_param directly (C values, no guest registers) */
-static inline void call_sprite_setUnk0x2c_battleObject_updateBeastSpSlotMask_8118604(u32 script_param, ObjectHeader *header) {
-    store_script_param(header, script_param);
-}
+u8 *run_object_ai_action(u32 object_index, u32 action, u8 *buffer);
 
-/* Walk a beast sprite's animation slot table and build a bitmask of active slots,
- * then push that mask to the sprite.
- *
- * 1. Compute an index from sprite fields 0x38/0x3A into word_201DA80, offset by -0x90.
- * 2. Call the AI dispatch table with that index and the sprite's field 0x0E;
- *    it returns the animation-pattern base pointer.
- * 3. Walk 35 slot bytes (7 rows of 5, stored 6 bytes apart starting at base+8),
- *    clearing one high bit in a 0x7FFFFFFF mask per non-zero byte.
- * 4. Submit the resulting mask to the sprite via sprite_setUnk0x2c. */
+enum {
+    BEAST_PATTERN_ID_BASE = 0x90,      /* table id of the pattern record with object index 0 */
+    PATTERN_ROWS = 7,
+    PATTERN_COLUMNS = 5,               /* slots used in each row */
+    PATTERN_ROW_STRIDE = 7,            /* bytes from one row to the next */
+    PATTERN_HEADER_SIZE = 8,
+    ALL_SLOTS_MASK = 0x7FFFFFFF,
+    FIRST_SLOT_BIT = 1 << 30
+};
 
+/* Animation pattern record, layout as this function uses it. */
+typedef struct {
+    u8 unk_00[PATTERN_HEADER_SIZE];
+    u8 Slots[PATTERN_ROWS][PATTERN_ROW_STRIDE];
+} BeastSlotPattern;
 
-BeastSlotMaskResult beast_update_slot_mask(SubMenu *sprite, ObjectHeader *r5_in, u32 r10_in) {
-    /* Index into the AI pattern word array from the sprite's two half-word fields */
-    u32 idx = ((u32)sprite->TileIndexHigh + (u32)sprite->TileIndexLow) << 2;
-    u32 pattern_id = (u32)word_201DA80[idx / sizeof(*word_201DA80)] - 0x90;   /* asm: sub r0, #0x90 on 32 bits, no 16-bit mask */
-    u32 sub_index = sprite->PaletteStep;
+/* Build a 31-bit mask from a beast sprite's animation pattern and store it in the sprite.
+ * The mask starts full; each non-zero slot clears its bit, from the highest bit down.
+ * The last argument is not read. */
+BeastSlotMaskResult beast_update_slot_mask(SubMenu *sprite, ObjectHeader *object, u32 unused) {
+    u32 record_offset = (sprite->TileIndexHigh + sprite->TileIndexLow) << 2;
+    u32 object_index = word_201DA80[record_offset / sizeof(*word_201DA80)] - BEAST_PATTERN_ID_BASE;
 
-    /* Dispatch table yields the pattern base pointer and other registers */
-    call_battleObject_runAIDispatchTable_813B7A0_result_battleObject_updateBeastSpSlotMask_8118604 dr =
-        call_battleObject_runAIDispatchTable_813B7A0_battleObject_updateBeastSpSlotMask_8118604(pattern_id, sub_index);
+    BeastSlotPattern *pattern =
+        (BeastSlotPattern *)run_object_ai_action(object_index, sprite->PaletteStep, unk_2009F00);
 
-    /* Walk the 35 slot bytes (7 rows of 5, 6-byte stride starting at base + 8).
-     * Start mask = 0x7FFFFFFF (all 31 usable bits set).
-     * Each non-zero byte clears the current high bit from the mask. */
-    u32 ptr = dr.r0 + 8;
-    u32 mask = 0x7FFFFFFF;
-    u32 bit = 0x80u << 23;
-    s32 row_pos = 0;
-    s32 row_cnt = 0;
+    u32 mask = ALL_SLOTS_MASK;
+    u32 slot_bit = FIRST_SLOT_BIT;
 
-    while (row_pos < 0x31) {
-        if (LD8(ptr) != 0)
-            mask &= ~bit;
-        bit >>= 1;
-        row_cnt++;
-        if (row_cnt >= 5) {
-            row_cnt = 0;
-            ptr += 2;
-            row_pos += 2;
+    for (s32 row = 0; row < PATTERN_ROWS; row++) {
+        for (s32 column = 0; column < PATTERN_COLUMNS; column++) {
+            if (pattern->Slots[row][column] != 0)
+                mask &= ~slot_bit;
+            slot_bit >>= 1;
         }
-        ptr++;
-        row_pos++;
     }
 
-    /* Submit the assembled mask to the sprite (r5 here is the dispatch's r5) */
-    call_sprite_setUnk0x2c_battleObject_updateBeastSpSlotMask_8118604(mask, dr.r5);
+    store_script_param(object, mask);
 
-    BeastSlotMaskResult result = {
-        .r1           = dr.r1,
-        .r5           = (u32)(uintptr_t)dr.r5,
-        .r8           = dr.r8,
-        .r9           = dr.r9,
-        .r10          = dr.r10,
-        .r11          = dr.r11,
-        .r12          = dr.r12,
-        .r2           = 0,
-        .r5_preserved = (u32)(uintptr_t)r5_in,
-    };
+    BeastSlotMaskResult result = {0};
     return result;
 }
 
-/* battleObject_updateBeastSpSlotMask_8118604(r6 = sprite, r5, r10, lr)
- * → r0 mask, r1–r3, r5 (preserved), r8–r12, nzcv from sprite_setUnk0x2c */
+/* battleObject_updateBeastSpSlotMask_8118604(r6 = sprite, r5 = object, lr) */
 Next battleObject_updateBeastSpSlotMask_8118604(void) {
-    BeastSlotMaskResult r = beast_update_slot_mask(G(SubMenu, R6), G(ObjectHeader, R5), R10);
-    R2 = r.r2;           /* register form: mask bit shifted out, not produced by any wrapper */
-    R5 = r.r5_preserved; /* register form: dispatch wrapper clobbers R5; caller expects it preserved */
+    u32 object = R5;
+    beast_update_slot_mask(G(SubMenu, R6), G(ObjectHeader, R5), 0);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

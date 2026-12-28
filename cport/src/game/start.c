@@ -212,38 +212,16 @@ Next start_800029C(void) {
 }
 
 /* ── start_80002A8 ── */
-/* register form: the original pushes lr onto the guest stack before the call, so the
- * push and pop are written against the guest SP. */
-static void push_return_address(u32 return_addr) {
-    SP -= 4;
-    ST32(SP, return_addr);
-}
-
-/* register form: pops the saved return address from the guest stack (the original's
- * pop {r0}). */
-static u32 pop_return_address(void) {
-    u32 return_addr = LD32(SP);
-    SP += 4;
-    return return_addr;
-}
-
 void disable_interrupts(void);
-/* generated wrapper: disableInterrupts calls its typed function disable_interrupts directly (C values, no guest registers) */
-static inline void call_disable_interrupts_by_address(void) {
-    disable_interrupts();
-}
 
-/* Save the caller's return address, disable interrupts, and return the saved address
- * so the caller can resume. */
-static u32 disable_interrupts_and_get_return_address(u32 return_addr) {
-    push_return_address(return_addr);
-    call_disable_interrupts_by_address();
-    return pop_return_address();
+/* Disable interrupts during start-up. */
+static void start_disable_interrupts(void) {
+    disable_interrupts();
 }
 
 /* start_80002A8: no flags or result registers. Disables interrupts, then returns to
  * the caller. */
 Next start_80002A8(void) {
-    LR = disable_interrupts_and_get_return_address(LR);
+    start_disable_interrupts();
     RETURN_TO_CALLER();
 }

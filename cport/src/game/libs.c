@@ -14758,59 +14758,45 @@ Next rfu_REQ_CHILD_endConnectRecovery(void) {
 }
 
 /* ── rfu_REQ_changeMasterSlave ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 stwi_read_status_field(u32 raw_index);
-/* generated wrapper: STWI_read_status calls its typed function stwi_read_status_field directly (C values, no guest registers) */
-static inline u32 call_STWI_read_status(u32 raw_index) {
-    return stwi_read_status_field(raw_index);
-}
-
 void stwi_set_callback(u32 callback);
-/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
-static inline void call_STWI_set_Callback_M_rfu_REQ_changeMasterSlave(u32 callback) {
-    stwi_set_callback(callback);
-}
+ChangeRequestResult send_ms_change_request(u32 context_a, u32 context_b, u32 context_c, u32 context_d, u32 context_e, u32 context_f);
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_STWI_send_MS_ChangeREQ_result;
-/* register form: generated wrapper: STWI_send_MS_ChangeREQ has no typed C interface yet */
-static inline call_STWI_send_MS_ChangeREQ_result call_STWI_send_MS_ChangeREQ(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(STWI_send_MS_ChangeREQ);
-    return (call_STWI_send_MS_ChangeREQ_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave call_rfu_STC_REQ_callback_rfu_REQ_changeMasterSlave(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_REQ_changeMasterSlave){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    REQUEST_MASTER_SLAVE_CHANGE = 0x27 /* RFU request code of the role change */
+};
 
 /* Ask the RFU to switch master/slave role. If the adapter status is 1, install the
  * STC request callback and send the change request. Otherwise call the callback
- * directly with code 0x27 and a zero argument. */
-void request_master_slave_change(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u16 status = (u16)call_STWI_read_status(1);
+ * directly with the role change request code and a zero result.
+ * The result is laid out as the callback's: the handed-back word, the value whose
+ * N/Z are the final flags, carry and overflow.
+ * The two words left by the sent request are stored only when it is sent. */
+static RfuReqCallbackResult request_master_slave_change(u32 context_a, u32 context_b, u32 context_c, u32 context_d,
+                                                        u32 context_e, u32 context_f,
+                                                        u32 *left_control, u32 *left_sending) {
+    u16 status = stwi_read_status_field(1);
     if (status == 1) {
-        call_STWI_set_Callback_M_rfu_REQ_changeMasterSlave(A_rfu_STC_REQ_callback + 1);
-        call_STWI_send_MS_ChangeREQ(r7, r8, r9, r11, r12);
-    } else {
-        call_rfu_STC_REQ_callback_rfu_REQ_changeMasterSlave(0x27, 0);
+        stwi_set_callback(A_rfu_STC_REQ_callback + 1);
+        ChangeRequestResult sent = send_ms_change_request(context_a, context_b, context_c, context_d,
+                                                          context_e, context_f);
+        *left_control = sent.left.callback_or_sio_control;
+        *left_sending = sent.left.sending_or_callback;
+        return (RfuReqCallbackResult){ sent.handoff, sent.status, sent.carry, false };
     }
+    return handle_rfu_request_done(REQUEST_MASTER_SLAVE_CHANGE, 0);
 }
 
-/* The original pops its saved return address into r0 and jumps to it. The
- * callees' flags are left as they are: nothing after the last call sets flags. */
+/* The original pops its saved return address into r0 and jumps to it. */
 Next rfu_REQ_changeMasterSlave(void) {
     u32 return_address = LR;
-    request_master_slave_change(R7, R8, R9, R11, R12);
-    R0 = return_address;
+    u32 held_r4 = R4, held_r5 = R5, held_r6 = R6;
+    RfuReqCallbackResult outcome = request_master_slave_change(R3, R7, R8, R9, R11, R12, &R2, &R3);
+    R0 = return_address, R1 = outcome.r1;
+    R4 = held_r4, R5 = held_r5, R6 = held_r6;
+    SET_FLAGS_NZ(outcome.flagsNZ);
+    cpu.c = outcome.carry, cpu.v = outcome.overflow;
     RETURN_TO_CALLER();
 }
 

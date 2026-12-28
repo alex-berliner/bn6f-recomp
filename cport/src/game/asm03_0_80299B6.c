@@ -5280,73 +5280,74 @@ static inline void call_copy_queue8Bytes(u32 index) {
     queue_8byte_entry_copy(index);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 screen_fade_active_flag(void);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3 };
-}
+enum {
+    FADE_OUT_TYPE           = 0x14, /* screen fade type started by this step */
+    FADE_OUT_SPEED          = 8,    /* step value of that fade */
+    KIND_EFFECT_FLAG_SET    = 0x24, /* follow-up effect kind when the kind flag is set */
+    KIND_EFFECT_FLAG_CLEAR  = 0x34, /* follow-up effect kind when the kind flag is clear */
+    SUBEFFECT_STATE_FADED   = 4     /* sub-effect state after the fade out */
+};
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result call_battle_dispatchKindEffect_801E792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the sub-effect state block (r5). */
-#define SUBEFFECT_STATE      0x01
-#define SUBEFFECT_STEP       0x02   /* 0 = fade not started yet */
-#define SUBEFFECT_KIND_FLAG  0x07   /* picks which kind effect follows the fade */
-#define SUBEFFECT_TIMER      0x10
+/* Sub-effect work block, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    union {
+        u8 Step;                /* 0 = fade not started yet */
+        u16 StepAndNext;        /* cleared together when leaving the state */
+    };
+    u8 pad_04[3];
+    u8 KindFlag;                /* picks which kind effect follows the fade */
+    u8 pad_08[8];
+    u32 Timer;
+} SubEffectFadeWork;
 
 /* Start a screen fade on the first frame; once it has finished, fire the
- * follow-up kind effect and move the sub-effect to state 4. */
-static void sub_effect_fade_out(Rec_winner_countdown_obj *effect, u32 r2, u32 r4, u32 r6, u32 r7) {
-    if (LD8((uintptr_t)effect + SUBEFFECT_STEP) == 0) {
-        ST8((uintptr_t)effect + SUBEFFECT_STEP, 1);
+ * follow-up kind effect and move the sub-effect to state 4.
+ * Returns the follow-up effect's result; before the effect is fired, only the
+ * second member is meaningful (the leftover of the fade start or fade check). */
+static KindEffectResult sub_effect_fade_out(SubEffectFadeWork *effect, u32 effect_address,
+                                            u32 *fade_params, u32 *dispatch_leftover) {
+    if (effect->Step == 0) {
+        effect->Step = 1;
         call_copy_queue8Bytes(0);
-        call_SetScreenFade(0x14, 8);
-        return;
+        /* the fade goes into the first fade slot, at offset 0 */
+        ScreenFadeResult started = set_screen_fade(FADE_OUT_TYPE, FADE_OUT_SPEED, *fade_params,
+                                                   effect_address, 0);
+        *fade_params = started.fade_params;
+        return (KindEffectResult){ 0, started.slot_offset, 0, 0 };
     }
 
-    call_IsScreenFadeActive_result fade = call_IsScreenFadeActive();
-    if (fade.r0 != 0)
-        return;
+    /* the fade check leaves 0 as its scratch value */
+    if (screen_fade_active_flag() != 0)
+        return (KindEffectResult){ 0, 0, 0, 0 };
 
-    u32 kind_flag = LD8((uintptr_t)effect + SUBEFFECT_KIND_FLAG);
-    u32 effect_id = 0x24;
+    u32 kind_flag = effect->KindFlag;
+    u32 effect_kind = KIND_EFFECT_FLAG_SET;
     if (kind_flag == 0)
-        effect_id = 0x34;
+        effect_kind = KIND_EFFECT_FLAG_CLEAR;
 
-    /* r3 is whatever the fade check left behind */
-    call_battle_dispatchKindEffect_801E792(effect_id, kind_flag, r2, fade.r3,
-                                           r4, effect, r6, r7);
+    KindEffectResult dispatched = dispatch_kind_effect(effect_kind, kind_flag, *fade_params, 0, false);
+    *dispatch_leftover = 0;
 
-    ST8((uintptr_t)effect + SUBEFFECT_STATE, 4);
-    effect->unk_02 = 0;
-    ST32((uintptr_t)effect + SUBEFFECT_TIMER, 0);
+    effect->State = SUBEFFECT_STATE_FADED;
+    effect->StepAndNext = 0;
+    effect->Timer = 0;
+    return dispatched;
 }
 
 Next battle_subEffectFadeOutDispatch(void) {
-    sub_effect_fade_out(G(Rec_winner_countdown_obj, R5), R2, R4, R6, R7);
+    u32 object = R5, saved6 = R6, saved7 = R7, dispatch_leftover = R4;
+    KindEffectResult result = sub_effect_fade_out(G(SubEffectFadeWork, object), object, &R2, &dispatch_leftover);
+    R3 = result.r3;
+    R4 = dispatch_leftover;
+    R5 = object;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

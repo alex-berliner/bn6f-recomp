@@ -497,38 +497,10 @@ static inline void call_init_queueBeastSpGfx_ow_storyTriggerSpawnJackoutLockScen
     queue_beast_sp_gfx();
 }
 
-typedef struct { bool v; } call_SetEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene call_SetEventFlagFromImmediate_ow_storyTriggerSpawnJackoutLockScene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene){ OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 spare_a, objects, spare_b; } call_spawnOverworldMapObjects_808CBA0_result;
-/* register form: generated wrapper: spawnOverworldMapObjects_808CBA0 has no typed C interface yet */
-static inline call_spawnOverworldMapObjects_808CBA0_result call_spawnOverworldMapObjects_808CBA0(void) {
-    GUEST_CALL(spawnOverworldMapObjects_808CBA0);
-    return (call_spawnOverworldMapObjects_808CBA0_result){ R2, R4, R7 };
-}
-
-typedef struct { u32 spare_a, spare_b; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene call_TestEventFlagFromImmediate_ow_storyTriggerSpawnJackoutLockScene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 spare_a, spare_b, spare_c, spare_d, spare_e; } call_overworld_leaveArea_808CBD8_result;
-/* register form: generated wrapper: overworld_leaveArea_808CBD8 has no typed C interface yet */
-static inline call_overworld_leaveArea_808CBD8_result call_overworld_leaveArea_808CBD8(u32 r4) {
-    R4 = r4;
-    GUEST_CALL(overworld_leaveArea_808CBD8);
-    return (call_overworld_leaveArea_808CBD8_result){ R2, R4, R5, R7, R10 };
-}
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+u32 spawn_overworld_map_objects(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+LeaveAreaResult leave_area_event(u32 object_id, bool overflow);
 
 void set_event_flag_e17_b0_f7(void);
 /* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
@@ -536,47 +508,57 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00_ow_storyTriggerSpawnJacko
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct { u32 spare; } call_gameState_setUnk09_8001172_result_ow_storyTriggerSpawnJackoutLockScene;
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline call_gameState_setUnk09_8001172_result_ow_storyTriggerSpawnJackoutLockScene call_gameState_setUnk09_8001172_ow_storyTriggerSpawnJackoutLockScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
-    return (call_gameState_setUnk09_8001172_result_ow_storyTriggerSpawnJackoutLockScene){ R3 };
-}
+u32 set_jack_out_lock_state(u8 lock_state);
 
-/* Event flags are passed to the *FromImmediate routines split into high byte (r0)
- * and low byte (r1), as the movflag macro does. */
-#define EVENT_FLAG_HI(flag) ((u32)(flag) >> 8)
-#define EVENT_FLAG_LO(flag) ((u32)(flag) & 0xFF)
+enum {
+    EVENT_JACKOUT_LOCK_SCENE_SPAWNED = 0x9D6,
+    EVENT_JACKOUT_LOCK_AREA_LEFT = 0x9D7,
+    EVENT_JACKOUT_LOCK_LEAVE_NOW = 0x9D8,  /* condition for leaving the area right away */
 
-#define EVENT_9D6 0x9D6   /* jack-out lock scene spawned */
-#define EVENT_9D7 0x9D7   /* jack-out lock scene: area left */
-#define EVENT_9D8 0x9D8   /* condition for leaving the area right away */
+    GAME_STATE_UNK09_JACKOUT_LOCK = 3,     /* GameState Unk_09 value: jack-out locked */
 
-#define GAME_STATE_UNK09_JACKOUT_LOCK 3   /* GameState Unk_09 value: jack-out locked */
+    /* bit of the BBS request flag within its flag byte, as its setter leaves it */
+    BBS_REQUEST_FLAG_MASK = 0x80
+};
+
+/* What the story trigger leaves behind for its caller. */
+typedef struct {
+    u32 flag_mask;              /* bit of the last event flag tested or set */
+    u32 spawn_y;                /* Y position of the last object spawned */
+    u32 flag_address_or_lock;   /* address of the tested flag byte, or the lock setter's result */
+} JackoutLockSceneResult;
 
 /* Story trigger: queue the beast special graphics, mark the jack-out lock scene
- * as spawned and spawn its overworld map objects. If event 0x9D8 is already set,
- * also mark 0x9D7, leave the area, set the BBS request flag and set game state
- * field 09 to the jack-out lock value. */
-static void spawn_jackout_lock_scene(void) {
+ * as spawned and spawn its overworld map objects. If the leave-now event is
+ * already set, also mark the area as left, leave it, set the BBS request flag
+ * and set game state field 09 to the jack-out lock value.
+ * Event flags are passed to the flag routines split into high byte and low byte. */
+static JackoutLockSceneResult spawn_jackout_lock_scene(u32 departure_object_id) {
     call_init_queueBeastSpGfx_ow_storyTriggerSpawnJackoutLockScene();
-    call_SetEventFlagFromImmediate_ow_storyTriggerSpawnJackoutLockScene(EVENT_FLAG_HI(EVENT_9D6), EVENT_FLAG_LO(EVENT_9D6));
-    u32 spawned_objects = call_spawnOverworldMapObjects_808CBA0().objects;
+    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_SCENE_SPAWNED >> 8,
+                                  EVENT_JACKOUT_LOCK_SCENE_SPAWNED & 0xFF);
+    u32 spawn_y = spawn_overworld_map_objects();
 
-    /* Z is set when event 0x9D8 is clear: stop here */
-    if (call_TestEventFlagFromImmediate_ow_storyTriggerSpawnJackoutLockScene(EVENT_FLAG_HI(EVENT_9D8), EVENT_FLAG_LO(EVENT_9D8)).z)
-        return;
+    EventFlagByte leave_flag = story_flag_test_from_immediate(EVENT_JACKOUT_LOCK_LEAVE_NOW >> 8,
+                                                              EVENT_JACKOUT_LOCK_LEAVE_NOW & 0xFF);
+    if ((leave_flag.value & leave_flag.mask) == 0)
+        return (JackoutLockSceneResult){ leave_flag.mask, spawn_y, leave_flag.address };
 
-    call_SetEventFlagFromImmediate_ow_storyTriggerSpawnJackoutLockScene(EVENT_FLAG_HI(EVENT_9D7), EVENT_FLAG_LO(EVENT_9D7));
-    call_overworld_leaveArea_808CBD8(spawned_objects);
+    story_flag_set_from_immediate(EVENT_JACKOUT_LOCK_AREA_LEFT >> 8,
+                                  EVENT_JACKOUT_LOCK_AREA_LEFT & 0xFF);
+    /* the flag setter's address arithmetic cannot overflow */
+    LeaveAreaResult departure = leave_area_event(departure_object_id, false);
     call_reqBBS_setFlag_e17b0f7_8140A00_ow_storyTriggerSpawnJackoutLockScene();
-    call_gameState_setUnk09_8001172_ow_storyTriggerSpawnJackoutLockScene(GAME_STATE_UNK09_JACKOUT_LOCK);
+    u32 lock_result = set_jack_out_lock_state(GAME_STATE_UNK09_JACKOUT_LOCK);
+    return (JackoutLockSceneResult){ BBS_REQUEST_FLAG_MASK, departure.spawn_y, lock_result };
 }
 
-/* Adapter: runs the story trigger. The registers left by its callees are kept as the original leaves them. */
+/* Adapter: runs the story trigger and hands back the values the original leaves behind. */
 Next ow_storyTriggerSpawnJackoutLockScene(void) {
-    spawn_jackout_lock_scene();
+    JackoutLockSceneResult result = spawn_jackout_lock_scene(R4);
+    R1 = result.flag_mask;
+    R2 = result.spawn_y;
+    R3 = result.flag_address_or_lock;
     RETURN_TO_CALLER();
 }
 

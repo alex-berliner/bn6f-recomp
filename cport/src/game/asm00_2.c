@@ -6310,67 +6310,66 @@ Next battle_stepObjectForward(void) {
 }
 
 /* ── battle_allianceTickAndSpawnEffects_801050C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_allianceTickAndSpawnEffects_801050C;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_allianceTickAndSpawnEffects_801050C call_spawn_t1_0x0_EffectObject_battle_allianceTickAndSpawnEffects_801050C(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_allianceTickAndSpawnEffects_801050C){ R1, R2, R3, R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_allianceTickAndSpawnEffects_801050C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_allianceTickAndSpawnEffects_801050C call_PlaySoundEffect_battle_allianceTickAndSpawnEffects_801050C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_allianceTickAndSpawnEffects_801050C){ R1, R2, R3, R5, R6, R7, R10 };
-}
+enum {
+    SLOTS_PER_ALLIANCE = 3,
+    ALLIANCE_STRIDE_BYTES = 0xC,   /* size of one alliance's row of object slots */
+    RECOVER_EFFECT_PARAMS = 6
+};
 
-/* Ticks one alliance's effect timers. For each of the alliance's three battle-object slots: if the
- * object exists and its timer (+0x24) is running, reload the timer from +0x26, spawn an effect from
- * the object's +0x34/+0x38/+0x3C fields, and play the spawn sound. */
-u32 tick_and_spawn_alliance_effects(Rec_tick_and_spawn_alliance_effects_battle_object *battle_object) {
-    u32 alliance = battle_object->Alliance;
-    u32 *slot_base = G(u32, (u32)(uintptr_t)eToolkit.BattleStatePtr
-                    + alliance * 12 + oBattleState_BattleObjectList);
+/* Battle state's object slots, one row per alliance; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[oBattleState_BattleObjectList];
+    BattleObject *slots[][SLOTS_PER_ALLIANCE];
+} BattleStateObjectList_battle_allianceTickAndSpawnEffects_801050C;
 
-    u32 out;
-    out = 0xC;                        /* mov r1, #0xc at entry */
+/* For each object in the caller's alliance with nonzero HP: set its HP to the maximum, spawn an
+ * effect at its position and play a sound.
+ * The three pointed-to values are working values shared with the spawn routine, which may change
+ * them: they are stored before the spawn and must not be rewritten after it.
+ * scratch ends as the row size, an idle object's HP, or what the last spawn left;
+ * sound_param is what the spawn hands on to the sound call;
+ * depth is changed only when something spawns. */
+static void tick_and_spawn_alliance_effects(const BattleObject *object, u32 *scratch,
+                                            u32 *sound_param, u32 *depth) {
+    u32 alliance = object->Alliance;
+    BattleObject **row = ((BattleStateObjectList_battle_allianceTickAndSpawnEffects_801050C *)eToolkit.BattleStatePtr)->slots[alliance];
 
-    for (u32 i = 0; i < 3; i++) {
-        Rec_tick_and_spawn_alliance_effects_obj *obj = G(Rec_tick_and_spawn_alliance_effects_obj, slot_base[i]);
-        if (obj == 0)
-            continue;                    /* empty slot: r1 is left as it was */
+    *scratch = ALLIANCE_STRIDE_BYTES;
 
-        u32 timer = obj->unk_24;
-        out = timer;
-        if (timer == 0)
-            continue;                    /* timer idle: nothing to do */
+    for (u32 i = 0; i < SLOTS_PER_ALLIANCE; i++) {
+        BattleObject *target = row[i];
+        if (target == NULL)
+            continue;
 
-        /* Reload the timer, then spawn the effect and play its sound. */
-        obj->unk_24 = obj->unk_26;
-        call_spawn_t1_0x0_EffectObject_result_battle_allianceTickAndSpawnEffects_801050C spawned =
-            call_spawn_t1_0x0_EffectObject_battle_allianceTickAndSpawnEffects_801050C(obj->unk_34, obj->unk_38,
-                                           obj->unk_3C, 6);
-        call_PlaySoundEffect_result_battle_allianceTickAndSpawnEffects_801050C played =
-            call_PlaySoundEffect_battle_allianceTickAndSpawnEffects_801050C(SOUND_UNK_8A, spawned.r2);
-        out = played.r1;
+        u32 hp = target->HP;
+        *scratch = hp;
+        if (hp == 0)
+            continue;
+
+        target->HP = target->MaxHP;
+
+        u32 x = target->XCoord;
+        u32 y = target->YCoord;
+        u32 z = target->ZCoord;
+        *scratch = x;
+        *sound_param = y;
+        *depth = z;
+        spawn_effect_object_0(x, y, z, RECOVER_EFFECT_PARAMS);
+        play_sound_effect(SOUND_UNK_8A, *sound_param);
     }
-    return out;
 }
 
 /* battle_allianceTickAndSpawnEffects_801050C: 0801050C-08010548 THUMB. Input r5 (battle object). The
- * original pops r4 back from the stack, so it is restored here. */
+ * original pops r4 back from the stack, so it is restored here; r5 is kept across the spawns. */
 Next battle_allianceTickAndSpawnEffects_801050C(void) {
     u32 saved_r4 = R4;
-    u32 res = tick_and_spawn_alliance_effects(G(Rec_tick_and_spawn_alliance_effects_battle_object, R5));
-    R1 = res;
+    u32 saved_r5 = R5;
+    tick_and_spawn_alliance_effects(G(BattleObject, R5), &R1, &R2, &R3);
     R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

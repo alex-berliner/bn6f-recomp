@@ -1006,59 +1006,33 @@ Next battle_showDamageTotalsPrompt(void) {
 }
 
 /* ── battle_checkRecordFlag3TriggerSfx_80083E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 flagSet, recordData, soundArgument, lookupScratch;
-    bool carry, overflow;
-} call_getRecordFlagBit3_result;
-
-/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
-static inline call_getRecordFlagBit3_result call_getRecordFlagBit3(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getRecordFlagBit3);
-    return (call_getRecordFlagBit3_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 soundResult, soundArgument, soundScratch, savedContext;
-    u32 object, savedWork, savedIndex, toolkit;
-    bool overflow;
-} call_PlaySoundEffect_result;
-
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 dispatchResult, handlerArgument, handlerData, handlerScratch;
-    u32 savedContext, object, savedWork, savedIndex;
-    u32 dispatchContext, dispatchWork, toolkit, handlerContext, handlerTarget;
-    bool zero, negative, carry, overflow;
-} call_dispatch_801DACC_result_sub_80083E4;
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
 static inline void call_dispatch_801DACC_sub_80083E4(u32 requested) {
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
+RecordFlagRead read_record_flag(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+
 enum {
     RECORD_FLAG_TRIGGER_SOUND = 0x9F,
+    RECORD_FLAG_TRIGGER_SOUND_PARAM = 8, /* the flag bit mask the record lookup leaves behind */
     RECORD_FLAG_TRIGGERED_STATE = 8,
     RECORD_FLAG_SCREEN_UPDATE_MASK = 0x200
 };
 
-/* Trigger the sound and screen update when the selected record has bit 3 set. */
-static void update_record_flag_state(BattleObject *obj) {
-    call_getRecordFlagBit3_result flag = call_getRecordFlagBit3(obj->Param2);
-    if (!flag.flagSet)
+/* Trigger the sound and screen update when the selected record has bit 3 set.
+ * The sound parameter and record entry address are handed out before those calls,
+ * because the screen update handlers may replace them. */
+static void update_record_flag_state(BattleObject *obj, u32 *soundParam, u32 *entryAddress) {
+    RecordFlagRead record = read_record_flag(obj->Param2);
+    *soundParam = RECORD_FLAG_TRIGGER_SOUND_PARAM;
+    *entryAddress = (uintptr_t)record.entry;
+    if (!record.bit3_set)
         return;
 
-    call_PlaySoundEffect(RECORD_FLAG_TRIGGER_SOUND, flag.soundArgument);
+    play_sound_effect(RECORD_FLAG_TRIGGER_SOUND, RECORD_FLAG_TRIGGER_SOUND_PARAM);
 
     /* Replace the entire object header in one word. */
     const u32 triggeredState = RECORD_FLAG_TRIGGERED_STATE;
@@ -1068,7 +1042,7 @@ static void update_record_flag_state(BattleObject *obj) {
 }
 
 Next battle_checkRecordFlag3TriggerSfx_80083E4(void) {
-    update_record_flag_state(G(BattleObject, R5));
+    update_record_flag_state(G(BattleObject, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1352,70 +1326,57 @@ Next battle_runStepHandler203CA70_80084F0(void) {
 }
 
 /* ── battle_stepInitAndCheckCrossNet_8008528 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528;
-/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
-static inline call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528 call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
-    return (call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_sub_8008528;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_sub_8008528 call_battle_dispatchKindEffect_801E792_sub_8008528(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_sub_8008528){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
 static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8008528(void) {
     return check_cross_net_battle_ready(false).status;
 }
 
-/* Note on the last check: it found no mismatch, but all 10 captured calls were
- * out of domain, so nothing was compared. The logic below follows the assembly
- * and is unchanged. Its behaviour is still unverified: it needs in-domain
- * snapshots, or a look at why the harness rejects these ones. */
+JoypadResult update_navi_ai_joypad(u32 alliance);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-/* Fields of the r5 state block used here */
 enum {
-    STATE_WORD     = 0x00, /* whole state word; writing it also clears the bytes above */
-    STATE_STEP     = 0x03, /* zero until the one-time setup has run */
-    STATE_SUB_STEP = 0x04,
-    STATE_TIMER    = 0x08,
+    SETUP_TIMER_FRAMES = 30,
+    STEP_SETUP_DONE = 4,        /* any nonzero step skips the one-time setup */
+    STATE_WORD_NEXT_HANDLER = 4 /* whole state word: selects the next table handler */
 };
 
-static void update_joypads_and_check_cross_net(Rec_update_joypads_and_check_cross_net_state *state) {
-    call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(0);
-    call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528 pad = call_battle_updateNaviAIJoypad_8012DFC_sub_8008528(1);
+/* Update both navis' joypads, run the one-time step setup, and advance to the
+ * next handler once the cross-net ready check returns 0.
+ * The held buttons of navi 1 are handed out, and `effect` receives the result of
+ * the effect dispatch; without a dispatch it carries navi 1's new buttons in its
+ * second member. Returns the alliance of the last joypad update. */
+static u32 update_joypads_and_check_cross_net(Rec_update_joypads_and_check_cross_net_state *state,
+                                              u32 *heldButtons, KindEffectResult *effect,
+                                              bool entryOverflow) {
+    update_navi_ai_joypad(0);
+    JoypadResult pad = update_navi_ai_joypad(1);
+    *heldButtons = pad.previousHeld;
+    *effect = (KindEffectResult){ 0, pad.buttonsOrState, 0, 0 };
 
     if (state->unk_03 == 0) {
         state->unk_04 = 0;
-        state->unk_08 = 30;
-        state->unk_03 = 4;
-        /* r2-r7 are passed on as the second joypad update left them */
-        call_battle_dispatchKindEffect_801E792_sub_8008528(0, 0, pad.r2, pad.r3, pad.r4, pad.r5, pad.r6, pad.r7);
+        state->unk_08 = SETUP_TIMER_FRAMES;
+        state->unk_03 = STEP_SETUP_DONE;
+        /* the second joypad update's values are passed on to the effect */
+        *effect = dispatch_kind_effect(0, 0, pad.previousHeld, pad.buttonsOrState, entryOverflow);
     }
 
-    u32 result = call_comm_checkCrossNetBattleReady_801E754_sub_8008528();
-    if (result == 0) {
-        result = 4;
-        state->unk_00 = result;
+    if (call_comm_checkCrossNetBattleReady_801E754_sub_8008528() == 0) {
+        state->unk_00 = STATE_WORD_NEXT_HANDLER;
     }
+    return pad.alliance;
 }
 
 Next battle_stepInitAndCheckCrossNet_8008528(void) {
-    update_joypads_and_check_cross_net(G(Rec_update_joypads_and_check_cross_net_state, R5));
+    u32 stateAddress = R5, saved6 = R6;
+    KindEffectResult effect;
+    u32 alliance = update_joypads_and_check_cross_net(G(Rec_update_joypads_and_check_cross_net_state, R5),
+                                                      &R2, &effect, OVERFLOW_FLAG());
+    R3 = effect.r3;
+    R5 = stateAddress;
+    R6 = saved6;
+    R7 = alliance;
     RETURN_TO_CALLER();
 }
 
@@ -3850,20 +3811,25 @@ Next battle_stepMainState(void) {
 }
 
 /* ── battle_startIntro ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro;
-/* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
-static inline call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_updateNaviAIJoypad_8012DFC);
-    return (call_battle_updateNaviAIJoypad_8012DFC_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7 };
-}
+JoypadResult update_navi_ai_joypad(u32 alliance);
+GaugeResetOutputs reset_custom_gauge_for_new_turn(void);
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-typedef struct { u32 r1, r2, r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result_battle_startIntro;
-/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
+/* The values the gauge reset leaves behind, by what the intro does with them */
+typedef struct {
+    u32 unused_00;
+    u32 effectArg2, effectArg3;   /* handed on to the effect start */
+    u32 unused_0C;
+    Rec_winner_countdown_obj *unused_10;
+    u32 unused_14, unused_18;
+    u32 carriedA, carriedB;
+    u32 unused_24;
+    u32 carriedC, carriedD;
+} call_battle_customGaugeResetForNewTurn_result_battle_startIntro;
+/* generated wrapper: battle_customGaugeResetForNewTurn calls its typed function reset_custom_gauge_for_new_turn directly (C values) */
 static inline call_battle_customGaugeResetForNewTurn_result_battle_startIntro call_battle_customGaugeResetForNewTurn_battle_startIntro(void) {
-    GUEST_CALL(battle_customGaugeResetForNewTurn);
-    return (call_battle_customGaugeResetForNewTurn_result_battle_startIntro){ R1, R2, R3, R4, G(Rec_winner_countdown_obj, R5), R6, R7, R8, R9, R10, R11, R12 };
+    GaugeResetOutputs out = reset_custom_gauge_for_new_turn();
+    return (call_battle_customGaugeResetForNewTurn_result_battle_startIntro){ out.r1, out.r2, out.r3, out.r4, out.r5, out.r6, out.r7, out.r8, out.r9, out.r10, out.r11, out.r12 };
 }
 
 SetCustGaugeResult set_cust_gauge(u32 requested);
@@ -3872,19 +3838,10 @@ static inline void call_SetCustGauge_battle_startIntro(u32 requested) {
     set_cust_gauge(requested);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_startIntro;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_startIntro call_battle_dispatchKindEffect_801E792_battle_startIntro(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_startIntro){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+/* generated wrapper: battle_dispatchKindEffect_801E792 calls its typed function dispatch_kind_effect directly (C values).
+ * Returns the value the effect start leaves for the intro's caller. */
+static inline u32 call_battle_dispatchKindEffect_801E792_battle_startIntro(u32 kind, u32 arg1, u32 arg2, u32 arg3) {
+    return dispatch_kind_effect(kind, arg1, arg2, arg3, false).r3;
 }
 
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
@@ -3893,28 +3850,36 @@ static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_startIntro(v
     return check_cross_net_battle_ready(false).status;
 }
 
-/* Note on the last check: it reported 0 failures, but all 10 captured calls were
- * out of domain, so nothing was compared. This port is still UNVERIFIED.
- * Rechecking it against the assembly showed no difference in memory writes or
- * call order, so the logic is unchanged. The report does not say why the calls
- * were rejected; the harness or its snapshots need to be checked for that. */
+enum {
+    INTRO_STEP_SET_UP = 4,      /* step value once the one-time intro setup has run */
+    INTRO_TIMER_FRAMES = 0x1E,
+    INTRO_NEXT_STATE = 4        /* state word written when the link is ready */
+};
 
-/* Offsets into the battle sequence state that r5 points to */
-#define INTRO_STATE_WORD    0   /* state word, rewritten when the intro is done */
-#define INTRO_STEP          3   /* 0 until the one-time intro setup has run */
-#define INTRO_SUBSTEP       4
-#define INTRO_TIMER         8
-
-#define INTRO_STEP_SET_UP   4
-#define INTRO_TIMER_FRAMES  0x1E
-#define INTRO_NEXT_STATE    4
+/* Values the intro hands on to its caller, as its callees left them */
+typedef struct {
+    u32 lastLeftover;   /* second player's new buttons, or what the effect start left */
+    u32 alliance;       /* alliance of the last joypad update */
+    u32 carriedA;
+    u32 carriedB;
+    u32 carriedC;
+    u32 carriedD;
+} BattleIntroResult_battle_startIntro;
 
 /* Run one frame of the battle intro. On the first frame, set the intro timer,
- * reset the custom gauge and dispatch effect kind 0. Once the cross-net
- * readiness check returns 0, move on to the next battle state. */
-static void run_battle_intro(Rec_run_battle_intro_state *state) {
-    call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(0);
-    call_battle_updateNaviAIJoypad_8012DFC_battle_startIntro(1);
+ * reset the custom gauge and start effect kind 0. Once the cross-net
+ * readiness check returns 0, move on to the next battle state.
+ * heldButtonsOut is stored as soon as each value is known, because the effect
+ * start and the readiness check may replace it afterwards. */
+static BattleIntroResult_battle_startIntro run_battle_intro(Rec_run_battle_intro_state *state, u32 *heldButtonsOut,
+                                          u32 carriedA, u32 carriedB, u32 carriedC, u32 carriedD) {
+    update_navi_ai_joypad(0);
+    JoypadResult joypad = update_navi_ai_joypad(1);
+    *heldButtonsOut = joypad.previousHeld;
+    BattleIntroResult_battle_startIntro intro = {
+        joypad.buttonsOrState, joypad.alliance,
+        carriedA, carriedB, carriedC, carriedD
+    };
 
     if (state->unk_03 == 0) {
         state->unk_04 = 0;
@@ -3924,18 +3889,31 @@ static void run_battle_intro(Rec_run_battle_intro_state *state) {
         call_battle_customGaugeResetForNewTurn_result_battle_startIntro gauge =
             call_battle_customGaugeResetForNewTurn_battle_startIntro();
         call_SetCustGauge_battle_startIntro(0);
-        /* r2-r7 reach the effect dispatcher as the gauge reset left them */
-        call_battle_dispatchKindEffect_801E792_battle_startIntro(0, 0, gauge.r2, gauge.r3, gauge.r4,
-                                               gauge.r5, gauge.r6, gauge.r7);
+
+        /* the effect start takes two values as the gauge reset left them */
+        *heldButtonsOut = gauge.effectArg2;
+        intro.lastLeftover =
+            call_battle_dispatchKindEffect_801E792_battle_startIntro(0, 0, gauge.effectArg2, gauge.effectArg3);
+
+        intro.carriedA = gauge.carriedA;
+        intro.carriedB = gauge.carriedB;
+        intro.carriedC = gauge.carriedC;
+        intro.carriedD = gauge.carriedD;
     }
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_startIntro() == 0)
         state->unk_00 = INTRO_NEXT_STATE;
+
+    return intro;
 }
 
 /* battle_startIntro(r5 = battle sequence state) */
 Next battle_startIntro(void) {
-    run_battle_intro(G(Rec_run_battle_intro_state, R5));
+    u32 sequence = R5, saved6 = R6;
+    BattleIntroResult_battle_startIntro intro = run_battle_intro(G(Rec_run_battle_intro_state, sequence), &R2, R8, R9, R11, R12);
+    R3 = intro.lastLeftover, R7 = intro.alliance;
+    R8 = intro.carriedA, R9 = intro.carriedB, R11 = intro.carriedC, R12 = intro.carriedD;
+    R5 = sequence, R6 = saved6;
     RETURN_TO_CALLER();
 }
 

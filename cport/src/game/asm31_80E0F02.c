@@ -9289,106 +9289,91 @@ Next battleObject_freeSlotStep_80E2FE0(void) {
 }
 
 /* ── battle_spawnType4Obj24WithPanelList_80E2FE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; BattleObject *r5; } call_object_spawnType4_result_sub_80E2FE8;
-/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
-static inline call_object_spawnType4_result_sub_80E2FE8 call_object_spawnType4_sub_80E2FE8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(object_spawnType4);
-    return (call_object_spawnType4_result_sub_80E2FE8){ R2, R3, G(BattleObject, R5) };
-}
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
+u32 get_other_panels_filtered(u32 required, u32 forbidden, BattleObject *object, u8 *panel_list);
+PatternTilesResult collect_matching_pattern_tiles(u32 origin_col, u32 origin_row, u32 wanted_set, u32 wanted_clear, u32 pattern_index, u32 alliance, u8 *out_buf);
 
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelsExceptCurrentFiltered_result;
-/* register form: generated wrapper: object_getPanelsExceptCurrentFiltered has no typed C interface yet */
-static inline call_object_getPanelsExceptCurrentFiltered_result call_object_getPanelsExceptCurrentFiltered(u32 r2, u32 r3, u32 r5, u8 *r7) {
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(object_getPanelsExceptCurrentFiltered);
-    return (call_object_getPanelsExceptCurrentFiltered_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    PATTERN_OBJECT_INDEX = 0x24,        /* type-4 object that holds the panel list */
+    SELECTOR_PANEL_SEARCH = 0x80,       /* selector bit: search all panels instead of using a pattern */
+    SELECTOR_TABLE_INDEX_MASK = 0x7F,   /* selector bits: panel search mask table entry */
+    PATTERN_TILE_WANTED_SET = 0x10000,  /* panel flags a pattern tile must have */
+    PATTERN_TILE_WANTED_CLEAR = 0       /* panel flags a pattern tile must not have */
+};
 
-typedef struct { u32 r0, r1, r2, r3; } call_battle_collectMatchingPatternTiles_result;
-/* register form: generated wrapper: battle_collectMatchingPatternTiles has no typed C interface yet */
-static inline call_battle_collectMatchingPatternTiles_result call_battle_collectMatchingPatternTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_collectMatchingPatternTiles);
-    return (call_battle_collectMatchingPatternTiles_result){ R0, R1, R2, R3 };
-}
+/* The result for the callers, plus the scratch word that the last step leaves behind:
+ * it is (what the callee left & scratch_keep) | scratch_value. */
+typedef struct {
+    PatternSpawnResult values;
+    u32 scratch_keep;
+    u32 scratch_value;
+} PatternSpawnOutcome;
 
-/* Values the adapter writes back: r0 and r1 as the original leaves them, and the caller's r5.
- * The original pops r0, r1 and r5 after the spawn call, so on the early exit they
- * keep their entry values. r2 and r3 come out of the last wrapper call, as in the original. */
-
-/* Spawn a type-4 object (type 0x24). If the spawn fails, return at once.
- * Otherwise set the object's Timer2 to the timer and fill Param2 from either
+/* Spawn a type-4 object (type 0x24). If the spawn fails, return at once with the selector and timer.
+ * Otherwise set the object's Timer2 to the timer and fill Param2 with the number of panels from either
  * a panel search (bit 7 of selector set) or a pattern-tile collection (bit 7 clear).
- * selector = pattern selector, timer = Timer2 value, spawn_r2..spawn_r4 = spawn arguments,
+ * selector = pattern selector, timer = Timer2 value, the three spawn values = spawn arguments,
  * caller = the caller's object (its alliance is read on the tile path). */
-PatternSpawnResult spawn_pattern_object(u32 selector, u32 timer, u32 spawn_r2,
-                                               u32 spawn_r3, u32 spawn_r4, BattleObject *caller) {
-    PatternSpawnResult out = { selector, timer, (uintptr_t)caller };
-    call_object_spawnType4_result_sub_80E2FE8 spawn;
-    BattleObject *object;
+static PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u32 spawn_y,
+                                                             u32 spawn_z, u32 spawn_params, BattleObject *caller) {
+    PatternSpawnOutcome out = { { selector, timer, (uintptr_t)caller }, 0, 0 };
+    SpawnedBattleObject spawn = spawn_type4(PATTERN_OBJECT_INDEX, timer, spawn_y, spawn_z, spawn_params);
+    BattleObject *object = spawn.object;
 
-    spawn = call_object_spawnType4_sub_80E2FE8(0x24, timer, spawn_r2, spawn_r3, spawn_r4);
-    object = spawn.r5;
-    if (object == 0)
+    if (object == NULL) {
+        out.scratch_value = spawn.z_or_pool_end;
         return out;
+    }
 
     object->Timer2 = timer;
 
-    if (selector & 0x80) {
-        /* Bit 7 set: look up the 8-byte table entry chosen by bits 0..6 and search for panels. */
-        const Rec_byte_8019C34 *table = &byte_8019C34[(selector & 0x7F)];
-        call_object_getPanelsExceptCurrentFiltered_result panels;
+    if (selector & SELECTOR_PANEL_SEARCH) {
+        /* Look up the required/forbidden panel flags and list every other panel that matches. */
+        const Rec_byte_8019C34 *masks = &byte_8019C34[selector & SELECTOR_TABLE_INDEX_MASK];
+        u32 forbidden;
+        u32 count;
 
         object->PanelXY = 0;
-        panels = call_object_getPanelsExceptCurrentFiltered(table->unk_00, table->unk_04,
-                                                            (uintptr_t)object, &object->ExtraByte60);
-        object->Param2 = panels.r0;
-        out.r0 = panels.r0;
-        out.r1 = panels.r1;
+        forbidden = masks->unk_04;
+        count = get_other_panels_filtered(masks->unk_00, forbidden, object, object->ExtraVars);
+        object->Param2 = count;
+        out.values = (PatternSpawnResult){ count, 0, (uintptr_t)caller };
+        out.scratch_value = forbidden;
     } else {
-        /* Bit 7 clear: collect pattern tiles matching the object's parameters and the
-         * caller's alliance. The selector is passed as r4. */
-        call_battle_collectMatchingPatternTiles_result tiles;
-
-        tiles = call_battle_collectMatchingPatternTiles(
+        /* Collect the pattern's tiles around the object's origin for the caller's alliance. */
+        PatternTilesResult tiles = collect_matching_pattern_tiles(
             object->Param3,
             object->Param4,
-            0x10000,
-            0,
+            PATTERN_TILE_WANTED_SET,
+            PATTERN_TILE_WANTED_CLEAR,
             selector,
             caller->Alliance,
-            (uintptr_t)object + 0x60);
-        object->Param2 = tiles.r0;
-        out.r0 = tiles.r0;
-        out.r1 = tiles.r1;
+            object->ExtraVars);
+
+        object->Param2 = tiles.count;
+        out.values = (PatternSpawnResult){ tiles.count, tiles.leftover, (uintptr_t)caller };
+        out.scratch_keep = -1;   /* all bits: keep what the tile search left */
     }
 
     return out;
 }
 
-/* battle_spawnType4Obj24WithPanelList_80E2FE8(r0..r5) -> r0 r1 r5; r2 r3 are left by the last callee, r4 r6 r7 are preserved. */
+/* Spawn the panel-list object for a caller that only needs the main results. */
+PatternSpawnResult spawn_pattern_object(u32 selector, u32 timer, u32 spawn_y,
+                                               u32 spawn_z, u32 spawn_params, BattleObject *caller) {
+    return spawn_pattern_object_with_scratch(selector, timer, spawn_y, spawn_z, spawn_params, caller).values;
+}
+
+/* battle_spawnType4Obj24WithPanelList_80E2FE8(r0..r5) -> r0 r1 r3; r4 r5 r6 r7 are preserved.
+ * r3 starts the call as 0 (the tile search's forbidden flags) so that the tile path ends with what the search leaves. */
 Next battle_spawnType4Obj24WithPanelList_80E2FE8(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops these */
-    PatternSpawnResult res = spawn_pattern_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R5 = res.r5;
-    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops these */
+    u32 spawn_z = R3;
+    R3 = PATTERN_TILE_WANTED_CLEAR;
+    PatternSpawnOutcome res = spawn_pattern_object_with_scratch(R0, R1, R2, spawn_z, R4, G(BattleObject, R5));
+    R0 = res.values.r0, R1 = res.values.r1;
+    R3 = (R3 & res.scratch_keep) | res.scratch_value;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

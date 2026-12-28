@@ -829,68 +829,58 @@ Next npc_initLeapMovement_809e944(void) {
 }
 
 /* ── npc_updateLeapMovement_809e95e ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e;
 u32 enable_npc_script_0x19(OverworldNPCObject *npc);
-/* generated wrapper: npc_enableScript0x19_809f516 calls its typed function enable_npc_script_0x19 directly (C values, no guest registers) */
-static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(OverworldNPCObject *r5) {
-    u32 result = enable_npc_script_0x19(r5);
-    return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ result, (result == 0), ((s32)result < 0) };
-}
-
+void check_z_coord_modifiers(u32 object);
 
 /* One frame of an overworld NPC's leap: move along the leap direction, apply the
- * accelerating hop delta to Z, and land once Z drops below the floor. */
-NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
-    NpcLeapResult result;
+ * accelerating hop delta to Z, and land once Z drops below the floor.
+ * floorHeight is the ground height looked up under the NPC, in whole units. */
+NpcLeapResult update_npc_leap(OverworldNPCObject *npc, u32 floorHeight) {
+    NpcLeapResult result = {0};
 
-    result.floorZ = call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e((u32)(uintptr_t)npc + oOverworldNPCObject_Coords).r0 << 16;
+    result.floorZ = floorHeight << 16;
 
-    /* Table entry: which coordinate to move, and whether to subtract or add. */
-    Rec_NPCLeapDirectionTable *entry = G(Rec_NPCLeapDirectionTable, A_NPCLeapDirectionTable + (u32)npc->LeapDirection * 2);
+    /* Table entry: which coordinate to move (unk_00), and whether to subtract (unk_01). */
+    const Rec_NPCLeapDirectionTable *entry = &NPCLeapDirectionTable + npc->LeapDirection;
     u32 axisOffset = entry->unk_00;
     u32 isNegative = entry->unk_01;
     u32 step = npc->MovementCoordOffset;
+    u16 *coord = (u16 *)((u8 *)npc + axisOffset);
 
     if (isNegative != 0)
-        ST16((u32)(uintptr_t)npc + axisOffset, LD16((u32)(uintptr_t)npc + axisOffset) - step);
+        *coord -= step;
     else
-        ST16((u32)(uintptr_t)npc + axisOffset, LD16((u32)(uintptr_t)npc + axisOffset) + step);
+        *coord += step;
 
-    u32 compounded = npc->HopDeltaCompounded
-                   + npc->HopDelta;
+    u32 compounded = npc->HopDeltaCompounded + npc->HopDelta;
     npc->HopDeltaCompounded = compounded;
 
-    result.previousZ = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z);
+    /* The whole Z word, not only its first halfword. */
+    u32 *z = (u32 *)&npc->Z;
+    result.previousZ = *z;
     result.newZ = compounded + result.previousZ;
 
     if ((s32)(result.newZ - result.floorZ) < 0) {
         /* Landed: snap to the floor, unlock interaction and resume the script. */
-        ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, result.floorZ);
+        *z = result.floorZ;
         npc->InteractionLocked = 0;
-        call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e script = call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(npc);
-        result.r0 = script.r0;
-        result.nzValue = script.n ? 0x80000000u : (script.z ? 0u : 1u);
+        enable_npc_script_0x19(npc);
     } else {
-        ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, result.newZ);
-        result.r0 = result.newZ;
-        result.nzValue = result.newZ - result.floorZ;
+        *z = result.newZ;
     }
     return result;
 }
 
 /* npc_updateLeapMovement_809e95e(r5 = overworld NPC object) */
 Next npc_updateLeapMovement_809e95e(void) {
-    NpcLeapResult result = update_npc_leap(G(OverworldNPCObject, R5));
+    /* The floor lookup runs register code: it overwrites the return address, so
+     * that is held here, and it leaves the floor height where its argument went in. */
+    u32 returnAddress = LR;
+    R0 = R5 + oOverworldNPCObject_Coords;
+    check_z_coord_modifiers(R0);
+    NpcLeapResult result = update_npc_leap(G(OverworldNPCObject, R5), R0);
     R2 = result.floorZ;
+    LR = returnAddress;
     RETURN_TO_CALLER();
 }
 

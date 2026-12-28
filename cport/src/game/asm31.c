@@ -3604,16 +3604,9 @@ Next battle_damageObjectColumn(void) {
 void init_object_sprite_battleObject_initSpriteAndShadow_80B909C(BattleObject *obj);
 void run_current_action_phase(BattleObject *object, const u32 *phase_handlers, u32 sound_param, bool carry, bool overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result0, result1, result2, result3, result4, result5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x7_80B9078;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0x7_80B9078 call_object_updateSpriteTimestop_t1_0x7_80B9078(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0x7_80B9078){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
-/* Selectors of off_80B9090 (a byte offset; the ROM words, in order: 0x080b909d, 0x080b90e5, 0x08003459). */
+/* Selectors of off_80B9090 (byte offsets into the handler table). */
 enum {
     RUN_BATTLE_OBJECT_INIT_SPRITE_AND_SHADOW_80B909C = 0,
     RUN_BATTLE_OBJECT_DISPATCH_CUR_ACTION_PHASE_80B90E4 = 4,
@@ -3623,31 +3616,29 @@ enum {
 /* Per-frame update of the object: run the handler for its current state
  * (battleObject_initSpriteAndShadow_80B909C, battleObject_dispatchCurActionPhase_80B90E4 or object_freeMemory), then let the sprite react
  * to time stop. CurState is stored as a byte offset into the handler table.
- * objectAddress is the guest address of the same object, as the callees expect it. */
-static void update_object_t1_0x7_80B9078(BattleObject *object, u32 objectAddress) {
-    u32 state = object->CurState;
-
-    switch (state) {
+ * phase_handlers is the table of action phase handlers for this kind of object. */
+static void update_object_t1_0x7_80B9078(BattleObject *object, const u32 *phase_handlers, u32 palette_record, u32 last_value,
+                                         bool carry, bool overflow) {
+    switch (object->CurState) {
     case RUN_BATTLE_OBJECT_INIT_SPRITE_AND_SHADOW_80B909C:
         init_object_sprite_battleObject_initSpriteAndShadow_80B909C(object);
         break;
     case RUN_BATTLE_OBJECT_DISPATCH_CUR_ACTION_PHASE_80B90E4:
-        run_current_action_phase(object, G(u32, A_off_80B90F8), 0, false, false);
+        run_current_action_phase(object, phase_handlers, 0, false, false);
         break;
     case RUN_OBJECT_FREE_MEMORY_OFF_80B9090:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf755b500) */
+    default:   /* out of domain: the offset is past the handler table or not a multiple of an entry */
         break;
     }
 
-    /* Its registers and flags are what this function returns to the caller. */
-    call_object_updateSpriteTimestop_t1_0x7_80B9078(objectAddress);
+    advance_sprite_timestop((ObjectHeader *)object, (ObjectHeader *)object, object, palette_record, last_value, carry, overflow);
 }
 
-/* t1_0x7_80B9078(r5 = object); outputs are left by the callees */
+/* t1_0x7_80B9078(r5 = object) */
 Next t1_0x7_80B9078(void) {
-    update_object_t1_0x7_80B9078(G(BattleObject, R5), R5);
+    update_object_t1_0x7_80B9078(G(BattleObject, R5), G(u32, A_off_80B90F8), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -4649,46 +4640,40 @@ Next battle_applyElementToPanelRegion(void) {
 void init_default_battle_object(BattleObject *object);
 void run_current_action_sub_80B951E(BattleObject *object, u32 shared_param, u32 attack_param, u32 fire_saved_first, u32 fire_saved_second, bool carry, bool overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, spriteObject; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x9_80B94BC;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0x9_80B94BC call_object_updateSpriteTimestop_t1_0x9_80B94BC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0x9_80B94BC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
-/* Selectors of off_80B94D4 (a byte offset; the ROM words, in order: 0x080b94e1, 0x080b951f, 0x08003459). */
+/* CurState values: byte offsets into the handler table off_80B94D4. */
 enum {
-    RUN_BATTLE_INIT_OBJECT_DEFAULT = 0,
-    RUN_BATTLE_OBJECT_RUN_CUR_ACTION_HANDLER_80B951E = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80B94D4 = 8,
+    STATE_INIT_t1_0x9_80B94BC = 0,
+    STATE_RUN_ACTION_t1_0x9_80B94BC = 4,
+    STATE_FREE_t1_0x9_80B94BC = 8,
 };
 
 /* Per-frame update of this battle object: run the handler for its current
  * state (init, active or free), then advance its sprite unless time is stopped. */
-static void update_object_t1_0x9_80B94BC(BattleObject *object, u32 attack_param, u32 fire_saved_first, u32 fire_saved_second) {
-    u32 state = object->CurState;
-
-    switch (state) {
-    case RUN_BATTLE_INIT_OBJECT_DEFAULT:
+static void update_object_t1_0x9_80B94BC(BattleObject *object, ObjectHeader *header, u32 palette_record, u32 attack_param,
+                                         u32 fire_saved_first, u32 fire_saved_second, bool carry, bool overflow) {
+    switch (object->CurState) {
+    case STATE_INIT_t1_0x9_80B94BC:
         init_default_battle_object(object);
         break;
-    case RUN_BATTLE_OBJECT_RUN_CUR_ACTION_HANDLER_80B951E:
+    case STATE_RUN_ACTION_t1_0x9_80B94BC:
         run_current_action_sub_80B951E(object, 0, attack_param, fire_saved_first, fire_saved_second, false, false);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80B94D4:
+    case STATE_FREE_t1_0x9_80B94BC:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf754b500) */
+    default:   /* out of domain: not an entry of the handler table */
         break;
     }
-    call_object_updateSpriteTimestop_t1_0x9_80B94BC((uintptr_t)object);
+    advance_sprite_timestop(header, header, object, palette_record, attack_param, carry, overflow);
 }
 
-/* t1_0x9_80B94BC(battle object in R5); R0-R3 and flags are left by the sprite update */
+/* t1_0x9_80B94BC(battle object in R5) */
 Next t1_0x9_80B94BC(void) {
-    update_object_t1_0x9_80B94BC(G(BattleObject, R5), R3, R4, R6);
+    u32 object = R5;
+    update_object_t1_0x9_80B94BC(G(BattleObject, R5), G(ObjectHeader, R5), R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG());
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -7142,52 +7127,41 @@ Next sub_80B9F0E(void) {
 void init_object_sprite_sub_80B9F68(BattleObject *object);
 void dispatch_cur_action_battle_objDispatchCurAction(BattleObject *object, u32 soundParam, bool carry, bool overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 ret0, ret1, ret2, ret3, ret4, object; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0xd_80B9F44;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0xd_80B9F44 call_object_updateSpriteTimestop_t1_0xd_80B9F44(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0xd_80B9F44){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
-/* Selectors of off_80B9F5C (a byte offset; the ROM words, in order: 0x080b9f69, 0x080b9fa7, 0x08003459). */
+/* Object states, as byte offsets into the handler table off_80B9F5C. */
 enum {
-    RUN_BATTLE_OBJECT_INIT_SPRITE_ON_PANEL_80B9F68 = 0,
-    RUN_BATTLE_OBJ_DISPATCH_CUR_ACTION = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80B9F5C = 8,
+    STATE_INIT_t1_0xd_80B9F44 = 0,
+    STATE_DISPATCH_ACTION = 4,
+    STATE_FREE_t1_0xd_80B9F44 = 8,
 };
 
-/* Per-frame update of a battle object: run the handler for its current state
- * (battleObject_initSpriteOnPanel_80B9F68, battle_objDispatchCurAction or object_freeMemory), then update
- * its sprite, respecting timestop. */
-static void update_battle_object_t1_0xd_80B9F44(BattleObject *object) {
-    /* CurState is a byte offset into the handler table (0, 4 or 8) */
-    u32 state = object->CurState;
-    /* State handler table */
-
-    switch (state) {
-    case RUN_BATTLE_OBJECT_INIT_SPRITE_ON_PANEL_80B9F68:
+/* Per-frame update of a battle object: run the handler for its current state (set up the sprite on its
+ * panel, dispatch the current action, or free the object), then advance its sprite animation,
+ * respecting timestop. */
+static void update_battle_object_t1_0xd_80B9F44(BattleObject *object, u32 palette_record, u32 last_value,
+                                                bool carry, bool overflow) {
+    switch (object->CurState) {
+    case STATE_INIT_t1_0xd_80B9F44:
         init_object_sprite_sub_80B9F68(object);
         break;
-    case RUN_BATTLE_OBJ_DISPATCH_CUR_ACTION:
+    case STATE_DISPATCH_ACTION:
         dispatch_cur_action_battle_objDispatchCurAction(object, 0, false, false);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80B9F5C:
+    case STATE_FREE_t1_0xd_80B9F44:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf754b500) */
+    default:   /* out of domain: the table has only these three handlers */
         break;
     }
 
-    /* the handlers keep the object pointer, so this is still the same object */
-    call_object_updateSpriteTimestop_t1_0xd_80B9F44((uintptr_t)object);
+    advance_sprite_timestop((ObjectHeader *)object, (ObjectHeader *)object, object,
+                            palette_record, last_value, carry, overflow);
 }
 
-/* t1_0xd_80B9F44(r5 = battle object); output registers and flags are whatever
- * object_updateSpriteTimestop leaves behind. */
+/* t1_0xd_80B9F44(r5 = battle object) */
 Next t1_0xd_80B9F44(void) {
-    update_battle_object_t1_0xd_80B9F44(G(BattleObject, R5));
+    update_battle_object_t1_0xd_80B9F44(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -9937,14 +9911,7 @@ Next battle_claimTypedPanelForAlliance(void) {
 void setup_sprite_and_enter_update(BattleObject *obj, u32 held_value_a, u32 held_value_b, u32 held_value_c);
 void run_battle_object_action(BattleObject *object, u32 objectAddr, u32 soundArg, u32 panelArg, u32 spawnArg, bool carry, bool overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch0, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C call_object_updateSpriteTimestop_t1_0x10_80BAA8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
 /* Selectors of off_80BAAA4 (a byte offset; the ROM words, in order: 0x080baab1, 0x080bab01, 0x08003459). */
 enum {
@@ -9955,7 +9922,8 @@ enum {
 
 /* Per-frame update of a battle object: run the handler for its current state
  * (set up sprite, update, or free), then advance its sprite, respecting timestop. */
-static void update_object_t1_0x10_80BAA8C(BattleObject *object, u32 held_value_a, u32 held_value_b, u32 held_value_c, u32 panelArg, u32 spawnArg) {
+static void update_object_t1_0x10_80BAA8C(BattleObject *object, u32 held_value_a, u32 held_value_b, u32 held_value_c, u32 panelArg, u32 spawnArg,
+                                          u32 palette_record, bool carry, bool overflow) {
     /* CurState is a byte offset into the handler table (0, 4 or 8) */
     u32 state = object->CurState;
 
@@ -9964,7 +9932,7 @@ static void update_object_t1_0x10_80BAA8C(BattleObject *object, u32 held_value_a
         setup_sprite_and_enter_update(object, held_value_a, held_value_b, held_value_c);
         break;
     case RUN_BATTLE_OBJECT_RUN_CUR_ACTION_TICK_80BAB00:
-        run_battle_object_action(object, (u32)(uintptr_t)object, 0, panelArg, spawnArg, false, false);
+        run_battle_object_action(object, (uintptr_t)object, 0, panelArg, spawnArg, false, false);
         break;
     case RUN_OBJECT_FREE_MEMORY_OFF_80BAAA4:
         release_battle_object_memory(object);
@@ -9972,12 +9940,14 @@ static void update_object_t1_0x10_80BAA8C(BattleObject *object, u32 held_value_a
     default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf753b500) */
         break;
     }
-    call_object_updateSpriteTimestop_t1_0x10_80BAA8C((uintptr_t)object);
+    advance_sprite_timestop((ObjectHeader *)object, (ObjectHeader *)object, object, palette_record, panelArg, carry, overflow);
 }
 
 /* t1_0x10_80BAA8C(r5 = battle object) */
 Next t1_0x10_80BAA8C(void) {
-    update_object_t1_0x10_80BAA8C(G(BattleObject, R5), R8, R9, R12, R3, R7);
+    u32 object = R5;
+    update_object_t1_0x10_80BAA8C(G(BattleObject, R5), R8, R9, R12, R3, R7, R2, CARRY_FLAG(), OVERFLOW_FLAG());
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -14327,49 +14297,39 @@ Next battle_attackPanelLine(void) {
 void init_battle_object_sub_80BBBBC(BattleObject *obj);
 void run_object_action_battleObject_dispatchActionTable_80BBC04(BattleObject *object, u32 sound_param);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spriteValue0, spriteValue1, spriteValue2, spriteValue3, spriteValue4, object; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x17_80BBB98;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0x17_80BBB98 call_object_updateSpriteTimestop_t1_0x17_80BBB98(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0x17_80BBB98){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
-/* Selectors of off_80BBBB0 (a byte offset; the ROM words, in order: 0x080bbbbd, 0x080bbc05, 0x08003459). */
+/* CurState is a byte offset into the state handler table (off_80BBBB0). */
 enum {
-    RUN_BATTLE_OBJECT_INIT_PANEL_SPRITE_AND_STATE_80BBBBC = 0,
-    RUN_BATTLE_OBJECT_DISPATCH_ACTION_TABLE_80BBC04 = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80BBBB0 = 8,
+    STATE_INIT_t1_0x17_80BBB98 = 0,
+    STATE_UPDATE_t1_0x17_80BBB98 = 4,
+    STATE_FREE_t1_0x17_80BBB98 = 8,
 };
 
 /* Object type 1, index 0x17: run the handler for the object's current state, then
- * update its sprite (which respects timestop). */
-static void update_t1_object_0x17(BattleObject *object) {
-    /* CurState is a byte offset into the table: init, update, free memory */
-    u32 state_offset = object->CurState;
-    /* State handler table in ROM */
-
-    switch (state_offset) {
-    case RUN_BATTLE_OBJECT_INIT_PANEL_SPRITE_AND_STATE_80BBBBC:
+ * update its sprite (which respects timestop). The palette record, last value,
+ * carry and overflow are handed on to the sprite update. */
+static void update_t1_object_0x17(BattleObject *object, u32 palette_record, u32 last_value, bool carry, bool overflow) {
+    switch (object->CurState) {
+    case STATE_INIT_t1_0x17_80BBB98:
         init_battle_object_sub_80BBBBC(object);
         break;
-    case RUN_BATTLE_OBJECT_DISPATCH_ACTION_TABLE_80BBC04:
+    case STATE_UPDATE_t1_0x17_80BBB98:
         run_object_action_battleObject_dispatchActionTable_80BBC04(object, 0);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80BBBB0:
+    case STATE_FREE_t1_0x17_80BBB98:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf752b500) */
+    default:   /* out of domain: not an entry of the state handler table */
         break;
     }
-    call_object_updateSpriteTimestop_t1_0x17_80BBB98((uintptr_t)object);
+    advance_sprite_timestop((ObjectHeader *)object, (ObjectHeader *)object, object,
+                            palette_record, last_value, carry, overflow);
 }
 
-/* t1_0x17_80BBB98(battle object in R5); registers and flags are left as
- * object_updateSpriteTimestop leaves them */
+/* t1_0x17_80BBB98(battle object in R5) */
 Next t1_0x17_80BBB98(void) {
-    update_t1_object_0x17(G(BattleObject, R5));
+    update_t1_object_0x17(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -40776,49 +40736,43 @@ Next battle_spawnEffectOnFrontPanel(void) {
 void init_object_sprite_and_state(BattleObject *object);
 void run_current_action_sub_80C21AC(BattleObject *obj, u32 sound_param, bool carry, bool overflow);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x34_80C2138;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t1_0x34_80C2138 call_object_updateSpriteTimestop_t1_0x34_80C2138(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t1_0x34_80C2138){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SpriteTimestopOutcome advance_sprite_timestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj, u32 palette_record, u32 last_value, bool carry, bool overflow);
 
-/* Selectors of off_80C2150 (a byte offset; the ROM words, in order: 0x080c215d, 0x080c21ad, 0x08003459). */
+/* Selectors of off_80C2150: CurState is a byte offset into the handler table. */
 enum {
-    RUN_BATTLE_INIT_R5_OBJECT_SPRITE_AND_STATE = 0,
-    RUN_BATTLE_OBJECT_RUN_CUR_ACTION_HANDLER_80C21AC = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80C2150 = 8,
+    STATE_INIT_t1_0x34_80C2138 = 0,
+    STATE_RUN_ACTION_t1_0x34_80C2138 = 4,
+    STATE_FREE_t1_0x34_80C2138 = 8,
 };
 
 /* Per-frame update of this battle object: run the handler for its current state
- * (init, main update or free), then advance its sprite, respecting timestop.
- * The sprite update takes the object's guest address, so it is passed alongside the pointer. */
-static void update_battle_object_t1_0x34_80C2138(BattleObject *object, u32 objectAddr) {
-    /* CurState is a byte offset into the table:
-     * 0 = battle_initR5ObjectSpriteAndState, 4 = battleObject_runCurActionHandler_80C21AC, 8 = object_freeMemory */
+ * (init, main update or free), then advance its sprite, respecting timestop. */
+static void update_battle_object_t1_0x34_80C2138(BattleObject *object, u32 palette_record, u32 last_value,
+                                                 bool carry, bool overflow) {
     u32 state = object->CurState;
 
     switch (state) {
-    case RUN_BATTLE_INIT_R5_OBJECT_SPRITE_AND_STATE:
+    case STATE_INIT_t1_0x34_80C2138:
         init_object_sprite_and_state(object);
         break;
-    case RUN_BATTLE_OBJECT_RUN_CUR_ACTION_HANDLER_80C21AC:
+    case STATE_RUN_ACTION_t1_0x34_80C2138:
         run_current_action_sub_80C21AC(object, 0, false, false);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80C2150:
+    case STATE_FREE_t1_0x34_80C2138:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b500) */
+    default:   /* out of domain: the table has only these three handlers */
         break;
     }
-    call_object_updateSpriteTimestop_t1_0x34_80C2138(objectAddr);
+    advance_sprite_timestop((ObjectHeader *)object, (ObjectHeader *)object, object,
+                            palette_record, last_value, carry, overflow);
 }
 
 /* t1_0x34_80C2138(r5 = battle object) */
 Next t1_0x34_80C2138(void) {
-    update_battle_object_t1_0x34_80C2138(G(BattleObject, R5), R5);
+    u32 object = R5;
+    update_battle_object_t1_0x34_80C2138(G(BattleObject, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -45033,29 +44987,59 @@ Next battle_objectTickWaitTimer(void) {
 }
 
 /* ── battleObject_dispatchCurPhaseHandler_80C3322 ── */
-/* Call one battle-object phase handler. The original loads r0 = phase byte and
- * r1 = handler address before the indirect call, so the handler sees both.
- * register form: the handler address comes from a run-time table, so it can only be
- * reached through an indirect guest call (mov lr, pc; bx rN) with r0, r1 and r5 set. */
-static void call_phase_handler_battleObject_dispatchCurPhaseHandler_80C3322(u32 phase, u32 handler_addr, u32 object) {
-    R0 = phase;
-    R1 = handler_addr;
-    R5 = object;
-    GUEST_CALL_ADDR(handler_addr);
-}
+void spawn_effect_advance_to_phase4(BattleObject *object);
+void snap_to_enemy_panel(BattleObject *obj);
+u32 battle_timer_tick_battle_timerCountdownStateUpdate(Rec_battle_timer_tick_battle_object *battle_object, u32 r1_in);
+CardDrawAnimResult card_draw_anim_update(BattleObject *obj);
+TimedObjectResult update_timed_object_sub_80C3408(BattleObject *object);
+
+/* Byte offsets into the phase handler table, as stored in the object's phase byte. */
+enum {
+    PHASE_SPAWN_EFFECT = 0,
+    PHASE_SNAP_TO_ENEMY = 4,
+    PHASE_TIMER_COUNTDOWN = 8,
+    PHASE_CARD_DRAW = 0xC,
+    PHASE_COUNTDOWN_AND_DESTROY = 0x10
+};
 
 /* Run the handler for the object's current phase. The phase byte is used directly as a
- * byte offset into the handler table (the original does not scale it). */
-static void dispatch_cur_phase_handler(Rec_dispatch_cur_phase_handler_object *object) {
+ * byte offset into the handler table (it is not scaled).
+ * handler_data starts as the handler's address, and the handler may replace it.
+ * The result carries the handler data and the object address as the handler leaves them;
+ * only the card draw phase supplies the other members. */
+static CardDrawAnimResult dispatch_cur_phase_handler(BattleObject *object, u32 object_addr, u32 *handler_data) {
     u32 phase = object->CurPhase;
-    u32 handler_addr = off_80C3334[phase / sizeof(*off_80C3334)];
-    call_phase_handler_battleObject_dispatchCurPhaseHandler_80C3322(phase, handler_addr, (u32)(uintptr_t)object);
+
+    *handler_data = off_80C3334[phase / sizeof(*off_80C3334)];
+
+    switch (phase) {
+    case PHASE_SPAWN_EFFECT:
+        spawn_effect_advance_to_phase4(object);
+        break;
+    case PHASE_SNAP_TO_ENEMY:
+        snap_to_enemy_panel(object);
+        break;
+    case PHASE_TIMER_COUNTDOWN:
+        *handler_data = battle_timer_tick_battle_timerCountdownStateUpdate(
+            (Rec_battle_timer_tick_battle_object *)object, *handler_data);
+        break;
+    case PHASE_CARD_DRAW:
+        return card_draw_anim_update(object);
+    case PHASE_COUNTDOWN_AND_DESTROY:
+        update_timed_object_sub_80C3408(object);
+        break;
+    default: /* past the five-entry table: out of domain */
+        break;
+    }
+    return (CardDrawAnimResult){ 0, *handler_data, 0, object_addr };
 }
 
 /* battleObject_dispatchCurPhaseHandler_80C3322 (080C3322-080C3348 THUMB)
- * inputs: r5 = battle object; outputs: whatever the phase handler leaves */
+ * inputs: r5 = battle object; outputs: r1 and r5 as the phase handler leaves them */
 Next battleObject_dispatchCurPhaseHandler_80C3322(void) {
-    dispatch_cur_phase_handler(G(Rec_dispatch_cur_phase_handler_object, R5));
+    CardDrawAnimResult result = dispatch_cur_phase_handler(G(BattleObject, R5), R5, &R1);
+    R1 = result.r1;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 

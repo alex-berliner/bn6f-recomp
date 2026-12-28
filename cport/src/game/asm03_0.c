@@ -2132,21 +2132,9 @@ static inline u32 call_GetBattleEffects_battle_endChipSelectionBeginTurn_8026DC4
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_setHudVariant_result;
-/* register form: generated wrapper: battle_setHudVariant has no typed C interface yet */
-static inline call_battle_setHudVariant_result call_battle_setHudVariant(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_setHudVariant);
-    return (call_battle_setHudVariant_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
-}
+void set_hud_variant(u32 variant);
 
-typedef struct { u32 r0, r1, r2, r3; bool v; } call_battle_doBothTrackedIdsMatch_800B46C_result;
-/* register form: generated wrapper: battle_doBothTrackedIdsMatch_800B46C has no typed C interface yet */
-static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBothTrackedIdsMatch_800B46C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_doBothTrackedIdsMatch_800B46C);
-    return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
-}
+TrackedIdMatch match_tracked_ids(u32 id);
 
 void battle_resetLinkSyncFlags(void);
 /* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
@@ -2154,18 +2142,9 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     battle_resetLinkSyncFlags();
 }
 
-/* register form: transferBattleHandNaviStats_800B3D8 keeps r3, which this function hands on (its typed function does not) */
-static inline void call_transferBattleHandNaviStats_800B3D8(void) {
-    GUEST_CALL(transferBattleHandNaviStats_800B3D8);
-}
+void transfer_battle_hand_navi_stats(void);
 
-typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
-}
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
 
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
@@ -2179,58 +2158,72 @@ static inline void call_dispatch_801DA48(u32 mask) {
     run_selected_routines(mask);
 }
 
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
-}
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
-/* battle_endChipSelectionBeginTurn_8026DC4 (0x08026DC4): end chip selection and begin the turn.
- * state = the battle state struct, passed in r5. Results are written through the
- * wrapper calls and the struct, so the adapter needs no outputs of its own. */
-void battle_endChipSelectionBeginTurn(S20364C0 *state) {
+enum {
+    BATTLE_EFFECT_HUD_REFRESH = 8,        /* battle effect bit: the HUD is redone when the turn starts */
+    HUD_VARIANT_DEFAULT = 0,
+    TURN_SYNC_ID = 0x56789123,            /* id both tracked slots must hold before the turn starts */
+    HUD_VARIANT_UPDATE_BIT = 0x1000,      /* HUD update handler bit */
+    TURN_SCENE_ROUTINE_BIT = 2,           /* battle scene setup routine run at turn start */
+    TURN_REQUEST_BIT = 2,                 /* request bit posted at turn start */
+    TUTORIAL_STEP_NONE_battle_endChipSelectionBeginTurn_8026DC4 = 0xFF,
+    TUTORIAL_STEP_NO_PROMPT_A = 3,
+    TUTORIAL_STEP_NO_PROMPT_B = 4,
+    TUTORIAL_STEP_NO_PROMPT_C = 5,
+    CUST_STATE_TUTORIAL_PROMPT = 0x30,
+    SELECTION_STATE_BEGIN_TURN = 8
+};
+
+/* End chip selection and begin the turn once both tracked ids match.
+ * checked_id receives the sync id at the time of the check (later calls may replace it);
+ * transfer_kept is a value that must survive the hand transfer.
+ * Returns the second tracked id while waiting, else the request word. */
+static u32 battle_endChipSelectionBeginTurn(S20364C0 *state, u32 *checked_id, u32 *transfer_kept) {
     /* First pass this turn: end the custom gauge, tally chips, back up state. */
     if (state->StateHandled == 0) {
         call_battle_customGauge_EndTurn_8027D78();
         state->StateHandled = 1;
         call_folder_tallyChipsByClass_802A4FC();
         call_battle_backupStateForRestart_800B3A2();
-        if (call_GetBattleEffects_battle_endChipSelectionBeginTurn_8026DC4() & 8)      /* effect bit 8: reset HUD variant */
-            call_battle_setHudVariant(0);
+        if (call_GetBattleEffects_battle_endChipSelectionBeginTurn_8026DC4() & BATTLE_EFFECT_HUD_REFRESH)
+            set_hud_variant(HUD_VARIANT_DEFAULT);
     }
 
     /* Continue only when the tracked IDs match. */
-    u32 idsMatch = call_battle_doBothTrackedIdsMatch_800B46C(0x56789123).r0;
-    if (idsMatch == 0)
-        return;
+    TrackedIdMatch match = match_tracked_ids(TURN_SYNC_ID);
+    *checked_id = TURN_SYNC_ID;
+    if (match.matched == 0)
+        return match.tracked_id;
 
     call_battle_resetLinkSyncFlags_800B460();
-    call_transferBattleHandNaviStats_800B3D8();
-    if (call_GetBattleEffects_battle_endChipSelectionBeginTurn_8026DC4() & 8) {    /* effect bit 8: clear and dispatch flag 0x1000 */
-        call_flags_clearBits_eStruct2035280_801BED6(0x1000);
-        call_dispatch_801DACC_battle_endChipSelectionBeginTurn_8026DC4(0x1000);
+    u32 held_value = *transfer_kept;
+    transfer_battle_hand_navi_stats();
+    *transfer_kept = held_value;
+    *checked_id = TURN_SYNC_ID;
+    if (call_GetBattleEffects_battle_endChipSelectionBeginTurn_8026DC4() & BATTLE_EFFECT_HUD_REFRESH) {
+        flags_clear_bits_eStruct2035280(HUD_VARIANT_UPDATE_BIT);
+        call_dispatch_801DACC_battle_endChipSelectionBeginTurn_8026DC4(HUD_VARIANT_UPDATE_BIT);
     }
-    call_dispatch_801DA48(2);
-    call_eStruct2035280_SetRequestBits_801BECC(2);
+    call_dispatch_801DA48(TURN_SCENE_ROUTINE_BIT);
+    SetRequestBitsResult request = set_request_bits_eStruct2035280_SetRequestBits_801BECC(TURN_REQUEST_BIT);
 
-    /* Mode 0xFF, 3, 4 or 5 sends the state to 8; anything else resets the
-     * fields at +1 and +2. */
-    {
-        u8 mode = state->FirstBattleTutorialStep;
-        if (mode == 0xFF || mode == 3 || mode == 4 || mode == 5) {
-            state->JumpOffset00 = 8;
-        } else {
-            state->CustMenuState = 0x30;
-            state->StateHandledAndCustMenuStep = 0;
-        }
+    /* Outside the scripted tutorial prompts the turn begins; otherwise the
+     * custom menu goes to the prompt state and its step counters restart. */
+    u8 tutorial_step = state->FirstBattleTutorialStep;
+    if (tutorial_step == TUTORIAL_STEP_NONE_battle_endChipSelectionBeginTurn_8026DC4 || tutorial_step == TUTORIAL_STEP_NO_PROMPT_A ||
+        tutorial_step == TUTORIAL_STEP_NO_PROMPT_B || tutorial_step == TUTORIAL_STEP_NO_PROMPT_C) {
+        state->JumpOffset00 = SELECTION_STATE_BEGIN_TURN;
+    } else {
+        state->CustMenuState = CUST_STATE_TUTORIAL_PROMPT;
+        state->StateHandledAndCustMenuStep = 0;
     }
+    return request.bits;
 }
 
 /* Thin adapter: r5 holds the battle state pointer. */
 Next battle_endChipSelectionBeginTurn_8026DC4(void) {
-    battle_endChipSelectionBeginTurn(G(S20364C0, R5));
+    R2 = battle_endChipSelectionBeginTurn(G(S20364C0, R5), &R3, &R4);
     RETURN_TO_CALLER();
 }
 

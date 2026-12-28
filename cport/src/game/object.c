@@ -2780,14 +2780,7 @@ Next object_crackPanel(void) {
 
 /* ── object_crackPanelDup1 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_crackPanelDup1;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_object_crackPanelDup1 call_object_getPanelDataOffset_object_crackPanelDup1(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_object_crackPanelDup1){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -2804,9 +2797,14 @@ static inline void call_PlaySoundEffect_object_crackPanelDup1(u32 sound_id, u32 
 #define PANEL_TYPE_CRACKED_object_crackPanelDup1    3
 #define SOUND_PANEL_CRACK_object_crackPanelDup1     0x97
 
-/* changed is the result in r0. */
+/* The result of damaging a panel, with the index the panel lookup range-checked last. */
+typedef struct {
+    CrackPanelResult_object_crackPanelDup1 result;
+    u32 checkedIndex;
+} CrackPanelOutcome_object_crackPanelDup1;
 
-/* Store the panel's new flags and type, then play the cracking sound. */
+/* Store the panel's new flags and type, then play the cracking sound.
+ * The new flags and type are also reported in the result. */
 static CrackPanelResult_object_crackPanelDup1 change_panel(PanelData *panel, u32 flags, u32 type) {
     panel->Flags = flags;
     panel->Type = type;
@@ -2816,13 +2814,14 @@ static CrackPanelResult_object_crackPanelDup1 change_panel(PanelData *panel, u32
     return (CrackPanelResult_object_crackPanelDup1){ 1, flags, type };
 }
 
-/* Damage the panel at (x, y): a solid panel becomes cracked, and a cracked
+/* Damage a looked-up panel: a solid panel becomes cracked, and a cracked
  * panel with nothing on it becomes broken. */
-CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, u32 y) {
-    call_object_getPanelDataOffset_result_object_crackPanelDup1 lookup = call_object_getPanelDataOffset_object_crackPanelDup1(x, y);
-    PanelData *panel = lookup.r0;
-    if (panel == 0)
-        return (CrackPanelResult_object_crackPanelDup1){ 0, lookup.r1, lookup.r2 };
+static CrackPanelResult_object_crackPanelDup1 damage_panel(PanelDataLookup lookup) {
+    PanelData *panel = lookup.panelData;
+    if (panel == NULL) {
+        /* off the grid: also report the address of the lookup routine (Thumb) */
+        return (CrackPanelResult_object_crackPanelDup1){ 0, lookup.auxValue, A__object_getPanelDataOffset + 1 };
+    }
 
     u32 flags = panel->Flags;
     if (!(flags & PANEL_FLAG_SOLID_object_crackPanelDup1))
@@ -2840,11 +2839,24 @@ CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, 
     return change_panel(panel, brokenFlags, PANEL_TYPE_BROKEN_object_crackPanelDup1);
 }
 
+/* Look up the panel at (x, y) and damage it, keeping the lookup's checked index. */
+static CrackPanelOutcome_object_crackPanelDup1 damage_panel_at(u32 x, u32 y) {
+    PanelDataLookup lookup = panel_data_lookup(x, y);
+    CrackPanelResult_object_crackPanelDup1 result = damage_panel(lookup);
+    return (CrackPanelOutcome_object_crackPanelDup1){ result, lookup.checkedIndex };
+}
+
+/* Damage the panel at (x, y). */
+CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(u32 x, u32 y) {
+    return damage_panel_at(x, y).result;
+}
+
 /* object_crackPanelDup1(r0 = panel x, r1 = panel y) -> r0 = 1 if the panel changed, else 0 */
 Next object_crackPanelDup1(void) {
-    CrackPanelResult_object_crackPanelDup1 result = crack_panel_object_crackPanelDup1(R0, R1);
-    R0 = result.changed;
-    R1 = result.r1;
+    CrackPanelOutcome_object_crackPanelDup1 outcome = damage_panel_at(R0, R1);
+    R0 = outcome.result.changed;
+    R1 = outcome.result.r1;
+    R3 = outcome.checkedIndex;
     RETURN_TO_CALLER();
 }
 
@@ -5608,86 +5620,89 @@ Next sub_800D668(void) {
 }
 
 /* ── battle_checkPanelGroupAlliance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance call_object_getPanelDataOffset_battle_checkPanelGroupAlliance(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance){ G(PanelData, R0), R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* battle_checkPanelGroupAlliance: 0800D6CC-0800D700 THUMB, bn6f object.s:4488
  *
- * Returns r0 = 1 if the panels in columns 1..3 of `group` all belong to the
- * alliance recorded for that group in unk_2034010 (8-byte entries), and that
- * alliance equals `alliance`. Otherwise returns 0.
+ * Returns 1 if the alliance recorded for `group` in unk_2034010 (8-byte entries)
+ * equals `alliance`, and the panels at panel X `group`, panel Y 1..3, all belong
+ * to it. Otherwise returns 0.
  */
 
+enum {
+    GROUP_ENTRY_SIZE = 8,
+    FIRST_PANEL_Y = 1,
+    LAST_PANEL_Y = 3
+};
 
-static PanelGroupCheck make_result(u32 result, u32 r1, u32 r2, u32 r3,
-                                   u32 lhs, u32 rhs) {
-    PanelGroupCheck out;
-    out.r0 = result;
-    out.r1 = r1;
-    out.r2 = r2;
-    out.r3 = r3;
-    out.cmp_lhs = lhs;
-    out.cmp_rhs = rhs;
-    out.nz_result = lhs - rhs;
+#define SIGN_BIT 0x80000000u
+#define LARGEST_POSITIVE 0x7FFFFFFFu
+#define ALL_BITS_SET 0xFFFFFFFFu
+
+/* One entry of unk_2034010, layout as this function uses it. */
+typedef struct {
+    u8 Alliance;
+    u8 pad_01[GROUP_ENTRY_SIZE - 1];
+} PanelGroupEntry_battle_checkPanelGroupAlliance;
+
+/* The fields are given in the order PanelGroupCheck declares them. */
+static PanelGroupCheck make_result(u32 matched, u32 last_compared, u32 lookup_value,
+                                   u32 lookup_position, u32 lhs, u32 rhs) {
+    PanelGroupCheck out = {
+        matched, last_compared, lookup_value, lookup_position, lhs, rhs, lhs - rhs
+    };
     return out;
 }
 
 /* Operands whose subtraction (lhs - rhs) gives the requested carry and overflow. */
-static void flag_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
-    if (c) {
-        *lhs = v ? 0x80000000u : 1u;
-        *rhs = v ? 1u : 0u;
+static void flag_operands_for_cv(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
+    if (carry) {
+        *lhs = overflow ? SIGN_BIT : 1u;
+        *rhs = overflow ? 1u : 0u;
     } else {
-        *lhs = v ? 0x7FFFFFFFu : 0u;
-        *rhs = v ? 0xFFFFFFFFu : 1u;
+        *lhs = overflow ? LARGEST_POSITIVE : 0u;
+        *rhs = overflow ? ALL_BITS_SET : 1u;
     }
 }
 
 PanelGroupCheck check_panel_group_alliance(u32 group, u32 alliance) {
-    u32 offset = 8 * group;
-    u32 entry = A_unk_2034010 + offset;
-    u32 group_alliance = LD8(entry);
+    u32 table_offset = GROUP_ENTRY_SIZE * group;
+    const PanelGroupEntry_battle_checkPanelGroupAlliance *entry = &((const PanelGroupEntry_battle_checkPanelGroupAlliance *)unk_2034010)[group];
+    u32 group_alliance = entry->Alliance;
 
-    /* Output r2/r3 stay as the table lookup until a panel lookup runs. */
-    u32 last_r2 = offset;
-    u32 last_r3 = entry;
+    /* The table offset and entry address are handed back until a panel lookup runs. */
+    u32 lookup_value = table_offset;
+    u32 lookup_position = (uintptr_t)entry;
 
     /* Group's alliance must match the requested one. */
     if (group_alliance != alliance)
-        return make_result(0, alliance, last_r2, last_r3, group_alliance, alliance);
+        return make_result(0, alliance, lookup_value, lookup_position, group_alliance, alliance);
 
-    /* Check the panels in columns 1..3. */
-    u32 col = 1;
-    while (col <= 3) {
-        call_object_getPanelDataOffset_result_battle_checkPanelGroupAlliance panel =
-            call_object_getPanelDataOffset_battle_checkPanelGroupAlliance(group, col);
-        last_r2 = panel.r2;
-        last_r3 = panel.r3;
+    for (u32 panel_y = FIRST_PANEL_Y; panel_y <= LAST_PANEL_Y; panel_y++) {
+        PanelDataLookup lookup = panel_data_lookup(group, panel_y);
+        lookup_value = A__object_getPanelDataOffset + 1;
+        lookup_position = lookup.checkedIndex;
 
-        if (panel.r0 == 0) {
-            /* No panel here. */
-            PanelGroupCheck out = make_result(0, panel.r1, last_r2, last_r3, 0, 0);
-            flag_operands_for_cv(panel.c, panel.v, &out.cmp_lhs, &out.cmp_rhs);
+        if (lookup.panelData == NULL) {
+            /* No panel here: carry and overflow stay as the lookup's addition left them. */
+            u32 sum = lookup.flagLhs + lookup.flagRhs;
+            bool carry = sum < lookup.flagLhs;
+            bool overflow = (~(lookup.flagLhs ^ lookup.flagRhs) & (lookup.flagLhs ^ sum)) >> 31;
+            PanelGroupCheck out = make_result(0, lookup.auxValue, lookup_value, lookup_position, 0, 0);
+            flag_operands_for_cv(carry, overflow, &out.cmp_lhs, &out.cmp_rhs);
             out.nz_result = 0;
             return out;
         }
 
-        u32 panel_alliance = panel.r0->Alliance;
+        u32 panel_alliance = lookup.panelData->Alliance;
         if (panel_alliance != group_alliance)
-            return make_result(0, panel_alliance, last_r2, last_r3,
+            return make_result(0, panel_alliance, lookup_value, lookup_position,
                                panel_alliance, group_alliance);
-        col++;
     }
 
-    /* All three matched. The last compare was 4 against 3. */
-    return make_result(1, group_alliance, last_r2, last_r3, 4, 3);
+    /* All three matched. The last compare was the loop counter passing the last panel. */
+    return make_result(1, group_alliance, lookup_value, lookup_position,
+                       LAST_PANEL_Y + 1, LAST_PANEL_Y);
 }
 
 Next battle_checkPanelGroupAlliance(void) {
