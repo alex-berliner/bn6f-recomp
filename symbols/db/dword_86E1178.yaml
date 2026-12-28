@@ -2,19 +2,19 @@ name: dword_86E1178
 address: '0x086E1178'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte block of 4-bit pixel-style rows that trails off into a smaller shape toward
-  its lower rows, with zero padding at both ends. It is part of the same pointer run read by the battle animation
-  mode check.'
+summary: 'Proposed name: gfx_digit7Tiles_86E1178. 64 bytes of 4bpp graphics, two 8x8 tiles stacked as
+  8x16, that draw an outlined digit 7 in colour indices 9 and 0xE.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E1178 sits at 0x086E1178 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E11B8; 3 x .word. Neighbours:
-    dword_86E1138 before, dword_86E11B8 after.'
+  detail: 'dword_86E1178 sits at 0x086E1178 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E11B8; 3 x
+    .word. Neighbours: dword_86E1138 before, dword_86E11B8 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E1178::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1178:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x9EEEEEE9, 0x9EEEEEE9,
-    0x9EE99EE9, 0x9EEE / .word 0x99EEE900, 0x99EE900, 0x9EE900, 0x9EE900, 0x999900 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E1178:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x9EEEEEE9,
+    0x9EEEEEE9, 0x9EE99EE9, 0x9EEE / .word 0x99EEE900, 0x99EE900, 0x9EE900, 0x9EE900, 0x999900 / .word
+    0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,20 +22,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The later rows use shorter, mostly 9 and 0 nibble runs, so the shape narrows toward the bottom, which
-    is typical of sprite or tile graphics.
+  detail: The later rows use shorter, mostly 9 and 0 nibble runs, so the shape narrows toward the bottom,
+    which is typical of sprite or tile graphics.
   refs:
   - bn6f/data/dat38_85.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 reads it as the middle-to-late entry of a five-pointer window,
-    so the data is used through a table and not directly as flags.
+  detail: battle_shouldUseSimpleAnimMode_801D814 reads it as the middle-to-late entry of a five-pointer
+    window, so the data is used through a table and not directly as flags.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Read as 4bpp rows with the low nibble leftmost, the words form a full-width top bar and a stem
+    going down and to the left, which is a 7. The first three and last three rows are zero. It is the
+    third of five consecutive pointers (dword_86E10F8 to dword_86E11F8) to 64-byte blocks, listed under
+    battle_shouldUseSimpleAnimMode_801D814 in asm00_2.s.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- The game-level role of the shape and whether it is one frame of a series or a separate mask.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The code that reads the pointer list is not shown, so where the digit is drawn is unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -43,3 +49,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

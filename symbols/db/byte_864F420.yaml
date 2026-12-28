@@ -2,21 +2,21 @@ name: byte_864F420
 address: '0x0864F420'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte stream of about 5190 bytes placed right after the MR Weather map entries. It is
-  made of small byte records, with many 0x00 0x03 pairs, and it may be script or actor data. It sits near a beast
-  special attack cutscene script body, which is the only use shown.'
+summary: 'Proposed name: battle_beastSpCutsceneData_864F420. Byte data of about 5190 bytes whose address
+  is stored as a pointer operand in the shared beast special attack cutscene script (battleBeastSpCutsceneScriptBody_8086A37);
+  its format is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_864F420 sits at 0x0864F420 in bn6f/data/dat38_60.s, 5190 bytes up to byte_8650866; 325 x .byte.
-    Neighbours: dword_864D860 before, byte_8650866 (Unidentified 4806-byte data block (401 x .byte) that no code
-    names) after.'
+  detail: 'byte_864F420 sits at 0x0864F420 in bn6f/data/dat38_60.s, 5190 bytes up to byte_8650866; 325
+    x .byte. Neighbours: dword_864D860 before, byte_8650866 (Unidentified 4806-byte data block (401 x
+    .byte) that no code names) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_864F420::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_864F420:: / .byte 0x0, 0x3, 0x6, 0x0, 0x3, 0x1, 0x0, 0x3, 0x8, 0x0,
-    0x3, / .byte 0x0, 0x3, 0x2, 0x0, 0x0, 0x48, 0x1, 0xB6, 0x0, 0x3, 0x / .byte 0x10, 0x3, 0x0, 0xF, 0x8, 0x56,
-    0x8, 0x0, 0x3, 0x4, 0x / .byte 0x13, 0x8, 0x12, 0x1, 0x0, 0x80, 0x0, 0x3, 0x0, 0x3F, '
+  result: 'definition and first lines: byte_864F420:: / .byte 0x0, 0x3, 0x6, 0x0, 0x3, 0x1, 0x0, 0x3,
+    0x8, 0x0, 0x3, / .byte 0x0, 0x3, 0x2, 0x0, 0x0, 0x48, 0x1, 0xB6, 0x0, 0x3, 0x / .byte 0x10, 0x3, 0x0,
+    0xF, 0x8, 0x56, 0x8, 0x0, 0x3, 0x4, 0x / .byte 0x13, 0x8, 0x12, 0x1, 0x0, 0x80, 0x0, 0x3, 0x0, 0x3F, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battleBeastSpCutsceneScriptBody_8086A37.
@@ -24,22 +24,27 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only listed reference is in battleBeastSpCutsceneScriptBody_8086A37, which holds shared script commands
-    for the beast special attack cutscene. The reference snippet shown does not name byte_864F420 directly, so the
-    link is weak.
+  detail: The only listed reference is in battleBeastSpCutsceneScriptBody_8086A37, which holds shared
+    script commands for the beast special attack cutscene. The reference snippet shown does not name byte_864F420
+    directly, so the link is weak.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes come in repeating groups such as 0x00, 0x03, followed by an ID byte in the 0xDC to 0xEA range,
-    which suggests a table of fixed-size records rather than compressed map data.
+  detail: The bytes come in repeating groups such as 0x00, 0x03, followed by an ID byte in the 0xDC to
+    0xEA range, which suggests a table of fixed-size records rather than compressed map data.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: In the script at dat21.s:9075, the bytes 0x1C, 0x4, 0xC, 0xF6, 0x6A, 0x8, 0x8, 0x12 are followed
+    by .word byte_864F420 and then .word 0x15200A08. This is the only reference shown. The symbol table
+    gives 5190 bytes up to byte_8650866. The data has many 0x00 0x03 byte pairs.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- The record layout and what the records describe (cutscene steps, actor positions, or other data) are not confirmed,
-  and the usage in the cutscene body is not shown in the context.
-- What battleBeastSpCutsceneScriptBody_8086A37 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- Which script command takes this pointer, and what the bytes encode. It is not shown whether they are
+  graphics, map, animation or other data.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -47,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

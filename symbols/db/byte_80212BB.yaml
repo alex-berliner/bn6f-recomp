@@ -1,39 +1,63 @@
 name: byte_80212BB
 address: '0x080212BA'
 kind: data
-status: hypothesis
-summary: 'Proposed name: naviBonusStatScaleTable_80212BB. Per-stat scale table for Navi bonus stats, mostly 1 with
-  a few larger entries, used to weight stat costs and to count active bonuses.'
+status: probable
+summary: 'Proposed name: battle_naviStat29ValueTable_80212BB. Byte lookup table read by index, in places
+  with navi stat 0x29 as the index. One reader scales the byte by the battle object''s Param1.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
   detail: 'Typed as a u8 array (const, 3 8-bit accesses in 2 places of the typed C: asm00_2.c:3075 LD8(A_byte_80212BB
-    + index); asm00_2.c:3141 LD8(A_byte_80212BB + statIndex)). Declared in cport/include/bn6f_data.h; tools/struct_pass.py
-    rewrites the reads.'
+    + index); asm00_2.c:3141 LD8(A_byte_80212BB + statIndex)). Declared in cport/include/bn6f_data.h;
+    tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show byte_80212BB
   result: array, 25 entries
 - method: caller-analysis
   date: '2026-12-09'
-  detail: beast_out_cost_base reads costScale from this table using statIndex. countActiveNaviBonuses_800FE52 indexes
-    it through battle_mulTableLookup and through a Navi stat byte to test which bonus fields are set.
+  detail: beast_out_cost_base reads costScale from this table using statIndex. countActiveNaviBonuses_800FE52
+    indexes it through battle_mulTableLookup and through a Navi stat byte to test which bonus fields are
+    set.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212BB|naviBonusStatScaleTable_80212BB' bn6f |
-    grep -v '// symdb:'
-  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from beast_out_cost_base, countActiveNaviBonuses_800FE52;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212BB|naviBonusStatScaleTable_80212BB'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s; referenced from beast_out_cost_base,
+    countActiveNaviBonuses_800FE52; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Nearly all of the 25 bytes are 0x01, with 0x05 and 0x08 at indices 19 and 20, so it works as a multiplier
-    or weight table with defaults of 1.
+  detail: Nearly all of the 25 bytes are 0x01, with 0x05 and 0x08 at indices 19 and 20, so it works as
+    a multiplier or weight table with defaults of 1.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_80212BB|naviBonusStatScaleTable_80212BB)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_80212BB:: / .byte 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1,
-    0x1, / .byte 0x1, 0x5, 0x8, 0x1, 0x1, 0x1, 0x1, 0x1 / byte_80212D4:: / .byte 0x14, 0x14, 0x32, 0x14, 0x28, 0x14,
-    0x28, 0x14, 0xA'
+  result: 'definition and first lines: byte_80212BB:: / .byte 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1, 0x1,
+    0x1, 0x1, 0x1, / .byte 0x1, 0x5, 0x8, 0x1, 0x1, 0x1, 0x1, 0x1 / byte_80212D4:: / .byte 0x14, 0x14,
+    0x32, 0x14, 0x28, 0x14, 0x28, 0x14, 0xA'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'One use gets a navi stat with mov r1, #0x29 and GetBattleNaviStatsByte_AllianceFromBattleObject,
+    then does ldrb r7, [r1,r0] on this table. battle_mulTableLookup does ldrb r0, [r1,r0] and then reads
+    oBattleObject_Param1. The C comment in mul_table_lookup says the base is scaled by the multiplier
+    for Param1.'
+  refs:
+  - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_mulTableLookup does ldrb r0, [r1,r0] with this label as base and then loads Param1. mul_table_lookup
+    reads byte_80212BB[index] as a base value to scale.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80212BB' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The asm pool use follows a read of navi stat 0x29 and does ldrb r7, [r1,r0]. beast_out_cost_base
+    reads byte_80212BB[statValue] as a cost scale.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- Whether the table is a cost multiplier or a count weight is not settled by the context.
+- The context does not show what navi stat 0x29 represents or what the returned value is finally used
+  for.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -41,3 +65,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Per-stat scale table for Navi bonus stats,
+  mostly 1 with a few larger entries, used to weight stat costs and to count active bonuses.'

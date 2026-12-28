@@ -2,17 +2,18 @@ name: byte_802185C
 address: '0x0802185C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleTilemapBlock_802185C. One 60-byte block of tilemap-like entries, one of a sliding
-  run of such blocks passed to the same caller pair.'
+summary: 'Proposed name: byteBlock_802185C. 60-byte data block whose address is an entry in the pointer
+  tables off_802E260 and off_802E290, which two index-to-pointer getters read; the context shows no code
+  that reads its contents.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed in off_802E260 (sub_802E252) and in the sub_802E284 table, always next to its neighbours in a sliding
-    window of 60-byte blocks.
+  detail: Listed in off_802E260 (sub_802E252) and in the sub_802E284 table, always next to its neighbours
+    in a sliding window of 60-byte blocks.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802185C|battleTilemapBlock_802185C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802185C|battleTilemapBlock_802185C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s; referenced from sub_802E252, sub_802E284;
     line 1 is the definition'
 - method: data-inspection
@@ -21,11 +22,18 @@ evidence:
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_802185C|battleTilemapBlock_802185C)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_802185C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2, 0x4, 0x34,
-    0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24, 0x47, 0x24, 0x48, 0x24,
-    0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24, 0x'
+  result: 'definition and first lines: byte_802185C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
+    0x4, 0x34, 0x4 / .byte 0x6, 0x5, 0x6, 0x36, 0x2, 0x36, 0x2, 0x36, 0x16, 0x36, / .byte 0x47, 0x24,
+    0x47, 0x24, 0x48, 0x24, 0x48, 0x24, 0xAF,  / .byte 0x0, 0x9A, 0x0, 0x9A, 0x16, 0x9A, 0x16, 0xA3, 0x24,
+    0x'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Both pointer tables contain .word byte_802185C. getPointerFromTable802E260_802E252 and sub_802E284_getTablePointerByIndex_802E284
+    only return a table word. Their comments mark them as dead or unused code.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- Identical contents across blocks may be a dump artifact. The caller's game-level purpose is unknown.
+- The meaning of the bytes and any reader of them are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
+  one of a sliding run of such blocks passed to the same caller pair.'

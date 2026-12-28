@@ -2,34 +2,40 @@ name: off_8092E90
 address: '0x08092E90'
 kind: data
 status: hypothesis
-summary: Unidentified 52-byte data block (13 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
-  by off_8092E8C
+summary: Table of 13 overworld player state handlers (Thumb pointers), many of them GroundMan minigame
+  routines; the state byte at r5+0 is used as a byte offset into it to pick the handler to run.
 evidence:
 - method: data-inspection
   date: '2026-12-18'
-  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat26.c:40 LD32(A_off_8092E90
-    + stateOffset)). all 13 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
-    tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat26.c:40
+    LD32(A_off_8092E90 + stateOffset)). all 13 words are Thumb code addresses inside the ROM. Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show off_8092E90
   result: jump table, 13 entries; all 13 words are Thumb code addresses inside the ROM
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_8092E90 sits at 0x08092E90 in bn6f/data/dat26.s, 52 bytes up to sub_8092EC4; 13 x .word, 1 x macro
-    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_8092E8C (Proposed name: owPlayerStateHandlerTableRef_8092E8C.
+  detail: 'off_8092E90 sits at 0x08092E90 in bn6f/data/dat26.s, 52 bytes up to sub_8092EC4; 13 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_8092E8C (Proposed name: owPlayerStateHandlerTableRef_8092E8C.
     Pointer word to t) before, sub_8092EC4 after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^off_8092E90::' bn6f/data/dat26.s
-  result: 'definition and first lines: off_8092E90:: / .word sub_8092EC4+1 / .word sub_8092F1E+1 / .word sub_8092F64+1
-    / .word sub_8092F76+1'
+  result: 'definition and first lines: off_8092E90:: / .word sub_8092EC4+1 / .word sub_8092F1E+1 / .word
+    sub_8092F64+1 / .word sub_8092F76+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8092E8C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092E90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is 13 .word function+1 entries, 52 bytes, several named groundmanMinigame_ and
+    owPlayer_. The dispatcher does ldrb r0, [r5], ldr r1, off_8092E8C (= off_8092E90), ldr r0, [r1,r0],
+    then calls it. The C run_player_state does the same and passes playerState+0x70 to the handler.
+  refs:
+  - bn6f/data/dat26.s
 open_questions:
-- What off_8092E8C do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- The context does not show whether anything other than the GroundMan minigame uses this table.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -37,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

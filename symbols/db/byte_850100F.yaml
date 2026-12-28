@@ -2,20 +2,20 @@ name: byte_850100F
 address: '0x0850100E'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Data block of about 8 KB that begins with a single 0x8F byte and then 32-bit words.
-  It is pointed to from an overworld NPC group script, so it is probably per-NPC or per-area data for ACDC Town,
-  though its exact content is not yet known.'
+summary: 'Proposed name: acdcTownMap0TilesetData_850100F. Data between the ACDC Town map 0 tileset label
+  and the town''s palette data, probably the rest of that tileset; the only apparent pointer to it sits
+  unaligned in an NPC script byte stream and may be a chance match of script bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_850100F sits at 0x0850100E in bn6f/data/dat38_59.s, 8330 bytes up to byte_8503098; 419 x .word,
-    1 x .byte. Neighbours: dword_8500F1C before, byte_8503098 after.'
+  detail: 'byte_850100F sits at 0x0850100E in bn6f/data/dat38_59.s, 8330 bytes up to byte_8503098; 419
+    x .word, 1 x .byte. Neighbours: dword_8500F1C before, byte_8503098 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_850100F::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_850100F:: / .byte 0x8F / .word 0x405C0015, 0x700D606, 0x40320620, 0x6403206,
-    0xFF3487 / .word 0x900C730, 0x7F007F0, 0xD7F007E0, 0x7F007F0, 0x200780C / .word 0xF01012C7, 0xF007F007, 0xF2C41207,
-    0x890180DF, 0x6208'
+  result: 'definition and first lines: byte_850100F:: / .byte 0x8F / .word 0x405C0015, 0x700D606, 0x40320620,
+    0x6403206, 0xFF3487 / .word 0x900C730, 0x7F007F0, 0xD7F007E0, 0x7F007F0, 0x200780C / .word 0xF01012C7,
+    0xF007F007, 0xF2C41207, 0x890180DF, 0x6208'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_8138D61.
@@ -23,21 +23,27 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat36.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8138D61, an overworld NPC group script, stores a .word pointer to this label inside its byte stream.
-    So the block is read as script-linked data, not as a descriptor field.
+  detail: byte_8138D61, an overworld NPC group script, stores a .word pointer to this label inside its
+    byte stream. So the block is read as script-linked data, not as a descriptor field.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are dense values such as 0x7F007F0 and 0x89408888 with no clear record layout in the shown lines.
-    This is consistent with tile or map data, but the context does not confirm it.
+  detail: The words are dense values such as 0x7F007F0 and 0x89408888 with no clear record layout in the
+    shown lines. This is consistent with tile or map data, but the context does not confirm it.
+  refs:
+  - bn6f/data/dat38_59.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The label comes after acdcTownMap0Tileset_8500F1C and runs 8329 bytes up to acdcTownMapPaletteData_8503098.
+    The one reference is .word byte_850100F inside overworldNpcGroupScript_8138D61, between the byte 0x16
+    and the bytes 0x2E, 0xF. As raw bytes the word is 0F 10 50 08. The address 0x850100F is odd and falls
+    0xF3 bytes after the tileset label.
   refs:
   - bn6f/data/dat38_59.s
 open_questions:
-- What record format the NPC script expects at this pointer, and whether the block is tile data, positions or movement
-  flags.
-- What byte_8138D61 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- Whether the NPC script really uses this word as a pointer. Decoding the script commands around it would
+  settle that.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -45,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

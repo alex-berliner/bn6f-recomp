@@ -2,32 +2,44 @@ name: byte_8021300
 address: '0x08021300'
 kind: data
 status: hypothesis
-summary: 'Proposed name: naviCustStyleBoostTable_8021300. Boost amount table for Navi customizer style stats, indexed
-  by team and stat slot, with values from 0 to 50.'
+summary: 'Proposed name: naviCust_styleStatBoostTable_8021300. Byte table of 7 rows of 15 values from
+  0 to 50, read by navi_cust_style_stat_boost at team + (stat slot - first slot) * stride. Other code
+  reads its first word, which is 0, as a number to compare against.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: navi_cust_style_stat_boost reads out.boost from this table using team and (slot - FIRST_STAT_SLOT) * stride.
-    find_charge_slot compares team against the first word of the table as a limit.
+  detail: navi_cust_style_stat_boost reads out.boost from this table using team and (slot - FIRST_STAT_SLOT)
+    * stride. find_charge_slot compares team against the first word of the table as a limit.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021300|naviCustStyleBoostTable_8021300' bn6f |
-    grep -v '// symdb:'
-  result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/data/dat01.s; referenced from battle_EndRelatedObject2Anim_80F06CE,
-    battle_addBarrierHitAdjust_800F1DC, find_charge_slot, navi_cust_style_stat_boost; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021300|naviCustStyleBoostTable_8021300'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/data/dat01.s; referenced from
+    battle_EndRelatedObject2Anim_80F06CE, battle_addBarrierHitAdjust_800F1DC, find_charge_slot, navi_cust_style_stat_boost;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 105 bytes are grouped runs of 0, 0x0A, 0x14, 0x1E, 0x28, and 0x32, which looks like stat boost amounts
-    that step up by team or style.
+  detail: The 105 bytes are grouped runs of 0, 0x0A, 0x14, 0x1E, 0x28, and 0x32, which looks like stat
+    boost amounts that step up by team or style.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_8021300|naviCustStyleBoostTable_8021300)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_8021300:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1E, 0x1E, 0x1E,
-    0 / .byte 0x28, 0x28, 0x32, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x1E, 0x1E, 0x28, 0x28, 0x28, 0x32,
-    0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x1E, 0x1E, 0x1E, 0x1E, 0x28, 0x28, 0x28, 0x32, 0'
+  result: 'definition and first lines: byte_8021300:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1E,
+    0x1E, 0x1E, 0 / .byte 0x28, 0x28, 0x32, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x1E, 0x1E, 0x28,
+    0x28, 0x28, 0x32, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x1E, 0x1E, 0x1E, 0x1E, 0x28, 0x28, 0x28, 0x32,
+    0'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: navi_cust_style_stat_boost sets out.boost = LD8(A_byte_8021300 + team + (slot - FIRST_STAT_SLOT)
+    * BOOST_TABLE_STRIDE). The 105 defined bytes form a repeating pattern every 15 bytes, with leading
+    zeros and then values of 10 to 50. Asm using off_800F20C does mul r1, r2, add r0, r0, r1 and then
+    ldrb r6, [r1,r0] from this table. find_charge_counter tests team < *(const s32 *)byte_8021300, and
+    the asm using off_80F06F0 loads the first word and does cmp r0, r1.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The barrier and related-object uses are only word reads or add-ons in the context, so their link to the boost
-  meaning is unclear. The stride and team layout are not shown.
+- The value of the stride constant is not shown; 15 is read from the data pattern. It is not shown why
+  the first word is also used as a compare limit.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +47,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Boost amount table for Navi customizer style
+  stats, indexed by team and stat slot, with values from 0 to 50.'

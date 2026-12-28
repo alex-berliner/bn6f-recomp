@@ -2,19 +2,20 @@ name: dword_86E0BF8
 address: '0x086E0BF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 64-byte block of 16 words holding a bitmap-like shape: 10 middle words of 8 nibbles
-  each (mostly 9s and 5s) framed by zero words above and below. It is the third of five consecutive entries in a
-  pointer list read by the battle object animation code, so it is probably one frame of a sequence.'
+summary: 'Proposed name: gfx_digit5Tiles_86E0BF8. 64-byte graphic, apparently two 4bpp tiles stacked into
+  an 8x16 digit 5 (colour 5 with a colour 9 outline), fifth of five consecutive digit graphics in a pointer
+  list.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E0BF8 sits at 0x086E0BF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0C38; 4 x .word. Neighbours:
-    dword_86E0BB8 before, dword_86E0C38 after.'
+  detail: 'dword_86E0BF8 sits at 0x086E0BF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0C38; 4 x
+    .word. Neighbours: dword_86E0BB8 before, dword_86E0C38 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E0BF8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0BF8:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x95555559, 0x95555559,
-    0x99999559, 0x9955 / .word 0x95555559, 0x95599999, 0x95555559, 0x99555559, 0x9999 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0BF8:: / .word 0x0, 0x0, 0x0 / .word 0x99999999, 0x95555559,
+    0x95555559, 0x99999559, 0x9955 / .word 0x95555559, 0x95599999, 0x95555559, 0x99555559, 0x9999 / .word
+    0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,21 +23,28 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 words have zero padding at the top and bottom and a 9/5 nibble pattern in the middle. This looks
-    like a small shaped graphic, not code or a flag table.
+  detail: The 16 words have zero padding at the top and bottom and a 9/5 nibble pattern in the middle.
+    This looks like a small shaped graphic, not code or a flag table.
   refs:
   - bn6f/data/dat38_85.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 lists this label as the middle of five consecutive pointers (dword_86E0B78
-    through dword_86E0CF8). The caller's own result is a 0/1 mode check, so the pointer list is not clearly used
-    there for its purpose.
+  detail: battle_shouldUseSimpleAnimMode_801D814 lists this label as the middle of five consecutive pointers
+    (dword_86E0B78 through dword_86E0CF8). The caller's own result is a 0/1 mode check, so the pointer
+    list is not clearly used there for its purpose.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Read as 4bpp rows with the low nibble leftmost, the pixels of value 5 in the ten middle words
+    draw a 5, edged by value 9, with three blank rows above and below. It is the last of the five words
+    dword_86E0B78, dword_86E0BB8, dword_86E0BF8 and so on that start at dword_86E0AF8 in address order;
+    the list line shown from dword_86E0B78 continues to dword_86E0C38 and dword_86E0C78.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- What reads this pointer list, and what the shape is for (an animation frame, a mask, or a screen wipe).
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The code that reads the pointer list is not shown. The list continues past this entry, so what the later
+  entries hold and how the list is indexed are unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -44,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

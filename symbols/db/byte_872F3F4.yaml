@@ -1,21 +1,21 @@
 name: byte_872F3F4
 address: '0x0872F3F4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Fixed 56-byte block of packed values with no clear pattern. It is reached through a
-  pointer table used when the battle result screen is set up.'
+status: probable
+summary: 'Proposed name: battle_resultScreenGfx_872F3F4. 0xE60 bytes of tile graphics for the battle result
+  screen, listed with VRAM destination 0x06008020 and size 0xE60.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_872F3F4 sits at 0x0872F3F4 in bn6f/data/dat38_86.s, 3680 bytes up to byte_8730254; 3 x .word. Neighbours:
-    dword_872F114 (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c) before, byte_8730254
-    after.'
+  detail: 'byte_872F3F4 sits at 0x0872F3F4 in bn6f/data/dat38_86.s, 3680 bytes up to byte_8730254; 3 x
+    .word. Neighbours: dword_872F114 (Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-c)
+    before, byte_8730254 after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_872F3F4::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872F3F4:: / .byte 0x0, 0xDD, 0xDD, 0xDD, 0xD0, 0x99, 0x99, 0x99, 0x9D
-    / .byte 0x99, 0x99, 0x99, 0x9D, 0x99, 0x99, 0x99, 0x9D, 0x99 / .byte 0x39, 0x33, 0x9D, 0x99, 0x33, 0x22, 0x9D,
-    0x99, 0x23 / .byte 0x22, 0x9D, 0x99, 0x23, 0x22, 0xDD, 0xDD, 0xDD, 0xDD'
+  result: 'definition and first lines: byte_872F3F4:: / .byte 0x0, 0xDD, 0xDD, 0xDD, 0xD0, 0x99, 0x99,
+    0x99, 0x9D / .byte 0x99, 0x99, 0x99, 0x9D, 0x99, 0x99, 0x99, 0x9D, 0x99 / .byte 0x39, 0x33, 0x9D,
+    0x99, 0x33, 0x22, 0x9D, 0x99, 0x23 / .byte 0x22, 0x9D, 0x99, 0x23, 0x22, 0xDD, 0xDD, 0xDD, 0xDD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from setupNaviDisplay_802C34E.
@@ -23,20 +23,42 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: setupNaviDisplay_802C34E uses this label through the pointer table at off_802C3FC, which sits in the battle
-    result screen setup that copies the 12-byte result record into eS20364C0 and passes the reward on.
+  detail: setupNaviDisplay_802C34E uses this label through the pointer table at off_802C3FC, which sits
+    in the battle result screen setup that copies the 12-byte result record into eS20364C0 and passes
+    the reward on.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words, such as 0x45BA35D1, 0x7FFF5BFC and 0x5B7318E2, look like irregular packed data rather than
-    repeated nibble tile rows, so the format is not identified.
+  detail: The words, such as 0x45BA35D1, 0x7FFF5BFC and 0x5B7318E2, look like irregular packed data rather
+    than repeated nibble tile rows, so the format is not identified.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_802C3FC holds .word byte_872F3F4, .word 0x6008020, .word 0xE60. The size 0xE60 equals the
+    label's 3680 bytes. off_802C3F8 points to off_802C3FC and is used by setupNaviDisplay_802C34E, whose
+    entry says it sets up the battle result screen. The destination is in VRAM and the byte values look
+    like 4bpp pixel data.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: setupNaviDisplay_802C34E reaches the label through off_802C3F8 and off_802C3FC. The entry there
+    is source byte_872F3F4, destination 0x06008020 (VRAM) and size 0xE60, which matches the size of the
+    data.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872F3F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 0xE60 is 115 units of 32 bytes, and the destination is 0x20 past 0x06008000. This fits 4bpp
+    tiles loaded from tile 1, but that is an inference.
   refs:
   - bn6f/data/dat38_86.s
 open_questions:
-- Whether this is text, a layout record, or another block of values read by the result screen, and how it is indexed.
-- What setupNaviDisplay_802C34E do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- The copy routine is not in the shown code, and neither is what the picture shows.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -44,3 +66,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote

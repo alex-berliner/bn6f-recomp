@@ -2,31 +2,39 @@ name: dword_86E1038
 address: '0x086E1038'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSimpleAnimShapeFrameA_86E1038. One 8 by 16 pixel shape graphic (16 rows of 4bpp data,
-  palette indices 9 and E) from a five-entry frame table used by the battle simple animation mode check.'
+summary: 'Proposed name: battle_digit2Tiles_86E1038. 8x16 4bpp graphic of a digit 2 (colour 0xE inside
+  colour 9), the third of five graphic pointers in a table listed after battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: battle_shouldUseSimpleAnimMode_801D814 lists this label in a five-word pointer table with dword_86E0FB8,
-    dword_86E0FF8, dword_86E1078, dword_86E10B8 and dword_86E10F8, so it is one of a sequence of related frames.
+    dword_86E0FF8, dword_86E1078, dword_86E10B8 and dword_86E10F8, so it is one of a sequence of related
+    frames.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1038|battleSimpleAnimShapeFrameA_86E1038' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E1038|battleSimpleAnimShapeFrameA_86E1038'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_shouldUseSimpleAnimMode_801D814;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 3 blank rows, 10 shape rows and 3 blank rows of 8-pixel words. Its shape is nearly the mirror
-    of the next label, which suggests a sequence of animated frames.
+  detail: The block is 3 blank rows, 10 shape rows and 3 blank rows of 8-pixel words. Its shape is nearly
+    the mirror of the next label, which suggests a sequence of animated frames.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E1038|battleSimpleAnimShapeFrameA_86E1038)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E1038:: / .word 0x0, 0x0, 0x0 / .word 0x9999999, 0x99EEEEE9, 0x9EEEEEE9,
-    0x9EE99999, 0x9EEEE / .word 0x99EEEEE9, 0x99999EE9, 0x9EEEEEE9, 0x9EEEEEE9, 0x9999 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E1038:: / .word 0x0, 0x0, 0x0 / .word 0x9999999, 0x99EEEEE9,
+    0x9EEEEEE9, 0x9EE99999, 0x9EEEE / .word 0x99EEEEE9, 0x99999EE9, 0x9EEEEEE9, 0x9EEEEEE9, 0x9999 / .word
+    0x0, 0x0, 0x0'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 words, read with the low nibble as the left pixel, draw a top bar, a right stroke, a
+    middle bar, a left stroke and a bottom bar in colour 0xE. The pointer table lists dword_86E0FB8, dword_86E0FF8,
+    dword_86E1038, dword_86E1078, dword_86E10B8.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The function's own logic does not show how this table is consumed, so the exact role of these frames in the battle
-  animation is unknown.
+- The code that reads the pointer table is not shown, so where this digit is drawn is unknown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +42,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One 8 by 16 pixel shape graphic (16 rows
+  of 4bpp data, palette indices 9 and E) from a five-entry frame table used by the battle simple animation
+  mode check.'

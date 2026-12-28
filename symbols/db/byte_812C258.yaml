@@ -1,21 +1,43 @@
 name: byte_812C258
 address: '0x0812C258'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleEStructSpawnGroupA_812C258. Spawn group data for battle eStructs: 0x16 entries and
-  a 0xFF end marker, passed to battle_spawnEStructGroup.'
+status: probable
+summary: 'Proposed name: battle_eStructSpawnGroupSlot0_812C258. 16-byte eStruct spawn list passed to battle_spawnEStructGroup
+  for slot 0: three 4-byte groups (0x16, n, n, 3 for n = 0, 1, 2), then four 0xFF bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812D52E loads this address as the argument to battle_spawnEStructGroup, so the bytes are a list of
-    spawn entries for that call.
+  detail: sub_812D52E loads this address as the argument to battle_spawnEStructGroup, so the bytes are
+    a list of spawn entries for that call.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C258|battleEStructSpawnGroupA_812C258' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D52E; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C258|battleEStructSpawnGroupA_812C258'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s; referenced from sub_812D52E; line
+    1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The .byte lines give 16 00 00 03, 16 01 01 03, 16 02 02 03, FF FF FF FF. battle_spawnEStructGroupSlot0_812D52E
+    does bne past the call, else ldr r0, =byte_812C258 and bl battle_spawnEStructGroup. The C comment
+    says the head sets r2 = 0x30.
+  refs:
+  - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_spawnEStructGroupSlot0_812D52E loads the label address into r0 and calls battle_spawnEStructGroup,
+    skipping the call on a bne branch.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C258' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: spawn_group_slot0 passes A_byte_812C258 with slot argument 0 to the same spawn routine.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
-- What the 0x16 opcode and the following bytes select, and which battle situation calls sub_812D52E.
+- The context does not show what the bytes of each record select, or which battle situation runs this
+  spawn.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +45,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Spawn group data for battle eStructs: 0x16
+  entries and a 0xFF end marker, passed to battle_spawnEStructGroup.'

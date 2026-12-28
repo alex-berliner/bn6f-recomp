@@ -2,8 +2,9 @@ name: off_810D7F8
 address: '0x0810D7F8'
 kind: data
 status: hypothesis
-summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
-  by aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4
+summary: 'Proposed name: aiAttack_stepHandlerTable_810D7F8. Table of 4 attack step handlers (charge and
+  shoot, battleAiAttackTick, countdown then spawn owned object, delayed exit from attack state). aiAttack_runCurrentStep_810D7E4
+  picks one by using the byte at AIAttackVars+HitElement as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -14,16 +15,25 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810D7F8::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810D7F8:: / .word ai_attackVars_stepChargeAndShoot_810D808+1 / .word
-    battleAiAttackTick+1 / .word sub_810D8EA+1 / .word genericAI_exitAttackStateAfterDelay_81097BA+1'
+  result: 'definition and first lines: off_810D7F8:: / .word ai_attackVars_stepChargeAndShoot_810D808+1
+    / .word battleAiAttackTick+1 / .word sub_810D8EA+1 / .word genericAI_exitAttackStateAfterDelay_81097BA+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D7F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The definition is four .word entries, each a Thumb function address (+1): ai_attackVars_stepChargeAndShoot_810D808,
+    battleAiAttackTick, aiAttack_countdownThenSpawnOwnedObject_810D8EA and genericAI_exitAttackStateAfterDelay_81097BA.
+    aiAttack_runCurrentStep_810D7E4 loads off_810D7F8 through aiHitElementHandlerTablePtr_810D7F4, then
+    does ldrb r0,[r7,#oAIAttackVars_HitElement] and ldr r1,[r1,r0]. The C version calls LD32(A_off_810D7F8
+    + stepOffset) as the handler.'
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- What aiHitElementHandlerTablePtr_810D7F4, run_attack_step_sub_810D7E4 do with it (element size and count, what
-  each field means); reading their loops would settle it.
+- The field is named HitElement, but the C code treats its value as a step offset. The writers of that
+  byte are not shown here.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -31,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

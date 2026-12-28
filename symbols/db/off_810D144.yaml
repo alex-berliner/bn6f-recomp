@@ -1,9 +1,10 @@
 name: off_810D144
 address: '0x0810D144'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleObjectStateTablePtr_810D144. Literal pointer to the state table at off_810D148, loaded
-  and indexed by a script id in the battle object state code.'
+status: probable
+summary: 'Proposed name: aiScriptStateHandlerTablePtr_810D144. Pointer word to aiScriptStateHandlerTable_810D148.
+  battleObject_runAiScriptStateHandler_810D130 loads it and reads a handler at the byte offset held in
+  the AI state''s ScriptId.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,19 +12,40 @@ evidence:
     byte as the index.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D144|battleObjectStateTablePtr_810D144' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D144|battleObjectStateTablePtr_810D144'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat31.s; referenced from sub_810D130; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label is a single word that holds the address of another table, so it works as a pointer indirection.
+  detail: The label is a single word that holds the address of another table, so it works as a pointer
+    indirection.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(off_810D144|battleObjectStateTablePtr_810D144)::' bn6f/data/dat31.s
   result: 'definition and first lines: off_810D144:: / .word off_810D148 / off_810D148:: / .word object_initType41State+1
     / .word sub_810D168+1'
-open_questions:
-- Why the table is reached through a pointer instead of being addressed directly.
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word aiScriptStateHandlerTable_810D148. The user does ldr r1, off_810D144,
+    then ldrb r0, [r6,#oAIState_ScriptId] with r6 = r4+0x80, then ldr r1, [r1,r0].
+  refs:
+  - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function does ldr r1, off_810D144, then ldrb r0 from oAIState_ScriptId, then ldr r1, [r1,r0].
+    The loaded word is the table base and ScriptId is used unscaled as a byte offset.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D144' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^off_810D144::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +57,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Literal pointer to the state table at off_810D148,
+  loaded and indexed by a script id in the battle object state code.'

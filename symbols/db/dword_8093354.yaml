@@ -2,13 +2,14 @@ name: dword_8093354
 address: '0x08093354'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: 32-bit constant 0x7C1C0000 loaded as a literal in sub_809332C and passed on to SpawnOverworldMapObject.
-  It is a packed parameter for spawning an overworld object, not a data table.'
+summary: 'Proposed name: ow_spawnMapObjectAbovePlayerArg_8093354. Literal 0x7C1C0000 that ow_spawnMapObjectAbovePlayer_809332C
+  loads into r4 as an argument to SpawnOverworldMapObject.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8093354 sits at 0x08093354 in bn6f/data/dat26.s, 4 bytes up to byte_8093358; 1 x .word. Neighbours:
-    sub_809332C before, byte_8093358 (Proposed name: groundmanMinigameIntroCutscene_8093358. Overworld cutsc) after.'
+  detail: 'dword_8093354 sits at 0x08093354 in bn6f/data/dat26.s, 4 bytes up to byte_8093358; 1 x .word.
+    Neighbours: sub_809332C before, byte_8093358 (Proposed name: groundmanMinigameIntroCutscene_8093358.
+    Overworld cutsc) after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^dword_8093354::' bn6f/data/dat26.s
@@ -21,20 +22,24 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_809332C loads this word into r4, combines it with r3 through a shift and add, and then calls SpawnOverworldMapObject,
-    so the value is an argument for that spawn call.
+  detail: sub_809332C loads this word into r4, combines it with r3 through a shift and add, and then calls
+    SpawnOverworldMapObject, so the value is an argument for that spawn call.
   refs:
   - bn6f/data/dat26.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The value 0x7C1C0000 has zero low halfword, which suggests a packed field pair in the upper bits, though
-    its exact layout is not shown in the context.
+  detail: The value 0x7C1C0000 has zero low halfword, which suggests a packed field pair in the upper
+    bits, though its exact layout is not shown in the context.
+  refs:
+  - bn6f/data/dat26.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'In ow_spawnMapObjectAbovePlayer_809332C: ldr r4, dword_8093354 (=0x7c1c0000), then bl SpawnOverworldMapObject.
+    It is the only reference line. The definition is a single .word 0x7C1C0000.'
   refs:
   - bn6f/data/dat26.s
 open_questions:
-- How the packed fields are split and which game object or map position they select.
-- What sub_809332C do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- The context does not show how SpawnOverworldMapObject reads r4.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -46,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

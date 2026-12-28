@@ -2,18 +2,20 @@ name: byte_8160500
 address: '0x08160500'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Short 12-byte binary blob with no readable structure in the context. Its only reference
-  is a pointer word inside the data record at byte_81C4F80, which also stores that record''s own address.'
+summary: 'Proposed name: music_unusedSong181VoiceGroupAddr_8160500. Address that the header of unused
+  song 181 (at 0x081C4F98) gives as its voice group; it lies 0xBA8 bytes into the wave data at byte_815F958,
+  not at a real table boundary.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160500 sits at 0x08160500 in bn6f/data/dat37.s, 12 bytes up to byte_816050C; 2 x .byte. Neighbours:
-    byte_81604E8 before, byte_816050C after.'
+  detail: 'byte_8160500 sits at 0x08160500 in bn6f/data/dat37.s, 12 bytes up to byte_816050C; 2 x .byte.
+    Neighbours: byte_81604E8 before, byte_816050C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160500::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160500:: / .byte 0x13, 0x1, 0xBD, 0xB9, 0xC, 0x5, 0x62, 0x5E, 0x31,
-    0x5 / .byte 0xF9, 0xCE / byte_816050C:: / .byte 0xF6, 0xBA, 0xF3, 0xCB, 0xF4, 0xFF, 0x6, 0xF7, 0x24'
+  result: 'definition and first lines: byte_8160500:: / .byte 0x13, 0x1, 0xBD, 0xB9, 0xC, 0x5, 0x62, 0x5E,
+    0x31, 0x5 / .byte 0xF9, 0xCE / byte_816050C:: / .byte 0xF6, 0xBA, 0xF3, 0xCB, 0xF4, 0xFF, 0x6, 0xF7,
+    0x24'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C4F80.
@@ -21,9 +23,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_81C4F80 holds a .word pointing to byte_8160500, followed by .word byte_81C4F80, so the record pairs
-    this blob with its own address. The pattern suggests a table of small records, but the context does not say
-    what they are for.
+  detail: byte_81C4F80 holds a .word pointing to byte_8160500, followed by .word byte_81C4F80, so the
+    record pairs this blob with its own address. The pattern suggests a table of small records, but the
+    context does not say what they are for.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -32,11 +34,17 @@ evidence:
     label shows a clear role.
   refs:
   - bn6f/data/dat37.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The only reference is the word before .word musicUnusedSongB5Track1_81C4F80, after the header
+    bytes 0x1, 0x0, 0x80, 0x0. That is the voice group slot of an m4a song header. The address is 0x08160500
+    - 0x0815F958 = 0xBA8 into byte_815F958. The symdb note places the next address, byte_816050C, inside
+    that wave data at +0xBB4.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- What the blob encodes (parameters, a command stream, compressed data, or a graphics or palette fragment) and which
-  code reads the record it belongs to.
-- What byte_81C4F80 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- Why the unused song points into wave data. It may be a stale pointer, but the context does not show
+  that.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -48,3 +56,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2535ce16
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

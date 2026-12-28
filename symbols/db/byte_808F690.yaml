@@ -2,30 +2,38 @@ name: byte_808F690
 address: '0x0808F690'
 kind: data
 status: hypothesis
-summary: 'Proposed name: weatherCompTornadoScript_808F690. Mr. Weather comp cutscene that handles a tornado event,
-  with an overworld hit reaction and player reset.'
+summary: 'Proposed name: weatherComp_cutsceneScript_808F690. Mr. Weather comp cutscene script returned
+  by weatherComp_pickScript_8090104 on one branch: it locks the player, sets EVENT_1731, loads TextScript87E1718,
+  resets the player, runs text and plays sound 0x105.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: weatherComp_pickScript_8090104 loads byte_808F690 through off_8090188 in the branch that picks this script,
-    which is one of the cases chosen from the trigger value and event flags.
+  detail: weatherComp_pickScript_8090104 loads byte_808F690 through off_8090188 in the branch that picks
+    this script, which is one of the cases chosen from the trigger value and event flags.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F690|weatherCompTornadoScript_808F690' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F690|weatherCompTornadoScript_808F690'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s; referenced from weatherComp_pickScript_8090104;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script calls ow_endEventResetPlayer and checks and clears an event flag, and it sets a text script
-    and player animations, which suggests a weather-related event handler.
+  detail: The script calls ow_endEventResetPlayer and checks and clears an event flag, and it sets a text
+    script and player animations, which suggests a weather-related event handler.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^(byte_808F690|weatherCompTornadoScript_808F690)::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808F690:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_decomp_text_archive ptr1=TextScript87E1718'
+  result: 'definition and first lines: byte_808F690:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_decomp_text_archive ptr1=TextScript87E1718'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The picker does mov r0, #3, strb r0, [r5,#0x16], then loads off_8090188 (=byte_808F690) as
+    the returned script. The script starts with cs_lock_player_for_non_npc_dialogue, cs_set_event_flag
+    EVENT_1731, cs_decomp_text_archive TextScript87E1718 and calls ow_endEventResetPlayer.'
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
-- The exact trigger for this branch and the precise meaning of the tornado label are not fully clear.
+- The condition that selects this branch and the last 19 script lines are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Mr. Weather comp cutscene that handles a
+  tornado event, with an overworld hit reaction and player reset.'

@@ -2,30 +2,38 @@ name: byte_8082E6C
 address: '0x08082E6C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: gfxAnimFrameSeqPalTransform_8082E6C. Graphics animation frame sequence: five frames with
-  a 30 tick delay each, which then jumps to the looping frame script. It runs after a palette transform.'
+summary: 'Proposed name: gfxAnimScript_8082E6C. Graphics animation script part: five data commands (0x80000008
+  to 0x80000018 in steps of 4), each with delay 30, then a jump to gfxAnimLoopScript_8082EB8. gfxAnimScript_8082E9C
+  jumps here.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block holds five gfx_anim_data frames with data values stepping up by 4 and a 0x1E delay, ending in
-    a gfx_anim_jump to gfxAnimLoopScript_8082EB8.
+  detail: The block holds five gfx_anim_data frames with data values stepping up by 4 and a 0x1E delay,
+    ending in a gfx_anim_jump to gfxAnimLoopScript_8082EB8.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8082E6C|gfxAnimFrameSeqPalTransform_8082E6C)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8082E6C:: / gfx_anim_data data=0x80000008 delay=0x0000001E / gfx_anim_data
-    data=0x8000000C delay=0x0000001E / gfx_anim_data data=0x80000010 delay=0x0000001E / gfx_anim_data data=0x80000014
-    delay=0x0000001E'
+  result: 'definition and first lines: byte_8082E6C:: / gfx_anim_data data=0x80000008 delay=0x0000001E
+    / gfx_anim_data data=0x8000000C delay=0x0000001E / gfx_anim_data data=0x80000010 delay=0x0000001E
+    / gfx_anim_data data=0x80000014 delay=0x0000001E'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_8082E9C runs a 12 palette manual transform at index 15, shows one frame, then jumps into byte_8082E6C,
-    so this block is the step that follows the palette transform.
+  detail: dword_8082E9C runs a 12 palette manual transform at index 15, shows one frame, then jumps into
+    byte_8082E6C, so this block is the step that follows the palette transform.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E6C|gfxAnimFrameSeqPalTransform_8082E6C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E6C|gfxAnimFrameSeqPalTransform_8082E6C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from dword_8082E9C; line 1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition has five gfx_anim_data entries with delay 0x1E and ends with gfx_anim_jump dest=gfxAnimLoopScript_8082EB8.
+    gfxAnimScript_8082E9C does a manual palette transform and one data command with delay 0x0F, then gfx_anim_jump
+    dest=byte_8082E6C.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
-- Only one caller is known, so the exact role of the frame sequence and what graphic it animates are not confirmed.
+- The context does not show what the 0x800000xx data values select or what graphic is animated.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Graphics animation frame sequence: five
+  frames with a 30 tick delay each, which then jumps to the looping frame script. It runs after a palette
+  transform.'

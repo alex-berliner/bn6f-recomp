@@ -1,29 +1,50 @@
 name: byte_812DAC4
 address: '0x0812DAC4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenuInitEntryRecordB_812DAC4. Second of the submenu entry record pair, used when the
-  flag selects the alternative path with r1 set to 0.'
+status: probable
+summary: 'Proposed name: battle_eStructSpawnTableSlot0_812DAC4. 8-byte spawn table passed to the eStruct
+  spawner for slot 0, with r2 = 0x3C, when that slot of eStructArr2008450 is free.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_812EB92 loads this address through off_812EBB4 with mov r1, #0 and mov r2, #0x3c before pushing r1
-    and r2, so it is the other half of the same selection.'
+  detail: 'sub_812EB92 loads this address through off_812EBB4 with mov r1, #0 and mov r2, #0x3c before
+    pushing r1 and r2, so it is the other half of the same selection.'
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAC4|submenuInitEntryRecordB_812DAC4' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAC4|submenuInitEntryRecordB_812DAC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EB92; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The record is 0x27, 0x00, 0x01 with 0xFF padding, the same 8-byte layout as byte_812DABC.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DAC4|submenuInitEntryRecordB_812DAC4)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DAC4:: / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DACC::
-    / .byte 0x27, 0x1, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DAD4::'
+  result: 'definition and first lines: byte_812DAC4:: / .byte 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF / byte_812DACC:: / .byte 0x27, 0x1, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DAD4::'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The .byte line is 0x27, 0x0, 0x1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF. The C calls spawn_slot_if_free(A_byte_812DAC4,
+    0, 0x3C). The function meaning says it spawns only if the status byte of entry 0 is zero.
+  refs:
+  - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The asm sets r2 = 0x3C and r1 = 0, loads this address into r4 and falls into the shared spawn
+    body at loc_812EB9A.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The C code calls spawn_slot_if_free(A_byte_812DAC4, 0, 0x3C), which spawns only if the slot
+    is free.
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
-- The exact role of the second and third bytes is not shown.
+- The context does not show what the record bytes select or what the value 0x3C controls.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +52,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Second of the submenu entry record pair,
+  used when the flag selects the alternative path with r1 set to 0.'

@@ -2,8 +2,9 @@ name: byte_86E625C
 address: '0x086E625C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleCustomScreenBgTilemap_86E625C. Background tilemap for the battle custom (chip-select)
-  screen, stored as tile index and attribute byte pairs, loaded when the screen is initialised.'
+summary: 'Proposed name: battle_customScreenTilemap_86E625C. Background tilemap of 300 halfword entries
+  (600 bytes, palette 9, some tiles flipped horizontally) that the battle custom screen setup takes the
+  address of.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,23 +12,31 @@ evidence:
     and reads it as the chip-select screen setup data.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E625C|battleCustomScreenBgTilemap_86E625C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E625C|battleCustomScreenBgTilemap_86E625C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from battle_initCustomScreen_8026840;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is 2-byte pairs of a tile index (0x1 to 0x1B) and an attribute byte (0x90 or 0x94), which is
-    a GBA tilemap layout. The 0x11 and 0x1A tiles repeat in long runs, as a flat background does.
+  detail: The data is 2-byte pairs of a tile index (0x1 to 0x1B) and an attribute byte (0x90 or 0x94),
+    which is a GBA tilemap layout. The 0x11 and 0x1A tiles repeat in long runs, as a flat background does.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E625C|battleCustomScreenBgTilemap_86E625C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E625C:: / .byte 0x1, 0x90, 0x2, 0x90, 0x3, 0x90, 0x4, 0x90, 0x5, 0x90,
-    / .byte 0x7, 0x90, 0x8, 0x90, 0x9, 0x90, 0xA, 0x90, 0xB, 0x90, / .byte 0xD, 0x90, 0xD, 0x94, 0xE, 0x90, 0xF,
-    0x90, 0x10, 0x90 / .byte 0x11, 0x90, 0x11, 0x90, 0x11, 0x90, 0x11, 0x90, 0x11, '
+  result: 'definition and first lines: byte_86E625C:: / .byte 0x1, 0x90, 0x2, 0x90, 0x3, 0x90, 0x4, 0x90,
+    0x5, 0x90, / .byte 0x7, 0x90, 0x8, 0x90, 0x9, 0x90, 0xA, 0x90, 0xB, 0x90, / .byte 0xD, 0x90, 0xD,
+    0x94, 0xE, 0x90, 0xF, 0x90, 0x10, 0x90 / .byte 0x11, 0x90, 0x11, 0x90, 0x11, 0x90, 0x11, 0x90, 0x11, '
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: battle_initCustomScreen_8026840 does `ldr r0, off_80269A0 // =byte_86E625C`, and the C port's
+    init_custom_screen does `u32 tilemap = A_byte_86E625C;`. The data is byte pairs such as 01 90 and
+    0D 94. As GBA map entries these are tile numbers with palette 9, and 0x94 adds the horizontal flip
+    bit. The next label is battleCustomScreenTilemap_86E64B4.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- Whether this is the fully open state of the screen or a different frame, and what the 0x90 and 0x94 attribute
-  difference (palette or flip bits) selects.
+- The map width is not shown (300 entries would fit 15 by 20). The code tests r4 right after loading the
+  address, and the shown context does not say when this map is used or replaced.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +44,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Background tilemap for the battle custom
+  (chip-select) screen, stored as tile index and attribute byte pairs, loaded when the screen is initialised.'

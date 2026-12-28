@@ -2,28 +2,36 @@ name: dword_812C7A0
 address: '0x0812C7A0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: lookupNotFoundValue_812C7A0. Constant 0xFFFFFFFF used as a not-found result when comparing
-  the return value of a lookup call.'
+summary: 'Proposed name: link_counterSlotNoneValue_812C7A0. Constant 0xFFFFFFFF (-1) that three routines
+  compare with the return value of link_storeRecordsAndGetCounterSlot_81323B0, branching away when they
+  are equal.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Each user calls sub_81323B0, then loads this word and compares r0 with it, branching away on equality,
-    which is a sentinel check for no result.
+  detail: Each user calls sub_81323B0, then loads this word and compares r0 with it, branching away on
+    equality, which is a sentinel check for no result.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C7A0|lookupNotFoundValue_812C7A0' bn6f | grep
-    -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C546, loc_812C610, loc_812C748; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812C7A0|lookupNotFoundValue_812C7A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat33.s; referenced from loc_812C546, loc_812C610, loc_812C748;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The word holds 0xFFFFFFFF, a typical sentinel value for an invalid or missing index.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(dword_812C7A0|lookupNotFoundValue_812C7A0)::' bn6f/data/dat33.s
-  result: 'definition and first lines: dword_812C7A0:: / .word 0xFFFFFFFF / dword_812C7A4:: / .word 0xFEDC / dword_812C7A8::'
+  result: 'definition and first lines: dword_812C7A0:: / .word 0xFFFFFFFF / dword_812C7A4:: / .word 0xFEDC
+    / dword_812C7A8::'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: loc_812C546, loc_812C610 and loc_812C748 each do mov r4, r0, ldr r1, dword_812C7A0, cmp r0,
+    r1, then beq.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
-- What sub_81323B0 looks up is not shown in the context.
+- The context does not show when the called function returns -1 or what that result stands for.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +39,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Constant 0xFFFFFFFF used as a not-found
+  result when comparing the return value of a lookup call.'

@@ -2,27 +2,36 @@ name: byte_810D6D4
 address: '0x0810D6D4'
 kind: data
 status: hypothesis
-summary: Unidentified 16-byte data block (2 x .byte) read by off_810D6D0
+summary: 'Proposed name: virusAI_panelFlagParams_810D6D4. Two pairs of panel flag words, (0x10, 0x0F8800A0)
+  and (0x30, 0x0F880080), passed as the alliance-dependent panel condition when virusAI_choosePanel_810D69A
+  checks a panel.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_810D6D4 sits at 0x0810D6D4 in bn6f/data/dat31.s, 16 bytes up to dword_810D6E4; 2 x .byte. Neighbours:
-    off_810D6D0 (Proposed name: panelAllianceParamPtr_810D6D0. Pointer to the panel par) before, dword_810D6E4 (Proposed
-    name: aiObjectFlagMask_810D6E4. Bit mask (0xA000) tested agai) after.'
+  detail: 'byte_810D6D4 sits at 0x0810D6D4 in bn6f/data/dat31.s, 16 bytes up to dword_810D6E4; 2 x .byte.
+    Neighbours: off_810D6D0 (Proposed name: panelAllianceParamPtr_810D6D0. Pointer to the panel par) before,
+    dword_810D6E4 (Proposed name: aiObjectFlagMask_810D6E4. Bit mask (0xA000) tested agai) after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^byte_810D6D4::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810D6D4:: / .byte 0x10, 0x0, 0x0, 0x0, 0xA0, 0x0, 0x88, 0xF, 0x30, 0x0,  /
-    .byte 0x0, 0x88, 0xF / // symdb: Proposed name: aiObjectFlagMask_810D6E4. Bit mask  / // symdb: hypothesis;
-    evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_810D6D4:: / .byte 0x10, 0x0, 0x0, 0x0, 0xA0, 0x0, 0x88, 0xF,
+    0x30, 0x0,  / .byte 0x0, 0x88, 0xF / // symdb: Proposed name: aiObjectFlagMask_810D6E4. Bit mask  /
+    // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810D6D0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D6D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 bytes read as little-endian words are 0x00000010, 0x0F8800A0, 0x00000030, 0x0F880080.
+    off_810D6D0 holds its address. It is loaded into r3 before bl GetAllianceDependentPanelParamArgs and
+    bl panelFlagCheck_8015D80. The C port passes it to chooseObjectPanel together with byte_810D6C8.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- What off_810D6D0 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- Which pair belongs to which alliance, the role of each word in a pair, and the meaning of each flag
+  bit.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -30,3 +39,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,31 +2,40 @@ name: byte_80A0C0E
 address: '0x080A0C0E'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry that the shader routines point to
-  right after a 24-byte colour step table, used as a blank or neutral shader input.'
+summary: 'Proposed name: zeroBytes_80A0C0E. Two zero bytes with no real use shown: the two apparent pointers
+  to them are bytes 0x0E, 0x0C, 0x0A, 0x08 of an up-and-down colour ramp that happen to read as the address
+  0x080A0C0E.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both battleObject_updateColorShader_8016860 and battle_applyDimmerShaderTo_801728E load this address as
-    a word pointer, followed by the same parameter word 0x20406, after a 24-byte step table that rises and falls
-    (0x0 to 0x1E and back). The shader code treats the table as a warm/cool gradient or hit-flash darken curve.
+  detail: Both battleObject_updateColorShader_8016860 and battle_applyDimmerShaderTo_801728E load this
+    address as a word pointer, followed by the same parameter word 0x20406, after a 24-byte step table
+    that rises and falls (0x0 to 0x1E and back). The shader code treats the table as a warm/cool gradient
+    or hit-flash darken curve.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0C0E|battleShaderZeroEntry_80A0C0E' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0C0E|battleShaderZeroEntry_80A0C0E'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat28.s; referenced from battleObject_updateColorShader_8016860,
     battle_applyDimmerShaderTo_801728E; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label is only two zero bytes, so it holds no real data of its own. It works as a shared sentinel target
-    rather than a table of values.
+  detail: The label is only two zero bytes, so it holds no real data of its own. It works as a shared
+    sentinel target rather than a table of values.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0C0E|battleShaderZeroEntry_80A0C0E)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0C0E:: / .byte 0x0, 0x0 / byte_80A0C10:: / .byte 0x3, 0x20 / byte_80A0C12::'
+  result: 'definition and first lines: byte_80A0C0E:: / .byte 0x0, 0x0 / byte_80A0C10:: / .byte 0x3, 0x20
+    / byte_80A0C12::'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .byte 0x0, 0x0. In both functions, .word byte_80A0C0E follows the bytes 0x0
+    up to 0x1E and back down to 0x10. It is followed by .word 0x20406. In little-endian order the two
+    words are 0E 0C 0A 08 06 04 02 00, which continues the ramp down to 0.
+  refs:
+  - bn6f/data/dat28.s
 open_questions:
-- Whether the zero bytes are a true neutral value or a padding slot that the shader code reads past the end of the
-  step table.
+- Whether any code reads these two bytes. They may be padding.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: A two-byte zero entry that the shader routines
+  point to right after a 24-byte colour step table, used as a blank or neutral shader input.'

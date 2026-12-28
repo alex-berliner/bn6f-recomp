@@ -2,29 +2,39 @@ name: byte_8083CD4
 address: '0x08083CD4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: storyTouchTriggerTableA_8083CD4. Table of paired trigger IDs from 0xEC to 0xF1, each followed
-  by 0x04, used for story on-touch BBS triggers.'
+summary: 'Proposed name: scenario_reqBbsEventFlagTable_8083CD4. Table of six halfword event flag numbers,
+  0x4EC to 0x4F1, loaded by the request-BBS routine at 8083C6C as a flag table: the flag picked by the
+  request index is tested, and set if still clear.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_8083C6C loads r4 with this table address after an event flag test and then reads the state through
-    [r0, #0x3c] before triggering the NPC script array via reqBBS_81409E4.'
+  detail: 'sub_8083C6C loads r4 with this table address after an event flag test and then reads the state
+    through [r0, #0x3c] before triggering the NPC script array via reqBBS_81409E4.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083CD4|storyTouchTriggerTableA_8083CD4' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083CD4|storyTouchTriggerTableA_8083CD4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from sub_8083C6C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table is 12 bytes of ID and 0x04 pairs, which looks like a lookup of trigger IDs with a fixed second
-    byte.
+  detail: The table is 12 bytes of ID and 0x04 pairs, which looks like a lookup of trigger IDs with a
+    fixed second byte.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8083CD4|storyTouchTriggerTableA_8083CD4)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8083CD4:: / .byte 0xEC, 0x4, 0xED, 0x4, 0xEE, 0x4, 0xEF, 0x4, 0xF0,
-    0x4, / .byte 0x4 /  / byte_8083CE0::'
+  result: 'definition and first lines: byte_8083CD4:: / .byte 0xEC, 0x4, 0xED, 0x4, 0xEE, 0x4, 0xEF, 0x4,
+    0xF0, 0x4, / .byte 0x4 /  / byte_8083CE0::'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The bytes read as little-endian halfwords 0x04EC, 0x04ED, 0x04EE, 0x04EF, 0x04F0, 0x04F1, so
+    0x04 is the high byte of each number. scenario_setFlagFromReqBbsResult_8083C6C does ldr r4, =byte_8083CD4,
+    and register_new_request does flagTable = byte_8083CD4. Its comment says the entry's flag is tested
+    and set along with EVENT_4E9.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
-- The meaning of the 0x04 byte and which map or NPC uses table A are not shown.
+- The accepted results 0x60 to 0x68 are nine values but this table has six entries. The context does not
+  show the condition that selects this table over another.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Table of paired trigger IDs from 0xEC to
+  0xF1, each followed by 0x04, used for story on-touch BBS triggers.'

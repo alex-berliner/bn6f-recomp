@@ -2,18 +2,20 @@ name: dword_86E0AF8
 address: '0x086E0AF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 64-byte block of 8x8 4bpp tile pixels showing a partial box corner pattern. It is
-  one of the four shape variants in the table at off_801D854.'
+summary: 'Proposed name: gfx_digitOneTiles_86E0AF8. Two 8x8 4bpp tiles (64 bytes) that stacked draw an
+  8x16 shape looking like the digit 1, filled with colour 5 and outlined with colour 9. It is the second
+  entry of the four-pointer list shown at off_801D854.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E0AF8 sits at 0x086E0AF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0B38; 4 x .word. Neighbours:
-    dword_86E0AB8 before, dword_86E0B38 after.'
+  detail: 'dword_86E0AF8 sits at 0x086E0AF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0B38; 4 x
+    .word. Neighbours: dword_86E0AB8 before, dword_86E0B38 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E0AF8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0AF8:: / .word 0x0, 0x0, 0x0 / .word 0x999900, 0x9955900, 0x9555900,
-    0x9559900, 0x9559000 / .word 0x9559000, 0x9559000, 0x9559000, 0x9559000, 0x9999000 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0AF8:: / .word 0x0, 0x0, 0x0 / .word 0x999900, 0x9955900,
+    0x9555900, 0x9559900, 0x9559000 / .word 0x9559000, 0x9559000, 0x9559000, 0x9559000, 0x9999000 / .word
+    0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -21,21 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The label appears in the pointer table off_801D854 next to dword_86E0AB8, dword_86E0B38 and dword_86E0B78,
-    referenced from battle_shouldUseSimpleAnimMode_801D814. The table is the only link to a function use, and the
-    function does not read the tile data directly.
+  detail: The label appears in the pointer table off_801D854 next to dword_86E0AB8, dword_86E0B38 and
+    dword_86E0B78, referenced from battle_shouldUseSimpleAnimMode_801D814. The table is the only link
+    to a function use, and the function does not read the tile data directly.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold an 8x8 nibble pattern of 9s and 0s in a corner shape, with 0 padding rows, consistent with
-    a graphic tile that is one part of a larger outline.
+  detail: The words hold an 8x8 nibble pattern of 9s and 0s in a corner shape, with 0 padding rows, consistent
+    with a graphic tile that is one part of a larger outline.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: Rows such as 0x00999900, 0x09955900, 0x09555900, repeated 0x09559000 and a closing 0x09999000
+    form a 1 when read low nibble first. off_801D854 lists dword_86E0AB8, dword_86E0AF8, dword_86E0B38
+    and dword_86E0B78.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- Whether this tile is a corner frame of the same outline as dword_86E0AB8 and what game effect uses it.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The context does not show the code that reads off_801D854 or where the tiles are drawn.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -43,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

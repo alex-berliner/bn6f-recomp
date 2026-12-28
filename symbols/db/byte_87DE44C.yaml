@@ -2,8 +2,9 @@ name: byte_87DE44C
 address: '0x087DE44C'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Table of 32-byte records, one per submenu entry, indexed by the selected entry number.
-  The selected record is passed on to the graphics decompression routine.'
+summary: 'Proposed name: submenu_entryPaletteTable_87DE44C. Table of 32-byte blocks (64 bytes, so two
+  up to the next symbol) picked by menu entry number and copied to the decompression work buffer on a
+  menu cursor move; the halfwords look like two 16-colour palettes.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -12,9 +13,10 @@ evidence:
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^byte_87DE44C::' bn6f/data/dat38_87.s
-  result: 'definition and first lines: byte_87DE44C:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F, 0x99, 0x7F, 0x69,
-    0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6 / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F,
-    0x99, 0x7F, 0x8C, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6'
+  result: 'definition and first lines: byte_87DE44C:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBC, 0x7F, 0x99,
+    0x7F, 0x69, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A, 0x6 / .byte 0x0, 0x0, 0xDE,
+    0x7B, 0xBC, 0x7F, 0x99, 0x7F, 0x8C, 0x / .byte 0xFE, 0x7F, 0x3D, 0xD, 0xB3, 0x28, 0x0, 0x0, 0x5A,
+    0x6'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from submenu_loadSelectedEntryGfx.
@@ -22,14 +24,23 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm23.s, bn6f/data/dat38_87.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: submenu_loadSelectedEntryGfx shifts the selected entry index left by 5 (multiply by 32), adds the table
-    base, and uses the result alongside gfxDecompressWorkBuffer, so each entry has a 0x20-byte record.
+  detail: submenu_loadSelectedEntryGfx shifts the selected entry index left by 5 (multiply by 32), adds
+    the table base, and uses the result alongside gfxDecompressWorkBuffer, so each entry has a 0x20-byte
+    record.
+  refs:
+  - bn6f/data/dat38_87.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'submenu_loadSelectedEntryGfx does ldr r1, =byte_87DE44C, lsl r0, r0, #5 and add r0, r0, r1.
+    load_menu_entry_gfx computes (entry_index << ENTRY_BLOCK_SHIFT) + A_byte_87DE44C, and its comment
+    says the block is copied into the decompression work buffer. Each 32-byte half starts with 0x0000
+    and holds 16 halfwords below 0x8000, which fits 15-bit colours. This is read from the bytes, not from
+    a palette load.'
   refs:
   - bn6f/data/dat38_87.s
 open_questions:
-- What the fields inside each 32-byte record hold, and whether it is a graphics pointer list or a settings record.
-- What submenu_loadSelectedEntryGfx do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- The copy length and the later use of the copied bytes as a palette are not shown. The function entry
+  speaks of a 0x80-byte record, which does not match the 32-byte index step.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -37,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

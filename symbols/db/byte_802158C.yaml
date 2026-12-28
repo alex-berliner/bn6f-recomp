@@ -2,31 +2,40 @@ name: byte_802158C
 address: '0x0802158C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: takeChipsFolderSlotTableA_802158C. One of several byte tables handed to the folder chip-giving
-  routine, selected from a pointer list.'
+summary: 'Proposed name: folder_chipList_802158C. 60 bytes, read as 30 16-bit entries by their pattern,
+  in the folder pointer list of takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C, next to newGameDefaultFolder_80213AC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Referenced as a word in a pointer list inside takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C,
-    alongside byte_80215C8, byte_8021604 and byte_8021640, so it is one of a family of data sets for the same routine.
+    alongside byte_80215C8, byte_8021604 and byte_8021640, so it is one of a family of data sets for the
+    same routine.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802158C|takeChipsFolderSlotTableA_802158C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802158C|takeChipsFolderSlotTableA_802158C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat01.s; referenced from takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 60 bytes of paired byte values with a repeating structure, which suggests small fixed-size records
-    rather than text or graphics.
+  detail: About 60 bytes of paired byte values with a repeating structure, which suggests small fixed-size
+    records rather than text or graphics.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_802158C|takeChipsFolderSlotTableA_802158C)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_802158C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2, 0x4, 0x34,
-    0x4 / .byte 0x4, 0x34, 0x5, 0x6, 0x5, 0x6, 0x5, 0x6, 0x5, 0x6, 0x3 / .byte 0x36, 0x16, 0x36, 0x16, 0x47, 0x24,
-    0x47, 0x24, 0x47,  / .byte 0x48, 0x24, 0x59, 0x34, 0x59, 0x34, 0x59, 0x34, 0x9A, '
+  result: 'definition and first lines: byte_802158C:: / .byte 0x1, 0x0, 0x1, 0x0, 0x1, 0x2, 0x1, 0x2,
+    0x4, 0x34, 0x4 / .byte 0x4, 0x34, 0x5, 0x6, 0x5, 0x6, 0x5, 0x6, 0x5, 0x6, 0x3 / .byte 0x36, 0x16,
+    0x36, 0x16, 0x47, 0x24, 0x47, 0x24, 0x47,  / .byte 0x48, 0x24, 0x59, 0x34, 0x59, 0x34, 0x59, 0x34,
+    0x9A, '
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pointer list is newGameDefaultFolder_80213AC, byte_80213E8, byte_802158C, byte_8021604,
+    byte_80215C8. The data is 60 bytes made of repeated byte pairs such as 04 34 and 05 06.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The meaning of each record field and which chip or slot state the set covers is not shown in the context.
+- The code that reads the entries is not shown, so the chip and code encoding and which folder id selects
+  this list are not confirmed.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One of several byte tables handed to the
+  folder chip-giving routine, selected from a pointer list.'

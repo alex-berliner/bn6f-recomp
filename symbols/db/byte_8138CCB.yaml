@@ -2,31 +2,39 @@ name: byte_8138CCB
 address: '0x08138CCA'
 kind: data
 status: hypothesis
-summary: 'Proposed name: overworldNpcGroupScript_8138CCB. Script data for one overworld NPC group, picked from a
-  pointer table by its spawn opcode.'
+summary: 'Proposed name: overworldNpcGroupScript_8138CCB. 24-byte script data that is the third entry
+  of the overworld NPC group pointer table overworldNpcGroupTable_8138C04; its last four bytes read as
+  the address 0x0809F878.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8138C04 lists this label as the third entry of a pointer table of NPC group scripts, where the spawn
-    opcode byte selects one entry and the table ends with 0xFF.
+  detail: off_8138C04 lists this label as the third entry of a pointer table of NPC group scripts, where
+    the spawn opcode byte selects one entry and the table ends with 0xFF.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138CCB|overworldNpcGroupScript_8138CCB' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138CCB|overworldNpcGroupScript_8138CCB'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s; referenced from off_8138C04; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 24 bytes and starts with the 0x9 opcode byte, the same lead byte as its neighbours in the
-    table. It is nearly identical to byte_8138D0D, differing only in bytes 7 to 9, which suggests a variant of the
-    same NPC group layout.
+  detail: The block is 24 bytes and starts with the 0x9 opcode byte, the same lead byte as its neighbours
+    in the table. It is nearly identical to byte_8138D0D, differing only in bytes 7 to 9, which suggests
+    a variant of the same NPC group layout.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_8138CCB|overworldNpcGroupScript_8138CCB)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_8138CCB:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14, 0x14, 0x0,
-    0xE / .byte 0xFF, 0x0, 0x0, 0x16, 0x0, 0x10, 0x6E, 0x2E, 0x0, 0x2 / .byte 0x78, 0xF8, 0x9, 0x8 / byte_8138CE3::'
+  result: 'definition and first lines: byte_8138CCB:: / .byte 0x9, 0x1F, 0x27, 0x25, 0x0, 0x1C, 0x14,
+    0x14, 0x0, 0xE / .byte 0xFF, 0x0, 0x0, 0x16, 0x0, 0x10, 0x6E, 0x2E, 0x0, 0x2 / .byte 0x78, 0xF8, 0x9,
+    0x8 / byte_8138CE3::'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: overworldNpcGroupTable_8138C04 lists .word byte_8138CCB right after overworldNpcGroupScript_8138C89
+    and overworldNpcGroupScript_8138CA1. The data ends with .byte 0x78, 0xF8, 0x9, 0x8, which is 0x0809F878
+    in little-endian order.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
-- The meaning of the individual parameter bytes after the 0x9 opcode (position, sprite, or behaviour) is not shown
-  in the context.
+- The script format, the meaning of each byte and what the address 0x0809F878 points to are not shown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Script data for one overworld NPC group,
+  picked from a pointer table by its spawn opcode.'

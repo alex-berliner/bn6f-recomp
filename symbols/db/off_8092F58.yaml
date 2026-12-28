@@ -2,21 +2,28 @@ name: off_8092F58
 address: '0x08092F58'
 kind: data
 status: hypothesis
-summary: 'Proposed name: owPlayerFacingAnimTableRef_8092F58. Pointer word to the table of animation IDs chosen by
-  overworld player facing direction.'
+summary: 'Proposed name: groundmanMinigame_facingAnimTablePtr_8092F58. Pointer to the byte table byte_8092F5C,
+  which a GroundMan minigame step indexes with the overworld player''s facing direction to get the value
+  passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8092F1E gets the player facing direction, loads this pointer, reads a byte at the direction index,
-    and passes it to owPlayer_setS200ace0_fixedAnimationSelect_809e13c. The pointer is a base for facing-indexed
-    animation selection.
+  detail: sub_8092F1E gets the player facing direction, loads this pointer, reads a byte at the direction
+    index, and passes it to owPlayer_setS200ace0_fixedAnimationSelect_809e13c. The pointer is a base for
+    facing-indexed animation selection.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092F58|owPlayerFacingAnimTableRef_8092F58' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092F58|owPlayerFacingAnimTableRef_8092F58'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from sub_8092F1E; line 1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: bl GetOWPlayerFacingDirection / ldr r1, off_8092F58 / ldrb r0, [r1,r0] / bl owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+    The word holds byte_8092F5C.
+  refs:
+  - bn6f/data/dat26.s
 open_questions:
-- Whether the facing index is 0 to 3 and which animation set the IDs belong to are not confirmed.
+- The animations that the table values select are not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -24,3 +31,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Pointer word to the table of animation IDs
+  chosen by overworld player facing direction.'

@@ -2,30 +2,39 @@ name: dword_86E0EB8
 address: '0x086E0EB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSimpleAnimFrameGfx_86E0EB8. A third 64-byte animation frame of 4bpp tile graphics
-  (two 8x8 tiles, blob-shaped pixel rows) in the same battle effect sequence.'
+summary: 'Proposed name: battle_digit6TileGfx_86E0EB8. 64 bytes of 4bpp tile graphics (two 8x8 tiles)
+  that draw an outlined digit 6 in colors 8 and 9; third of five graphics pointers in a table next to
+  battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: Two 8x8 4bpp tiles with the same 8 and 9 pixel pattern, shifted slightly from the earlier blocks. This
-    fits a sequence of animation frames.
+  detail: Two 8x8 4bpp tiles with the same 8 and 9 pixel pattern, shifted slightly from the earlier blocks.
+    This fits a sequence of animation frames.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0EB8:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x98888899, 0x98888889,
-    0x99999889, 0x9988 / .word 0x98888889, 0x98899889, 0x98888889, 0x99888899, 0x9999 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0EB8:: / .word 0x0, 0x0, 0x0 / .word 0x99999990, 0x98888899,
+    0x98888889, 0x99999889, 0x9988 / .word 0x98888889, 0x98899889, 0x98888889, 0x99888899, 0x9999 / .word
+    0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references it in the same consecutive run of five 64-byte labels
-    as the other two.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references it in the same consecutive run of five 64-byte
+    labels as the other two.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E0EB8|battleSimpleAnimFrameGfx_86E0EB8'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_shouldUseSimpleAnimMode_801D814;
     line 1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'Read low nibble first, the ten non-zero rows from 0x99999990 to 0x9999990 form a 6: top bar,
+    left stroke, and a lower loop with a hole at row 0x98899889. The table in asm00_2.s lists dword_86E0E38,
+    dword_86E0E78, dword_86E0EB8, dword_86E0EF8, dword_86E0F38.'
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- Whether the frame order matches the address order, and what drives the frame change in the battle code.
+- The code that reads the table and the place where the digit is shown are not in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: A third 64-byte animation frame of 4bpp
+  tile graphics (two 8x8 tiles, blob-shaped pixel rows) in the same battle effect sequence.'

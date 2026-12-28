@@ -2,31 +2,39 @@ name: byte_80213E8
 address: '0x080213E8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: folderGiftChipListB_80213E8. Chip list data used when handing chips to the player''s folder,
-  one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
+summary: 'Proposed name: folder_chipList_80213E8. 60 bytes read as 30 two-byte entries. It is the second
+  of four pointers (after newGameDefaultFolder_80213AC) in a folder list table used by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C builds a FolderTable of four pointers, and this
-    block is the second entry, so it is one of several chip lists for folder giving.
+  detail: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C builds a FolderTable of four pointers,
+    and this block is the second entry, so it is one of several chip lists for folder giving.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80213E8|folderGiftChipListB_80213E8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80213E8|folderGiftChipListB_80213E8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat01.s; referenced from takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of byte pairs such as (1, 0), (1, 2), (2, 0x16) and (0x37, 0x14), which looks like
-    chip id and a second field per record.
+  detail: The block is a run of byte pairs such as (1, 0), (1, 2), (2, 0x16) and (0x37, 0x14), which looks
+    like chip id and a second field per record.
   refs:
   - bn6f/data/dat01.s
   reproduce: grep -n -A8 -E '^(byte_80213E8|folderGiftChipListB_80213E8)::' bn6f/data/dat01.s
-  result: 'definition and first lines: byte_80213E8:: / .byte 0x1, 0x0, 0x1, 0x2, 0x1, 0x4, 0x1, 0x34, 0x2, 0x16,
-    0x / .byte 0x6, 0x6, 0x6, 0x6, 0x6, 0x6, 0x37, 0x14, 0x37, 0x14,  / .byte 0x47, 0x24, 0x47, 0x24, 0x47, 0x24,
-    0x48, 0x24, 0x48,  / .byte 0x5A, 0x34, 0x5A, 0x34, 0x9C, 0x4, 0x9C, 0x4, 0x9C, 0x'
+  result: 'definition and first lines: byte_80213E8:: / .byte 0x1, 0x0, 0x1, 0x2, 0x1, 0x4, 0x1, 0x34,
+    0x2, 0x16, 0x / .byte 0x6, 0x6, 0x6, 0x6, 0x6, 0x6, 0x37, 0x14, 0x37, 0x14,  / .byte 0x47, 0x24, 0x47,
+    0x24, 0x47, 0x24, 0x48, 0x24, 0x48,  / .byte 0x5A, 0x34, 0x5A, 0x34, 0x9C, 0x4, 0x9C, 0x4, 0x9C, 0x'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pointer table reads .word newGameDefaultFolder_80213AC, byte_80213E8, byte_802158C, byte_8021604.
+    The definition is 60 bytes in byte pairs such as 0x1,0x0 and 0x1,0x2, and it follows newGameDefaultFolder_80213AC
+    in the data.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
-- The meaning of the second byte in each pair and the exact trigger for this list are not shown in the context.
+- The context does not show how the table is indexed, how the function reads the entries, or what each
+  of the two bytes means.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Chip list data used when handing chips to
+  the player''s folder, one of four folder lists selected by takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C.'

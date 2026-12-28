@@ -2,17 +2,17 @@ name: dword_8731154
 address: '0x08731154'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleResultTileGfxB_8731154. Second tile graphics block for the battle result screen,
-  mostly blank with a 0x44 fill, copied to VRAM at 0x06008020.'
+summary: 'Proposed name: battleResult_tiles_8731154. 0xCA0 bytes of tile graphics (101 tiles of 32 bytes)
+  for the battle result screen, listed in setupNaviDisplay_802C34E with VRAM destination 0x06008020.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: setupNaviDisplay_802C34E uses this label as the source of a copy record with destination 0x6008020 and
-    size 0xF00, in the same battle result setup as byte_8730254.
+  detail: setupNaviDisplay_802C34E uses this label as the source of a copy record with destination 0x6008020
+    and size 0xF00, in the same battle result setup as byte_8730254.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8731154|battleResultTileGfxB_8731154' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8731154|battleResultTileGfxB_8731154'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s; referenced from setupNaviDisplay_802C34E;
     line 1 is the definition'
 - method: data-inspection
@@ -22,12 +22,19 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_8731154|battleResultTileGfxB_8731154)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_8731154:: / .word 0xDDDDDD00, 0x999999D0, 0x9999999D, 0x9999999D, 0x3339
-    / .word 0x2233999D, 0x2223999D, 0x2223999D, 0xDDDDDDDD, 0x3D29 / .word 0x233D2999, 0x22233D99, 0x22222333, 0x32222222,
-    0xF322 / .word 0xFFD22222, 0xDDDDDDDD, 0x33333333, 0x22222222, 0xFFFF'
+  result: 'definition and first lines: dword_8731154:: / .word 0xDDDDDD00, 0x999999D0, 0x9999999D, 0x9999999D,
+    0x3339 / .word 0x2233999D, 0x2223999D, 0x2223999D, 0xDDDDDDDD, 0x3D29 / .word 0x233D2999, 0x22233D99,
+    0x22222333, 0x32222222, 0xF322 / .word 0xFFD22222, 0xDDDDDDDD, 0x33333333, 0x22222222, 0xFFFF'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The literals in setupNaviDisplay_802C34E read .word dword_8731154, .word 0x6008020, .word 0xCA0.
+    0xCA0 is 3232, which matches the label size. setupNaviDisplay_802C34E is the confirmed setup routine
+    for the battle result screen.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- Which result screen element uses these tiles is unknown. The name may change if a later use shows a different
-  role.
+- Which part of the screen these tiles draw, and how they relate to the 0xF00 byte entry that targets
+  the same address, is not shown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Second tile graphics block for the battle
+  result screen, mostly blank with a 0x44 fill, copied to VRAM at 0x06008020.'

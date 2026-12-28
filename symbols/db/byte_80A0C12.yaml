@@ -2,20 +2,20 @@ name: byte_80A0C12
 address: '0x080A0C12'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: About 18 bytes of header-style data, pointed to by off_80F3100 and read by sub_80F30B2.
-  The table it belongs to is not yet clear.'
+summary: 'Proposed name: data_off80F3100Target_80A0C12. 18 bytes (FF FF A4 06 00 00 05 20 FF FF 01, then
+  zeros) whose only listed reference is the pointer word at off_80F3100. No code shown reads them.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0C12 sits at 0x080A0C12 in bn6f/data/dat28.s, 18 bytes up to dword_80A0C24; 2 x .byte. Neighbours:
-    byte_80A0C10 before, dword_80A0C24 (Proposed name: battleSubTableSetTwo_80A0C24. Table of tagged entries, )
-    after.'
+  detail: 'byte_80A0C12 sits at 0x080A0C12 in bn6f/data/dat28.s, 18 bytes up to dword_80A0C24; 2 x .byte.
+    Neighbours: byte_80A0C10 before, dword_80A0C24 (Proposed name: battleSubTableSetTwo_80A0C24. Table
+    of tagged entries, ) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0C12::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0C12:: / .byte 0xFF, 0xFF, 0xA4, 0x6, 0x0, 0x0, 0x5, 0x20, 0xFF,
-    0xFF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: battleSubTableSetTwo_80A0C24. Table
-    / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_80A0C12:: / .byte 0xFF, 0xFF, 0xA4, 0x6, 0x0, 0x0, 0x5, 0x20,
+    0xFF, 0xFF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: battleSubTableSetTwo_80A0C24.
+    Table / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_80F30B2.
@@ -23,20 +23,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_80F30B2 reaches this block through the pointer word at off_80F3100, so it is a data block used by
-    that routine.
+  detail: sub_80F30B2 reaches this block through the pointer word at off_80F3100, so it is a data block
+    used by that routine.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: It starts with a 0xFFFF marker and a 0x06A4 word, which looks like a header word followed by small fields,
-    but the layout is not confirmed.
+  detail: It starts with a 0xFFFF marker and a 0x06A4 word, which looks like a header word followed by
+    small fields, but the layout is not confirmed.
+  refs:
+  - bn6f/data/dat28.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_80F3100 holds .word byte_80A0C12. This is the one reference line listed. The label sits
+    just before mysteryDataEntries_map85_01_80A0C24, but nothing shown ties these bytes to that table.
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- The meaning of the header fields and what sub_80F30B2 does with the block.
-- What sub_80F30B2 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- What reads the bytes through off_80F3100, and what the fields mean. It is not shown that aiAttack_windupAndScanFrontPanels_80F30B2
+  reads them.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -48,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

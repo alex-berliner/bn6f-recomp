@@ -2,37 +2,46 @@ name: byte_81C055C
 address: '0x081C055C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: audioSampleSlotTable_81C055C. Table of 32-bit entries indexed by sample slot, used when
-  decoding and interpolating audio samples.'
+summary: 'Proposed name: audio_semitoneFreqTable_81C055C. Twelve 32-bit semitone ratios, 2^(n/12) times
+  2^31 for n = 0 to 11, picked by the low nibble of a scale byte and then shifted right by its high nibble.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: decode_sample reads LD32(A_byte_81C055C + slot * 4u) and shifts the result, so entries are 4 bytes and
-    selected by slot. This is a sample slot lookup, not a per-VBlank rate table.
+  detail: decode_sample reads LD32(A_byte_81C055C + slot * 4u) and shifts the result, so entries are 4
+    bytes and selected by slot. This is a sample slot lookup, not a per-VBlank rate table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C055C|audioSampleSlotTable_81C055C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from audio_interpSample_814E7F4, decode_sample;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C055C|audioSampleSlotTable_81C055C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from audio_interpSample_814E7F4,
+    decode_sample; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: audio_interpSample_814E7F4 loads the address of byte_81C055C through off_814E854 next to the sample struct
-    and blend factor. It works on the same decoded audio sample data.
+  detail: audio_interpSample_814E7F4 loads the address of byte_81C055C through off_814E854 next to the
+    sample struct and blend factor. It works on the same decoded audio sample data.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 48 bytes form 12 words with values spread across the full range, which fits 32-bit slot values.
+  detail: The 48 bytes form 12 words with values spread across the full range, which fits 32-bit slot
+    values.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81C055C|audioSampleSlotTable_81C055C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C055C:: / .byte 0x0, 0x0, 0x0, 0x80, 0x97, 0x7C, 0x9C, 0x87, 0x1E,
-    0xD / .byte 0xAC, 0x8F, 0x52, 0xF0, 0x37, 0x98, 0xCC, 0x17, 0x45,  / .byte 0x48, 0x8, 0xDC, 0xAA, 0x34, 0xF3,
-    0x4, 0xB5, 0xBB, 0x / .byte 0xC8, 0xBF, 0x2A, 0xF5, 0x2F, 0xCB, 0xCB, 0xFC, 0x44, '
+  result: 'definition and first lines: byte_81C055C:: / .byte 0x0, 0x0, 0x0, 0x80, 0x97, 0x7C, 0x9C, 0x87,
+    0x1E, 0xD / .byte 0xAC, 0x8F, 0x52, 0xF0, 0x37, 0x98, 0xCC, 0x17, 0x45,  / .byte 0x48, 0x8, 0xDC,
+    0xAA, 0x34, 0xF3, 0x4, 0xB5, 0xBB, 0x / .byte 0xC8, 0xBF, 0x2A, 0xF5, 0x2F, 0xCB, 0xCB, 0xFC, 0x44, '
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 48 bytes read as little-endian words run 0x80000000, 0x879C7C97, 0x8FACD61E and so on up
+    to 0xF1A1BF39, which matches the twelve steps of 2^(n/12) in 1.31 fixed point. audio_interpSample_814E7F4
+    loads a byte from audioInterpSampleTable_81C04A8, masks with 0xF and uses this table. decode_sample
+    says the low nibble is the table slot and the high nibble a right shift.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- The symdb proposal pcmSamplesPerVBlankTable says halfword entries per VBlank, but the decode_sample access uses
-  4-byte slots. The true meaning of each word is not confirmed.
+- The existing function names speak of samples. The values suggest pitch calculation, but the callers
+  that would confirm this are not shown.
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +49,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Table of 32-bit entries indexed by sample
+  slot, used when decoding and interpolating audio samples.'

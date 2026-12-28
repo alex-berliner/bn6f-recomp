@@ -2,18 +2,20 @@ name: byte_80A0C10
 address: '0x080A0C10'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A two-byte data entry (0x03, 0x20) that the pointer table off_8103EF4 refers to, used
-  by sub_8103EE4.'
+summary: 'Proposed name: data_bytes_80A0C10. Two bytes 03 20 with no real use shown: the one `.word byte_80A0C10`
+  at off_8103EF4 is really the four tier bytes 16, 12, 10, 8 that ai_getTierByte_8103EE4 reads, which
+  happen to equal the address 0x080A0C10.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0C10 sits at 0x080A0C10 in bn6f/data/dat28.s, 2 bytes up to byte_80A0C12; 1 x .byte. Neighbours:
-    byte_80A0C0E (Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry th) before, byte_80A0C12 after.'
+  detail: 'byte_80A0C10 sits at 0x080A0C10 in bn6f/data/dat28.s, 2 bytes up to byte_80A0C12; 1 x .byte.
+    Neighbours: byte_80A0C0E (Proposed name: battleShaderZeroEntry_80A0C0E. A two-byte zero entry th)
+    before, byte_80A0C12 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0C10::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0C10:: / .byte 0x3, 0x20 / byte_80A0C12:: / .byte 0xFF, 0xFF, 0xA4,
-    0x6, 0x0, 0x0, 0x5, 0x20, 0xFF, 0xFF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_80A0C10:: / .byte 0x3, 0x20 / byte_80A0C12:: / .byte 0xFF,
+    0xFF, 0xA4, 0x6, 0x0, 0x0, 0x5, 0x20, 0xFF, 0xFF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sub_8103EE4.
@@ -21,20 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_8103EE4 reaches this label through the pointer word at off_8103EF4, so the entry is a small lookup
-    value for that routine.
+  detail: sub_8103EE4 reaches this label through the pointer word at off_8103EF4, so the entry is a small
+    lookup value for that routine.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The two bytes read as the little-endian halfword 0x2003, which is also a valid Thumb instruction encoding,
-    so the value could be code or a data word.
+  detail: The two bytes read as the little-endian halfword 0x2003, which is also a valid Thumb instruction
+    encoding, so the value could be code or a data word.
+  refs:
+  - bn6f/data/dat28.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: '`off_8103EF4: .word byte_80A0C10` is stored little-endian as 10 0C 0A 08, which is 16, 12,
+    10, 8. ai_getTierByte_8103EE4 returns one of those four bytes at off_8103EF4 by difficulty tier. It
+    does not follow them as a pointer.'
   refs:
   - bn6f/data/dat28.s
 open_questions:
-- What sub_8103EE4 does with the value, and whether the bytes are data or an instruction.
-- What sub_8103EE4 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- Whether any other code reads these two bytes, for example as the end of the data before them, is not
+  shown.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -46,3 +54,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0332261a
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

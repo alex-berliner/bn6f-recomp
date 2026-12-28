@@ -2,18 +2,18 @@ name: dword_86F2E20
 address: '0x086F2E20'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Five 32-bit words, the first being 0x7FFF0000, read through a pointer table by the
-  battle simple animation mode check. They are not ROM addresses.'
+summary: 'Proposed name: battle_colorData_86F2E20. 20 bytes of constants that read as ten 15-bit colour
+  values, the first 0; its address is the second entry of the pointer table off_801D92C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86F2E20 sits at 0x086F2E20 in bn6f/data/dat38_85.s, 20 bytes up to dword_86F2E34; no directives.
-    Neighbours: dword_86F2E14 before, dword_86F2E34 after.'
+  detail: 'dword_86F2E20 sits at 0x086F2E20 in bn6f/data/dat38_85.s, 20 bytes up to dword_86F2E34; no
+    directives. Neighbours: dword_86F2E14 before, dword_86F2E34 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86F2E20::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F2E20:: / .word 0x7FFF0000, 0x6A727738, 0x3CED5995, 0x518E5E71, 0x5DA0
-    / dword_86F2E34:: / .word 0x552C4CC9, 0x6A7261F1, 0x3C997738 / dword_86F2E40::'
+  result: 'definition and first lines: dword_86F2E20:: / .word 0x7FFF0000, 0x6A727738, 0x3CED5995, 0x518E5E71,
+    0x5DA0 / dword_86F2E34:: / .word 0x552C4CC9, 0x6A7261F1, 0x3C997738 / dword_86F2E40::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -21,20 +21,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 uses dword_86F2E20 as an entry in the off_801D92C pointer table,
-    next to dword_86F2E00, dword_86F2E40 and dword_86F2E14.
+  detail: battle_shouldUseSimpleAnimMode_801D814 uses dword_86F2E20 as an entry in the off_801D92C pointer
+    table, next to dword_86F2E00, dword_86F2E40 and dword_86F2E14.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The values 0x7FFF0000 and the following large hex words look like packed constants or keys, not code or
-    data addresses.
+  detail: The values 0x7FFF0000 and the following large hex words look like packed constants or keys,
+    not code or data addresses.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_801D92C holds dword_86F2E00, dword_86F2E20, dword_86F2E40, dword_86F2E14. The words 0x7FFF0000,
+    0x6A727738, 0x3CED5995, 0x518E5E71, 0x5DA048CA split into halfwords that all have bit 15 clear.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- The exact meaning of each word and how the caller picks one from the table.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The code that reads the table entry is not shown. It is also not shown whether this data continues into
+  dword_86F2E34 to make a 32-byte palette.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -42,3 +47,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

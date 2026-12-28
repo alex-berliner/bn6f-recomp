@@ -2,8 +2,9 @@ name: off_808417C
 address: '0x0808417C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: recordByteStagingAddr_808417C. Literal pool word holding a fixed RAM address that a single
-  byte is copied to or from.'
+summary: 'Proposed name: struct_copyBufferPtr_808417C. Literal pool word holding the address of unk_2000AC0,
+  the RAM buffer that struct_copy_80840C4 copies record fields into and struct_copy_8084120 reads them
+  back from.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,10 +12,10 @@ evidence:
     loads one byte from it into the record. The two functions are mirror images of each other.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808417C|recordByteStagingAddr_808417C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from struct_copy_80840C4, struct_copy_8084120; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808417C|recordByteStagingAddr_808417C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from struct_copy_80840C4, struct_copy_8084120;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The word points to unk_2000AC0, a fixed RAM location.
@@ -22,8 +23,14 @@ evidence:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(off_808417C|recordByteStagingAddr_808417C)::' bn6f/data/dat21.s
   result: 'definition and first lines: off_808417C:: / .word unk_2000AC0 /  / thumb_local_start / sub_8084180:'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: struct_copy_80840C4 does ldr r0, off_808417C and then stores bytes loaded from r5 into [r0].
+    struct_copy_8084120 does ldr r0, off_808417C and then copies bytes from [r0] to [r5].
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
-- What the RAM byte holds in game terms and which record it is paired with.
+- The context does not show what the buffered record is in game terms.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +38,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Literal pool word holding a fixed RAM address
+  that a single byte is copied to or from.'

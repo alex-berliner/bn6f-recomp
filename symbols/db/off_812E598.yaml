@@ -2,34 +2,40 @@ name: off_812E598
 address: '0x0812E598'
 kind: data
 status: hypothesis
-summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
-  by stateDispatchTablePtr_812E594
+summary: 'Proposed name: dispatchStateByte0C_handlerTable_812E598. Table of 4 state handlers (sub_812AC14,
+  naviCustTrade_exchangePrograms_812E5A8, clearStruct200BC30AndFadeOnFlag8_812E61C, battle_stateInitSceneAfterFade_812E6CC),
+  which dispatchStateByte0C_812E584 indexes with the byte offset at r5+0xC.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
-  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat34.c:101 LD32(A_off_812E598
-    + state_index)). all 4 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h;
-    tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u32 jump table (const, 1 32-bit accesses in 1 places of the typed C: dat34.c:101
+    LD32(A_off_812E598 + state_index)). all 4 words are Thumb code addresses inside the ROM. Declared
+    in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
   reproduce: python3 tools/data_types.py show off_812E598
   result: jump table, 4 entries; all 4 words are Thumb code addresses inside the ROM
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_812E598 sits at 0x0812E598 in bn6f/data/dat34.s, 16 bytes up to sub_812E5A8; 4 x .word, 1 x macro
-    thumb_func_end, 1 x macro thumb_local_start. Neighbours: stateDispatchTablePtr_812E594 (Proposed name: stateDispatchTablePtr_812E594.
-    Pointer cell to the hand) before, sub_812E5A8 after.'
+  detail: 'off_812E598 sits at 0x0812E598 in bn6f/data/dat34.s, 16 bytes up to sub_812E5A8; 4 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: stateDispatchTablePtr_812E594 (Proposed
+    name: stateDispatchTablePtr_812E594. Pointer cell to the hand) before, sub_812E5A8 after.'
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^off_812E598::' bn6f/data/dat34.s
-  result: 'definition and first lines: off_812E598:: / .word sub_812AC14+1 / .word sub_812E5A8+1 / .word sub_812E61C+1
-    / .word sub_812E6CC+1'
+  result: 'definition and first lines: off_812E598:: / .word sub_812AC14+1 / .word sub_812E5A8+1 / .word
+    sub_812E61C+1 / .word sub_812E6CC+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from stateDispatchTablePtr_812E594.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E598' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is four .word entries, each a routine address plus 1. dispatchStateByte0C_812E584
+    does ldr r0, stateDispatchTablePtr_812E594 (= off_812E598), ldrb r1, [r5,#0xc], ldr r0, [r0,r1].
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
-- What stateDispatchTablePtr_812E594 do with it (element size and count, what each field means); reading their loops
-  would settle it.
+- The context does not show which object r5 is or what the four states stand for as a whole.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -37,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

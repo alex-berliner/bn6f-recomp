@@ -2,31 +2,39 @@ name: byte_81C03D8
 address: '0x081C03D8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: rfuInheritanceCheckTable_81C03D8. Byte table that the RFU child inheritance link status
-  routine checks against a RAM buffer before it verifies and copies a 90-halfword block.'
+summary: 'Proposed name: rfu_mbootInheritString_81C03D8. Start (''R'') of the NUL-terminated ROM string
+  that rfu_MBOOT_CHILD_inheritanceLinkStatus compares with the RAM string at 0x030000F0 before it checks
+  the sum and copies the 90 halfwords.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: rfu_MBOOT_CHILD_inheritanceLinkStatus loads this address into r2 through off_81495D4 and passes it with
-    the RAM buffer byte_30000F0 in r3, so the byte is the source side of a comparison.
+  detail: rfu_MBOOT_CHILD_inheritanceLinkStatus loads this address into r2 through off_81495D4 and passes
+    it with the RAM buffer byte_30000F0 in r3, so the byte is the source side of a comparison.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C03D8|rfuInheritanceCheckTable_81C03D8' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C03D8|rfuInheritanceCheckTable_81C03D8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from rfu_MBOOT_CHILD_inheritanceLinkStatus;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The label is a single byte 0x52 that sits next to rfuLLSFParamTable_81C03AC, so it is probably the start
-    of a larger parameter table in the same area.
+  detail: The label is a single byte 0x52 that sits next to rfuLLSFParamTable_81C03AC, so it is probably
+    the start of a larger parameter table in the same area.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81C03D8|rfuInheritanceCheckTable_81C03D8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81C03D8:: / .byte 0x52 / LibInfoText_FU_MBOOT:: .asciz "FU-MBOOT" /
-    .balign 4, 0x00 / LibInfoText_aNintendosio32i:: .asciz "NINTENDOSio32ID_030820'
+  result: 'definition and first lines: byte_81C03D8:: / .byte 0x52 / LibInfoText_FU_MBOOT:: .asciz "FU-MBOOT"
+    / .balign 4, 0x00 / LibInfoText_aNintendosio32i:: .asciz "NINTENDOSio32ID_030820'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .byte 0x52, and the symbol table gives 12 bytes to the next symbol, so the
+    data continues under the following label. off_81495D4 holds byte_81C03D8, and the C code calls inherit_string_matches(A_byte_81C03D8,
+    A_byte_30000F0).
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- The table length is not shown, and it is unclear whether the single byte is the whole table or only its first
-  entry.
+- The bytes after 'R' are not shown. The neighbour name LibInfoText_FU_MBOOT suggests the string reads
+  RFU-MBOOT.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Byte table that the RFU child inheritance
+  link status routine checks against a RAM buffer before it verifies and copies a 90-halfword block.'

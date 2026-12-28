@@ -2,17 +2,18 @@ name: byte_813B3AE
 address: '0x0813B3AE'
 kind: data
 status: hypothesis
-summary: 'Proposed name: beastOutAPwrAtkShapeTable_813B3AE. One of three indexed data tables, here the table that
-  beast-out A-press power attack handler lookups use as a base, holding a shape pattern of 0x1 and 0x3 values.'
+summary: 'Proposed name: battle_indexedData2_813B3AE. Byte data (0, 1, 3 and 0xFF in the part shown):
+  third table listed for getIndexedDataTable_813B9E0, with pointers to +225, +274 and +323 in pt_813C4BC,
+  one of which battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 returns by its key item 0x71 check.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: getIndexedDataTable_813B9E0 returns one of three tables (byte_813B1EC, byte_813B2CD, byte_813B3AE) by
-    index, so this table is selected by index in the same family as the others.
+  detail: getIndexedDataTable_813B9E0 returns one of three tables (byte_813B1EC, byte_813B2CD, byte_813B3AE)
+    by index, so this table is selected by index in the same family as the others.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/data/dat36.s; referenced from battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8,
     getIndexedDataTable_813B9E0; line 1 is the definition'
 - method: caller-analysis
@@ -23,16 +24,25 @@ evidence:
   - bn6f/data/dat36.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes form a diamond-like pattern of 0x3 borders around 0x1 cells, with 0xFF runs in later rows, which
-    suggests a shape or area mask for the power attack.
+  detail: The bytes form a diamond-like pattern of 0x3 borders around 0x1 cells, with 0xFF runs in later
+    rows, which suggests a shape or area mask for the power attack.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_813B3AE|beastOutAPwrAtkShapeTable_813B3AE)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_813B3AE:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: byte_813B3AE:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The table used by getIndexedDataTable_813B9E0 is .word byte_813B1EC, byte_813B2CD, byte_813B3AE.
+    pt_813C4BC holds byte_813B3AE+225, +274 and +323. These are 49 bytes apart, and the last 49 bytes
+    would end at the label's size of 372.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
-- The 49-byte record layout and exactly how the 0x1 and 0x3 cells are used by the attack are not confirmed.
+- What the byte values mean and how the data is laid out are not shown. The listing is cut off, so other
+  values may occur.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +50,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One of three indexed data tables, here the
+  table that beast-out A-press power attack handler lookups use as a base, holding a shape pattern of
+  0x1 and 0x3 values.'

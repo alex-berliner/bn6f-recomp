@@ -2,19 +2,21 @@ name: byte_8610881
 address: '0x08610880'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 643-byte table of repeated 0x01 and 0xF0 bytes, referenced by pointer from the battle
-  form colour cycling code. Its role as a colour ramp or other per-frame table is unclear.'
+summary: 'Proposed name: gfx_compressedRunData_8610881. Bytes that look like part of an LZ77 compressed
+  stream (repeated 0xFF flag byte and eight F0 01 pairs). The one reference is probably not a real pointer,
+  but two colour values 0x0881 and 0x0861 in a colour ramp that read as this address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8610881 sits at 0x08610880 in bn6f/data/dat38_60.s, 644 bytes up to off_8610B04; 59 x .byte. Neighbours:
-    dword_860DDD0 before, off_8610B04 (Proposed name: battleBgTileGfxA_8610B04. Tile graphics for one battle ) after.'
+  detail: 'byte_8610881 sits at 0x08610880 in bn6f/data/dat38_60.s, 644 bytes up to off_8610B04; 59 x
+    .byte. Neighbours: dword_860DDD0 before, off_8610B04 (Proposed name: battleBgTileGfxA_8610B04. Tile
+    graphics for one battle ) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8610881::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8610881:: / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xFF,
-    / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0xF0, 0x1, 0xFF, 0xF0, 0x1,
-    0xF0, 0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1,'
+  result: 'definition and first lines: byte_8610881:: / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0,
+    0x1, 0xFF, / .byte 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0xF0,
+    0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_applyFormColorCyclingShader.
@@ -22,21 +24,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_applyFormColorCyclingShader has a .word byte_8610881 entry in its data, placed beside the colour
-    ramp bytes it reads, so this table is probably a pointer target tied to the form colour cycling.
+  detail: battle_applyFormColorCyclingShader has a .word byte_8610881 entry in its data, placed beside
+    the colour ramp bytes it reads, so this table is probably a pointer target tied to the form colour
+    cycling.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are mostly 0x01 and 0xF0 in a regular pattern. Read as RGB555 halfwords they would have the
-    top bit set, so this is not the 26-entry colour ramp the shader indexes.
+  detail: The bytes are mostly 0x01 and 0xF0 in a regular pattern. Read as RGB555 halfwords they would
+    have the top bit set, so this is not the 26-entry colour ramp the shader indexes.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition repeats 0xFF followed by eight pairs of F0 01, and the label is at an odd address.
+    The word byte_8610881 sits between the halfword bytes A2 0C and the word 0x4210441, inside a descending
+    run of 15-bit colour values (0x2204, 0x21E4, down to 0x0CA2, then 0x0441, 0x0421).
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether this is a second colour table for a different form, a palette index table, or something else, and how
-  the shader selects it.
-- What battle_applyFormColorCyclingShader do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- Which compressed block these bytes belong to is not shown. No code that reads them as data is shown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -44,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,13 +2,14 @@ name: CompTextScriptNaviCustAndFolders86D82C4
 address: '0x086D82C4'
 kind: data
 status: hypothesis
-summary: An LZ-compressed text script blob for the title screens. The Navi Cust and Folders part of the name is
-  not shown by the context.
+summary: LZ-compressed text script, included as a raw binary file, whose address is in a word list used
+  by the title screen setup initTitleScreens_81270D0.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The definition is a plain .incbin of data/textscript/compressed/CompTextScriptNaviCustAndFolders86D82C4.s.lz,
-    so the body is compressed binary. The path says text script, and the name suffix appears only in the file name.
+    so the body is compressed binary. The path says text script, and the name suffix appears only in the
+    file name.
   refs:
   - bn6f/data/dat38_75.s
   reproduce: grep -n -A8 -E '^CompTextScriptNaviCustAndFolders86D82C4::?' bn6f/data/dat38_75.s
@@ -16,17 +17,23 @@ evidence:
     / .balign 4, 0x0 / CompTextScript86D860C:: / .incbin "data/textscript/compressed/CompTextScript86D860C.s.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initTitleScreens_81270D0 lists this label among its .word entries in the text-script/decompression tables.
-    The table does not say what the text is about.
+  detail: initTitleScreens_81270D0 lists this label among its .word entries in the text-script/decompression
+    tables. The table does not say what the text is about.
   refs:
   - bn6f/data/dat38_75.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompTextScriptNaviCustAndFolders86D82C4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompTextScriptNaviCustAndFolders86D82C4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_75.s, bn6f/data/textscript/compressed/CompTextScriptNaviCustAndFolders86D82C4.s;
     referenced from CompTextScriptNaviCustAndFolders86D82C4, initTitleScreens_81270D0'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .incbin of data/textscript/compressed/CompTextScriptNaviCustAndFolders86D82C4.s.lz.
+    initTitleScreens_81270D0 has .word CompTextScriptNaviCustAndFolders86D82C4 among other CompTextScript
+    pointers.
+  refs:
+  - bn6f/data/dat38_75.s
 open_questions:
-- 'Whether the name fits: the check said partly.'
-- Nothing shows that the text covers Navi Cust or Folders. The subject of the contents is unknown.
+- The text is not visible, so nothing confirms that it concerns NaviCust or Folders.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An LZ-compressed text script blob for the
+  title screens. The Navi Cust and Folders part of the name is not shown by the context.'

@@ -2,18 +2,18 @@ name: pt_801EFD4
 address: '0x0801EFD4'
 kind: data
 status: hypothesis
-summary: A table of 32-bit pointers, each a .word that names another data label (word_801F554, dword_801F558, and
-  so on).
+summary: '27 pointers that continue battleBannerTable_801EF84 from slot 20: first word_801F554, then the
+  banner records from battleBanner_15_801F558 on.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of .word entries, each one a pointer to a separate dword_ or word_ label. That is what
-    a pointer table is, and the pt_ prefix matches it.
+  detail: The body is a run of .word entries, each one a pointer to a separate dword_ or word_ label.
+    That is what a pointer table is, and the pt_ prefix matches it.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^pt_801EFD4::?' bn6f/data/dat00.s
-  result: 'definition and first lines: pt_801EFD4:: / .word word_801F554 / .word dword_801F558 / .word dword_801F590
-    / .word dword_801F5E4'
+  result: 'definition and first lines: pt_801EFD4:: / .word word_801F554 / .word dword_801F558 / .word
+    dword_801F590 / .word dword_801F5E4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of pt_801EFD4: only its definition and pointer tables name it.'
@@ -21,9 +21,16 @@ evidence:
   - bn6f/data/dat00.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'pt_801EFD4' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s; line 1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The label is 0x50 bytes, or 20 words, after battleBannerTable_801EF84. The next entry, battleBanner_15,
+    therefore falls in slot 0x15. A C comment in asm00_2_801B9E6.c defines CHIP_LINE_RECORD_SLOT = 20
+    as the pointer to the line record, just past the banner table (pt_801EFD4). The label is 108 bytes
+    of .word pointers.
+  refs:
+  - bn6f/data/dat00.s
 open_questions:
-- 'Whether the name fits: the check said yes.'
-- No reference lines were found, so it is not known which code indexes this table or how.
+- The code that indexes these slots is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bf6c7551
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: A table of 32-bit pointers, each a .word
+  that names another data label (word_801F554, dword_801F558, and so on).'

@@ -2,13 +2,14 @@ name: off_81C2C24
 address: '0x081C2C24'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Two-word pointer pair to byte_815FC6C and byte_81C2C04, embedded in the byte_8172460
-  descriptor data. Likely a small table of data pointers.'
+summary: 'Proposed name: musicUnusedSong2DHeaderPointers_81C2C24. Two pointers, to byte_815FC6C and to
+  the track of unused song 0x2D, laid out like the voice group and track pointers that end a one-track
+  m4a song header.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_81C2C24 sits at 0x081C2C24 in bn6f/data/dat37.s, 8 bytes up to byte_81C2C2C; 2 x .word; names byte_815FC6C,
-    byte_81C2C04. Neighbours: byte_81C2C04 before, byte_81C2C2C after.'
+  detail: 'off_81C2C24 sits at 0x081C2C24 in bn6f/data/dat37.s, 8 bytes up to byte_81C2C2C; 2 x .word;
+    names byte_815FC6C, byte_81C2C04. Neighbours: byte_81C2C04 before, byte_81C2C2C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^off_81C2C24::' bn6f/data/dat37.s
@@ -21,19 +22,27 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 8 bytes are two .word entries, each pointing to another data label, with no instruction-like content.
+  detail: The 8 bytes are two .word entries, each pointing to another data label, with no instruction-like
+    content.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only reference is inside byte_8172460, between other signed byte runs, so it is a pointer slot in
-    that descriptor.
+  detail: The only reference is inside byte_8172460, between other signed byte runs, so it is a pointer
+    slot in that descriptor.
+  refs:
+  - bn6f/data/dat37.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The second word is musicUnusedSong2DTrack1_81C2C04, and the label sits between that track and
+    the track of song 0x2E. musicSongHeader_81BBA60 shows the header order: info word, voice group, track.
+    The only reference is a .word inside the raw sample bytes of musicWave_8172460, which is likely a
+    chance byte match and not a real use.'
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- What the two pointed-to blocks hold, and whether this pair is selected by an index or read in sequence.
-- What byte_8172460 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- No code reads it. The header info word would lie before this label and is not shown. byte_815FC6C is
+  inside wave data, so its role as a voice group is not confirmed.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -49,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d19409d5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,37 +2,48 @@ name: dword_86C9B94
 address: '0x086C9B94'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBackgroundDefaultData_86C9B94. Small fixed data block used as an entry in background
-  asset lists. It starts with a 0x7FF00000 word and is followed by zeros.'
+summary: 'Proposed name: background_paletteData_86C9B94. 32-byte block, the size of one 16-colour palette
+  (halfwords 0x0000, 0x7FF0, 0x398A, then zeros), listed in background asset tables used by scene and
+  navi background loading.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_81252C0 and battle_loadNaviBackground both pass it with the same count of 0x2 and a 0x20 value, so
-    it is loaded as a background source in the same way in two places.
+  detail: sub_81252C0 and battle_loadNaviBackground both pass it with the same count of 0x2 and a 0x20
+    value, so it is loaded as a background source in the same way in two places.
   refs:
   - bn6f/data/dat38_69.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9B94|battleBackgroundDefaultData_86C9B94' bn6f
-    | grep -v '// symdb:'
-  result: '5 lines in 4 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat38_69.s; referenced
-    from battle_loadNaviBackground, getKeyedTableEntry_811FB84, sub_81252C0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9B94|battleBackgroundDefaultData_86C9B94'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 4 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat38_69.s;
+    referenced from battle_loadNaviBackground, getKeyedTableEntry_811FB84, sub_81252C0; line 1 is the
+    definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: getKeyedTableEntry_811FB84 returns it as one of several keyed pointer entries, so it is a pointer target
-    in a lookup table.
+  detail: getKeyedTableEntry_811FB84 returns it as one of several keyed pointer entries, so it is a pointer
+    target in a lookup table.
   refs:
   - bn6f/data/dat38_69.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first word 0x7FF00000 and the zero-filled tail do not look like tilemap or tile pixel data, which
-    suggests a placeholder or default entry.
+  detail: The first word 0x7FF00000 and the zero-filled tail do not look like tilemap or tile pixel data,
+    which suggests a placeholder or default entry.
   refs:
   - bn6f/data/dat38_69.s
   reproduce: grep -n -A8 -E '^(dword_86C9B94|battleBackgroundDefaultData_86C9B94)::' bn6f/data/dat38_69.s
-  result: 'definition and first lines: dword_86C9B94:: / .word 0x7FF00000, 0x398A, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0
-    / dword_86C9BB4:: / .word 0x16E10000, 0x777B, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / /*For debugging purposes, connect
-    comment at any range!*/'
+  result: 'definition and first lines: dword_86C9B94:: / .word 0x7FF00000, 0x398A, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0 / dword_86C9BB4:: / .word 0x16E10000, 0x777B, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / /*For debugging
+    purposes, connect comment at any range!*/'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word 0x7FF00000, 0x398A and six zero words. scene_loadBackgrounds_81252C0
+    and battle_loadNaviBackground have lists that hold dword_86C9B94 next to the word 0x20 and addresses
+    such as unk_3001AA0, unk_3001AC0, unk_3001A40 and unk_3001A60. getKeyedTableEntry_811FB84 has it as
+    a word in its pointer lists, after dword_86C9B34.
+  refs:
+  - bn6f/data/dat38_69.s
 open_questions:
-- Whether it is a real default background or a sentinel, and what the 0x398A word means.
+- The exact field layout of the asset lists, and so whether this block is loaded as a palette or as other
+  data.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +51,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Small fixed data block used as an entry
+  in background asset lists. It starts with a 0x7FF00000 word and is followed by zeros.'

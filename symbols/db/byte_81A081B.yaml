@@ -2,31 +2,39 @@ name: byte_81A081B
 address: '0x081A081A'
 kind: data
 status: hypothesis
-summary: 'Proposed name: musicTrackData_81A081B. Music track sequence data stored between the other song tracks
-  in the sound data, referenced by a table entry at dword_87F4194.'
+summary: 'Proposed name: musicSong18Track2_81A081B. Music sequence bytes continuing song 18 track 2: notes,
+  a pattern call to 0x081A07D3 and a jump back to 0x081A066D, followed by more sequence bytes. Its only
+  reference appears to be two palette colours misread as a pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81A081B is one of the pointers in the table at dword_87F4194, next to a small header-like byte group,
-    which suggests a table of sound or music entries.
+  detail: byte_81A081B is one of the pointers in the table at dword_87F4194, next to a small header-like
+    byte group, which suggests a table of sound or music entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A081B|musicTrackData_81A081B' bn6f | grep -v '//
-    symdb:'
-  result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s; referenced from dword_87F4194; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A081B|musicTrackData_81A081B' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s; referenced from dword_87F4194;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are a long run of 0xB0 and 0xA0 values mixed with 0x8C, 0xD5 and 0xDB, a pattern that looks
-    like a music track's command stream rather than graphics or text.
+  detail: The bytes are a long run of 0xB0 and 0xA0 values mixed with 0x8C, 0xD5 and 0xDB, a pattern that
+    looks like a music track's command stream rather than graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A081B|musicTrackData_81A081B)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A081B:: / .byte 0x47, 0x8C, 0x44, 0x8C, 0xD5, 0x44, 0x34, 0x8C, 0xDB
-    / .byte 0x44, 0x64, 0x98, 0x36, 0x8C, 0x32, 0x8C, 0x38, 0x8C / .byte 0xBD, 0x8, 0xDB, 0x49, 0x5C, 0x8C, 0xD5,
-    0x49, 0x28 / .byte 0x86, 0xDB, 0x4F, 0x5C, 0x8C, 0xD5, 0x4F, 0x28, 0x86'
+  result: 'definition and first lines: byte_81A081B:: / .byte 0x47, 0x8C, 0x44, 0x8C, 0xD5, 0x44, 0x34,
+    0x8C, 0xDB / .byte 0x44, 0x64, 0x98, 0x36, 0x8C, 0x32, 0x8C, 0x38, 0x8C / .byte 0xBD, 0x8, 0xDB, 0x49,
+    0x5C, 0x8C, 0xD5, 0x49, 0x28 / .byte 0x86, 0xDB, 0x4F, 0x5C, 0x8C, 0xD5, 0x4F, 0x28, 0x86'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The bytes B3 D3 07 1A 08 and B2 6D 06 1A 08 are a pattern call and a goto in the GBA sound driver
+    format, both into the song 18 track 2 area. The one reference is inside the palette data gfxData_87F4194,
+    next to other colour-like words such as 0x8180819.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- Which song or sound entry this track belongs to, and whether the table at dword_87F4194 is the music table.
+- Where the bytes after the goto belong, probably the next track, is not shown.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,3 +46,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 459ec84d
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Music track sequence data stored between
+  the other song tracks in the sound data, referenced by a table entry at dword_87F4194.'

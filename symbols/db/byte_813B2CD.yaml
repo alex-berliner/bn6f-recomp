@@ -2,31 +2,42 @@ name: byte_813B2CD
 address: '0x0813B2CC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: naviCustProgShapeVariantB_813B2CD. The second 17-column shape mask grid, a variant of the
-  first, selected by index through getIndexedDataTable_813B9E0.'
+summary: 'Proposed name: byteGrid15x15_813B2CD. Byte grid that fits 15x15 (225 bytes), all 0 except a
+  block of 1s (rows 6-9, columns 6-10, counted from 0) ringed by 3s with the corners left 0; getIndexedDataTable_813B9E0
+  returns its address as the second of three tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: getIndexedDataTable_813B9E0 lists this table as entry 1 of the pointer table at off_813B9F0, beside byte_813B1EC
-    and byte_813B3AE.
+  detail: getIndexedDataTable_813B9E0 lists this table as entry 1 of the pointer table at off_813B9F0,
+    beside byte_813B1EC and byte_813B3AE.
   refs:
   - bn6f/data/dat36.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B2CD|naviCustProgShapeVariantB_813B2CD' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813B2CD|naviCustProgShapeVariantB_813B2CD'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/data/dat36.s; referenced from getIndexedDataTable_813B9E0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The layout is almost the same as byte_813B1EC with the 3 and 1 border shifted by one column in several
-    rows, so it looks like a variant shape of the same kind.
+  detail: The layout is almost the same as byte_813B1EC with the 3 and 1 border shifted by one column
+    in several rows, so it looks like a variant shape of the same kind.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^(byte_813B2CD|naviCustProgShapeVariantB_813B2CD)::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_813B2CD:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: byte_813B2CD:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_813B9F0 lists byte_813B1EC, byte_813B2CD, byte_813B3AE, and the function returns the one
+    selected by r0. The 3s sit at offsets 81-85, 95 and 101, 110 and 116, 125 and 131, 140 and 146, and
+    156-160, which lines up as a ringed block at a row width of 15. byte_813B2CD - byte_813B1EC and byte_813B3AE
+    - byte_813B2CD are both 225.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
-- Which case selects this variant and what the shape is used for.
+- What the values 1 and 3 mean, which index selects this table, and whether the reported 226th byte is
+  only padding.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +45,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: The second 17-column shape mask grid, a
+  variant of the first, selected by index through getIndexedDataTable_813B9E0.'

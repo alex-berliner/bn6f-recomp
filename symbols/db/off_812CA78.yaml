@@ -2,17 +2,17 @@ name: off_812CA78
 address: '0x0812CA78'
 kind: data
 status: hypothesis
-summary: 'Proposed name: subDispatchTableRef_812CA78. Single pointer to the handler jump table off_812CA7C, used
-  as the base for dispatch in sub_812CA68.'
+summary: 'Proposed name: dispatchByR5Byte3TablePtr_812CA78. Pointer to the handler table off_812CA7C,
+  which dispatchByR5Byte3_812CA68 indexes with the byte at r5+3 used as a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812CA68 loads this word through off_812CA78, indexes the result with ldrb from [r5,#3], and loads
-    a handler pointer. The pattern matches off_812C4F8 and sub_812C4E8.
+  detail: sub_812CA68 loads this word through off_812CA78, indexes the result with ldrb from [r5,#3],
+    and loads a handler pointer. The pattern matches off_812C4F8 and sub_812C4E8.
   refs:
   - bn6f/data/dat33.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812CA78|subDispatchTableRef_812CA78' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812CA78|subDispatchTableRef_812CA78' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat33.s; referenced from sub_812CA68; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,10 +20,16 @@ evidence:
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -A8 -E '^(off_812CA78|subDispatchTableRef_812CA78)::' bn6f/data/dat33.s
-  result: 'definition and first lines: off_812CA78:: / .word off_812CA7C / off_812CA7C:: / .word sub_812CA84+1 /
-    .word sub_812CB74+1'
+  result: 'definition and first lines: off_812CA78:: / .word off_812CA7C / off_812CA7C:: / .word sub_812CA84+1
+    / .word sub_812CB74+1'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: ldr r0, off_812CA78 (=off_812CA7C); ldrb r1, [r5,#3]; ldr r0, [r0,r1]. The user function's entry
+    gives offset 0 as sub_812CA84 and offset 4 as sub_812CB74.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
-- The subsystem served by sub_812CA68 is not shown in the context.
+- The context does not show what the byte at r5+3 stands for.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b7716348
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Single pointer to the handler jump table
+  off_812CA7C, used as the base for dispatch in sub_812CA68.'

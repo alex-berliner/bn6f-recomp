@@ -2,34 +2,40 @@ name: byte_86F2A80
 address: '0x086F2A80'
 kind: data
 status: hypothesis
-summary: 'Proposed name: chatboxNaviCustGfxPartA_86F2A80. First 128-byte block of a 4bpp tile graphic set that the
-  chatbox NaviCust handler copies into object VRAM at 0x6010300. The three blocks together form one piece of NaviCust-side
-  chatbox artwork.'
+summary: 'Proposed name: chatbox_objTiles_86F2A80. 128 bytes of 4bpp tile graphics (four tiles), named
+  by the record at byte_8045E30 as the source, with 0x6010300 in object VRAM as destination and 0x80 as
+  size.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: chatbox_8043A5C references this label in a transfer record at byte_8045E30 that pairs it with destination
-    0x6010300 and size 0x80. The record is one of three consecutive entries, so the data is loaded in pieces into
-    adjacent VRAM.
+  detail: chatbox_8043A5C references this label in a transfer record at byte_8045E30 that pairs it with
+    destination 0x6010300 and size 0x80. The record is one of three consecutive entries, so the data is
+    loaded in pieces into adjacent VRAM.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2A80|chatboxNaviCustGfxPartA_86F2A80' bn6f |
-    grep -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2A80|chatboxNaviCustGfxPartA_86F2A80'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s; referenced from chatbox_8043A5C;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are nibble pairs with values 0 to 3 in the low and high halves, and the block is 128 bytes long.
-    That matches four 8x8 tiles at 4 bits per pixel, which fits sprite or tile graphics.
+  detail: The bytes are nibble pairs with values 0 to 3 in the low and high halves, and the block is 128
+    bytes long. That matches four 8x8 tiles at 4 bits per pixel, which fits sprite or tile graphics.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86F2A80|chatboxNaviCustGfxPartA_86F2A80)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86F2A80:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x33, 0x0, 0x0,
-    0x3 / .byte 0x11, 0x31, 0x0, 0x13, 0x11, 0x22, 0x30, 0x11, 0x11, 0 / .byte 0x23, 0x32, 0x22, 0x33, 0x33, 0x0,
-    0x0, 0x0, 0x31, 0x0 / .byte 0x0, 0x0, 0x11, 0x33, 0x0, 0x0, 0x11, 0x11, 0x3, 0x0, '
+  result: 'definition and first lines: byte_86F2A80:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x33,
+    0x0, 0x0, 0x3 / .byte 0x11, 0x31, 0x0, 0x13, 0x11, 0x22, 0x30, 0x11, 0x11, 0 / .byte 0x23, 0x32, 0x22,
+    0x33, 0x33, 0x0, 0x0, 0x0, 0x31, 0x0 / .byte 0x0, 0x0, 0x11, 0x33, 0x0, 0x0, 0x11, 0x11, 0x3, 0x0, '
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: byte_8045E30 holds 8 header bytes, then .word byte_86F2A80, .word 0x6010300, .word 0x80. It
+    is referenced in the chatbox_8043A5C block. The neighbour byte_86F2B00 is described as the second
+    128-byte block of the same tile set.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- The exact sprite or icon it draws is not visible from the context. The meaning of the NaviCust sub-type that selects
-  this transfer is also not confirmed.
+- The picture the tiles draw and the code that reads the record are not shown.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,3 +43,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: First 128-byte block of a 4bpp tile graphic
+  set that the chatbox NaviCust handler copies into object VRAM at 0x6010300. The three blocks together
+  form one piece of NaviCust-side chatbox artwork.'

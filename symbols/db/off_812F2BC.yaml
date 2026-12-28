@@ -2,20 +2,27 @@ name: off_812F2BC
 address: '0x0812F2BC'
 kind: data
 status: hypothesis
-summary: 'Proposed name: dispatchHandlerTablePtrTwo_812F2BC. One-word pointer to a second handler jump table. sub_812F2AC
-  loads it and indexes it with a byte from r5+3 to pick a routine.'
+summary: 'Proposed name: link_substateJumpTablePtr_812F2BC. Word holding the address of the handler table
+  off_812F2C0, which link_dispatchSubstate_812F2C0_812F2AC loads and indexes with the byte at r5+3 as
+  a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_812F2AC loads the address of off_812F2BC, reads the selector byte at [r5,#3], and then loads the entry
-    with ldr r0, [r0,r1]. The label holds only the address of off_812F2C0, the same indirection pattern as off_812F0BC.
+  detail: sub_812F2AC loads the address of off_812F2BC, reads the selector byte at [r5,#3], and then loads
+    the entry with ldr r0, [r0,r1]. The label holds only the address of off_812F2C0, the same indirection
+    pattern as off_812F0BC.
   refs:
   - bn6f/data/dat35.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F2BC|dispatchHandlerTablePtrTwo_812F2BC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F2BC|dispatchHandlerTablePtrTwo_812F2BC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat35.s; referenced from sub_812F2AC; line 1 is the definition'
-open_questions:
-- Whether this table belongs to the same subsystem as the off_812F0C0 dispatcher is not shown in the context.
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word off_812F2C0. link_dispatchSubstate_812F2C0_812F2AC does ldr r0, off_812F2BC,
+    ldrb r1, [r5,#3], ldr r0, [r0,r1].
+  refs:
+  - bn6f/data/dat35.s
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +34,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One-word pointer to a second handler jump
+  table. sub_812F2AC loads it and indexes it with a byte from r5+3 to pick a routine.'

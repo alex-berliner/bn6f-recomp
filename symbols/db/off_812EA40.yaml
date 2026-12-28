@@ -2,20 +2,27 @@ name: off_812EA40
 address: '0x0812EA40'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleObjectAnimTableRef_812EA40. Pointer word to a battle object animation table, passed
-  as the table argument to the animation advance routine.'
+summary: 'Proposed name: submenu_dword8129180Ptr_812EA40. Literal word holding the address of dword_8129180.
+  submenu_initScreen_812E9AC passes it in r1, with r0 = 0, to battleObject_advanceAnimTableBy0xFF_8120CC8
+  and stores the returned byte at r5+0x17.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812E9AC loads this word's address into r1 and calls battleObject_advanceAnimTableBy0xFF_8120CC8, so
-    the word points to the table that routine walks. The target dword_8129180 is not shown in the context.
+  detail: sub_812E9AC loads this word's address into r1 and calls battleObject_advanceAnimTableBy0xFF_8120CC8,
+    so the word points to the table that routine walks. The target dword_8129180 is not shown in the context.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812EA40|battleObjectAnimTableRef_812EA40' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812EA40|battleObjectAnimTableRef_812EA40'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat34.s; referenced from sub_812E9AC; line 1 is the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The definition is .word dword_8129180. The caller does mov r0, #0, ldr r1, off_812EA40, bl
+    battleObject_advanceAnimTableBy0xFF_8120CC8, strb r0, [r5,#0x17].'
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
-- What the target table holds beyond being an animation table, and whether it is specific to one battle object.
+- The context does not show what dword_8129180 holds or what the returned byte means.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +30,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Pointer word to a battle object animation
+  table, passed as the table argument to the animation advance routine.'

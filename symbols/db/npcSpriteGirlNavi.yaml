@@ -2,32 +2,38 @@ name: npcSpriteGirlNavi
 address: '0x08453D90'
 kind: data
 status: hypothesis
-summary: An NPC sprite data block, used as an entry in the NPC sprite pointer table. Its body is a table of small
-  word values, and nothing shows that it depicts Girl Navi.
+summary: NPC sprite data of about 11564 bytes, used for both index 0x45 and index 0x46 of the NPC sprite
+  pointer table npcSpritePtrs.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of .byte and .word values with a 0x10 header and many small offset-like words. It does
-    not show a character identity.
+  detail: The body is a run of .byte and .word values with a 0x10 header and many small offset-like words.
+    It does not show a character identity.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -n -A8 -E '^npcSpriteGirlNavi::?' bn6f/data/dat38_37.s
-  result: 'definition and first lines: npcSpriteGirlNavi:: / .byte 0x10, 0x0, 0x1, 0x1B, 0x6C, 0x0, 0x0, 0x0, 0x80,
-    0x0,  / .byte 0x0, 0x0, 0x0, 0xA8, 0x0, 0x0, 0x0, 0xBC, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE4, 0x0, 0x0, 0x0,
-    0xF8, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x84, 0x1, 0x0, 0x0, 0xFC, 0x1, 0x0, 0x0, 0x74, 0'
+  result: 'definition and first lines: npcSpriteGirlNavi:: / .byte 0x10, 0x0, 0x1, 0x1B, 0x6C, 0x0, 0x0,
+    0x0, 0x80, 0x0,  / .byte 0x0, 0x0, 0x0, 0xA8, 0x0, 0x0, 0x0, 0xBC, 0x0, 0x0, 0x / .byte 0x0, 0x0,
+    0xE4, 0x0, 0x0, 0x0, 0xF8, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x84, 0x1, 0x0, 0x0, 0xFC, 0x1, 0x0, 0x0,
+    0x74, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npcSpritePtrs references this label at indices 0x45 and 0x46 in bn6f/data/SpritePointersList.s, next to
-    npcSpriteEvilNavi and npcSpriteSpoutMan. This confirms it is an NPC sprite entry, but not which character it
-    shows.
+  detail: npcSpritePtrs references this label at indices 0x45 and 0x46 in bn6f/data/SpritePointersList.s,
+    next to npcSpriteEvilNavi and npcSpriteSpoutMan. This confirms it is an NPC sprite entry, but not
+    which character it shows.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteGirlNavi' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: npcSpritePtrs holds `.word npcSpriteGirlNavi` at 0x45 and again at 0x46. The data starts with
+    the bytes 10 00 01 1B, followed by rising little-endian words such as 0x6C, 0x80 and 0x94 that look
+    like offsets.
+  refs:
+  - bn6f/data/dat38_37.s
 open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether this sprite really shows Girl Navi, and whether the two table indices use it for the same character or
-  for two different NPCs.
+- Nothing shown says which character the sprite depicts, so Girl Navi is unconfirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +41,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: An NPC sprite data block, used as an entry
+  in the NPC sprite pointer table. Its body is a table of small word values, and nothing shows that it
+  depicts Girl Navi.'

@@ -2,19 +2,20 @@ name: dword_86E0CF8
 address: '0x086E0CF8'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 16-word block with zero rows at the top and bottom and a shape of packed 4-bit values
-  9, 5 and 0 in the middle. It sits in the same pointer list as its neighbours, read by battle_shouldUseSimpleAnimMode_801D814,
-  so it is likely another small battle animation shape or mask.'
+summary: 'Proposed name: battle_digit9Tiles_86E0CF8. Two 4bpp tiles (64 bytes, 8x16) drawing a shape like
+  the digit 9, filled with color 5 and outlined with color 9; its address is listed in a pointer table
+  next to battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86E0CF8 sits at 0x086E0CF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0D38; 4 x .word. Neighbours:
-    dword_86E0CB8 before, dword_86E0D38 after.'
+  detail: 'dword_86E0CF8 sits at 0x086E0CF8 in bn6f/data/dat38_85.s, 64 bytes up to dword_86E0D38; 4 x
+    .word. Neighbours: dword_86E0CB8 before, dword_86E0D38 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86E0CF8::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E0CF8:: / .word 0x0, 0x0, 0x0 / .word 0x9999990, 0x99555599, 0x95555559,
-    0x95599559, 0x95555 / .word 0x95555599, 0x95599999, 0x95555559, 0x99555559, 0x9999 / .word 0x0, 0x0, 0x0'
+  result: 'definition and first lines: dword_86E0CF8:: / .word 0x0, 0x0, 0x0 / .word 0x9999990, 0x99555599,
+    0x95555559, 0x95599559, 0x95555 / .word 0x95555599, 0x95599999, 0x95555559, 0x99555559, 0x9999 / .word
+    0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,21 +23,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references this label as one entry in a pointer list with dword_86E0C78,
-    dword_86E0CB8, dword_86E0CF8's neighbours and dword_86B7AE0. The function returns a flag, so the list's use
-    as pixel data is unconfirmed.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references this label as one entry in a pointer list
+    with dword_86E0C78, dword_86E0CB8, dword_86E0CF8's neighbours and dword_86B7AE0. The function returns
+    a flag, so the list's use as pixel data is unconfirmed.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Same 64-byte layout as its neighbours: zero words at both ends and ten rows of 8 packed nibbles in between.
-    The values differ slightly from dword_86E0CB8, so it is a variant of the same shape.'
+  detail: 'Same 64-byte layout as its neighbours: zero words at both ends and ten rows of 8 packed nibbles
+    in between. The values differ slightly from dword_86E0CB8, so it is a variant of the same shape.'
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The 16 words read as 4bpp rows (low nibble first) give a closed upper loop with a hole, a right-hand
+    stem and a bottom bar, using only 0, 5 and 9. `.word dword_86E0C78 / .word dword_86E0CB8 / .word dword_86E0CF8`
+    lists it among blocks spaced 0x40 bytes apart.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- What the variant shape is for, and whether the list index chooses between shapes.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The code that reads the pointer table is not shown, so where the tiles are drawn is unknown.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -44,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

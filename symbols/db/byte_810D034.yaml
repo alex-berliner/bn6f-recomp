@@ -2,30 +2,39 @@ name: byte_810D034
 address: '0x0810D034'
 kind: data
 status: hypothesis
-summary: 'Proposed name: enemyAiRecordBlock_810D034. Block of per-version enemy AI records, filled with 0xFF placeholder
-  bytes, that is read when resolving an enemy''s AI data.'
+summary: 'Proposed name: enemyAiRecordFillerBlock_810D034. 192-byte block, 0xFF in every byte shown, that
+  is one of the entries in the pointer table used with resolveEnemyAiRecord_80AED50 to find enemy AI data
+  records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80AED50 looks up the AI record through a two-level table, and the record offset is version times 0x20,
-    which matches the 192-byte size as six 0x20-byte records.
+  detail: sub_80AED50 looks up the AI record through a two-level table, and the record offset is version
+    times 0x20, which matches the 192-byte size as six 0x20-byte records.
   refs:
   - bn6f/data/dat31.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D034|enemyAiRecordBlock_810D034' bn6f | grep
-    -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm30_0.s, bn6f/data/dat31.s; referenced from sub_80AED50; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D034|enemyAiRecordBlock_810D034' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm30_0.s, bn6f/data/dat31.s; referenced from sub_80AED50; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The whole block is 0xFF, so it is an unfilled or empty slot area in this build.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^(byte_810D034|enemyAiRecordBlock_810D034)::' bn6f/data/dat31.s
-  result: 'definition and first lines: byte_810D034:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-    0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF'
+  result: 'definition and first lines: byte_810D034:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pointer table lists byte_810C388, battleEnemyAiDataRecord_810C8F8, byte_810D034, enemyAiRecordSubtable_810D198
+    and byte_810D724. The shown .byte lines are all 0xFF. The next label, battleObjectStateHandlerTable_810D0F4,
+    is 192 bytes further on.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- Whether any real AI records are written into this block at runtime or whether it is only a reserved area.
+- Part of the definition is cut off. The context does not show whether any enemy actually resolves to
+  a record in this block.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Block of per-version enemy AI records, filled
+  with 0xFF placeholder bytes, that is read when resolving an enemy''s AI data.'

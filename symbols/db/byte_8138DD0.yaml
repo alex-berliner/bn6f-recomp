@@ -2,26 +2,33 @@ name: byte_8138DD0
 address: '0x08138DD0'
 kind: data
 status: hypothesis
-summary: Unidentified 108-byte data block (19 x .word, 3 x .byte) read by off_8138DBC
+summary: 'Proposed name: owNpcGroupSpawnList0_8138DD0. First of the NPC spawn lists of an overworld NPC
+  group: entry 0 of the pointer table owNpcGroupSpawnPtrs_8138DBC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8138DD0 sits at 0x08138DD0 in bn6f/data/dat36.s, 108 bytes up to byte_8138E3C; 19 x .word, 3 x .byte;
-    names byte_809F6CC. Neighbours: off_8138DBC before, byte_8138E3C after.'
+  detail: 'byte_8138DD0 sits at 0x08138DD0 in bn6f/data/dat36.s, 108 bytes up to byte_8138E3C; 19 x .word,
+    3 x .byte; names byte_809F6CC. Neighbours: off_8138DBC before, byte_8138E3C after.'
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^byte_8138DD0::' bn6f/data/dat36.s
-  result: 'definition and first lines: byte_8138DD0:: / .byte 0x8, 0x17, 0x14, 0x14, 0x6C, 0x0, 0x10, 0x0, 0x0,
-    0x0, / .byte 0xD, 0x15, 0x5, 0x8, 0xA, 0x16, 0x5, 0x10, 0x28, 0x16, / .byte 0x10, 0x1E, 0x22, 0x11, 0x60, 0xDC,
-    0x21, 0x10, 0x32,  / .word 0x805150D'
+  result: 'definition and first lines: byte_8138DD0:: / .byte 0x8, 0x17, 0x14, 0x14, 0x6C, 0x0, 0x10,
+    0x0, 0x0, 0x0, / .byte 0xD, 0x15, 0x5, 0x8, 0xA, 0x16, 0x5, 0x10, 0x28, 0x16, / .byte 0x10, 0x1E,
+    0x22, 0x11, 0x60, 0xDC, 0x21, 0x10, 0x32,  / .word 0x805150D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8138DBC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138DD0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat36.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: owNpcGroupSpawnPtrs_8138DBC begins .word byte_8138DD0, followed by .word byte_8138E3C and .word
+    byte_8138E6E. That table's entry calls it a pointer table of NPC spawn lists, one per variant.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
-- What off_8138DBC do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- The format of the list bytes and the code that reads them are not shown. It is also not shown which
+  variant selects entry 0.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -33,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,14 +2,15 @@ name: dword_86F2E14
 address: '0x086F2E14'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Three 32-bit constant words read through a pointer table by the battle simple animation
-  mode check. They are not ROM addresses.'
+summary: 'Proposed name: battle_colorData_86F2E14. 12 bytes that read as six 15-bit colours, at offset
+  0x14 of the 32-byte span that starts at dword_86F2E00; its address is listed third in a pointer table
+  by battle_shouldUseSimpleAnimMode_801D814.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86F2E14 sits at 0x086F2E14 in bn6f/data/dat38_85.s, 12 bytes up to dword_86F2E20; 1 x .byte. Neighbours:
-    dword_86F2E00 (Proposed name: battleAnimTransferBlockA_86F2E00. Small 20-byte data bl) before, dword_86F2E20
-    after.'
+  detail: 'dword_86F2E14 sits at 0x086F2E14 in bn6f/data/dat38_85.s, 12 bytes up to dword_86F2E20; 1 x
+    .byte. Neighbours: dword_86F2E00 (Proposed name: battleAnimTransferBlockA_86F2E00. Small 20-byte data
+    bl) before, dword_86F2E20 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86F2E14::' bn6f/data/dat38_85.s
@@ -22,21 +23,28 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 references dword_86F2E14 as one entry in a five-entry pointer list
-    with dword_86F2E20, dword_86F2E40, dword_86F2E34 and dword_86F2E54, which it uses to choose between simple and
-    normal animation paths.
+  detail: battle_shouldUseSimpleAnimMode_801D814 references dword_86F2E14 as one entry in a five-entry
+    pointer list with dword_86F2E20, dword_86F2E40, dword_86F2E34 and dword_86F2E54, which it uses to
+    choose between simple and normal animation paths.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words 0x1CE514A3, 0x7E6E39A8 and 0x109D7334 do not look like ROM pointers, so they are probably keys
-    or constants compared against a runtime value.
+  detail: The words 0x1CE514A3, 0x7E6E39A8 and 0x109D7334 do not look like ROM pointers, so they are probably
+    keys or constants compared against a runtime value.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The words 0x1CE514A3, 0x7E6E39A8, 0x109D7334 are six halfwords, all with bit 15 clear. dword_86F2E00
+    is 0x14 bytes before it and dword_86F2E20 is 0xC bytes after it, so the two labels before the next
+    one cover 32 bytes, the size of a 16-colour palette. The pointer table reads dword_86F2E20, dword_86F2E40,
+    dword_86F2E14, dword_86F2E34, dword_86F2E54.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- What the caller compares these words against, and whether they are per-battle-mode keys or flag masks.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The code that reads the table is not shown, so the use as palette colours and the number of bytes read
+  are not confirmed.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -44,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

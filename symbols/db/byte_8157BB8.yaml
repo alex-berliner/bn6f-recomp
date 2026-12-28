@@ -2,8 +2,9 @@ name: byte_8157BB8
 address: '0x08157BB8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: spriteAnimFrameData_8157BB8. Short byte record of animation frame values, used as a sequence
-  entry for a sprite.'
+summary: 'Proposed name: musicVoiceGroup_8157BB8. A 12-byte m4a instrument record (type 0x09, key 0x3C,
+  byte 3 = 0x17, sustain 0x0F, other bytes 0), used as the voice group pointer of the song 0x175 header
+  and listed among voice group pointers in the data under musicDrumKit_8156514.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -11,19 +12,27 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157BB8|spriteAnimFrameData_8157BB8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157BB8:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x / byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x1, 0x0, 0x0'
+  result: 'definition and first lines: byte_8157BB8:: / .byte 0x9, 0x3C, 0x0, 0x17, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-09'
   detail: pt_8156514 lists it as an entry, and dword_81BB98C references it after the 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BB8|spriteAnimFrameData_8157BB8' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB98C, pt_8156514; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BB8|spriteAnimFrameData_8157BB8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB98C, pt_8156514; line 1 is
+    the definition'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: musicSongHeader_81BB98C has .word byte_8157BB8 in the voice group position, before the track
+    pointer. It appears in a .word run between musicVoiceGroup_8157BA0 and musicVoiceGroup_8157BC4, and
+    the symdb note on a neighbour describes voice groups as 12-byte instrument records.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
-- Whether this is a shorter variant of the same frame data or a separate record type.
+- The m4a player code that reads the record fields is not shown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +40,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Short byte record of animation frame values,
+  used as a sequence entry for a sprite.'

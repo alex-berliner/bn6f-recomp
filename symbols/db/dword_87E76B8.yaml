@@ -2,30 +2,40 @@ name: dword_87E76B8
 address: '0x087E76B8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: reqBBSDrawGfxBlock_87E76B8. Graphics block used by the BBS request screen, copied to VRAM
-  when the screen is drawn.'
+summary: 'Proposed name: reqBBS_palettes_87E76B8. BBS screen data that reads as three 16-colour palettes
+  plus a final word 0x60; reqBBS_vram_813E6D0 lists it with destination unk_30019E0 and size 0x60, and
+  it is the first of three pointers in off_813E294.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_draw_813E224 references it with two neighbouring blocks, and reqBBS_vram_813E6D0 transfers it in
-    a 0x20 byte and a 0x60 byte copy to unk_30019C0 and unk_30019E0, so it is screen graphics.
+  detail: reqBBS_draw_813E224 references it with two neighbouring blocks, and reqBBS_vram_813E6D0 transfers
+    it in a 0x20 byte and a 0x60 byte copy to unk_30019C0 and unk_30019E0, so it is screen graphics.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E76B8|reqBBSDrawGfxBlock_87E76B8' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224, reqBBS_vram_813E6D0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E76B8|reqBBSDrawGfxBlock_87E76B8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
+    reqBBS_vram_813E6D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: About 100 bytes of packed words ending in 0x60, which matches the size of the VRAM transfer.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E76B8|reqBBSDrawGfxBlock_87E76B8)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E76B8:: / .word 0x2CE60000, 0x6E6F728F, 0x76902D18, 0x1D5F65EA, 0x3D89
-    / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x2CE60000, 0x666E6 / .word 0x6E6F2D18, 0x1D5F5DEB, 0x3D89739C, 0x5DA03BDF,
-    0x3E71 / .word 0x7BFE3BF2, 0x73BD0000, 0x66514927, 0x65CC2D18, 0x1D5F'
+  result: 'definition and first lines: dword_87E76B8:: / .word 0x2CE60000, 0x6E6F728F, 0x76902D18, 0x1D5F65EA,
+    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x2CE60000, 0x666E6 / .word 0x6E6F2D18, 0x1D5F5DEB,
+    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x73BD0000, 0x66514927, 0x65CC2D18, 0x1D5F'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pool in reqBBS_vram_813E6D0 has .word dword_87E76B8 / .word unk_30019E0 / .word 0x60. The
+    data has three 32-byte runs that each start with a zero halfword, followed by the word 0x60. off_813E294,
+    used by reqBBS_draw_813E224, holds dword_87E76B8, dword_87E771C and dword_87E7780, which are 100 bytes
+    apart.
+  refs:
+  - bn6f/data/dat38_92.s
 open_questions:
-- Whether the data is palette, tile or layout information, and which BBS screen uses it.
+- The use made of off_813E294 is not shown, nor what the trailing word 0x60 is for. The palette reading
+  comes from the data shape and the copy size.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Graphics block used by the BBS request screen,
+  copied to VRAM when the screen is drawn.'

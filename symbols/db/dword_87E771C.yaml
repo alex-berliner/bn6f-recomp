@@ -2,32 +2,42 @@ name: dword_87E771C
 address: '0x087E771C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: reqBBSBoardAnimTiles_87E771C. One of four consecutive 4bpp tile blocks for the request
-  board, loaded into VRAM as 0x20 bytes of data and 0x60 bytes of tiles, likely one animation frame of the board.'
+summary: 'Proposed name: reqBBS_boardPalettes_87E771C. Three 16-colour palettes (0x60 bytes) that the
+  request BBS graphics setup lists with destination unk_30019E0 and size 0x60; the draw step''s pointer
+  list also holds it, and a trailing word 0x60 lies past those 0x60 bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: reqBBS_draw_813E224 lists this block in the offset table off_813E294 together with three neighbouring
-    blocks, so they are handled as a set of sibling graphics. reqBBS_vram_813E6D0 copies it to VRAM with a 0x60
-    length.
+    blocks, so they are handled as a set of sibling graphics. reqBBS_vram_813E6D0 copies it to VRAM with
+    a 0x60 length.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E771C|reqBBSBoardAnimTiles_87E771C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224, reqBBS_vram_813E6D0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E771C|reqBBSBoardAnimTiles_87E771C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
+    reqBBS_vram_813E6D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 100 bytes of packed 4bpp pixel data, and it is one of four blocks with the same layout
-    and similar values. This points to graphics for animation frames or variants rather than unrelated art.
+  detail: The block is about 100 bytes of packed 4bpp pixel data, and it is one of four blocks with the
+    same layout and similar values. This points to graphics for animation frames or variants rather than
+    unrelated art.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E771C|reqBBSBoardAnimTiles_87E771C)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E771C:: / .word 0x2CE60000, 0x4EF35335, 0x5F7724D4, 0x10DF4EF3, 0x3D89
-    / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x2CE60000, 0x46D14 / .word 0x5B5624D4, 0x10DF46D1, 0x3D89739C, 0x5DA03BDF,
-    0x3E71 / .word 0x7BFE3BF2, 0x73BD0000, 0x46D125A7, 0x368824D4, 0x10DF'
+  result: 'definition and first lines: dword_87E771C:: / .word 0x2CE60000, 0x4EF35335, 0x5F7724D4, 0x10DF4EF3,
+    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x2CE60000, 0x46D14 / .word 0x5B5624D4, 0x10DF46D1,
+    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x73BD0000, 0x46D125A7, 0x368824D4, 0x10DF'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: reqBBS_vram_813E6D0 has .word dword_87E771C / .word unk_30019E0 / .word 0x60. The first 96 bytes
+    are halfwords below 0x8000, and each 32-byte group starts with 0, as in BGR555 palettes. off_813E294
+    in reqBBS_draw_813E224 lists dword_87E76B8, dword_87E771C, dword_87E7780 and reqBBSBoardAnimTiles_87E77E4.
+  refs:
+  - bn6f/data/dat38_92.s
 open_questions:
-- Which board element these frames draw, and how the four blocks are sequenced at runtime.
+- How the draw step uses this pointer, and whether the final word 0x60 belongs to this label or is a header
+  of the next block.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +45,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: One of four consecutive 4bpp tile blocks
+  for the request board, loaded into VRAM as 0x20 bytes of data and 0x60 bytes of tiles, likely one animation
+  frame of the board.'

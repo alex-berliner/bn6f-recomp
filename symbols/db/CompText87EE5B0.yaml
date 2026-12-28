@@ -2,8 +2,8 @@ name: CompText87EE5B0
 address: '0x087EE5B0'
 kind: data
 status: hypothesis
-summary: Named CompText87EE5B0; the check found no support for the name. Compressed 4bpp tile graphics for the Request
-  BBS board, not text.
+summary: 'LZ-compressed data blob in the Request BBS code''s pointer list: its address is stored at off_813F378
+  right after CompText87EE2F0.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -13,20 +13,26 @@ evidence:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^CompText87EE5B0::?' bn6f/data/dat38_92.s
   result: 'definition and first lines: CompText87EE5B0:: / .incbin "data/textscript/compressed/CompText87EE5B0.s.lz"
-    / // symdb: Proposed name: reqBBSBoardTiles_87EF5A4. Tile grap / // symdb: probable; evidence and how to reproduce
-    it: recomp / reqBBSBoardTiles_87EF5A4::'
+    / // symdb: Proposed name: reqBBSBoardTiles_87EF5A4. Tile grap / // symdb: probable; evidence and
+    how to reproduce it: recomp / reqBBSBoardTiles_87EF5A4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_drawRequestBBS copies a 12 by 2 block of background tiles from a tile list that includes this label.
-    The data is used as a tile source, not as a text script.
+  detail: reqBBS_drawRequestBBS copies a 12 by 2 block of background tiles from a tile list that includes
+    this label. The data is used as a tile source, not as a text script.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87EE5B0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87EE5B0.s;
     referenced from CompText87EE5B0, reqBBS_drawRequestBBS'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The definition is .incbin "data/textscript/compressed/CompText87EE5B0.s.lz". reqBBS.s has off_813F378:
+    .word CompText87EE2F0 followed by .word CompText87EE5B0.'
+  refs:
+  - bn6f/data/dat38_92.s
 open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether the decompressed bytes are tile data, as the symdb note says. The compressed blob itself is not shown.
+- The context shows neither the decompressed contents nor the instruction that loads this pointer, so
+  it is not confirmed to be text or tile graphics.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +40,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

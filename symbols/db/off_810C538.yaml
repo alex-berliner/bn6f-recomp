@@ -2,34 +2,43 @@ name: off_810C538
 address: '0x0810C538'
 kind: data
 status: hypothesis
-summary: Unidentified 12-byte data block (3 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
-  by off_810C534
+summary: 'Proposed name: battle_slideAttackStepTable_810C538. Table of three attack step handlers (slide
+  to the chosen panel, sub_810C604, move in X and reverse at the step limit). battle_callAttackHandlerByVarsByte_810C524
+  indexes it with the AIAttackVars byte named HitElement, used as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-18'
-  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: dat31.c:140 LD32(A_off_810C538
-    + element); sub_810C524 (attempt):16 LD32(A_off_810C538 + element)). all 3 words are Thumb code addresses inside
-    the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: dat31.c:140
+    LD32(A_off_810C538 + element); sub_810C524 (attempt):16 LD32(A_off_810C538 + element)). all 3 words
+    are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
   reproduce: python3 tools/data_types.py show off_810C538
   result: jump table, 3 entries; all 3 words are Thumb code addresses inside the ROM
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_810C538 sits at 0x0810C538 in bn6f/data/dat31.s, 12 bytes up to sub_810C544; 3 x .word, 1 x macro
-    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C534 (Proposed name: attackHitElementTablePtr_810C534.
+  detail: 'off_810C538 sits at 0x0810C538 in bn6f/data/dat31.s, 12 bytes up to sub_810C544; 3 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C534 (Proposed name: attackHitElementTablePtr_810C534.
     Literal-pool pointer ) before, sub_810C544 after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810C538::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810C538:: / .word sub_810C544+1 / .word sub_810C604+1 / .word sub_810C686+1
-    / thumb_func_end sub_810C524'
+  result: 'definition and first lines: off_810C538:: / .word sub_810C544+1 / .word sub_810C604+1 / .word
+    sub_810C686+1 / thumb_func_end sub_810C524'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810C534.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C538' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The definition is three thumb pointers: battle_startSlideToChosenPanel_810C544+1, sub_810C604+1
+    and battle_moveXAndReverseAtStepLimit_810C686+1. The user does ldr r1, off_810C534 (=off_810C538),
+    ldrb r0, [r7,#oAIAttackVars_HitElement], ldr r1, [r1,r0]. The typed C reads off_810C538[element /
+    sizeof(*off_810C538)].'
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- What off_810C534 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- What sub_810C604 does is not shown. It is also not shown why the byte named HitElement selects the step.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -37,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

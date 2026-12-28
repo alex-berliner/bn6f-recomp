@@ -1,30 +1,52 @@
 name: off_861578C
 address: '0x0861578C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBackgroundAnimOffsets_861578C. Small offset table that indexes the background animation
-  script.'
+status: probable
+summary: 'Proposed name: bgAnim_headerWords_861578C. Six words (0xB8, 0x18, 0, 0, 0x1CC, 0x2E0) pointed
+  to by a background animation record in both the battle and the home page loaders.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers pass this label immediately before the animation script label dword_861595C, so it likely
-    points into that script.
+  detail: Both callers pass this label immediately before the animation script label dword_861595C, so
+    it likely points into that script.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861578C|battleBackgroundAnimOffsets_861578C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861578C|battleBackgroundAnimOffsets_861578C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It contains a 0xB8 header and values such as 0x1CC and 0x2E0, which look like offsets rather than pixel
-    or colour data.
+  detail: It contains a 0xB8 header and values such as 0x1CC and 0x2E0, which look like offsets rather
+    than pixel or colour data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_861578C|battleBackgroundAnimOffsets_861578C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: off_861578C:: / .word 0xB8 / .word 0x18, 0x0, 0x0 / .word 0x1CC / .word 0x2E0'
+  result: 'definition and first lines: off_861578C:: / .word 0xB8 / .word 0x18, 0x0, 0x0 / .word 0x1CC
+    / .word 0x2E0'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word 0xB8, then 0x18, 0x0, 0x0, then 0x1CC and 0x2E0. off_8081028 (battle)
+    holds off_861578C, 0x6000020, bgTilemap_861595C. off_806C45C (home page) holds off_861578C, 0x6008020,
+    bgTilemap_861595C. 0x18 equals the 24-byte size of this label, so as an offset it would reach dword_86157A4.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The record used by battle_setupBackgroundAssets holds 0x20, then off_861578C, then 0x6000020
+    and bgTilemap_861595C.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_861578C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The record used by HomePages_LoadBGAnim holds 0x20, then off_861578C, then 0x6008020 and bgTilemap_861595C.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
-- Whether the values are offsets into dword_861595C or into another block, and what the 0x18 entry counts.
+- The code that reads these words is not shown, so whether they are offsets or sizes, and what they describe,
+  is unknown.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +54,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Small offset table that indexes the background
+  animation script.'

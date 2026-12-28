@@ -2,32 +2,37 @@ name: off_8087280
 address: '0x08087280'
 kind: data
 status: hypothesis
-summary: 'Proposed name: areaStatePointerRef_8087280. Pointer that leads to the area state pointer, read to reach
-  a saved player trail record.'
+summary: 'Proposed name: areaStatePointerRef_8087280. Word holding the address of areaStatePointer_8086D18,
+  which sub_80871F4 and init_copyPlayerTrailFromSave load and then read the pointer at offset +4 (0x8086D1C)
+  from it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: init_copyPlayerTrailFromSave and sub_80871F4 both load off_8087280, then read the word at offset 0x4 of
-    areaStatePointer_8086D18 and use that as a base for further field reads. The first caller copies a saved trail
-    record and sets an event flag.
+  detail: init_copyPlayerTrailFromSave and sub_80871F4 both load off_8087280, then read the word at offset
+    0x4 of areaStatePointer_8086D18 and use that as a base for further field reads. The first caller copies
+    a saved trail record and sets an event flag.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8087280|areaStatePointerRef_8087280' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from init_copyPlayerTrailFromSave, sub_80871F4; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8087280|areaStatePointerRef_8087280' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from init_copyPlayerTrailFromSave, sub_80871F4;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label holds only one word, a pointer to areaStatePointer_8086D18, so it is an indirection rather than
-    data itself.
+  detail: The label holds only one word, a pointer to areaStatePointer_8086D18, so it is an indirection
+    rather than data itself.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^(off_8087280|areaStatePointerRef_8087280)::' bn6f/data/dat22.s
-  result: 'definition and first lines: off_8087280:: / .word areaStatePointer_8086D18 / byte_8087284:: / ccs_set_camera_pos
-    hword1=0xE0E0 hword3=0x0260 hword5=0x0000 / ccs_end'
-open_questions:
-- Whether the pointer chain is meant as a generic area state lookup or specifically for the trail save and beast
-  start screen data.
+  result: 'definition and first lines: off_8087280:: / .word areaStatePointer_8086D18 / byte_8087284::
+    / ccs_set_camera_pos hword1=0xE0E0 hword3=0x0260 hword5=0x0000 / ccs_end'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is .word areaStatePointer_8086D18. Both users do ldr r3, off_8087280 and then
+    ldr r3, [r3,#0x4]. init_copyPlayerTrailFromSave then does ldrb r0, [r3,#0x1].
+  refs:
+  - bn6f/data/dat22.s
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +40,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Pointer that leads to the area state pointer,
+  read to reach a saved player trail record.'

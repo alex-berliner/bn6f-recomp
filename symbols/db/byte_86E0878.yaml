@@ -2,31 +2,39 @@ name: byte_86E0878
 address: '0x086E0878'
 kind: data
 status: hypothesis
-summary: 'Proposed name: panelTileAnimSetB_86E0878. Frame data for an animated panel tile set, made of 16-bit color-like
-  words, copied into IWRAM by the panel animation step.'
+summary: 'Proposed name: panelPalAnimFrame_86E0878. Frame data listed with the value 10 right after panelPalAnimFrame_86E0858
+  in the panel animation data of stepPanelTileAnimations_800C192. The 128 bytes are 16 halfwords that
+  look like 15-bit colours, two 16-entry sets of 0x0000 plus fifteen 0x7C1F, and 32 zero bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: stepPanelTileAnimations_800C192 takes byte_86E0878 as a source pointer with count 0xA from its table,
-    and copies each due frame into IWRAM.
+  detail: stepPanelTileAnimations_800C192 takes byte_86E0878 as a source pointer with count 0xA from its
+    table, and copies each due frame into IWRAM.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0878|panelTileAnimSetB_86E0878' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0878|panelTileAnimSetB_86E0878' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 128 bytes are mostly repeated 16-bit values such as 0x7C1F and 0x7F1F, with zero gaps, which looks
-    like palette or tile frame data rather than code.
+  detail: The 128 bytes are mostly repeated 16-bit values such as 0x7C1F and 0x7F1F, with zero gaps, which
+    looks like palette or tile frame data rather than code.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E0878|panelTileAnimSetB_86E0878)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E0878:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1, 0x71, 0x40,
-    0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0xFE, 0x7F, 0xDE, 0x6F, 0xBE,  / .byte 0x9F, 0x57, 0x1F, 0x7C, 0x1F, 0x7C,
-    0xEF, 0x7F, 0xFF,  / .byte 0x7C, 0x13, 0x0, 0x0, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x'
+  result: 'definition and first lines: byte_86E0878:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
+    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0xFE, 0x7F, 0xDE, 0x6F, 0xBE,  / .byte 0x9F, 0x57,
+    0x1F, 0x7C, 0x1F, 0x7C, 0xEF, 0x7F, 0xFF,  / .byte 0x7C, 0x13, 0x0, 0x0, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
+    0x'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The list reads .word panelPalAnimFrame_86E0858, .word 0xA, .word byte_86E0878, .word 0xA. stepPanelTileAnimations_800C192
+    copies each due frame into IWRAM. The two preceding panelPalAnimFrame labels are 32 bytes apart.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- Whether these frames are palette colors or tile pixels, and which panel type set B belongs to.
+- The copy length is not shown, so it is unknown whether more than the first 32 bytes belong to this frame.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +42,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Frame data for an animated panel tile set,
+  made of 16-bit color-like words, copied into IWRAM by the panel animation step.'

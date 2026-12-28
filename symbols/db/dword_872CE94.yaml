@@ -1,18 +1,19 @@
 name: dword_872CE94
 address: '0x0872CE94'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleChipCountOamTiles_872CE94. Zero filled 43 byte tile block that the chip count OAM
-  routine uses as the graphics source for the selected chip shown beside each actor.'
+status: probable
+summary: 'Proposed name: battle_fixedChipIconTiles_872CE94. 128 bytes of 4bpp tile graphics (16x16) used
+  as a fixed icon source by one branch of the held-chip marker drawing and by the hand chip preview loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_drawChipCountsOAM_801C082 loads dword_872CE94 through a literal pool entry and uses it when queuing
-    OAM entries for each actor's selected chip, so it holds sprite tile data for those chip count icons.
+  detail: battle_drawChipCountsOAM_801C082 loads dword_872CE94 through a literal pool entry and uses it
+    when queuing OAM entries for each actor's selected chip, so it holds sprite tile data for those chip
+    count icons.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872CE94|battleChipCountOamTiles_872CE94' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872CE94|battleChipCountOamTiles_872CE94'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_drawChipCountsOAM_801C082;
     line 1 is the definition'
 - method: data-inspection
@@ -21,11 +22,33 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872CE94|battleChipCountOamTiles_872CE94)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872CE94:: / .word 0x99999999, 0x55555559, 0x88888859, 0x77738859, 0x7777
-    / .word 0x88778859, 0x88778859, 0x38888859, 0x99999999, 0x9555 / .word 0x95888888, 0x95883777, 0x95887777, 0x95887788,
-    0x9588 / .word 0x95887777, 0x78888859, 0x78888859, 0x88888859, 0x7888'
+  result: 'definition and first lines: dword_872CE94:: / .word 0x99999999, 0x55555559, 0x88888859, 0x77738859,
+    0x7777 / .word 0x88778859, 0x88778859, 0x38888859, 0x99999999, 0x9555 / .word 0x95888888, 0x95883777,
+    0x95887777, 0x95887788, 0x9588 / .word 0x95887777, 0x78888859, 0x78888859, 0x88888859, 0x7888'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition holds 128 bytes of non-zero pixel values, and it sits between chipIcon_180_872CE14
+    and chipIconTileGraphics. In battle_drawChipCountsOAM_801C082, when the beq is not taken, ldr r0,
+    off_801C160 (=dword_872CE94) then b loc_801C05A. load_chip_preview_gfx_from_hand_table does gfx =
+    A_dword_872CE94.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_drawChipCountsOAM_801C082 loads the address into r0 on one branch and jumps to a shared
+    path at loc_801C05A.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872CE94' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: load_chip_preview_gfx_from_hand_table assigns the address to gfx, its graphics source. The 128-byte
+    size equals that of the neighbouring 16x16 4bpp chip icons.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
-- Whether the real tile data is loaded into this slot at runtime, and how the stacked OAM tiles are laid out.
+- The condition that selects this graphic and what the picture shows are not in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +56,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-005312)
+  tool: tools/name_data.py promote
+details: 'Earlier reading by a model, judged not quite right: Zero filled 43 byte tile block that the
+  chip count OAM routine uses as the graphics source for the selected chip shown beside each actor.'

@@ -2,17 +2,18 @@ name: byte_808A1D0
 address: '0x0808A1D0'
 kind: data
 status: hypothesis
-summary: 'Proposed name: mapGroupEnemyValueTable_808A1D0. Small halfword lookup table indexed by enemy index for
-  a map group, holding values 0x0671, 0x0673 and 0x0675.'
+summary: 'Proposed name: battle_enemyEventFlagTable_808A1D0. Halfword table of event flag numbers (0x671,
+  0x673, 0x675, then 0), indexed by the enemy index from the map group to pick which event flag battle_clearEnemyEventFlags_808A19C
+  clears.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_808A19C gets an enemy index from battle_getEnemyIndexFromMapGroup_8142080, doubles it and reads a
-    halfword from byte_808A1D0, so the table is keyed by enemy index.
+  detail: sub_808A19C gets an enemy index from battle_getEnemyIndexFromMapGroup_8142080, doubles it and
+    reads a halfword from byte_808A1D0, so the table is keyed by enemy index.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A1D0|mapGroupEnemyValueTable_808A1D0' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A1D0|mapGroupEnemyValueTable_808A1D0'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from sub_808A19C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,10 +21,18 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808A1D0|mapGroupEnemyValueTable_808A1D0)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808A1D0:: / .byte 0x71, 0x6, 0x73, 0x6, 0x75, 0x6, 0x0, 0x0 /  / byte_808A1D8::
-    / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
+  result: 'definition and first lines: byte_808A1D0:: / .byte 0x71, 0x6, 0x73, 0x6, 0x75, 0x6, 0x0, 0x0
+    /  / byte_808A1D8:: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'bl battle_getEnemyIndexFromMapGroup_8142080, lsl r0, r0, #1, ldr r1, =byte_808A1D0, ldrh r0,
+    [r1, r0]. The C version reads byte_808A1D0[enemy_index] as table_flag, and the function clears the
+    current enemy group''s event flag.'
+  refs:
+  - bn6f/data/dat23.s
 open_questions:
-- What the stored 16-bit values represent (object IDs, script IDs or flags) is not shown in the context.
+- The context does not show what each of these flags records, or whether the index can reach the final
+  0 entry.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +40,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Small halfword lookup table indexed by enemy
+  index for a map group, holding values 0x0671, 0x0673 and 0x0675.'

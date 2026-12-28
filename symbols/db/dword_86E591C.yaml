@@ -2,37 +2,45 @@ name: dword_86E591C
 address: '0x086E591C'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleIdRecordTable_86E591C. Table of 28 fixed 64-byte records looked up by id, holding
-  pattern data used by the battle data lookup.'
+summary: 'Proposed name: gfx_tileBlocksById_86E591C. Table of 28 blocks of 0x40 bytes of 4bpp tile graphics
+  (two 8x8 tiles each), looked up by id as base + id*0x40 in data_getRecordPtrById_8028214.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: data_getRecordPtrById_8028214 returns the address at this table plus id shifted left by 6, so each id
-    selects one 64-byte record.
+  detail: data_getRecordPtrById_8028214 returns the address at this table plus id shifted left by 6, so
+    each id selects one 64-byte record.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E591C|battleIdRecordTable_86E591C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E591C|battleIdRecordTable_86E591C'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s; referenced from data_getRecordPtrById_8028214;
     line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Ids 0x1B and 0x1C are rerouted to byte_802A700, and other large ids clamp to the last entry, so the table
-    has 28 entries.
+  detail: Ids 0x1B and 0x1C are rerouted to byte_802A700, and other large ids clamp to the last entry,
+    so the table has 28 entries.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 1792 bytes are repeated nibble patterns of 8, 3 and B, which look like tile or palette-index graphics,
-    so the records are not plain text.
+  detail: The 1792 bytes are repeated nibble patterns of 8, 3 and B, which look like tile or palette-index
+    graphics, so the records are not plain text.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E591C|battleIdRecordTable_86E591C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E591C:: / .word 0x88888883, 0xB8888883, 0x8B888883, 0x8BB88883, 0xBBB8
-    / .word 0x8BB88883, 0x88888833, 0x33333333, 0x38888888, 0x3888 / .word 0x388888B8, 0x38888BB8, 0x38888BBB, 0x38888BB8,
-    0x3388 / .word 0x33333333, 0x88888883, 0xBBB88883, 0x8BB88883, 0xBBB8'
+  result: 'definition and first lines: dword_86E591C:: / .word 0x88888883, 0xB8888883, 0x8B888883, 0x8BB88883,
+    0xBBB8 / .word 0x8BB88883, 0x88888833, 0x33333333, 0x38888888, 0x3888 / .word 0x388888B8, 0x38888BB8,
+    0x38888BBB, 0x38888BB8, 0x3388 / .word 0x33333333, 0x88888883, 0xBBB88883, 0x8BB88883, 0xBBB8'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'loc_8028222 does lsl r0, r0, #6, loads =dword_86E591C and adds, so each id selects 0x40 bytes.
+    The size 1792 is 28 such blocks. gfx_QueueNext64ByteChunk_8028204 queues 0x40 bytes of this table
+    as a graphics transfer. The words are rows of 4-bit pixels, mostly colours 3, 8 and B.'
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
-- What the records describe in game terms, since the id meaning is not in the context.
+- What the pictures show and what the id means in game terms. Ids 0x1B and 0x1C are rerouted to another
+  record.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +48,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Table of 28 fixed 64-byte records looked
+  up by id, holding pattern data used by the battle data lookup.'

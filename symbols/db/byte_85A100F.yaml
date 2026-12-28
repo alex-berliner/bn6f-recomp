@@ -2,20 +2,21 @@ name: byte_85A100F
 address: '0x085A100E'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Byte block that looks like tilemap data (repeated 0xF0 0x01 pairs, read as 16-bit entries),
-  stored in the overworld data area. It is pointed to from an overworld NPC group script, so it may be map layout
-  data for an overworld area rather than a plain background tilemap.'
+summary: 'Proposed name: data_85A100F. Block of about 4490 bytes between background tilemap data, with
+  long runs of 0xF0 0x01 pairs and 0xFF bytes like an LZ77 compressed stream; its only reference is a
+  pointer word inside overworldNpcGroupScript_8138D8D, and no code shown reads it.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85A100F sits at 0x085A100E in bn6f/data/dat38_60.s, 4490 bytes up to byte_85A2198; 409 x .byte.
-    Neighbours: dword_859E9D0 before, byte_85A2198 after.'
+  detail: 'byte_85A100F sits at 0x085A100E in bn6f/data/dat38_60.s, 4490 bytes up to byte_85A2198; 409
+    x .byte. Neighbours: dword_859E9D0 before, byte_85A2198 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85A100F::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85A100F:: / .byte 0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1,
-    0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0x0, 0x1, 0x1F, 0xE1, / .byte 0x19, 0xF1, 0x67, 0xF0, 0x1, 0xF0,
-    0x1, 0xF0, 0x1, 0xF / .byte 0xFF, 0xF0, 0x1, 0xF8, 0x9F, 0xF8, 0x9F, 0xF8, 0x9F, 0'
+  result: 'definition and first lines: byte_85A100F:: / .byte 0xF0, 0x1, 0xFF, 0xF0, 0x1, 0xF0, 0x1, 0xF0,
+    0x1, 0xF0 / .byte 0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0x0, 0x1, 0x1F, 0xE1, / .byte 0x19, 0xF1, 0x67,
+    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF / .byte 0xFF, 0xF0, 0x1, 0xF8, 0x9F, 0xF8, 0x9F, 0xF8, 0x9F,
+    0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_8138D8D.
@@ -23,21 +24,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat36.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The overworld NPC group script at byte_8138D8D stores a pointer to this label in its record, which suggests
-    it belongs to an overworld area's data rather than to the comp background group.
+  detail: The overworld NPC group script at byte_8138D8D stores a pointer to this label in its record,
+    which suggests it belongs to an overworld area's data rather than to the comp background group.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are mostly 0xF0 0x01 and 0x1F0-style pairs with a few script-like values mixed in, so it is
-    either a tilemap or a mixed layout block.
+  detail: The bytes are mostly 0xF0 0x01 and 0x1F0-style pairs with a few script-like values mixed in,
+    so it is either a tilemap or a mixed layout block.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The bytes repeat 0xFF followed by 0xF0 0x01 pairs. The neighbours are aquariumCompBgTilemap_859E9D0
+    before and judgeTreeCompBgTilemap_85A2198 after. The single reference is .word byte_85A100F after
+    a 0x16 byte in overworldNpcGroupScript_8138D8D.
   refs:
   - bn6f/data/dat38_60.s
 open_questions:
-- Whether this is a tilemap for an overworld area, and what the mixed script-like bytes (0xA1 0xB1, 0xA5 0xB1) encode,
-  is not clear from the context.
-- What byte_8138D8D do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- No compression header is visible at this odd address, so it may be the middle of a larger block. The
+  referencing word could also be script bytes that only happen to look like a pointer.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -45,3 +51,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

@@ -2,31 +2,41 @@ name: byte_80868C8
 address: '0x080868C8'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleBeastSpMainCutscene_80868C8. The main beast special-attack cutscene script, used
-  on the branch where the counters do not match.'
+summary: 'Proposed name: battle_beastSpCutsceneScript_80868C8. Beast SP cutscene data: 32 bytes of leading
+  data, then from +0x20 one of the two scripts that battle_beastSpStartCutscene can pass to StartCutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_beastSpStartCutscene loads byte_80868C8+0x20 as the other StartCutscene argument, so it is the
-    alternative to byte_8086678 for the beast-SP start.
+  detail: battle_beastSpStartCutscene loads byte_80868C8+0x20 as the other StartCutscene argument, so
+    it is the alternative to byte_8086678 for the beast-SP start.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80868C8|battleBeastSpMainCutscene_80868C8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80868C8|battleBeastSpMainCutscene_80868C8'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s; referenced from battle_beastSpStartCutscene,
     battle_beast_sp_start_cutscene, byte_80869D6; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body is a long script of object-spawn and sub-script commands that reference other cutscene data,
-    which suggests a full scene rather than a single camera move.
+  detail: The body is a long script of object-spawn and sub-script commands that reference other cutscene
+    data, which suggests a full scene rather than a single camera move.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_80868C8|battleBeastSpMainCutscene_80868C8)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80868C8:: / .byte 0x0, 0x20, 0x18, 0xE0, 0xB, 0x0, 0x0, 0x8, 0x0, 0xA0,  /
-    .byte 0x2, 0x0, 0x0, 0x8, 0x0, 0xA0, 0x13, 0x80, 0xFC, 0x0,  / .byte 0x0, 0xA0, 0x13, 0x60, 0xF6, 0x0, 0x0,
-    0x8, 0x3F, 0x0, / .byte 0xFF, 0x1, 0x14, 0x0, 0x0, 0x0, 0x0, 0x27, 0xFF, 0xC, '
+  result: 'definition and first lines: byte_80868C8:: / .byte 0x0, 0x20, 0x18, 0xE0, 0xB, 0x0, 0x0, 0x8,
+    0x0, 0xA0,  / .byte 0x2, 0x0, 0x0, 0x8, 0x0, 0xA0, 0x13, 0x80, 0xFC, 0x0,  / .byte 0x0, 0xA0, 0x13,
+    0x60, 0xF6, 0x0, 0x0, 0x8, 0x3F, 0x0, / .byte 0xFF, 0x1, 0x14, 0x0, 0x0, 0x0, 0x0, 0x27, 0xFF, 0xC, '
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: off_8087138 holds byte_80868C8+0x20, which battle_beastSpStartCutscene loads into r0. The other
+    script is battleBeastSpCameraScript_8086678+0x20, and the C comment says the choice depends on a byte
+    comparison. The script part contains a pointer to cutscene_setStateBlockValueThree_8086C08 and a run
+    of 0x1C 0x04 index pointer entries, some pointing to byte_8086992 and byte_80869D6. A script line
+    in the byte_80869D6 area also holds .word byte_80868C8, the unoffset start of this block.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
-- The exact sequence of effects in the scene is not clear from the context.
+- The context does not show what the first 32 bytes are used for, though they look like four 8-byte records.
+  It also does not show which comparison result selects this script.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +44,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: The main beast special-attack cutscene script,
+  used on the branch where the counters do not match.'

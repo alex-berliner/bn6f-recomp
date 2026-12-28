@@ -2,34 +2,42 @@ name: off_810C45C
 address: '0x0810C45C'
 kind: data
 status: hypothesis
-summary: Unidentified 16-byte data block (4 x .word, 1 x macro thumb_func_end, 1 x macro thumb_local_start) read
-  by off_810C458
+summary: 'Proposed name: aiAttack_hitElementHandlerTable_810C45C. Table of four Thumb function pointers
+  (810C46C, 810C4B4, 810C4EE, 810C508). aiAttack_dispatchHitElementHandler_810C448 reaches it through
+  off_810C458 and loads a word from it, using the HitElement byte of the attack vars as the byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-18'
-  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: dat31.c:32 LD32(A_off_810C45C
-    + hitElement); sub_810C448 (attempt):26 LD32(A_off_810C45C + hitElement)). all 4 words are Thumb code addresses
-    inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py rewrites the reads.'
+  detail: 'Typed as a u32 jump table (const, 2 32-bit accesses in 2 places of the typed C: dat31.c:32
+    LD32(A_off_810C45C + hitElement); sub_810C448 (attempt):26 LD32(A_off_810C45C + hitElement)). all
+    4 words are Thumb code addresses inside the ROM. Declared in cport/include/bn6f_data.h; tools/struct_pass.py
+    rewrites the reads.'
   reproduce: python3 tools/data_types.py show off_810C45C
   result: jump table, 4 entries; all 4 words are Thumb code addresses inside the ROM
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_810C45C sits at 0x0810C45C in bn6f/data/dat31.s, 16 bytes up to sub_810C46C; 4 x .word, 1 x macro
-    thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C458 (Proposed name: attackHitElementTablePtr_810C458.
+  detail: 'off_810C45C sits at 0x0810C45C in bn6f/data/dat31.s, 16 bytes up to sub_810C46C; 4 x .word,
+    1 x macro thumb_func_end, 1 x macro thumb_local_start. Neighbours: off_810C458 (Proposed name: attackHitElementTablePtr_810C458.
     A pointer to a per-hi) before, sub_810C46C after.'
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -A8 -E '^off_810C45C::' bn6f/data/dat31.s
-  result: 'definition and first lines: off_810C45C:: / .word sub_810C46C+1 / .word sub_810C4B4+1 / .word sub_810C4EE+1
-    / .word sub_810C508+1'
+  result: 'definition and first lines: off_810C45C:: / .word sub_810C46C+1 / .word sub_810C4B4+1 / .word
+    sub_810C4EE+1 / .word sub_810C508+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_810C458.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C45C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is four .word entries, each a function address plus 1. off_810C458 is .word off_810C45C.
+    The dispatcher does ldr r1, off_810C458; ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0].
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
-- What off_810C458 do with it (element size and count, what each field means); reading their loops would settle
-  it.
+- The shown code stops at the load, so the call itself is not visible. It also does not show which values
+  the HitElement byte takes.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
 changes:
@@ -37,3 +45,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite

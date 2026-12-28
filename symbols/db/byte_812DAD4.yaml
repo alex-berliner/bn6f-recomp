@@ -2,28 +2,37 @@ name: byte_812DAD4
 address: '0x0812DAD4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleEStructSpawnRecordA_812DAD4. First of two battle spawn records passed to the E-struct
-  table spawner.'
+summary: 'Proposed name: battle_sceneEStructTableA_812DAD4. Eight-byte table (1D 06 01 00, then four 0xFF)
+  that battle_spawnSceneEStructRecords_812EDE4 uses at its default entry to spawn E-struct records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812EDE4 loads this address into r0 through off_812EDF4 and jumps into the shared path that calls battle_spawnEStructRecordsFromTable_80465A0.
-    It is paired with byte_812DADC through off_812EDF8.
+  detail: sub_812EDE4 loads this address into r0 through off_812EDF4 and jumps into the shared path that
+    calls battle_spawnEStructRecordsFromTable_80465A0. It is paired with byte_812DADC through off_812EDF8.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAD4|battleEStructSpawnRecordA_812DAD4' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EDE4; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAD4|battleEStructSpawnRecordA_812DAD4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s; referenced from sub_812EDE4; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 0x1D, 0x06, 0x01, 0x00 with 0xFF padding, a different opcode than the submenu records.
+  detail: The record is 0x1D, 0x06, 0x01, 0x00 with 0xFF padding, a different opcode than the submenu
+    records.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -A8 -E '^(byte_812DAD4|battleEStructSpawnRecordA_812DAD4)::' bn6f/data/dat34.s
-  result: 'definition and first lines: byte_812DAD4:: / .byte 0x1D, 0x6, 0x1, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_812DADC::
-    / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / thumb_func_start sub_812DAE4'
+  result: 'definition and first lines: byte_812DAD4:: / .byte 0x1D, 0x6, 0x1, 0x0, 0xFF, 0xFF, 0xFF, 0xFF
+    / byte_812DADC:: / .byte 0x1E, 0x6, 0x0, 0x0, 0xFF, 0xFF, 0xFF, 0xFF / thumb_func_start sub_812DAE4'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The entry at 812EDE4 does ldr r0, off_812EDF4 (=byte_812DAD4) and branches to the shared body.
+    The alternate entry loc_812EDEA uses byte_812DADC. The C version calls battle_spawnSceneEStructRecords(A_byte_812DAD4),
+    whose comment says it spawns the E-struct records described by one table.
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
-- What the 0x1D value and the following fields mean, and what kind of battle object this spawns, are not shown.
+- The meaning of the fields 1D, 06 and 01 and what appears on screen are not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +40,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: First of two battle spawn records passed
+  to the E-struct table spawner.'

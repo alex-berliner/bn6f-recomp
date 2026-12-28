@@ -2,12 +2,13 @@ name: cutscenescript_8098946
 address: '0x08098946'
 kind: data
 status: hypothesis
-summary: A short cutscene branch that clears EVENT_171E and waits for the chatbox, used inside the jack-out prompt.
+summary: Branch of the jack out prompt script that clears EVENT_171E, waits on the chatbox (argument 0x80),
+  and then runs on into cutscenescript_809894C.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cs_clear_event_flag on EVENT_171E and cs_wait_chatbox. It is a small fragment, and the
-    name only gives the type.
+  detail: The body is only cs_clear_event_flag on EVENT_171E and cs_wait_chatbox. It is a small fragment,
+    and the name only gives the type.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8098946::?' bn6f/data/dat27.s
@@ -15,15 +16,22 @@ evidence:
     / cs_wait_chatbox byte1=0x80 /  / cutscenescript_809894C:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptAskJackOut_80988E4 jumps here when EVENT_171E is set after its text, and it is also a switch-case
-    destination in that script. It is a branch of the jack-out prompt.
+  detail: CutsceneScriptAskJackOut_80988E4 jumps here when EVENT_171E is set after its text, and it is
+    also a switch-case destination in that script. It is a branch of the jack-out prompt.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098946' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098946' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScriptAskJackOut_80988E4'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is cs_clear_event_flag EVENT_171E then cs_wait_chatbox 0x80, with no jump before
+    the next label. CutsceneScriptAskJackOut_80988E4 reaches it by cs_jump_if_flag_set on EVENT_171E and
+    as destination5 of the switch on chatbox flags.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
-- 'Whether the name fits: the check said partly.'
-- Which answer in the jack-out prompt leads here, and what happens after it finishes at cutscenescript_809894C.
+- Which player answer matches destination5 is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +39,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-004844, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: A short cutscene branch that clears EVENT_171E
+  and waits for the chatbox, used inside the jack-out prompt.'

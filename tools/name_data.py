@@ -359,18 +359,17 @@ _meter_lock = threading.Lock()
 
 
 def quota_out() -> bool:
-    """True once Claude's 5-hour meter is at 80%, or the week at 98%. Read at most every
-    90 seconds, before each batch of calls: a run stops within the calls in flight (2026-12-22: a check per 300 functions
-    let one run use up the window). An unreadable meter stops the run too."""
+    """True once Claude's 5-hour meter is at 80%, or its week at the pacing line (models.period_budget(), read by
+    model_tasks.session()). Read at most every 90 seconds, before each batch of calls: a run stops within the calls in
+    flight (2026-12-22: a check per 300 functions let one run use up the window)."""
+    import model_tasks
     with _meter_lock:
         if not _meter["out"] and time.monotonic() - _meter["at"] > 90 or _meter["at"] == 0:
-            out = sh(str(ROOT / "tools" / "claude_usage.sh"))
-            m = re.search(r"session (\d+)%.*week (\d+)%", out)
-            limit = int(os.environ.get("NAME_DATA_STOP", "80"))
+            used, limit = model_tasks.session(), int(os.environ.get("NAME_DATA_STOP", "80"))
             _meter["at"] = time.monotonic()
-            if not m or int(m[1]) >= limit or int(m[2]) >= 98:
+            if used >= limit:
                 _meter["out"] = True
-                print(f"quota: stopping ({out.strip()[:120]}; 5-hour limit {limit}%)", flush=True)
+                print(f"quota: stopping (5-hour window {used:.0f}%, or 100 for a week at its line; limit {limit}%)", flush=True)
         return bool(_meter["out"])
 
 
@@ -1227,6 +1226,8 @@ def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
         seen |= words_of(f + " " + summ.get(f, ""))
     if not (meaning_words & seen):
         return "no referencing function's name or summary mentions what the label is said to be"
+    if re.search(r"\b(maybe|unknown|unclear|guess|unidentified|not known)\b", clean(p.get("meaning")).lower()):
+        return "the meaning is itself a guess"
     es, ec = p.get("element_size"), p.get("element_count")
     if isinstance(es, int) and isinstance(ec, int) and es > 0 and ec > 0 and size:
         if abs(es * ec - size) > 4 and not (size % es == 0 and es * ec <= size):
@@ -1319,7 +1320,7 @@ def cmd_promote(a) -> None:
             work_items.append((l, e))
     work_items.sort(key=lambda t: (-len(refs[t[0]]), elf[t[0]]))
     skip = load_set(OUT / "promote-tried.tsv") if not a.retry else set()
-    work_items = [t for t in work_items if t[0] not in skip]
+    work_items = [t for t in work_items if t[0] not in skip and (not a.names or t[0] in a.names)]
     print(f"{len(cand)} hypothesis data entries on placeholder labels; {len(work_items)} have a probable or confirmed referencing function")
     chosen = work_items[a.skip:a.skip + a.limit]
     if a.dry:
@@ -1802,9 +1803,6 @@ def cmd_promote_data(a) -> None:
         funcs = {fn for _, _, fn in refs.get(l, []) if fn}
         tg = [t for t in table_targets(defs[l], elf_funcs, cache) if stat.get(t) in ("probable", "confirmed")]
         if (len(funcs) >= 2 and any(stat.get(f) in ("probable", "confirmed") for f in funcs)) or len(tg) >= 2:
-            work_items.append((l, e))
-        elif a.single_user and len(funcs) == 1 and all(stat.get(f) in ("probable", "confirmed") and f in ccom for f in funcs):
-            # one user, but a probable one with readable C whose comment says what it does with the label
             work_items.append((l, e))
     work_items.sort(key=lambda t: (t[0] not in fails, -len({fn for _, _, fn in refs[t[0]]}), elf[t[0]]))
     tried = load_set(OUT / "promote-data-tried.tsv") if not a.retry else set()
@@ -2709,6 +2707,7 @@ def main() -> None:
     fl.add_argument("--dry", action="store_true")
     fl.add_argument("--no-model", action="store_true", help="only unreferenced labels, mechanical entries")
     pr = sub.add_parser("promote")
+    pr.add_argument("names", nargs="*", help="only these; a label with one user belongs here (promote-data wants two uses)")
     pr.add_argument("--limit", type=int, default=10**6)
     pr.add_argument("--skip", type=int, default=0)
     pr.add_argument("--per-call", type=int, default=3)
@@ -2734,8 +2733,6 @@ def main() -> None:
     pd.add_argument("--model", default="haiku")
     pd.add_argument("--dry", action="store_true")
     pd.add_argument("--retry", action="store_true")
-    pd.add_argument("--single-user", action="store_true",
-                    help="also labels with one referencing function, when that function is probable or confirmed and has readable C")
     rw = sub.add_parser("rewrite")
     rw.add_argument("names", nargs="*")
     rw.add_argument("--names-file")

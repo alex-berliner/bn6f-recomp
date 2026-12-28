@@ -2,30 +2,40 @@ name: byte_80B0087
 address: '0x080B0086'
 kind: data
 status: hypothesis
-summary: 'Proposed name: battleSettingsSetupScript_80B0087. longer byte script of setup commands that a battleSettingsList0
-  entry points to, ending in 0xF0'
+summary: 'Proposed name: enemySetup_list0_23_80B0087. Battle object setup list that a battleSettingsList0
+  record points to (record 0x23 by the neighbours'' numbering): four 4-byte entries, starting 0x11, 0x11,
+  0x30, 0x30, then the end byte 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleSettingsList0 references this label by .word from a battle entry, so it is per-battle data attached
-    to that entry.
+  detail: battleSettingsList0 references this label by .word from a battle entry, so it is per-battle
+    data attached to that entry.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0087|battleSettingsSetupScript_80B0087' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0087|battleSettingsSetupScript_80B0087'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script is longer than the 9-byte ones, with a 0x30 record in the middle and 0xF0 at the end, which
-    suggests the same command format with more steps.
+  detail: The script is longer than the 9-byte ones, with a 0x30 record in the middle and 0xF0 at the
+    end, which suggests the same command format with more steps.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B0087|battleSettingsSetupScript_80B0087)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B0087:: / .byte 0x11, 0x14, 0x7F, 0x0, 0x11, 0x36, 0x79, 0x0, 0x30,
-    0x / .byte 0x0, 0x0, 0x30, 0x16, 0x0, 0x0, 0xF0 / byte_80B0098:: / .byte 0x11, 0x14, 0x73, 0x0, 0x11, 0x36,
-    0x73, 0x0, 0x30, 0x'
+  result: 'definition and first lines: byte_80B0087:: / .byte 0x11, 0x14, 0x7F, 0x0, 0x11, 0x36, 0x79,
+    0x0, 0x30, 0x / .byte 0x0, 0x0, 0x30, 0x16, 0x0, 0x0, 0xF0 / byte_80B0098:: / .byte 0x11, 0x14, 0x73,
+    0x0, 0x11, 0x36, 0x73, 0x0, 0x30, 0x'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: A battleSettingsList0 record holds .word byte_80B0087 as its data pointer. The neighbours are
+    enemySetup_list0_22_80B007E before and enemySetup_list0_24_80B0098 after, the latter described as
+    the setup list of record 0x24. The bytes are 11 14 7F 00, 11 36 79 00, 30 33 00 00, 30 16 00 00, F0.
+  refs:
+  - bn6f/data/BattleSettings.s
 open_questions:
-- The meaning of the 0x30 record and the other command bytes is unknown.
+- The meaning of the entry types 0x11 and 0x30 and of their other bytes is not shown. The record number
+  comes from the neighbours' names, not from counting the table.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +43,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: longer byte script of setup commands that
+  a battleSettingsList0 entry points to, ending in 0xF0'

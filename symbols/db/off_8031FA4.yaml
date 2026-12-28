@@ -2,8 +2,8 @@ name: off_8031FA4
 address: '0x08031FA4'
 kind: data
 status: hypothesis
-summary: 'Proposed name: enemySpritePtrs_8031FA4. Table of sprite pointers, indexed from 0x0, sitting between the
-  navi battle sprite table and the NPC sprite table in the sprite pointer list.'
+summary: 'Proposed name: spriteCat10Ptrs_8031FA4. Table of sprite pointers for the category at byte offset
+  0x10 in SpritePointersList.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,22 +11,28 @@ evidence:
     and npcSpritePtrs/objSpritePtrs, so it is one category of sprite pointer table.
   refs:
   - bn6f/data/SpritePointersList.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8031FA4|enemySpritePtrs_8031FA4' bn6f | grep -v '//
-    symdb:'
-  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from SpritePointersList; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8031FA4|enemySpritePtrs_8031FA4' bn6f |
+    grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from SpritePointersList; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table is about 92 consecutive .word entries pointing to sprite_ labels and spriteWhiteDot, with no
-    other content. The group it belongs to is not stated in the context, so 'enemy' is a guess from its position
-    among the battle and NPC tables.
+  detail: The table is about 92 consecutive .word entries pointing to sprite_ labels and spriteWhiteDot,
+    with no other content. The group it belongs to is not stated in the context, so 'enemy' is a guess
+    from its position among the battle and NPC tables.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^(off_8031FA4|enemySpritePtrs_8031FA4)::' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: off_8031FA4:: / .word sprite_8350888 // 0x0 / .word sprite_8351FA8 // 0x1
-    / .word sprite_8352360 // 0x2 / .word sprite_83536BC // 0x3'
+  result: 'definition and first lines: off_8031FA4:: / .word sprite_8350888 // 0x0 / .word sprite_8351FA8
+    // 0x1 / .word sprite_8352360 // 0x2 / .word sprite_83536BC // 0x3'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: SpritePointersList holds .word off_8031FA4 at offset 0x10, between off_8031E00 (0xC) and spriteCat14Ptrs_8032114
+    (0x14). The entries are sprite labels such as sprite_8350888, spriteWhiteDot and spriteCat10_09_835613C.
+  refs:
+  - bn6f/data/SpritePointersList.s
 open_questions:
-- Which category of sprites this table holds, and whether it is used for enemies or for another battle-related group.
+- The context does not show what kind of object uses this sprite category.
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +40,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Table of sprite pointers, indexed from 0x0,
+  sitting between the navi battle sprite table and the NPC sprite table in the sprite pointer list.'

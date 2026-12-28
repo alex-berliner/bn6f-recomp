@@ -2,14 +2,14 @@ name: dword_801F550
 address: '0x0801F550'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: Four-byte constant 0x00032000 sitting between other data in the pt_801EF84 area. It
-  is a trailing value, not a pointer.'
+summary: 'Proposed name: battleBanner_record_801F550. Word 0x00032000 that battleBannerTable_801EF84 points
+  to as a banner record, listed right after the entries for battleBanner_11 and battleBanner_12.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_801F550 sits at 0x0801F550 in bn6f/data/dat00.s, 4 bytes up to word_801F554; 1 x .word. Neighbours:
-    dword_801F514 (Proposed name: pointerRecordSetC_801F514. Probably a third pointer rec) before, word_801F554
-    (Proposed name: pointerRecordTrailerB_801F554. Probably a two-byte trai) after.'
+  detail: 'dword_801F550 sits at 0x0801F550 in bn6f/data/dat00.s, 4 bytes up to word_801F554; 1 x .word.
+    Neighbours: dword_801F514 (Proposed name: pointerRecordSetC_801F514. Probably a third pointer rec)
+    before, word_801F554 (Proposed name: pointerRecordTrailerB_801F554. Probably a two-byte trai) after.'
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^dword_801F550::' bn6f/data/dat00.s
@@ -22,8 +22,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat00.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Defined as a single word 0x32000, placed between dword_801F4E0 and dword_801F514 before word_801F554 and
-    byte_801F556.
+  detail: Defined as a single word 0x32000, placed between dword_801F4E0 and dword_801F514 before word_801F554
+    and byte_801F556.
   refs:
   - bn6f/data/dat00.s
 - method: caller-analysis
@@ -31,10 +31,14 @@ evidence:
   detail: Referenced only in pt_801EF84 at dat00.s:178, in the middle of a run of .word entries.
   refs:
   - bn6f/data/dat00.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The definition is a single .word 0x32000. battleBannerTable_801EF84 holds .word battleBanner_11_801F4E0,
+    .word battleBanner_12_801F514, .word dword_801F550.
+  refs:
+  - bn6f/data/dat00.s
 open_questions:
-- Whether 0x32000 is a value, a packed field, or padding. The symdb note on word_801F554 is only a proposal and
-  does not settle this label.
-- What pt_801EF84 do with it (element size and count, what each field means); reading their loops would settle it.
+- The code that reads a banner record is not shown, so the meaning of the bytes 00 20 03 00 is unknown.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -46,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bf6c7551
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

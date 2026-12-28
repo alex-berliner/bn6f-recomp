@@ -2,30 +2,38 @@ name: dword_80A0F30
 address: '0x080A0F30'
 kind: data
 status: hypothesis
-summary: 'Proposed name: internetMysteryMapGroupMaps_80A0F30. Map list for the mystery data entry of map group 0x88,
-  a small table of pointers to further mystery data blocks.'
+summary: 'Proposed name: internetMysteryDataMaps_group88_80A0F30. Internet mystery data per-map list for
+  map group 0x88: 18 words, where slots 1, 3, 5 and 6 point to dword_80A0F78, dword_80A0FC4, dword_80A1010
+  and dword_80A105C and the rest are zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: InternetMysteryDataMapGroupEntries pairs map group 0x88 with this label as its second entry, so it holds
-    the maps for that group.
+  detail: InternetMysteryDataMapGroupEntries pairs map group 0x88 with this label as its second entry,
+    so it holds the maps for that group.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0F30|internetMysteryMapGroupMaps_80A0F30' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from InternetMysteryDataMapGroupEntries; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A0F30|internetMysteryMapGroupMaps_80A0F30'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from InternetMysteryDataMapGroupEntries;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of words alternating zero with pointers to dword_80A0F78, dword_80A0FC4, dword_80A1010
-    and dword_80A105C, so it is a pointer table to sub-records rather than raw data.
+  detail: The block is a run of words alternating zero with pointers to dword_80A0F78, dword_80A0FC4,
+    dword_80A1010 and dword_80A105C, so it is a pointer table to sub-records rather than raw data.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A0F30|internetMysteryMapGroupMaps_80A0F30)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A0F30:: / .word 0x0 / .word dword_80A0F78 / .word 0x0 / .word dword_80A0FC4'
+  result: 'definition and first lines: dword_80A0F30:: / .word 0x0 / .word dword_80A0F78 / .word 0x0 /
+    .word dword_80A0FC4'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: InternetMysteryDataMapGroupEntries, whose entries are {map group, maps}, pairs 0x88 with dword_80A0F30.
+    The definition is seven words with pointers at slots 1, 3, 5 and 6, followed by 44 zero bytes, for
+    72 bytes in total.
+  refs:
+  - bn6f/data/dat28.s
 open_questions:
-- Exactly what each pointed-to block describes in game terms, and whether the zero words are separators or empty
-  slots.
+- The code that indexes this list by map is not shown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +41,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Map list for the mystery data entry of map
+  group 0x88, a small table of pointers to further mystery data blocks.'

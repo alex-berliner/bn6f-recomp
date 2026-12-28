@@ -2,32 +2,41 @@ name: dword_86D9068
 address: '0x086D9068'
 kind: data
 status: hypothesis
-summary: 'Proposed name: naviBackgroundAssets_86D9068. Per-navi background asset block that battle_loadNaviBackground
-  decompresses into VRAM to build a navi''s battle background.'
+summary: 'Proposed name: compText86D9068. LZ77 compressed block that unpacks to 0x13C bytes laid out like
+  a text archive; it fills repeated slots after CompText86D8FA4 in the pointer table off_8137B2C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_loadNaviBackground references this label in an asset list next to CompText86D8FA4, and the function
-    is described as resolving an asset list by navi key and decompressing tiles and palettes into VRAM.
+  detail: battle_loadNaviBackground references this label in an asset list next to CompText86D8FA4, and
+    the function is described as resolving an asset list by navi key and decompressing tiles and palettes
+    into VRAM.
   refs:
   - bn6f/data/dat38_76.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D9068|naviBackgroundAssets_86D9068' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D9068|naviBackgroundAssets_86D9068'
+    bn6f | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_76.s; referenced from battle_loadNaviBackground;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 156 bytes are packed data without obvious structure beyond 32-bit words, so this is a block of background
-    assets.
+  detail: The 156 bytes are packed data without obvious structure beyond 32-bit words, so this is a block
+    of background assets.
   refs:
   - bn6f/data/dat38_76.s
   reproduce: grep -n -A8 -E '^(dword_86D9068|naviBackgroundAssets_86D9068)::' bn6f/data/dat38_76.s
-  result: 'definition and first lines: dword_86D9068:: / .word 0x00013c10, 0x013c0000, 0x42000800, 0x00780000, 0x05ef
-    / .word 0x060000f7, 0x1e00e800, 0x002a2d00, 0x00353439, 0x282a / .word 0x10fa9b01, 0x1002c203, 0x00e70304, 0x00ff7dee,
-    0xf035 / .word 0x07f7e939, 0x0000eb0c, 0x00ec0011, 0x2a1c0001, 0x373a'
+  result: 'definition and first lines: dword_86D9068:: / .word 0x00013c10, 0x013c0000, 0x42000800, 0x00780000,
+    0x05ef / .word 0x060000f7, 0x1e00e800, 0x002a2d00, 0x00353439, 0x282a / .word 0x10fa9b01, 0x1002c203,
+    0x00e70304, 0x00ff7dee, 0xf035 / .word 0x07f7e939, 0x0000eb0c, 0x00ec0011, 0x2a1c0001, 0x373a'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: 'The first bytes are 10 3C 01 00, an LZ77 header with size 0x13C. The first literals unpack
+    to a 4-byte size word followed by halfwords 0x0008, 0x0042, which look like the start of a text script
+    offset table. `off_8137B2C: .word CompText86D8FA4 / .word dword_86D9068 / .word dword_86D9068 / ...`
+    repeats it next to a compressed text archive.'
+  refs:
+  - bn6f/data/dat38_76.s
 open_questions:
-- Whether the block holds tiles, palettes or a tilemap, and why it repeats in the same list, is not shown in the
-  context.
+- The code that picks an entry from off_8137B2C and reads the unpacked data is not shown. The text content
+  was not decoded.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +44,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-navi background asset block that battle_loadNaviBackground
+  decompresses into VRAM to build a navi''s battle background.'

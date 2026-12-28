@@ -2,19 +2,19 @@ name: dword_86F2E54
 address: '0x086F2E54'
 kind: data
 status: hypothesis
-summary: 'Unidentified data: A 12-byte block of three 32-bit constants that battle_shouldUseSimpleAnimMode_801D814
-  reaches only by address, through its literal pool. The values look random, so this may be a lookup or key block,
-  but its use is not shown.'
+summary: 'Proposed name: battle_words_86F2E54. Three constant words (12 bytes) whose address sits in the
+  literal pool listed with battle_shouldUseSimpleAnimMode_801D814, after the pointers to dword_86F2E14
+  and dword_86F2E34. The code shown does not show them being read.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86F2E54 sits at 0x086F2E54 in bn6f/data/dat38_85.s, 12 bytes up to TextScriptBattleTut1; 1 x .word.
-    Neighbours: dword_86F2E40 before, TextScriptBattleTut1 after.'
+  detail: 'dword_86F2E54 sits at 0x086F2E54 in bn6f/data/dat38_85.s, 12 bytes up to TextScriptBattleTut1;
+    1 x .word. Neighbours: dword_86F2E40 before, TextScriptBattleTut1 after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^dword_86F2E54::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86F2E54:: / .word 0x41143073, 0x49BC4DB9, 0x343F5ADE /  / /*For debugging
-    purposes, connect comment at any range!*/'
+  result: 'definition and first lines: dword_86F2E54:: / .word 0x41143073, 0x49BC4DB9, 0x343F5ADE /  /
+    /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -22,20 +22,25 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 holds this label's address in its literal pool (.word dword_86F2E54)
-    next to byte_801D944. The code shown does not read the words directly.
+  detail: battle_shouldUseSimpleAnimMode_801D814 holds this label's address in its literal pool (.word
+    dword_86F2E54) next to byte_801D944. The code shown does not read the words directly.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The three words (0x41143073, 0x49BC4DB9, 0x343F5ADE) have no obvious structure, which fits a constant
-    or lookup block but does not confirm one.
+  detail: The three words (0x41143073, 0x49BC4DB9, 0x343F5ADE) have no obvious structure, which fits a
+    constant or lookup block but does not confirm one.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The pool reads .word dword_86F2E14, .word dword_86F2E34, .word dword_86F2E54, followed by byte_801D944.
+    The definition is .word 0x41143073, 0x49BC4DB9, 0x343F5ADE. This is the only reference line.
   refs:
   - bn6f/data/dat38_85.s
 open_questions:
-- Whether the function reads these words through the pointer, and what they are used for.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- Which instruction loads this pointer and what the words are for. All six halfwords are below 0x8000,
+  so they could be 15-bit colours, but no use shows that.
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -43,3 +48,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite

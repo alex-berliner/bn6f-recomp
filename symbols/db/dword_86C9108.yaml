@@ -2,33 +2,41 @@ name: dword_86C9108
 address: '0x086C9108'
 kind: data
 status: hypothesis
-summary: 'Proposed name: sharedMenuPalette_86C9108. A shared 16-color palette (32 bytes) loaded into the palette
-  buffer for several menu and title screens.'
+summary: 'Proposed name: sharedScreenPalette_86C9108. 32-byte palette of 16 15-bit colours, listed as
+  a source for palette_3001960 by the loaders of several screens, including chip trader, chip folder,
+  SubChip menu, title screens and battle scene tiles.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Five separate screen setup routines (chip folder, SubChip menu, a background tilemap loader, title screens)
-    each pass this label with the same palette destination and a 0x2 count. The battle scene setup uses it with
-    a 0x20 byte size.
+  detail: Five separate screen setup routines (chip folder, SubChip menu, a background tilemap loader,
+    title screens) each pass this label with the same palette destination and a 0x2 count. The battle
+    scene setup uses it with a 0x20 byte size.
   refs:
   - bn6f/data/dat38_67.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9108|sharedMenuPalette_86C9108' bn6f | grep
-    -v '// symdb:'
-  result: '15 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, and 1
-    more; referenced from battle_loadNaviBackground, battle_loadNaviCustomizerGfx, battle_setupSceneTiles_8127CB8,
-    chipFolder_initGfx_812386C, getKeyedTableEntry_811FB84, initTitleScreens_81270D0, ...; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9108|sharedMenuPalette_86C9108' bn6f
+    | grep -v '// symdb:'
+  result: '15 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
+    and 1 more; referenced from battle_loadNaviBackground, battle_loadNaviCustomizerGfx, battle_setupSceneTiles_8127CB8,
+    chipFolder_initGfx_812386C, getKeyedTableEntry_811FB84, initTitleScreens_81270D0, ...; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The 32 bytes are eight words of packed 15-bit color values, which fits a 16-color GBA palette.
   refs:
   - bn6f/data/dat38_67.s
   reproduce: grep -n -A8 -E '^(dword_86C9108|sharedMenuPalette_86C9108)::' bn6f/data/dat38_67.s
-  result: 'definition and first lines: dword_86C9108:: / .word 0x7BDE0000, 0x151513D0, 0x4A0C6AF4, 0x6F157F99, 0x2A2D
-    / .word 0x35421EFD, 0x67391F9F, 0x19301E3C / dword_86C9128:: / .word 0x7BDE0000, 0x558213D0, 0x4A0C6AF4, 0x77357F99,
-    0x1A40'
+  result: 'definition and first lines: dword_86C9108:: / .word 0x7BDE0000, 0x151513D0, 0x4A0C6AF4, 0x6F157F99,
+    0x2A2D / .word 0x35421EFD, 0x67391F9F, 0x19301E3C / dword_86C9128:: / .word 0x7BDE0000, 0x558213D0,
+    0x4A0C6AF4, 0x77357F99, 0x1A40'
+- method: assembly-reading
+  date: '2026-12-28'
+  detail: The battle_setupSceneTiles_8127CB8 list reads dword_86C9108, palette_3001960, 0x20. The load
+    lists off_804A69C, off_812391C, off_8124450, off_8125310 and off_8127160 pair dword_86C9108 with palette_3001960.
+    All 16 halfwords have bit 15 clear and the first is 0.
+  refs:
+  - bn6f/data/dat38_67.s
 open_questions:
-- Whether this palette is used only by menus or is a general default palette shared with battle, and what its exact
-  color scheme is for.
+- What the colours are used to draw is not shown.
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
 changes:
@@ -36,3 +44,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-28'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: A shared 16-color palette (32 bytes) loaded
+  into the palette buffer for several menu and title screens.'
