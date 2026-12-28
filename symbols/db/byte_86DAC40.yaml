@@ -1,7 +1,7 @@
 name: byte_86DAC40
 address: '0x086DAC40'
 kind: data
-status: probable
+status: hypothesis
 summary: 'Proposed name: keyedEntry_data_86DAC40. Data block of about 552 bytes pointed to by two pointer
   lists used by getKeyedTableEntry_811FB84. It has 32 bytes of halfword-like values, then an LZ77-like
   header at +0x20 (size 0x144).'
@@ -52,6 +52,7 @@ evidence:
 open_questions:
 - No code that reads the returned pointer is shown, so the use of the block is unknown. The palette and
   compression reading rests on the byte shapes only.
+- 'What the block is for: the entry says who points to it, not how it is read.'
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -72,6 +73,10 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261228-041652)
   tool: tools/name_data.py promote
+- date: '2026-12-28'
+  what: 'back to hypothesis: the meaning says who points to the block, not what it is for'
+  where: recomp symbols/db
+  tool: by hand
 details: 'Earlier reading by a model, judged not quite right: The pointer list paired with a key ID table,
   read by getKeyedTableEntry to return a per-key entry.
 
