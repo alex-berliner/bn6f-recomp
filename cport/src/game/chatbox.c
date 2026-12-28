@@ -11905,175 +11905,116 @@ Next chatbox_80438EC(void) {
 }
 
 /* ── chatbox_8043A5C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_8043A5C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_chatbox_8043A5C call_PlaySoundEffect_chatbox_8043A5C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_chatbox_8043A5C){ R3, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
-/* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
-static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveNaviCustPrograms);
-    return (call_GiveNaviCustPrograms_result){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r6, r7; } call_TakeNaviCustPrograms_result;
-/* register form: generated wrapper: TakeNaviCustPrograms has no typed C interface yet */
-static inline call_TakeNaviCustPrograms_result call_TakeNaviCustPrograms(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(TakeNaviCustPrograms);
-    return (call_TakeNaviCustPrograms_result){ R1, R2, R3, R6, R7 };
-}
-
-typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_sub_803D118_result;
-/* register form: generated wrapper: keyItems_removeAndGiveByAllianceSlot_803D118 has no typed C interface yet */
-static inline call_sub_803D118_result call_sub_803D118(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(keyItems_removeAndGiveByAllianceSlot_803D118);
-    return (call_sub_803D118_result){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r3, r6, r7; } call_npc_checkKeyItemTrampoline_803D138_result;
-/* register form: generated wrapper: npc_checkKeyItemTrampoline_803D138 has no typed C interface yet */
-static inline call_npc_checkKeyItemTrampoline_803D138_result call_npc_checkKeyItemTrampoline_803D138(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(npc_checkKeyItemTrampoline_803D138);
-    return (call_npc_checkKeyItemTrampoline_803D138_result){ R0, R3, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8043A5C;
-/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
-static inline call_chatbox_config_80408D0_result_chatbox_8043A5C call_chatbox_config_80408D0_chatbox_8043A5C(u32 r1, u32 r5) {
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(chatbox_config_80408D0);
-    return (call_chatbox_config_80408D0_result_chatbox_8043A5C){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Script command handler for the navi-customizer / key-item commands.
- * The command byte at script[1] selects:
+ * The command byte selects:
  *   0x1B: give navi-cust programs (plays a sound first), 5-byte command
  *   0x1C: take navi-cust programs, 5-byte command
- *   0x1D: keyItems_removeAndGiveByAllianceSlot_803D118 on navi-cust programs (plays a sound first), 5-byte command
- *   else: compare a key item count against script[3] and jump to one of
+ *   0x1D: give a key item by alliance slot, on navi-cust programs (plays a sound first), 5-byte command
+ *   else: compare a key item count against the wanted count and jump to one of
  *         three script IDs (equal / greater / less), or skip 8 bytes
  *         if the chosen target is 0xFF. */
 
-#define NAVI_CUST_ITEM_BASE 0x90
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity, u32 caller_chatbox, u32 caller_joypad, u32 ctx9, u32 ctx11, u32 ctx12);
+TakeItemResult remove_program_items(u32 program, u32 variant, u32 count);
+void give_key_item_by_alliance(u32 table, u32 alliance, u32 item, u32 caller_object, u32 caller_input, u32 context, u32 state, u32 data);
+sub_803D138_out do_key_item_sequence(u32 alliance, u32 search_arg);
+Rec_run_chatbox_entry_chatbox_8041670_entry *chatbox_config(Chatbox *chatbox, u32 script_idx, u32 *out_r1);
 
+enum {
+    COMMAND_GIVE_PROGRAMS = 0x1B,
+    COMMAND_TAKE_PROGRAMS = 0x1C,
+    COMMAND_GIVE_BY_ALLIANCE = 0x1D,
+    NAVI_CUST_ITEM_BASE = 0x90,
+    FROM_TEXT_PARAMS = 0xFF,      /* the value comes from the chatbox text params */
+    NO_BRANCH_SCRIPT = 0xFF,
+    PROGRAM_COMMAND_LENGTH = 5,
+    CHECK_COMMAND_LENGTH = 8,
+    BRANCH_IF_EQUAL = 4,          /* positions of the target script IDs in the command */
+    BRANCH_IF_GREATER = 5,
+    BRANCH_IF_LESS = 6,
+    BRANCH_COUNT = 3
+};
+
+/* Script command bytes, layout as this function uses it */
 typedef struct {
-    u32 script;   /* new script cursor (r4) */
-    u32 r2;       /* r2 as left by the last call or branch index */
-} NaviCustCmdResult;
+    u8 unk_00;
+    u8 Command;
+    u8 Program;
+    u8 Count;                              /* programs to give or take, or the count to compare with */
+    union {
+        u8 Variant;                        /* give / take commands */
+        u8 BranchScripts[BRANCH_COUNT];    /* check command */
+    } u;
+    u8 CheckVariant;                       /* check command */
+} NaviCustCommand;
 
-/* register form: chatbox_config_80408D0 saves and restores r2, so r2 must hold the
- * branch index going into the call, and its wrapper has no r2 parameter */
-static call_chatbox_config_80408D0_result_chatbox_8043A5C jump_to_branch_script(u32 target, u32 chatbox, u32 index) {
-    R2 = index;
-    return call_chatbox_config_80408D0_chatbox_8043A5C(target, chatbox);
-}
+/* Runs one command and returns the new script cursor. leftover_value and take_status
+ * receive the values that the handler leaves behind for its caller. */
+static u32 run_navi_cust_command(NaviCustCommand *script, Chatbox *chatbox,
+                                 u32 *leftover_value, u32 *take_status,
+                                 u32 caller_joypad, u32 context, u32 state, u32 data) {
+    u32 command = script->Command;
 
-static NaviCustCmdResult run_navi_cust_command(u32 script, Chatbox *chatbox, u32 entry_r2,
-                                               u32 r7, u32 r9, u32 r11, u32 r12) {
-    NaviCustCmdResult res;
-    u32 command = LD8(script + 1) - 0x1B;
-
-    if (command == 0) {
-        /* Give programs; 0xFF fields take the values from the chatbox params */
-        call_PlaySoundEffect_result_chatbox_8043A5C snd = call_PlaySoundEffect_chatbox_8043A5C(SOUND_UNK_73, entry_r2);
-        u32 item = LD8(script + 2);
-        if (item == 0xFF)
-            item = chatbox->TextParam3 - NAVI_CUST_ITEM_BASE;
-        u32 color_or_count = LD8(script + 4);
-        if (color_or_count == 0xFF)
-            color_or_count = chatbox->TextParam4;
-        u32 amount = LD8(script + 3);
-        call_GiveNaviCustPrograms_result give = call_GiveNaviCustPrograms(
-            item + NAVI_CUST_ITEM_BASE, color_or_count, amount, (u32)(uintptr_t)chatbox, snd.r7, r9, r11, r12);
-        res.script = script + 5;
-        res.r2 = give.r2;
-        return res;
+    if (command == COMMAND_GIVE_PROGRAMS) {
+        play_sound_effect(SOUND_UNK_73, *leftover_value);
+        u32 program = script->Program;
+        if (program == FROM_TEXT_PARAMS)
+            program = chatbox->TextParam3 - NAVI_CUST_ITEM_BASE;
+        u32 variant = script->u.Variant;
+        if (variant == FROM_TEXT_PARAMS)
+            variant = chatbox->TextParam4;
+        u32 amount = script->Count;
+        *leftover_value = amount;
+        give_program_with_context(program + NAVI_CUST_ITEM_BASE, variant, amount,
+                                  (uintptr_t)chatbox, caller_joypad, context, state, data);
+        return (uintptr_t)script + PROGRAM_COMMAND_LENGTH;
     }
 
-    if (command == 1) {
-        /* Take programs */
-        u32 item = LD8(script + 2) + NAVI_CUST_ITEM_BASE;
-        call_TakeNaviCustPrograms_result take =
-            call_TakeNaviCustPrograms(item, LD8(script + 4), LD8(script + 3));
-        res.script = script + 5;
-        res.r2 = take.r2;
-        return res;
+    if (command == COMMAND_TAKE_PROGRAMS) {
+        u32 program = script->Program + NAVI_CUST_ITEM_BASE;
+        TakeItemResult taken = remove_program_items(program, script->u.Variant, script->Count);
+        *leftover_value = taken.keyItems;
+        *take_status = taken.result;
+        return (uintptr_t)script + PROGRAM_COMMAND_LENGTH;
     }
 
-    if (command == 2) {
-        call_PlaySoundEffect_result_chatbox_8043A5C snd = call_PlaySoundEffect_chatbox_8043A5C(SOUND_UNK_73, entry_r2);
-        u32 item = LD8(script + 2) + NAVI_CUST_ITEM_BASE;
-        u32 param = LD8(script + 4);
-        u32 amount = LD8(script + 3);
-        call_sub_803D118_result r = call_sub_803D118(
-            item, param, amount, (u32)(uintptr_t)chatbox, snd.r7, r9, r11, r12);
-        res.script = script + 5;
-        res.r2 = r.r2;
-        return res;
+    if (command == COMMAND_GIVE_BY_ALLIANCE) {
+        play_sound_effect(SOUND_UNK_73, *leftover_value);
+        u32 program = script->Program + NAVI_CUST_ITEM_BASE;
+        u32 variant = script->u.Variant;
+        u32 amount = script->Count;
+        *leftover_value = amount;
+        give_key_item_by_alliance(program, variant, amount,
+                                  (uintptr_t)chatbox, caller_joypad, context, state, data);
+        return (uintptr_t)script + PROGRAM_COMMAND_LENGTH;
     }
 
-    /* Key item count check: branch to script[4] (equal), [5] (greater), [6] (less) */
-    {
-        u32 item = LD8(script + 2) + NAVI_CUST_ITEM_BASE;
-        call_npc_checkKeyItemTrampoline_803D138_result chk =
-            call_npc_checkKeyItemTrampoline_803D138(item, LD8(script + 7), entry_r2);
-        s32 count = chk.r0;
-        s32 wanted = LD8(script + 3);
-        u32 index;
-        if (count == wanted)
-            index = 4;
-        else if (count > wanted)
-            index = 5;
-        else
-            index = 6;
+    /* Key item count check: branch on equal, greater or less */
+    u32 program = script->Program + NAVI_CUST_ITEM_BASE;
+    sub_803D138_out check = do_key_item_sequence(program, script->CheckVariant);
+    s32 count = check.owned_flag;
+    s32 wanted = script->Count;
+    u32 branch;
+    if (count == wanted)
+        branch = BRANCH_IF_EQUAL;
+    else if (count > wanted)
+        branch = BRANCH_IF_GREATER;
+    else
+        branch = BRANCH_IF_LESS;
 
-        u32 target = LD8(script + index);
-        if (target == 0xFF) {
-            res.script = script + 8;
-            res.r2 = index;
-            return res;
-        }
-        call_chatbox_config_80408D0_result_chatbox_8043A5C jmp = jump_to_branch_script(target, (u32)(uintptr_t)chatbox, index);
-        res.script = jmp.r4;
-        res.r2 = index;
-        return res;
-    }
+    u32 target = script->u.BranchScripts[branch - BRANCH_IF_EQUAL];
+    *leftover_value = branch;
+    if (target == NO_BRANCH_SCRIPT)
+        return (uintptr_t)script + CHECK_COMMAND_LENGTH;
+
+    u32 unused_out;
+    return (uintptr_t)chatbox_config(chatbox, target, &unused_out);
 }
 
 /* chatbox_8043A5C(r4 = script cursor, r5 = chatbox) -> r0 = 1, r4 = new cursor */
 Next chatbox_8043A5C(void) {
-    NaviCustCmdResult res = run_navi_cust_command(R4, G(Chatbox, R5), R2, R7, R9, R11, R12);
-    R4 = res.script;
-    R2 = res.r2;
+    R4 = run_navi_cust_command(G(NaviCustCommand, R4), G(Chatbox, R5), &R2, &R3, R7, R9, R11, R12);
     R0 = 1;
     RETURN_TO_CALLER();
 }

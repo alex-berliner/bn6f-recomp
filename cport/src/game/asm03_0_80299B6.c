@@ -472,6 +472,14 @@ Next battleTutorial_first_checkTextStep_8029B1C(void) {
 }
 
 /* ── battleTutorial_first_getStepTextValue_8029B86 ── */
+enum {
+    SELECTED_SLOT = 8,      /* record byte: the slot in use, 1 or 2; 0 is none */
+    SLOT_COUNT = 2,
+    SLOT_STATES = 71,       /* record bytes from here + 1: the state of each slot */
+    SLOT_STATE_SECOND = 2,  /* the other state besides 0 that gives a value */
+    VALUE_PER_SLOT = 5,
+};
+
 /* Scaled slot value for the record at r5 (battleTutorial_first_getStepTextValue_8029B86, shared with loc_8029BA8).
  * selector = record[8]; valid only when 1..2. state = record[0x47 + selector] must be 0 or 2,
  * then the value is selector * 5 + 5. Otherwise 0. force_zero is the loc_8029BA8 entry,
@@ -483,15 +491,15 @@ u32 scaled_slot_value(u8 *record, bool force_zero) {
     if (force_zero)
         return 0;
 
-    selector = record[8];
-    if (selector == 0 || selector > 2)
+    selector = record[SELECTED_SLOT];
+    if (selector == 0 || selector > SLOT_COUNT)
         return 0;
 
-    state = record[selector + 71];
-    if (state != 0 && state != 2)
+    state = record[SLOT_STATES + selector];
+    if (state != 0 && state != SLOT_STATE_SECOND)
         return 0;
 
-    return selector * 5 + 5;
+    return (selector + 1) * VALUE_PER_SLOT;
 }
 
 /* battleTutorial_first_getStepTextValue_8029B86(r5 = record) -> r0 */

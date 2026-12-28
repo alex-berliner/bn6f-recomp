@@ -3016,15 +3016,15 @@ Next GetNaviStats203CCE0Addr(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
 /* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
-static inline u32 call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(u32 index) {
-    return navi_stats_addr_of(index).addr;
+static inline u8 *call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(u32 index) {
+    return G(u8, navi_stats_addr_of(index).addr);
 }
 
 /* Store one byte at `offset` into the NAVI stats block. The block address
  * comes from GetNaviStats203CCE0Addr(0). */
 void store_navi_stats_byte_SetNaviStats203CCE0Byte(u32 offset, u8 value) {
-    u32 block = call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(0);
-    ST8(block + offset, value);
+    u8 *block = call_GetNaviStats203CCE0Addr_SetNaviStats203CCE0Byte(0);
+    block[offset] = value;
 }
 
 /* SetNaviStats203CCE0Byte(r1 = offset, r2 = value). The original restores r6/r7
@@ -3060,15 +3060,15 @@ Next SetNaviStats203CCE0Hword(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsAddrResult navi_stats_addr_of(u32 index);
 /* generated wrapper: GetNaviStats203CCE0Addr calls its typed function navi_stats_addr_of directly (C values, no guest registers) */
-static inline u32 call_GetNaviStats203CCE0Addr(u32 index) {
-    return navi_stats_addr_of(index).addr;
+static inline u8 *call_GetNaviStats203CCE0Addr(u32 index) {
+    return G(u8, navi_stats_addr_of(index).addr);
 }
 
 /* Read one byte from the table at the address returned by GetNaviStats203CCE0Addr,
  * at byte offset `index`. */
 u32 navi_stats_203cce0_byte(u32 index) {
-    u32 table = call_GetNaviStats203CCE0Addr(0);
-    return LD8(table + index);
+    u8 *table = call_GetNaviStats203CCE0Addr(0);
+    return table[index];
 }
 
 /* GetNaviStats203CCE0Byte(r1 = index) -> r0 */

@@ -8814,20 +8814,6 @@ Next battle_endBattleSave(void) {
 
 /* ── battle_frameUpdateAndStopRfuAfterFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; Rec_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade_r5 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade call_entity_runAllUpdateHandlers_80465BC_battle_frameUpdateAndStopRfuAfterFade(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade){ R2, R3, R4, G(Rec_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade_r5, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade call_battle_updateEStructSprites_80465F8_battle_frameUpdateAndStopRfuAfterFade(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 u32 screen_fade_active_flag(void);
 typedef struct { bool z; bool n; bool c; bool v; } call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade;
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -8842,88 +8828,41 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopR
     return read_jump_offset00().offset_byte;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    /* Thumb return address of the wait call, which is the last call of this function */
+    WAIT_REQ_RETURN_ADDRESS = 0x08129595
+};
 
-/* Exit flags, encoded so the adapter can set them without branching:
- * ADDS addA, addB gives C and V, then nzValue gives N and Z. */
-typedef struct { u32 addA, addB, nzValue; } battle_exitFlags;
+/* Runs the per-frame entity and sprite updates. Once the screen fade has
+ * finished, updates the submenu state, and if the jump offset is non-zero,
+ * stops RFU mode and waits for the request to finish. */
+static void battle_stopRfuAfterFade(SubMenu *submenu, u32 stop_mode_context, u32 stop_mode_value) {
+    run_all_update_handlers();
+    update_estruct_sprites();
 
-static battle_exitFlags battle_encodeExitFlags(bool z, bool n, bool c, bool v) {
-    battle_exitFlags flags = { 0, 0, 1 };
+    /* The fade is still running, so there is nothing to finish. */
+    if (call_IsScreenFadeActive_battle_frameUpdateAndStopRfuAfterFade().z)
+        return;
 
-    if (c && v) {
-        flags.addA = 0x80000000;
-        flags.addB = 0x80000000;
-    } else if (c) {
-        flags.addA = 0xFFFFFFFF;
-        flags.addB = 1;
-    } else if (v) {
-        flags.addA = 0x7FFFFFFF;
-        flags.addB = 1;
-    }
+    submenu->JumpOffset02 = 0;
+    submenu->YesNoCursor = 1;
 
-    if (z)
-        flags.nzValue = 0;
-    else if (n)
-        flags.nzValue = 0x80000000;
+    if (call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopRfuAfterFade() == 0)
+        return;
 
-    return flags;
-}
-
-/* battle_frameUpdateAndStopRfuAfterFade (0812956C):
- * Runs the per-frame entity and sprite updates. Once the screen fade has
- * finished, clears the fade-pending byte and sets the flag at +0xD. If the
- * jump offset is non-zero, stops RFU mode and waits for the request to finish.
- *
- * Returns the flags the original leaves on the path taken. */
-static battle_exitFlags battle_stopRfuAfterFade(void) {
-    call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade updates =
-        call_entity_runAllUpdateHandlers_80465BC_battle_frameUpdateAndStopRfuAfterFade();
-    call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade sprites =
-        call_battle_updateEStructSprites_80465F8_battle_frameUpdateAndStopRfuAfterFade();
-
-    /* The fade is still running (Z set), so there is nothing to finish. */
-    call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade fade = call_IsScreenFadeActive_battle_frameUpdateAndStopRfuAfterFade();
-    if (fade.z)
-        return battle_encodeExitFlags(fade.z, fade.n, fade.c, fade.v);
-
-    /* updates.r5 is the battle-state record pointer. */
-    updates.r5->unk_02 = 0;
-    updates.r5->unk_0D = 1;
-
-    /* Only stop RFU if the jump offset is non-zero. */
-    u32 jump = call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopRfuAfterFade();
-    if (jump == 0)
-        return battle_encodeExitFlags(true, false, true, false); /* cmp r0, #0 with r0 = 0 */
-
-    call_rfu_REQ_stopMode(sprites.r6, sprites.r7, sprites.r8,
-                          sprites.r9, sprites.r11, sprites.r12);
-    call_rfu_waitREQComplete_result wait = call_rfu_waitREQComplete();
-    return battle_encodeExitFlags(wait.z, wait.n, wait.c, wait.v);
+    request_stop_mode(stop_mode_context, stop_mode_value);
+    rfu_wait_req_complete(WAIT_REQ_RETURN_ADDRESS);
 }
 
 Next battle_frameUpdateAndStopRfuAfterFade(void) {
-    battle_exitFlags flags = battle_stopRfuAfterFade();
-    SET_FLAGS_ADD(flags.addA, flags.addB);
-    SET_FLAGS_NZ(flags.nzValue);
+    u32 savedR4 = R4, savedR5 = R5, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    battle_stopRfuAfterFade(G(SubMenu, R5), R9, R11);
+    R4 = savedR4, R5 = savedR5, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 

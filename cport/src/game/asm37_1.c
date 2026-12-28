@@ -1280,7 +1280,7 @@ Next e_scenarioEffectStateCountersAnySet(void) {
 #define EFFECT_COUNTER_OFFSET 0x10
 
 u32 decrement_effect_counter(u32 slot) {
-    u8 *counter_addr = &eScenarioEffectState2000780[slot + 16];
+    u8 *counter_addr = &eScenarioEffectState2000780[slot + EFFECT_COUNTER_OFFSET];
     u32 count = *counter_addr;
     u32 step;
 

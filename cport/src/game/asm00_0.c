@@ -1053,17 +1053,16 @@ Next FillByEightWords(void) {
 
 /* ── memory_80009CC ── */
 /* DMA channel register block offsets (DMAxSAD, DMAxDAD, DMAxCNT) */
-#define DMA_CNT_OFFSET   8u
 #define DMA_CNT_ENABLE   0x80000000u
 
 /* Program DMA channel `channel` (0..3) with a source, destination, and count/control word.
  * First waits for any transfer still running on that channel to finish. */
 void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
     /* The channel's register block base comes from the DMA source-address table. */
-    Rec_dma_program_channel_regs *regs = off_80009EC[channel];
+    volatile Rec_dma_program_channel_regs *regs = off_80009EC[channel];
 
     /* Wait until the channel's enable bit clears. */
-    while (LD32((u32)(uintptr_t)regs + DMA_CNT_OFFSET) & DMA_CNT_ENABLE) {
+    while (regs->unk_08 & DMA_CNT_ENABLE) {
         /* spin */
     }
 
@@ -1374,16 +1373,18 @@ typedef struct {
 
 /* Flags for a result that is a multiple of 4 (copy_type << 2), with the given carry.
  * Each case yields exactly the requested N, Z, C and V = 0. */
+#define SIGN_BIT 0x80000000u
+#define ALL_ONES 0xFFFFFFFFu
 static AddOperands operands_for_flags(u32 result, u32 carry) {
     AddOperands ops;
     if (carry == 0) {
         ops.a = result;
         ops.b = 0;
-    } else if (result < 0x80000000u) {
-        ops.a = 0x80000001u + result;
-        ops.b = 0x7FFFFFFFu;
+    } else if (result < SIGN_BIT) {
+        ops.a = SIGN_BIT + 1 + result;
+        ops.b = SIGN_BIT - 1;
     } else {
-        ops.a = 0xFFFFFFFFu;
+        ops.a = ALL_ONES;
         ops.b = result + 1;
     }
     return ops;

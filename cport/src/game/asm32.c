@@ -8074,63 +8074,35 @@ static inline u32 call_object_getFlag(BattleObject *object_addr) {
     return object_read_flags(object_addr);
 }
 
-typedef struct { u32 r1, r2, r3; AIData *r4; BattleObject *r5; AIState *r6; AIAttackVars *r7; } call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574 call_highlightPanelIfSomeCondition_8109660_battle_aiSnakeArmAttack_tick_8110574(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574){ R1, R2, R3, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7) };
-}
-
-typedef struct { u32 r3; AIData *r4; BattleObject *r5; AIState *r6; AIAttackVars *r7; u32 r10; } call_battle_applyHPRecovery_result;
-/* register form: generated wrapper: battle_applyHPRecovery has no typed C interface yet */
-static inline call_battle_applyHPRecovery_result call_battle_applyHPRecovery(u32 r0, u32 r1, AIData *r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R4 = (u32)(uintptr_t)r4;
-    R5 = r5;
-    GUEST_CALL(battle_applyHPRecovery);
-    return (call_battle_applyHPRecovery_result){ R3, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7), R10 };
-}
-
-typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574 call_object_setAttack0_battle_aiSnakeArmAttack_tick_8110574(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
+QueueResult apply_hp_recovery(u32 amount, u32 can_be_countered, u32 attack_params, BattleObject *object);
+u32 set_attack_zero(u32 attack, u32 object);
 
 /* Snake arm attack AI tick (08110574).
  * First frame of the sub-state: arms the wind-up timer from the AI data.
  * While the timer runs, flashes the target panel. When it runs out, restores
- * HP unless flagged, then hands the attack parameters to object_setAttack0 and
+ * HP unless flagged, then fills in the attack parameters, starts the attack and
  * resets the sub-state.
- * r1 is an output the original leaves with its last written value, so the
- * function returns it and the adapter stores it. */
+ * The returned value is the panel row / timer bit left for the caller; it is
+ * passed through unchanged when nothing here sets it. */
 
-#define SNAKE_FLAG_EXTEND_TIMER      0x2000  /* object flag: add 0x78 to the wind-up timer */
+#define SNAKE_FLAG_EXTEND_TIMER      0x2000  /* object flag: lengthen the wind-up timer */
 #define SNAKE_FLAG_SKIP_HP_RECOVERY  0x8000  /* object flag: skip HP restore at timer end */
 #define SNAKE_TIMER_HIGHLIGHT_MAX    0x3C    /* highlight only while timer <= this */
 #define SNAKE_TIMER_HIGHLIGHT_BIT    0x4     /* ...and only on frames where this bit is set */
-#define SNAKE_EXTRA_DAMAGE           10
 #define SNAKE_WINDUP_FRAME_ADD       0x78
+#define SNAKE_TARGET_PANEL_LIST      1       /* panel offset list that is highlighted */
+#define SNAKE_ARM_ATTACK_ACTION      0x0A    /* action the object is put into to attack */
 
-u32 snake_arm_attack_tick(u32 r1_in, AIData *ai_data, BattleObject *obj, AIState *ai_state, AIAttackVars *attack) {
-    u32 r1 = r1_in;
-
+u32 snake_arm_attack_tick(u32 panel_row, AIData *ai_data, BattleObject *obj, AIState *ai_state, AIAttackVars *attack) {
     /* First frame: arm the wind-up timer. */
     if (ai_state->SubState == 0) {
         ai_state->SubState = 1;
         u32 version = ai_data->Version_16;
         ai_state->Timer = byte_8110506[version];
         if (call_object_getFlag(obj) & SNAKE_FLAG_EXTEND_TIMER)
-            ai_state->Timer = (u32)ai_state->Timer + SNAKE_WINDUP_FRAME_ADD;
-        r1 = SNAKE_FLAG_EXTEND_TIMER;
+            ai_state->Timer += SNAKE_WINDUP_FRAME_ADD;
+        panel_row = SNAKE_FLAG_EXTEND_TIMER;
     }
 
     /* Wind-up and timer-end handling only apply when no extra variables are set. */
@@ -8138,58 +8110,51 @@ u32 snake_arm_attack_tick(u32 r1_in, AIData *ai_data, BattleObject *obj, AIState
         /* Flash the target panel near the end of the wind-up. */
         u32 timer = ai_state->Timer;
         if (timer <= SNAKE_TIMER_HIGHLIGHT_MAX) {
-            r1 = 4;
+            panel_row = SNAKE_TIMER_HIGHLIGHT_BIT;
             if (timer & SNAKE_TIMER_HIGHLIGHT_BIT) {
-                call_highlightPanelIfSomeCondition_8109660_result_battle_aiSnakeArmAttack_tick_8110574 hl =
-                    call_highlightPanelIfSomeCondition_8109660_battle_aiSnakeArmAttack_tick_8110574(
-                        obj->PanelX,
-                        obj->PanelY,
-                        1,
-                        obj->Alliance ^ obj->DirectionFlip);
-                r1 = hl.r1;
-                ai_data = hl.r4;
-                obj = hl.r5;
-                ai_state = hl.r6;
-                attack = hl.r7;
+                PanelListRegs highlight = highlight_panels_in_list(
+                    obj->PanelX,
+                    obj->PanelY,
+                    SNAKE_TARGET_PANEL_LIST,
+                    obj->Alliance ^ obj->DirectionFlip);
+                panel_row = highlight.panel_row;
             }
         }
 
         /* Count down. While the timer is still positive, keep winding up. */
-        s32 new_timer = (s32)ai_state->Timer - 1;
+        s32 new_timer = ai_state->Timer - 1;
         ai_state->Timer = new_timer;
         if (new_timer > 0)
-            return r1;
+            return panel_row;
 
         /* Timer ran out: restore HP unless the object is flagged not to. */
-        if (!(call_object_getFlag(obj) & SNAKE_FLAG_SKIP_HP_RECOVERY)) {
-            call_battle_applyHPRecovery_result hp =
-                call_battle_applyHPRecovery(obj->MaxHP, 0, ai_data, (u32)(uintptr_t)obj);
-            ai_data = hp.r4;
-            obj = hp.r5;
-            ai_state = hp.r6;
-            attack = hp.r7;
-        }
+        if (!(call_object_getFlag(obj) & SNAKE_FLAG_SKIP_HP_RECOVERY))
+            apply_hp_recovery(obj->MaxHP, 0, (uintptr_t)ai_data, obj);
     }
 
     /* Fill in the attack parameters for this AI version and start the attack. */
     u32 version = ai_data->Version_16;
     attack->Damage = byte_8110500[version];
-    attack->ExtraDamage = SNAKE_EXTRA_DAMAGE;
+    attack->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
     attack->StepTimer = byte_811050C[version];
     attack->ChargeCycles = byte_8110512[version];
-    attack->ScratchVarWord = (u32)(uintptr_t)obj + 0x60;
-    attack->AiAttackParamWord = (u32)(uintptr_t)obj + 0x68;
-    attack->PanelChooseCallback = (u32)(uintptr_t)obj + 0x64;
+    attack->ScratchVarWord = (uintptr_t)&obj->ExtraWord60;
+    attack->AiAttackParamWord = (uintptr_t)&obj->ExtraWord68;
+    attack->PanelChooseCallback = (uintptr_t)&obj->ExtraWord64;
 
-    call_object_setAttack0_result_battle_aiSnakeArmAttack_tick_8110574 sa = call_object_setAttack0_battle_aiSnakeArmAttack_tick_8110574(SNAKE_EXTRA_DAMAGE, (u32)(uintptr_t)obj);
-    r1 = sa.r1;
+    set_attack_zero(SNAKE_ARM_ATTACK_ACTION, (uintptr_t)obj);
     ai_state->SubState = 0;
-    return r1;
+    return 0; /* the attack slot value used to start the attack */
 }
 
 /* r1 is read here because the original can pass its entry value through to the caller. */
 Next battle_aiSnakeArmAttack_tick_8110574(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R1 = snake_arm_attack_tick(R1, G(AIData, R4), G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -24093,6 +24058,12 @@ static inline void call_ai_sweepHighlightTargetPanel(u32 attacker, u32 attackVar
     sweep_highlight_target_panel(G(BattleObject, attacker), G(AIAttackVars, attackVars), 0);
 }
 
+enum {
+    CHARGE_FLAG_RANDOM_PANEL = 0x2000,  /* object flag: charge at a random other panel, not at the target */
+    CHARGE_COUNTER_FRAMES = 0x3C,
+    PANEL_CHARGE_SOUND = 0x188,
+};
+
 void charge_target_panel_tick(BattleObject *attacker, AIAttackVars *attack) {
     /* Lock onto a panel on the first tick. */
     if (attack->AttackElement == 0) {
@@ -24102,7 +24073,7 @@ void charge_target_panel_tick(BattleObject *attacker, AIAttackVars *attack) {
         u32 panelX = 0;
         u32 panelY = 0;
 
-        if (call_object_getFlag_aiAttack_chargeTargetPanelTick_811581C((uintptr_t)attacker) & 0x2000) {
+        if (call_object_getFlag_aiAttack_chargeTargetPanelTick_811581C((uintptr_t)attacker) & CHARGE_FLAG_RANDOM_PANEL) {
             call_battle_pickRandomOtherPanel_result panel =
                 call_battle_pickRandomOtherPanel((uintptr_t)attacker);
             panelX = panel.panel_x;
@@ -24127,10 +24098,10 @@ void charge_target_panel_tick(BattleObject *attacker, AIAttackVars *attack) {
         /* Begin charging and open the counter window. */
         attacker->CurAnim = CUR_ANIM_SETTLE;
         u32 counter =
-            call_object_setCounterTime_aiAttack_chargeTargetPanelTick_811581C(0x3C, (uintptr_t)attacker);
+            call_object_setCounterTime_aiAttack_chargeTargetPanelTick_811581C(CHARGE_COUNTER_FRAMES, (uintptr_t)attacker);
 
         attack->StepTimer = attack->ChargeCycles;
-        call_PlaySoundEffect_aiAttack_chargeTargetPanelTick_811581C(0x188, counter);
+        call_PlaySoundEffect_aiAttack_chargeTargetPanelTick_811581C(PANEL_CHARGE_SOUND, counter);
         attack->StepAndInitFlag = AI_ATTACK_STEP_START;
     }
 

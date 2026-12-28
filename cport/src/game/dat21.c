@@ -2009,143 +2009,109 @@ Next setRandomByte04From2fTo31_8086DE8(void) {
 }
 
 /* ── ow_initAreaState_8086DF8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_ZeroFillByWord_result_sub_8086DF8;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_8086DF8 call_ZeroFillByWord_sub_8086DF8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_8086DF8){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    AREA_STATE_SIZE_sub_8086DF8 = 0x94,
+    AREA_STATE_INITIAL_UNK_03 = 1,
+    AREA_STATE_INITIAL_UNK_04 = 0xA,
+    AREA_STATE_INITIAL_UNK_0D = 0xF,
 
-typedef struct { u32 r4, r5, r7; } call_init_playerTrailCoords_result;
-/* register form: generated wrapper: init_playerTrailCoords has no typed C interface yet */
-static inline call_init_playerTrailCoords_result call_init_playerTrailCoords(Rec_setup_area_objects_area *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(init_playerTrailCoords);
-    return (call_init_playerTrailCoords_result){ R4, R5, R7 };
-}
+    AREA_FLAG_HIGH_BYTE = 0x5,          /* high byte of every story flag used here */
+    AREA_FLAG_LOW_RESTORE_TRAIL = 0xF2, /* flag 5F2: restore the saved trail */
+    AREA_FLAG_LOW_SPAWN_GROUP = 0xE4,   /* flag 5E4: spawn without testing the slot flag */
+    AREA_FLAG_LOW_MARK_REQUEST = 0xFF,  /* flag 5FF: asks for flag 5E5 to be set */
+    AREA_FLAG_LOW_TRAIL_MARK = 0xE5,    /* flag 5E5 */
 
-typedef struct { u32 r4, r5, r7; } call_battle_spawnType6MapObject_8086ED8_result;
-/* register form: generated wrapper: battle_spawnType6MapObject_8086ED8 has no typed C interface yet */
-static inline call_battle_spawnType6MapObject_8086ED8_result call_battle_spawnType6MapObject_8086ED8(u32 r4) {
-    R4 = r4;
-    GUEST_CALL(battle_spawnType6MapObject_8086ED8);
-    return (call_battle_spawnType6MapObject_8086ED8_result){ R4, R5, R7 };
-}
+    MAP_GROUP_WITH_SFX = 0x81,
+    SFX_MAP_ENTRY = 0x23
+};
 
-typedef struct { u32 r2, r4, r5, r7; } call_sub_8086EEC_result;
-/* register form: generated wrapper: overworld_spawnIndexedMapObjects7_8086EEC has no typed C interface yet */
-static inline call_sub_8086EEC_result call_sub_8086EEC(void) {
-    GUEST_CALL(overworld_spawnIndexedMapObjects7_8086EEC);
-    return (call_sub_8086EEC_result){ R2, R4, R5, R7 };
-}
+/* the player trail, only passed on by address here */
+typedef struct PlayerTrail PlayerTrail;
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8086DF8;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_sub_8086DF8 call_TestEventFlagFromImmediate_sub_8086DF8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_sub_8086DF8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* values the area setup leaves behind for its caller */
+typedef struct {
+    u32 mask_or_map_group; /* the last flag's bit mask, or the map group */
+    u32 trail_value;       /* left by the trail restore */
+    u32 flag_address;      /* the byte of the last flag looked at */
+} AreaSetupLeftovers;
 
-typedef struct { u32 r2, r4, r7; } call_init_copyPlayerTrailFromSave_result;
-/* register form: generated wrapper: init_copyPlayerTrailFromSave has no typed C interface yet */
-static inline call_init_copyPlayerTrailFromSave_result call_init_copyPlayerTrailFromSave(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(init_copyPlayerTrailFromSave);
-    return (call_init_copyPlayerTrailFromSave_result){ R2, R4, R7 };
-}
-
-typedef struct { u32 r0, r1, r3, r4; } call_sub_8086FA4_result;
-/* register form: generated wrapper: ow_testTableEventFlag_8086FA4 has no typed C interface yet */
-static inline call_sub_8086FA4_result call_sub_8086FA4(void) {
-    GUEST_CALL(ow_testTableEventFlag_8086FA4);
-    return (call_sub_8086FA4_result){ R0, R1, R3, R4 };
-}
-
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_sub_8086DF8;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_8086DF8 call_SetEventFlagFromImmediate_sub_8086DF8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_8086DF8){ R3 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sound_queueSfxWithVolume_result_sub_8086DF8;
-/* register form: generated wrapper: sound_queueSfxWithVolume has no typed C interface yet */
-static inline call_sound_queueSfxWithVolume_result_sub_8086DF8 call_sound_queueSfxWithVolume_sub_8086DF8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(sound_queueSfxWithVolume);
-    return (call_sound_queueSfxWithVolume_result_sub_8086DF8){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r7; } call_ow_spawnMapGroupObjects_8086F18_result;
-/* register form: generated wrapper: ow_spawnMapGroupObjects_8086F18 has no typed C interface yet */
-static inline call_ow_spawnMapGroupObjects_8086F18_result call_ow_spawnMapGroupObjects_8086F18(void) {
-    GUEST_CALL(ow_spawnMapGroupObjects_8086F18);
-    return (call_ow_spawnMapGroupObjects_8086F18_result){ R4, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r7; } call_spawn_spawnObjectSwarm_result;
-/* register form: generated wrapper: spawn_spawnObjectSwarm has no typed C interface yet */
-static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(void) {
-    GUEST_CALL(spawn_spawnObjectSwarm);
-    return (call_spawn_spawnObjectSwarm_result){ R1, R2, R3, R4, R7 };
-}
-
-#define AREA_STATE_SIZE_sub_8086DF8      0x94
-#define TOOLKIT_GAME_STATE   0x3C   /* toolkit: pointer to the game state */
-#define GAME_STATE_MAP_GROUP_sub_8086DF8 0x04
-#define MAP_GROUP_WITH_SFX   0x81
-#define SFX_MAP_ENTRY        0x23
+void zero_fill_by_word(u32 dest, u32 size);
+void init_player_trail_coords(PlayerTrail *trail);
+u32 spawn_map_object_type6(u32 object_id, u32 caller_value);
+void spawn_indexed_map_objects(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 copy_player_trail_from_save(PlayerTrail *trail);
+SlotFlagTest battle_slot_flag_is_set(void);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg);
+void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState);
+SwarmSpawnResult spawn_object_swarm(void);
 
 /* Reset the overworld area state, then (if event 5F2 is set) restore the player's
  * trail from the save and spawn the current map's objects.
  * Every exit leaves Z set and N clear. */
-static void setup_area_objects(void) {
+static AreaSetupLeftovers setup_area_objects(u32 object_id) {
     Rec_setup_area_objects_area *area = (Rec_setup_area_objects_area *)areaStatePointer_8086D18;
+    AreaSetupLeftovers leftovers;
 
-    call_ZeroFillByWord_sub_8086DF8((uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
-    area->unk_04 = 0xA;
-    area->unk_0D = 0xF;
-    area->unk_03 = 1;
+    zero_fill_by_word((uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
+    area->unk_04 = AREA_STATE_INITIAL_UNK_04;
+    area->unk_0D = AREA_STATE_INITIAL_UNK_0D;
+    area->unk_03 = AREA_STATE_INITIAL_UNK_03;
 
-    /* each of these can move r4/r5, which the next one picks up */
-    call_init_playerTrailCoords_result coords = call_init_playerTrailCoords(area);
-    call_battle_spawnType6MapObject_8086ED8(coords.r4);
-    call_sub_8086EEC_result spawned = call_sub_8086EEC();
+    init_player_trail_coords((PlayerTrail *)area);
+    spawn_map_object_type6(object_id, (uintptr_t)area);
+    spawn_indexed_map_objects();
 
-    if (call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xF2).z)   /* EVENT_5F2 clear */
-        return;
+    EventFlagByte flag = story_flag_test_from_immediate(AREA_FLAG_HIGH_BYTE, AREA_FLAG_LOW_RESTORE_TRAIL);
+    leftovers.mask_or_map_group = flag.mask;
+    leftovers.trail_value = 0; /* the indexed spawns leave the spawn origin */
+    leftovers.flag_address = flag.address;
+    if ((flag.value & flag.mask) == 0)
+        return leftovers;
 
-    call_init_copyPlayerTrailFromSave_result trail =
-        call_init_copyPlayerTrailFromSave(spawned.r5);
+    leftovers.trail_value = copy_player_trail_from_save((PlayerTrail *)area);
 
-    if (call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xE4).z) { /* EVENT_5E4 clear */
-        if (call_sub_8086FA4().r0 == 0)
-            return;
-        if (!call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xFF).z)  /* EVENT_5FF set */
-            call_SetEventFlagFromImmediate_sub_8086DF8(0x5, 0xE5);      /* EVENT_5E5 */
+    flag = story_flag_test_from_immediate(AREA_FLAG_HIGH_BYTE, AREA_FLAG_LOW_SPAWN_GROUP);
+    leftovers.mask_or_map_group = flag.mask;
+    leftovers.flag_address = flag.address;
+    if ((flag.value & flag.mask) == 0) {
+        SlotFlagTest slot = battle_slot_flag_is_set();
+        leftovers.mask_or_map_group = slot.flag_mask;
+        leftovers.flag_address = slot.flag_address;
+        if (slot.is_set == 0)
+            return leftovers;
+
+        flag = story_flag_test_from_immediate(AREA_FLAG_HIGH_BYTE, AREA_FLAG_LOW_MARK_REQUEST);
+        if ((flag.value & flag.mask) != 0)
+            flag = story_flag_set_from_immediate(AREA_FLAG_HIGH_BYTE, AREA_FLAG_LOW_TRAIL_MARK);
+        leftovers.mask_or_map_group = flag.mask;
+        leftovers.flag_address = flag.address;
     }
 
     GameState *game_state = eToolkit.GameStatePtr;
-    if (game_state->MapGroup == MAP_GROUP_WITH_SFX)
-        call_sound_queueSfxWithVolume_sub_8086DF8(SFX_MAP_ENTRY, trail.r2);
+    leftovers.mask_or_map_group = game_state->MapGroup;
+    if (leftovers.mask_or_map_group == MAP_GROUP_WITH_SFX)
+        push_sfx_request(SFX_MAP_ENTRY, leftovers.trail_value);
 
-    call_ow_spawnMapGroupObjects_8086F18();
-    call_spawn_spawnObjectSwarm();
+    spawn_map_objects((Rec_spawn_map_objects_objectState *)area);
+    spawn_object_swarm();
+
+    /* the object swarm leaves all three cleared */
+    leftovers.mask_or_map_group = 0;
+    leftovers.trail_value = 0;
+    leftovers.flag_address = 0;
+    return leftovers;
 }
 
-/* ow_initAreaState_8086DF8() -> nz; r1-r4 and r7 are left as the callees leave them, r5 is restored */
+/* ow_initAreaState_8086DF8(r4 = object id) -> nz, r1-r3; r4-r7 are restored */
 Next ow_initAreaState_8086DF8(void) {
-    u32 caller_r5 = R5;
-    setup_area_objects();
-    R5 = caller_r5;
+    u32 caller_r4 = R4, caller_r5 = R5, caller_r6 = R6, caller_r7 = R7;
+    AreaSetupLeftovers leftovers = setup_area_objects(R4);
+    R1 = leftovers.mask_or_map_group;
+    R2 = leftovers.trail_value;
+    R3 = leftovers.flag_address;
+    R4 = caller_r4, R5 = caller_r5, R6 = caller_r6, R7 = caller_r7;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

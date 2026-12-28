@@ -3859,13 +3859,7 @@ static inline void call_sprite_setAnimation_sub_80A5EC8(u32 animationIndex, Obje
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_80A5EC8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_80A5EC8 call_sprite_loadAnimationData_sub_80A5EC8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_80A5EC8){ R2, R4, R5 };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -3885,74 +3879,88 @@ static inline Rec_beastOutInit_mapEntry *call_battle_beastOutGetMapEntry_sub_80A
     return beast_out_get_map_entry(object).entry;
 }
 
-/* Final object pointers after the beast-out update. The spawn and sprite
- * calls can change r5 and r6, so the adapter writes both back. */
+enum {
+    EVENT_FLAG_GROUP = 5,               /* high byte of the event flags used here */
+    EVENT_SEQUENCE_DONE_LOW = 0xF1,     /* flag 0x5F1 */
+    EVENT_LOGOUT_PENDING_LOW = 0xE0,    /* flag 0x5E0 */
+    STATE_INTRO = 0,
+    STATE_INTRO_FINISHED = 1,
+    LOGOUT_ANIMATION_OFFSET = 0x19      /* added to the object's animation for the log-out */
+};
 
-/* Beast-out object update (battle_beastOutLogoutAnimStep_80A5EC8).
- * obj = r5 (the beast-out object), other = r6 (the object whose +5 is cleared).
- * Returns the final r5/r6 values. */
+/* Map object bytes that the header struct leaves as padding; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 SpawnCount;
+} BeastOutMapObjectLayout;
+
+/* Owner object, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[5];
+    u8 unk_05;
+} BeastOutOwnerLayout;
+
+/* Beast Out log-out animation step for a map object and its owner.
+ * Returns the object and owner pointers. */
 BeastOutRegs beast_out_update_sub_80A5EC8(OverworldMapObject *obj, BeastOutOwner *other) {
     /* Event 5F1 already set: nothing to do. */
-    if (!call_TestEventFlagFromImmediate_sub_80A5EC8(5, 0xF1))
-        return (BeastOutRegs){(u32)(uintptr_t)obj, (u32)(uintptr_t)other};
+    if (!call_TestEventFlagFromImmediate_sub_80A5EC8(EVENT_FLAG_GROUP, EVENT_SEQUENCE_DONE_LOW))
+        return (BeastOutRegs){(uintptr_t)obj, (uintptr_t)other};
 
     /* Not unlocked yet: just set the index-table flag and stop. */
     if (call_battle_beastOutCheckUnlockFlag_sub_80A5EC8(obj) == 0) {
         call_e_setFlagFromIndexTable_sub_80A5EC8(obj);
-        return (BeastOutRegs){(u32)(uintptr_t)obj, (u32)(uintptr_t)other};
+        return (BeastOutRegs){(uintptr_t)obj, (uintptr_t)other};
     }
 
-    /* Only the object in its idle state (+7 == 0) runs the intro/reset sequence. */
-    if (LD8((u32)(uintptr_t)obj + 7) == 0) {
-        s32 count = LD8((u32)(uintptr_t)obj + 0xB);
+    /* The intro/reset sequence runs until it marks itself finished. */
+    if (obj->Param4 == STATE_INTRO) {
+        u32 spawnCount = ((BeastOutMapObjectLayout *)obj)->SpawnCount;
 
-        /* First time (count <= 0): spawn the logout object and start its animation. */
-        if (count <= 0) {
-            call_SetEventFlagFromImmediate_sub_80A5EC8(5, 0xE0);
-            call_ow_spawnLogoutObject_result spawned =
-                call_ow_spawnLogoutObject((u32)count, G(Rec_spawn_logout_object_r5, obj));
-            obj = G(OverworldMapObject, (u32)(uintptr_t)spawned.value);
-            other = G(BeastOutOwner, spawned.value2);
+        /* First time: spawn the log-out object and start this object's log-out animation. */
+        if (spawnCount == 0) {
+            call_SetEventFlagFromImmediate_sub_80A5EC8(EVENT_FLAG_GROUP, EVENT_LOGOUT_PENDING_LOW);
+            call_ow_spawnLogoutObject(spawnCount, (Rec_spawn_logout_object_r5 *)obj);
 
-            ST8((u32)(uintptr_t)obj, 3);
-            call_sprite_setAnimation_sub_80A5EC8(LD8((u32)(uintptr_t)obj + 5) + 0x19, ((ObjectHeader *)obj));
-            call_sprite_loadAnimationData_result_sub_80A5EC8 anim = call_sprite_loadAnimationData_sub_80A5EC8((u32)(uintptr_t)obj);
-            obj = G(OverworldMapObject, anim.r5);
-            count = (s32)anim.r4 + 1;
-            call_sprite_noShadow_sub_80A5EC8(((ObjectHeader *)obj));
-            ST8((u32)(uintptr_t)obj + 0xB, count);
+            obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
+            call_sprite_setAnimation_sub_80A5EC8(obj->Param2 + LOGOUT_ANIMATION_OFFSET, (ObjectHeader *)obj);
+            load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+            call_sprite_noShadow_sub_80A5EC8((ObjectHeader *)obj);
+            ((BeastOutMapObjectLayout *)obj)->SpawnCount = spawnCount + 1;
         }
 
-        /* Event 5E0 already set: leave the object alone. */
-        if (!call_TestEventFlagFromImmediate_sub_80A5EC8(5, 0xE0))
-            return (BeastOutRegs){(u32)(uintptr_t)obj, (u32)(uintptr_t)other};
+        /* Wait while event 5E0 is set. */
+        if (!call_TestEventFlagFromImmediate_sub_80A5EC8(EVENT_FLAG_GROUP, EVENT_LOGOUT_PENDING_LOW))
+            return (BeastOutRegs){(uintptr_t)obj, (uintptr_t)other};
 
-        /* Reset sequence: record the animation id, restart it, and clear the counters. */
-        u32 anim_id = LD8((u32)(uintptr_t)obj + 5);
-        ST32((u32)(uintptr_t)obj + 0x34, anim_id);
-        call_sprite_setAnimation_sub_80A5EC8(anim_id, ((ObjectHeader *)obj));
-        obj = G(OverworldMapObject, call_sprite_loadAnimationData_sub_80A5EC8((u32)(uintptr_t)obj).r5);
-        call_sprite_noShadow_sub_80A5EC8(((ObjectHeader *)obj));
-        ST8((u32)(uintptr_t)obj + 0xB, 0);
-        ST8((u32)(uintptr_t)other + 5, 0);
-        ST8((u32)(uintptr_t)obj + 7, 1);
-        call_clearFlagFromTable(G(Rec_clear_flag_from_table_record, obj));
+        /* Reset: record the animation id, restart it, and clear the counters. */
+        u32 animationId = obj->Param2;
+        obj->ExtraWord34 = animationId;
+        call_sprite_setAnimation_sub_80A5EC8(animationId, (ObjectHeader *)obj);
+        load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+        call_sprite_noShadow_sub_80A5EC8((ObjectHeader *)obj);
+        ((BeastOutMapObjectLayout *)obj)->SpawnCount = 0;
+        (other)->unk_05 = 0;
+        obj->Param4 = STATE_INTRO_FINISHED;
+        call_clearFlagFromTable((Rec_clear_flag_from_table_record *)obj);
     }
 
-    /* Copy the map entry's byte 7 into this object's +6. */
-    Rec_beastOutInit_mapEntry *entry = call_battle_beastOutGetMapEntry_sub_80A5EC8(G(BattleObject, obj));
-    ST8((u32)(uintptr_t)obj + 6, entry->unk_07);
-    return (BeastOutRegs){(u32)(uintptr_t)obj, (u32)(uintptr_t)other};
+    /* Copy the map entry's byte 7 into the object. */
+    Rec_beastOutInit_mapEntry *entry = call_battle_beastOutGetMapEntry_sub_80A5EC8((BattleObject *)obj);
+    obj->Param3 = entry->unk_07;
+    return (BeastOutRegs){(uintptr_t)obj, (uintptr_t)other};
 }
 
-/* battle_beastOutLogoutAnimStep_80A5EC8: thin adapter. r5 and r6 are the inputs and outputs.
- * The generated wrappers change r4, so it is saved on entry and restored. */
+/* battle_beastOutLogoutAnimStep_80A5EC8: thin adapter. The object and owner registers
+ * come back as they were on entry; they and r4 are held across the call. */
 Next battle_beastOutLogoutAnimStep_80A5EC8(void) {
     u32 saved_r4 = R4;
-    BeastOutRegs regs = beast_out_update_sub_80A5EC8(G(OverworldMapObject, R5), G(BeastOutOwner, R6));
-    R5 = regs.r5;
-    R6 = regs.r6;
+    u32 object = R5;
+    u32 owner = R6;
+    beast_out_update_sub_80A5EC8(G(OverworldMapObject, object), G(BeastOutOwner, owner));
     R4 = saved_r4;
+    R5 = object;
+    R6 = owner;
     RETURN_TO_CALLER();
 }
 
@@ -8323,10 +8331,10 @@ Next battle_beastspDelayCountdown(void) {
 
 /* ── battle_beastSpStep_clearByteAndFinish_80A7AD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void store_byte_at(u32 address, u32 value);
+void store_byte_at(u8 *address, u32 value);
 /* generated wrapper: storeByteAt_r6_80A7B9E calls its typed function store_byte_at directly (C values, no guest registers) */
 static inline void call_storeByteAt_r6_80A7B9E_battle_beastSpStep_clearByteAndFinish_80A7AD4(u32 value, u32 address) {
-    store_byte_at(address, value);
+    store_byte_at(G(u8, address), value);
 }
 
 /* Clear the step's state byte, then return 1 to report the sp-step as finished. */
@@ -8353,10 +8361,10 @@ static inline u32 call_readU32Unaligned(u8 *addr) {
 
 u32 battle_ai_data_for_enemy_index(u32 enemy_index);
 
-void store_byte_at(u32 address, u32 value);
+void store_byte_at(u8 *address, u32 value);
 /* generated wrapper: storeByteAt_r6_80A7B9E calls its typed function store_byte_at directly (C values, no guest registers) */
 static inline void call_storeByteAt_r6_80A7B9E(u32 value, u32 address) {
-    store_byte_at(address, value);
+    store_byte_at(G(u8, address), value);
 }
 
 /* Script command: read the 32-bit operand that follows the command byte, take
@@ -8522,13 +8530,13 @@ Next getSignedHalfword(void) {
 
 /* ── storeByteAt_r6_80A7B9E ── */
 /* Store one byte into memory at [r6]: a simple setter for an object field. */
-void store_byte_at(u32 address, u32 value) {
-    ST8(address, value);
+void store_byte_at(u8 *address, u32 value) {
+    *address = value;
 }
 
 /* storeByteAt_r6_80A7B9E(r0 = value, r6 = destination address) -> returns to caller */
 Next storeByteAt_r6_80A7B9E(void) {
-    store_byte_at(R6, R0);
+    store_byte_at(G(u8, R6), R0);
     RETURN_TO_CALLER();
 }
 
@@ -11262,10 +11270,6 @@ Next battleObject_freeOverworldMapObject_80A86AC(void) {
 /* ── beastSP_initOrUpdate_80A86B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 *scenario_effect_state_addr(void);
-/* generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 calls its typed function scenario_effect_state_addr directly (C values, no guest registers) */
-static inline u32 call_battleObject_scenarioEffectStateAddr_81421D8(void) {
-    return (u32)(uintptr_t)scenario_effect_state_addr();
-}
 
 u32 read_scenario_effect_state_byte(void);
 /* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
@@ -11281,38 +11285,14 @@ static inline bool call_battle_checkScenarioEffectActive_8142190(u32 r0) {
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
 CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed_tiles);
-typedef struct { u32 x; u32 y; } call_GetSoulWeaponCursorCameraCoords_result;
-/* generated wrapper: GetSoulWeaponCursorCameraCoords calls its typed function soul_weapon_cursor_camera_pos directly (C values, no guest registers) */
-static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 packed_tiles) {
-    CursorCameraPos result = soul_weapon_cursor_camera_pos(packed_tiles);
-    return (call_GetSoulWeaponCursorCameraCoords_result){ result.x, result.y };
-}
 
 OWPlayerCoords read_ow_player_coords(void);
-/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline u32 call_ReadOWPlayerObjectCoords(void) {
-    return read_ow_player_coords().z;
-}
 
 u32 apply_layer_effect_to_ow_object(LayerPoint *object);
-/* generated wrapper: applyLayerEffectToOWObject_8035694 calls its typed function apply_layer_effect_to_ow_object directly (C values, no guest registers) */
-static inline u32 call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4(u32 object) {
-    return apply_layer_effect_to_ow_object(G(LayerPoint, object));
-}
 
-typedef struct { u32 r3; } call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4;
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4 call_sprite_setPriority_8002E14_beastSP_initOrUpdate_80A86B4(u32 r0, OverworldMapObject *r5) {
-    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (ObjectHeader *)r5);
-    return (call_sprite_setPriority_8002E14_result_beastSP_initOrUpdate_80A86B4){ result.sprite };
-}
 
 MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first, u32 saved_second);
 /* generated wrapper: owMapObject_countByChipOrSomething_8142B04 calls its typed function count_map_objects_with_chip directly (C values, no guest registers) */
@@ -11322,53 +11302,55 @@ static inline bool call_owMapObject_countByChipOrSomething_8142B04(u32 chip) {
 }
 
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(u32 palette, u32 header) {
-    set_sprite_palette(palette, G(ObjectHeader, header));
-}
 
-/* beastSP_initOrUpdate: sets the beast's phase byte and position from the scenario
- * effect state, plays the activation sound once, then updates its palette.
- * soundParam is r2 on entry; it is passed unchanged to PlaySoundEffect. */
+enum {
+    CURSOR_SHOWN_FLAGS = 3,                 /* object flags while the scenario effect is active */
+    CURSOR_APPEAR_SOUND = 0xBD,
+    CURSOR_HEIGHT_ABOVE_PLAYER = 12 << 16,  /* 16.16 fixed point */
+    CURSOR_PALETTE_NORMAL = 4,
+    CURSOR_PALETTE_OVER_MAP_OBJECT = 5
+};
+
+/* Update a Soul Weapon cursor: set its object flags from the scenario effect state,
+ * play the appear sound once, place it above the player's height and pick its palette.
+ * soundParam is passed unchanged to the sound player. */
 void beastSP_initOrUpdate(OverworldMapObject *beast, u32 soundParam) {
-    u32 phase = 1;
+    u32 flags = 1;
 
-    u32 stateBase = call_battleObject_scenarioEffectStateAddr_81421D8();
-    u32 slotOffset = (u32)beast->Param1 << 2;
-    u32 stateValue = LD32(stateBase + slotOffset);
+    u32 *effectSlots = scenario_effect_state_addr();
+    u32 cursorTiles = effectSlots[beast->Param1];
 
-    if (stateValue != 0) {
+    if (cursorTiles != 0) {
         u32 effectField = call_battle_getScenarioEffectStateField_81421D0();
         if (!call_battle_checkScenarioEffectActive_8142190(effectField)) {
-            phase = 3;
-            /* First activation only: beast state 0 and flag not yet set */
+            flags = CURSOR_SHOWN_FLAGS;
+            /* Only the cursor with parameter 0 plays the sound, and only once */
             if (beast->Param1 == 0 && beast->Timer == 0) {
                 beast->Timer = 1;
-                call_PlaySoundEffect(0xBD, soundParam);
+                play_sound_effect(CURSOR_APPEAR_SOUND, soundParam);
             }
         }
     }
 
-    beast->Flags = phase;
+    beast->Flags = flags;
 
-    /* Position the beast at the soul weapon cursor, then apply the layer effect */
-    call_GetSoulWeaponCursorCameraCoords_result cursor =
-        call_GetSoulWeaponCursorCameraCoords(stateValue);
+    /* Position at the soul weapon cursor, at the player's height */
+    CursorCameraPos cursor = soul_weapon_cursor_camera_pos(cursorTiles);
     beast->X = cursor.x;
     beast->Y = cursor.y;
-    beast->Z = call_ReadOWPlayerObjectCoords();
+    beast->Z = read_ow_player_coords().z;
 
-    u32 layerResult = call_applyLayerEffectToOWObject_8035694_beastSP_initOrUpdate_80A86B4((u32)(uintptr_t)beast + 0xC);
-    call_sprite_setPriority_8002E14_beastSP_initOrUpdate_80A86B4(layerResult, beast);
+    /* The sprite priority follows the layer chosen for the cursor's position */
+    u32 layer = apply_layer_effect_to_ow_object((LayerPoint *)&beast->X);
+    set_sprite_priority_sprite_setPriority_8002E14(layer, (ObjectHeader *)beast);
 
-    /* Bump the high halfword of the stored position word by 12 */
-    beast->Z = (u32)(u32)beast->Z + 0x000C0000;
+    beast->Z += CURSOR_HEIGHT_ABOVE_PLAYER;
 
-    /* Palette 4 by default, palette 5 when the overworld map object check fails */
-    u32 palette = 4;
-    if (!call_owMapObject_countByChipOrSomething_8142B04(stateValue))
-        palette = 5;
-    call_sprite_setPalette_beastSP_initOrUpdate_80A86B4(palette, (u32)(uintptr_t)beast);
+    /* A different palette when any overworld map object matches the cursor's tiles */
+    u32 palette = CURSOR_PALETTE_NORMAL;
+    if (!call_owMapObject_countByChipOrSomething_8142B04(cursorTiles))
+        palette = CURSOR_PALETTE_OVER_MAP_OBJECT;
+    set_sprite_palette(palette, (ObjectHeader *)beast);
 }
 
 /* Entry point: r2 = sound parameter, r5 = beast object. No results to return. */

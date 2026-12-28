@@ -1886,104 +1886,53 @@ Next sub_810CC54(void) {
 }
 
 /* ── object_releasePanelAndEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect;
-/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
-static inline call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect call_object_getCoordinatesForPanels_object_releasePanelAndEffect(u32 column, u32 row) {
-    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
-    return (call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect){ result.x, result.y };
-}
-
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
-/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
-static inline void call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(u32 x, u32 y, u32 z, u32 params) {
-    spawn_effect_object_0(x, y, z, params);
-}
-
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_object_releasePanelAndEffect(u32 clear_mask, u32 object) {
-    clear_object_flags(clear_mask, G(BattleObject, object));
-}
-
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_object_releasePanelAndEffect(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
-}
-
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_object_releasePanelAndEffect(u32 gridX, u32 gridY, u32 reserver) {
-    remove_panel_reserve(gridX, gridY, reserver);
-}
-
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_setCollisionRegion_object_releasePanelAndEffect(u32 region, BattleObject *object) {
-    set_collision_region_object_setCollisionRegion(object, (u8)region);
-}
-
 StatusSlotClaim claim_status_slot(u32 param0, u32 param1, BattleObject *object);
-typedef struct { u32 request_base; bool c; bool v; } call_battle_statusListClaimSlot_801DC7C_result;
-/* generated wrapper: battle_statusListClaimSlot_801DC7C calls its typed function claim_status_slot directly (C values, no guest registers) */
-static inline call_battle_statusListClaimSlot_801DC7C_result call_battle_statusListClaimSlot_801DC7C(u32 param0, u32 param1, u32 object) {
-    StatusSlotClaim result = claim_status_slot(param0, param1, G(BattleObject, object));
-    return (call_battle_statusListClaimSlot_801DC7C_result){ result.request_base, (u32)result.status.cmp_a >= (u32)result.status.cmp_b, ((((u32)result.status.cmp_a ^ (u32)result.status.cmp_b) & ((u32)result.status.cmp_a ^ ((u32)result.status.cmp_a - (u32)result.status.cmp_b))) >> 31) != 0 };
-}
 
-/* Register and flag results of object_releasePanelAndEffect. */
+enum {
+    /* Step timer value on which the effect appears (a trigger point, not the length of a pause). */
+    RELEASE_EFFECT_TIMER = 3,
+    RELEASE_EFFECT_HEIGHT_PIXELS = 16,
+    RELEASE_EFFECT_ID = 0x15,
+    HEADER_FLAG_VISIBLE = 2,
+    RELEASE_CLEARED_COLLISION_FLAG = 0x40,
+    NEXT_PHASE_HIT_ELEMENT = 0x24
+};
 
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} cmp_operands;
-
-/* Object finishing its panel attack. On step 3 it spawns the release effect at its panel.
- * Then it counts the step timer down. When the timer runs out, it releases the panel
- * reservation, sets the collision region, and starts the next attack phase. */
+/* Object finishing its panel attack. When the step timer reaches the effect point, it spawns
+ * the release effect at its panel. Then it hides the object and counts the step timer down.
+ * When the timer runs out, it releases the panel reservation, sets the collision region,
+ * and starts the next attack phase. */
 static u32 release_panel_and_effect(BattleObject *object, Rec_release_panel_and_effect_attack_vars *attack_vars) {
-    u32 out;
-
-    /* On step 3, spawn the release effect at the object's current panel. */
-    if (attack_vars->StepTimer == 3) {
-        call_object_getCoordinatesForPanels_result_object_releasePanelAndEffect pos =
-            call_object_getCoordinatesForPanels_object_releasePanelAndEffect(object->PanelX,
-                                                object->PanelY);
-        call_spawn_t1_0x0_EffectObject_object_releasePanelAndEffect(pos.x, pos.y, 0x10u << 16, 0x15);
+    /* Spawn the release effect above the object's current panel. */
+    if (attack_vars->StepTimer == RELEASE_EFFECT_TIMER) {
+        PanelPos_object_getCoordinatesForPanels pos = panel_to_screen_coords(object->PanelX, object->PanelY);
+        spawn_effect_object_0(pos.x, pos.y, RELEASE_EFFECT_HEIGHT_PIXELS << 16, RELEASE_EFFECT_ID);
     }
 
-    /* Clear the object's bit 1 flag. */
-    object->Flags = (u8)(object->Flags & ~2u);
+    object->Flags &= ~HEADER_FLAG_VISIBLE;
 
-    /* Count the step timer down. */
-    u32 timer_before = attack_vars->StepTimer;
-    u32 timer_after = timer_before - 1;
-    attack_vars->StepTimer = timer_after;
-
-    if (timer_after != 0) {
-        /* Still counting down: the flags are those of the subtraction. */
-        out = 2;
-        return out;
-    }
+    /* While still counting down, the result is the header flag mask just used. */
+    if (--attack_vars->StepTimer != 0)
+        return HEADER_FLAG_VISIBLE;
 
     /* Timer ran out: release the panel and start the next phase. */
-    call_object_clearFlag_object_releasePanelAndEffect(0x40, (u32)(uintptr_t)object);
-    call_object_setFlag1_object_releasePanelAndEffect(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (u32)(uintptr_t)object);
-    call_object_removePanelReserve_object_releasePanelAndEffect(object->FuturePanelX,
-                                   object->FuturePanelY,
-                                   (u32)(uintptr_t)object);
-    call_object_setCollisionRegion_object_releasePanelAndEffect(1, object);
+    clear_object_flags(RELEASE_CLEARED_COLLISION_FLAG, object);
+    object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+    remove_panel_reserve(object->FuturePanelX, object->FuturePanelY, (uintptr_t)object);
+    set_collision_region_object_setCollisionRegion(object, 1);
 
-    call_battle_statusListClaimSlot_801DC7C_result claim =
-        call_battle_statusListClaimSlot_801DC7C(0, 0, (u32)(uintptr_t)object);
+    StatusSlotClaim claim = claim_status_slot(0, 0, object);
 
     attack_vars->StepTimer = attack_vars->AttackDuration;
-    attack_vars->HitElement = 0x24;
+    attack_vars->HitElement = NEXT_PHASE_HIT_ELEMENT;
 
-    out = claim.request_base;
-    return out;
+    return claim.request_base;
 }
 
 Next object_releasePanelAndEffect(void) {
@@ -4028,163 +3977,101 @@ Next aiAttack_runCurrentStep_810D7E4(void) {
 }
 
 /* ── ai_attackVars_stepChargeAndShoot_810D808 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1(u32 flagBits, u32 object) {
-    object_set_flag1(flagBits, G(BattleObject, object));
-}
-
-typedef struct { u32 r2, r3; } call_object_setCounterTime_result;
-/* register form: generated wrapper: object_setCounterTime has no typed C interface yet */
-static inline call_object_setCounterTime_result call_object_setCounterTime(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCounterTime);
-    return (call_object_setCounterTime_result){ R2, R3 };
-}
-
+CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address);
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_ai_attackVars_stepChargeAndShoot_810D808(u32 obj) {
-    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
-}
+SpawnType4Result spawn_type4_with_extra_vars(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *relatedObject, u32 damageCounterDisabler, u32 extraVars);
+u32 set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(BattleObject *object, u32 previous_value);
+PanelListRegs highlight_panels_in_list(u32 baseCol, u32 baseRow, u32 listIndex, u32 direction);
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnType4WithExtraVars_result;
-/* register form: generated wrapper: battle_spawnType4WithExtraVars has no typed C interface yet */
-static inline call_battle_spawnType4WithExtraVars_result call_battle_spawnType4WithExtraVars(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnType4WithExtraVars);
-    return (call_battle_spawnType4WithExtraVars_result){ R1, R2, R3, R5 };
-}
+enum {
+    CHARGE_FRAMES = 38,              /* length of the windup countdown */
+    COUNTER_WINDOW_FRAMES = 30,      /* counter time given at the start of the windup */
+    CHARGE_OBJECT_ANIM = 5,          /* animation given to the attached object when the charge starts */
+    HIGHLIGHT_BLINK_BIT = 4,         /* countdown bit: the target panel is not highlighted while it is set */
+    SHOT_PARAMS_FLAG = 1 << 24       /* fixed flag in the shot's parameter word */
+};
 
-/* register form: generated wrapper: battle_ResetObjectTimerTo8_80C4072 has no typed C interface yet */
-static inline void call_battle_ResetObjectTimerTo8_80C4072(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_ResetObjectTimerTo8_80C4072);
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result;
-/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
-static inline call_highlightPanelIfSomeCondition_8109660_result call_highlightPanelIfSomeCondition_8109660(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
-    return (call_highlightPanelIfSomeCondition_8109660_result){ R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Registers the step leaves behind. r4/r6/r7 are preserved by the original, but the wrapped calls
- * overwrite them, so they are returned here and the adapter writes them back. */
-
-typedef struct {
-    u32 r3, r5;
-} SpawnRegs;
-
-/* Start a charge: mark the attack as charging, set the charge timer, and set the panel-chooser's
- * target flag to 5 if a chooser callback is attached. */
-static u32 begin_charge(BattleObject *battleObj, Rec_begin_charge_attackVars *attackVars) {
+/* Start a charge: mark the attack as charging, set the charge countdown and counter window,
+ * and switch the attached object (if any) to its charging animation. */
+static void begin_charge(BattleObject *battleObj, Rec_begin_charge_attackVars *attackVars) {
     attackVars->AttackElement = 1;
-    call_object_setFlag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, (u32)(uintptr_t)battleObj);
-    attackVars->ChargeCycles = 0x26;
-    battleObj->CurAnim = 1;
-    u32 r3 = call_object_setCounterTime(0x1E, (u32)(uintptr_t)battleObj).r3;
+    object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, battleObj);
+    attackVars->ChargeCycles = CHARGE_FRAMES;
+    battleObj->CurAnim = 1; /* animation: windup */
+    set_counter_time(COUNTER_WINDOW_FRAMES, battleObj, 0);
 
-    u32 *callback = attackVars->PanelChooseCallback;
-    Rec_begin_charge_target *target = G(Rec_begin_charge_target, *callback);
-    if (target != 0)
-        target->unk_10 = 5;
-    return r3;
+    /* The slot holds a pointer to a battle object. */
+    BattleObject **attachedSlot = (BattleObject **)attackVars->PanelChooseCallback;
+    BattleObject *attached = *attachedSlot;
+    if (attached != NULL)
+        attached->CurAnim = CHARGE_OBJECT_ANIM;
 }
 
 /* Charge finished: fire the type-4 shot aimed one panel ahead of the object,
- * then reset the panel chooser and the scratch flag. */
-static SpawnRegs fire_charged_shot(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj, Rec_begin_charge_attackVars *attackVars) {
+ * then release the attached object and advance the attack. */
+static void fire_charged_shot(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj,
+                              Rec_begin_charge_attackVars *attackVars) {
     /* Pack the shot parameters: version in bits 16+, boost-1 in bits 8+,
-     * a fixed flag bit 24, and the step timer in the low halfword. */
-    u32 versionBits = (u32)aiData->Version_16 << 16;
-    u32 boostBits = ((u32)attackVars->AttackBoost2 - 1u) << 8;
-    u32 packed = versionBits | boostBits | (1u << 24)
-               | attackVars->StepTimer;
+     * a fixed flag bit, and the step timer in the low halfword. */
+    u32 versionBits = aiData->Version_16 << 16;
+    u32 boostBits = (attackVars->AttackBoost2 - 1u) << 8;
+    u32 shotParams = versionBits | boostBits | SHOT_PARAMS_FLAG
+                   | attackVars->StepTimer;
 
-    u32 spawnX = call_object_getFrontDirection_ai_attackVars_stepChargeAndShoot_810D808((u32)(uintptr_t)battleObj);
+    u32 spawnX = front_direction_of(battleObj).facing_multiplier;
     spawnX += battleObj->PanelX;
     u32 spawnY = battleObj->PanelY;
     u32 damage = attackVars->Damage;
-    u32 scratch = (u32)(uintptr_t)attackVars->ScratchVar;
-    call_battle_spawnType4WithExtraVars_result spawn =
-        call_battle_spawnType4WithExtraVars(spawnX, spawnY, 1, 0, packed,
-                                            (u32)(uintptr_t)battleObj, damage, scratch);
+    u32 scratch = (uintptr_t)attackVars->ScratchVar;
+    spawn_type4_with_extra_vars(spawnX, spawnY, 1, 0, shotParams,
+                                battleObj, damage, scratch);
 
     attackVars->SubStepIndex = 1;
     battleObj->CurAnim = CUR_ANIM_SETTLE;
 
-    /* If the chooser has a live target, reset its timer and clear it. */
-    u32 *callback = attackVars->PanelChooseCallback;
-    u32 target = *callback;
-    if (target != 0) {
-        call_battle_ResetObjectTimerTo8_80C4072(target);
-        *callback = 0;
+    /* If there is still an attached object, start destroying it and forget it. */
+    BattleObject **attachedSlot = (BattleObject **)attackVars->PanelChooseCallback;
+    BattleObject *attached = *attachedSlot;
+    if (attached != NULL) {
+        set_object_destroy_state_battle_ResetObjectTimerTo8_80C4072(attached, 0);
+        *attachedSlot = NULL;
     }
 
     *attackVars->ScratchVar = 1;
     attackVars->HitElement = AI_ATTACK_STEP_START;
-
-    SpawnRegs out = { spawn.r3, spawn.r5 };
-    return out;
 }
 
-/* One step of the charge-and-shoot attack. The panel highlight is skipped
- * when bit 2 of the cycle count is set, and r1 is then left at 4. */
-ChargeStepRegs step_charge_and_shoot(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj,
-                                            Rec_begin_charge_attackVars *attackVars, u32 r3, u32 r6) {
-    ChargeStepRegs out = { 4, r3, (u32)(uintptr_t)battleObj, (u32)(uintptr_t)aiData, r6, (u32)(uintptr_t)attackVars };
-
+/* One step of the charge-and-shoot attack. Returns the last highlighted panel row,
+ * or the blink bit if the highlight was skipped. */
+static u32 charge_and_shoot_step(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj,
+                                 Rec_begin_charge_attackVars *attackVars) {
     if (attackVars->AttackElement == 0)
-        out.r3 = begin_charge(battleObj, attackVars);
+        begin_charge(battleObj, attackVars);
 
     /* Count the charge down; the shot fires when it reaches zero. */
-    u32 cycles = (u32)attackVars->ChargeCycles - 1u;
-    attackVars->ChargeCycles = cycles;
-    if (cycles == 0) {
-        SpawnRegs spawn = fire_charged_shot(aiData, battleObj, attackVars);
-        out.r3 = spawn.r3;
-        out.r5 = spawn.r5;
-    }
+    if (--attackVars->ChargeCycles == 0)
+        fire_charged_shot(aiData, battleObj, attackVars);
 
-    if (attackVars->ChargeCycles & 4)
-        return out;
+    if (attackVars->ChargeCycles & HIGHLIGHT_BLINK_BIT)
+        return HIGHLIGHT_BLINK_BIT;
 
     /* Highlight the target panel one step ahead of the object. */
-    u32 panelX = call_object_getFrontDirection_ai_attackVars_stepChargeAndShoot_810D808((u32)(uintptr_t)battleObj);
+    u32 panelX = front_direction_of(battleObj).facing_multiplier;
     panelX += battleObj->PanelX;
     u32 panelY = battleObj->PanelY;
-    u32 flip = battleObj->Alliance
-             ^ battleObj->DirectionFlip;
-    u32 timerOrCycles = attackVars->TimerOrCycles;
-    call_highlightPanelIfSomeCondition_8109660_result highlight =
-        call_highlightPanelIfSomeCondition_8109660(panelX, panelY, timerOrCycles, flip);
-    out.r1 = highlight.r1;
-    out.r3 = highlight.r3;
-    out.r5 = highlight.r5;
-    return out;
+    u32 mirror = battleObj->Alliance ^ battleObj->DirectionFlip;
+    u32 panelList = attackVars->TimerOrCycles;
+    return highlight_panels_in_list(panelX, panelY, panelList, mirror).panel_row;
 }
 
 Next ai_attackVars_stepChargeAndShoot_810D808(void) {
-    ChargeStepRegs out = step_charge_and_shoot(G(Rec_fire_charged_shot_aiData, R4), G(BattleObject, R5), G(Rec_begin_charge_attackVars, R7), R3, R6);
-    R1 = out.r1;
-    R5 = out.r5;
-    R4 = out.r4;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 aiDataAddress = R4, objectAddress = R5, savedValue = R6, attackVarsAddress = R7;
+    R1 = charge_and_shoot_step(G(Rec_fire_charged_shot_aiData, R4), G(BattleObject, R5), G(Rec_begin_charge_attackVars, R7));
+    R4 = aiDataAddress;
+    R5 = objectAddress;
+    R6 = savedValue;
+    R7 = attackVarsAddress;
     RETURN_TO_CALLER();
 }
 
