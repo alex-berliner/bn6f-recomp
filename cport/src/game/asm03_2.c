@@ -7659,63 +7659,42 @@ Next battle_fadeAndSetState50OnSub8049704_8049582(void) {
 }
 
 /* ── battle_waitFadeThenLoadGraphics_804959C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_waitFadeThenLoadGraphics_804959C;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_waitFadeThenLoadGraphics_804959C call_IsScreenFadeActive_battle_waitFadeThenLoadGraphics_804959C(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_waitFadeThenLoadGraphics_804959C){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3; } call_copyMemory_8001850_result_battle_waitFadeThenLoadGraphics_804959C;
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
-static inline call_copyMemory_8001850_result_battle_waitFadeThenLoadGraphics_804959C call_copyMemory_8001850_battle_waitFadeThenLoadGraphics_804959C(void) {
-    GUEST_CALL(copyMemory_8001850);
-    return (call_copyMemory_8001850_result_battle_waitFadeThenLoadGraphics_804959C){ R2, R3 };
-}
-
+u32 screen_fade_active_flag(void);
+void copy_init_data_blocks(void);
 u32 battle_resetStateAndSetMainJump(void);
-/* generated wrapper: battle_resetStateAndSetMainJump_803CCC0 calls its typed function battle_resetStateAndSetMainJump directly (C values, no guest registers) */
-static inline void call_battle_resetStateAndSetMainJump_803CCC0(void) {
-    battle_resetStateAndSetMainJump();
-}
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_battle_waitFadeThenLoadGraphics_804959C;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_waitFadeThenLoadGraphics_804959C call_battle_stepFrame_battle_waitFadeThenLoadGraphics_804959C(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_waitFadeThenLoadGraphics_804959C){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_STILL_ACTIVE = 1 /* active flag of the first screen fade slot */
+};
 
-/* Wait for the screen fade to finish, then load the battle graphics.
- * While a fade is running (Z clear), copy memory and reset the battle state.
- * Once the fade is done (Z set), run one battle frame instead.
- * The callees leave r0-r3, r8-r12 and the flags in the guest registers. */
-static void wait_fade_then_load_graphics(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
-                                         u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (call_IsScreenFadeActive_battle_waitFadeThenLoadGraphics_804959C().z) {
-        /* Fade finished: keep the battle running for one frame. */
-        call_battle_stepFrame_battle_waitFadeThenLoadGraphics_804959C(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
-        return;
+/* While the screen fade is running, keep the battle running one frame at a time.
+ * Once it is over, load the fixed graphics blocks and reset the battle state,
+ * which switches the main mode.
+ * The values other than the scratch word are only handed on to the frame step.
+ * The scratch word is read again after the graphics copy, which may change it. */
+static StepFrameRegs wait_fade_then_load_graphics(const u32 *scratch_word, u32 carried_first, u32 frame_object,
+                                                  u32 carried_second, u32 carried_third, u32 upper_first,
+                                                  u32 upper_second, u32 upper_third, u32 upper_fourth) {
+    if (screen_fade_active_flag() == FADE_STILL_ACTIVE) {
+        return battle_stepFrame_body(*scratch_word, 0, carried_first, frame_object, carried_second,
+                                     carried_third, upper_first, upper_second, upper_third, upper_fourth);
     }
-    /* Fade still running: load the graphics and reset the battle state. */
-    call_copyMemory_8001850_battle_waitFadeThenLoadGraphics_804959C();
-    call_battle_resetStateAndSetMainJump_803CCC0();
+
+    copy_init_data_blocks();
+    battle_resetStateAndSetMainJump();
+
+    StepFrameRegs after_load = { 0, 0, *scratch_word, 0, upper_first, upper_second, upper_third, upper_fourth };
+    return after_load;
 }
 
 /* 0804959C: bl IsScreenFadeActive; beq -> battle_stepFrame, else copy + reset. */
 Next battle_waitFadeThenLoadGraphics_804959C(void) {
-    wait_fade_then_load_graphics(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = wait_fade_then_load_graphics(&R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 

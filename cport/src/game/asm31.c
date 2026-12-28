@@ -27641,16 +27641,7 @@ static inline call_getBattleArmPositionMaybe_8018810_result_sub_80BF000 call_get
     return (call_getBattleArmPositionMaybe_8018810_result_sub_80BF000){ result.x, result.y };
 }
 
-typedef struct { BattleObject *r0; u32 r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_80BF000;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_80BF000 call_spawn_t1_0x0_EffectObject_sub_80BF000(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_80BF000){ G(BattleObject, R0), R2, R3, R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -27663,7 +27654,9 @@ enum {
     ATTACK_END_FRAME = 0x5A,
     EFFECT_CHARGING = 0x4E,
     EFFECT_FIRING = 0x4F,
-    FIRING_EFFECT_FRAMES = 0x14
+    FIRING_EFFECT_FRAMES = 0x14,
+    PHASE_SETUP_DONE = 4,       /* the charging effect has been started */
+    PHASE_AFTER_SHOT = 4        /* phase entered once the attack is over */
 };
 
 
@@ -27678,44 +27671,38 @@ static void spawn_arm_effect_sub_80BF000(BattleObject *obj, u32 effect_id, u32 l
     u32 y = obj->YCoord;
     u32 z = obj->ZCoord + (arm.y << 16);
 
-    call_spawn_t1_0x0_EffectObject_result_sub_80BF000 effect = call_spawn_t1_0x0_EffectObject_sub_80BF000(x, y, z, effect_id);
-    effect.r0->Timer = lifetime;
+    BattleObject *effect = spawn_effect_object_0(x, y, z, effect_id);
+    effect->Timer = lifetime;
 
-    call_PlaySoundEffect_sub_80BF000(sound, effect.r2);
+    /* The sound's second argument is the effect's Y coordinate, left over from the spawn. */
+    call_PlaySoundEffect_sub_80BF000(sound, y);
 }
 
 /* Charge-shot attack: show the charging effect, fire at frame 0x46, and move to
- * the next phase after frame 0x5A. */
-ChargeShotStep update_charge_shot(BattleObject *obj, u32 r1) {
-    ChargeShotStep step;
-    step.r1 = r1;
+ * the next phase after frame 0x5A. Only the advanced frame count is reported. */
+ChargeShotStep update_charge_shot(BattleObject *obj, u32 unused) {
+    ChargeShotStep step = {0};
 
     if (obj->PhaseInitialized == 0) {
         obj->Timer = 0;
         spawn_arm_effect_sub_80BF000(obj, EFFECT_CHARGING, CHARGE_START_FRAME, SOUND_BUSTER_CHARGE);
-        step.r1 = CHARGE_START_FRAME;
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+        obj->PhaseInitialized = PHASE_SETUP_DONE;
     }
 
-    if (obj->Timer == CHARGE_START_FRAME) {
+    if (obj->Timer == CHARGE_START_FRAME)
         spawn_arm_effect_sub_80BF000(obj, EFFECT_FIRING, FIRING_EFFECT_FRAMES, SOUND_UNK_72);
-        step.r1 = FIRING_EFFECT_FRAMES;
-    }
 
-    step.timer = (u32)obj->Timer + 1;
+    step.timer = obj->Timer + 1;
     obj->Timer = step.timer;
-    step.r0 = step.timer;
 
-    if (step.timer > ATTACK_END_FRAME) {
-        step.r0 = 4;
-        obj->CurPhaseAndPhaseInitialized = step.r0;
-    }
+    if (step.timer > ATTACK_END_FRAME)
+        obj->CurPhaseAndPhaseInitialized = PHASE_AFTER_SHOT;
     return step;
 }
 
 /* battle_quakePanelChargeShotTick_80BF000(r5 = battle object) */
 Next battle_quakePanelChargeShotTick_80BF000(void) {
-    ChargeShotStep step = update_charge_shot(G(BattleObject, R5), R1);
+    update_charge_shot(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

@@ -6,6 +6,15 @@
 #ifndef TYPED_CALLS_H
 #define TYPED_CALLS_H
 
+/* A world position followed, at +0xC, by the position it is compared against */
+typedef struct {
+    s32 WorldX;
+    s32 WorldY;
+    u8 pad_08[4];
+    s32 CameraX;
+    s32 CameraY;
+} ShakeCoords;
+
 /* sound_8000808: the operands of the addition its flags come from */
 typedef struct {
     u32 lhs;

@@ -4737,15 +4737,6 @@ Next sub_8031122(void) {
 
 /* ── battleObject_applyShakeOffsetAndProject_8031136 ── */
 
-/* layout as this function uses it: a world position followed, at +0xC, by the position it is compared against */
-typedef struct {
-    s32 WorldX;
-    s32 WorldY;
-    u8 pad_08[4];
-    s32 CameraX;
-    s32 CameraY;
-} ShakeCoords;
-
 void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos);
 
 /* Keep the shake offset of the position, then project the position to screen coordinates.
@@ -4959,6 +4950,7 @@ Next sub_80311F4(void) {
 /* Constants of the camera init. */
 enum {
     CAMERA_CENTER_EXTENT = 0x20,       /* scroll extent of a centered view */
+    CAMERA_SINGLE_POINT  = 1,          /* scroll delta mode: check only the first point */
     CAMERA_ACTIVE_BIT    = 1 << 0,     /* status: camera is active */
     CAMERA_READY_BIT     = 1 << 1,     /* status: camera is ready */
 };
@@ -4984,25 +4976,26 @@ static inline u32 call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
 }
 
-/* Result values of camera_initAndActivate_803123E. The entry values
- * setupArg, entryArg1, entryArg2 and cameraArg are restored from the
- * stack on exit, so they come back as they went in. */
+/* Result values of the camera init. The entry values setupArg, entryArg1,
+ * entryArg2 and cameraArg are handed back as they came in. */
 typedef struct {
     u32 setupArg, entryArg1, entryArg2, moveResult, cameraArg, statusWord;
 } CameraInitResult;
 
 /* Start the camera with a centered scroll, then flag it active.
- * setupArg and cameraArg seed sub_8031122. The scroll delta is halved and
- * applied to the camera. The active and ready bits are set on the way out. */
+ * setupArg (world position) and cameraArg (view owner) are projected to the
+ * screen. The scroll delta is halved and applied to the camera. The active and
+ * ready bits are set on the way out. */
 static CameraInitResult camera_initAndActivate(u32 setupArg, u32 entryArg1, u32 entryArg2,
                                                u32 cameraArg, u32 statusWord) {
     CameraInitResult out;
 
     u32 scrollBase = call_sub_8031122(setupArg, cameraArg);
 
-    /* Centered scroll: zero origin, centered extents, step of 1 */
+    /* Centered scroll: zero origin, centered extents */
     call_camera_computeScrollDelta_8030E8C_result delta =
-        call_camera_computeScrollDelta_8030E8C(scrollBase, 0, CAMERA_CENTER_EXTENT, 0, CAMERA_CENTER_EXTENT, 1);
+        call_camera_computeScrollDelta_8030E8C(scrollBase, 0, CAMERA_CENTER_EXTENT,
+                                               0, CAMERA_CENTER_EXTENT, CAMERA_SINGLE_POINT);
 
     u32 deltaX = delta.scrollX >> 1;
     s32 deltaY = (s32)delta.scrollY >> 1;
@@ -5010,7 +5003,6 @@ static CameraInitResult camera_initAndActivate(u32 setupArg, u32 entryArg1, u32 
     u32 moved =
         call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, deltaY);
 
-    /* The entry values are restored unchanged on the original's exit */
     out.setupArg = setupArg;
     out.entryArg1 = entryArg1;
     out.entryArg2 = entryArg2;
@@ -5866,14 +5858,7 @@ Next camera_edgeScrollTwoPass_8031420(void) {
 }
 
 /* ── battle_camScrollTwoPass_8031478 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
-static inline u32 call_sub_8031176(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_scrollAccumulateStep_8031176);
-    return R0;
-}
+u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
@@ -5887,13 +5872,8 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_8031478(u32 dx_raw, u32 dy
     return camera_move_by_delta(dx_raw, dy_raw, 0, 0).r3;
 }
 
-/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
-static inline u32 call_sub_8031136_sub_8031478(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
-    return R0;
-}
+
+u32 applyShakeOffsetAndProject(ShakeCoords *coords, SpriteViewOwner *owner);
 
 TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box, u32 start_x, u32 start_y, u32 end_x, u32 end_y, u32 mode, u32 previous_offset_x);
 /* generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 calls its typed function textbox_projectRaysAcrossSegment directly (C values, no guest registers) */
@@ -5902,46 +5882,53 @@ static inline u32 call_sub_8030F04_sub_8031478(u32 box, u32 end_y, u32 start_y, 
 }
 
 /* Two-pass camera scroll used during battle transitions.
- * Pass 1 nudges the camera horizontally; pass 2 (only if horizontal delta != 1)
- * nudges vertically. r12 accumulates a bitmask of both deltas. */
+ * Pass 1 nudges the camera horizontally; pass 2 (only if the horizontal move != 1)
+ * nudges it vertically. The scroll bits accumulate the results of both moves. */
 
-typedef struct { u32 r3; u32 r12; } cam_scroll_result_t;
+enum {
+    /* vertical boundary line of the horizontal pass */
+    BOUNDARY_LINE_X = 0x20,
+    BOUNDARY_LINE_END_Y = 0x20,
+    /* end of the segment the vertical pass casts rays across */
+    SEGMENT_END_Y = 0x20,
+};
 
-static cam_scroll_result_t two_pass_cam_scroll(u32 r0, u32 r5, u32 r12_in) {
-    /* Pass 1: adjust battle objects, then nudge camera horizontally (dy = 0). */
-    u32 r0a = call_sub_8031176(r0, r5);
-    u32 e8c = call_sub_8030E8C(r0a, 0x20, 0x20, 0, 0x20, 0);
-    u32 cam1 =
-        call_camera_moveByDelta_80310B0_sub_8031478(e8c, 0);
+typedef struct { u32 last_move; u32 scroll_bits; } cam_scroll_result_t;
 
-    /* Fold horizontal delta (shift 0) into the accumulated mask. */
-    u32 r12 = r12_in | cam1;
+static cam_scroll_result_t two_pass_cam_scroll(Rec_scroll_accumulate_step_srcBlock *coords,
+                                               SpriteViewOwner *owner, u32 scroll_bits) {
+    /* Pass 1: accumulate the scroll step, then nudge the camera horizontally (dy = 0). */
+    u32 bounds = scroll_accumulate_step(coords, owner);
+    u32 delta_x = call_sub_8030E8C(bounds, BOUNDARY_LINE_X, BOUNDARY_LINE_X,
+                                   0, BOUNDARY_LINE_END_Y, 0);
+    u32 horizontal_move = call_camera_moveByDelta_80310B0_sub_8031478(delta_x, 0);
 
-    /* If the camera shifted by exactly one unit horizontally, skip vertical pass. */
-    if (cam1 == 1)
-        return (cam_scroll_result_t){ .r3 = cam1, .r12 = r12 };
+    /* Fold the horizontal result (shift 0) into the accumulated mask. */
+    scroll_bits |= horizontal_move;
 
-    /* Pass 2: adjust objects in reverse, then nudge camera vertically (dx = 0). */
-    u32 r0b = call_sub_8031136_sub_8031478(r0, r5);
-    u32 f04 =
-        call_sub_8030F04_sub_8031478(r0b, 0x20, 0, 0 - 1, 0 - 1, 0);
-    u32 cam2 =
-        call_camera_moveByDelta_80310B0_sub_8031478(0, f04);
+    /* If the horizontal result is exactly one, skip the vertical pass. */
+    if (horizontal_move == 1)
+        return (cam_scroll_result_t){ .last_move = horizontal_move, .scroll_bits = scroll_bits };
 
-    /* Fold vertical delta (shift 1) into the mask. */
-    r12 |= (cam2 << 1);
+    /* Pass 2: apply the shake offset, then nudge the camera vertically (dx = 0). */
+    u32 box = applyShakeOffsetAndProject((ShakeCoords *)coords, owner);
+    u32 delta_y = call_sub_8030F04_sub_8031478(box, SEGMENT_END_Y, 0, -1, -1, 0);
+    u32 vertical_move = call_camera_moveByDelta_80310B0_sub_8031478(0, delta_y);
 
-    return (cam_scroll_result_t){ .r3 = cam2, .r12 = r12 };
+    /* Fold the vertical result (shift 1) into the mask. */
+    scroll_bits |= vertical_move << 1;
+
+    return (cam_scroll_result_t){ .last_move = vertical_move, .scroll_bits = scroll_bits };
 }
 
 /* battle_camScrollTwoPass_8031478(r0, r5, r12) -> r0 r1 r2 r3 r5 r12
  * r0, r1, r2, r5 are preserved (saved/restored via stack in the original).
  * r3, r12 are computed by the two-pass scroll. */
 Next battle_camScrollTwoPass_8031478(void) {
-    /* register form: preserve r0-r2,r5 across wrapper calls that clobber them */
     u32 s0 = R0, s1 = R1, s2 = R2, s5 = R5;
-    cam_scroll_result_t res = two_pass_cam_scroll(s0, s5, R12);
-    R0 = s0, R1 = s1, R2 = s2, R5 = s5, R3 = res.r3, R12 = res.r12;
+    cam_scroll_result_t res = two_pass_cam_scroll(G(Rec_scroll_accumulate_step_srcBlock, s0),
+                                                  G(SpriteViewOwner, s5), R12);
+    R0 = s0, R1 = s1, R2 = s2, R5 = s5, R3 = res.last_move, R12 = res.scroll_bits;
     RETURN_TO_CALLER();
 }
 

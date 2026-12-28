@@ -5888,68 +5888,42 @@ Next battle_waitSubStateFadeOutStep_803A03A(void) {
 }
 
 /* ── battle_waitFadeLoadGfxStep_803A054 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_waitFadeLoadGfxStep_803A054;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_waitFadeLoadGfxStep_803A054 call_IsScreenFadeActive_battle_waitFadeLoadGfxStep_803A054(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_waitFadeLoadGfxStep_803A054){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3; } call_copyMemory_8001850_result_battle_waitFadeLoadGfxStep_803A054;
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
-static inline call_copyMemory_8001850_result_battle_waitFadeLoadGfxStep_803A054 call_copyMemory_8001850_battle_waitFadeLoadGfxStep_803A054(void) {
-    GUEST_CALL(copyMemory_8001850);
-    return (call_copyMemory_8001850_result_battle_waitFadeLoadGfxStep_803A054){ R2, R3 };
-}
-
+u32 screen_fade_active_flag(void);
+void copy_init_data_blocks(void);
 u32 battle_resetStateAndSetMainJump(void);
-/* generated wrapper: battle_resetStateAndSetMainJump_803CCC0 calls its typed function battle_resetStateAndSetMainJump directly (C values, no guest registers) */
-static inline void call_battle_resetStateAndSetMainJump_803CCC0(void) {
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+
+enum {
+    FADE_STILL_ACTIVE_battle_waitFadeLoadGfxStep_803A054 = 1
+};
+
+/* While the first screen fade is active, keep running the battle frame. Once it has
+ * finished, load the graphics blocks, then reset the battle state and switch the
+ * main mode.
+ * The carried values are handed to the battle frame step, and what it leaves behind
+ * is returned; they are not otherwise interpreted here. */
+static StepFrameRegs battle_waitFadeLoadGfxStep(const u32 *liveCarried, u32 fadeLeftover,
+                                                u32 passedA, u32 passedB, u32 passedC, u32 passedD,
+                                                u32 carriedC, u32 carriedD, u32 carriedE, u32 carriedF) {
+    if (screen_fade_active_flag() == FADE_STILL_ACTIVE_battle_waitFadeLoadGfxStep_803A054)
+        return battle_stepFrame_body(*liveCarried, fadeLeftover, passedA, passedB, passedC,
+                                     passedD, carriedC, carriedD, carriedE, carriedF);
+
+    copy_init_data_blocks();
     battle_resetStateAndSetMainJump();
-}
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_battle_waitFadeLoadGfxStep_803A054;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_waitFadeLoadGfxStep_803A054 call_battle_stepFrame_battle_waitFadeLoadGfxStep_803A054(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_waitFadeLoadGfxStep_803A054){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* battle_waitFadeLoadGfxStep_803A054: if no screen fade is running, run the normal
- * battle frame step; otherwise finish the fade-in load: copy memory, then reset the
- * battle state and set the main jump. The last callee leaves the flags and registers
- * as the original does. */
-static void battle_waitFadeLoadGfxStep(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
-                                       u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_IsScreenFadeActive_result_battle_waitFadeLoadGfxStep_803A054 fade = call_IsScreenFadeActive_battle_waitFadeLoadGfxStep_803A054();
-
-    if (fade.z) {
-        /* No fade is active: step the battle frame. IsScreenFadeActive left its
-         * result in r3, which stepFrame receives as its r3 argument. */
-        call_battle_stepFrame_battle_waitFadeLoadGfxStep_803A054(r2, fade.r3, r4, r5, r6, r7, r8, r9, r11, r12);
-        return;
-    }
-
-    /* A fade is still running: copy the pending memory block, then reset the
-     * battle state and set the main jump. */
-    call_copyMemory_8001850_battle_waitFadeLoadGfxStep_803A054();
-    call_battle_resetStateAndSetMainJump_803CCC0();
+    /* the first carried value is read only now, as the calls above may have changed it */
+    return (StepFrameRegs){ 0, 0, *liveCarried, fadeLeftover, carriedC, carriedD, carriedE, carriedF };
 }
 
 /* 0803A054: push {r4-r7,lr} ... pop {r4-r7,pc} */
 Next battle_waitFadeLoadGfxStep_803A054(void) {
-    battle_waitFadeLoadGfxStep(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    R3 = 0;
+    StepFrameRegs res = battle_waitFadeLoadGfxStep(&R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 

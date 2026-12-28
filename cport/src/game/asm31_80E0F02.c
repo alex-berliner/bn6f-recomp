@@ -26193,17 +26193,6 @@ Next battle_objectDispatchByAction(void) {
 
 /* ── object_phaseStealPanels ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7; } call_object_setPanelAlliance_result;
-/* register form: generated wrapper: object_setPanelAlliance has no typed C interface yet */
-static inline call_object_setPanelAlliance_result call_object_setPanelAlliance(u32 r0, u32 r1, u32 r2, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R7 = r7;
-    GUEST_CALL(object_setPanelAlliance);
-    return (call_object_setPanelAlliance_result){ R3, R4, G(BattleObject, R5), R6, R7 };
-}
-
 u32 set_panel_alliance_timer_long(u32 panel);
 /* generated wrapper: object_setPanelAllianceTimerLong calls its typed function set_panel_alliance_timer_long directly (C values, no guest registers) */
 static inline u32 call_object_setPanelAllianceTimerLong(u32 panel) {
@@ -26211,39 +26200,37 @@ static inline u32 call_object_setPanelAllianceTimerLong(u32 panel) {
     return 0x708;
 }
 
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_phaseStealPanels;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_phaseStealPanels call_PlaySoundEffect_object_phaseStealPanels(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_phaseStealPanels){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PanelAllianceResult set_panel_alliance(u32 panelX, u32 panelY, u32 alliance, u32 preservedFirst, BattleObject *preservedSecond, u32 preservedThird, u32 context);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* object_phaseStealPanels: 080E6600-080E6644 THUMB, bn6f asm31.s:107846 */
 
 #define STEAL_PHASE_TIMER_START   0x13   /* frames the stolen panels stay in this phase */
+#define STEAL_PHASE_INITIALIZED   4      /* PhaseInitialized once the panels are claimed */
 #define STEAL_PHASE_ACTION_DONE   4      /* CurAction once the phase ends */
 #define SFX_STEAL_PANELS          0x12A  /* 0x2B + 0xFF in the original */
+#define SIGN_BIT                  0x80000000u
+#define LARGEST_POSITIVE          0x7FFFFFFFu
 
 
+/* Pick two compare operands whose subtraction gives the wanted carry and overflow. */
 static void cmp_operands_for_cv_object_phaseStealPanels(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry && !overflow) {
-        *a = 0;           *b = 0;
+        *a = 0;                *b = 0;
     } else if (carry && overflow) {
-        *a = 0x80000000u; *b = 1;
+        *a = SIGN_BIT;         *b = 1;
     } else if (!overflow) {
-        *a = 0;           *b = 1;
+        *a = 0;                *b = 1;
     } else {
-        *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu;
+        *a = LARGEST_POSITIVE; *b = -1;
     }
 }
 
 /* One frame of the steal phase for battle object `obj`.
- * r2_in and r7_in are the entry values of r2 and r7. */
-steal_phase_result object_steal_panels_step(BattleObject *obj, u32 r2_in, u32 r7_in) {
+ * sound_param goes on to the sound effect unless the panels are claimed this frame;
+ * context is handed through to the panel claim. */
+steal_phase_result object_steal_panels_step(BattleObject *obj, u32 sound_param, u32 context) {
     steal_phase_result res;
-    u32 r2 = r2_in;
     u32 timer;
 
     /* First frame: take over the two panels and restart the timer. */
@@ -26252,19 +26239,19 @@ steal_phase_result object_steal_panels_step(BattleObject *obj, u32 r2_in, u32 r7
         u32 panel_y = obj->PanelY;
         u32 other_alliance = obj->Alliance ^ 1;
 
-        obj = call_object_setPanelAlliance(panel_x, panel_y, other_alliance, r7_in).r5;
-        r2 = call_object_setPanelAllianceTimerLong(panel_x);
+        obj = set_panel_alliance(panel_x, panel_y, other_alliance, 0, obj, 0, context).preservedSecond;
+        sound_param = call_object_setPanelAllianceTimerLong(panel_x);
 
         obj->Timer = STEAL_PHASE_TIMER_START;
-        obj->PhaseInitialized = STEAL_PHASE_ACTION_DONE;
+        obj->PhaseInitialized = STEAL_PHASE_INITIALIZED;
     }
 
     /* Count the timer down. */
     timer = obj->Timer;
     obj->Timer = timer - 1;
 
-    if ((s32)(timer - 1) > 0) {
-        /* Still running. The flags are those of timer - 1, i.e. */
+    if (timer > 1) {
+        /* Still running: the flags are those of timer - 1. */
         res.cmp_a = timer;
         res.cmp_b = 1;
         return res;
@@ -26272,12 +26259,16 @@ steal_phase_result object_steal_panels_step(BattleObject *obj, u32 r2_in, u32 r7
 
     /* Timer expired: play the sound and end the phase. */
     obj->CurAnim = 0;
-    call_PlaySoundEffect_result_object_phaseStealPanels sfx = call_PlaySoundEffect_object_phaseStealPanels(SFX_STEAL_PANELS, r2);
-    obj = sfx.r5;
+    SoundQueueFlags sound = play_sound_effect(SFX_STEAL_PANELS, sound_param);
     obj->CurAction = STEAL_PHASE_ACTION_DONE;
     obj->CurPhaseAndPhaseInitialized = 0;
 
-    cmp_operands_for_cv_object_phaseStealPanels(sfx.c, sfx.v, &res.cmp_a, &res.cmp_b);
+    /* Carry and overflow stay as the sound call's final addition left them. */
+    u32 sum = sound.lhs + sound.rhs;
+    bool carry = sum < sound.lhs;
+    bool overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
+
+    cmp_operands_for_cv_object_phaseStealPanels(carry, overflow, &res.cmp_a, &res.cmp_b);
     return res;
 }
 

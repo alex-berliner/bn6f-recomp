@@ -1573,50 +1573,32 @@ Next MapScriptCmd_jump_if_in_pet_menu(void) {
 }
 
 /* ── MapScriptCutsceneCmd_set_screen_fade ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 read_map_script_byte(u8 *base, u32 offset);
-typedef struct { u32 value; u8 *cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(u32 offset, u8 *base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade){ result, base };
-}
-
-typedef struct { u32 speedAfter, scratchA, scratchB, varsAfter; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R3, R5 };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
 /* Map script command: start a screen fade.
  * The first argument byte is either an index into the script variables (the
  * fade id and speed are then the bytes at index and index+1), or 0xFF, in
  * which case both are read as literals. Advances the script cursor. */
-#define SCREEN_FADE_IMMEDIATE 0xFF
-
 enum {
+    SCREEN_FADE_IMMEDIATE = 0xFF,   /* variable index meaning "literal bytes follow" */
     SCREEN_FADE_ARG_VAR_INDEX = 1,  /* script offset of the variable index */
     SCREEN_FADE_ARG_FADE_ID = 2,    /* script offset of the literal fade id */
     SCREEN_FADE_ARG_SPEED = 3,      /* script offset of the literal fade speed */
-    SCREEN_FADE_CMD_SIZE = 4        /* bytes the cursor advances past */
+    SCREEN_FADE_CMD_SIZE = 4,       /* bytes the cursor advances past */
+    FIRST_FADE_SLOT_OFFSET = 0      /* the command always uses the first fade slot */
 };
 
 typedef struct {
-    u32 lastByte;  /* final variable index, or the literal speed */
-    u32 cursor;    /* script cursor after the command */
+    u32 lastByte;           /* final variable index, or the literal speed */
+    u8 *cursor;             /* script cursor after the command */
+    ScreenFadeResult fade;  /* what starting the fade left behind */
 } ScreenFadeCmdResult;
 
-static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u32 cursor) {
+static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u8 *cursor, u32 priorFadeParams) {
     ScreenFadeCmdResult out;
-    u32 fadeId, fadeSpeed, lastByte;
-
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade selector =
-        call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_VAR_INDEX, G(u8, cursor));
-    lastByte = selector.value;
-    cursor = (uintptr_t)selector.cursor;
+    u32 fadeId, fadeSpeed;
+    u32 lastByte = read_map_script_byte(cursor, SCREEN_FADE_ARG_VAR_INDEX);
 
     if (lastByte != SCREEN_FADE_IMMEDIATE) {
         /* Fade id and speed come from two consecutive script variables. */
@@ -1625,31 +1607,26 @@ static ScreenFadeCmdResult run_screen_fade_cmd(const u8 *scriptVars, u32 cursor)
         fadeSpeed = scriptVars[lastByte];
     } else {
         /* Fade id and speed follow as literal bytes. */
-        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade idRead =
-            call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_FADE_ID, G(u8, cursor));
-        fadeId = idRead.value;
-        cursor = (uintptr_t)idRead.cursor;
-
-        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_screen_fade speedRead =
-            call_ReadMapScriptByte_MapScriptCutsceneCmd_set_screen_fade(SCREEN_FADE_ARG_SPEED, G(u8, cursor));
-        fadeSpeed = speedRead.value;
-        cursor = (uintptr_t)speedRead.cursor;
+        fadeId = read_map_script_byte(cursor, SCREEN_FADE_ARG_FADE_ID);
+        fadeSpeed = read_map_script_byte(cursor, SCREEN_FADE_ARG_SPEED);
         lastByte = fadeSpeed;  /* the last literal read is left as the result */
     }
 
-    call_SetScreenFade(fadeId, fadeSpeed);
-    cursor += SCREEN_FADE_CMD_SIZE;
-
+    out.fade = set_screen_fade(fadeId, fadeSpeed, priorFadeParams,
+                               (uintptr_t)scriptVars, FIRST_FADE_SLOT_OFFSET);
     out.lastByte = lastByte;
-    out.cursor = cursor;
+    out.cursor = cursor + SCREEN_FADE_CMD_SIZE;
     return out;
 }
 
 /* MapScriptCutsceneCmd_set_screen_fade: 08035D6A-08035D98 THUMB */
 Next MapScriptCutsceneCmd_set_screen_fade(void) {
-    ScreenFadeCmdResult cmd = run_screen_fade_cmd(G(u8, R5), R7);
+    ScreenFadeCmdResult cmd = run_screen_fade_cmd(G(u8, R5), G(u8, R7), R2);
+    R1 = cmd.fade.timer;
+    R2 = cmd.fade.fade_params;
+    R3 = cmd.fade.slot_offset;
     R4 = cmd.lastByte;
-    R7 = cmd.cursor;
+    R7 = (uintptr_t)cmd.cursor;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

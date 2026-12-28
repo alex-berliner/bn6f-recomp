@@ -6601,90 +6601,77 @@ Next ai_attackSetupWithTempObject_80ED57C(void) {
 }
 
 /* ── ai_attackStepFire ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_attackStepFire;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_ai_attackStepFire call_object_getFrontDirection_ai_attackStepFire(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_ai_attackStepFire){ R0 };
-}
+FrontDirection front_direction_of(BattleObject *obj);
+u32 spawn_attack_object_3B(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *spawner, u32 damage, AIAttackVars *attackVars);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_aiAttack_spawnPanelAttackObject_80CB686_result;
-/* register form: generated wrapper: aiAttack_spawnPanelAttackObject_80CB686 has no typed C interface yet */
-static inline call_aiAttack_spawnPanelAttackObject_80CB686_result call_aiAttack_spawnPanelAttackObject_80CB686(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(aiAttack_spawnPanelAttackObject_80CB686);
-    return (call_aiAttack_spawnPanelAttackObject_80CB686_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+enum {
+    STEP_FIRE_INTERVAL_FRAMES = 14
+};
 
-/* The original builds the spawn argument in r3 as 0x10 << 16. */
-#define PANEL_ATTACK_SPAWN_R3 (0x10u << 16)
+/* Height argument of the spawned panel attack. */
+#define PANEL_ATTACK_SPAWN_Z (0x10u << 16)
+
+/* What a shot leaves for the caller; each value stays as passed in while the step is still waiting. */
+typedef struct {
+    u32 targetColumn;
+    u32 spawnResult;
+    u32 spawnParams;
+    u32 damage;
+} AttackStepShot;
 
 /* Fire the step of an attack: count down the step timer, and once it runs out
  * spawn a panel attack in front of the object and count down the charge. */
-void attack_step_fire(BattleObject *battleObject, AIAttackVars *attackVars) {
+static AttackStepShot attack_step_fire(BattleObject *battleObject, AIAttackVars *attackVars, AttackStepShot shot) {
     s32 stepTimer;
-    u16 chargeCycles;
     s32 chargeLeft;
-    BattleObject *tempAttack;
-    u32 frontDirection;
-    u32 column;
     u32 panelY;
-    u32 damage;
-    u32 boost2;
-    u32 initFlag;
+    u32 element;
 
     /* Count down the step timer. While it is still above zero, just wait. */
     stepTimer = attackVars->StepTimer - 1;
     attackVars->StepTimer = stepTimer;
     if (stepTimer > 0) {
-        return;
+        return shot;
     }
 
-    /* First step after the wait: mark the temp attack object and set the element to 4. */
+    /* First step after the wait: advance the temp attack object's animation and set the element. */
     if (attackVars->AttackElement == 0) {
-        tempAttack = battleObject->AIDataPtr->TempAttackObjectPtr;
-        tempAttack->CurAnim = (u32)tempAttack->CurAnim + 1;
+        BattleObject *tempAttack = battleObject->AIDataPtr->TempAttackObjectPtr;
+        tempAttack->CurAnim++;
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
     /* Reset the step timer and load the next timer from the charge table. */
-    attackVars->StepTimer = 0xE;
-    chargeCycles = attackVars->ChargeCycles;
-    attackVars->TimerOrCycles = dword_80ED618[chargeCycles];
+    attackVars->StepTimer = STEP_FIRE_INTERVAL_FRAMES;
+    attackVars->TimerOrCycles = dword_80ED618[attackVars->ChargeCycles];
 
     /* Spawn the panel attack on the panel in front of the object. */
-    frontDirection = call_object_getFrontDirection_ai_attackStepFire((uintptr_t)battleObject).r0;
-    column = frontDirection + battleObject->PanelX;
+    shot.targetColumn = front_direction_of(battleObject).facing_multiplier + battleObject->PanelX;
     panelY = battleObject->PanelY;
-    damage = attackVars->DamageAndExtraDamage + attackVars->AttackBoost;
-    boost2 = attackVars->BoostTimerAndStepIndexes;
-    initFlag = attackVars->HitElementFlags;
-    call_aiAttack_spawnPanelAttackObject_80CB686(column, panelY, initFlag, PANEL_ATTACK_SPAWN_R3,
-                                                 boost2, (uintptr_t)battleObject, damage, (uintptr_t)attackVars);
+    shot.damage = attackVars->DamageAndExtraDamage + attackVars->AttackBoost;
+    shot.spawnParams = attackVars->BoostTimerAndStepIndexes;
+    element = attackVars->HitElementFlags;
+    shot.spawnResult = spawn_attack_object_3B(shot.targetColumn, panelY, element, PANEL_ATTACK_SPAWN_Z,
+                                              shot.spawnParams, battleObject, shot.damage, attackVars);
 
-    /* Count down the charge. Once it runs out, the hit element becomes 8. */
-    chargeCycles = attackVars->ChargeCycles;
-    chargeLeft = chargeCycles - 1;
+    /* Count down the charge. Once it runs out, move on to the next step. */
+    chargeLeft = attackVars->ChargeCycles - 1;
     attackVars->ChargeCycles = chargeLeft;
-    if (chargeLeft > 0) {
-    } else {
+    if (chargeLeft <= 0) {
         attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
     }
 
-    /* C is the no-borrow flag of the charge countdown, which is set exactly when the charge was not 0. */
+    return shot;
 }
 
 Next ai_attackStepFire(void) {
-    attack_step_fire(G(BattleObject, R5), G(AIAttackVars, R7));
+    u32 object = R5;
+    AttackStepShot shot = attack_step_fire(G(BattleObject, R5), G(AIAttackVars, R7), (AttackStepShot){ R1, R3, R4, R6 });
+    R1 = shot.targetColumn;
+    R3 = shot.spawnResult;
+    R4 = shot.spawnParams;
+    R6 = shot.damage;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -9130,84 +9117,60 @@ Next riskyHoneyAttack_exit_80EDDFC(void) {
 }
 
 /* ── riskyHoneyAttack_update_sub_80EDE4A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_riskyHoneyAttack_update_sub_80EDE4A(u32 obj) {
-    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
-}
-
-typedef struct { u32 r2, r3; BattleObject *r5; u32 r7; } call_spawnRiskyHoneyObject_80D32FE_result;
-/* register form: generated wrapper: spawnRiskyHoneyObject_80D32FE has no typed C interface yet */
-static inline call_spawnRiskyHoneyObject_80D32FE_result call_spawnRiskyHoneyObject_80D32FE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    GUEST_CALL(spawnRiskyHoneyObject_80D32FE);
-    return (call_spawnRiskyHoneyObject_80D32FE_result){ R2, R3, G(BattleObject, R5), R7 };
-}
-
+u32 spawn_risky_honey(u32 panel_x, u32 panel_y, u32 element, u32 spawn_z, u32 spawn_params, BattleObject *parent, u32 damage);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_riskyHoneyAttack_update_sub_80EDE4A(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
 /* riskyHoneyAttack_update_sub_80EDE4A: 080EDE4A-080EDE7E THUMB.
  * Spawns a Risky Honey object on the panel in front of the attacker, then
- * points the spawned object's temp attack at the attack animation and plays
+ * points the attacker's temp attack object at the attack animation and plays
  * the attack sound. */
 
-#define RISKY_HONEY_ANIM_ATTACK    1u
-#define RISKY_HONEY_ANIM_RESET     0xFFu
-#define RISKY_HONEY_SPAWN_FLAGS    0x100000u   /* 0x10 << 16 */
-#define SOUND_RISKY_HONEY_ATTACK   0x1A8u      /* 0xA9 + 0xFF */
+enum {
+    RISKY_HONEY_ANIM_ATTACK = 1,
+    RISKY_HONEY_ANIM_RESET = 0xFF,
+    RISKY_HONEY_SPAWN_Z = 0x100000,
+    SOUND_RISKY_HONEY_ATTACK = 0x1A8
+};
 
-/* Spawns the hazard and starts its attack animation. Returns the r1 value the
- * original leaves behind: the reset value it stored before PlaySoundEffect. */
-u32 riskyHoneyAttack_update(BattleObject *object, AIAttackVars *attackVars) {
+/* Spawns the hazard and starts the attack animation. Returns the element the
+ * hazard was spawned with. */
+static u32 riskyHoneyAttack_update(BattleObject *object, AIAttackVars *attackVars) {
     /* Panel the attacker faces, offset by the attacker's own panel column. */
-    u32 frontOffset = call_object_getFrontDirection_riskyHoneyAttack_update_sub_80EDE4A((uintptr_t)object);
+    u32 frontOffset = front_direction_of(object).facing_multiplier;
     u32 column = frontOffset + object->PanelX;
     u32 row = object->PanelY;
 
     /* Attack parameters for the spawned hazard. */
-    u32 attackBoost2 = attackVars->BoostTimerAndStepIndexes;
+    u32 spawnParams = attackVars->BoostTimerAndStepIndexes;
     u32 damage = attackVars->DamageAndExtraDamage
                + attackVars->AttackBoost;
-    u32 initFlag = attackVars->HitElementFlags;
+    u32 element = attackVars->HitElementFlags;
 
-    call_spawnRiskyHoneyObject_80D32FE_result spawn =
-        call_spawnRiskyHoneyObject_80D32FE(column, row, initFlag,
-                                           RISKY_HONEY_SPAWN_FLAGS,
-                                           attackBoost2, object, damage);
+    u32 soundParam = spawn_risky_honey(column, row, element,
+                                       RISKY_HONEY_SPAWN_Z,
+                                       spawnParams, object, damage);
 
-    /* The spawned object's AI data holds the temp attack object to animate. */
-    {
-        BattleObject *spawnedObject = spawn.r5;
-        AIData *aiData = G(AIData, G(BattleObject, spawnedObject)->AIDataPtr);
-        BattleObject *tempAttack = aiData->TempAttackObjectPtr;
+    /* The attacker's AI data holds the temp attack object to animate. */
+    AIData *aiData = object->AIDataPtr;
+    BattleObject *tempAttack = aiData->TempAttackObjectPtr;
 
-        tempAttack->CurAnim = RISKY_HONEY_ANIM_ATTACK;
-        tempAttack->CurAnimCopy = RISKY_HONEY_ANIM_RESET;
-    }
+    tempAttack->CurAnim = RISKY_HONEY_ANIM_ATTACK;
+    tempAttack->CurAnimCopy = RISKY_HONEY_ANIM_RESET;
 
-    call_PlaySoundEffect_riskyHoneyAttack_update_sub_80EDE4A(SOUND_RISKY_HONEY_ATTACK, spawn.r2);
-    return RISKY_HONEY_ANIM_RESET;
+    play_sound_effect(SOUND_RISKY_HONEY_ATTACK, soundParam);
+    return element;
 }
 
-/* Thin adapter: inputs r5 (object), r7 (attack vars).
- * The spawn and sound callees clobber r4 and r6, which the original pushes and
- * pops, so they are saved here and restored on the return path. */
+/* Thin adapter: inputs r5 (object), r7 (attack vars). The element goes out in
+ * r3 and the animation reset value in r1. The original keeps r4 to r6, so they
+ * are held across the call. */
 Next riskyHoneyAttack_update_sub_80EDE4A(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    R1 = riskyHoneyAttack_update(G(BattleObject, R5), G(AIAttackVars, R7));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    R3 = riskyHoneyAttack_update(G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = RISKY_HONEY_ANIM_RESET;
     R4 = savedR4;
+    R5 = savedR5;
     R6 = savedR6;
     RETURN_TO_CALLER();
 }
@@ -73140,17 +73103,7 @@ Next ai_diveManWaveAttackSpawn(void) {
 }
 
 /* ── battle_highlightTargetColumns ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result_battle_highlightTargetColumns;
-/* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
-static inline call_object_getClosestPanelMatchingRowFiltered_result_battle_highlightTargetColumns call_object_getClosestPanelMatchingRowFiltered_battle_highlightTargetColumns(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_getClosestPanelMatchingRowFiltered);
-    return (call_object_getClosestPanelMatchingRowFiltered_result_battle_highlightTargetColumns){ R0, R1, R2, R3, R4, R5 };
-}
+PanelSearchWithCompare search_row_for_panel_object_getClosestPanelMatchingRowFiltered(u32 alliance, u32 row, u32 wantedSet, u32 wantedClear, u32 callerValueA, BattleObject *callerValueB);
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 /* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
@@ -73158,49 +73111,35 @@ static inline u32 call_object_checkPanelParameters_battle_highlightTargetColumns
     return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
 }
 
-typedef struct { u32 r1, r2, r3, r4; } call_object_highlightPanelRegion_result_battle_highlightTargetColumns;
-/* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
-static inline call_object_highlightPanelRegion_result_battle_highlightTargetColumns call_object_highlightPanelRegion_battle_highlightTargetColumns(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_highlightPanelRegion);
-    return (call_object_highlightPanelRegion_result_battle_highlightTargetColumns){ R1, R2, R3, R4 };
-}
+HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY, u32 shape, u32 flipArgs);
 
-/* Per-alliance filter masks for object_getClosestPanelMatchingRowFiltered (8 bytes each). */
-#define CLOSEST_PANEL_FILTERS   A_byte_80FE780
-/* Per-alliance panel parameters for object_checkPanelParameters (8 bytes each). */
-#define CHECK_PANEL_PARAMS      A_byte_80FE794
-
-#define FIRST_ROW 1
-#define LAST_ROW  3
+enum {
+    FIRST_ROW = 1,
+    LAST_ROW = 3,
+    TARGET_HIGHLIGHT_SHAPE_battle_highlightTargetColumns = 6      /* offset list of the 6-panel column region */
+};
 
 /* For each battlefield row, find the closest matching panel for this object's side. If that panel
- * passes the parameter check, highlight a region there. */
+ * passes the parameter check, highlight a region there.
+ * The search filters and the check parameters are per alliance. */
 u32 highlight_target_columns(BattleObject *object) {
-    u32 last_r1 = 0;
     for (u32 row = FIRST_ROW; row <= LAST_ROW; row++) {
         u32 alliance = object->Alliance;
-        Rec_byte_80FE780 *filters = G(Rec_byte_80FE780, CLOSEST_PANEL_FILTERS + alliance * 8);
-        call_object_getClosestPanelMatchingRowFiltered_result_battle_highlightTargetColumns panel =
-            call_object_getClosestPanelMatchingRowFiltered_battle_highlightTargetColumns(alliance, row,
-                                                           filters->unk_00, filters->unk_04);
-        last_r1 = panel.r1;
-        if (panel.r0 == 0)
+        const Rec_byte_80FE780 *filter = &byte_80FE780[alliance];
+        PanelSearchWithCompare found = search_row_for_panel_object_getClosestPanelMatchingRowFiltered(
+            alliance, row, filter->unk_00, filter->unk_04, row, object);
+        u32 column = found.search.position;
+        if (column == 0)
             continue;                       /* no panel found in this row */
 
-        alliance = object->Alliance;
-        Rec_byte_80FE794 *params = G(Rec_byte_80FE794, CHECK_PANEL_PARAMS + alliance * 8);
-        if (call_object_checkPanelParameters_battle_highlightTargetColumns(panel.r0, panel.r1,
+        const Rec_byte_80FE794 *params = &byte_80FE794[object->Alliance];
+        if (call_object_checkPanelParameters_battle_highlightTargetColumns(column, row,
                                              params->unk_00, params->unk_04) == 0)
             continue;
 
-        last_r1 = call_object_highlightPanelRegion_battle_highlightTargetColumns(panel.r0, panel.r1, 6,
-                                                   object->AllianceAndDirectionFlip).r1;
+        highlight_panel_region(column, row, TARGET_HIGHLIGHT_SHAPE_battle_highlightTargetColumns, object->AllianceAndDirectionFlip);
     }
-    return last_r1;
+    return LAST_ROW;                        /* the row of the last search, which one caller keeps */
 }
 
 Next battle_highlightTargetColumns(void) {
