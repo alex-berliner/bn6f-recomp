@@ -409,7 +409,7 @@ static TargetablePanel probe_panel_chain(BattleObject *object, u32 limit_column,
 
     for (;;) {
         TargetablePanel panel = find_targetable_panel(object->PanelX, probe_row, offsets, object,
-                                                      (u32)(uintptr_t)object, limit_column);
+                                                      (uintptr_t)object, limit_column);
         if (panel.column != 0)
             return panel;
 

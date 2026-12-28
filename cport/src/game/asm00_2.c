@@ -392,7 +392,7 @@ static void apply_enemy_chip_deduction(BattleObject *battle_obj, AIData *enemy, 
     /* Damage comes from the element table, indexed by the chip's element. */
     u32 damage = byte_800EEF8[chip->ElemIdx];
     /* The original indexes this halfword table by the record's address. */
-    word_200F3C4[(u32)(uintptr_t)enemy] = damage;
+    word_200F3C4[(uintptr_t)enemy] = damage;
 
     /* Subtract the damage, clamping at zero. */
     u32 remaining = enemy->JoypadReleased;

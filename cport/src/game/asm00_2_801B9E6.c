@@ -752,7 +752,7 @@ static ObjectSpriteUpdate update_object_sprite_frame(
     BattlePauseQuery pause = query_battle_paused();
     if (pause.paused != 0) {
         update.result = (struct updateSprite_out){
-            pause.paused, (u32)(uintptr_t)pause.game_state, pause.paused
+            pause.paused, (uintptr_t)pause.game_state, pause.paused
         };
         return update;
     }
@@ -1323,7 +1323,7 @@ void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 objec
 
             while ((dx = list[offset]) != PANEL_LIST_END) {
                 u32 x = panelX + dx * direction;
-                u32 y = panelY + (u32)list[offset + 1];
+                u32 y = panelY + list[offset + 1];
                 offset += PANEL_OFFSET_PAIR_BYTES;
 
                 if (call_object_isValidPanel(x, y) != 0)
@@ -1988,7 +1988,7 @@ void draw_chip_counts_oam(u32 side) {
             continue;
 
         u32 count = select_chip_for_use(
-            entry->unk_04, (u32)(uintptr_t)entry, &eStruct2035280, remaining, attr2).chips_held;
+            entry->unk_04, (uintptr_t)entry, &eStruct2035280, remaining, attr2).chips_held;
         if (count == 0)
             continue;
 

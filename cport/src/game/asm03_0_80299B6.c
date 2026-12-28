@@ -146,7 +146,7 @@ TutorialEmotionCheck tutorialCheckEmotionMsg(BattleObject *actor) {
     BattleEmotion lookup;
 
     check.message = 0;
-    check.actorAddr = (u32)(uintptr_t)actor;
+    check.actorAddr = (uintptr_t)actor;
     if (actor->Param4 != TUTORIAL_ACTOR_TYPE)
         return check;
 

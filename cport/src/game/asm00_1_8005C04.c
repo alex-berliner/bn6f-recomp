@@ -991,7 +991,7 @@ MapTransitionRegs begin_map_transition(u32 keptValue) {
 
     /* The fade is started here, so there is no earlier parameter address or slot offset to keep. */
     ScreenFadeResult fade = set_screen_fade(MAP_TRANSITION_FADE_TYPE, MAP_TRANSITION_FADE_STEP, 0,
-                                            (u32)(uintptr_t)gameState, 0);
+                                            (uintptr_t)gameState, 0);
 
     /* Switch the game state to the pet scene once the fade completes.
      * The store goes through the game state pointer loaded at entry. */
@@ -2482,7 +2482,7 @@ static void init_chatbox_window(const u32 *request) {
 
     call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE_chatbox_initWindowReqAndEnqueue, EDGE_TABLE_EDGE);
     /* the queued task takes the address of WIN0H as its destination */
-    call_enqueue_task(A_chatboxDiagonalEdgeTable, (u32)(uintptr_t)&REG_WIN0H,
+    call_enqueue_task(A_chatboxDiagonalEdgeTable, (uintptr_t)&REG_WIN0H,
                       WINDOW_TRANSFER_COUNT, WINDOW_TRANSFER_CONTROL);
 }
 

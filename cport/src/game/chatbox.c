@@ -159,7 +159,7 @@ enum {
  * may change it. */
 static void queue_next_script_desc(void) {
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    copy_halfwords_CopyHalfwords(A_byte_803FD94, (u32)(uintptr_t)&chatbox->NextScriptDesc,
+    copy_halfwords_CopyHalfwords(A_byte_803FD94, (uintptr_t)&chatbox->NextScriptDesc,
                                  NEXT_SCRIPT_DESC_BYTES);
 }
 
@@ -7061,8 +7061,8 @@ static BufferedStringCall chatbox_call_buffered_string(const u8 *cursor, Chatbox
     chatbox->TextScriptTimer++;
 
     const u8 *next_cursor = cursor + CALL_COMMAND_LENGTH;
-    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)call.slot;
-    chatbox->ReturnScriptPtr = (u32)(uintptr_t)next_cursor;
+    chatbox->TextScriptCursorPtr = (uintptr_t)call.slot;
+    chatbox->ReturnScriptPtr = (uintptr_t)next_cursor;
 
     record->ReturnCursors[chatbox->TextScriptDepth - 1] = next_cursor;
 

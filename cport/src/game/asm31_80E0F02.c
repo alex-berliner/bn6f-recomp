@@ -2674,7 +2674,7 @@ static SpawnRelatedResult_sub_80E37D2 spawn_placed_object(u32 panelX, u32 panelY
         obj->ChipIDAndZ16Save = chipIdWord;
     }
 
-    SpawnRelatedResult_sub_80E37D2 out = { (u32)(uintptr_t)obj, element, source, damage };
+    SpawnRelatedResult_sub_80E37D2 out = { (uintptr_t)obj, element, source, damage };
     return out;
 }
 
@@ -10444,7 +10444,7 @@ illusion_spawn_result spawn_illusion_object(u32 x, u32 y, u32 z, u32 params,
     BattleObject *object = spawned.object;
 
     illusion_spawn_result out;
-    out.object_address = (u32)(uintptr_t)object;
+    out.object_address = (uintptr_t)object;
     out.header_flags_or_slot_map = spawned.list_head_or_slot_map;
     out.pause_flag_or_slot_mask = spawned.neighbor_or_slot_mask;
     out.z_or_pool_end = spawned.z_or_pool_end;
@@ -13822,9 +13822,9 @@ u32 spawn_linked_child_battleObject_spawnLinkedChildAtOwnerPos_80E40C2(u32 x, u3
     child->YCoord = owner->YCoord;
     child->ZCoord = owner->ZCoord;
     child->RelatedObject1Ptr = owner;
-    child->ExtraWord60 = (u32)(uintptr_t)child_slot;
+    child->ExtraWord60 = (uintptr_t)child_slot;
     /* the slot takes the whole child address, a 32-bit store */
-    *(u32 *)child_slot = (u32)(uintptr_t)child;
+    *(u32 *)child_slot = (uintptr_t)child;
 
     /* Read after the store above, same order as the original. */
     {
@@ -29595,7 +29595,7 @@ static LinkedCopySpawn spawn_linked_copy(u32 panelX, u32 panelY, u32 element, u3
     SpawnedBattleObject spawned = spawn_type4(LINKED_COPY_TYPE4_INDEX, panelY, element, spawnZ, spawnParams);
     BattleObject *object = spawned.object;
 
-    result.object = (u32)(uintptr_t)object;
+    result.object = (uintptr_t)object;
     result.element = element;
     result.parent = (uintptr_t)parent;
 

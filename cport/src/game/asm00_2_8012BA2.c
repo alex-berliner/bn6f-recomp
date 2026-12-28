@@ -18391,7 +18391,7 @@ static void update_destroy_phase(BattleObject *object, u32 carried_value) {
 
     switch (object->CurPhase) {
     case DESTROY_PHASE_DESTROY_AND_MUTE:
-        destroy_battle_and_mute_music((u32)(uintptr_t)object);
+        destroy_battle_and_mute_music((uintptr_t)object);
         break;
     case DESTROY_PHASE_WHITE_FLASH:
         /* the handler's first pass-through value is not read by this function's callers */

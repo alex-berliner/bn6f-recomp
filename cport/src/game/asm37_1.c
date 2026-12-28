@@ -5123,7 +5123,7 @@ enum {
 /* Returns 1 if the first row matching key has its event flag clear, else 0. */
 u32 groundman_minigame_flag_clear(u32 key) {
     u32 map_index = call_GetGroundmanMinigameMapIndex_sub_8143BB0();
-    const u16 *row = (const u16 *)off_814380C[map_index];
+    const u16 *row = off_814380C[map_index];
     u32 flag = groundmanMinigameMapActiveFlags_8143bf0[map_index];
 
     for (; *row != GROUNDMAN_ROW_END; row++, flag++) {

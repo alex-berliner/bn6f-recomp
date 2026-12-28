@@ -7155,7 +7155,7 @@ u32 tick_status_effect_timers(u32 spawn_z, u32 spawn_params, BattleObject *obj) 
                 skip_hitstun_tick = true;
             } else {
                 SpawnedBattleObject spawned = spawn_linked_type4(
-                    set.collisionData, set.flags, spawn_z, spawn_params, obj, (u32 *)&coll->StatusEffectPtr);
+                    set.collisionData, set.flags, spawn_z, spawn_params, obj, &coll->StatusEffectPtr);
                 spawn_z = spawned.z_or_pool_end;
             }
         }

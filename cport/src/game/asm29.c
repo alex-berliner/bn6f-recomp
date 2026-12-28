@@ -6436,7 +6436,7 @@ enum {
 
 void spawn_beast_out(OverworldMapObject *object, u32 actionContext) {
     object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
-    Rec_spawn_beast_out_row *row = call_battleObject_lookupBeastOutRow_80A75A4((u32)(uintptr_t)object);
+    Rec_spawn_beast_out_row *row = call_battleObject_lookupBeastOutRow_80A75A4((uintptr_t)object);
 
     /* Load the Beast Out sprite and its initial animation. */
     load_object_sprite_sprite_load(BEAST_OUT_SPRITE_FLAGS, BEAST_OUT_SPRITE_CATEGORY_battleObject_beastOutSpawn_80A72D8, BEAST_OUT_SPRITE_INDEX_battleObject_beastOutSpawn_80A72D8,
@@ -6453,8 +6453,8 @@ void spawn_beast_out(OverworldMapObject *object, u32 actionContext) {
     set_sprite_palette(0, (ObjectHeader *)object);
 
     /* Convert the spawn coordinates to 16.16 fixed point. */
-    object->X = (u32)row->unk_00 << 16;
-    object->Y = (u32)row->unk_02 << 16;
+    object->X = row->unk_00 << 16;
+    object->Y = row->unk_02 << 16;
     object->Z = 0;
     object->ExtraWord2c = row->unk_06;
     object->ExtraWord30 = row->unk_07;
@@ -14756,7 +14756,7 @@ UnscalableResult free_map_object_owMapObject_freeThunk(OverworldMapObject *objec
  * object address, as updated by the step handler. */
 static u32 weather_state_dispatch(OverworldMapObject *weatherObject, u32 objectAddress) {
     /* the state byte sits where the common object layout keeps CurState */
-    u32 state = ((const BattleObject *)weatherObject)->CurState;
+    u32 state = (weatherObject)->CurState;
 
     switch (state) {
     case STATE_INIT_weatherMapObjectStateDispatch_80A9430:

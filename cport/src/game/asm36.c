@@ -11957,13 +11957,13 @@ static void run_beast_sp_text_sequence(SubMenu *obj, u32 script_context, u32 kep
             if (chat_state == 0) {
                 /* Apply the stat modifiers, then show the result text. */
                 pack_row_entries((PackedRowRecord *)word_202A020, unk_2039AA0);
-                apply_stat_mods_to_cur_navi((u32)(uintptr_t)obj, kept_value, arg8, arg9, arg11, arg12);
-                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_APPLY, script_context, (u32)(uintptr_t)obj);
+                apply_stat_mods_to_cur_navi((uintptr_t)obj, kept_value, arg8, arg9, arg11, arg12);
+                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_APPLY, script_context, (uintptr_t)obj);
                 call_submenu_setUnk26(BEAST_SP_SUBMENU_STATE_APPLIED);
                 obj->JumpOffset02 = BEAST_SP_STEP_SHOW_TEXT;
             } else if (chat_state == BEAST_SP_CHAT_STATE_CONFIRM) {
                 /* Confirmation dialog. */
-                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_CONFIRM, script_context, (u32)(uintptr_t)obj);
+                run_eTextScript2028A20_script(BEAST_SP_SCRIPT_CONFIRM, script_context, (uintptr_t)obj);
                 obj->JumpOffset01 = BEAST_SP_MODE_TEXT;
                 obj->JumpOffset02 = BEAST_SP_STEP_SHOW_CONFIRM;
                 obj->JumpOffset03 = 0;
@@ -11972,7 +11972,7 @@ static void run_beast_sp_text_sequence(SubMenu *obj, u32 script_context, u32 kep
             }
         } else {
             /* Intro text, then move to the text step. */
-            run_eTextScript2028A20_script(BEAST_SP_SCRIPT_INTRO, script_context, (u32)(uintptr_t)obj);
+            run_eTextScript2028A20_script(BEAST_SP_SCRIPT_INTRO, script_context, (uintptr_t)obj);
             obj->JumpOffset01 = BEAST_SP_MODE_TEXT;
             obj->JumpOffset02 = BEAST_SP_STEP_SHOW_TEXT;
             obj->JumpOffset03 = 0;
@@ -11983,11 +11983,11 @@ static void run_beast_sp_text_sequence(SubMenu *obj, u32 script_context, u32 kep
     setBattleFieldsFromObject(obj);
     run_all_update_handlers();
     update_estruct_sprites();
-    run_shield_or_status_effect_action((u32)(uintptr_t)obj);
-    battle_spawnFixedArgEffect_wrapper(script_context, (u32)(uintptr_t)obj, 0);
-    ensure_submenu_cleared((u32)(uintptr_t)obj);
+    run_shield_or_status_effect_action((uintptr_t)obj);
+    battle_spawnFixedArgEffect_wrapper(script_context, (uintptr_t)obj, 0);
+    ensure_submenu_cleared((uintptr_t)obj);
     obj = resolve_table_entry_by_index(obj).value_b;
-    apply_beast_status_effect((u32)(uintptr_t)obj);
+    apply_beast_status_effect((uintptr_t)obj);
     resolve_table_entry_fixed_args(obj);
 }
 
@@ -25305,7 +25305,7 @@ enum {
 /* Store the animation byte as the memory bus does: in video memory a byte write
  * fills the whole aligned halfword with that byte. */
 static void store_anim_byte(u8 *dest, u8 value) {
-    u32 address = (u32)(uintptr_t)dest;
+    u32 address = (uintptr_t)dest;
     if ((address >> ADDRESS_REGION_SHIFT) == VRAM_ADDRESS_REGION)
         *(u16 *)(dest - (address & 1)) = value * BYTE_IN_BOTH_HALVES;
     else

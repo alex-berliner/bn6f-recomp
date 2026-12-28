@@ -3791,7 +3791,7 @@ static u32 spawn_and_focus_owplayer(u32 x, u32 y, u32 z, u32 caller_object) {
     OWPlayerObject *player = spawn_ow_player_for_enter_map(x, y, z, false);
 
     /* Camera target is the player object's coordinates block. */
-    call_camera_writeUnk03_14_80301b2(1, (u32)(uintptr_t)&player->Coords);
+    call_camera_writeUnk03_14_80301b2(1, (uintptr_t)&player->Coords);
 
     return caller_object;
 }

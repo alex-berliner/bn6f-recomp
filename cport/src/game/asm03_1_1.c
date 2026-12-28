@@ -12505,14 +12505,14 @@ u32 dispatch_table_ops(u16 *key_ptr, TableOpPair *op_list, u32 last_value) {
 
     while (pair->lookupOp != OP_LIST_END) {
         call_get_tableEntryIndexByKey_result found =
-            call_get_tableEntryIndexByKey((u32)(uintptr_t)off_803C208[pair->lookupOp / sizeof(u32)], *key_ptr);
+            call_get_tableEntryIndexByKey((uintptr_t)off_803C208[pair->lookupOp / sizeof(u32)], *key_ptr);
         last_value = found.lastValue;
 
         if (found.index != ENTRY_NOT_FOUND) {
             call_copy_tableEntryHalfword(found.index,
-                                         (Rec_copy_table_entry_halfword_entry_addr *)off_803C208[pair->applyOp / sizeof(u32)],
+                                         off_803C208[pair->applyOp / sizeof(u32)],
                                          key_ptr);
-            return (u32)(uintptr_t)key_ptr;
+            return (uintptr_t)key_ptr;
         }
         pair++;
     }

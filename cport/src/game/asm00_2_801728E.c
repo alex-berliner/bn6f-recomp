@@ -700,7 +700,7 @@ void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *obje
     call_battle_ClearObjectCollisionResult_801A5E2(object);
     call_battle_resetCollisionState_80101C4_battle_destroyBattleObject_801741C(object);
     call_battleObject_clearPwrAtkState_8012EA8_battle_destroyBattleObject_801741C(object);
-    call_releaseSlotByValue_801DC36((u32)(uintptr_t)object);
+    call_releaseSlotByValue_801DC36((uintptr_t)object);
 
     /* No chips held, and no chip selected. */
     object->ChipsHeld = 0;
@@ -708,10 +708,10 @@ void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *obje
 
     /* Apply the object's flip to its sprite, then release its future panel reservation. */
     u32 flip = call_object_getFlip_battle_destroyBattleObject_801741C(object);
-    call_sprite_setFlip_battle_destroyBattleObject_801741C(flip, (u32)(uintptr_t)object);
+    call_sprite_setFlip_battle_destroyBattleObject_801741C(flip, (uintptr_t)object);
     u32 panel_x = object->FuturePanelX;
     u32 panel_y = object->FuturePanelY;
-    call_object_removePanelReserve_battle_destroyBattleObject_801741C(panel_x, panel_y, (u32)(uintptr_t)object);
+    call_object_removePanelReserve_battle_destroyBattleObject_801741C(panel_x, panel_y, (uintptr_t)object);
     call_battle_clearAIDataAndBarrier_801A7F4(object);
 
     /* Unlink the subordinate AI object, if one is set. */
@@ -723,7 +723,7 @@ void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *obje
     if (object->Param2 < 1)
         call_relatedToIsBattleOver_800A11C(object);
 
-    call_battle_dispatchDestroyEvents_802EF5C((u32)(uintptr_t)object);
+    call_battle_dispatchDestroyEvents_802EF5C((uintptr_t)object);
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
@@ -3530,9 +3530,9 @@ enum {
  * at its contact panel. The scratch output gets the jittered X while still wobbling; on launch it
  * gets the target panel Y before the launch, which the launch itself may then replace. */
 static void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object, u32 *scratch_out) {
-    u32 savedX = (u32)object->ChipID << 16;
+    u32 savedX = object->ChipID << 16;
     u32 y = object->Y;
-    u32 savedZ = (u32)object->Z16Save << 16;
+    u32 savedZ = object->Z16Save << 16;
 
     /* Only X and Z are jittered; Y is carried through unchanged. */
     VarianceResult wobble =
@@ -5317,11 +5317,11 @@ PoisonPanelResult update_poison_panel(BattleObject *object) {
     if (object->HP <= LOW_HP_LIMIT)
         gate = battle_state->PanelTurnStepCounter;
     if (gate != 0)
-        return leftover_value_object_updatePoisonPanelStatus_801A186((u32)(uintptr_t)battle_state);
+        return leftover_value_object_updatePoisonPanelStatus_801A186((uintptr_t)battle_state);
 
     call_object_addHP(1, object);
 
-    return leftover_value_object_updatePoisonPanelStatus_801A186((u32)(uintptr_t)battle_state);
+    return leftover_value_object_updatePoisonPanelStatus_801A186((uintptr_t)battle_state);
 }
 
 Next object_updatePoisonPanelStatus_801A186(void) {

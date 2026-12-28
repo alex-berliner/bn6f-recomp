@@ -22452,7 +22452,7 @@ static void spawn_buster_charge_effect(BattleObject *obj) {
     u32 z = obj->ZCoord + (arm.y << 16);
 
     BattleObject *effect = spawn_effect_object_0(x, y, z, BUSTER_CHARGE_EFFECT_ID);
-    obj->ExtraWord74 = (u32)(uintptr_t)effect;
+    obj->ExtraWord74 = (uintptr_t)effect;
     effect->Timer = BUSTER_CHARGE_EFFECT_TIMER;
 
     /* The sound's second argument is the effect's Y position, left over from the spawn. */
@@ -31798,7 +31798,7 @@ SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawn_obj27_linked(u32 x, u32 y, u
     if (object == NULL) {
         /* no free slot: object, spawner's list value, y, parent, object */
         return (SpawnLinkedResult_battle_spawnObj27LinkedToR5){
-            (u32)(uintptr_t)object, spawn.list_head_or_slot_map, y, parent, (u32)(uintptr_t)object
+            (uintptr_t)object, spawn.list_head_or_slot_map, y, parent, (uintptr_t)object
         };
     }
 
@@ -31810,7 +31810,7 @@ SpawnLinkedResult_battle_spawnObj27LinkedToR5 spawn_obj27_linked(u32 x, u32 y, u
 
     /* linked: object, new header flags, the added flag, parent, new header flags */
     return (SpawnLinkedResult_battle_spawnObj27LinkedToR5){
-        (u32)(uintptr_t)object, header_flags, SPAWNED_EXTRA_FLAG, parent, header_flags
+        (uintptr_t)object, header_flags, SPAWNED_EXTRA_FLAG, parent, header_flags
     };
 }
 
@@ -44414,7 +44414,7 @@ void spawn_panel_effect_sub_80C2FBC(u32 panelX, u32 panelY, BattleObject *parent
      * word is the address of the parent's extra-vars area. */
     spawn_with_extra_vars(LINKED_EFFECT_FRAMES, effect.spawned.neighbor_or_slot_mask,
                           effect.spawned.z_or_pool_end, EXTRA_VARS_OBJECT_ID,
-                          (u32)(uintptr_t)&parent->ExtraVars);
+                          (uintptr_t)&parent->ExtraVars);
 }
 
 /* battle_spawnLinkedEffectAtPanel_80C2FBC(r0 = panel X, r1 = panel Y, r5 = parent battle object) */
@@ -59808,7 +59808,7 @@ void init_timed_collision_spawner(BattleObject *object_addr, BattleObject *objec
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
     /* first update */
-    update_timed_collision_spawner(object_addr, (u32)(uintptr_t)object_addr);
+    update_timed_collision_spawner(object_addr, (uintptr_t)object_addr);
 }
 
 /* battleObject_initTimedCollisionSpawner_80C681C(r5 = object) */

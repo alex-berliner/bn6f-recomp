@@ -15236,7 +15236,7 @@ void panel_attack_step(BattleObject *obj, AIAttackVars *attack, u32 lockon_conte
         set_object_animation_object_setAnimation(obj, SLIDE_ATTACK_ANIMATION);
         reserve_panel(obj->PanelX, obj->PanelY, (ObjectHeader *)obj);
         clear_collision_region_object_clearCollisionRegion(obj);
-        *detail = (u32)(uintptr_t)object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj).collisionData;
+        *detail = (uintptr_t)object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj).collisionData;
     }
 
     /* Spawn the effect at the object's position, nudge it, and move the object's X away. */
@@ -15282,7 +15282,7 @@ void panel_attack_step(BattleObject *obj, AIAttackVars *attack, u32 lockon_conte
     }
 
     /* Lock onto the chosen panel and move to it. */
-    run_lockon_check(*panel_column, *detail, SLIDE_LOCKON_MODE, lockon_context, (u32)(uintptr_t)obj);
+    run_lockon_check(*panel_column, *detail, SLIDE_LOCKON_MODE, lockon_context, (uintptr_t)obj);
     obj->PanelX = *panel_column;
     obj->PanelY = *detail;
     set_coordinates_from_panels(obj);
@@ -30241,7 +30241,7 @@ void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 st
         /* Spawn the charge effect and remember it in the scratch variable. */
         SpawnedBattleObject effect = spawn_alliance_linked_effect(attackBoost, stepArg2, CHARGE_EFFECT_Z,
                                                                   CHARGE_EFFECT_PARAMS, battleObject);
-        aiVars->ScratchVarWord = (u32)(uintptr_t)effect.object;
+        aiVars->ScratchVarWord = (uintptr_t)effect.object;
 
         /* The sound parameter is what the effect spawn left behind. */
         play_sound_effect(WOOD_CHARGE_SOUND_battle_aiWoodChargeAttack, effect.neighbor_or_slot_mask);
@@ -30257,7 +30257,7 @@ void aiWoodChargeAttack(BattleObject *battleObject, AIAttackVars *aiVars, u32 st
 
     /* Spawn the row collisions for this object's alliance. The values it would
      * hand back unchanged are not used here. */
-    spawn_row_collisions(battleObject, 0, 0, (u32)(uintptr_t)aiVars);
+    spawn_row_collisions(battleObject, 0, 0, (uintptr_t)aiVars);
 }
 
 /* battle_aiWoodChargeAttack (0x080F1FC0): r2 r5 r7 -> r0-r7 r10, nz c v (left by callees).
@@ -31246,12 +31246,12 @@ static u32 store_mode9_extras(u32 spawn_params, BattleObject *parent, u32 z_or_p
         return z_or_pool_end;
 
     RelatedChildSpawn related = spawn_related_child(spawn_params, parent);
-    parent->ExtraWord70 = (u32)(uintptr_t)related.object;
+    parent->ExtraWord70 = (uintptr_t)related.object;
 
     /* The second spawn takes its position from what the first one left behind. */
     Type28ChildSpawn linked = spawn_type28_child(related.header_flag, related.header_flags,
                                                  related.z_or_pool_end, spawn_params, parent);
-    linked.parent->ExtraWord78 = (u32)(uintptr_t)linked.outcome.object;
+    linked.parent->ExtraWord78 = (uintptr_t)linked.outcome.object;
 
     return linked.outcome.z_or_pool_end;
 }
@@ -43299,7 +43299,7 @@ void attack_dash_to_target(BattleObject *obj, AIAttackVars *ai) {
     u32 requiredFlags = filter->unk_00;
     u32 excludedFlags = filter->unk_04;
 
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)ai->TargetObjectPtr, ai->PanelChooseCallback,
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)ai->TargetObjectPtr, ai->PanelChooseCallback,
                                                    requiredFlags, excludedFlags, obj, ai);
     if (panel.x == 0) {
         end_failed_dash(obj, ai);
@@ -43522,7 +43522,7 @@ void ai_moveOntoTargetPanelStep_body(BattleObject *battleObject, AIAttackVars *a
     if (object_can_move(battleObject)) {
         /* Each alliance has its own pair of panel-flag parameters for the callback. */
         const Rec_byte_80F5CE0 *panelParams = &byte_80F5CE0[battleObject->Alliance];
-        AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)attackVars->TargetObjectPtr,
+        AiPanelPosition panel = choose_ai_target_panel((uintptr_t)attackVars->TargetObjectPtr,
                                                        attackVars->PanelChooseCallback,
                                                        panelParams->unk_00, panelParams->unk_04,
                                                        battleObject, attackVars);
@@ -50892,7 +50892,7 @@ void ai_choose_attack_panel(BattleObject *object, AIAttackVars *vars) {
     u32 excluded_flags = filter->unk_04;
 
     /* A returned column of 0 means the chooser declines. */
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback,
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback,
                                                    required_flags, excluded_flags, object, vars);
     if (panel.x == 0) {
         start_fallback_wait(vars);
@@ -53829,7 +53829,7 @@ static void attack_move_to_panel(BattleObject *object, AIAttackVars *attackVars)
         BattleObject *target = attackVars->TargetObjectPtr;
         u32 chooser = attackVars->PanelChooseCallback;
         u32 panelY;
-        u32 panelX = choose_target_panel_ai_attackMoveToPanel(chooser, (u32)(uintptr_t)target, requiredPanelFlags,
+        u32 panelX = choose_target_panel_ai_attackMoveToPanel(chooser, (uintptr_t)target, requiredPanelFlags,
                                          forbiddenPanelFlags, &panelY, object, attackVars);
 
         if (panelX != 0) {
@@ -55434,7 +55434,7 @@ static void pick_panel_near_target_and_reserve(BattleObject *battleObj, AIAttack
     if (object_can_move(battleObj)) {
         /* Ask the attack's chooser for a panel, using this alliance's table entry. */
         const Rec_byte_80F944C *tableEntry = &byte_80F944C[battleObj->Alliance];
-        AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)attackVars->TargetObjectPtr,
+        AiPanelPosition panel = choose_ai_target_panel((uintptr_t)attackVars->TargetObjectPtr,
                                                        attackVars->PanelChooseCallback,
                                                        tableEntry->unk_00, tableEntry->unk_04,
                                                        battleObj, attackVars);
@@ -55774,7 +55774,7 @@ void strike_step_ai_stepStrike(BattleObject *obj, AIAttackVars *atk, u32 exit_ar
     }
 
     /* Per-alliance entry: two flag words handed to the panel chooser, 8 bytes per entry. */
-    Rec_byte_80F95C4 *table = (Rec_byte_80F95C4 *)byte_80F95C4;
+    Rec_byte_80F95C4 *table = byte_80F95C4;
     Rec_byte_80F95C4 *entry = &table[obj->Alliance];
     AiPanelPosition panel = choose_ai_target_panel((uintptr_t)atk->TargetObjectPtr,
                                                    atk->PanelChooseCallback,
@@ -56532,7 +56532,7 @@ static void panel_move_step(BattleObject *object, AIAttackVars *attackVars) {
     object->PanelX = panelX;
     object->PanelY = panelY;
     set_coordinates_from_panels(object);
-    remove_panel_reserve(panelX, panelY, (u32)(uintptr_t)object);
+    remove_panel_reserve(panelX, panelY, (uintptr_t)object);
     update_collision_panels_object_updateCollisionPanels(object);
 
     clear_object_flags(PANEL_MOVE_CLEARED_OBJECT_FLAGS, object);
@@ -57920,7 +57920,7 @@ static void lunge_attack_step(BattleObject *object, AIAttackVars *attack) {
         u32 excludedFlags = masks->unk_04;
         BattleObject *target = attack->TargetObjectPtr;
         u32 chooser = attack->PanelChooseCallback;
-        AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)target, chooser, requiredFlags, excludedFlags, object, attack);
+        AiPanelPosition panel = choose_ai_target_panel((uintptr_t)target, chooser, requiredFlags, excludedFlags, object, attack);
 
         if (panel.x != 0) {
             /* Reserve the destination and start the lunge. */
@@ -59162,7 +59162,7 @@ static void attack_lunge_step(BattleObject *object, AIAttackVars *attack) {
         u32 forbiddenFlags = masks->unk_04;
         BattleObject *target = attack->TargetObjectPtr;
         u32 callback = attack->PanelChooseCallback;
-        LungePanel panel = choose_lunge_panel(callback, (u32)(uintptr_t)target,
+        LungePanel panel = choose_lunge_panel(callback, (uintptr_t)target,
                                               requiredFlags, forbiddenFlags, object, attack);
 
         if (panel.x != 0) {
@@ -69496,7 +69496,7 @@ static void ai_attack_select_panel(BattleObject *obj, AIAttackVars *ai_vars) {
     BattleObject *target = ai_vars->TargetObjectPtr;
     u32 chooser = ai_vars->PanelChooseCallback;
 
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)target, chooser, required_flags, excluded_flags, obj, ai_vars);
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)target, chooser, required_flags, excluded_flags, obj, ai_vars);
 
     if (panel.x == 0) {
         ai_vars->AttackSucceeded = 0;
@@ -69816,12 +69816,12 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
  * panel X). */
 static bool choose_future_panel(BattleObject *object, AIAttackVars *attack_vars,
                                 AiPanelPosition *panel) {
-    Rec_byte_80FD950 *table_entry = (Rec_byte_80FD950 *)&byte_80FD950[object->Alliance];
+    Rec_byte_80FD950 *table_entry = &byte_80FD950[object->Alliance];
     u32 word0 = table_entry->unk_00;
     u32 word1 = table_entry->unk_04;
     u32 callback = attack_vars->PanelChooseCallback;
 
-    *panel = choose_ai_target_panel((u32)(uintptr_t)table_entry, callback, word0, word1, object, attack_vars);
+    *panel = choose_ai_target_panel((uintptr_t)table_entry, callback, word0, word1, object, attack_vars);
     return panel->x != 0;
 }
 
@@ -74939,7 +74939,7 @@ static void ai_attack_step_sub_80FF068(BattleObject *object, AIAttackVars *vars)
     const Rec_byte_80FF0CC *panel_flags = &byte_80FF0CC[object->Alliance];
     BattleObject *target = vars->TargetObjectPtr;
 
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)target, vars->PanelChooseCallback,
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)target, vars->PanelChooseCallback,
                                                    panel_flags->unk_00, panel_flags->unk_04,
                                                    object, vars);
     u32 chosen_x = panel.x;
@@ -77357,7 +77357,7 @@ static void ai_attack_step_reserve_panel(BattleObject *attacker, AIAttackVars *v
     u32 excludedFlags = searchFlags->unk_04;
 
     /* Let the panel-choose callback pick a panel near the target object. */
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback,
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback,
                                                    requiredFlags, excludedFlags, attacker, vars);
 
     if (panel.x == 0) {
@@ -88781,7 +88781,7 @@ static void ai_try_panel_move(BattleObject *object, AIAttackVars *attack_vars) {
     /* Per-alliance table entry: two words passed to the panel chooser. */
     panel_flags = &byte_81031F0[object->Alliance];
 
-    panel = choose_ai_target_panel((u32)(uintptr_t)attack_vars->TargetObjectPtr,
+    panel = choose_ai_target_panel((uintptr_t)attack_vars->TargetObjectPtr,
                                    attack_vars->PanelChooseCallback,
                                    panel_flags->unk_00, panel_flags->unk_04,
                                    object, attack_vars);
@@ -89133,7 +89133,7 @@ void pick_move_panel(BattleObject *obj, u32 exitParam, AIAttackVars *attackVars)
     BattleObject *target = attackVars->TargetObjectPtr;
     u32 chooser = attackVars->PanelChooseCallback;
 
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)target, chooser, requiredFlags, excludedFlags, obj, attackVars);
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)target, chooser, requiredFlags, excludedFlags, obj, attackVars);
     if (panel.x == 0) {
         leave_attack_state_ai_pickMovePanel(obj, attackVars);
         return;
@@ -89461,7 +89461,7 @@ LeapResult leap_to_target_panel(BattleObject *object, u32 exit_arg, AIAttackVars
         return give_up_leap(object, attack_vars);
 
     /* Per-alliance table of two words (required and excluded panel flags), 8 bytes per alliance */
-    table_entry = (Rec_byte_81034EC *)&byte_81034EC[object->Alliance];
+    table_entry = &byte_81034EC[object->Alliance];
     panel = choose_ai_target_panel((uintptr_t)attack_vars->TargetObjectPtr,
                                    attack_vars->PanelChooseCallback,
                                    table_entry->unk_00,
@@ -89482,7 +89482,7 @@ LeapResult leap_to_target_panel(BattleObject *object, u32 exit_arg, AIAttackVars
     attack_vars->AttackSucceeded = 1;
     attack_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
     /* callers do not use the second value after a successful leap */
-    return (LeapResult){ (u32)(uintptr_t)flagged.collisionData, 0 };
+    return (LeapResult){ (uintptr_t)flagged.collisionData, 0 };
 }
 
 /* Thin adapter: r5 = object, r6 = exit argument, r7 = attack vars. */
@@ -89720,7 +89720,7 @@ static void ai_attack_move_to_chosen_panel(BattleObject *obj, AIAttackVars *vars
     excluded_flags = dword_8103630;
     target_obj = vars->TargetObjectPtr;
     callback = vars->PanelChooseCallback;
-    panel = choose_ai_target_panel((u32)(uintptr_t)target_obj, callback, required_flags, excluded_flags, obj, vars);
+    panel = choose_ai_target_panel((uintptr_t)target_obj, callback, required_flags, excluded_flags, obj, vars);
     if (panel.x == 0) {
         give_up_attack(obj, vars);
         return;
@@ -105820,7 +105820,7 @@ void attack_step_sub_8106E0C(BattleObject *obj, AIAttackVars *vars) {
     }
 
     /* Per-alliance pair of words handed to the panel chooser. */
-    panel_filter = (Rec_byte_8106E58 *)&byte_8106E58[obj->Alliance];
+    panel_filter = &byte_8106E58[obj->Alliance];
     panel = choose_ai_target_panel((uintptr_t)vars->TargetObjectPtr, vars->PanelChooseCallback,
                                    panel_filter->unk_00, panel_filter->unk_04, obj, vars);
     if (panel.x == 0) {
@@ -113490,7 +113490,7 @@ void ai_try_pick_panel(BattleObject *obj, AIAttackVars *ai) {
     target = ai->TargetObjectPtr;
     chooser = ai->PanelChooseCallback;
 
-    panel = choose_ai_target_panel((u32)(uintptr_t)target, chooser, requiredFlags, excludedFlags, obj, ai);
+    panel = choose_ai_target_panel((uintptr_t)target, chooser, requiredFlags, excludedFlags, obj, ai);
 
     /* The callback returned no panel: end the attack state. */
     if (panel.x == 0) {
@@ -117434,12 +117434,12 @@ static void enemy_turn_attack_step(AIData *ai_data, BattleObject *battle_object,
     ClosestEnemy closest;
 
     is_current_turn = is_current_turn_battle_object(battle_object->ExtraWord64,
-                                                    (u32)(uintptr_t)battle_object);
+                                                    (uintptr_t)battle_object);
 
     if (is_current_turn == 0) {
         /* Not this Mettaur's turn: only AI versions above 0 change action. */
         if (ai_data->Version_16 != 0)
-            set_attack_zero(METTAUR_ACTION_OFF_TURN, (u32)(uintptr_t)battle_object);
+            set_attack_zero(METTAUR_ACTION_OFF_TURN, (uintptr_t)battle_object);
         return;
     }
 
@@ -117447,8 +117447,8 @@ static void enemy_turn_attack_step(AIData *ai_data, BattleObject *battle_object,
         /* First frame of the turn: arm the step timer and scratch pointer, start the attack. */
         battle_object->Param4 = METTAUR_TURN_STARTED_PARAM;
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
-        attack_vars->ScratchVarWord = (u32)(uintptr_t)battle_object->ExtraVars;
-        set_attack_zero(METTAUR_ACTION_ATTACK, (u32)(uintptr_t)battle_object);
+        attack_vars->ScratchVarWord = (uintptr_t)battle_object->ExtraVars;
+        set_attack_zero(METTAUR_ACTION_ATTACK, (uintptr_t)battle_object);
         return;
     }
 
@@ -119612,7 +119612,7 @@ static LinkedChildInit init_linked_child(u32 childZ, Rec_init_linked_child_confi
 
     /* Spawn the linked child and reset the object's state. */
     SpawnedBattleObject spawned = spawn_child_object_sub_80BC38A(high, 0, childZ, childType, object);
-    object->ExtraWord64 = (u32)(uintptr_t)spawned.object;
+    object->ExtraWord64 = (uintptr_t)spawned.object;
     object->ExtraWord60 = 0;
     u16 *stateHalves = (u16 *)&object->ExtraWord7c;
     stateHalves[STATE_TIMER_HALF] = 0;
@@ -121778,7 +121778,7 @@ static u32 init_battle_obj(u32 spawn_x, BattleObject *obj) {
     ChildSpawn spawn =
         spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(spawn_x, 0, ALLY_SPAWN_EXTRA_VAR1,
                                                                  ALLY_SPAWN_PARAMS, obj);
-    obj->ExtraWord60 = (u32)(uintptr_t)spawn.object;
+    obj->ExtraWord60 = (uintptr_t)spawn.object;
 
     /* Post-spawn hook. */
     call_sub_80C46C6(spawn.object);

@@ -1780,7 +1780,7 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
     SpritePriorityResult result;
     ObjectSprite *sprite = object_sprite(object);
 
-    result.sprite = (u32)(uintptr_t)sprite;
+    result.sprite = (uintptr_t)sprite;
     result.priorityMask = OAM_PRIORITY_MASK;
     result.attributes = sprite->OamPalettePriority & ~result.priorityMask;
     result.attributes |= priority << OAM_PRIORITY_SHIFT;

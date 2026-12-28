@@ -10157,11 +10157,11 @@ enum {
 static u32 deal_chips_on_fade_in(SubMenu *menu) {
     u32 anim_arg = menu->AnimArg;
     call_battleObject_advanceChipAnimFrames_812B318_result_battle_dealChipsOnFadeIn anim =
-        call_battleObject_advanceChipAnimFrames_812B318_battle_dealChipsOnFadeIn(anim_arg, (u32)(uintptr_t)menu);
+        call_battleObject_advanceChipAnimFrames_812B318_battle_dealChipsOnFadeIn(anim_arg, (uintptr_t)menu);
     u32 step = anim.locked_slots;
 
     if (anim.null_slots != 0)
-        call_sub_812B218_battle_dealChipsOnFadeIn((u32)(uintptr_t)menu);
+        call_sub_812B218_battle_dealChipsOnFadeIn((uintptr_t)menu);
 
     if (step == DEAL_STEP_FINISHED) {
         menu->JumpOffset03 = DEAL_STATE_FADING_IN;

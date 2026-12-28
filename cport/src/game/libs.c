@@ -24153,9 +24153,9 @@ static u32 mplay_link_player(Rec_mplay_link_player_player *player, MPlayTrack *t
     driver->unk_00++;
 
     /* Initialise the player's track structures. */
-    call_mplay_trackHandler_814ECB4((u32)(uintptr_t)player, count);
+    call_mplay_trackHandler_814ECB4((uintptr_t)player, count);
 
-    player->unk_2C = (u32)(uintptr_t)tracks;    /* track list base */
+    player->unk_2C = (uintptr_t)tracks;    /* track list base */
     player->unk_08 = count;                     /* active track count */
     player->unk_04 = MPLAY_STATUS_PAUSE;        /* player status word */
 
@@ -24175,7 +24175,7 @@ static u32 mplay_link_player(Rec_mplay_link_player_player *player, MPlayTrack *t
     /* Hook the player into the driver: it becomes the queued player,
      * MPlayMain takes over as the driver's tick routine, and the tag word
      * is restored both in the driver and in the player. */
-    driver->unk_24 = (u32)(uintptr_t)player;
+    driver->unk_24 = (uintptr_t)player;
     driver->unk_20 = A_MPlayMain + 1;
     driver->unk_00 = MPLAY_TAG;
     player->unk_34 = MPLAY_TAG;

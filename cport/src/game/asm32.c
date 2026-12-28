@@ -4723,7 +4723,7 @@ Type4Obj71Spawn spawn_type4_obj71(u32 x, u32 y, u32 z, u32 params, BattleObject 
 /* Spawns a type-4 obj71 and stores it in the caller battle object at ExtraVars+8. */
 static void spawn_obj71_extra(u32 x, u32 y, u32 z, u32 params, BattleObject *caller_object) {
     Type4Obj71Spawn spawn = spawn_type4_obj71(x, y, z, params, caller_object);
-    spawn.caller_object->ExtraWord68 = (u32)(uintptr_t)spawn.spawned.object;
+    spawn.caller_object->ExtraWord68 = (uintptr_t)spawn.spawned.object;
 }
 
 /* Thin adapter. The caller object and the return address are the same on exit as on entry. */
@@ -13477,10 +13477,7 @@ enum {
  * Always returns the hit-active bit mask. */
 u32 falzar_attack_spawn_step(BattleObject *battle_obj, AIAttackVars *attack_vars) {
     /* Advance the 16-bit step timer. */
-    u16 timer = attack_vars->StepTimer + 1;
-    attack_vars->StepTimer = timer;
-
-    if (timer == SPAWN_TICK) {
+    if (++attack_vars->StepTimer == SPAWN_TICK) {
         /* Spawn tick: compute the front-panel position. */
         u32 direction = call_object_getFrontDirection_ai_falzarAttackSpawnStep(battle_obj);
         u32 panel_x   = battle_obj->PanelX;
@@ -13494,7 +13491,7 @@ u32 falzar_attack_spawn_step(BattleObject *battle_obj, AIAttackVars *attack_vars
 
         u32 spawn =
             call_battle_spawnObject66Linked(spawn_x, step_idx, PROJECTILE_ELEMENT, PROJECTILE_SPAWN_Z,
-                                            boost, (u32)(uintptr_t)battle_obj, damage, callback);
+                                            boost, (uintptr_t)battle_obj, damage, callback);
 
         /* Play Falzar's two attack sound effects. */
         u32 first_sound_param =
@@ -13505,7 +13502,7 @@ u32 falzar_attack_spawn_step(BattleObject *battle_obj, AIAttackVars *attack_vars
 
     /* Check whether the sprite frame's hit-active bit is set. */
     u32 frame =
-        call_sprite_getFrameParameters_ai_falzarAttackSpawnStep((u32)(uintptr_t)battle_obj);
+        call_sprite_getFrameParameters_ai_falzarAttackSpawnStep((uintptr_t)battle_obj);
 
     if (frame & SPRITE_FRAME_HIT_ACTIVE) {
         u16 duration = attack_vars->AttackDuration;
@@ -15363,7 +15360,7 @@ static void snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state
     /* Advance the countdown; when it expires, start the panel choice */
     if (ai_state->Timer != SNAKE_ARM_TIMER_DISABLED && --ai_state->Timer == 0) {
         attack_vars->PanelChooseCallback = A_ai_pickRandomPanelExcludingSelf + 1;
-        set_attack_zero(SNAKE_ARM_ACTION_PANEL_CHOICE, (u32)(uintptr_t)obj);
+        set_attack_zero(SNAKE_ARM_ACTION_PANEL_CHOICE, (uintptr_t)obj);
         ai_state->ScriptId = 0;
         return;
     }
@@ -15419,7 +15416,7 @@ static void snake_arm_tick(AIData *ai_data, BattleObject *obj, AIState *ai_state
 
     /* Start the Snake Arm dash */
     *last_value = tier;
-    set_attack_zero(SNAKE_ARM_ACTION_DASH, (u32)(uintptr_t)obj);
+    set_attack_zero(SNAKE_ARM_ACTION_DASH, (uintptr_t)obj);
 }
 
 /* battle_aiSnakeArmTickStep_8112A78(r4=ai_data, r5=obj, r6=ai_state, r7=attack_vars,
@@ -17642,7 +17639,7 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
     }
 
     /* Count the wind-up down one frame; keep charging while time is left. */
-    s32 timer = (s32)ai_vars->StepTimer - 1;
+    s32 timer = ai_vars->StepTimer - 1;
     ai_vars->StepTimer = timer;
     if (timer > 0)
         return carried_value;
@@ -17655,7 +17652,7 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
     /* Scan forward from our panel along the facing direction until the
      * candidate panel borders all three rows of the opposing alliance. */
     s32 dir = call_object_getFrontDirection_sub_81134B0(battle_obj);
-    u32 target_x = (u32)battle_obj->PanelX + dir;
+    u32 target_x = battle_obj->PanelX + dir;
 
     while (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(
                target_x, battle_obj->Alliance) != PANELS_PER_COLUMN)
@@ -17664,11 +17661,11 @@ u32 ai_charge_step_battle_beastAiChargeShotStep_81134B0(BattleObject *battle_obj
     ai_vars->TargetPanelX = target_x;
 
     /* Arm the shot's counter timer. */
-    call_object_setCounterTime(CHARGE_SHOT_COUNTER_FRAMES, (u32)(uintptr_t)battle_obj);
+    call_object_setCounterTime(CHARGE_SHOT_COUNTER_FRAMES, (uintptr_t)battle_obj);
 
     /* Spawn the charge shot owned by this object. */
     call_battle_spawnOwnedObject54_result_sub_81134B0 shot =
-        call_battle_spawnOwnedObject54_sub_81134B0(0, 0, 1, 0, CHARGE_SHOT_SPAWN_PARAM, (u32)(uintptr_t)battle_obj);
+        call_battle_spawnOwnedObject54_sub_81134B0(0, 0, 1, 0, CHARGE_SHOT_SPAWN_PARAM, (uintptr_t)battle_obj);
     battle_obj->ExtraWord68 = shot.object;
     ai_vars->StepAndInitFlag = AI_ATTACK_STEP_START;
 
@@ -17833,7 +17830,7 @@ static u32 spawn_and_store(u32 x, u32 y, u32 params, BattleObject *parent) {
     LinkedSpawnResult_battle_spawnLinkedType1Obj3 spawn =
         spawn_linked_type1_obj3(x, y, CHILD_EXTRA_VARS, params, parent);
 
-    parent->ExtraWord60 = (u32)(uintptr_t)spawn.obj;   /* 0 if the spawn failed */
+    parent->ExtraWord60 = (uintptr_t)spawn.obj;   /* 0 if the spawn failed */
     parent->ZCoord = PARENT_Z_AFTER_SPAWN;
     parent->ExtraWord68 = 0;
     return CHILD_EXTRA_VARS;
@@ -20328,7 +20325,7 @@ static u32 ai_moveToChosenPanel_body(BattleObject *object, AIAttackVars *attack_
 
     BattleObject *target = attack_vars->TargetObjectPtr;
     u32 chooser = attack_vars->PanelChooseCallback;
-    AiPanelPosition panel = choose_ai_target_panel((u32)(uintptr_t)target, chooser, 0, 0, object, attack_vars);
+    AiPanelPosition panel = choose_ai_target_panel((uintptr_t)target, chooser, 0, 0, object, attack_vars);
     if (panel.x == 0)
         return exit_attack_state_ai_moveToChosenPanel(object, attack_vars);
 
@@ -26945,7 +26942,7 @@ static void run_pet_menu_object(S2008450 *object) {
     u32 state = object->CurState;
     switch (state) {
     case RUN_PET_MENU_INIT_SPRITE_8116944:
-        pet_menu_init_sprite(object, (u32)(uintptr_t)object, state);
+        pet_menu_init_sprite(object, (uintptr_t)object, state);
         break;
     case RUN_PET_MENU_UPDATE_OBJECT_81169B0:
         pet_menu_update_object_petMenu_updateObject_81169B0(object);

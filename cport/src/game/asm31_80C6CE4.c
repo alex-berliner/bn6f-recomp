@@ -3612,7 +3612,7 @@ static void panelShaker_init(BattleObject *object) {
     set_sprite_palette(0, (ObjectHeader *)object);
 
     /* Mirror the object's facing onto the sprite. */
-    set_sprite_flip_sprite_setFlip(read_object_flip(object).flipped, (u32)(uintptr_t)object);
+    set_sprite_flip_sprite_setFlip(read_object_flip(object).flipped, (uintptr_t)object);
 
     /* Without a free collision slot the object is released. */
     CollisionData *collision = create_collision_data(object).data;
@@ -3624,12 +3624,12 @@ static void panelShaker_init(BattleObject *object) {
     /* The Param1 == 1 variant uses another collision type and paralyzes. */
     u32 collision_flags;
     if (object->Param1 == 1) {
-        collision_flags = setup_collision_data((u32)(uintptr_t)collision, collision, object, object,
+        collision_flags = setup_collision_data((uintptr_t)collision, collision, object, object,
                                                PANEL_SHAKER_PARALYZING_SELF_TYPE, PANEL_SHAKER_TARGET_TYPE,
                                                PANEL_SHAKER_HIT_MODIFIER).status_arg;
         set_collision_status_effect(PANEL_SHAKER_PARALYSIS_STATUS, object);
     } else {
-        collision_flags = setup_collision_data((u32)(uintptr_t)collision, collision, object, object,
+        collision_flags = setup_collision_data((uintptr_t)collision, collision, object, object,
                                                PANEL_SHAKER_NORMAL_SELF_TYPE, PANEL_SHAKER_TARGET_TYPE,
                                                PANEL_SHAKER_HIT_MODIFIER).status_arg;
     }
@@ -18118,7 +18118,7 @@ u32 spawn_collision_for_object(BattleObject *obj, u32 obj_addr) {
     if (region != NULL)
         region->Timer = COLLISION_REGION_TIMER_FRAMES;
 
-    return (u32)(uintptr_t)region;
+    return (uintptr_t)region;
 }
 
 /* battle_spawnCollisionForObject_80CB0AE(r5 = battle object) -> region spawn + timer init */
@@ -40848,7 +40848,7 @@ static void init_spawned_object(BattleObject *obj) {
     set_sprite_palette(0, header);
 
     /* Mirror sprite to match object's facing */
-    set_sprite_flip_sprite_setFlip(read_object_flip(obj).flipped, (u32)(uintptr_t)obj);
+    set_sprite_flip_sprite_setFlip(read_object_flip(obj).flipped, (uintptr_t)obj);
 
     /* Allocate collision data; bail out if the pool is exhausted */
     CollisionData *collision = create_collision_data(obj).data;
@@ -40858,7 +40858,7 @@ static void init_spawned_object(BattleObject *obj) {
     }
 
     /* Configure the hitbox and its hit effect, then present it */
-    u32 collision_flags = setup_collision_data((u32)(uintptr_t)collision, collision, obj, obj,
+    u32 collision_flags = setup_collision_data((uintptr_t)collision, collision, obj, obj,
                                                SPAWN_COLLISION_SELF_TYPE_battleObject_initSpawnedObject_80D03B8, SPAWN_COLLISION_TARGET_TYPE_battleObject_initSpawnedObject_80D03B8,
                                                SPAWN_COLLISION_HIT_MODIFIER_battleObject_initSpawnedObject_80D03B8).status_arg;
     set_collision_hit_effect(obj, SPAWN_HIT_EFFECT_battleObject_initSpawnedObject_80D03B8);
@@ -66796,7 +66796,7 @@ static void update_drift_object(BattleObject *object, u32 palette_record, u32 la
     /* CurState is a byte offset into the table of 4-byte handler pointers */
     switch (object->CurState) {
     case RUN_BATTLE_INIT_OBJECT_DRIFT:
-        init_object_drift((u32)(uintptr_t)object, object, (ObjectHeader *)object, 0, update_arg7, update_arg8, update_arg9, update_arg11, update_arg12);
+        init_object_drift((uintptr_t)object, object, (ObjectHeader *)object, 0, update_arg7, update_arg8, update_arg9, update_arg11, update_arg12);
         break;
     case RUN_OBJECT_RUN_CUR_ACTION_UPDATE:
         run_cur_action_update(object);
@@ -72236,7 +72236,7 @@ void vanish_from_field(BattleObject *obj) {
     play_sound_effect(SOUND_VANISH, 0);
 
     SpawnOwnedResult effect = spawn_owned_object54(0, 0, 0, 0, VANISH_EFFECT_PARAMS, obj);
-    obj->ExtraWord68 = (u32)(uintptr_t)effect.object;
+    obj->ExtraWord68 = (uintptr_t)effect.object;
 
     u32 list_count;
     u32 list_last_entry;
@@ -101359,7 +101359,7 @@ static void run_object_action(BattleObject *object, u32 slide_old_x) {
     u32 action = object->CurAction;
     /* The handlers receive these as working values; nothing here reads them afterwards. */
     u32 handler = off_80DE1E0[action / sizeof(*off_80DE1E0)];
-    u32 battle_state_address = (u32)(uintptr_t)battle.battleState;
+    u32 battle_state_address = (uintptr_t)battle.battleState;
     bool carry, overflow;
 
     switch (action) {
