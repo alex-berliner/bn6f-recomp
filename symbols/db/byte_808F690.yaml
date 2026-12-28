@@ -1,10 +1,10 @@
 name: byte_808F690
 address: '0x0808F690'
 kind: data
-status: hypothesis
-summary: 'Proposed name: weatherComp_cutsceneScript_808F690. Mr. Weather comp cutscene script returned
-  by weatherComp_pickScript_8090104 on one branch: it locks the player, sets EVENT_1731, loads TextScript87E1718,
-  resets the player, runs text and plays sound 0x105.'
+status: probable
+summary: 'Proposed name: weatherComp_cutsceneScript_808F690. Mr. Weather comp cutscene script that weatherComp_pickScript_8090104
+  returns on one branch. It locks the player, sets EVENT_1731, loads TextScript87E1718, runs text and
+  plays sound 0x105.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,24 @@ evidence:
     EVENT_1731, cs_decomp_text_archive TextScript87E1718 and calls ow_endEventResetPlayer.'
   refs:
   - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: weatherComp_pickScript_8090104 stores 3 at [r5,#0x16], loads this address into r4 and branches
+    to loc_809017C. Its entry says it returns the chosen script in r0.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F690' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: pick_script returns the address of this label.
+  refs:
+  - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is a list of cs_ cutscene commands.
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The condition that selects this branch and the last 19 script lines are not shown.
 sources:
@@ -45,5 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Mr. Weather comp cutscene that handles a
   tornado event, with an overworld hit reaction and player reset.'

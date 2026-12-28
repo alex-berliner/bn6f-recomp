@@ -1,11 +1,10 @@
 name: byte_8093692
 address: '0x08093692'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutscene_owSceneRestoreScript_8093692. Cutscene script, jumped to by cutscenescript_80936D0,
-  that disables the skip script, sets a screen fade and waits for it, ends gfx anims 0x0E and 0x0F, spawns
-  the map''s overworld NPCs, stops the camera script, makes the player visible and sets EVENT_E05, among
-  other commands.'
+status: probable
+summary: 'Proposed name: cutscene_owSceneRestoreScript_8093692. Cutscene script that the skip script cutscenescript_80936D0
+  jumps to. It disables skipping, fades the screen, spawns the map''s NPCs, restores the overworld player
+  and sets EVENT_E05.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -35,6 +34,20 @@ evidence:
     cs_jump destination1=byte_8093692.
   refs:
   - bn6f/data/dat26.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_80936D0 sets chatbox flags and then does cs_jump with byte_8093692 as the destination,
+    so the label is run as a cutscene script.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093692' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'The visible commands are script commands: disable skip, screen fade and wait, end gfx anims
+    0x0E and 0x0F, spawn NPCs, stop the camera script, show the player, set EVENT_E05.'
+  refs:
+  - bn6f/data/dat26.s
 open_questions:
 - The last 10 lines of the script are not shown. The context does not show which scene this belongs to
   or what EVENT_E05 stands for.
@@ -49,6 +62,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Cutscene script block that fades the screen,
   respawns overworld NPCs, sets event flag E05 and makes the player visible again, reached by a jump from
   another cutscene script.'

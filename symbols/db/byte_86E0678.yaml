@@ -1,10 +1,10 @@
 name: byte_86E0678
 address: '0x086E0678'
 kind: data
-status: hypothesis
-summary: 'Proposed name: panelPalAnimFrame_86E0678. 96 bytes of three 16-colour blocks: the first is a
-  frame that the panel animation table lists with delay 10 after panelPalAnimFrame_86E0658; the other
-  two are 0 followed by fifteen 0x7C1F and have no reference of their own.'
+status: probable
+summary: 'Proposed name: panelPalAnimFrame_86E0678. 96 bytes: a 16-colour panel palette animation frame
+  (delay 10), followed by two 32-byte blocks of 0 plus fifteen 0x7C1F that have no reference of their
+  own.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -34,6 +34,19 @@ evidence:
     labels of 32 bytes are named panelPalAnimFrame.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The animation table lists byte_86E0678 with 0xA right after panelPalAnimFrame_86E0658 with 0xA.
+    The confirmed function copies each due frame into IWRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0678' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The data splits into three 32-byte blocks. Only the start of the first one is referenced.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - Whether anything reads the last 64 bytes is not shown.
 sources:
@@ -47,5 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Three consecutive 32-byte frames of an animated
   battle panel tile set, read in turn by the panel animation stepper.'

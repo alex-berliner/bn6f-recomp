@@ -1,9 +1,9 @@
 name: byte_80B00E8
 address: '0x080B00E8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: enemySetup_list0_2C_80B00E8. Setup list pointed to by a record in battleSettingsList0:
-  two 4-byte entries (11 35 25 00 and 11 26 25 00) ended by 0xF0.'
+status: probable
+summary: 'Proposed name: enemySetup_list0_2C_80B00E8. Battle object setup list that a battleSettingsList0
+  record points to: two 4-byte entries (11 35 25 00 and 11 26 25 00) ended by 0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,14 @@ evidence:
     and enemySetup_list0_2D_80B00F1, and its definition is 9 bytes ending in 0xF0.
   refs:
   - bn6f/data/BattleSettings.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: A battle settings record holds byte_80B00E8 as its data pointer at offset 12. The 9-byte layout
+    fits its place between setup lists 2B and 2D.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B00E8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s'
 open_questions:
 - The code that parses the list is not shown, so the meaning of 0x11, 0x35, 0x26 and 0x25 is unknown.
 sources:
@@ -43,5 +51,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Short per-battle setup command list that
   places or changes battle panels or objects, referenced from the battle settings table.'

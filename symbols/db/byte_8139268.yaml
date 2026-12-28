@@ -1,9 +1,9 @@
 name: byte_8139268
 address: '0x08139268'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcSpawnScript_8139268. First entry of the NPC spawn script pointer list owNpcGroupEntryList_813925C:
-  a 22-byte script blob whose opcodes are not decoded here.'
+status: probable
+summary: 'Proposed name: owNpcSpawnScript_8139268. NPC spawn script blob of 22 bytes, the first pointer
+  in owNpcGroupEntryList_813925C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,14 @@ evidence:
     .word 0xFF. The label spans 22 bytes and starts 0x8, 0x17, 0x2F, 0x14, 0x78, 0x0, 0xF8, 0xFF.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: owNpcGroupEntryList_813925C holds its address as its first .word, followed by owNpcSpawnScript_813927E
+    and the 0xFF end word.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8139268' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - The opcode meanings and which NPC the script places are not shown.
 sources:
@@ -47,5 +55,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Overworld NPC spawn script: a short opcode
   blob for entry 0 of the NPC group off_813925C.'

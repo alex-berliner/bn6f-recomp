@@ -1,10 +1,10 @@
 name: dword_87343F4
 address: '0x087343F4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipPreview_imageTiles_87343F4. 0x540 bytes of tile image data (42 tiles at 4bpp),
-  used by setupChipListVisual_802BF6C as the image source on one preview path, paired with a source at
-  dword_8734934 plus 0x60.'
+status: probable
+summary: 'Proposed name: chipPreview_imageTiles_87343F4. Tile image source for one path of the chip or
+  soul preview, paired with a palette source at dword_8734934 + 0x60. The 0x540-byte size fits 42 tiles
+  at 4bpp.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +33,20 @@ evidence:
     to VRAM. The next label, dword_8734934, is 0x540 bytes after this one.
   refs:
   - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: setupChipListVisual_802BF6C loads dword_87343F4 into r0 and dword_8734934 plus 0x60 into r1,
+    then branches to the shared transfer code.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87343F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The C port setup_chip_soul_visual assigns this address to image_src, and the other address plus
+    palette_offset to extra_src.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
 - Which packed preview ID selects this path, and what the picture shows.
 sources:
@@ -46,5 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second preview image source, the alternate
   tile set chosen for a different chip or soul preview case.'

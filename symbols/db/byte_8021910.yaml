@@ -1,10 +1,10 @@
 name: byte_8021910
 address: '0x08021910'
 kind: data
-status: hypothesis
-summary: 'Proposed name: table802E290_block11_8021910. 60-byte block, byte for byte the same as byte_802176C,
-  that two pointer lookups can return: entry 11 (from 0) of the 13-word table at off_802E290 and one entry
-  of the table at off_802E260.'
+status: probable
+summary: 'Proposed name: table802E290_block11_8021910. 60-byte data block, listed as entry 5 (from 0)
+  of the pointer table off_802E260 and entry 11 of the 13-word table off_802E290. Its contents have no
+  known reader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,6 +34,19 @@ evidence:
     of byte_802176C.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Both pointer tables list this address. The two getters only return a table word by index and
+    do not read the block.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021910' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Both getters are marked as unreachable or unused.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
 - Both lookup functions are marked unreachable or unused, and nothing shown reads the block, so its format
   and purpose are unknown.
@@ -48,5 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
   one of a sliding run of such blocks passed to the same caller pair.'

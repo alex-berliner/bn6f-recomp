@@ -1,10 +1,10 @@
 name: byte_802194C
 address: '0x0802194C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: data_tableBlock_802194C. 60-byte data block, readable as 30 byte pairs. It is
-  entry 6 of the 8-pointer table off_802E260 and entry 12, the last, of the 13-pointer table at off_802E290.
-  Both table getters are marked as dead code.'
+status: probable
+summary: 'Proposed name: data_tableBlock_802194C. 60-byte data block, listed as entry 6 (from 0) of the
+  8-word pointer table off_802E260 and entry 12, the last, of the 13-word table off_802E290. Its contents
+  have no known reader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,6 +34,19 @@ evidence:
     and unused.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: off_802E260 lists this address just before copiedData_8021988. off_802E290 lists it as its final
+    word.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802194C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Both getters only return the pointer and are marked as dead code.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
 - No code shown reads the bytes, so their format and purpose are unknown. The neighbour copiedData_8021988
   is described as copied to a palette buffer, but that does not show what this block is.
@@ -48,5 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
   one of a sliding run of such blocks passed to the same caller pair.'

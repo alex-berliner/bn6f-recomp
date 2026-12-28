@@ -1,9 +1,9 @@
 name: byte_86C2380
 address: '0x086C2380'
 kind: data
-status: hypothesis
-summary: 'Proposed name: worldMapAnimPalette_86C2380. 32-byte palette of 16 15-bit colors, pointed to
-  by a row of the world map animation table used by ow_worldMapAnimTableAdvance_80343B0.'
+status: probable
+summary: 'Proposed name: worldMapAnimPalette_86C2380. 32-byte block of 16 BGR555 colours, listed as a
+  palette pointer in the world map animation table of ow_worldMapAnimTableAdvance_80343B0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -33,6 +33,19 @@ evidence:
     each row's palette.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Its one reference is a word in the animation table, after eTileIds2017A04 and before the words
+    0x2 and 0x0. The confirmed meaning of the using function says it queues a row palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C2380' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The data reads as 16 halfword colours starting with 0x7C1F. The code that copies it is not shown.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - Why the fields after this pointer are 0x2 and 0x0, and which palette slot receives the colors.
 sources:
@@ -46,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Last of three 32-byte world-map animation
   row blocks, holding a row palette and tile entries for the world-map BG animation.'

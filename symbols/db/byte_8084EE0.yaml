@@ -1,10 +1,9 @@
 name: byte_8084EE0
 address: '0x08084EE0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneCameraScrollScript_8084EE0. Cutscene camera script of two ccs_simple_scroll
-  commands (values 0xB8, 0xFF00, 0, 0 then 0x24, 0xFF80, 0x80, 0) and an end, run by cutsceneScript_8084F10,
-  which then waits for the camera script.'
+status: probable
+summary: 'Proposed name: cutsceneCameraScrollScript_8084EE0. Cutscene camera script with two simple scroll
+  commands and an end, run by cutsceneScript_8084F10.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +30,14 @@ evidence:
     and a pause.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutsceneScript_8084F10 passes it as ptr1 of cs_run_cutscene_camera_script and then waits with
+    cs_wait_camera_script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8084EE0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - The context does not show what each of the four halfwords of ccs_simple_scroll means, so the direction
   and length of the scroll are not stated.
@@ -45,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Camera script with two scroll steps that
   pans the view, run after a chatbox wait in the entry cutscene.'

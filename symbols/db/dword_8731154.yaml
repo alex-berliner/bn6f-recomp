@@ -1,9 +1,9 @@
 name: dword_8731154
 address: '0x08731154'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleResult_tiles_8731154. 0xCA0 bytes of tile graphics (101 tiles of 32 bytes)
-  for the battle result screen, listed in setupNaviDisplay_802C34E with VRAM destination 0x06008020.'
+status: probable
+summary: 'Proposed name: battleResult_tiles_8731154. 0xCA0 bytes of tile graphics for the battle result
+  screen, listed with VRAM destination 0x06008020 and length 0xCA0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +32,14 @@ evidence:
     for the battle result screen.
   refs:
   - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function's words list dword_8731154, then 0x06008020, then 0xCA0. The length equals the
+    label's size exactly, which fits a source, destination, length record.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8731154' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 open_questions:
 - Which part of the screen these tiles draw, and how they relate to the 0xF00 byte entry that targets
   the same address, is not shown.
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second tile graphics block for the battle
   result screen, mostly blank with a 0x44 fill, copied to VRAM at 0x06008020.'

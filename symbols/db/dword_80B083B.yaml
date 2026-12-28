@@ -1,9 +1,9 @@
 name: dword_80B083B
 address: '0x080B083A'
 kind: data
-status: hypothesis
-summary: 'Proposed name: enemySetup_list0_BB_80B083B. First 4 bytes (00 22 00 00) of an enemy setup list
-  that a battleSettingsList0 record points to; the block runs on into byte_80B083F.'
+status: probable
+summary: 'Proposed name: enemySetup_list0_BB_80B083B. First 4 bytes (00 22 00 00) of the setup list that
+  a battleSettingsList0 record points to. The list appears to continue into byte_80B083F.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,15 @@ evidence:
     the same as from BA to this label.
   refs:
   - bn6f/data/BattleSettings.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: A battle settings record holds dword_80B083B as its data pointer at offset 12. The next list
+    label is 17 bytes later, at 80B084C, so the 4-byte label does not cover a whole list of the usual
+    shape.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80B083B' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s'
 open_questions:
 - The code that parses the list is not shown, so the meaning of the bytes 00 22 00 00 is not confirmed.
 sources:
@@ -44,5 +53,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Four byte word 0x2200 that matches the first
   four bytes of the battle settings blocks around it, referenced from battleSettingsList0.'

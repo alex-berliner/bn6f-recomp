@@ -1,9 +1,9 @@
 name: byte_810CD96
 address: '0x0810CD96'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_aiAttackBoost2Table_810CD96. Six bytes (21, 18, 12, 6, 6, 6), indexed
-  by AI difficulty tier, giving the value written to the attack variable AttackBoost2.'
+status: probable
+summary: 'Proposed name: battle_aiAttackBoost2Table_810CD96. Byte table indexed by AI difficulty tier
+  (values 21, 18, 12, 6, 6, 6) that supplies the attack variable AttackBoost2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,19 @@ evidence:
     about the AI difficulty tier.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_ai_setup_attack_params copies byte_810CD96[tier] into attackVars->AttackBoost2.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CD96' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly loads the address through aiAttackBoost2TablePtr, reads it with ldrb at an unscaled
+    index and stores it with strb to AttackBoost2.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
 - How the attack later uses AttackBoost2 is not shown.
 sources:
@@ -44,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Small per-level lookup table of attack values
   that feed the attack boost or duration fields.'

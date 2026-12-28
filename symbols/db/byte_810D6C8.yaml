@@ -1,10 +1,9 @@
 name: byte_810D6C8
 address: '0x0810D6C8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: virusAI_allianceDependentPanelParams_810D6C8. Eight bytes (00 FF 00 01 7F 00
-  00 00) that virusAI_choosePanel_810D69A passes by address in r4 to GetAllianceDependentPanelParamArgs,
-  with byte_810D6D4 in r3 and the object''s panel X and Y.'
+status: probable
+summary: 'Proposed name: virusAI_allianceDependentPanelParams_810D6C8. 8-byte alliance-dependent panel
+  parameter block (00 FF 00 01 7F 00 00 00) that virusAI_choosePanel_810D69A passes by address to GetAllianceDependentPanelParamArgs.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +21,19 @@ evidence:
     after loading PanelX into r0 and PanelY into r1. The C version passes G(s8, A_byte_810D6C8) to chooseObjectPanel.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly loads its address into r4 through off_810D6C4 and calls GetAllianceDependentPanelParamArgs
+    with the object's PanelX and PanelY in r0 and r1.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D6C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The readable C passes it to chooseObjectPanel as an s8 reference, next to byte_810D6D4.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
 - The helper's body is not shown, so how it reads each byte and how alliance selects among them are unknown.
 sources:
@@ -35,5 +47,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Eight byte panel parameter block whose values
   depend on alliance, passed to GetAllianceDependentPanelParamArgs.'

@@ -1,9 +1,9 @@
 name: byte_813906C
 address: '0x0813906C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcGroupScript_813906C. 26-byte overworld NPC script block that owNpcGroupScriptTable_8138F10
-  points to, listed between owNpcGroupScript_8139054 and byte_8139086.'
+status: probable
+summary: 'Proposed name: owNpcGroupScript_813906C. 26-byte overworld NPC script block pointed to by owNpcGroupScriptTable_8138F10,
+  listed between owNpcGroupScript_8139054 and byte_8139086.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,14 @@ evidence:
     09 08 read as the ROM address 0x0809F878.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The label is a .word entry in owNpcGroupScriptTable_8138F10, a table of NPC script pointers
+    (probable), right after owNpcGroupScript_8139054 and before byte_8139086.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_813906C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - The script interpreter is not shown, so what these script bytes make the NPC do is unknown.
 sources:
@@ -44,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One NPC entry of an overworld NPC group,
   holding its script and placement bytes.'

@@ -1,9 +1,9 @@
 name: byte_86C2320
 address: '0x086C2320'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owWorldMapAnimPaletteC_86C2320. 16-colour palette (32 bytes) pointed to by an
-  entry of the world map animation table, whose per-frame routine queues row palettes.'
+status: probable
+summary: 'Proposed name: owWorldMapAnimPaletteC_86C2320. 16-colour palette (32 bytes) pointed to by a
+  world map animation table entry, for the row palette that the per-frame routine queues.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -34,6 +34,20 @@ evidence:
     block.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The table entry holds a pointer to this label next to 0x2 and eTileIds2017A04. ow_worldMapAnimTableAdvance_80343B0
+    walks the table and queues its row palette.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C2320' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: It is 32 bytes, follows owWorldMapAnimPaletteA and PaletteB at 0x20 spacing, and its halfwords
+    read as 15-bit colours.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - The exact field layout of the table entry is not shown.
 sources:
@@ -47,5 +61,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: First of three 32-byte world-map animation
   row blocks, read as a row palette plus tile entries when the animation table restamps the BG tile block.'

@@ -1,9 +1,9 @@
 name: byte_812DAD4
 address: '0x0812DAD4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_sceneEStructTableA_812DAD4. Eight-byte table (1D 06 01 00, then four 0xFF)
-  that battle_spawnSceneEStructRecords_812EDE4 uses at its default entry to spawn E-struct records.'
+status: probable
+summary: 'Proposed name: battle_sceneEStructTableA_812DAD4. 8-byte record table (1D 06 01 00, then four
+  0xFF) that the default entry of the scene spawner passes to battle_spawnEStructRecordsFromTable_80465A0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,14 @@ evidence:
     whose comment says it spawns the E-struct records described by one table.
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The default entry at 0812EDE4 loads the label's address into r0 and branches to the shared call
+    of battle_spawnEStructRecordsFromTable_80465A0.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DAD4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
 open_questions:
 - The meaning of the fields 1D, 06 and 01 and what appears on screen are not shown.
 sources:
@@ -44,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: First of two battle spawn records passed
   to the E-struct table spawner.'

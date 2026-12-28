@@ -1,10 +1,10 @@
 name: byte_808F788
 address: '0x0808F788'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: weatherComp_cutsceneScript_808F788. Mr. Weather comp cutscene script that weatherComp_pickScript_8090104
-  can return: it locks the player, sets event flags, shows text from TextScript87E1718, registers a skip
-  script and reloads the map camera position.'
+  can return. It sets event flags, shows text from TextScript87E1718, registers a skip script and loads
+  the map camera position.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -35,6 +35,20 @@ evidence:
     and calls camera_loadMapCameraPos.
   refs:
   - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: weatherComp_pickScript_8090104 stores 0xFF at offset 0xB of the object in r5, loads this address
+    into r4 and returns it in r0. The C version pick_script also returns the address.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F788' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is a list of cs_ commands, including cs_set_cutscene_skip_script with weatherCompCutsceneSkipScript_808F800
+    and a call to camera_loadMapCameraPos.
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The condition that picks this script is not shown, and 16 lines of the script are cut from the context.
 sources:
@@ -48,5 +62,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second Mr. Weather comp event script. It
   runs text, sets flag EVENT_BF0, moves the camera back to the map and registers a skip script.'

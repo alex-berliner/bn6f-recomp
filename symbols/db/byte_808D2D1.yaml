@@ -1,10 +1,9 @@
 name: byte_808D2D1
 address: '0x0808D2D0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutscene_script_808D2D1. Cutscene script pointed to by the skip script cutscenescript_808D314:
-  it disables the skip script, fades the screen and waits, sets event flags, spawns map NPCs, stops the
-  camera script, and sets up and shows the overworld player.'
+status: probable
+summary: 'Proposed name: cutscene_script_808D2D1. Later part of the cutscene script cutscenescript_808D27C,
+  which its skip script cutscenescript_808D314 points to.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,6 +33,20 @@ evidence:
     cutscenescript_808D27C.
   refs:
   - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_808D314, the skip script of cutscenescript_808D27C, is .word 0x1540003C followed
+    by byte_808D2D1.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D2D1' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'The definition is script commands: disable the skip script, fade the screen, set event flags,
+    spawn map NPCs and place the overworld player.'
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The last 10 lines of the script are not shown, and the story scene it belongs to is not known.
 sources:
@@ -47,5 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Main overworld cutscene command sequence
   that sets up the scene, the player and the effects.'

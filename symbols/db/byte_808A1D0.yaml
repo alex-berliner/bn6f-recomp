@@ -1,10 +1,9 @@
 name: byte_808A1D0
 address: '0x0808A1D0'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_enemyEventFlagTable_808A1D0. Halfword table of event flag numbers (0x671,
-  0x673, 0x675, then 0), indexed by the enemy index from the map group to pick which event flag battle_clearEnemyEventFlags_808A19C
-  clears.'
+  0x673, 0x675, then 0), indexed by the enemy index from the map group to pick the event flag to clear.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +29,20 @@ evidence:
     current enemy group''s event flag.'
   refs:
   - bn6f/data/dat23.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_clearEnemyEventFlags_808A19C shifts the result of battle_getEnemyIndexFromMapGroup_8142080
+    left by 1 and does ldrh from byte_808A1D0.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808A1D0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The C port reads byte_808A1D0[enemy_index] as a u16 flag and describes the function as clearing
+    event flags.
+  refs:
+  - bn6f/data/dat23.s
 open_questions:
 - The context does not show what each of these flags records, or whether the index can reach the final
   0 entry.
@@ -44,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Small halfword lookup table indexed by enemy
   index for a map group, holding values 0x0671, 0x0673 and 0x0675.'

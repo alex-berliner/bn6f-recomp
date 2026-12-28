@@ -1,9 +1,9 @@
 name: byte_812DACC
 address: '0x0812DACC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_spawnTable_812DACC. An 8-byte spawn table (0x27, 0x01, 0x01, then five
-  0xFF) that is passed to e_spawnFromTableAndPlaceByAltY with r2 = 0xB4, only when record slot 1 is free.'
+status: probable
+summary: 'Proposed name: battle_spawnTable_812DACC. 8-byte battle spawn table (0x27, 0x01, 0x01, then
+  five 0xFF), passed to e_spawnFromTableAndPlaceByAltY with r2 = 0xB4 only when record slot 1 is free.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,20 @@ evidence:
     BATTLE_RECORD_SLOT, BATTLE_SPAWN_ALT_Y) only if slot 1 is free.'
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_spawnTableEntryIfSlotFree_812EBB8 loads the label into r0, sets r2 to 0xB4 and calls
+    e_spawnFromTableAndPlaceByAltY. It skips the call when the slot is in use.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DACC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: spawn_table_entry_if_slot_free passes the label to the same spawner with the slot and alternate
+    Y constants.
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
 - The spawner is not shown, so the meaning of 0x27, the two 0x01 bytes and the value 0xB4 is unknown.
 sources:
@@ -43,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Spawn record passed to the table spawner
   that places an object by its alternate Y position.'

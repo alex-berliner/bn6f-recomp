@@ -1,9 +1,9 @@
 name: byte_8730254
 address: '0x08730254'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_resultTileGfx_8730254. 0xF00 bytes of 4bpp tile graphics, listed in setupNaviDisplay_802C34E''s
-  words with VRAM address 0x06008020 and length 0xF00.'
+status: probable
+summary: 'Proposed name: battle_resultTileGfx_8730254. 0xF00 bytes of tile graphics for the battle result
+  screen, listed with VRAM destination 0x06008020 and length 0xF00.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +32,14 @@ evidence:
     screen. The bytes form 4bpp pixel rows such as 0x99, 0x99, 0x99, 0x9D.
   refs:
   - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function's words list byte_8730254, then 0x06008020, then 0xF00. The length equals the label's
+    size exactly, which fits a source, destination, length record.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8730254' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
 open_questions:
 - The instruction that reads these words is not shown, so the copy itself and the screen element drawn
   are not confirmed.
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Tile graphics block for the battle result
   screen, mostly blank 4bpp tiles with a 0x44 fill pattern, copied to VRAM at 0x06008020.'

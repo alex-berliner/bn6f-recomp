@@ -1,10 +1,9 @@
 name: off_812E598
 address: '0x0812E598'
 kind: data
-status: hypothesis
-summary: 'Proposed name: dispatchStateByte0C_handlerTable_812E598. Table of 4 state handlers (sub_812AC14,
-  naviCustTrade_exchangePrograms_812E5A8, clearStruct200BC30AndFadeOnFlag8_812E61C, battle_stateInitSceneAfterFade_812E6CC),
-  which dispatchStateByte0C_812E584 indexes with the byte offset at r5+0xC.'
+status: probable
+summary: 'Proposed name: dispatchStateByte0C_handlerTable_812E598. Table of four Thumb state handler pointers,
+  selected by the byte at r5+0xC used as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -34,6 +33,20 @@ evidence:
     does ldr r0, stateDispatchTablePtr_812E594 (= off_812E598), ldrb r1, [r5,#0xc], ldr r0, [r0,r1].
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatchStateByte0C_812E584 gets the table address from stateDispatchTablePtr_812E594 and loads
+    a word at the offset held in the byte at r5+0xC.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E598' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatch_object_state indexes the table with state_index divided by the entry size and takes
+    the result as the handler.
+  refs:
+  - bn6f/data/dat34.s
 open_questions:
 - The context does not show which object r5 is or what the four states stand for as a whole.
 sources:
@@ -47,3 +60,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

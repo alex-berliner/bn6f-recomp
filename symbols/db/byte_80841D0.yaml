@@ -1,9 +1,9 @@
 name: byte_80841D0
 address: '0x080841D0'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: ow_tableByMapNumberMap1Ptr_80841D0. Pointer word to byte_80841DE, the byte table
-  that ow_getTableByteByMapNumber_80841B0 uses when the map number is 1.'
+  that ow_getTableByteByMapNumber_80841B0 uses for map number 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -20,6 +20,21 @@ evidence:
     #1 and beq. It then returns a byte from the chosen table at the index held at r5+4.'
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads the word into r2 with ldr r2, byte_80841D0 (=byte_80841DE) after the map
+    0 check, then branches to the common code if the map number is 1.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80841D0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A3 -E '^byte_80841D0::' bn6f/data/dat21.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - What the table bytes mean is not shown.
 sources:
@@ -37,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to a second object state lookup
   table, used by sub_80841B0 in its comparison branches.'

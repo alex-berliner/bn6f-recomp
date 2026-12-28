@@ -1,9 +1,9 @@
 name: dword_86CD7C4
 address: '0x086CD7C4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfx_objTiles6017000_86CD7C4. Graphics of 11 4bpp tiles (0x160 bytes) that a GFX
-  transfer table used by queueGFXTransfersFromTable_811EC68 sends to object VRAM at 0x6017000.'
+status: probable
+summary: 'Proposed name: gfx_objTiles6017000_86CD7C4. 11 4bpp tiles (0x160 bytes) of graphics that a GFX
+  transfer table entry sends to object VRAM at 0x6017000.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +32,28 @@ evidence:
     to the previous table entry, not to this block.'
   refs:
   - bn6f/data/dat38_70.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'The table words read as source, destination, size: dword_86CD7C4, 0x6017000, 0x160. The confirmed
+    function builds a GFX transfer list from its tables and submits it.'
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86CD7C4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The copy length 0x160 equals the size of the block, which is 11 tiles of 32 bytes. The entry
+    before it ends exactly at 0x6017000.
+  refs:
+  - bn6f/data/dat38_70.s
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 32 and count 11 read from the using code; the block is 352 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -n -A3 -E '^dword_86CD7C4::' bn6f/data/dat38_70.s
+  result: 11 x 32 = 352 of 352 bytes
 open_questions:
 - What the tiles depict and which screen element uses them is not shown.
 sources:
@@ -45,5 +67,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Tile graphics block sent by the per-frame
   GFX queue to object VRAM at 0x6016E80 (size 0x180), with a second piece at 0x6017000 (size 0x160).'

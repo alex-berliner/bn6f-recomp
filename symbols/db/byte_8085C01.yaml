@@ -1,11 +1,10 @@
 name: byte_8085C01
 address: '0x08085C00'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutscene_mapReloadEndScript_8085C01. Cutscene script pointed to by cutscenescript_8085C24:
-  it disables the skip script, fades the screen, spawns the map''s NPC objects, stops the camera script,
-  sets event flag 0x52D, changes music (0xFFFF), fades again, restores player wall collision, unlocks
-  the player and ends for a map reload.'
+status: probable
+summary: 'Proposed name: cutscene_mapReloadEndScript_8085C01. Cutscene script pointed to by the skip script
+  cutscenescript_8085C24. It disables the skip script, fades the screen, spawns the map NPCs, sets EVENT_52D,
+  plays music value 0xFFFF, fades again, unlocks the player and ends for a map reload.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +32,14 @@ evidence:
     .word 0x1540003C, byte_8085C01.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_8085C24 holds the address byte_8085C01 as a raw word after 0x1540003C. The label's
+    own contents are cutscene script commands.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085C01' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - The command in cutscenescript_8085C24 that takes this pointer is not decoded. The meaning of music value
   0xFFFF is not shown.
@@ -47,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Cutscene ending script that sets an event
   flag, respawns overworld NPC objects, plays music and ends by reloading the map.'

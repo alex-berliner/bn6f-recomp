@@ -1,11 +1,10 @@
 name: byte_8094B23
 address: '0x08094B22'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: cutscene_skipFinishScript_8094B23. Cutscene script that the skip script cutscenescript_8094B68
-  jumps to: it disables the skip script, fades the screen, ends gfx anims 0x0E and 0x0F, writes game state
-  bytes 6 and 7, adds a BBS message range, spawns the map''s NPCs, stops the camera script and sets up
-  the overworld player.'
+  jumps to. It disables skipping, fades the screen, ends gfx anims, writes game state bytes 6 and 7, adds
+  BBS messages, spawns the map''s NPCs and sets up the overworld player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -35,6 +34,18 @@ evidence:
     cs_spawn_ow_npc_objects_from_map, cs_stop_cutscene_camera_script and cs_ow_player_* commands.
   refs:
   - bn6f/data/dat27.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_8094B68 sets chatbox flags and then does cs_jump with byte_8094B23 as the destination.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8094B23' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The visible commands are cutscene script commands that match the listed actions.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
 - The last 12 lines of the script are not shown. It is also not shown whether cutscenescript_80949D0 runs
   into this label without a skip.
@@ -49,6 +60,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Shared closing part of a cutscene. It fades
   out, ends two graphics animations, writes game state bytes, adds a BBS message range, respawns map NPCs,
   stops the camera script, and resets the overworld player''s sprite and position.'

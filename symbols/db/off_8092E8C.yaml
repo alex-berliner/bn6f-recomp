@@ -1,10 +1,9 @@
 name: off_8092E8C
 address: '0x08092E8C'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: ow_player_stateHandlerTablePtr_8092E8C. Pointer to the overworld player state
-  handler table off_8092E90, which ow_player_dispatchStateHandler_8092E78 loads and indexes with the state
-  byte at r5+0 to pick a handler.'
+  handler table off_8092E90, indexed by the state byte at r5+0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +20,14 @@ evidence:
     described as a table of 13 Thumb handler pointers.
   refs:
   - bn6f/data/dat26.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The dispatcher loads this word into r1, reads the state byte at [r5] into r0, then does ldr
+    r0, [r1,r0] to fetch a handler. The state byte is used as a byte offset into the table.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092E8C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s'
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
@@ -33,5 +40,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer word to the overworld state handler
   table, read as a base for indexed dispatch.'

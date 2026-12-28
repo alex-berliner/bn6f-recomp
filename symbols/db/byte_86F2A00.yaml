@@ -1,9 +1,9 @@
 name: byte_86F2A00
 address: '0x086F2A00'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatbox_objTiles_86F2A00. 128 bytes of 4bpp-style tile graphics (four 8x8 tiles);
-  the record at byte_8045E10 pairs it with OBJ VRAM address 0x6010280 and size 0x80.'
+status: probable
+summary: 'Proposed name: chatbox_objTiles_86F2A00. 128 bytes of 4bpp tiles (4 tiles) named as the source
+  in a record with OBJ VRAM destination 0x06010280 and size 0x80.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -31,6 +31,20 @@ evidence:
     is listed under chatbox_8043A5C in the chatbox code file.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The record at byte_8045E10 holds this label, then 0x6010280, then 0x80. The byte 0x14 in the
+    record header matches that OBJ tile number.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2A00' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: From the definitions, the pixel shape is the same as byte_86F2A80 and byte_86F2B00, with colour
+    indices 4 to 6.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - The code that reads the record is not shown, and neither is what the picture depicts.
 sources:
@@ -44,5 +58,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second sprite tile block (4bpp, 128 bytes)
   for the NaviCust side of the chatbox. Loaded right after the first block.'

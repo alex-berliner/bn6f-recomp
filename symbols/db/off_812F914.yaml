@@ -1,9 +1,9 @@
 name: off_812F914
 address: '0x0812F914'
 kind: data
-status: hypothesis
-summary: 'Proposed name: dispatchByByte3OffsetTablePtr_812F914. Pointer to the handler table off_812F918,
-  which dispatchByByte3Offset_812F904 indexes with the byte at r5+3 used as a byte offset.'
+status: probable
+summary: 'Proposed name: dispatchByByte3OffsetTablePtr_812F914. Literal word pointing to the handler table
+  off_812F918, indexed by the byte offset at r5+3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -28,6 +28,14 @@ evidence:
     says the table leads to sub_812F920 or sub_812FA0C, for offset 0 or 4, with no range check.
   refs:
   - bn6f/data/dat35.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatchByByte3Offset_812F904 loads this word, reads the byte at r5+3 and loads the word at
+    table + that byte. Its meaning says offsets 0 and 4 select the two handlers.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F914' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat35.s'
 open_questions:
 - The context does not show what the byte at r5+3 stands for.
 sources:
@@ -41,5 +49,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to the handler table at off_812F918,
   used as the base for a byte-indexed dispatch.'

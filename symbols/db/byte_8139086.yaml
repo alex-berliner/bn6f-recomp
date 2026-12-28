@@ -1,9 +1,9 @@
 name: byte_8139086
 address: '0x08139086'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcGroupScript_8139086. 26-byte overworld NPC script that ends with the address
-  of byte_809F878. owNpcGroupScriptTable_8138F10 lists it as the last pointer before the 0xFF word.'
+status: probable
+summary: 'Proposed name: owNpcGroupScript_8139086. Overworld NPC script blob of 26 bytes, listed in owNpcGroupScriptTable_8138F10
+  as the last pointer before the 0xFF word. It ends with the address of byte_809F878.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,19 @@ evidence:
     .word 0xFF. The definition is 22 bytes followed by .word byte_809F878, which makes 26 bytes.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: owNpcGroupScriptTable_8138F10 holds its address as a .word after owNpcGroupScript_8139054 and
+    byte_813906C, followed by .word 0xFF.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8139086' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is 22 bytes followed by .word byte_809F878, which makes 26 bytes.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
 - The script commands are not decoded here, so what the NPC does and how byte_809F878 is used are not
   shown.
@@ -44,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Another NPC entry of the same overworld
   NPC group, similar to its neighbour but ending in a pointer.'

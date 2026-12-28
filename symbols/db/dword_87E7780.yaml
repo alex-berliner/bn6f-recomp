@@ -1,9 +1,10 @@
 name: dword_87E7780
 address: '0x087E7780'
 kind: data
-status: hypothesis
-summary: 'Proposed name: reqBBS_boardPalettes_87E7780. Three 16-color palettes (0x60 bytes) that reqBBS_vram_813E6D0''s
-  transfer list copies to unk_30019E0 for the request BBS screen; one extra word 0x60 follows them.'
+status: probable
+summary: 'Proposed name: reqBBS_boardPalettes_87E7780. Request BBS palette data: 0x60 bytes (three 16-colour
+  palettes) listed for transfer to unk_30019E0, followed by an extra word 0x60. The pointer list off_813E294
+  also holds it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +33,27 @@ evidence:
     is 100 bytes, 4 more than the copy size; the last word is 0x60.'
   refs:
   - bn6f/data/dat38_92.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: reqBBS_vram_813E6D0 has a transfer list entry with source dword_87E7780, destination unk_30019E0
+    and size 0x60.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7780' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: off_813E294, used by reqBBS_draw_813E224, lists it as its third pointer.
+  refs:
+  - bn6f/data/dat38_92.s
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 32 and count 3 read from the using code; the block is 100 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -n -A3 -E '^dword_87E7780::' bn6f/data/dat38_92.s
+  result: 3 x 32 = 96 of 100 bytes
 open_questions:
 - The use of the pointer table at reqBBS_draw_813E224 that also lists it is not shown, nor is the purpose
   of the trailing 0x60 word.
@@ -46,5 +68,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second of four consecutive 4bpp tile blocks
   for the request board, copied to VRAM by reqBBS_vram_813E6D0, probably another animation frame.'

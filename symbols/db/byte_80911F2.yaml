@@ -1,10 +1,10 @@
 name: byte_80911F2
 address: '0x080911F2'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneScript_skipTail_80911F2. Cutscene script part that the skip script cutscenescript_809122C
-  refers to: disables the skip script, fades the screen, respawns map NPCs, stops the camera script, places
-  and shows the overworld player, and sets EVENT_C1B.'
+status: probable
+summary: 'Proposed name: cutsceneScript_skipTail_80911F2. Cutscene script part that skip script cutscenescript_809122C
+  refers to. It disables the skip script, fades the screen, spawns map NPCs, stops the camera script,
+  shows the player and sets EVENT_C1B.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,14 @@ evidence:
     cs_stop_cutscene_camera_script, cs_make_ow_player_visible and cs_set_event_flag EVENT_C1B.
   refs:
   - bn6f/data/dat25.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_809122C holds the address of this label in the word after 0x1540003C. The label's
+    own definition is a run of cs_ commands matching the described steps.
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80911F2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s'
 open_questions:
 - The last 8 script lines are not shown. It is not shown whether cutsceneScript_80911A0 also runs into
   this address in normal play, or which story scene this is.
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Closing part of the ACDC Town cutscene:
   fades the screen, restores NPCs and the player, sets EVENT_C1B and starts music.'

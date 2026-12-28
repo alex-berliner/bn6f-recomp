@@ -1,10 +1,9 @@
 name: byte_8139423
 address: '0x08139422'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcSpawnRecord_8139423. 41-byte data block that is the second pointer in the
-  overworld NPC list owNpcGroupSpawnList_81393E8, after owNpcSpawnRecord_81393F4 and before the 0xFF end
-  word.'
+status: probable
+summary: 'Proposed name: owNpcSpawnRecord_8139423. NPC spawn record block of 41 bytes, the second of two
+  pointers in owNpcGroupSpawnList_81393E8 before the 0xFF end word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -31,6 +30,14 @@ evidence:
     0xFF. The definition has 41 bytes and ends with 0x0. The next label is StructArr_813944C.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: owNpcGroupSpawnList_81393E8 holds its address as a .word after owNpcSpawnRecord_81393F4, followed
+    by .word 0xFF.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8139423' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - The code that parses the block is not shown, so the meaning of its bytes is unknown. The NaviCust program
   comment next to it appears to describe the following label StructArr_813944C.
@@ -45,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second of the two NPC spawn record blocks
   that together make up one overworld NPC group.'

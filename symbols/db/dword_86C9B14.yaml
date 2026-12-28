@@ -1,9 +1,9 @@
 name: dword_86C9B14
 address: '0x086C9B14'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfx_data32_86C9B14. 32-byte data block (halfwords 0, 0x5FEE, 0x2108, then zeros)
-  whose address is listed in the tables of getKeyedTableEntry_811FB84 and in a word list in battle_setupSceneTiles_8127CB8.'
+status: probable
+summary: 'Proposed name: gfx_data32_86C9B14. 32-byte data block, probably a 16-colour palette, listed
+  in the pointer tables of getKeyedTableEntry_811FB84 and in a data list for battle_setupSceneTiles_8127CB8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -37,6 +37,20 @@ evidence:
     battle_setupSceneTiles_8127CB8 has .word dword_86C9B14 in a list with unk_3001A60, 0x20 and iGfxTransferBuffer.
   refs:
   - bn6f/data/dat38_69.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The block's address is an entry in the pointer lists of getKeyedTableEntry_811FB84, next to
+    sharedUiPalette_872CF94 and dword_86C9B34.
+  refs:
+  - bn6f/data/dat38_69.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C9B14' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/data/dat38_69.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: In the battle_setupSceneTiles_8127CB8 data list the address sits next to the value 0x20, which
+    matches its size. The nearby RAM addresses unk_3001A40 and unk_3001A60 are also 0x20 apart.
+  refs:
+  - bn6f/data/dat38_69.s
 open_questions:
 - The size and values look like one 16-colour palette, but the shown lines do not show how the block is
   read.
@@ -51,5 +65,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Tile-descriptor array used to build the
   battle background grid for the current encounter'

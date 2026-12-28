@@ -1,10 +1,9 @@
 name: off_810C748
 address: '0x0810C748'
 kind: data
-status: hypothesis
-summary: 'Proposed name: aiAttack_scriptInitHandlers_810C748. Table of 3 Thumb function pointers for AI
-  attack script init (object_initSniperAttack, battle_useChipOrSetupAttack0A_810C776, battle_aiSetAttackBOrAttack9_810C7B6),
-  read through aiAttackScriptInitTablePtr_810C744 using the AI state''s ScriptId as a byte offset.'
+status: probable
+summary: 'Proposed name: aiAttack_scriptInitHandlers_810C748. Table of three AI attack script init handler
+  pointers, selected by the AI state ScriptId used as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -36,6 +35,20 @@ evidence:
     The C port names it as the init handler table in run_attack_script_init.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The code using aiAttackScriptInitTablePtr_810C744 reads oAIState_ScriptId and does ldr r1, [r1,r0]
+    on the table.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C748' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: run_attack_script_init takes the table address A_off_810C748, and the C comments say an init
+    handler from it is called.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
 - The context does not show which ScriptId values occur. They would be byte offsets 0, 4 and 8 for these
   three entries.
@@ -50,3 +63,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

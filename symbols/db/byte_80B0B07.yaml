@@ -1,10 +1,10 @@
 name: byte_80B0B07
 address: '0x080B0B06'
 kind: data
-status: hypothesis
-summary: 'Proposed name: enemySetup_list0_E7_80B0B07. Data block pointed to by one battleSettingsList0
-  record, between those for setup lists E6 and E8: four 4-byte entries (00 22 0000, 11 14 003E, 11 25
-  003E, 11 36 0049) followed by 0xF0.'
+status: probable
+summary: 'Proposed name: enemySetup_list0_E7_80B0B07. Battle object setup list that a battleSettingsList0
+  record points to: four 4-byte entries (00 22 00 00, 11 14 3E 00, 11 25 3E 00, 11 36 49 00) ended by
+  0xF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +33,14 @@ evidence:
     as enemy setup lists, and this block has the 17 byte length of entries ending in 0xF0.
   refs:
   - bn6f/data/BattleSettings.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The record between those pointing to setup lists E6 and E8 holds byte_80B0B07 as its data pointer
+    at offset 12.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0B07' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s'
 open_questions:
 - The parser is not shown, so the meaning of the entry fields and of the 0xF0 end byte is not confirmed.
 sources:
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Short block of 0x11-triplet records ending
   in 0xF0, one of the per-battle setup blocks that battleSettingsList0 points to.'

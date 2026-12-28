@@ -1,10 +1,9 @@
 name: dword_86E3B9C
 address: '0x086E3B9C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chip_attrIconTiles_86E3B9C. Tile graphics in blocks of 0x80 bytes (1408 bytes,
-  so 11 blocks), addressed as base plus index times 0x80; the C chip render code calls the index an attribute
-  byte.'
+status: probable
+summary: 'Proposed name: chip_attrIconTiles_86E3B9C. Tile graphics in 0x80-byte blocks, selected as base
+  plus index times 0x80. The chip render code uses an attribute byte as the index.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -39,6 +38,21 @@ evidence:
     * CUSTOM_PAL_BYTES.'
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly at the literal pool off_811966C multiplies r0 by 0x80 and adds dword_86E3B9C. This
+    pool is listed under clearObjectTileBlocks_81195E4, but that function's description does not mention
+    this read.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E3B9C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: render_chip_gfx_and_text_inner computes dword_86E3B9C + attr_byte * CUSTOM_PAL_BYTES as a source
+    address.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - The context does not show what each of the 11 blocks depicts or the on-screen place where it is drawn.
 sources:
@@ -52,5 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Per-attribute prefix graphics for chip icons,
   indexed by attribute byte in steps of one palette block'

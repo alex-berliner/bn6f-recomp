@@ -1,10 +1,9 @@
 name: off_812D30C
 address: '0x0812D30C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenu_chipPackDword8129180Ptr_812D30C. Word holding the address of dword_8129180.
-  The chip pack screen init passes it in r1, with r0 = 0, to battleObject_advanceAnimTableBy0xFF_8120CC8
-  and stores the returned byte at r5+0x17.'
+status: probable
+summary: 'Proposed name: submenu_chipPackDword8129180Ptr_812D30C. Literal pool word holding the address
+  of dword_8129180. The chip pack screen init passes it in r1, with r0 = 0, to battleObject_advanceAnimTableBy0xFF_8120CC8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +20,14 @@ evidence:
     ldr r1, off_812D30C, bl battleObject_advanceAnimTableBy0xFF_8120CC8, strb r0, [r5,#0x17].'
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_initChipPackScreen_812D298 sets r0 = 0, loads this word into r1 and calls battleObject_advanceAnimTableBy0xFF_8120CC8.
+    It then stores the returned r0 byte at r5+0x17.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812D30C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat33.s'
 open_questions:
 - The contents of dword_8129180 and the meaning of the returned byte are not shown.
 sources:
@@ -34,5 +41,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to the battle object animation table
   at dword_8129180, passed to the animation advance routine.'

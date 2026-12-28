@@ -1,10 +1,9 @@
 name: byte_8083CF2
 address: '0x08083CF2'
 kind: data
-status: hypothesis
-summary: 'Proposed name: scenario_reqBbsEventFlagTable_8083CF2. Table of 9 halfword event flag ids, 0xFD3
-  to 0xFDB. scenario_setFlagFromReqBbsResult_8083C6C uses it for request BBS results 0x60 to 0x68, checking
-  and setting the matching event flag.'
+status: probable
+summary: 'Proposed name: scenario_reqBbsEventFlagTable_8083CF2. Table of 9 halfword event flag ids (0xFD3
+  to 0xFDB) for request BBS results 0x60 to 0x68, used to check and set the matching flag.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +30,33 @@ evidence:
     index recorded, and that flag and EVENT_4E9 are set.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: scenario_setFlagFromReqBbsResult_8083C6C loads this address into r4 when r0 is not 1 (beq skips
+    the load), then calls reqBBS_81409E4. Its entry says results 0x60 to 0x68 are turned into event flags.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8083CF2' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: register_new_request sets flagTable to this label. Its comment says an in-range id whose flag
+    is still clear has its index recorded, and that flag and EVENT_4E9 are set.
+  refs:
+  - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition holds 18 bytes, which read as 9 consecutive halfwords from 0x0FD3 to 0x0FDB.
+    This matches the 9 result values.
+  refs:
+  - bn6f/data/dat21.s
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 2 and count 9 read from the using code; the block is 18 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A3 -E '^byte_8083CF2::' bn6f/data/dat21.s
+  result: 9 x 2 = 18 of 18 bytes
 open_questions:
 - What the value compared with 1 means, which selects this table, is not shown.
 sources:
@@ -44,5 +70,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of 16-bit trigger words 0xFD3 to 0xFDB,
   used when MegaMan is hit by flames, for example after the Story 22 Blastman fight.'

@@ -1,10 +1,10 @@
 name: byte_8020E54
 address: '0x08020E54'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chip_scalingValueTable_8020E54. Table of chip scaling values, 18 rows of 11 halfwords
-  (22 bytes per row): the row comes from a scaling chip''s code and the column from the rank (0 to 10)
-  of its counter.'
+status: probable
+summary: 'Proposed name: chip_scalingValueTable_8020E54. Table of chip scaling values as halfwords, in
+  rows of 11 (22 bytes per row). The row comes from a scaling chip''s code and the column from the rank
+  0 to 10 of its counter.'
 evidence:
 - method: data-inspection
   date: '2026-12-18'
@@ -43,6 +43,34 @@ evidence:
     18 x 22. The first row runs from 260 down to 160 in steps of 10.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: get_ranked_chip_value and chip_scale_or_raw index it as row times the rank count plus the rank
+    or tier. getChipScaleOrRaw selects a 22 byte entry.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8020E54' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly near stub_alwaysReturnsFalse_8010D20 multiplies a row index, doubles a second index
+    and reads with ldrh, so the elements are halfwords.
+  refs:
+  - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The count of 198 is 18 rows of 11, taken from the size of about 396 bytes and not from a loop
+    bound.
+  refs:
+  - bn6f/data/dat01.s
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 2 and count 198 read from the using code; the block is 396 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -n -A3 -E '^byte_8020E54::' bn6f/data/dat01.s
+  result: 198 x 2 = 396 of 396 bytes
 open_questions:
 - What the returned value is used for in game, such as damage, and what the counter counts.
 sources:
@@ -56,5 +84,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: A table of 16-bit values read by index,
   placed right after the overworld encounter class table, probably encounter thresholds or rates.'

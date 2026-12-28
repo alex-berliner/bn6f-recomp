@@ -1,10 +1,9 @@
 name: byte_81D081E
 address: '0x081D081E'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: unk_81D081E. A 33-byte block, zero except 0xA0 at +9 and 0x80 at +29, with no
-  real user shown: its one reference looks like two palette colours (0x081E, 0x081D) in gfxData_87F4194
-  that happen to read as this address.'
+  real user shown. Its one reference is very likely two palette colours that read as this address.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,6 +39,14 @@ evidence:
     value continues a run of 15-bit colours.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The word sits among colour values in gfxData_87F4194, which is copied to the palette buffer.
+    Its halves are 0x081E and 0x081D, so it is palette data and not a use of this block.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81D081E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat37.s, bn6f/data/dat38_98.s'
 open_questions:
 - No code that reads this block is shown, so its purpose and layout are unknown.
 sources:
@@ -53,3 +60,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

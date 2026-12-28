@@ -1,9 +1,9 @@
 name: dword_812D308
 address: '0x0812D308'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: submenu_chipPackRenderInfoValue_812D308. Constant 0x1F40 that submenu_initChipPackScreen_812D298
-  loads and stores as a halfword at offset 0 of the render info block.'
+  stores as a halfword at offset 0 of the render info block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -29,6 +29,14 @@ evidence:
   detail: ldr r0, [r0,#oToolkit_RenderInfoPtr]; ldr r1, dword_812D308; strh r1, [r0].
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_initChipPackScreen_812D298 gets the RenderInfo pointer from the toolkit, loads this
+    word into r1 and writes it with strh at offset 0.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812D308' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat33.s'
 open_questions:
 - The field at offset 0 is not named in the context. 0x1F40 would fit a display control value (all BG
   layers and OBJ on, 1D OBJ mapping), but this is not shown.
@@ -43,6 +51,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: A 16-bit constant 0x1F40 that is stored
   into a halfword field of the render info block during battle setup. It is a value, not a pointer, so
   the proposed pointer name does not fit.'

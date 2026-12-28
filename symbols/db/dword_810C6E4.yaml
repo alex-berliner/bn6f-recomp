@@ -1,9 +1,9 @@
 name: dword_810C6E4
 address: '0x0810C6E4'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_spawnHitR4Value_810C6E4. Constant word 0x10000 that aiAttack_spawnEffectAndHitObject_810C4B4
-  loads into r4 as an input to battle_spawnObject3COnPanel.'
+  loads into r4 before calling battle_spawnObject3COnPanel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,6 +27,20 @@ evidence:
   detail: ldr r4, dword_810C6E4 // =0x10000, followed by ldr r6, [r7,#oAIAttackVars_Damage] and bl battle_spawnObject3COnPanel.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function does ldr r4, dword_810C6E4, sets r6 to the attack's damage, then calls battle_spawnObject3COnPanel.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810C6E4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^dword_810C6E4::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - What battle_spawnObject3COnPanel does with r4.
 sources:
@@ -40,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Constant 0x10000, which is 1.0 in 16.16
   fixed point, passed to a spawn call.'

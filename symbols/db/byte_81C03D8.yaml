@@ -1,10 +1,9 @@
 name: byte_81C03D8
 address: '0x081C03D8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: rfu_mbootInheritString_81C03D8. Start (''R'') of the NUL-terminated ROM string
-  that rfu_MBOOT_CHILD_inheritanceLinkStatus compares with the RAM string at 0x030000F0 before it checks
-  the sum and copies the 90 halfwords.'
+status: probable
+summary: 'Proposed name: rfu_mbootInheritString_81C03D8. Start (''R'') of a NUL-terminated ROM string
+  that is compared with the RAM string at 0x030000F0 before 90 halfwords are checksummed and copied.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +31,20 @@ evidence:
     A_byte_30000F0).
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: rfu_MBOOT_CHILD_inheritanceLinkStatus loads byte_81C03D8 into r2 and byte_30000F0 into r3, then
+    compares them up to the NUL. A matching string is required, along with a matching checksum, before
+    the CpuSet copy.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C03D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: inherit_link_status_check passes the label and byte_30000F0 to inherit_string_matches.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The bytes after 'R' are not shown. The neighbour name LibInfoText_FU_MBOOT suggests the string reads
   RFU-MBOOT.
@@ -46,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Byte table that the RFU child inheritance
   link status routine checks against a RAM buffer before it verifies and copies a 90-halfword block.'

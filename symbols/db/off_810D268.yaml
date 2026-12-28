@@ -1,10 +1,10 @@
 name: off_810D268
 address: '0x0810D268'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_hitElementHandlerTablePtr_810D268. Literal pool word holding the address
-  of off_810D26C, which aiAttack_dispatchHitElementHandler_810D258 uses as the base of a handler table,
-  reading the word at base plus the attack''s HitElement byte (used unscaled).'
+  of off_810D26C, the base of a handler table. aiAttack_dispatchHitElementHandler_810D258 reads the handler
+  at base plus the HitElement byte, with no scaling.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,21 @@ evidence:
     r0, [r7,#oAIAttackVars_HitElement] and ldr r1, [r1,r0] to fetch the handler address.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function does ldr r1, off_810D268, then ldrb r0 from oAIAttackVars_HitElement, then ldr
+    r1, [r1,r0]. The label supplies the table base for a word load.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D268' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^off_810D268::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - The context does not show which values HitElement takes, so it is not shown that they are multiples
   of 4.
@@ -35,5 +50,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer word to the attack handler table,
   used to pick a handler by the attack''s hit element.'

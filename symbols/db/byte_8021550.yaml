@@ -1,9 +1,9 @@
 name: byte_8021550
 address: '0x08021550'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleModeFolderSource_8021550. Folder source list of 30 halfwords (0x3405, 0x3448,
-  0x1E3D, 0x1E3D, 0x1636 repeated six times), pointed to by battleModeFolderPtrs.'
+status: probable
+summary: 'Proposed name: battleModeFolderSource_8021550. Source folder data for one battle mode, pointed
+  to by battleModeFolderPtrs. 60 bytes that read as a 5-halfword group repeated six times.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,19 @@ evidence:
     eight zero bytes. The 60 bytes are one 10-byte pattern repeated six times.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battleModeFolderPtrs, a pointer table indexed by battle mode, holds a .word pointer to this
+    label after the pointer to battleModeFolderSourceFive_8021514.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021550' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: It is 60 bytes long, the same size as the neighbouring folder lists.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
 - The context does not show which battle mode index selects this list.
 sources:
@@ -44,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Folder source data for a later battle mode
   entry, read through the battle mode pointer table to build the battle folder.'

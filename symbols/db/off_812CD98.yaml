@@ -1,10 +1,10 @@
 name: off_812CD98
 address: '0x0812CD98'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: submenu_subStateHandlerTablePtr_812CD98. Literal word holding the address of
-  off_812CD9C, the handler table that submenu_dispatchSubState_812CD88 reads at the byte offset stored
-  at r5+0xC.'
+  handler table off_812CD9C, which submenu_dispatchSubState_812CD88 indexes with the byte at r5+0xC as
+  a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,14 @@ evidence:
     ldrb r1, [r5,#0xc]; ldr r0, [r0,r1].
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_dispatchSubState_812CD88 loads this word into r0 and reads a word from [r0,r1], where
+    r1 is the byte at r5+0xC. The word is used as the table base.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812CD98' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat33.s'
 open_questions:
 - The context does not show the contents of off_812CD9C word by word.
 sources:
@@ -38,5 +46,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer slot holding the address of the
   four-entry handler table used by sub_812CD88.'

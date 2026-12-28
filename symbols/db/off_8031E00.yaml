@@ -1,9 +1,9 @@
 name: off_8031E00
 address: '0x08031E00'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_cat0CPtrs_8031E00. Sprite pointer list for the category at byte offset
-  0x0C of SpritePointersList: 420 bytes of sprite data pointers, some marked with COMPRESSED_PTR_FLAG.'
+  0x0C of SpritePointersList, with some entries marked as compressed.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,14 @@ evidence:
     COMPRESSED_PTR_FLAG.
   refs:
   - bn6f/data/SpritePointersList.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: SpritePointersList holds this label as the word at offset 0x0C, among the other per-category
+    sprite pointer lists. The entries are sprite data pointers, some with COMPRESSED_PTR_FLAG added.
+  refs:
+  - bn6f/data/SpritePointersList.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8031E00' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/SpritePointersList.s'
 open_questions:
 - The context does not show which group of game objects this category holds.
 sources:
@@ -45,5 +53,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of sprite pointers indexed by sprite
   id, some of them marked as compressed, placed between the virus and navi battle sprite pointer tables.'

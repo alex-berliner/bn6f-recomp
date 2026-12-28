@@ -1,10 +1,9 @@
 name: byte_802185C
 address: '0x0802185C'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: byteBlock_802185C. 60-byte data block whose address is an entry in the pointer
-  tables off_802E260 and off_802E290, which two index-to-pointer getters read; the context shows no code
-  that reads its contents.'
+  tables off_802E260 and off_802E290. No shown code reads its contents.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +31,14 @@ evidence:
     only return a table word. Their comments mark them as dead or unused code.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The label appears as a word in both tables. The two getters return the table word at index r0
+    with no bounds check and do not read the block.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_802185C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s'
 open_questions:
 - The meaning of the bytes and any reader of them are not shown.
 sources:
@@ -45,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
   one of a sliding run of such blocks passed to the same caller pair.'

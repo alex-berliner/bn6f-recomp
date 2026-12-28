@@ -1,9 +1,9 @@
 name: byte_810CDAE
 address: '0x0810CDAE'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_damageByTier_810CDAE. Byte table of AI attack damage, indexed by difficulty
-  tier and copied into the attack''s Damage field; reached through aiAttackDamageTablePtr.'
+  tier and copied into the attack''s Damage field.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -29,6 +29,19 @@ evidence:
     does attackVars->Damage = byte_810CDAE[tier]. The first six bytes are 20, 30, 50, 80, 30, 90.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_ai_setup_attack_params copies byte_810CDAE[tier] into attackVars->Damage.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810CDAE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly reads it with ldrb at an unscaled index through aiAttackDamageTablePtr, then widens
+    it with strh into Damage.
+  refs:
+  - bn6f/data/dat31.s
 open_questions:
 - The range of the tier index is not shown. The last 12 bytes look like halfwords (120, 120, 100, 100,
   80, 80), and no separate reader of them is shown.
@@ -43,5 +56,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of attack parameter values for the
   AI, indexed by a shared index and stored both as a timer or cycle count and as damage.'

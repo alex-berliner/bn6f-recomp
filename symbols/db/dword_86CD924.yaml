@@ -1,9 +1,9 @@
 name: dword_86CD924
 address: '0x086CD924'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfx_roundObjTiles_86CD924. 4bpp tile graphics whose first rows draw 16x16 round
-  shapes; a graphics transfer table entry copies its first 0x180 bytes (12 tiles) to VRAM at 0x6016E80.'
+status: probable
+summary: 'Proposed name: gfx_roundObjTiles_86CD924. 4bpp tile graphics with 16x16 round shapes at the
+  start. A GFX transfer table entry sends the first 0x180 bytes (12 tiles) to object VRAM at 0x6016E80.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +32,19 @@ evidence:
     and rows 0x999, 0x99655.
   refs:
   - bn6f/data/dat38_70.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'The table words read as source, destination, size: dword_86CD924, 0x6016E80, 0x180. The confirmed
+    function builds a GFX transfer list from its tables and submits it.'
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86CD924' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The first four 32-byte tiles form the four quarters of one round shape, which fits a 16x16 object.
+  refs:
+  - bn6f/data/dat38_70.s
 open_questions:
 - What the shapes represent on screen, and whether anything uses the bytes past 0x180 of this 672-byte
   block, is not shown.
@@ -46,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Packed 4bpp tile pixel data (rows of nibbles,
   mostly 9, 5, 6, 7 and 8 values) that is queued for a VRAM transfer of 0x180 bytes.'

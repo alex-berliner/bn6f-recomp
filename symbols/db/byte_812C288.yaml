@@ -1,10 +1,10 @@
 name: byte_812C288
 address: '0x0812C288'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: chipPack_stripTilemapEntries_812C288. 28 halfword tilemap entries (tiles 0x3B0
-  to 0x3CB in order, palette 12, no flips) that battle_renderChipPackScreenTilemap passes in r3 along
-  with VRAM address 0x6007600.'
+  to 0x3CB in order, palette 12, no flips), passed by the chip pack screen renderer together with VRAM
+  address 0x6007600.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,20 @@ evidence:
     gives.
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_renderChipPackScreenTilemap loads the label into r3, next to r4 = 0x6007600 and r2 =
+    unk_202E080. render_chip_pack_screen passes the same label as an argument.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C288' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The values read as consecutive tilemap entries. Tile 0x3B0 at 32 bytes per tile from 0x6000000
+    is 0x6007600, which matches the VRAM address passed with it.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
 - Which of the screen's sections this strip draws is not shown.
 sources:
@@ -37,5 +51,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Header tilemap entries for the chip pack
   screen: a run of 28 sequential halfword tile ids with palette bits 0xC3.'

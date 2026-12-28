@@ -1,10 +1,10 @@
 name: off_810C9C8
 address: '0x0810C9C8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: aiAttack_stepHandlerTablePtr_810C9C8. Pointer to the 10-entry attack step handler
-  table off_810C9CC. aiAttack_runCurrentStepHandler_810C9B8 loads it and indexes the table with the byte
-  at AIAttackVars+HitElement used as a byte offset.'
+status: probable
+summary: 'Proposed name: aiAttack_stepHandlerTablePtr_810C9C8. Literal pool word holding the address of
+  off_810C9CC, the attack step handler table, indexed by the byte at oAIAttackVars_HitElement used as
+  a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,14 @@ evidence:
     ldrb r0,[r7,#oAIAttackVars_HitElement] and ldr r1,[r1,r0].
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads the word into r1, loads the byte at r7 plus oAIAttackVars_HitElement into
+    r0, and does ldr r1, [r1, r0] with no scaling, so the byte is an offset into a table of words.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C9C8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - The field is named HitElement, but the user's entry describes its value as a step offset. The writers
   of that byte are not shown.
@@ -35,5 +43,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to a table of step handlers chosen
   by the attack hit element.'

@@ -1,10 +1,9 @@
 name: off_8086B9C
 address: '0x08086B9C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: overworld_playerPositionTablePtr_8086B9C. Literal word holding the address of
-  byte_8086BA0, a table of 8-byte position entries that dead_8086B7C indexes with the byte at +0xC of
-  its r3 block to set the overworld player''s X, Y and Z.'
+status: probable
+summary: 'Proposed name: overworld_playerPositionTablePtr_8086B9C. Literal pool word holding the address
+  of byte_8086BA0, a table of 8-byte overworld player position entries read by dead_8086B7C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +30,14 @@ evidence:
     Z halfwords of the chosen entry become the player''s 16.16 coordinates.'
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dead_8086B7C reads the byte at +0xC of its r3 block, shifts it left by 3, loads off_8086B9C
+    (=byte_8086BA0), adds the two and reads halfwords from the entry.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086B9C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - The function is labelled dead, and the context shows no caller for it.
 sources:
@@ -44,5 +51,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to a table of 8-byte toolkit records,
   selected by an index byte in the toolkit object.'

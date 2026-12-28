@@ -1,9 +1,9 @@
 name: dword_810D494
 address: '0x0810D494'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_collisionRegionR4Base_810D494. Constant 0x2D00FF00 that battle_spawnCollisionRegionWithArgShl8_810D476
-  loads into r4, adds (0x85 - Alliance) to, and passes to object_spawnCollisionRegion.'
+status: probable
+summary: 'Proposed name: battle_collisionRegionR4Base_810D494. Constant 0x2D00FF00 used as the base of
+  the r4 argument for object_spawnCollisionRegion, with (0x85 - Alliance) added to it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -20,6 +20,14 @@ evidence:
     The function''s entry gives r4 = 0x2D00FF00 + (0x85 - Alliance) at the call to object_spawnCollisionRegion.'
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads the word into r4, then loads 0x85 and the object's Alliance. Its entry says
+    it adds (0x85 - Alliance) to r4 before the spawn call.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810D494' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - The meaning of the fields packed into this word is not shown.
 sources:
@@ -33,5 +41,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Packed constant that filters which battle
   objects are counted as attack targets.'

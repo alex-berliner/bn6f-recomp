@@ -1,10 +1,9 @@
 name: byte_86C2340
 address: '0x086C2340'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owWorldMapAnimRowPalette_86C2340. 32 bytes of 16 BGR555 colour values (first
-  0x7C1F), listed as a data pointer in the world-map animation table of ow_worldMapAnimTableAdvance_80343B0,
-  which queues row palettes.'
+status: probable
+summary: 'Proposed name: owWorldMapAnimRowPalette_86C2340. 32-byte block of 16 BGR555 colours, listed
+  as a palette pointer in the world map animation table of ow_worldMapAnimTableAdvance_80343B0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,6 +41,20 @@ evidence:
     .word byte_86C2340. The function's entry says it queues a row palette.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Its one reference is a word in the animation table, between eTileIds2017A04 and the next 0x2
+    entry. The confirmed meaning of the using function says it queues a row palette each frame.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C2340' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The block is 32 bytes and reads as 16 halfword colours starting with 0x7C1F. The code that copies
+    it is not shown, so the length rests on the data itself.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - The field layout of the table entry and the palette slot that receives these colours are not shown.
 sources:
@@ -55,3 +68,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

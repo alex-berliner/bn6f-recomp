@@ -1,10 +1,10 @@
 name: byte_86E0878
 address: '0x086E0878'
 kind: data
-status: hypothesis
-summary: 'Proposed name: panelPalAnimFrame_86E0878. Frame data listed with the value 10 right after panelPalAnimFrame_86E0858
-  in the panel animation data of stepPanelTileAnimations_800C192. The 128 bytes are 16 halfwords that
-  look like 15-bit colours, two 16-entry sets of 0x0000 plus fifteen 0x7C1F, and 32 zero bytes.'
+status: probable
+summary: 'Proposed name: panelPalAnimFrame_86E0878. A frame of panel palette animation data, listed with
+  the value 10 in the data of stepPanelTileAnimations_800C192. It starts with 16 halfwords that look like
+  15-bit colours.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -33,6 +33,14 @@ evidence:
     copies each due frame into IWRAM. The two preceding panelPalAnimFrame labels are 32 bytes apart.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The animation data lists panelPalAnimFrame_86E0858, 10, byte_86E0878, 10. The confirmed function
+    steps these sets and copies each due frame into IWRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0878' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s'
 open_questions:
 - The copy length is not shown, so it is unknown whether more than the first 32 bytes belong to this frame.
 sources:
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Frame data for an animated panel tile set,
   made of 16-bit color-like words, copied into IWRAM by the panel animation step.'

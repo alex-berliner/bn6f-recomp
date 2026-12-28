@@ -1,9 +1,9 @@
 name: dword_810CD58
 address: '0x0810CD58'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_frontPanelRegionWord_810CD58. Constant word 0x04050101 that aiAttack_spawnFrontPanelRegion_810CD38
-  loads into r4; that function spawns a collision region on the panel in front of the attacker.'
+  loads into r4. That function spawns a collision region on the panel in front of the attacker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,21 @@ evidence:
     one column in front of the attacker, in the attacker's row.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: aiAttack_spawnFrontPanelRegion_810CD38 loads the whole word with ldr r4, dword_810CD58 near
+    its start. The excerpt does not show how r4 is used after that.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810CD58' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^dword_810CD58::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - The excerpt does not show how r4 is used afterwards or what each of its four bytes means.
 sources:
@@ -43,5 +58,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Packed constant 0x4050101 loaded by the
   AI attack routine to describe the collision region spawned on the panel in front of the attacker.'

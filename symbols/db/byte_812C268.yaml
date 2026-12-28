@@ -1,10 +1,10 @@
 name: byte_812C268
 address: '0x0812C268'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_eStructSpawnListSlot3_812C268. Battle eStruct spawn list: three 4-byte
-  entries starting with 0x16, then an FF FF FF FF end word. battle_spawnEStructGroupSlot3_812D54C passes
-  it to battle_spawnEStructGroup when slot 3 is free.'
+status: probable
+summary: 'Proposed name: battle_eStructSpawnListSlot3_812C268. Battle eStruct spawn list (16 bytes: three
+  4-byte entries starting with 0x16, then an FF FF FF FF end word), passed to battle_spawnEStructGroup
+  only when slot 3 is free.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,20 @@ evidence:
     ldr r0, =byte_812C268, bl battle_spawnEStructGroup, after a bne that skips the call.'
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battle_spawnEStructGroupSlot3_812D54C loads the label into r0, sets r2 to 0xC0 and calls battle_spawnEStructGroup.
+    It skips the call when slot 3 is already in use.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812C268' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: spawn_estruct_group_slot3 passes the same label to the same spawner. The 4-byte entry layout
+    comes from the bytes only, since the spawner's loop is not shown.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
 - The meaning of each entry byte and of the 0xC0 argument is not shown.
 sources:
@@ -35,5 +49,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second spawn group data for battle eStructs,
   same 0x16 entry format with a 0xFF end marker, passed to battle_spawnEStructGroup.'

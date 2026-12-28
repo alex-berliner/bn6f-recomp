@@ -1,10 +1,10 @@
 name: byte_812DADC
 address: '0x0812DADC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_sceneEStructTableB_812DADC. 8-byte table (bytes 1E 06 00 00, then 0xFFFFFFFF)
-  that the alternate entry at 0812EDEA of the scene spawner passes to battle_spawnEStructRecordsFromTable_80465A0
-  in place of byte_812DAD4.'
+status: probable
+summary: 'Proposed name: battle_sceneEStructTableB_812DADC. 8-byte record table (1E 06 00 00, then four
+  0xFF) that the alternate entry 0812EDEA passes to battle_spawnEStructRecordsFromTable_80465A0 in place
+  of byte_812DAD4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,14 @@ evidence:
     table B, used by the entry at 0812EDEA.'
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The alternate entry loc_812EDEA loads the label's address into r0 and falls into the same spawn
+    call as the default entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812DADC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
 open_questions:
 - The spawner's body is not shown, so the meaning of 0x1E and 0x06 and the role of 0xFFFFFFFF as an end
   marker are not confirmed.
@@ -46,5 +54,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second battle spawn record, passed to the
   E-struct table spawner alongside its pair.'

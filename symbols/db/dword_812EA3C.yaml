@@ -1,9 +1,9 @@
 name: dword_812EA3C
 address: '0x0812EA3C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenu_renderInfoInitValue_812EA3C. Constant 0xBF40 that submenu_initScreen_812E9AC
-  stores as a halfword at offset 0 of the structure at the toolkit''s RenderInfo pointer.'
+status: probable
+summary: 'Proposed name: submenu_renderInfoInitValue_812EA3C. Constant 0xBF40 that the submenu screen
+  init stores as a halfword at offset 0 of the structure at the toolkit''s RenderInfo pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,6 +27,14 @@ evidence:
   detail: ldr r0, [r0,#oToolkit_RenderInfoPtr] / ldr r1, dword_812EA3C / strh r1, [r0].
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_initScreen_812E9AC loads the RenderInfo pointer into r0 and this word into r1, then
+    does strh r1, [r0].
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_812EA3C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat34.s'
 open_questions:
 - The context does not name the field at offset 0 of RenderInfo. 0xBF40 would fit a display control value,
   but that is not shown.
@@ -41,5 +49,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Initial 16-bit value written into the render
   info structure during the render setup.'

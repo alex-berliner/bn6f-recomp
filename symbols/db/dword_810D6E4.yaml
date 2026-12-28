@@ -1,7 +1,7 @@
 name: dword_810D6E4
 address: '0x0810D6E4'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_aiObjectFlagMask_810D6E4. Bit mask 0xA000 that battle_aiSetAttackByCounter_810D61E
   tests against the result of object_getFlag, branching to loc_810D63C if either bit is set.'
 evidence:
@@ -19,6 +19,20 @@ evidence:
   detail: bl object_getFlag, then ldr r1, dword_810D6E4 (=0xa000), tst r0, r1, bne loc_810D63C.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: It calls object_getFlag, loads this word into r1, then does tst r0, r1 and bne loc_810D63C.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_810D6E4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^dword_810D6E4::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - What the two flag bits (0x2000 and 0x8000) mean in game terms.
 sources:
@@ -32,5 +46,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Bit mask (0xA000) tested against an object
   flag to decide whether the AI attack routine should continue.'

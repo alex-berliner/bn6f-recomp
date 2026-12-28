@@ -1,10 +1,10 @@
 name: byte_8093F31
 address: '0x08093F30'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutscene_skipTargetScript_8093F31. Cutscene script pointed to by cutscenescript_8093F6C,
-  the skip script of cutscenescript_8093EAC. It disables skipping, sets a screen fade, clears EVENT_13A,
-  spawns the map''s NPCs, places and shows the player, sets EVENT_E15, pauses and issues a music command.'
+status: probable
+summary: 'Proposed name: cutscene_skipTargetScript_8093F31. Cutscene script pointed to by the skip script
+  cutscenescript_8093F6C. It disables skipping, fades the screen, clears EVENT_13A, spawns the map''s
+  NPCs, places and shows the player and sets EVENT_E15.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,19 @@ evidence:
     EVENT_E15.
   refs:
   - bn6f/data/dat26.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_8093F6C holds the raw words 0x1540003C, byte_8093F31. This has the shape of a
+    set chatbox flags command followed by a jump to this label.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093F31' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The visible commands are cutscene script commands, so the pointer target is run as a script.
+  refs:
+  - bn6f/data/dat26.s
 open_questions:
 - The last 8 lines of the script are not shown. The meaning of EVENT_13A and EVENT_E15 is not shown.
 sources:
@@ -45,5 +58,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Cutscene body that resets a scene''s event
   flags, respawns overworld NPCs, shows the player again, and sets a new event flag.'

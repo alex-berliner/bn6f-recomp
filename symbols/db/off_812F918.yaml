@@ -1,10 +1,9 @@
 name: off_812F918
 address: '0x0812F918'
 kind: data
-status: hypothesis
-summary: 'Proposed name: link_folderScreenHandlerTable_812F918. Two-entry Thumb function table: link_checkRecordsAndOpenFolderScreen_812F920,
-  then link_checkRecordsOnFolderScreen_812FA0C. dispatchByByte3Offset_812F904 picks the entry using the
-  byte at r5+3 as a byte offset.'
+status: probable
+summary: 'Proposed name: link_folderScreenHandlerTable_812F918. Two-entry Thumb function pointer table
+  (folder screen record check handlers), dispatched by the byte at r5+3 used as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -28,6 +27,20 @@ evidence:
     in dat35.c describes this as calling one entry of the handler table at off_812F918.
   refs:
   - bn6f/data/dat35.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatchByByte3Offset_812F904 loads the base through off_812F914, reads the byte at r5+3 and
+    does ldr r0,[r0,r1], so each entry is a word at a byte offset.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812F918' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatch_battle_substate reads off_812F918[index / sizeof(entry)] as a handler address. The
+    two words are link_checkRecordsAndOpenFolderScreen_812F920+1 and link_checkRecordsOnFolderScreen_812FA0C+1.
+  refs:
+  - bn6f/data/dat35.s
 open_questions:
 - What sets the byte at r5+3 is not shown.
 sources:
@@ -41,3 +54,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

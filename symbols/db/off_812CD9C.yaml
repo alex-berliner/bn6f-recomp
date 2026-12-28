@@ -1,9 +1,9 @@
 name: off_812CD9C
 address: '0x0812CD9C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenu_subStateHandlers_812CD9C. Table of four function pointers that submenu_dispatchSubState_812CD88
-  picks from, using the byte at r5+0xC as a byte offset.'
+status: probable
+summary: 'Proposed name: submenu_subStateHandlers_812CD9C. Table of four sub-state handler pointers that
+  submenu_dispatchSubState_812CD88 picks from, using the byte at r5+0xC as a byte offset.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -34,6 +34,20 @@ evidence:
     ldrb r1, [r5,#0xc], then ldr r0, [r0,r1].
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_dispatchSubState_812CD88 loads the table address from off_812CD98, reads the byte at
+    r5+0xC and does ldr r0, [r0,r1].
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812CD9C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatch_active_handler reads off_812CD9C[index / sizeof(*off_812CD9C)] as a handler address
+    and runs it.
+  refs:
+  - bn6f/data/dat33.s
 open_questions:
 - Which submenu owns this state byte is not shown.
 sources:
@@ -47,3 +61,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

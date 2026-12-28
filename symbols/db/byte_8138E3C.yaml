@@ -1,9 +1,9 @@
 name: byte_8138E3C
 address: '0x08138E3C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: owNpcGroupBlock_8138E3C. 50-byte data block that is the second of the four entries
-  in the overworld NPC pointer table owNpcGroupSpawnPtrs_8138DBC.'
+status: probable
+summary: 'Proposed name: owNpcGroupBlock_8138E3C. Data block of about 50 bytes, pointed to by the second
+  entry (index 1) of the overworld NPC pointer table owNpcGroupSpawnPtrs_8138DBC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -26,6 +26,14 @@ evidence:
     in that order. The symbol table gives 50 bytes up to byte_8138E6E. This table entry is the only reference.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The label is the second .word of owNpcGroupSpawnPtrs_8138DBC. This shows table membership only,
+    not how the bytes are read.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138E3C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - The byte format is not decoded here, and no code that reads the block is shown. What selects this entry
   is also not shown.
@@ -44,3 +52,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

@@ -1,10 +1,10 @@
 name: byte_80850B4
 address: '0x080850B4'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: cutsceneScript_fadeSpawnNpcsShowPlayer_80850B4. Cutscene script that cutscenescript_80850F2
-  jumps to: disables the skip script, fades the screen and waits, ends gfx anims 0x0E and 0x0F, spawns
-  the map''s NPCs, places and shows the player, sets EVENT_517 and runs a PET effect.'
+  jumps to. It disables the skip script, fades the screen, ends gfx anims 0x0E and 0x0F, spawns the map
+  NPCs, places and shows the player, sets EVENT_517 and runs a PET effect.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -33,6 +33,14 @@ evidence:
     EVENT_517 and cs_do_pet_effect.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: cutscenescript_80850F2 sets chatbox flags and then does cs_jump destination1=byte_80850B4, so
+    the label is run as cutscene script.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80850B4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - The last 10 lines of the script are not shown. The context does not show which story scene this is.
 sources:
@@ -46,6 +54,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Overworld cutscene command script that disables
   skip, fades the screen, spawns map NPCs, makes the player visible, sets an event flag and plays a pet
   effect.'

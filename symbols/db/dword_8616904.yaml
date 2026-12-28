@@ -1,10 +1,9 @@
 name: dword_8616904
 address: '0x08616904'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: bg_animTiles_8616904. 4bpp tile graphics used as the source of two GFX animation
-  scripts, battleBgGfxAnimScript_807FAC0 (to 0x06000040) and byte_806D820 in the warps file (to 0x06008040),
-  each copying 16 tiles at a time.'
+  scripts, which copy 16 tiles to 0x06000040 and 0x06008040.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -39,6 +38,19 @@ evidence:
     4bpp data.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: battleBgGfxAnimScript_807FAC0 uses it as gfx_src of gfx_anim_4bit_tile_copy with num_tiles 0x10
+    and destination unk_6000040.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8616904' bn6f | grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/data/dat20.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The script at byte_806D820 in the warps file uses it the same way, with destination unk_6008040.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - Which background or effect the tiles draw is not shown. The contents of the frame data that picks tiles
   for each step are also not shown.
@@ -53,5 +65,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: 4bit tile graphics copied into VRAM by GFX
   animation scripts for background and warp effects.'

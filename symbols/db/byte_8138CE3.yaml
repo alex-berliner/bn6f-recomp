@@ -1,9 +1,9 @@
 name: byte_8138CE3
 address: '0x08138CE2'
 kind: data
-status: hypothesis
-summary: 'Proposed name: overworldNpcGroupScript_8138CE3. 42 bytes of overworld NPC group script, one
-  of the entries in overworldNpcGroupTable_8138C04.'
+status: probable
+summary: 'Proposed name: overworldNpcGroupScript_8138CE3. 42 bytes of overworld NPC group script data,
+  one entry of the pointer table overworldNpcGroupTable_8138C04.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -34,6 +34,14 @@ evidence:
     09 08.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: overworldNpcGroupTable_8138C04 holds the label's address as a .word among other NPC group scripts.
+    The table is described as picking one entry by the spawn opcode byte.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138CE3' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - The context does not show the script interpreter, so the opcodes and the NPCs this script spawns are
   unknown.
@@ -48,5 +56,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Longer script data for an overworld NPC
   group with several spawn entries, picked from a pointer table by its spawn opcode.'

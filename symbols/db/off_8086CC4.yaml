@@ -1,9 +1,9 @@
 name: off_8086CC4
 address: '0x08086CC4'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: eventFlag_unk2011A90Ptr_8086CC4. Literal pool word holding the address of unk_2011A90.
-  dead_8086C18 loads it and reads the byte at +0xC.'
+  dead_8086C18 loads it to read the byte at +0xC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,14 @@ evidence:
     #0xc], then lsl r0, r0, #1.'
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'dead_8086C18 does ldr r3, off_8086CC4, then ldrb r0, [r3, #0xc] and lsl r0, r0, #1. The byte
+    is scaled by 2, and the function''s entry says it chooses a story flag.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8086CC4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - What the object at unk_2011A90 is and what its byte at +0xC means are not shown.
 sources:
@@ -43,5 +51,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to a runtime state object in work
   RAM that holds the toolkit state byte at offset 0xC.'

@@ -1,10 +1,9 @@
 name: byte_80A0C10
 address: '0x080A0C10'
 kind: data
-status: hypothesis
-summary: 'Proposed name: data_bytes_80A0C10. Two bytes 03 20 with no real use shown: the one `.word byte_80A0C10`
-  at off_8103EF4 is really the four tier bytes 16, 12, 10, 8 that ai_getTierByte_8103EE4 reads, which
-  happen to equal the address 0x080A0C10.'
+status: probable
+summary: 'Proposed name: data_bytes_80A0C10. Two bytes 03 20 with no real use shown. The only reference
+  is the four tier bytes 16, 12, 10, 8 at off_8103EF4, which look like the address 0x080A0C10.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,6 +39,19 @@ evidence:
     does not follow them as a pointer.'
   refs:
   - bn6f/data/dat28.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: ai_getTierByte_8103EE4 picks one of the four bytes at off_8103EF4 by difficulty tier. Those
+    bytes are 16, 12, 10, 8, which read as a little-endian word give 0x080A0C10.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0C10' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function does not follow that word as a pointer, so it does not read byte_80A0C10.
+  refs:
+  - bn6f/data/dat28.s
 open_questions:
 - Whether any other code reads these two bytes, for example as the end of the data before them, is not
   shown.
@@ -58,3 +70,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

@@ -1,10 +1,10 @@
 name: off_810C458
 address: '0x0810C458'
 kind: data
-status: hypothesis
-summary: 'Proposed name: aiAttack_hitElementHandlerTablePtr_810C458. Literal pointer to off_810C45C, the
-  handler table that aiAttack_dispatchHitElementHandler_810C448 indexes using the attack''s HitElement
-  byte, unscaled, as the byte offset.'
+status: probable
+summary: 'Proposed name: aiAttack_hitElementHandlerTablePtr_810C458. Literal pointer to the handler table
+  off_810C45C, which aiAttack_dispatchHitElementHandler_810C448 indexes with the HitElement byte used
+  directly as a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,21 @@ evidence:
     a table of four Thumb function pointers.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads this word into r1, loads oAIAttackVars_HitElement into r0, then does ldr
+    r1, [r1,r0] to fetch a handler with no scaling.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810C458' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -A3 -E '^off_810C458::' bn6f/data/dat31.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions:
 - The context does not show what values HitElement holds or which element each handler serves.
 sources:
@@ -44,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: A pointer to a per-hit-element table. The
   attack code picks an entry from it by the attack''s hit element.'

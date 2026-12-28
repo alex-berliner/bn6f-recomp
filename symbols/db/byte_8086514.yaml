@@ -1,10 +1,10 @@
 name: byte_8086514
 address: '0x08086514'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: beastBbsCutsceneSubScript_8086514. Cutscene script block of command bytes that
-  beastBbsCutsceneScript_8086460 points to; it holds a pointer to byte_8086538 and closely parallels the
-  parent''s bytes after that pointer, with a few different values.'
+  beastBbsCutsceneScript_8086460 points to. It holds its own pointer to byte_8086538 and closely parallels
+  the parent''s bytes around the pointer, with a few different values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,20 @@ evidence:
     where the parent has 0xD4, 0xEE, 0xEA.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The parent script embeds the address of byte_8086514 right after bytes 1A 03 F5 05. The block
+    itself has 1A 03 F8 05 followed by the address of byte_8086538.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086514' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The bytes after the pointer in both are nearly the same (02 FF 28 54 00, an embedded address,
+    02 FF 1E 2A FF ..), differing in a few values such as DC vs D4 and EF vs EE.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - The context does not show what the script commands do or when this block is run.
 sources:
@@ -45,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Follow-up cutscene block for the Giga Beast
   BBS scene that runs a screen fade, sets event flags and jumps to a second sub-block.'

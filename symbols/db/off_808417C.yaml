@@ -1,10 +1,9 @@
 name: off_808417C
 address: '0x0808417C'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: struct_copyBufferPtr_808417C. Literal pool word holding the address of unk_2000AC0,
-  the RAM buffer that struct_copy_80840C4 copies record fields into and struct_copy_8084120 reads them
-  back from.'
+  the RAM buffer that record fields are copied into and read back from.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -29,6 +28,20 @@ evidence:
     struct_copy_8084120 does ldr r0, off_808417C and then copies bytes from [r0] to [r5].
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: struct_copy_80840C4 loads the word into r0 and stores fields read from the record at r5 through
+    it.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808417C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: struct_copy_8084120 loads the same word into r0, reads bytes through it and writes them to the
+    buffer at r5.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - The context does not show what the buffered record is in game terms.
 sources:
@@ -42,5 +55,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Literal pool word holding a fixed RAM address
   that a single byte is copied to or from.'

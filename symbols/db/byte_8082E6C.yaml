@@ -1,10 +1,10 @@
 name: byte_8082E6C
 address: '0x08082E6C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxAnimScript_8082E6C. Graphics animation script part: five data commands (0x80000008
-  to 0x80000018 in steps of 4), each with delay 30, then a jump to gfxAnimLoopScript_8082EB8. gfxAnimScript_8082E9C
-  jumps here.'
+status: probable
+summary: 'Proposed name: gfxAnimScript_8082E6C. Part of a graphics animation script: five data commands
+  (0x80000008 to 0x80000018 in steps of 4, delay 30 each), then a jump to gfxAnimLoopScript_8082EB8. gfxAnimScript_8082E9C
+  jumps to it.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,6 +32,14 @@ evidence:
     dest=byte_8082E6C.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: gfxAnimScript_8082E9C ends with gfx_anim_jump dest=byte_8082E6C, so the label is run as animation
+    script commands.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E6C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
 - The context does not show what the 0x800000xx data values select or what graphic is animated.
 sources:
@@ -45,6 +53,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Graphics animation frame sequence: five
   frames with a 30 tick delay each, which then jumps to the looping frame script. It runs after a palette
   transform.'

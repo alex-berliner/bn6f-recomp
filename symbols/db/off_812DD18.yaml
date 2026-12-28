@@ -1,9 +1,9 @@
 name: off_812DD18
 address: '0x0812DD18'
 kind: data
-status: hypothesis
-summary: 'Proposed name: submenu_jumpTablePtr_812DD18. Literal word holding the address of the handler
-  table off_812DD1C, which submenu_dispatchByJumpOffset03_812DD08 indexes with the byte at r5+3.'
+status: probable
+summary: 'Proposed name: submenu_jumpTablePtr_812DD18. Literal pool word holding the address of the handler
+  table off_812DD1C, which the submenu step dispatcher indexes with the byte at r5+3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,6 +27,14 @@ evidence:
   detail: ldr r0, off_812DD18 (=off_812DD1C), then ldrb r1, [r5,#3] and ldr r0, [r0,r1].
   refs:
   - bn6f/data/dat34.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: submenu_dispatchByJumpOffset03_812DD08 loads this word into r0, reads the byte at r5+3 into
+    r1, and loads a handler word from r0 + r1.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812DD18' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat34.s'
 open_questions:
 - Which submenu this dispatcher belongs to.
 sources:
@@ -44,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer word to the handler jump table off_812DD1C,
   loaded by sub_812DD08.'

@@ -1,10 +1,10 @@
 name: byte_8086AF6
 address: '0x08086AF6'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBeastSpCutsceneSubScript_8086AF6. 8-byte script fragment (bytes 0x12 0x20,
-  a pointer to dword_8086560, bytes 0x0A 0x20) that the Beast special attack cutscene script body points
-  to.'
+status: probable
+summary: 'Proposed name: battleBeastSpCutsceneSubScript_8086AF6. 8-byte cutscene script fragment (12 20,
+  the address of dword_8086560, 0A 20) that the beast special attack script body points to. It lies directly
+  before byte_8086AFE and probably runs on into it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,20 @@ evidence:
     0xB041C08. The definition is .byte 0x12, 0x20, then .word dword_8086560, then .byte 0xA, 0x20.
   refs:
   - bn6f/data/dat21.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The script body embeds this address after 1C 04 0A, 1C 04 0B and 1C 04 0C, as .word byte_8086AF6
+    or as raw bytes F6 6A 08 08.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086AF6' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: byte_8086ADC and byte_8086AE9 follow 0A 20 with 15 and the address of byte_8086AFE. This fragment
+    ends at 0A 20, where byte_8086AFE begins.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - What commands 0x12 and 0x0A do and what dword_8086560 sets up are not shown.
 sources:
@@ -43,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Third small effect command block of the
   beast special-attack cutscene, pointing at a shared data table.'

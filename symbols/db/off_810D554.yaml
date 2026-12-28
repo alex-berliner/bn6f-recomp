@@ -1,10 +1,9 @@
 name: off_810D554
 address: '0x0810D554'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_virusAiHandlerTable_810D554. Table of 12 battle object AI handler pointers
-  (spawn animation, reset action state, AI dispatch, state dispatcher, hover bob, attack setting, attack
-  exit, movement, hit element dispatch and others), listed among the per-AI action tables.'
+status: probable
+summary: 'Proposed name: battle_virusAiHandlerTable_810D554. Table of 12 battle object handler routine
+  pointers, listed as an entry among the per-AI handler tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +24,15 @@ evidence:
     off_8109050[AIIndex] via battle_801B1C4.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is 12 Thumb code pointers. Its address sits in a pointer list between other state
+    handler tables, and battle_8108F74 is described as running AI through off_8109050[AIIndex]. The shown
+    context does not include the indexing code.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D554' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat31.s'
 open_questions:
 - Which AI index selects this table, and what selects each of the 12 entries, is not shown.
 sources:
@@ -38,5 +46,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of twelve AI handler routines for
   virus battle objects, selected by the AI index at offset 0x2C.'

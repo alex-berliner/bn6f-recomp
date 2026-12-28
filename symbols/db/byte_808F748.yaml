@@ -1,10 +1,10 @@
 name: byte_808F748
 address: '0x0808F748'
 kind: data
-status: hypothesis
-summary: 'Proposed name: weatherComp_ringCaptureScript_808F748. Mr. Weather comp cutscene script, picked
-  after weatherComp_findRingCapture_80901EC (beq not taken): locks the player, sets EVENT_1731 and EVENT_BEF,
-  snaps the camera, runs text script 2 of TextScript87E1718, later clears EVENT_BEF.'
+status: probable
+summary: 'Proposed name: weatherComp_ringCaptureScript_808F748. Mr. Weather comp cutscene script that
+  weatherComp_pickScript_8090104 returns when the branch after weatherComp_findRingCapture_80901EC is
+  not taken.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -35,6 +35,21 @@ evidence:
     cs_run_text_script_not_from_mem 0x02 and cs_clear_event_flag EVENT_BEF.
   refs:
   - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: weatherComp_pickScript_8090104 calls weatherComp_findRingCapture_80901EC, then on the path where
+    beq is not taken loads this address into r4 and returns it in r0. The C version pick_script also returns
+    the address.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F748' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is a list of cs_ commands. It locks the player, sets EVENT_1731 and EVENT_BEF,
+    snaps the camera, runs text script 2 of TextScript87E1718 and later clears EVENT_BEF.
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The last 10 script lines are not shown. The context does not show what a ring capture is in game, or
   what EVENT_1731 records.
@@ -49,6 +64,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Mr. Weather comp event script that sets
   EVENT_BEF, snaps the camera, shows text and clears the flag again. It is one of the scripts the comp
   can start.'

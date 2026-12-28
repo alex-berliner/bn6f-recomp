@@ -1,10 +1,10 @@
 name: off_812FD5C
 address: '0x0812FD5C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: t4_subTypeJumpTable_812FD5C. Table of 4 handlers for a T4 object, picked by the
-  sub-type byte at +0xC (a byte offset 0, 4, 8 or 12): sub_812AC14, eStruct200BC30_stopRfuOrResetAndFade_812FD6C,
-  battle_initSceneAfterFadeCheck_812FDC0 and t4_noOp_812FE0C.'
+status: probable
+summary: 'Proposed name: t4_subTypeJumpTable_812FD5C. Table of 4 Thumb handler pointers for a T4 object,
+  picked by the sub-type byte at +0xC used as a byte offset: sub_812AC14, eStruct200BC30_stopRfuOrResetAndFade_812FD6C,
+  battle_initSceneAfterFadeCheck_812FDC0, t4_noOp_812FE0C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -28,6 +28,20 @@ evidence:
     and runs that handler before refreshing the choice OAM and player box.
   refs:
   - bn6f/data/dat35.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: t4_dispatchAndUpdateChoiceOam gets the table address through t4SubTypeDispatchTablePtr_812FD58,
+    reads the byte at r5+0xC and does ldr r0,[r0,r1].
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812FD5C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: dispatch_t4_subtype_and_update_oam indexes the table with subtype divided by the element size
+    and uses the result as the handler.
+  refs:
+  - bn6f/data/dat35.s
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
@@ -40,3 +54,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

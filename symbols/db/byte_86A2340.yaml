@@ -1,10 +1,9 @@
 name: byte_86A2340
 address: '0x086A2340'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bg_fullscreenTilesB_86A2340. 160 bytes of mostly blank 4bpp tile graphics (5
-  tiles); it is the second of two sources in off_804C58C, from which sub_804C53C picks by byte +0xC of
-  r5 and queues 0xA0 bytes to VRAM 0x600CF40.'
+status: probable
+summary: 'Proposed name: bg_fullscreenTilesB_86A2340. 160 bytes of mostly blank tile graphics, the second
+  of two sources from which sub_804C53C queues 0xA0 bytes to VRAM 0x600CF40, picked by byte +0xC of r5.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -40,6 +39,14 @@ evidence:
     by byte +0xC of r5. 0xA0 matches this block's size.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: It is the second pointer in the two-entry table off_804C58C. sub_804C53C picks a source from
+    that table and queues 0xA0 bytes to 0x600CF40.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A2340' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
 open_questions:
 - What the byte at +0xC of r5 stands for, and what the few non-zero pixels depict, is not shown.
 sources:
@@ -53,3 +60,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

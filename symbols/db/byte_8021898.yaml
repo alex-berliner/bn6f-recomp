@@ -1,10 +1,9 @@
 name: byte_8021898
 address: '0x08021898'
 kind: data
-status: hypothesis
-summary: 'Proposed name: data_8021898. 60-byte data block, readable as 30 halfwords with many repeats,
-  whose address is an entry in the pointer tables off_802E260 and off_802E290. The two functions that
-  index those tables only return the pointer, and both are marked as dead code.'
+status: probable
+summary: 'Proposed name: data_8021898. 60-byte data block whose address is an entry in the pointer tables
+  off_802E260 and off_802E290. No shown code reads its contents.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +32,14 @@ evidence:
     The readable C comments mark one function unreachable and the other unused.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The label appears as a word in both tables. The two getters only return the pointer at index
+    r0, so they show nothing about the block's format.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021898' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s'
 open_questions:
 - No code in the context reads the block's contents, so its format and purpose are unknown.
 sources:
@@ -46,5 +53,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
   one of a sliding run of such blocks passed to the same caller pair.'

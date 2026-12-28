@@ -1,10 +1,10 @@
 name: byte_8160500
 address: '0x08160500'
 kind: data
-status: hypothesis
-summary: 'Proposed name: music_unusedSong181VoiceGroupAddr_8160500. Address that the header of unused
-  song 181 (at 0x081C4F98) gives as its voice group; it lies 0xBA8 bytes into the wave data at byte_815F958,
-  not at a real table boundary.'
+status: probable
+summary: 'Proposed name: music_unusedSong181VoiceGroupAddr_8160500. Address used as the voice group pointer
+  in the header of unused song 181. It points 0xBA8 bytes into the wave data byte_815F958 and is not a
+  real table start.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -42,6 +42,15 @@ evidence:
     that wave data at +0xBB4.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'In the data after the track, the bytes 1, 0, 0x80, 0 are followed by .word byte_8160500 and
+    .word musicUnusedSongB5Track1_81C4F80. This is the m4a song header layout: counts and priority, voice
+    group, then track pointer.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160500' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
 open_questions:
 - Why the unused song points into wave data. It may be a stale pointer, but the context does not show
   that.
@@ -60,3 +69,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

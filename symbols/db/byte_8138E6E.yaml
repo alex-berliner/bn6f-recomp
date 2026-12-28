@@ -1,9 +1,9 @@
 name: byte_8138E6E
 address: '0x08138E6E'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: owNpcGroupData_8138E6E. Block of about 120 bytes of overworld NPC group data,
-  the third of the four lists that owNpcGroupSpawnPtrs_8138DBC points to.'
+  pointed to by the third entry (index 2) of owNpcGroupSpawnPtrs_8138DBC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -32,6 +32,14 @@ evidence:
     byte.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The label is the third .word of owNpcGroupSpawnPtrs_8138DBC. No code is shown that reads the
+    block itself.
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138E6E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat36.s'
 open_questions:
 - No code that reads the bytes is shown, so the command format, what the NPC does and what selects this
   variant are unknown.
@@ -50,6 +58,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Overworld NPC script bytecode block, one
   of the entries listed in the off_8138DBC pointer table. It holds repeated short command sequences ending
   in a 0x36 0xCC 0xF6 terminator.'

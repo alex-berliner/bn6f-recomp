@@ -1,10 +1,9 @@
 name: byte_8138B90
 address: '0x08138B90'
 kind: data
-status: hypothesis
-summary: 'Proposed name: screenFadeScriptSecondary_8138B90. Data block of mostly two-byte pairs whose
-  address startFadeState stores at +0x1C of the fade state object, next to screenFadeScriptPrimary_8138944
-  at +0x18.'
+status: probable
+summary: 'Proposed name: screenFadeScriptSecondary_8138B90. Data block of mostly two-byte pairs that startFadeState
+  stores as the second script pointer (+0x1C) of the screen fade state object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +32,20 @@ evidence:
     including 00 01 up to 00 07 in order, and end with 08 00 00 00.
   refs:
   - bn6f/data/dat36.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: startFadeState loads the address and stores it at [r5,#0x1c], right after storing screenFadeScriptPrimary_8138944
+    at [r5,#0x18].
+  refs:
+  - bn6f/data/dat36.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8138B90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat36.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: start_fade_state assigns the same address to fade_state->unk_1C and its comment calls it script
+    data.
+  refs:
+  - bn6f/data/dat36.s
 open_questions:
 - The code that reads the pointer at +0x1C is not shown, so the pair format and the effect of each value
   are unknown.
@@ -47,5 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Second fade script loaded by startFadeState,
   holding a sequence of fade values and timing steps.'

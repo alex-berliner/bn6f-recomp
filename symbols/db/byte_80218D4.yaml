@@ -1,10 +1,9 @@
 name: byte_80218D4
 address: '0x080218D4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: data_80218D4. 60-byte data block with the same shown bytes as byte_8021898, whose
-  address is an entry in the pointer tables off_802E260 and off_802E290. The two functions that index
-  those tables only return the pointer, and both are marked as dead code.'
+status: probable
+summary: 'Proposed name: data_80218D4. 60-byte data block, listed as entry 4 (from 0) of the pointer table
+  off_802E260 and entry 10 of the 13-word table off_802E290. Its contents have no known reader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +32,20 @@ evidence:
     and the other unused.
   refs:
   - bn6f/data/dat01.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: getPointerFromTable802E260_802E252 only returns a word from off_802E260 by index, and this address
+    is one of those words. It does not read the block.
+  refs:
+  - bn6f/data/dat01.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80218D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat01.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: sub_802E284_getTablePointerByIndex_802E284 only returns a pointer from off_802E290, which also
+    lists this address. Both functions are marked as dead code.
+  refs:
+  - bn6f/data/dat01.s
 open_questions:
 - No code in the context reads the block's contents, so its format and purpose are unknown.
 sources:
@@ -46,5 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One 60-byte block of tilemap-like entries,
   one of a sliding run of such blocks passed to the same caller pair.'

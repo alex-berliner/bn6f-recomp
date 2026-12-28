@@ -1,7 +1,7 @@
 name: byte_812F044
 address: '0x0812F044'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_eStructSpawnTable_812F044. eStruct spawn record table (bytes 23 03 01,
   then FF) that scene_loadRecordsAndInitEmotions_81301DC passes to battle_spawnEStructRecordsFromTable_80465A0.'
 evidence:
@@ -30,6 +30,14 @@ evidence:
     load_records_and_init_emotions passes A_byte_812F044 to the same spawn routine.
   refs:
   - bn6f/data/dat35.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: scene_loadRecordsAndInitEmotions_81301DC loads the label's address into r0 and calls battle_spawnEStructRecordsFromTable_80465A0.
+    The C version passes the same address to the same routine.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_812F044' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
 open_questions:
 - The context does not show the record layout, what the spawned record is, or when this scene setup runs.
 sources:
@@ -43,5 +51,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of battle eStruct spawn records used
   when the battle setup routine places its initial entities.'

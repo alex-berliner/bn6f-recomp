@@ -1,9 +1,9 @@
 name: byte_810D724
 address: '0x0810D724'
 kind: data
-status: hypothesis
-summary: 'Proposed name: enemyAiRecordBlankTable_810D724. 192-byte block of 0xFF bytes, listed as one
-  of the record table pointers in the lookup table of resolveEnemyAiRecord_80AED50.'
+status: probable
+summary: 'Proposed name: enemyAiRecordBlankTable_810D724. 192-byte block of 0xFF fill, listed as one of
+  the record table pointers in the lookup table of resolveEnemyAiRecord_80AED50.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,6 +32,14 @@ evidence:
     describes a two-level actor_type and ai_index lookup.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Its address is one .word in the function's pointer table, between enemyAiRecordSubtable_810D198
+    and byte_810DD3C. The visible part of the definition is all 0xFF.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D724' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm30_0.s, bn6f/data/dat31.s'
 open_questions:
 - Whether any actor type and AI index actually reaches a record in this block.
 sources:
@@ -45,5 +53,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: 192-byte block of 0xFF fill, used as a per-version
   enemy AI record table.'

@@ -1,10 +1,10 @@
 name: byte_801FDC0
 address: '0x0801FDC0'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleBanner_blankTileColumn_801FDC0. 64 zero bytes, the size of one 8x16 4bpp
-  tile column, whose address ends the tile pointer lists of the battle banner records and is compared
-  with words read through r7 in the code near loc_801E844.'
+  tile column. Its address ends the tile pointer lists of the battle banner records, and code near loc_801E844
+  compares words against it.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -35,6 +35,21 @@ evidence:
     and beq. A later site does cmp r0, r1 and bne against the same address.
   refs:
   - bn6f/data/dat00.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The banner records of kinds 0x00 to 0x06 each end their list of 8x16 tile column pointers with
+    this address.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_801FDC0' bn6f | grep -v '// symdb:'
+  result: '46 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat00.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Code near loc_801E844 loads a word through r7 and compares it with this address, then branches.
+    This is a sentinel style test. The literal sits in the pool after digits_storePairInByte2036840_801E914,
+    but the comparing code is not that function's described body.
+  refs:
+  - bn6f/data/dat00.s
 open_questions:
 - The context does not show what the code does differently when a word matches this address.
 sources:
@@ -48,5 +63,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: A 64-byte block of zeros used as an empty
   tile graphic and as a sentinel pointer in battle object graphic tables.'

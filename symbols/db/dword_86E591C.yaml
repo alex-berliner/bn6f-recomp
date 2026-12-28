@@ -1,9 +1,9 @@
 name: dword_86E591C
 address: '0x086E591C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfx_tileBlocksById_86E591C. Table of 28 blocks of 0x40 bytes of 4bpp tile graphics
-  (two 8x8 tiles each), looked up by id as base + id*0x40 in data_getRecordPtrById_8028214.'
+status: probable
+summary: 'Proposed name: gfx_tileBlocksById_86E591C. Table of 0x40-byte blocks of 4bpp tile graphics (two
+  tiles each), looked up by id as base plus id times 0x40.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -38,6 +38,20 @@ evidence:
     as a graphics transfer. The words are rows of 4-bit pixels, mostly colours 3, 8 and B.'
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: data_getRecordPtrById_8028214 shifts the id left by 6 and adds dword_86E591C to return the block
+    pointer. record_ptr_by_id does the same in C.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E591C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: gfx_QueueNext64ByteChunk_8028204 is described as queuing one 0x40-byte chunk of a graphics transfer,
+    and its C comment refers to this table.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - What the pictures show and what the id means in game terms. Ids 0x1B and 0x1C are rerouted to another
   record.
@@ -52,5 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Table of 28 fixed 64-byte records looked
   up by id, holding pattern data used by the battle data lookup.'

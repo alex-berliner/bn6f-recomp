@@ -1,10 +1,10 @@
 name: byte_808F728
 address: '0x0808F728'
 kind: data
-status: hypothesis
-summary: 'Proposed name: weatherComp_textScript_808F728. Cutscene script that weatherComp_pickScript_8090104
-  can return: it locks the player, sets event flags 0x1731 and 0xBF2, loads TextScript87E1718, plays sound
-  0x73, runs text script 5, waits for the chatbox, then unlocks the player and ends.'
+status: probable
+summary: 'Proposed name: weatherComp_textScript_808F728. Mr. Weather comp cutscene script that weatherComp_pickScript_8090104
+  can return. It locks the player, sets EVENT_1731 and EVENT_BF2, loads TextScript87E1718, plays sound
+  0x73, runs text script 5, then unlocks the player and ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +33,25 @@ evidence:
     byte2=0x05.
   refs:
   - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: weatherComp_pickScript_8090104 calls TestEventFlagFromImmediate and, if the bne is not taken,
+    loads this address into r4 and branches to loc_809017C.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808F728' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm25.s, bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: pick_script returns the address of this label.
+  refs:
+  - bn6f/data/dat24.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The definition is a list of cs_ cutscene commands, so this is a cutscene script that runs a
+    text script, not a text script itself.
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The context does not show which event flag the picker tests before choosing this script, what the text
   says, or what flags 0x1731 and 0xBF2 mean.
@@ -47,5 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Mr. Weather comp cutscene that sets event
   flag BF2, plays a sound and shows a text message before ending with a map reload.'

@@ -1,10 +1,10 @@
 name: off_812C2E8
 address: '0x0812C2E8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: commMenu_subStateJumpTablePtr_812C2E8. Word holding the address of the table
-  off_812C2EC, from which commMenu_runSubStateAndUpdateSprites_812C2C0 picks a handler using the byte
-  at r5+2 as a byte offset.'
+status: probable
+summary: 'Proposed name: commMenu_subStateJumpTablePtr_812C2E8. Word holding the address of the handler
+  table off_812C2EC, from which commMenu_runSubStateAndUpdateSprites_812C2C0 picks a handler using the
+  byte at r5+2 as a byte offset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +21,21 @@ evidence:
     off_812C2E8, ldrb r1, [r5,#2], ldr r0, [r0,r1].
   refs:
   - bn6f/data/dat33.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: It loads this word into r0, reads the byte at r5+2 into r1, then loads the handler with ldr
+    r0, [r0,r1].
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812C2E8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat33.s'
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 4 and count 1 read from the using code; the block is 4 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -A3 -E '^off_812C2E8::' bn6f/data/dat33.s
+  result: 1 x 4 = 4 of 4 bytes
 open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
@@ -37,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to the table of section data pointers
   that sub_812C2C0 indexes with a byte from its record.'

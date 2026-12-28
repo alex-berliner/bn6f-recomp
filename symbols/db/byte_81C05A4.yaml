@@ -1,10 +1,9 @@
 name: byte_81C05A4
 address: '0x081C05A4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mplayCgbScaleTable_81C05A4. Start of a sound engine lookup table of one byte
-  per key (first byte 0x00), read at key and key+1 by the routine that turns a key and fine pitch into
-  a CGB channel frequency value.'
+status: probable
+summary: 'Proposed name: mplayCgbScaleTable_81C05A4. Start of a sound engine byte table indexed by key,
+  read at key and key+1 to compute a CGB channel frequency value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -38,6 +37,19 @@ evidence:
     r5.
   refs:
   - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The assembly adds r5 to the table address with no scaling and reads one byte with ldrb.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C05A4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: midi_key_to_cgb_freq reads byte_81C05A4[key] and byte_81C05A4[key + 1]. The confirmed entry
+    describes this routine as turning a key and fine pitch into a CGB channel frequency.
+  refs:
+  - bn6f/data/dat37.s
 open_questions:
 - The context does not show how the two nibbles or bits of each byte are used. The label covers 1 byte
   while the symbol table gives 130, and byte_81C05A5 continues the data.
@@ -52,6 +64,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Packed lookup table of per-note entries
   used when scaling a track''s note pitch and volume, where each byte holds two indexes (low nibble into
   a 16-bit value pool, high nibble into a second pool).'

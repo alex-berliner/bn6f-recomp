@@ -1,10 +1,9 @@
 name: byte_86F2960
 address: '0x086F2960'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatbox_naviCustProgramPalette_86F2960. 32 bytes that read as a 16-colour palette,
-  listed with byte_3001650 and size 0x20 in the literal pools of the chatbox command that gives NaviCust
-  programs (chatbox_8043A5C).'
+status: probable
+summary: 'Proposed name: chatbox_naviCustProgramPalette_86F2960. 32 byte, 16 colour palette used by the
+  chatbox command that gives NaviCust programs, apparently copied into byte_3001650.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -33,6 +32,26 @@ evidence:
     0x8000.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: Two literal groups in chatbox_8043A5C list it with byte_3001650 and length 0x20, after a VRAM
+    address and length 0x80. The order reads as source, destination, size.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2960' bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: All 16 halfwords of the data are valid 15-bit colours.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-28'
+  detail: Element size 2 and count 16 read from the using code; the block is 32 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A3 -E '^byte_86F2960::' bn6f/data/dat38_85.s
+  result: 16 x 2 = 32 of 32 bytes
 open_questions:
 - The call that uses these literals is not shown, so the copy into byte_3001650 is inferred from the literal
   order.
@@ -47,5 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Small 32-byte graphics or palette record
   copied into the chatbox graphics area.'

@@ -1,10 +1,10 @@
 name: off_8092F58
 address: '0x08092F58'
 kind: data
-status: hypothesis
-summary: 'Proposed name: groundmanMinigame_facingAnimTablePtr_8092F58. Pointer to the byte table byte_8092F5C,
-  which a GroundMan minigame step indexes with the overworld player''s facing direction to get the value
-  passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.'
+status: probable
+summary: 'Proposed name: groundmanMinigame_facingAnimTablePtr_8092F58. Pointer to byte table byte_8092F5C,
+  indexed by the player''s facing direction to get the fixed animation selection in a GroundMan minigame
+  step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +22,14 @@ evidence:
     The word holds byte_8092F5C.
   refs:
   - bn6f/data/dat26.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function calls GetOWPlayerFacingDirection, loads this pointer into r1 and does ldrb r0,
+    [r1,r0]. The byte goes to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8092F58' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - The animations that the table values select are not shown.
 sources:
@@ -35,5 +43,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer word to the table of animation IDs
   chosen by overworld player facing direction.'

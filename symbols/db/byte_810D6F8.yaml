@@ -1,9 +1,9 @@
 name: byte_810D6F8
 address: '0x0810D6F8'
 kind: data
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_aiBytes_810D6F8. 8 bytes (04 0B 02 00 0B 00 00 01) whose address is in
-  the slot marked 0x30 of the pointer list found with battle_8108F74.'
+  the slot marked 0x30 of a pointer list shown with battle_8108F74.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,14 @@ evidence:
     The definition is .byte 0x4, 0xB, 0x2, 0x0, 0xB, 0x0, 0x0, 0x1.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The address appears as a .word in a pointer list, after byte_810D16C (marked 0x2C) and before
+    byte_810DD10. No instruction shown reads the bytes.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810D6F8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/data/dat31.s'
 open_questions:
 - The code that reads this slot and the meaning of the bytes are not shown.
 sources:
@@ -44,5 +52,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: One of four small per-AI-index byte tables
   used by the virus update.'

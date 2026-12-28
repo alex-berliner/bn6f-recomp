@@ -1,9 +1,9 @@
 name: byte_810C770
 address: '0x0810C770'
 kind: data
-status: hypothesis
-summary: 'Proposed name: object_sniperAttackStepTimers_810C770. Six step timer values for the Sniper style
-  attack, indexed by enemy version: 120, 100, 80, 60, 60, 60.'
+status: probable
+summary: 'Proposed name: object_sniperAttackStepTimers_810C770. Step timer values for the start of a Sniper
+  style attack, one byte per enemy version. The six defined bytes are 120, 100, 80, 60, 60, 60.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -32,6 +32,19 @@ evidence:
     reads a byte at that index through sniperAttackStepTimerTablePtr_810C76C and stores it to oAIAttackVars_StepTimer.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The code loads this address through sniperAttackStepTimerTablePtr_810C76C, reads one byte with
+    ldrb at the index oAIData_Version_16 and stores it to oAIAttackVars_StepTimer.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_810C770' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: 'init_sniper_attack does the same: attack_vars->StepTimer = byte_810C770[version].'
+  refs:
+  - bn6f/data/dat31.s
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
@@ -44,3 +57,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote

@@ -1,9 +1,9 @@
 name: byte_86F2980
 address: '0x086F2980'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatboxSpriteTiles_86F2980. 128 bytes of 4bpp graphics (4 tiles), listed with
-  destination 0x06010200 (OBJ VRAM) and size 0x80 in a table inside a chatbox script command handler.'
+status: probable
+summary: 'Proposed name: chatboxSpriteTiles_86F2980. 128 bytes of 4bpp tiles (4 tiles) named as the source
+  in a record with OBJ VRAM destination 0x06010200 and size 0x80.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -31,6 +31,19 @@ evidence:
     bytes are packed 4-bit pixel values such as 0xCC, 0xBB and 0x00.
   refs:
   - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The record at off_8045DF8 holds this label, then 0x6010200, then 0x80. The size matches the
+    128-byte block.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86F2980' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/chatbox.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The byte 0x10 in the 8 bytes listed before the pointer matches the OBJ tile number of 0x06010200.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - What the picture shows and which command sub-type copies it are not shown.
 sources:
@@ -44,5 +57,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Sprite tile graphics (4bpp, 128 bytes) sent
   to OBJ VRAM for the NaviCust side of the chatbox. Paired with the next block.'

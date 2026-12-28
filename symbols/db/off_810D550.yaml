@@ -1,10 +1,9 @@
 name: off_810D550
 address: '0x0810D550'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_enemyNameRangeArg_810D550. Literal word 0x184 (a number, not a pointer)
-  that battle_getAttackTargetCountByNameRange passes in r2 to object_getEnemyByNameRange, with 0x3D in
-  r1.'
+status: probable
+summary: 'Proposed name: battle_enemyNameRangeArg_810D550. Literal number 0x184 (not a pointer) passed
+  in r2 to object_getEnemyByNameRange, with 0x3D in r1 and the alliance in r3.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,6 +21,14 @@ evidence:
     and bl object_getEnemyByNameRange. The definition is .word 0x184.'
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads the word into r2 right before calling object_getEnemyByNameRange. It does
+    not dereference it in the shown code.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D550' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - Whether 0x184 is an end ID or a length of the range, and which enemies the range covers.
 sources:
@@ -35,5 +42,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Literal word 0x184 loaded as the name range
   argument when counting enemy battle objects by alliance.'

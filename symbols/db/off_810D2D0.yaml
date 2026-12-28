@@ -1,10 +1,9 @@
 name: off_810D2D0
 address: '0x0810D2D0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battle_allianceParamTablePtr_810D2D0. Literal pool word holding the address of
-  byte_810D2D4, a table with 8 bytes per alliance that battle_attackChooseAndReservePanel_810D280 indexes
-  by the battle object''s alliance.'
+status: probable
+summary: 'Proposed name: battle_allianceParamTablePtr_810D2D0. Literal pool pointer to byte_810D2D4, a
+  table with 8-byte entries that is indexed by the battle object''s alliance.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -21,6 +20,14 @@ evidence:
     this word and reads a word into r2.
   refs:
   - bn6f/data/dat31.s
+- method: caller-analysis
+  date: '2026-12-28'
+  detail: The function loads Alliance, shifts it left by 3, adds the pointer loaded from off_810D2D0 and
+    reads a word from the result into r2.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_810D2D0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
 open_questions:
 - What the two words of each alliance entry mean to the panel choose callback is not shown.
 sources:
@@ -34,5 +41,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261228-005438, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-28'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote 20261228-022926)
+  tool: tools/name_data.py promote
 details: 'Earlier reading by a model, judged not quite right: Pointer to the per-alliance parameter table,
   indexed by the battle object''s alliance.'
