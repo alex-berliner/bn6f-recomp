@@ -15490,8 +15490,7 @@ static SendTargetExit change_slot_targets(u32 index, u32 newTargets) {
          * writes the state through the same slot pointer. */
         u32 rel = call_rfu_STC_releaseFrame_rfu_changeSendTarget(index, 0, slot);
         ST16(slot + OFF_CONN_STATUS, RFU_CONN_STATE_RELEASED);
-        /* r2 and r12 are what the release call left. */
-        result = exit_keep_r12(0, rel);
+        result = exit_slot_base(0, rel);
     }
 
     REG_IME = savedIme;

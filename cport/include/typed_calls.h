@@ -14925,4 +14925,10 @@ typedef struct {
     u32 zValue;
 } FlyInitResult;
 
+/* The panel that an AI attack's panel chooser picked (choose_ai_target_panel) */
+typedef struct {
+    u32 x;    /* 0: no panel fits */
+    u32 y;
+} AiPanelPosition;
+
 #endif

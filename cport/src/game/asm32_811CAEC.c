@@ -6738,119 +6738,46 @@ Next e_dispatchByState(void) {
 }
 
 /* ── initObjectSpriteType35 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteUpdateResult reset_sprite_to_center(BattleObject *sprite);
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_initObjectSpriteType35;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_initObjectSpriteType35 call_sprite_loadAnimationData_initObjectSpriteType35(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_initObjectSpriteType35){ R2, R4, R5 };
-}
+enum {
+    SPRITE_TYPE35_SPRITE_ID = 0x63,
+    SPRITE_TYPE35_PALETTE_BANK = 0xB,
+    SPRITE_TYPE35_SLOT_VALUE = 0x1F0,
+    SPRITE_TYPE35_INITIAL_STATE = 4
+};
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_initObjectSpriteType35(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initObjectSpriteType35;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_initObjectSpriteType35 call_sprite_setSubEntryPaletteBank_800304A_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_initObjectSpriteType35){ R2 };
-}
-
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_initObjectSpriteType35;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_initObjectSpriteType35 call_sprite_setPriority_8002E14_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_initObjectSpriteType35){ R1, R2 };
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 r2, r3, r5; } call_sprite_resetToCenter_result;
-/* register form: generated wrapper: sprite_resetToCenter has no typed C interface yet */
-static inline call_sprite_resetToCenter_result call_sprite_resetToCenter(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_resetToCenter);
-    return (call_sprite_resetToCenter_result){ R2, R3, R5 };
-}
-
-typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r5;
-} SpriteInitResult;
-
-/* register form: loc_8002774 has no generated wrapper, so call it by name with r0/r5 set */
-static void call_loc_8002774_initObjectSpriteType35(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(loc_8002774);
-}
-
-/* Initialize an object sprite of type 0x23: set up animation, palette,
+/* Initialize an object sprite of type 35: set up animation, palette,
  * priority and no shadow, then recenter it. */
-static SpriteInitResult init_object_sprite_type_35(u32 obj) {
-    SpriteInitResult out;
-    call_sprite_resetToCenter_result center;
-
-    ST8(obj, 0x23);                                     /* object type */
-    call_loc_8002774_initObjectSpriteType35(0x63, obj);
-    call_sprite_setAnimation_initObjectSpriteType35(0, obj);
-    call_sprite_loadAnimationData_initObjectSpriteType35(obj);
-    call_sprite_noShadow_initObjectSpriteType35(obj);
-    call_sprite_setSubEntryPaletteBank_800304A_initObjectSpriteType35(0xB, obj);
-    call_slotList_storeHalfwordAndClearField_800306C_initObjectSpriteType35(0x1F0, obj);
-    call_sprite_setSubRecordFieldA_8003060_initObjectSpriteType35(0, obj);
-    call_sprite_setPriority_8002E14_initObjectSpriteType35(0, obj);
-    call_sprite_setPalette_initObjectSpriteType35(0, obj);
-    ST8(obj + 8, 4);
-    center = call_sprite_resetToCenter(obj);
-
-    out.r2 = center.r2;
-    out.r3 = center.r3;
-    out.r5 = center.r5;
-    return out;
+static SpriteUpdateResult init_object_sprite_type_35(ObjectHeader *object, u32 object_addr, u32 fallback_sprite) {
+    object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
+    init_gui_sprite_initGuiSprite_8002770(SPRITE_TYPE35_SPRITE_ID, fallback_sprite, object_addr, 0);
+    set_sprite_animation_sprite_setAnimation(object, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(object);
+    set_sprite_no_shadow(object);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(SPRITE_TYPE35_PALETTE_BANK, object, object_addr);
+    slot_store_halfword_and_clear_field(SPRITE_TYPE35_SLOT_VALUE, (S2008450 *)object);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(object, 0);
+    set_sprite_priority_sprite_setPriority_8002E14(0, object);
+    set_sprite_palette(0, object);
+    ((BattleObject *)object)->CurState = SPRITE_TYPE35_INITIAL_STATE;
+    return reset_sprite_to_center((BattleObject *)object);
 }
 
-/* initObjectSpriteType35(r5 = object sprite) -> r2, r3, r5 */
+/* initObjectSpriteType35(r1 = fallback sprite, r5 = object sprite) -> r2, r3, r5 */
 Next initObjectSpriteType35(void) {
-    SpriteInitResult res = init_object_sprite_type_35(R5);
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
+    SpriteUpdateResult update = init_object_sprite_type_35(G(ObjectHeader, R5), R5, R1);
+    R2 = update.palette_record;
+    R3 = update.last_sub_frame;
     RETURN_TO_CALLER();
 }
 
@@ -10302,16 +10229,21 @@ static inline void call_SetScreenFade(u32 fadeIndex, u32 timer) {
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
+enum {
+    EXIT_SUBMENU_FADE_TYPE = 0xC,   /* screen fade used when leaving a submenu */
+    EXIT_SUBMENU_FADE_STEP = 0x10   /* how fast that fade advances */
+};
+
 /* submenu_ConfirmExitAndFade_811FB64: 0811FB64-0811FB78 THUMB
  * Stores the chosen menu entry, plays the exit-submenu sound, and starts the screen fade.
- * r2 passes through unchanged to PlaySoundEffect, as in the original. */
-void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 r2) {
+ * The caller's sound parameter is handed on unchanged to the sound effect call. */
+void submenu_confirm_exit_and_fade(u8 selection, SubMenu *menu, u32 sound_param) {
     menu->JumpOffset01 = selection;                    /* remember the selection in the menu struct */
-    call_PlaySoundEffect(SOUND_EXIT_SUBMENU, r2);
-    call_SetScreenFade(0xC, 0x10);               /* fade the screen */
+    call_PlaySoundEffect(SOUND_EXIT_SUBMENU, sound_param);
+    call_SetScreenFade(EXIT_SUBMENU_FADE_TYPE, EXIT_SUBMENU_FADE_STEP);
 }
 
-/* Thin adapter: r0 = selection, r2 = pass-through, r5 = menu struct pointer. */
+/* Thin adapter: r0 = selection, r2 = sound parameter, r5 = menu struct pointer. */
 Next submenu_ConfirmExitAndFade_811FB64(void) {
     submenu_confirm_exit_and_fade((u8)R0, G(SubMenu, R5), R2);
     RETURN_TO_CALLER();

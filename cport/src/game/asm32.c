@@ -3822,6 +3822,7 @@ Next dead_810EBF4(void) {
 }
 
 /* ── battle_aiAttackDispatch_810ED70 ── */
+AiPanelPosition choose_ai_target_panel(u32 target, u32 chooser, u32 requiredFlags, u32 excludedFlags, BattleObject *object, AIAttackVars *vars);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_aiAttackDispatch_810ED70;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
@@ -3851,10 +3852,8 @@ static inline call_object_exitAttackState_801171C_result_battle_aiAttackDispatch
 
 /* Run the handler for the current attack step. The handler also receives the
  * step's table offset in r0 and its own address in r1. */
-static void call_attack_step(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = step_offset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
+static void call_attack_step(u32 step_offset, u32 handler, BattleObject *object, AIAttackVars *vars) {
+    AiPanelPosition panel = choose_ai_target_panel(step_offset, handler, 0, 0, object, vars);
 }
 
 /* Per-frame dispatch of an AI attack. The attack is abandoned if the word that
@@ -3882,7 +3881,7 @@ static void dispatch_ai_attack(BattleObject *object, AIAttackVars *attack_vars) 
 
     /* the step byte is a byte offset into the handler table */
     u32 step_offset = attack_vars->HitElement;
-    call_attack_step(step_offset, off_810EDAC[step_offset / sizeof(*off_810EDAC)]);
+    call_attack_step(step_offset, off_810EDAC[step_offset / sizeof(*off_810EDAC)], object, attack_vars);
 }
 
 /* battle_aiAttackDispatch_810ED70(r5 = battle object, r7 = AI attack vars) */
@@ -20448,6 +20447,7 @@ Next ai_attackDispatchTeleportStep_8114214(void) {
 }
 
 /* ── ai_moveToChosenPanel ── */
+AiPanelPosition choose_ai_target_panel(u32 target, u32 chooser, u32 requiredFlags, u32 excludedFlags, BattleObject *object, AIAttackVars *vars);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; bool z, n, c, v; } call_object_canMove_result_ai_moveToChosenPanel;
 /* register form: generated wrapper: object_canMove has no typed C interface yet */
@@ -20493,12 +20493,10 @@ static inline call_object_exitAttackState_result_ai_moveToChosenPanel call_objec
 /* Panel-choice callback, called through its code address (r0 = target, r1 = callback).
  * Returns the chosen panel X in r0; the callee's r1 (panel Y) is stored in *panel_y_ai_moveToChosenPanel. */
 /* register form: the callee returns panel Y in r1, which has no other way to reach the caller */
-static u32 call_panelChooseCallback(u32 callback, u32 target_object, u32 *panel_y_ai_moveToChosenPanel) {
-    R0 = target_object;
-    R1 = callback;
-    GUEST_CALL_ADDR(callback);
-    *panel_y_ai_moveToChosenPanel = R1;
-    return R0;
+static u32 call_panelChooseCallback(u32 callback, u32 target_object, u32 *panel_y_ai_moveToChosenPanel, BattleObject *object, AIAttackVars *vars) {
+    AiPanelPosition panel = choose_ai_target_panel(target_object, callback, 0, 0, object, vars);
+    *panel_y_ai_moveToChosenPanel = panel.y;
+    return panel.x;
 }
 
 /* Clears HasMoved and exits the attack state. Returns the r1 the callee leaves. */
@@ -20516,7 +20514,7 @@ static u32 ai_moveToChosenPanel_body(BattleObject *object, u32 r6, AIAttackVars 
     BattleObject *target = attack_vars->TargetObjectPtr;
     u32 callback = attack_vars->PanelChooseCallback;
     u32 panel_y_ai_moveToChosenPanel;
-    u32 panel_x_ai_moveToChosenPanel = call_panelChooseCallback(callback, (u32)(uintptr_t)target, &panel_y_ai_moveToChosenPanel);
+    u32 panel_x_ai_moveToChosenPanel = call_panelChooseCallback(callback, (u32)(uintptr_t)target, &panel_y_ai_moveToChosenPanel, object, attack_vars);
     if (panel_x_ai_moveToChosenPanel == 0)
         return exit_attack_state_ai_moveToChosenPanel((uintptr_t)object, r6, attack_vars);
 
@@ -27142,107 +27140,74 @@ Next petMenu_dispatchObjectState_8116924(void) {
 }
 
 /* ── petMenu_initSprite_8116944 ── */
-/* register form: calls initGuiSprite_8002770 outside this file, which has no typed C interface yet */
-static void init_gui_sprite_sub_8116944(int type) {
-    R0 = 1;
-    R1 = type;
-    GUEST_CALL(initGuiSprite_8002770);
-}
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+void pet_menu_update_object_petMenu_updateObject_81169B0(S2008450 *object);
 
-/* register form: calls sprite_setAnimation outside this file, which has no typed C interface yet */
-static void sprite_set_anim_sub_8116944(u8 anim) {
-    R0 = anim;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    GUI_SPRITE_TABLE_ENTRY = 1,          /* guiSpritePtrs entry of the pet-menu sprite */
+    PET_MENU_SPRITE_INIT_BYTE3 = 0x80,   /* initial value for byte 3 of the GUI sprite */
+    PET_MENU_PALETTE_BANK = 0xC,
+    PET_MENU_PALETTE = 0,
+    PET_MENU_PRIORITY = 0,
+    PET_MENU_SLOT_VALUE = 0x2D4,         /* halfword stored in the sprite's slot */
+    PET_MENU_SUB_RECORD_VALUE = 0,
+    PET_MENU_STATE_UPDATE = 4,           /* CurState of the pet-menu record (not a battle object) */
+    PET_MENU_ACTION_DEFAULT = 0,
+    PET_MENU_ACTION_ALTERNATE = 8,       /* used when Param2 is set */
+    PET_MENU_FLAGS_ALTERNATE = 0x23,     /* used when Param2 is set */
+    PET_MENU_SPRITE_X = 0xB0,
+    PET_MENU_SPRITE_Y = 0x40,
+    PET_MENU_PARAM1_CONSUMED = 0xFF,     /* the initial animation in Param1 has been applied */
+    PET_MENU_INITIAL_ANIMATION = 6
+};
 
-/* register form: calls sprite_loadAnimationData outside this file, which has no typed C interface yet */
-static void sprite_load_anim_data_sub_8116944(void) {
-    GUEST_CALL(sprite_loadAnimationData);
-}
+/* Initialize a pet-menu sprite record: GUI sprite, animation, palette, state and position,
+ * then run its first update. */
+static void pet_menu_init_sprite(S2008450 *obj, u32 object_addr, u32 gui_type) {
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-/* register form: calls sprite_noShadow outside this file, which has no typed C interface yet */
-static void sprite_no_shadow_sub_8116944(void) {
-    GUEST_CALL(sprite_noShadow);
-}
+    init_gui_sprite_initGuiSprite_8002770(GUI_SPRITE_TABLE_ENTRY, gui_type, object_addr,
+                                          PET_MENU_SPRITE_INIT_BYTE3);
+    set_sprite_animation_sprite_setAnimation(header, obj->Param1);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(PET_MENU_PALETTE_BANK, header, object_addr);
+    set_sprite_palette(PET_MENU_PALETTE, header);
+    set_sprite_priority_sprite_setPriority_8002E14(PET_MENU_PRIORITY, header);
+    slot_store_halfword_and_clear_field(PET_MENU_SLOT_VALUE, obj);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, PET_MENU_SUB_RECORD_VALUE);
 
-/* register form: calls sprite_setSubEntryPaletteBank_800304A outside this file, which has no typed C interface yet */
-static void sprite_set_sub_entry_palette_bank(u32 bank) {
-    R0 = bank;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-}
+    obj->CurState = PET_MENU_STATE_UPDATE;
 
-/* register form: calls sprite_setPalette outside this file, which has no typed C interface yet */
-static void sprite_set_palette_sub_8116944(int pal) {
-    R0 = pal;
-    GUEST_CALL(sprite_setPalette);
-}
-
-/* register form: calls sprite_setPriority_8002E14 outside this file, which has no typed C interface yet */
-static void sprite_set_priority_sub_8116944(void) {
-    R0 = 0;
-    GUEST_CALL(sprite_setPriority_8002E14);
-}
-
-/* register form: calls slotList_storeHalfwordAndClearField_800306C outside this file, which has no typed C interface yet */
-static void slot_list_store_halfword_and_clear(u32 v) {
-    R0 = v;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
-}
-
-/* register form: calls sprite_setSubRecordFieldA_8003060 outside this file, which has no typed C interface yet */
-static void sprite_set_sub_record_field_a_sub_8116944(void) {
-    R0 = 0;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: calls sprite_setCoordinates outside this file, which has no typed C interface yet */
-static void sprite_set_xy(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-/* register form: calls petMenu_updateObject_81169B0 outside this file, which has no typed C interface yet.
- * The original passes R0 (=6) as an argument; the function clobbers R0 on return. */
-static void pet_menu_update_object(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(petMenu_updateObject_81169B0);
-}
-
-/* Initialize a pet-menu sprite record. `obj` points to the record (R5 in the original).
- * Leaves R0 and the flags as petMenu_updateObject_81169B0 does, matching the original. */
-static void pet_menu_init_sprite(S2008450 *obj, int gui_type) {
-    init_gui_sprite_sub_8116944(gui_type);
-    sprite_set_anim_sub_8116944(obj->Param1);
-    sprite_load_anim_data_sub_8116944();
-    sprite_no_shadow_sub_8116944();
-    sprite_set_sub_entry_palette_bank(0xC);
-    sprite_set_palette_sub_8116944(0);
-    sprite_set_priority_sub_8116944();
-    slot_list_store_halfword_and_clear(0x2D4);
-    sprite_set_sub_record_field_a_sub_8116944();
-
-    obj->CurState = 4;
-
-    u8 a = 0, b = 1;
+    u8 action = PET_MENU_ACTION_DEFAULT;
+    u8 flags = OBJECT_FLAG_ACTIVE;
     if (obj->Param2 != 0) {
-        a = 8;
-        b = 0x23;
+        action = PET_MENU_ACTION_ALTERNATE;
+        flags = PET_MENU_FLAGS_ALTERNATE;
     }
-    obj->CurAction = a;
-    obj->Flags = b;
+    obj->CurAction = action;
+    obj->Flags = flags;
 
-    sprite_set_xy(0xB0, 0x40);
-    obj->Param1 = 0xFF;
-    obj->Animation = 6;
-    pet_menu_update_object(6);
+    set_sprite_coordinates(PET_MENU_SPRITE_X, PET_MENU_SPRITE_Y, (BattleObject *)obj);
+    obj->Param1 = PET_MENU_PARAM1_CONSUMED;
+    obj->Animation = PET_MENU_INITIAL_ANIMATION;
+    pet_menu_update_object_petMenu_updateObject_81169B0(obj);
 }
 
-/* petMenu_initSprite_8116944(r1 = gui type, r5 = pet-menu object) -> r0 = petMenu_updateObject's return; flags from it */
+/* petMenu_initSprite_8116944(r1 = gui type, r5 = pet-menu object) */
 Next petMenu_initSprite_8116944(void) {
-    u32 obj = R5;
-    int gui_type = (int)R1;
-    pet_menu_init_sprite(G(S2008450, obj), gui_type);
+    u32 entry_r7 = R7;
+    pet_menu_init_sprite(G(S2008450, R5), R5, R1);
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

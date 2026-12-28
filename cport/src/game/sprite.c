@@ -1775,17 +1775,16 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 #define OAM_PRIORITY_SHIFT 2
 
 /* Set the OAM priority of the sprite belonging to an object.
- * The high nibble of the header's type byte, times 0x10, is the offset from
- * the object header to its sprite data. The priority is not range-checked. */
+ * The priority is not range-checked. */
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object) {
     SpritePriorityResult result;
-    u32 spriteOffset = LD8((u32)(uintptr_t)object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    ObjectSprite *sprite = object_sprite(object);
 
-    result.sprite = (u32)(uintptr_t)object + spriteOffset;
+    result.sprite = (u32)(uintptr_t)sprite;
     result.priorityMask = OAM_PRIORITY_MASK;
-    result.attributes = LD8(result.sprite + oObjectSprite_OamPalettePriority) & ~result.priorityMask;
+    result.attributes = sprite->OamPalettePriority & ~result.priorityMask;
     result.attributes |= priority << OAM_PRIORITY_SHIFT;
-    ST8(result.sprite + oObjectSprite_OamPalettePriority, result.attributes);
+    sprite->OamPalettePriority = result.attributes;
     return result;
 }
 

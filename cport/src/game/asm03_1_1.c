@@ -124,12 +124,7 @@ static inline void call_sprite_initBattleFadeGfxState_80027C4_init_battleScene(v
     init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r5; } call_initGfx_80386CC_result;
-/* register form: generated wrapper: initGfx_80386CC has no typed C interface yet */
-static inline call_initGfx_80386CC_result call_initGfx_80386CC(void) {
-    GUEST_CALL(initGfx_80386CC);
-    return (call_initGfx_80386CC_result){ R2, R5 };
-}
+void init_graphics(void);
 
 SoundQueueFlags set_bg_music(u32 indicator, u32 request_arg);
 /* generated wrapper: music_80005F2 calls its typed function set_bg_music directly (C values, no guest registers) */
@@ -137,41 +132,45 @@ static inline void call_music_80005F2_init_battleScene(u32 indicator, u32 reques
     set_bg_music(indicator, request_arg);
 }
 
-typedef struct { u32 r1, r2, r3; SubMenu *r5; bool c, v; } call_SetScreenFade_result_init_battleScene;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_init_battleScene call_SetScreenFade_init_battleScene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_init_battleScene){ R1, R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-/* LCD control value the original loads from its literal pool. */
-#define BATTLE_LCD_CONTROL 0x1340
-/* Value written to the battle scene state byte once setup is finished. */
-#define BATTLE_SCENE_STATE_READY 4
+enum {
+    BATTLE_OVERLAY_PALETTE = 0xD,   /* overlay palette entry used by the battle scene */
+    BATTLE_LCD_CONTROL = 0x1340,    /* display control value for the battle scene */
+    BATTLE_SCENE_MUSIC = 0x63,      /* music indicator requested when the scene starts */
+    BATTLE_SCENE_FADE_TYPE = 8,     /* screen fade that opens the scene */
+    BATTLE_SCENE_FADE_STEP = 8,     /* step value of that fade */
+    BATTLE_SCENE_STATE_READY = 4    /* scene state once setup is finished */
+};
 
-/* Brings up the battle scene: palette, LCD, render and graphics state, the fade, and music.
- * Then marks the scene ready through the state pointer left in r5 by the last fade call. */
-static void init_battle_scene_setup(void) {
+/* First half of the battle scene setup: chatbox, palette, LCD, render and graphics state. */
+static void init_battle_scene_graphics(void) {
     call_chatbox_8040818_init_battleScene();
-    call_toolkit_applyOverlayPalette_80015FC_init_battleScene(0xD);
+    call_toolkit_applyOverlayPalette_80015FC_init_battleScene(BATTLE_OVERLAY_PALETTE);
     call_SetRenderInfoLCDControl_init_battleScene(BATTLE_LCD_CONTROL);
     call_renderInfo_8001788_init_battleScene();
     call_renderInfo_80017A0_init_battleScene();
     call_resetAllGraphicsState_8005F40_init_battleScene();
     call_runSetupStepAndClearWorkArea_8005F6C_init_battleScene();
     call_sprite_initBattleFadeGfxState_80027C4_init_battleScene();
+    init_graphics();
+}
 
-    u32 gfx_r2 = call_initGfx_80386CC().r2;
-    call_music_80005F2_init_battleScene(0x63, gfx_r2);
+/* Second half: starts the music and the screen fade, then marks the scene ready.
+ * The music request takes a value that the graphics loading leaves behind. */
+static void start_battle_scene_music_and_fade(u32 music_request_arg, SubMenu *scene_state) {
+    call_music_80005F2_init_battleScene(BATTLE_SCENE_MUSIC, music_request_arg);
 
-    SubMenu *state_ptr = call_SetScreenFade_init_battleScene(8, 8).r5;
-    state_ptr->idx_00 = BATTLE_SCENE_STATE_READY;
+    /* the last three arguments only feed result fields, which are not used here */
+    set_screen_fade(BATTLE_SCENE_FADE_TYPE, BATTLE_SCENE_FADE_STEP, 0, 0, 0);
+
+    scene_state->idx_00 = BATTLE_SCENE_STATE_READY;
 }
 
 Next init_battleScene(void) {
-    init_battle_scene_setup();
+    init_battle_scene_graphics();
+    /* two stages: the music request argument is only known after the graphics are loaded */
+    start_battle_scene_music_and_fade(R2, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -23414,25 +23413,33 @@ Next rfu_prepareLinkState(void) {
 /* Entry table layout: 0x40 bytes per table index, with 12-byte entries.
  * An unused entry holds the 16-bit value 0xFE. */
 #define RFU_ENTRY_EMPTY_VALUE   0xFE
-#define RFU_ENTRY_STRIDE        12
 #define RFU_ENTRY_PAIR_SIZE     2
-#define RFU_ENTRY_TABLE_STRIDE  0x40
+
+/* One entry of a block, layout as this function uses it. */
+typedef struct {
+    u16 Value;
+    u8 pad_02[10];
+} RfuPairEntry;
+
+/* One 0x40-byte block of the table; only its first two entries are checked here. */
+typedef struct {
+    RfuPairEntry Entries[RFU_ENTRY_PAIR_SIZE];
+    u8 pad_18[0x28];
+} RfuEntryBlock;
 
 /* Checks the first two entries of the table selected by the byte at byte_200AC33.
  * Returns 0 if both entries are empty, otherwise 1. */
 u32 check_entry_pair_empty(void) {
-    u32 table = A_word_200A010 + RFU_ENTRY_TABLE_STRIDE * (u32)byte_200AC33;
+    const RfuEntryBlock *block = &((const RfuEntryBlock *)word_200A010)[byte_200AC33];
 
     for (u32 i = 0; i < RFU_ENTRY_PAIR_SIZE; i++) {
-        u16 entry_value = LD16(table + RFU_ENTRY_STRIDE * i);
-        if (entry_value != RFU_ENTRY_EMPTY_VALUE)
+        if (block->Entries[i].Value != RFU_ENTRY_EMPTY_VALUE)
             return 1;
     }
     return 0;
 }
 
-/* rfu_checkEntryPairEmpty: r0 = 0 if the entry pair is empty, else 1.
- * r4-r7 and lr are restored by the original's pop, so only r0 is written here. */
+/* rfu_checkEntryPairEmpty: result is 0 if the entry pair is empty, else 1. */
 Next rfu_checkEntryPairEmpty(void) {
     R0 = check_entry_pair_empty();
     RETURN_TO_CALLER();
