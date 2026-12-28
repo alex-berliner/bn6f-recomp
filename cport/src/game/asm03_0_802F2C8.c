@@ -5145,54 +5145,58 @@ static inline u32 call_camera_moveByDelta_80310B0_sub_803128E(u32 dx_raw, u32 dy
 /* camera_panOnScrollLineTest_803128E: 0803128E-080312D0 THUMB, bn6f asm03_0.s:25060
  * Probes a point against a scroll line. If the point lies to the left of that line,
  * it runs the line-vs-wedge hit test and nudges the camera by half the hit result.
- * Either way, bit 0 and bit 1 of r12 are set on return.
- * r0, r1, r2 and r5 are returned unchanged (the original restores them from the stack).
+ * Either way, bit 0 and bit 1 of the camera-state word are set on return.
+ * The world position, the view owner and two other caller values are returned unchanged.
  */
+enum {
+    SCROLL_LINE_SPAN = 0x20,            /* the line runs from (0, span) to (span, 0) */
+    HIT_TEST_FIRST_POINT_ONLY = 1,      /* wedge hit test mode that skips the second point */
+    CAMERA_STATE_PAN_CHECKED_BITS = 3   /* bits 0 and 1 of the camera-state word */
+};
 
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
-} ScrollCheckRegs;
+    u32 worldPos;
+    u32 passThroughA;
+    u32 passThroughB;
+    u32 cameraMoveValue;
+    u32 viewOwner;
+    u32 cameraState;
+} ScrollCheckResult;
 
-static ScrollCheckRegs scroll_check_and_nudge_camera(u32 in_r0, u32 in_r1, u32 in_r2,
-                                                     u32 in_r5, u32 in_r12) {
-    ScrollCheckRegs out;
-    u32 left_test;
-    call_battle_scrollHitTestLineVsWedge_8030F7C_result hit;
-    u32 cam;
-    u32 *probe_result;
-    u32 hit_seed;
+static ScrollCheckResult scroll_check_and_nudge_camera(u32 worldPos, u32 passThroughA, u32 passThroughB,
+                                                       u32 viewOwner, u32 cameraState) {
+    ScrollCheckResult result;
 
-    /* Probe a point, then test it against the scroll line (span 0x20, slot 0). */
-    probe_result = call_sub_8031122_sub_803128E(in_r0, in_r5);
-    left_test = call_math_pointLeftOfLineTest_80315DC(probe_result, 0, 0x20, 0x20, 0);
+    /* Project the point to the screen, then test it against the scroll line. */
+    u32 *screenPos = call_sub_8031122_sub_803128E(worldPos, viewOwner);
+    u32 isLeftOfLine = call_math_pointLeftOfLineTest_80315DC(screenPos, 0, SCROLL_LINE_SPAN, SCROLL_LINE_SPAN, 0);
 
-    out.r3 = 0;
-    if (left_test != 0) {
+    result.cameraMoveValue = 0;
+    if (isLeftOfLine != 0) {
         /* Point is left of the line: run the wedge hit test, then nudge the camera. */
-        hit_seed = call_sub_80311B6(in_r0, in_r5);
-        hit = call_battle_scrollHitTestLineVsWedge_8030F7C(hit_seed, 0, 0x20, 0x20, 0, 1);
-        cam = call_camera_moveByDelta_80310B0_sub_803128E(hit.offsetX >> 1, hit.offsetY >> 1);
-        out.r3 = cam;
+        u32 wedge = call_sub_80311B6(worldPos, viewOwner);
+        call_battle_scrollHitTestLineVsWedge_8030F7C_result hit = call_battle_scrollHitTestLineVsWedge_8030F7C(
+            wedge, 0, SCROLL_LINE_SPAN, SCROLL_LINE_SPAN, 0, HIT_TEST_FIRST_POINT_ONLY);
+        result.cameraMoveValue = call_camera_moveByDelta_80310B0_sub_803128E(hit.offsetX >> 1, hit.offsetY >> 1);
     }
 
-    /* Registers the original restores on return, plus the flag bits OR'd into r12. */
-    out.r0 = in_r0;
-    out.r1 = in_r1;
-    out.r2 = in_r2;
-    out.r5 = in_r5;
-    out.r12 = in_r12 | 3;
-    return out;
+    result.worldPos = worldPos;
+    result.passThroughA = passThroughA;
+    result.passThroughB = passThroughB;
+    result.viewOwner = viewOwner;
+    result.cameraState = cameraState | CAMERA_STATE_PAN_CHECKED_BITS;
+    return result;
 }
 
 /* Thin adapter: r0 r1 r2 r5 r12 in; r0 r1 r2 r3 r5 r12 out. */
 Next camera_panOnScrollLineTest_803128E(void) {
-    ScrollCheckRegs out = scroll_check_and_nudge_camera(R0, R1, R2, R5, R12);
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
-    R12 = out.r12;
+    ScrollCheckResult out = scroll_check_and_nudge_camera(R0, R1, R2, R5, R12);
+    R0 = out.worldPos;
+    R1 = out.passThroughA;
+    R2 = out.passThroughB;
+    R3 = out.cameraMoveValue;
+    R5 = out.viewOwner;
+    R12 = out.cameraState;
     RETURN_TO_CALLER();
 }
 
@@ -6107,10 +6111,6 @@ Next loc_803150E(void) {
 /* ── battle_scrollAdvanceByPanelStep_8031520 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, SpriteViewOwner *owner);
-/* generated wrapper: battle_scrollAccumulateStep_8031176 calls its typed function scroll_accumulate_step directly (C values, no guest registers) */
-static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(u32 srcBlock, u32 owner) {
-    return scroll_accumulate_step(G(Rec_scroll_accumulate_step_srcBlock, srcBlock), G(SpriteViewOwner, owner));
-}
 
 ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b, u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x);
 /* generated wrapper: camera_computeScrollDelta_8030E8C calls its typed function camera_scroll_delta directly (C values, no guest registers) */
@@ -6130,60 +6130,52 @@ static inline u32 call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdva
     return hit_test_line_vs_wedge(G(ScrollWedge, wedge), xA, yA, xB, yB, testMode, 0).offsetY;
 }
 
-/* Registers the caller reads back after the panel-step scroll. */
+/* What the panel-step scroll reports to its caller. */
 typedef struct {
-    u32 r0, r1, r2, r3, r5, r12;
+    u32 lastMoveFlag;   /* flag of the last camera move made */
+    u32 hitMask;        /* the caller's mask with the move flags added */
 } ScrollStepResult;
 
 #define PANEL_STEP_PX 0x20   /* one battle panel is 32 px */
 
-/* Advance the camera by one panel step. The original saves r0-r2,r5 and restores them
- * on every path, so they come back unchanged. r3 is the last camera move's flag, and
- * r12 accumulates the move flags. */
-static ScrollStepResult advance_scroll_by_panel_step(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
-    ScrollStepResult res;
-    u32 r3;
-    u32 step;
-    u32 delta;
-    u32 move;
-    u32 hit;
+/* Advance the camera by one panel step against collision, adding each move's flag to the hit mask. */
+static ScrollStepResult advance_scroll_by_panel_step(Rec_scroll_accumulate_step_srcBlock *srcBlock,
+                                                     SpriteViewOwner *owner, u32 hitMask) {
+    ScrollStepResult result;
+    u32 scrollStep;
+    u32 deltaX;
+    u32 offsetY;
+    u32 moveFlag;
 
-    /* First move: scroll by the accumulated step. */
-    step = call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(r0, r5);
-    delta = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(step, PANEL_STEP_PX, PANEL_STEP_PX, 0,
-                                                   PANEL_STEP_PX, 0);
-    move = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(delta, 0);
-    r3 = move;
-    r12 |= r3;
+    /* First move: scroll by the collision-adjusted delta of the accumulated step. */
+    scrollStep = scroll_accumulate_step(srcBlock, owner);
+    deltaX = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, PANEL_STEP_PX,
+                                                   PANEL_STEP_PX, 0, PANEL_STEP_PX, 0);
+    moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(deltaX, 0);
+    hitMask |= moveFlag;
 
-    /* Unless the first move set the flag r3 == 1, also move by the wedge hit-test offset. */
-    if (r3 != 1) {
-        step = call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(r0, r5);
-        hit = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(step, 0, PANEL_STEP_PX,
-                                                           PANEL_STEP_PX, PANEL_STEP_PX, 0);
-        move = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(0, hit);
-        r3 = move;
-        r12 |= r3 << 1;
+    /* Unless the first move's flag is 1, also move by the wedge hit-test offset. */
+    if (moveFlag != 1) {
+        scrollStep = scroll_accumulate_step(srcBlock, owner);
+        offsetY = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(scrollStep, 0,
+                                                           PANEL_STEP_PX, PANEL_STEP_PX, PANEL_STEP_PX, 0);
+        moveFlag = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(0, offsetY);
+        hitMask |= moveFlag << 1;
     }
 
-    res.r0 = r0;
-    res.r1 = r1;
-    res.r2 = r2;
-    res.r3 = r3;
-    res.r5 = r5;
-    res.r12 = r12;
-    return res;
+    result.lastMoveFlag = moveFlag;
+    result.hitMask = hitMask;
+    return result;
 }
 
 /* battle_scrollAdvanceByPanelStep_8031520(r0, r5, r12) -> r0 r1 r2 r3 r5 r12 */
 Next battle_scrollAdvanceByPanelStep_8031520(void) {
-    ScrollStepResult res = advance_scroll_by_panel_step(R0, R1, R2, R5, R12);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
-    R12 = res.r12;
+    u32 owner = R5;
+    ScrollStepResult res = advance_scroll_by_panel_step(G(Rec_scroll_accumulate_step_srcBlock, R0),
+                                                        G(SpriteViewOwner, owner), R12);
+    R3 = res.lastMoveFlag;
+    R5 = owner;
+    R12 = res.hitMask;
     RETURN_TO_CALLER();
 }
 

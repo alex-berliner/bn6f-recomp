@@ -5813,10 +5813,10 @@ static inline void call_dispatch_801DA48_battle_customGauge_EndTurn_8027D78(u32 
     run_selected_routines(mask);
 }
 
-BattleEndingResult check_battle_ending(u32 entry_r3);
+BattleEndingCheck check_battle_ending(u32 carried_value);
 /* generated wrapper: battle_IsBattleEnding_800A97A calls its typed function check_battle_ending directly (C values, no guest registers) */
 static inline u32 call_battle_IsBattleEnding_800A97A(void) {
-    return check_battle_ending(0).r0;
+    return check_battle_ending(0).is_ending;
 }
 
 u32 is_battle_flag_0x40_set(void);

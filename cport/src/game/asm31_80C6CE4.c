@@ -2674,30 +2674,22 @@ Next battle_spawnOnRandomPanelInRow_80C76B8(void) {
 }
 
 /* ── object_sendHelperToRandomColumnPanel_80C776C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelsInColumnFiltered_result_sub_80C776C;
-/* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
-static inline call_object_getPanelsInColumnFiltered_result_sub_80C776C call_object_getPanelsInColumnFiltered_sub_80C776C(u32 r0, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result_sub_80C776C){ R0, R1, R2, R3, R4, R5, R6 };
-}
-
 PositiveRngResult step_positive_rng(void);
 /* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
 static inline u32 call_GetPositiveSignedRNG_sub_80C776C(void) {
     return step_positive_rng().value;
 }
 
+PanelColumnScan scan_panel_column(u32 object, u8 *panel_id_list, u32 wanted_set, u32 wanted_clear);
+
 enum {
-    COLUMN_PICKS = 8,          /* column searches per call */
-    HELPER_SLOTS = 3,          /* linked objects at r5+0x64 that can take a target */
-    HELPER_LIST_OFFSET = 0x64,
-    TARGET_FRAME_SIZE = 0x30,  /* the original's locals, including the panel list */
-    PANEL_LIST_OFFSET_sub_80C776C = 8
+    COLUMN_PICKS = 8,             /* column searches per call */
+    PANELS_PER_COLUMN = 3,        /* most panels one column search can add */
+    PANEL_LIST_SIZE_object_sendHelperToRandomColumnPanel_80C776C = COLUMN_PICKS * PANELS_PER_COLUMN,
+    LOW_HP_LIST_START = 8,        /* a side's column list for an owner at 1/4 HP or less */
+    PANEL_X_MASK_object_sendHelperToRandomColumnPanel_80C776C = 7,             /* panel ID: column in the low bits, row in the high nibble */
+    HELPER_SLOTS = 3,             /* linked helper objects that can take a target */
+    HELPER_STEP_GO_TO_TARGET = 3
 };
 
 
@@ -2705,80 +2697,51 @@ enum {
  * send the first existing helper object to it. */
 static SendHelperResult send_helper_to_random_panel(u32 filter_a, u32 filter_b,
                                                     BattleObject *object, u8 *panel_list) {
-    SendHelperResult result;
-    call_object_getPanelsInColumnFiltered_result_sub_80C776C search;
-
     /* Each side has two column lists; the second is used at 1/4 HP or less. */
     const u8 *columns = &byte_80C77EC[(object->Alliance << 4)];
     BattleObject *owner = object->RelatedObject1Ptr;
     s32 quarter_hp = owner->MaxHP >> 2;
     if (quarter_hp >= owner->HP)
-        columns += 8;
+        columns += LOW_HP_LIST_START;
 
     /* Append the matching panels of each listed column (repeats weight the odds). */
+    PanelColumnScan scan;
     u32 panel_count = 0;
     u32 pick = 0;
     do {
-        search = call_object_getPanelsInColumnFiltered_sub_80C776C(
-            columns[pick], filter_a, filter_b, (uintptr_t)panel_list + panel_count);
-        panel_count += search.r0;
+        scan = scan_panel_column(columns[pick], panel_list + panel_count, filter_a, filter_b);
+        panel_count += scan.count;
         pick++;
     } while (pick < COLUMN_PICKS);
 
-    if (panel_count == 0) {
-        result.r0 = 0;
-        result.r1 = search.r1;
-        result.r2 = search.r2;
-        result.r3 = search.r3;
-        result.flag_lhs = 1;
-        return result;
-    }
+    if (panel_count == 0)
+        return (SendHelperResult){ 0, scan.last_row_value, filter_a, filter_b, 1 };
 
     u32 roll = call_GetPositiveSignedRNG_sub_80C776C();
-    u32 panel = panel_list[((s32)roll % (s32)panel_count)];
-    u32 panel_x = panel & 7;
+    u32 panel = panel_list[roll % panel_count];
+    u32 panel_x = panel & PANEL_X_MASK_object_sendHelperToRandomColumnPanel_80C776C;
     u32 panel_y = panel >> 4;
 
     for (u32 slot = 0; slot < HELPER_SLOTS; slot++) {
-        Rec_send_helper_to_random_panel_helper *helper = G(Rec_send_helper_to_random_panel_helper, LD32((uintptr_t)object + HELPER_LIST_OFFSET + slot * 4));
-        if (helper != 0) {
+        /* the helpers are consecutive object pointers in the extra data */
+        Rec_send_helper_to_random_panel_helper *helper =
+            (Rec_send_helper_to_random_panel_helper *)(&object->ExtraObject64)[slot];
+        if (helper != NULL) {
             helper->unk_14 = panel_x;
             helper->unk_15 = panel_y;
-            helper->unk_0B = 3;   /* switch the helper to its "go to target" step */
-            result.r0 = panel_x;
-            result.r1 = panel_y;
-            result.r2 = (uintptr_t)helper;
-            result.r3 = slot;
-            result.flag_lhs = 0;
-            return result;
+            helper->unk_0B = HELPER_STEP_GO_TO_TARGET;
+            return (SendHelperResult){ panel_x, panel_y, (uintptr_t)helper, slot, 0 };
         }
     }
 
     /* no helper available */
-    result.r0 = 0;
-    result.r1 = panel_y;
-    result.r2 = 0;
-    result.r3 = HELPER_SLOTS;
-    result.flag_lhs = 1;
-    return result;
+    return (SendHelperResult){ 0, panel_y, 0, HELPER_SLOTS, 1 };
 }
 
-/* register form: the panel list is a guest stack buffer whose address is passed
- * to object_getPanelsInColumnFiltered in r7 (which must be restored afterwards). */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
+/* Send a helper to a random panel matching the two filters, using a temporary panel list. */
 SendHelperResult send_helper_with_panel_list(u32 filter_a, u32 filter_b, BattleObject *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
-    u32 saved_r7 = R7;
-    SP -= TARGET_FRAME_SIZE;
-    SendHelperResult result =
-        send_helper_to_random_panel(filter_a, filter_b, object, G(u8, SP + PANEL_LIST_OFFSET_sub_80C776C));
-    SP += TARGET_FRAME_SIZE;
-    R7 = saved_r7;
-    SendHelperResult closed_result = result;
-    R5 = kept_r5;
-    return closed_result;
+    u8 panel_list[PANEL_LIST_SIZE_object_sendHelperToRandomColumnPanel_80C776C];
+    return send_helper_to_random_panel(filter_a, filter_b, object, panel_list);
 }
 
 /* object_sendHelperToRandomColumnPanel_80C776C(r2, r3 = panel filters, r5 = battle object) -> r0-r3, C, V */
@@ -67792,49 +67755,18 @@ Next battle_objectWaitTimerThenAct4(void) {
 }
 
 /* ── object_fallIntoHoleDestroy ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 check_current_panel_solid(BattleObject *obj);
-/* generated wrapper: object_isCurrentPanelSolid calls its typed function check_current_panel_solid directly (C values, no guest registers) */
-static inline u32 call_object_isCurrentPanelSolid_object_fallIntoHoleDestroy(u32 obj) {
-    return check_current_panel_solid(G(BattleObject, obj));
-}
-
-typedef struct { BattleObject *r5; u32 r6, r7; } call_object_spawnDimmingCollisionRegion_result_object_fallIntoHoleDestroy;
-/* register form: generated wrapper: object_spawnDimmingCollisionRegion has no typed C interface yet */
-static inline call_object_spawnDimmingCollisionRegion_result_object_fallIntoHoleDestroy call_object_spawnDimmingCollisionRegion_object_fallIntoHoleDestroy(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_spawnDimmingCollisionRegion);
-    return (call_object_spawnDimmingCollisionRegion_result_object_fallIntoHoleDestroy){ G(BattleObject, R5), R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_spawn_t1_0x0_EffectObject_result_object_fallIntoHoleDestroy;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_object_fallIntoHoleDestroy call_spawn_t1_0x0_EffectObject_object_fallIntoHoleDestroy(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_object_fallIntoHoleDestroy){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
-}
-
+DimmingRegionResult spawn_dimming_region(u32 spawn_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, u32 spawn_arg5, u32 spawn_arg6, u32 spawn_arg7);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_object_fallIntoHoleDestroy(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
 
-/* Offset of the object's X, Y, Z position words */
-#define FALL_HOLE_POSITION 0x34
-#define FALL_HOLE_EFFECT 0x21
-#define FALL_HOLE_SOUND 0xB9
+enum {
+    /* collision region parameters: one set for Param3 == 0, one for any other Param3 */
+    FALL_HOLE_REGION_PARAMS_BASE = 0x0A050001,
+    FALL_HOLE_REGION_PARAMS_VARIANT = 0x2B050001,
+    FALL_HOLE_EFFECT = 0x21,
+    FALL_HOLE_SOUND = 0xB9
+};
 
 
 /* Destroy an object that is falling into a hole. If its current panel is solid,
@@ -67842,37 +67774,33 @@ static inline void call_PlaySoundEffect_object_fallIntoHoleDestroy(u32 sound_id,
 FallIntoHoleResult fall_into_hole_destroy(BattleObject *self) {
     FallIntoHoleResult result;
 
-    if (call_object_isCurrentPanelSolid_object_fallIntoHoleDestroy((uintptr_t)self) != 0) {
-        u32 param3 = self->Param3;
-        u32 regionParams = param3 == 0 ? 0x0A050001 : 0x2B050001;
-        u32 regionExtra = byte_80D68D8[param3];
+    if (check_current_panel_solid(self) != 0) {
+        u32 variant = self->Param3;
+        u32 regionParams = variant == 0 ? FALL_HOLE_REGION_PARAMS_BASE : FALL_HOLE_REGION_PARAMS_VARIANT;
+        u32 regionExtra = byte_80D68D8[variant];
 
-        call_object_spawnDimmingCollisionRegion_result_object_fallIntoHoleDestroy region =
-            call_object_spawnDimmingCollisionRegion_object_fallIntoHoleDestroy(
-                self->PanelX,
-                self->PanelY,
-                self->Element,
-                0,
-                regionParams,
-                (uintptr_t)self,
-                self->DamageAndStaminaDamageCounterDisabler,
-                regionExtra);
-        self = region.r5;
+        spawn_dimming_region(self->PanelX,
+                             self->PanelY,
+                             self->Element,
+                             0,
+                             regionParams,
+                             (uintptr_t)self,
+                             self->DamageAndStaminaDamageCounterDisabler,
+                             regionExtra);
 
         /* spawn the effect at the object's position */
         u32 x = self->XCoord;
         u32 y = self->YCoord;
         u32 z = self->ZCoord;
-        call_spawn_t1_0x0_EffectObject_result_object_fallIntoHoleDestroy effect =
-            call_spawn_t1_0x0_EffectObject_object_fallIntoHoleDestroy(x, y, z, FALL_HOLE_EFFECT);
-        self = effect.r5;
+        spawn_effect_object_0(x, y, z, FALL_HOLE_EFFECT);
 
-        call_PlaySoundEffect_object_fallIntoHoleDestroy(FALL_HOLE_SOUND, effect.r2);
+        /* the sound's second parameter is the Y coordinate still at hand from the effect spawn */
+        play_sound_effect(FALL_HOLE_SOUND, y);
     }
 
     /* deactivate the related object and move this one to the destroy state */
     result.clearedFlag = 0;
-    G(BattleObject, G(BattleObject, self)->RelatedObject1Ptr)->Flags = result.clearedFlag;
+    self->RelatedObject1Ptr->Flags = result.clearedFlag;
     result.state = CUR_STATE_DESTROY;
     self->CurStateActionPhaseAndPhaseInitialized = result.state;
     return result;
@@ -72356,82 +72284,48 @@ Next object_runPhaseHandler(void) {
 }
 
 /* ── battle_objectVanishFromField ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion_battle_objectVanishFromField(u32 battle_object) {
-    clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
-}
-
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battle_dispatchDestroyEvents_802EF5C_result_battle_objectVanishFromField;
-/* register form: generated wrapper: battle_dispatchDestroyEvents_802EF5C has no typed C interface yet */
-static inline call_battle_dispatchDestroyEvents_802EF5C_result_battle_objectVanishFromField call_battle_dispatchDestroyEvents_802EF5C_battle_objectVanishFromField(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
-    return (call_battle_dispatchDestroyEvents_802EF5C_result_battle_objectVanishFromField){ R1, R2, R4, R5, R6, R7 };
-}
-
+DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_battle_objectVanishFromField(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 SpawnOwnedResult spawn_owned_object54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, BattleObject *owner);
-/* generated wrapper: battle_spawnOwnedObject54 calls its typed function spawn_owned_object54 directly (C values, no guest registers) */
-static inline u32 call_battle_spawnOwnedObject54(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 owner) {
-    SpawnOwnedResult result = spawn_owned_object54(arg0, arg1, arg2, arg3, arg4, G(BattleObject, owner));
-    return (u32)(uintptr_t)result.object;
-}
-
 void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut);
-/* generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 calls its typed function clear_battle_object_list directly (C values, no guest registers) */
-static inline void call_clearEntryOfBattleStateBattleObjectList_800F656_battle_objectVanishFromField(u32 object) {
-    u32 count;
-    u32 lastEntry;
-    clear_battle_object_list(object, &count, &lastEntry);
-}
-
 reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
-/* generated wrapper: object_reservePanel calls its typed function reserve_panel directly (C values, no guest registers) */
-static inline void call_object_reservePanel_battle_objectVanishFromField(u32 panel_x, u32 panel_y, u32 object) {
-    reserve_panel(panel_x, panel_y, G(ObjectHeader, object));
-}
 
 #define SOUND_VANISH            0x184
-#define VANISH_EFFECT_PARAMS    0x10D04   /* r4 argument of the spawned effect object */
+#define VANISH_EFFECT_PARAMS    0x10D04   /* fifth parameter of the spawned effect object */
 #define PHASE_VANISHED          4
 
 /* Take a battle object off the field: drop its collision, fire its destroy
  * events, play the vanish sound, spawn the vanish effect, remove it from the
  * battle's object list and reserve the panel it was heading to. */
 void vanish_from_field(BattleObject *obj) {
-    call_object_clearCollisionRegion_battle_objectVanishFromField((uintptr_t)obj);
+    clear_collision_region_object_clearCollisionRegion(obj);
 
     CollisionData *collision = obj->CollisionDataPtr;
     collision->ObjectFlags1 = 0;
 
-    call_battle_dispatchDestroyEvents_802EF5C_result_battle_objectVanishFromField events =
-        call_battle_dispatchDestroyEvents_802EF5C_battle_objectVanishFromField((uintptr_t)obj);
-    /* PlaySoundEffect also takes r2, as left by the destroy events */
-    call_PlaySoundEffect_battle_objectVanishFromField(SOUND_VANISH, events.r2);
+    dispatch_destroy_events((uintptr_t)obj);
+    /* The original does not set PlaySoundEffect's second argument here (it is
+     * a leftover from the destroy events), so 0 is passed. */
+    play_sound_effect(SOUND_VANISH, 0);
 
-    u32 effect =
-        call_battle_spawnOwnedObject54(0, 0, 0, 0, VANISH_EFFECT_PARAMS, (uintptr_t)obj);
-    obj->ExtraWord68 = effect;
+    SpawnOwnedResult effect = spawn_owned_object54(0, 0, 0, 0, VANISH_EFFECT_PARAMS, obj);
+    obj->ExtraWord68 = (u32)(uintptr_t)effect.object;
 
-    call_clearEntryOfBattleStateBattleObjectList_800F656_battle_objectVanishFromField((uintptr_t)obj);
+    u32 list_count;
+    u32 list_last_entry;
+    clear_battle_object_list((uintptr_t)obj, &list_count, &list_last_entry);
 
     u32 panel_x = obj->FuturePanelX;
     u32 panel_y = obj->FuturePanelY;
-    call_object_reservePanel_battle_objectVanishFromField(panel_x, panel_y, (uintptr_t)obj);
+    reserve_panel(panel_x, panel_y, (ObjectHeader *)obj);
 
     /* sets the phase and clears the phase-initialized byte */
     obj->CurPhaseAndPhaseInitialized = PHASE_VANISHED;
 }
 
 Next battle_objectVanishFromField(void) {
-    u32 saved_r4 = R4;            /* the effect spawn takes an argument in r4 */
+    u32 saved_r4 = R4;            /* the original keeps r4 across the call */
     vanish_from_field(G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -81785,38 +81679,9 @@ Next battleObject_advanceXAndDestroyOnBadPanel_80D995C(void) {
 }
 
 /* ── battle_explodeAndSelfDestruct ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6, r7; } call_AddRandomVarianceToTwoCoords_result_battle_explodeAndSelfDestruct;
-/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
-static inline call_AddRandomVarianceToTwoCoords_result_battle_explodeAndSelfDestruct call_AddRandomVarianceToTwoCoords_battle_explodeAndSelfDestruct(u32 r0, u32 r1, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R3 = r3;
-    GUEST_CALL(AddRandomVarianceToTwoCoords);
-    return (call_AddRandomVarianceToTwoCoords_result_battle_explodeAndSelfDestruct){ R1, R2, R3, R4, R6, R7 };
-}
-
-typedef struct { u32 r5, r6, r7; } call_battle_spawnType4Object38_result_battle_explodeAndSelfDestruct;
-/* register form: generated wrapper: battle_spawnType4Object38 has no typed C interface yet */
-static inline call_battle_spawnType4Object38_result_battle_explodeAndSelfDestruct call_battle_spawnType4Object38_battle_explodeAndSelfDestruct(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4Object38);
-    return (call_battle_spawnType4Object38_result_battle_explodeAndSelfDestruct){ R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_explodeAndSelfDestruct;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_battle_explodeAndSelfDestruct call_spawn_t1_0x0_EffectObject_battle_explodeAndSelfDestruct(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_battle_explodeAndSelfDestruct){ R1, R2, R3, R4, R5, R6, R7 };
-}
+VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask, u32 kept_a, u32 kept_b, u32 kept_c, u32 kept_d);
+u32 spawn_type4_object38(u32 arg1, u32 arg2, u32 arg3, u32 arg4);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -81833,42 +81698,53 @@ enum {
     HEADER_FLAG_VISIBLE_battle_explodeAndSelfDestruct = 0x2
 };
 
-/* Spawn one explosion with its x and z randomly jittered; y is used as is. */
-static void spawn_jittered_explosion_battle_explodeAndSelfDestruct(u32 x, u32 y, u32 z) {
-    call_AddRandomVarianceToTwoCoords_result_battle_explodeAndSelfDestruct jittered =
-        call_AddRandomVarianceToTwoCoords_battle_explodeAndSelfDestruct(EXPLOSION_VARIANCE, x, z);
-    call_battle_spawnType4Object38_battle_explodeAndSelfDestruct(jittered.r1, y, jittered.r3, EXPLOSION_PARAM);
+/* Spawn one explosion with its x and z randomly jittered; y is used as is.
+ * Returns what the explosion spawn hands back. */
+static u32 spawn_jittered_explosion_battle_explodeAndSelfDestruct(u32 x, u32 y, u32 z) {
+    /* The jitter only hands the kept values back; the last two are not used here. */
+    VarianceResult jittered =
+        add_random_variance_to_two_coords(x, z, EXPLOSION_VARIANCE, y, EXPLOSION_PARAM, 0, 0);
+    return spawn_type4_object38(jittered.x, y, jittered.y, EXPLOSION_PARAM);
 }
 
 /* Blow up a battle object: two scattered explosions, one effect above it and a
- * sound, then hide it and switch it to the destroy state. */
-void explode_and_self_destruct(BattleObject *object) {
+ * sound, then hide it and switch it to the destroy state.
+ * Returns what the second explosion spawn handed back. */
+static u32 explode_object_and_get_last_spawn(BattleObject *object) {
     u32 x = object->XCoord;
     u32 y = object->YCoord;
     u32 z = object->ZCoord;
 
     /* Both explosions jitter around the position read before the first one. */
     spawn_jittered_explosion_battle_explodeAndSelfDestruct(x, y, z);
-    spawn_jittered_explosion_battle_explodeAndSelfDestruct(x, y, z);
+    u32 last_spawn = spawn_jittered_explosion_battle_explodeAndSelfDestruct(x, y, z);
 
     /* The position is read again for the effect. */
     x = object->XCoord;
     y = object->YCoord;
     z = object->ZCoord;
-    call_spawn_t1_0x0_EffectObject_result_battle_explodeAndSelfDestruct effect =
-        call_spawn_t1_0x0_EffectObject_battle_explodeAndSelfDestruct(x, y, z + DESTROY_EFFECT_Z_OFFSET, DESTROY_EFFECT_PARAM_battle_explodeAndSelfDestruct);
+    spawn_effect_object_0(x, y, z + DESTROY_EFFECT_Z_OFFSET, DESTROY_EFFECT_PARAM_battle_explodeAndSelfDestruct);
 
-    call_PlaySoundEffect_battle_explodeAndSelfDestruct(DESTROY_SOUND_battle_explodeAndSelfDestruct, effect.r2);
+    call_PlaySoundEffect_battle_explodeAndSelfDestruct(DESTROY_SOUND_battle_explodeAndSelfDestruct, y);
 
     object->Flags = object->Flags & ~HEADER_FLAG_VISIBLE_battle_explodeAndSelfDestruct;
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
+    return last_spawn;
+}
+
+void explode_and_self_destruct(BattleObject *object) {
+    explode_object_and_get_last_spawn(object);
 }
 
 /* battle_explodeAndSelfDestruct(r5 = battle object) */
 Next battle_explodeAndSelfDestruct(void) {
     u32 saved_r4 = R4;
-    explode_and_self_destruct(G(BattleObject, R5));
+    u32 object = R5;
+    u32 return_addr = LR;
+    R7 = explode_object_and_get_last_spawn(G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = object;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -106053,95 +105929,80 @@ Next battle_waitPhaseHandler(void) {
 }
 
 /* ── ai_fire3RandomOffsetShots ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r7; } call_GetPositiveSignedRNG_result_ai_fire3RandomOffsetShots;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_ai_fire3RandomOffsetShots call_GetPositiveSignedRNG_ai_fire3RandomOffsetShots(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_ai_fire3RandomOffsetShots){ R0, R2, R7 };
-}
-
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_fire3RandomOffsetShots;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_ai_fire3RandomOffsetShots call_object_getFrontDirection_ai_fire3RandomOffsetShots(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_ai_fire3RandomOffsetShots){ R0 };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r7; } call_spawn_t3_0x12_80C6ADA_result_ai_fire3RandomOffsetShots;
-/* register form: generated wrapper: spawn_t3_0x12_80C6ADA has no typed C interface yet */
-static inline call_spawn_t3_0x12_80C6ADA_result_ai_fire3RandomOffsetShots call_spawn_t3_0x12_80C6ADA_ai_fire3RandomOffsetShots(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(spawn_t3_0x12_80C6ADA);
-    return (call_spawn_t3_0x12_80C6ADA_result_ai_fire3RandomOffsetShots){ R1, R2, R3, R5, R7 };
-}
-
+PositiveRngResult step_positive_rng(void);
+FrontDirection front_direction_of(BattleObject *obj);
+SpawnT3Result spawn_t3_then_init(u32 owner_obj, u32 spawn_a, u32 spawn_b, u32 arg3, u32 arg4, BattleObject *init_arg, u32 damage);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_ai_fire3RandomOffsetShots(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
+
+enum {
+    SHOT_COUNT = 3,
+    SHOT_INTERVAL_FRAMES = 10,
+    SHOT_OFFSET_INDEX_MASK = 3,     /* picks one of the four table offsets */
+    SHOT_SPAWN_PARAM = 0x12,
+    SHOT_SOUND_EFFECT = 0xB9
+};
+
+typedef struct {
+    u32 value;          /* frames until the next shot, shots left, or 0 when done */
+    u32 spawnOutFirst;  /* first value handed back by the shot spawn */
+    u32 spawnOutThird;  /* third value handed back by the shot spawn */
+} Fire3ShotsResult;
 
 /* Attack phase that fires three shots, one every 10 frames, each with a random offset.
- * After the third shot the object switches to action 0xC. */
-static u32 fire_3_random_offset_shots(BattleObject *obj) {
-    u32 result;
+ * After the third shot the object switches to action 0xC.
+ * On frames without a shot the two spawn values are returned as they were passed in. */
+static Fire3ShotsResult fire_3_random_offset_shots(BattleObject *obj, u32 spawnOutFirst, u32 spawnOutThird) {
+    Fire3ShotsResult result = { 0, spawnOutFirst, spawnOutThird };
 
     if (obj->CurPhase == 0) {
         /* first frame: start the animation and fire right away */
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
         obj->CurAnim = 1;
-        obj->Timer2 = BATTLE_OBJ_TIMER2_SHOT_WAIT;    /* shots left */
-        obj->Timer = 0;     /* frames until the next shot */
+        obj->Timer2 = SHOT_COUNT;   /* shots left */
+        obj->Timer = 0;             /* frames until the next shot */
     }
 
-    u32 delay = obj->Timer;
-    obj->Timer = delay - 1;
-    if ((s32)(delay - 1) > 0) {
-        result = delay - 1;
+    s32 framesLeft = obj->Timer - 1;
+    obj->Timer = framesLeft;
+    if (framesLeft > 0) {
+        result.value = framesLeft;
         return result;
     }
-    obj->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
+    obj->Timer = SHOT_INTERVAL_FRAMES;
 
     /* pick one of four offsets for this shot */
-    u32 offsetIndex = call_GetPositiveSignedRNG_ai_fire3RandomOffsetShots().r0 & 3;
-    u32 offset = (u32)dword_80DF484[offsetIndex] << 16;
+    u32 offsetIndex = step_positive_rng().value & SHOT_OFFSET_INDEX_MASK;
+    u32 offset = dword_80DF484[offsetIndex] << 16;
 
     /* spawn the shot one panel in front of the object */
-    u32 frontDirection = call_object_getFrontDirection_ai_fire3RandomOffsetShots((u32)(uintptr_t)obj).r0;
-    u32 panelX = frontDirection + (u32)obj->PanelX;
-    u32 panelY = obj->PanelY;
-    u32 element = obj->Element;
-    u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
-    call_spawn_t3_0x12_80C6ADA_result_ai_fire3RandomOffsetShots shot =
-        call_spawn_t3_0x12_80C6ADA_ai_fire3RandomOffsetShots(panelX, panelY, element, offset, 0x12, (u32)(uintptr_t)obj, damage);
-    call_PlaySoundEffect_ai_fire3RandomOffsetShots(0xB9, shot.r2);
+    u32 panelX = front_direction_of(obj).facing_multiplier + obj->PanelX;
+    SpawnT3Result shot = spawn_t3_then_init(panelX, obj->PanelY, obj->Element, offset, SHOT_SPAWN_PARAM,
+                                            obj, obj->DamageAndStaminaDamageCounterDisabler);
+    result.spawnOutFirst = shot.out_first;
+    result.spawnOutThird = shot.out_third;
+    play_sound_effect(SHOT_SOUND_EFFECT, shot.out_second);
 
-    u32 shotsLeft = obj->Timer2;
-    obj->Timer2 = shotsLeft - 1;
-    result = shotsLeft - 1;
-    if ((s32)(shotsLeft - 1) > 0)
+    s32 shotsLeft = obj->Timer2 - 1;
+    obj->Timer2 = shotsLeft;
+    if (shotsLeft > 0) {
+        result.value = shotsLeft;
         return result;
+    }
 
     /* all shots fired: move on to the next action */
     obj->CurAction = CUR_ACTION_WAIT_TIMER;
     obj->CurPhaseAndPhaseInitialized = 0;
-    result = 0;
+    result.value = 0;
     return result;
 }
 
-/* ai_fire3RandomOffsetShots(r5 = battle object) -> r0, flags; r4 and r6 are preserved */
+/* ai_fire3RandomOffsetShots(r5 = battle object) -> r0, r1, r3; r4 and r6 are preserved */
 Next ai_fire3RandomOffsetShots(void) {
     u32 savedR4 = R4, savedR6 = R6;
-    u32 result = fire_3_random_offset_shots(G(BattleObject, R5));
-    R0 = result;
+    Fire3ShotsResult result = fire_3_random_offset_shots(G(BattleObject, R5), R1, R3);
+    R0 = result.value;
+    R1 = result.spawnOutFirst;
+    R3 = result.spawnOutThird;
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();

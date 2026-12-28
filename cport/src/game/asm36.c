@@ -17783,100 +17783,75 @@ static inline void call_ZeroFillByWord_submenu_rebuildKeyItemList(u32 dest, u32 
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r2, r5, r6; } call_battle_collectKeyItemSurplus_result;
-/* register form: generated wrapper: battle_collectKeyItemSurplus has no typed C interface yet */
-static inline call_battle_collectKeyItemSurplus_result call_battle_collectKeyItemSurplus(u32 r6) {
-    R6 = r6;
-    GUEST_CALL(battle_collectKeyItemSurplus);
-    return (call_battle_collectKeyItemSurplus_result){ R2, R5, R6 };
-}
-
-typedef struct { u32 r2, r5, r6; } call_battle_collectKeyItemCounts_result;
-/* register form: generated wrapper: battle_collectKeyItemCounts has no typed C interface yet */
-static inline call_battle_collectKeyItemCounts_result call_battle_collectKeyItemCounts(u32 r6) {
-    R6 = r6;
-    GUEST_CALL(battle_collectKeyItemCounts);
-    return (call_battle_collectKeyItemCounts_result){ R2, R5, R6 };
-}
+u32 collect_key_item_surplus(u32 out_ptr);
+KeyItemCountRecord *collect_key_item_counts(KeyItemCountRecord *out, u32 *last_lookup_size);
 
 /* submenu_rebuildKeyItemList: 08135D9C-08135DF8 */
-/*   inputs:  r5 r10 lr
- *   outputs: r2 r5 r6
- *   preserved: r3 r4 r5 r6 r7 */
 
-#define KEY_ITEM_BUF        A_word_201DA80
-#define KEY_ITEM_BUF_BYTES  (0xBC << 2)
+enum {
+    KEY_ITEM_BUF_BYTES = 0xBC * 4,
+    SURPLUS_LIST_MENU = 0x28,      /* menu's first byte: list the surplus key items */
+    VISIBLE_ROWS = 4
+};
 
-/* Offsets in the list record. The scroll and row values are each mirrored at a second offset. */
-#define LIST_COUNT_OFF      0x1E   /* u16: number of key items collected */
-#define LIST_ROW_OFF        0x20   /* u16: cursor row */
-#define LIST_ROW_MIRROR     0x38
-#define LIST_SCROLL_OFF     0x24   /* u16: scroll offset */
-#define LIST_SCROLL_MIRROR  0x3A
-
-/* Keep the cursor and scroll values consistent with the entry count. */
-static void update_list_scroll(Rec_update_list_scroll_record *record, u32 count) {
-    if ((s32)count < 4) {
+/* Keep the cursor and scroll values consistent with the entry count.
+ * Both values are mirrored in a second pair of fields. */
+static void update_list_scroll(SubMenu *menu, s32 count) {
+    if (count < VISIBLE_ROWS) {
         /* Short list: no scrolling. Clamp the cursor to the count and reset the scroll. */
-        u32 row = record->unk_20;
-        if ((s32)row >= (s32)count)
+        s32 row = menu->CursorA;
+        if (row >= count)
             row = count;
-        record->unk_20 = row;
-        record->unk_38 = row;
-        record->unk_24 = 0;
-        record->unk_3A = 0;
+        menu->CursorA = row;
+        menu->TileIndexLow = row;
+        menu->CursorB = 0;
+        menu->TileIndexHigh = 0;
         return;
     }
 
-    /* Long list: keep at most 4 rows visible by scrolling. */
-    u32 scroll = count - 4;
-    if (record->unk_24 <= (s32)scroll)
+    /* Long list: pull the scroll back if it is past the last full page. */
+    s32 max_scroll = count - VISIBLE_ROWS;
+    if (menu->CursorB <= max_scroll)
         return;
-    record->unk_24 = scroll;
-    record->unk_3A = scroll;
+    menu->CursorB = max_scroll;
+    menu->TileIndexHigh = max_scroll;
 
-    u32 row = record->unk_20 - scroll;
-    if ((s32)row <= 4)
+    s32 row = menu->CursorA - max_scroll;
+    if (row <= VISIBLE_ROWS)
         return;
-    record->unk_20 = row;
-    record->unk_38 = row;
+    menu->CursorA = row;
+    menu->TileIndexLow = row;
 }
 
-/* Fill the key item buffer, collect the entries, and update the list record.
- * The collector returns the record pointer (r5) and the buffer end pointer (r6);
- * the record used for the writes is the one the collector returned. */
+/* Clear the key item buffer, collect the entries into it, then store the entry
+ * count in the menu and adjust its cursor and scroll. */
 void rebuild_key_item_list(u8 *record) {
-    u32 list_rec;   /* record pointer as returned by the collector */
-    u32 end_ptr;    /* buffer write cursor after the collector */
+    SubMenu *menu = (SubMenu *)record;
     u32 count;
 
-    call_ZeroFillByWord_submenu_rebuildKeyItemList(KEY_ITEM_BUF, KEY_ITEM_BUF_BYTES);
+    call_ZeroFillByWord_submenu_rebuildKeyItemList(A_word_201DA80, KEY_ITEM_BUF_BYTES);
 
-    /* Collect key items: surplus listing for type 0x28, otherwise counts. */
-    if (*record == 0x28) {
-        call_battle_collectKeyItemSurplus_result res = call_battle_collectKeyItemSurplus(KEY_ITEM_BUF);
-        list_rec = res.r5;
-        end_ptr = res.r6;
+    if (menu->idx_00 == SURPLUS_LIST_MENU) {
+        u32 end_address = collect_key_item_surplus(A_word_201DA80);
+        count = (end_address - A_word_201DA80) / sizeof(KeyItemCountRecord);
     } else {
-        call_battle_collectKeyItemCounts_result res = call_battle_collectKeyItemCounts(KEY_ITEM_BUF);
-        list_rec = res.r5;
-        end_ptr = res.r6;
+        KeyItemCountRecord *entries = (KeyItemCountRecord *)word_201DA80;
+        u32 last_lookup_size = 0;    /* reported by the collector, not needed here */
+        count = collect_key_item_counts(entries, &last_lookup_size) - entries;
     }
 
-    /* Entry count = bytes written / 4. */
-    count = (end_ptr - KEY_ITEM_BUF) >> 2;
-    ST16(list_rec + LIST_COUNT_OFF, count);
+    menu->EntryCount = count;
 
-    update_list_scroll(G(Rec_update_list_scroll_record, list_rec), count);
+    update_list_scroll(menu, count);
 }
 
 /* Thin adapter: r5 = list record. The original's pop {r4-r7,pc} restores r5 and r6
- * to their entry values, so they are written back here. r2 is left by the last callee. */
+ * to their entry values, so they are written back here. */
 Next submenu_rebuildKeyItemList(void) {
-    SubMenu *entry_r5 = G(SubMenu, R5);
+    u32 record_address = R5;
     u32 entry_r6 = R6;
     rebuild_key_item_list(G(u8, R5));
-    R5 = (u32)(uintptr_t)entry_r5;
+    R5 = record_address;
     R6 = entry_r6;
     RETURN_TO_CALLER();
 }

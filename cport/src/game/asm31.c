@@ -27193,110 +27193,77 @@ Next battle_objectWaitTimerStep(void) {
 }
 
 /* ── battleObject_beginAttackPhaseAndWait_80BEEA2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r5; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80BEEA2;
-/* register form: generated wrapper: spawn_t1_0x5_tempAttackObject_80B8E30 has no typed C interface yet */
-static inline call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80BEEA2 call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80BEEA2(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(spawn_t1_0x5_tempAttackObject_80B8E30);
-    return (call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80BEEA2){ R1, R5 };
-}
+SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn_linked_temp_attack(u32 x, u32 y, u32 z, u32 params, BattleObject *related_obj, u32 *result_addr, u32 incoming_value, u32 *z_or_pool_end);
+SpawnedBattleObject spawn_linked_type71(u32 x, u32 element, u32 z, u32 params, BattleObject *related_object, u32 damage_disabler, u32 *back_reference);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+SpawnExtraOutcome spawn_with_extra_vars(u32 x, u32 y, u32 z, u32 params, u32 extra_vars);
 
-typedef struct { ObjectHeader *r0; u32 r3, r4, r5, r6, r7; } call_battle_spawnLinkedType71Object_80D2B8E_result;
-/* register form: generated wrapper: battle_spawnLinkedType71Object_80D2B8E has no typed C interface yet */
-static inline call_battle_spawnLinkedType71Object_80D2B8E_result call_battle_spawnLinkedType71Object_80D2B8E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnLinkedType71Object_80D2B8E);
-    return (call_battle_spawnLinkedType71Object_80D2B8E_result){ G(ObjectHeader, R0), R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80BEEA2;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80BEEA2 call_PlaySoundEffect_sub_80BEEA2(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80BEEA2){ R1, R2, R3, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r2, r3, r5; } call_battle_spawnExtraVarsObject_result_sub_80BEEA2;
-/* register form: generated wrapper: battle_spawnExtraVarsObject has no typed C interface yet */
-static inline call_battle_spawnExtraVarsObject_result_sub_80BEEA2 call_battle_spawnExtraVarsObject_sub_80BEEA2(u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R7 = r7;
-    GUEST_CALL(battle_spawnExtraVarsObject);
-    return (call_battle_spawnExtraVarsObject_result_sub_80BEEA2){ R2, R3, R5 };
-}
+enum {
+    TEMP_ATTACK_PARAMS_battleObject_beginAttackPhaseAndWait_80BEEA2 = 0x10120,
+    TEMP_ATTACK_SPAWNED_VALUE = 0x14,     /* what a successful attack spawn hands on to the next spawn */
+    LINKED_OBJECT_Z = 0x100000,
+    LINKED_OBJECT_PARAMS = 0x11E00,
+    ATTACK_PHASE_SOUND = 0xF0,
+    EXTRA_VARS_OBJECT_PARAMS_battleObject_beginAttackPhaseAndWait_80BEEA2 = 0x10A00,
+    ATTACK_OBJECT_RAISE = 0x10000,        /* 1.0 in fixed point, added to Y and Z */
+    ATTACK_PHASE_INITIALIZED_battleObject_beginAttackPhaseAndWait_80BEEA2 = 4,
+    PHASE_AFTER_ATTACK = 8                /* also clears the phase-initialized flag */
+};
 
 /* First frame of the phase: start the animation, spawn the attack's helper objects, play its sound and
  * offset the object. */
-static void start_attack_phase_sub_80BEEA2(BattleObject *self, u32 r1, u32 r2, u32 r3) {
+static void start_attack_phase_sub_80BEEA2(BattleObject *self, u32 x, u32 y, u32 z) {
     self->CurAnim = CUR_ANIM_DELAY;
 
-    call_spawn_t1_0x5_tempAttackObject_80B8E30_result_sub_80BEEA2 attack =
-        call_spawn_t1_0x5_tempAttackObject_80B8E30_sub_80BEEA2(
-            0xA, r1, r2, r3, 0x10120, (uintptr_t)self, (uintptr_t)self + 0x64);
+    SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 attack =
+        spawn_linked_temp_attack(x, y, z, TEMP_ATTACK_PARAMS_battleObject_beginAttackPhaseAndWait_80BEEA2, self, &self->ExtraWord64, CUR_ANIM_DELAY, &z);
+
+    /* the attack spawn leaves this value behind, and the linked object takes it as its X */
+    u32 linkedX = attack.object != NULL ? TEMP_ATTACK_SPAWNED_VALUE : CUR_ANIM_DELAY;
 
     u32 element = self->Element;
     u32 damage = self->DamageAndStaminaDamageCounterDisabler;
-    call_battle_spawnLinkedType71Object_80D2B8E_result linked =
-        call_battle_spawnLinkedType71Object_80D2B8E(
-            attack.r1, element, 0x100000, 0x11E00, (uintptr_t)self, damage, (uintptr_t)self + 0x68);
+    SpawnedBattleObject linked = spawn_linked_type71(
+        linkedX, element, LINKED_OBJECT_Z, LINKED_OBJECT_PARAMS, self, damage, &self->ExtraWord68);
 
-    u32 linkedFlags = linked.r0->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
-    linked.r0->Flags = linkedFlags;
+    u32 linkedFlags = linked.object->Flags | OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
+    linked.object->Flags = linkedFlags;
 
     self->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
-    call_PlaySoundEffect_result_sub_80BEEA2 sound = call_PlaySoundEffect_sub_80BEEA2(0xF0, 0x10);
+    /* the sound parameter is the flag bit that was just set */
+    play_sound_effect(ATTACK_PHASE_SOUND, OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
 
-    call_battle_spawnExtraVarsObject_sub_80BEEA2(linkedFlags, sound.r2, sound.r3, 0x10A00, sound.r7);
+    /* the extra-vars object is given the address of the linked object's back reference */
+    spawn_with_extra_vars(linkedFlags, OBJECT_FLAG_UPDATE_DURING_TIMESTOP, linked.z_or_pool_end,
+                          EXTRA_VARS_OBJECT_PARAMS_battleObject_beginAttackPhaseAndWait_80BEEA2, (uintptr_t)&self->ExtraWord68);
 
-    self->YCoord = self->YCoord + 0x10000;
-    self->ZCoord = self->ZCoord + 0x10000;
-    self->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+    self->YCoord += ATTACK_OBJECT_RAISE;
+    self->ZCoord += ATTACK_OBJECT_RAISE;
+    self->PhaseInitialized = ATTACK_PHASE_INITIALIZED_battleObject_beginAttackPhaseAndWait_80BEEA2;
 }
 
 /* Run one frame of the attack phase: set up once, then count the timer down and
  * switch to phase 8 when it expires. */
-AttackPhaseResult_battleObject_beginAttackPhaseAndWait_80BEEA2 update_attack_phase(BattleObject *self, u32 r1, u32 r2, u32 r3) {
-    AttackPhaseResult_battleObject_beginAttackPhaseAndWait_80BEEA2 result;
-    result.r1 = r1;
+AttackPhaseResult_battleObject_beginAttackPhaseAndWait_80BEEA2 update_attack_phase(BattleObject *self, u32 x, u32 y, u32 z) {
+    /* only the timer value from before this frame's countdown is reported */
+    AttackPhaseResult_battleObject_beginAttackPhaseAndWait_80BEEA2 result = { 0 };
 
-    if (self->PhaseInitialized == 0) {
-        start_attack_phase_sub_80BEEA2(self, r1, r2, r3);
-        result.r1 = 0x10000;
-    }
+    if (self->PhaseInitialized == 0)
+        start_attack_phase_sub_80BEEA2(self, x, y, z);
 
     result.oldTimer = self->Timer;
-    result.r0 = result.oldTimer - 1;
-    self->Timer = result.r0;
+    s32 timeLeft = result.oldTimer - 1;
+    self->Timer = timeLeft;
 
-    if ((s32)result.r0 <= 0) {
-        result.r0 = 8;
-        self->CurPhaseAndPhaseInitialized = result.r0;
-    }
+    if (timeLeft <= 0)
+        self->CurPhaseAndPhaseInitialized = PHASE_AFTER_ATTACK;
     return result;
 }
 
 /* battleObject_beginAttackPhaseAndWait_80BEEA2(r5 = battle object */
 Next battleObject_beginAttackPhaseAndWait_80BEEA2(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    AttackPhaseResult_battleObject_beginAttackPhaseAndWait_80BEEA2 result = update_attack_phase(G(BattleObject, R5), R1, R2, R3);
+    update_attack_phase(G(BattleObject, R5), R1, R2, R3);
     R4 = savedR4, R6 = savedR6, R7 = savedR7;
     RETURN_TO_CALLER();
 }
@@ -44416,37 +44383,10 @@ Next battleObject_spawnType1Obj3DOnPanel_80C2F96(void) {
 }
 
 /* ── battle_spawnLinkedEffectAtPanel_80C2FBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
-typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_sub_80C2FBC;
-/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
-static inline call_object_getCoordinatesForPanels_result_sub_80C2FBC call_object_getCoordinatesForPanels_sub_80C2FBC(u32 column, u32 row) {
-    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
-    return (call_object_getCoordinatesForPanels_result_sub_80C2FBC){ result.x, result.y };
-}
-
 LinkedObject31Spawn spawn_and_link_object31(u32 x, u32 y, u32 z, u32 params, BattleObject *parent);
-typedef struct { u32 value; u32 value2; u32 value3; } call_battle_spawnLinkedObject31_result;
-/* generated wrapper: battle_spawnLinkedObject31 calls its typed function spawn_and_link_object31 directly (C values, no guest registers) */
-static inline call_battle_spawnLinkedObject31_result call_battle_spawnLinkedObject31(u32 x, u32 y, u32 z, u32 params, u32 parent) {
-    LinkedObject31Spawn result = spawn_and_link_object31(x, y, z, params, G(BattleObject, parent));
-    return (call_battle_spawnLinkedObject31_result){ (u32)(uintptr_t)result.spawned.object, result.spawned.neighbor_or_slot_mask, result.spawned.z_or_pool_end };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80C2FBC;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80C2FBC call_PlaySoundEffect_sub_80C2FBC(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80C2FBC){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
-
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 SpawnExtraOutcome spawn_with_extra_vars(u32 x, u32 y, u32 z, u32 params, u32 extra_vars);
-/* generated wrapper: battle_spawnExtraVarsObject calls its typed function spawn_with_extra_vars directly (C values, no guest registers) */
-static inline void call_battle_spawnExtraVarsObject_sub_80C2FBC(u32 x, u32 y, u32 z, u32 params, u32 extra_vars) {
-    spawn_with_extra_vars(x, y, z, params, extra_vars);
-}
 
 enum {
     LINKED_EFFECT_TYPE   = 4,
@@ -44458,23 +44398,23 @@ enum {
 /* Spawn a linked effect object on a panel for the given battle object, play its
  * sound, then spawn the accompanying extra-vars object. */
 void spawn_panel_effect_sub_80C2FBC(u32 panelX, u32 panelY, BattleObject *parent) {
-    call_object_getCoordinatesForPanels_result_sub_80C2FBC coords =
-        call_object_getCoordinatesForPanels_sub_80C2FBC(panelX, panelY);
+    PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(panelX, panelY);
 
     /* the effect faces according to the parent's side and whether it is flipped */
-    u32 facing = LD8((u32)(uintptr_t)parent + oBattleObject_Alliance) ^ LD8((u32)(uintptr_t)parent + oBattleObject_DirectionFlip);
+    u32 facing = parent->Alliance ^ parent->DirectionFlip;
     u32 params = LINKED_EFFECT_TYPE | (facing << 8);
 
-    call_battle_spawnLinkedObject31_result effect =
-        call_battle_spawnLinkedObject31(coords.x, coords.y, 0, params, (u32)(uintptr_t)parent);
-    ST16(effect.value + oBattleObject_Timer, LINKED_EFFECT_FRAMES);
+    LinkedObject31Spawn effect = spawn_and_link_object31(coords.x, coords.y, 0, params, parent);
+    effect.spawned.object->Timer = LINKED_EFFECT_FRAMES;
 
-    call_PlaySoundEffect_result_sub_80C2FBC sound = call_PlaySoundEffect_sub_80C2FBC(LINKED_EFFECT_SOUND, effect.value2);
+    play_sound_effect(LINKED_EFFECT_SOUND, effect.spawned.neighbor_or_slot_mask);
 
-    /* The sound call keeps r1 and r3, so the extra-vars object gets the effect's
-     * timer length and the r3 left by the linked object spawn. */
-    call_battle_spawnExtraVarsObject_sub_80C2FBC(LINKED_EFFECT_FRAMES, sound.r2, effect.value3,
-                                     EXTRA_VARS_OBJECT_ID, sound.r7);
+    /* The extra-vars object gets the effect's timer length as its X, the other two
+     * coordinates are what the linked object spawn left behind, and its extra-vars
+     * word is the address of the parent's extra-vars area. */
+    spawn_with_extra_vars(LINKED_EFFECT_FRAMES, effect.spawned.neighbor_or_slot_mask,
+                          effect.spawned.z_or_pool_end, EXTRA_VARS_OBJECT_ID,
+                          (u32)(uintptr_t)&parent->ExtraVars);
 }
 
 /* battle_spawnLinkedEffectAtPanel_80C2FBC(r0 = panel X, r1 = panel Y, r5 = parent battle object) */
@@ -59833,83 +59773,42 @@ Next t3_0x11_80C67F8(void) {
 }
 
 /* ── battleObject_initTimedCollisionSpawner_80C681C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite_addr, object_addr; } call_sprite_load_result_sub_80C681C;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_sub_80C681C call_sprite_load_sub_80C681C(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_sub_80C681C){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_sub_80C681C(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_sub_80C681C(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
-typedef struct { u32 pixel_x, pixel_y; } call_object_setCoordinatesFromPanels_result_sub_80C681C;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_sub_80C681C call_object_setCoordinatesFromPanels_sub_80C681C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_sub_80C681C){ R1, R2 };
-}
-
+void set_coordinates_from_panels(BattleObject *battleObject);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_80C681C(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
 SpawnerResult update_timed_collision_spawner(BattleObject *obj, u32 obj_addr);
-/* generated wrapper: battle_updateTimedCollisionSpawner calls its typed function update_timed_collision_spawner directly (C values, no guest registers) */
-static inline void call_battle_updateTimedCollisionSpawner(BattleObject *r5) {
-    update_timed_collision_spawner(r5, (u32)(uintptr_t)r5);
-}
 
 #define SPAWNER_SPRITE_LOAD_FLAGS 0x80
 #define SPAWNER_SPRITE_CATEGORY   0x14
 #define SPAWNER_SPRITE_INDEX      0x12
-#define SPAWNER_HEADER_FLAG       0x02
 #define SPAWNER_ANIM_NONE         0xFF  /* forces the animation to be (re)loaded */
 #define SPAWNER_SPAWN_SOUND       0xBB
 
 /* Initialize a timed collision spawner object: set up its sprite (without a shadow),
  * place it on its panel, play its sound, switch to the update state and run the
- * first update right away. The object is given both as its guest address (for the
- * game-function wrappers) and as a pointer (for its fields). */
+ * first update right away. */
 void init_timed_collision_spawner(BattleObject *object_addr, BattleObject *object) {
-    call_sprite_load_sub_80C681C(SPAWNER_SPRITE_LOAD_FLAGS, SPAWNER_SPRITE_CATEGORY,
-                     SPAWNER_SPRITE_INDEX, object_addr);
-    call_sprite_loadAnimationData_sub_80C681C((uintptr_t)object_addr);
-    call_sprite_noShadow_sub_80C681C(((ObjectHeader *)object_addr));
+    load_object_sprite_sprite_load(SPAWNER_SPRITE_LOAD_FLAGS, SPAWNER_SPRITE_CATEGORY,
+                                   SPAWNER_SPRITE_INDEX, (ObjectHeader *)object_addr);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object_addr);
+    set_sprite_no_shadow((ObjectHeader *)object_addr);
 
-    u8 flags = object->Flags;
-    object->Flags = flags | SPAWNER_HEADER_FLAG;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     object->CurAnim = 0;
     object->CurAnimCopy = SPAWNER_ANIM_NONE;
 
-    /* the sound call's second argument is the pixel Y left by the coordinate setup */
-    call_object_setCoordinatesFromPanels_result_sub_80C681C coords =
-        call_object_setCoordinatesFromPanels_sub_80C681C((uintptr_t)object_addr);
-    call_PlaySoundEffect_sub_80C681C(SPAWNER_SPAWN_SOUND, coords.pixel_y);
+    set_coordinates_from_panels(object_addr);
+    /* the sound call's second argument is the same value as the sprite index */
+    play_sound_effect(SPAWNER_SPAWN_SOUND, SPAWNER_SPRITE_INDEX);
 
     /* also resets the action, phase and phase-initialized bytes */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    /* the registers and flags this leaves are what the caller sees */
-    call_battle_updateTimedCollisionSpawner(object_addr);
+    /* first update */
+    update_timed_collision_spawner(object_addr, (u32)(uintptr_t)object_addr);
 }
 
 /* battleObject_initTimedCollisionSpawner_80C681C(r5 = object) */

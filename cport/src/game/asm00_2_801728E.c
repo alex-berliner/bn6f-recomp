@@ -1604,13 +1604,8 @@ Next battleObject_jumpLandStep_8017768(void) {
 }
 
 /* ── battle_endTurnMarkActed_8017888 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4; bool z, n, c, v; } call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888;
-/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
-static inline call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888 call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888(void) {
-    GUEST_CALL(battle_testFlag0x40_800A8F8);
-    return (call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888){ R1, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 is_battle_flag_0x40_set(void);
+LinkedSpawnResult spawn_linked_type_f(u32 x, u32 y, u32 z, u32 params, BattleObject *owner, u32 *link_slot);
 
 EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
@@ -1620,80 +1615,42 @@ static inline Rec_battle_endTurn_markActed_actor_info *call_GetVerActorTyAndAIId
     return result;
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_battle_spawnAndLinkTypeF_80E1620_result;
-/* register form: generated wrapper: battle_spawnAndLinkTypeF_80E1620 has no typed C interface yet */
-static inline call_battle_spawnAndLinkTypeF_80E1620_result call_battle_spawnAndLinkTypeF_80E1620(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(battle_spawnAndLinkTypeF_80E1620);
-    return (call_battle_spawnAndLinkTypeF_80E1620_result){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battle_endTurnMarkActed_8017888: 08017888-080178B6 THUMB, bn6f asm00_2.s:20328
  * If the flag test passes and the enemy is actor type 2 with no AI data set yet,
  * spawn its linked actor. Then mark the object's turn as done. */
 
-/* Registers the function returns to the adapter (r1, r3, r5). */
-typedef struct {
-    u32 r1;
-    u32 r3;
-    u32 r5;
-} EndTurnRegs;
+enum {
+    ACTOR_TYPE_WITH_LINKED_OBJECT = 2  /* the only actor type that gets a linked object here */
+};
 
-static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, BattleObject *battle_obj) {
-    call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888 flag;
-    call_battle_spawnAndLinkTypeF_80E1620_result spawn;
-    EndTurnRegs regs;
-    Rec_battle_endTurn_markActed_actor_info *actor_info;
-    u8 actor_type;
-    u32 *ai_slot;
+static void battle_endTurn_markActed(u32 spawn_y, u32 spawn_z, u32 spawn_params, BattleObject *battle_obj) {
+    if (is_battle_flag_0x40_set()) {
+        Rec_battle_endTurn_markActed_actor_info *actor_info = call_GetVerActorTyAndAIIdx_80182B4(battle_obj->NameID);
+        u8 actor_type = actor_info->unk_01;
 
-    flag = call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888();
-    regs.r1 = flag.r1;
-    regs.r3 = r3;
-    regs.r5 = (uintptr_t)battle_obj;
-
-    /* Only continue when the flag test sets Z clear (flag set). */
-    if (!flag.z) {
-        actor_info = call_GetVerActorTyAndAIIdx_80182B4(battle_obj->NameID);
-        actor_type = actor_info->unk_01;
-        regs.r1 = actor_type;
-
-        /* Only actor type 2 with an empty AI slot spawns a linked actor. */
-        if (actor_type == 2) {
-            ai_slot = (u32 *)&battle_obj->AIDataPtr->TargetObjectPtr;
-            if (*ai_slot == 0) {
-                spawn = call_battle_spawnAndLinkTypeF_80E1620(actor_type, r2, r3,
-                                                              flag.r4, (uintptr_t)battle_obj, ai_slot);
-                regs.r1 = spawn.r1;
-                regs.r3 = spawn.r3;
-                regs.r5 = spawn.r5;
+        /* Only spawn when the AI data has no linked object yet. */
+        if (actor_type == ACTOR_TYPE_WITH_LINKED_OBJECT) {
+            u32 *link_slot = (u32 *)&battle_obj->AIDataPtr->TargetObjectPtr;
+            if (*link_slot == 0) {
+                spawn_linked_type_f(actor_type, spawn_y, spawn_z, spawn_params, battle_obj, link_slot);
             }
         }
     }
 
-    /* Mark the turn as done: CurAction = 8, CurPhaseAndPhaseInitialized = 0. */
+    /* Mark the turn as done. */
     battle_obj->CurAction = CUR_ACTION_DELAY_WAIT;
     battle_obj->CurPhaseAndPhaseInitialized = 0;
-    return regs;
 }
 
-/* Adapter: r2 r3 r5 in, r1 r3 r5 out. */
+/* Adapter: r2 r3 r4 r5 in; r5 is left as it came in. */
 Next battle_endTurnMarkActed_8017888(void) {
-    /* register form: the original pushes r4 and r7 on entry and pops them on return,
-     * but the callee wrappers overwrite both, so the entry values are saved here and
-     * written back after the call. */
+    /* The callees may run register code, so the entry values the original keeps are put back. */
     u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
     u32 saved_r7 = R7;
-    EndTurnRegs regs = battle_endTurn_markActed(R2, R3, G(BattleObject, R5));
-    R1 = regs.r1;
-    R3 = regs.r3;
-    R5 = regs.r5;
+    battle_endTurn_markActed(R2, R3, R4, G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = saved_r5;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -6701,64 +6658,33 @@ Next battle_clearCollisionDataExtra(void) {
 }
 
 /* ── battle_incrementAllianceStatOnCollisionHit_801A6B4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r7; } call_battle_checkHPDigit4State_801A6E8_result;
-/* register form: generated wrapper: battle_checkHPDigit4State_801A6E8 has no typed C interface yet */
-static inline call_battle_checkHPDigit4State_801A6E8_result call_battle_checkHPDigit4State_801A6E8(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_checkHPDigit4State_801A6E8);
-    return (call_battle_checkHPDigit4State_801A6E8_result){ R0, R2, R7 };
-}
-
-typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4){ R0, R6 };
-}
-
-typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4;
-/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(u32 r1, u32 r2, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4){ R6, R7 };
-}
-
 /* battle_incrementAllianceStatOnCollisionHit_801A6B4 (0x0801A6B4):
- * If the battle object's collision check passes, raise its alliance stat
- * (index 0x18) by one, capped at 7. The result registers are the r6/r7
- * left by the last callee on the path taken. */
-#define NAVI_STAT_ALLIANCE_INDEX 0x18u
-#define NAVI_STAT_ALLIANCE_MAX   7
+ * If the battle object's HP digit-4 check passes, raise the NaviStats byte
+ * of its side (index 0x18) by one, capped at 7. */
+enum {
+    NAVI_STAT_ALLIANCE_INDEX = 0x18,
+    NAVI_STAT_ALLIANCE_MAX = 7
+};
 
+HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *obj_state_base, BattleObject *battle_obj, u32 passthrough_a);
+u8 get_alliance_navi_stats_byte(BattleObject *battleObject, u32 statOffset);
+NaviStatsAddr write_navi_stats_byte(BattleObject *battle_object, u32 offset, u8 value);
 
-AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6) {
-    CollisionData *collisionData = battleObject->CollisionDataPtr;
-    call_battle_checkHPDigit4State_801A6E8_result check =
-        call_battle_checkHPDigit4State_801A6E8((uintptr_t)collisionData, (uintptr_t)battleObject);
+AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 carriedValue) {
+    /* The carried value is handed back as it came in; callers do not use the second word. */
+    AllianceStatHitResult result = { carriedValue, 0 };
 
-    /* Early exit: r6 is unchanged, r7 comes from the collision check. */
-    AllianceStatHitResult result = { entryR6, check.r7 };
-    if (check.r0 == 0)
+    /* The converted HP value that the check also returns is not used here. */
+    HpDigit4Check check = check_hp_digit4_state(
+        (Rec_check_hp_digit4_state_obj_state_base *)battleObject->CollisionDataPtr, battleObject, 0);
+    if (!check.active)
         return result;
 
-    u32 currentStat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-        NAVI_STAT_ALLIANCE_INDEX, battleObject).r0;
-    u32 newStat = currentStat + 1u;
-    if ((s32)newStat > NAVI_STAT_ALLIANCE_MAX)
+    s32 newStat = get_alliance_navi_stats_byte(battleObject, NAVI_STAT_ALLIANCE_INDEX) + 1;
+    if (newStat > NAVI_STAT_ALLIANCE_MAX)
         newStat = NAVI_STAT_ALLIANCE_MAX;
 
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 set =
-        call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
-            NAVI_STAT_ALLIANCE_INDEX, newStat, (uintptr_t)battleObject);
-    result.r6 = set.r6;
-    result.r7 = set.r7;
+    write_navi_stats_byte(battleObject, NAVI_STAT_ALLIANCE_INDEX, newStat);
     return result;
 }
 
@@ -6766,10 +6692,11 @@ AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *bat
 Next battle_incrementAllianceStatOnCollisionHit_801A6B4(void) {
     u32 entryR4 = R4;
     u32 entryR6 = R6;
+    u32 entryR7 = R7;
     AllianceStatHitResult regs = increment_alliance_stat_on_collision_hit(G(BattleObject, R5), entryR6);
     R6 = regs.r6;
-    R7 = regs.r7;
-    /* register form: restore the preserved r4 that the wrapper calls overwrite */
+    /* the callees may run register code inside: put back the preserved registers */
+    R7 = entryR7;
     R4 = entryR4;
     RETURN_TO_CALLER();
 }

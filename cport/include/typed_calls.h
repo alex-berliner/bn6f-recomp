@@ -4640,13 +4640,6 @@ typedef struct {
     u32 bucket;
 } TierResult;
 
-/* battle_IsBattleEnding_800A97A */
-typedef struct {
-    u32 r0;   /* result: 1 if the battle is ending, else 0 */
-    u32 r1;   /* 8 on the early exit, else the battle phase byte */
-    u32 r3;   /* the entry r3 on the early exit, else the battle state pointer */
-} BattleEndingResult;
-
 /* battle_SpawnObjectOnFrontPanel_800FAAC */
 typedef struct { u32 first, second, third, fourth; } call_scanFrontPanels_800FAF6_result_battle_SpawnObjectOnFrontPanel_800FAAC;
 

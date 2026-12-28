@@ -2636,39 +2636,14 @@ Next aiAttack_tickStepTimerAndArmHit_810E6E2(void) {
 }
 
 /* ── sub_810E6F6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { BattleObject *r5; AIAttackVars *r7; } call_spawn_panelEffectForSide_result_sub_810E6F6;
-/* register form: generated wrapper: spawn_panelEffectForSide has no typed C interface yet */
-static inline call_spawn_panelEffectForSide_result_sub_810E6F6 call_spawn_panelEffectForSide_sub_810E6F6(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(spawn_panelEffectForSide);
-    return (call_spawn_panelEffectForSide_result_sub_810E6F6){ G(BattleObject, R5), G(AIAttackVars, R7) };
-}
+void spawn_panel_effect_for_side(u32 panelColumn, u32 panelRow, BattleObject *battleObject);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+BattleObject *spawn_panel_hit_effect(u32 panelX, u32 panelY, BattleObject *object);
 
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
 /* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
 static inline void call_object_setCoordinatesFromPanels_sub_810E6F6(BattleObject *battleObject_addr) {
     set_coordinates_from_panels(battleObject_addr);
-}
-
-typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_sub_810E6F6;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_sub_810E6F6 call_object_updateCollisionPanels_sub_810E6F6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_sub_810E6F6){ R3, R4, R6 };
-}
-
-typedef struct { u32 r4; BattleObject *r5; u32 r6; AIAttackVars *r7; } call_battle_spawnPanelHitEffect_result_sub_810E6F6;
-/* register form: generated wrapper: battle_spawnPanelHitEffect has no typed C interface yet */
-static inline call_battle_spawnPanelHitEffect_result_sub_810E6F6 call_battle_spawnPanelHitEffect_sub_810E6F6(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_spawnPanelHitEffect);
-    return (call_battle_spawnPanelHitEffect_result_sub_810E6F6){ R4, G(BattleObject, R5), R6, G(AIAttackVars, R7) };
 }
 
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
@@ -2677,17 +2652,16 @@ static inline void call_object_removePanelReserve(u32 gridX, u32 gridY, u32 rese
     remove_panel_reserve(gridX, gridY, reserver);
 }
 
-/* Moves the object onto its target panel, spawns the panel effects, releases the
- * panel reservations, and resets the attack variables. The original's r1/r3 outputs
- * come from the last object_removePanelReserve call and stay in those registers
- * from the wrapper, so this function returns nothing. */
-void move_object_to_target_panel(BattleObject *object, AIAttackVars *vars) {
-    call_spawn_panelEffectForSide_result_sub_810E6F6 fx = call_spawn_panelEffectForSide_sub_810E6F6(
-        object->PanelX, object->PanelY, (uintptr_t)object);
-    object = fx.r5;
-    vars = fx.r7;
+enum {
+    PANEL_MOVE_HIT_ELEMENT = 0x1C /* hit element the attack is left with after the move */
+};
 
-    /* Copy the target panel (stored at +0x75/+0x76) into the object's panel and the attack vars. */
+/* Moves the object onto its target panel, spawns the panel effects, releases the
+ * panel reservations, and resets the attack variables. */
+void move_object_to_target_panel(BattleObject *object, AIAttackVars *vars) {
+    spawn_panel_effect_for_side(object->PanelX, object->PanelY, object);
+
+    /* Copy the target panel (held in the object's extra bytes) into the object's panel and the attack vars. */
     u32 targetX = object->ExtraByte75;
     u32 targetY = object->ExtraByte76;
     vars->TargetPanelX = targetX;
@@ -2696,30 +2670,31 @@ void move_object_to_target_panel(BattleObject *object, AIAttackVars *vars) {
     object->PanelY = targetY;
 
     call_object_setCoordinatesFromPanels_sub_810E6F6(object);
-    call_object_updateCollisionPanels_sub_810E6F6((uintptr_t)object);
+    update_collision_panels_object_updateCollisionPanels(object);
 
     /* Hit effect at the new panel. */
-    call_battle_spawnPanelHitEffect_result_sub_810E6F6 hit = call_battle_spawnPanelHitEffect_sub_810E6F6(
-        object->PanelX, object->PanelY, (uintptr_t)object);
-    object = hit.r5;
-    vars = hit.r7;
+    spawn_panel_hit_effect(object->PanelX, object->PanelY, object);
 
-    /* Release the reservations on the object's panel and on the panel at +0x77/+0x78. */
+    /* Release the reservations on the object's new panel and on the second panel held in its extra bytes. */
     call_object_removePanelReserve(
         object->PanelX, object->PanelY, (uintptr_t)object);
     call_object_removePanelReserve(
         object->ExtraByte77, object->ExtraByte78, (uintptr_t)object);
 
-    /* Reset the step timer and the extra variable, and clear the elements. */
+    /* Reload the step timer, clear the extra variable and set the elements. */
     vars->StepTimer = vars->ScratchVar;
     object->ExtraWord7c = 0;
-    vars->HitElement = AI_ATTACK_STEP_PANEL_MOVE;
+    vars->HitElement = PANEL_MOVE_HIT_ELEMENT;
     vars->AttackElement = 0;
 }
 
-/* sub_810E6F6(r5 = object, r7 = attack vars); r1/r3 are left by the callee. */
+/* sub_810E6F6(r5 = object, r7 = attack vars); r4 and r5 are kept across the callees. */
 Next sub_810E6F6(void) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
     move_object_to_target_panel(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = savedR4;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 

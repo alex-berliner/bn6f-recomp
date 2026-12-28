@@ -839,18 +839,9 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6;
-/* register form: generated wrapper: battle_initBeastSpAIChipQueues has no typed C interface yet */
-static inline call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6 call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6(void) {
-    GUEST_CALL(battle_initBeastSpAIChipQueues);
-    return (call_battle_initBeastSpAIChipQueues_result_battleObject_beastOut_checkOrInit_80897A6){ R1, R2, R3, R5 };
-}
+u32 init_beast_sp_ai_chip_queues(CutsceneState *cutscene);
 
 u32 free_map_object_trio(u32 caller_object, const u32 *objects);
-/* generated wrapper: ow_freeMapObjectTrio calls its typed function free_map_object_trio directly (C values, no guest registers) */
-static inline void call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(u32 objects) {
-    free_map_object_trio(0, G(u32, objects));
-}
 
 u32 read_scenario_effect_state_byte(void);
 /* generated wrapper: battle_getScenarioEffectStateField_81421D0 calls its typed function read_scenario_effect_state_byte directly (C values, no guest registers) */
@@ -876,31 +867,44 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrI
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-static u32 check_or_init_beast_out(CutsceneState *battleObject, u32 mapObjectTrio) {
-    /* Wait until the object and chatbox allow Beast Out to proceed. */
-    if (battleObject->CutsceneCameraScriptActive != 0)
+enum {
+    BEAST_OUT_CHATBOX_FLAG = 0x80,       /* chatbox event flag that must be set to proceed */
+    BEAST_OUT_STATE_CHIPS_QUEUED = 0x0C, /* next state after queueing the Beast chips */
+    BEAST_OUT_STATE_COUNTDOWN = 0x20,    /* next state after starting the timer */
+    BEAST_OUT_TIMER_FRAMES = 10
+};
+
+/* layout as this function uses it: the first byte of the state block is the sequence state */
+typedef struct {
+    u8 State;
+} BeastOutSequence;
+
+static u32 check_or_init_beast_out(CutsceneState *cutscene, const u32 *mapObjects) {
+    /* Wait until the camera script and chatbox allow Beast Out to proceed. */
+    if (cutscene->CutsceneCameraScriptActive != 0)
         return 1;
-    if (!call_chatbox_mask_eFlags2009F38_battleObject_beastOut_checkOrInit_80897A6(0x80))
+    if (!call_chatbox_mask_eFlags2009F38_battleObject_beastOut_checkOrInit_80897A6(BEAST_OUT_CHATBOX_FLAG))
         return 1;
 
+    BeastOutSequence *sequence = (BeastOutSequence *)cutscene;
     if (call_chatbox_GetState_8045F4C() != 0) {
-        call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6();
-        ST8(battleObject, 0x0C);
+        init_beast_sp_ai_chip_queues(cutscene);
+        sequence->State = BEAST_OUT_STATE_CHIPS_QUEUED;
     } else {
-        /* Advance the Beast Out countdown and update the AI state. */
-        call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(mapObjectTrio);
+        /* Free the map objects, tick the Beast Out countdown and start the timer. */
+        free_map_object_trio(0, mapObjects);
         u32 effectState = call_battle_getScenarioEffectStateField_81421D0();
         call_battleObject_beastOutTickCountdown_81421B2(effectState);
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC(1);
-        call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(0x0A, battleObject);
-        ST8(battleObject, 0x20);
+        call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(BEAST_OUT_TIMER_FRAMES, cutscene);
+        sequence->State = BEAST_OUT_STATE_COUNTDOWN;
     }
 
     return 1;
 }
 
 Next battleObject_beastOut_checkOrInit_80897A6(void) {
-    R0 = check_or_init_beast_out(G(CutsceneState, R5), R7);
+    R0 = check_or_init_beast_out(G(CutsceneState, R5), G(u32, R7));
     RETURN_TO_CALLER();
 }
 

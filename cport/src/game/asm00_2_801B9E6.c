@@ -2843,10 +2843,10 @@ static inline u32 call_battle_getFlags(void) {
     return battle_get_flags();
 }
 
-BattleEndingResult check_battle_ending(u32 entry_r3);
+BattleEndingCheck check_battle_ending(u32 carried_value);
 /* generated wrapper: battle_IsBattleEnding_800A97A calls its typed function check_battle_ending directly (C values, no guest registers) */
 static inline u32 call_battle_IsBattleEnding_800A97A(void) {
-    return check_battle_ending(0).r0;
+    return check_battle_ending(0).is_ending;
 }
 
 BattleFlagsResult set_battle_flags(u32 flagBits);
@@ -3109,26 +3109,8 @@ Next battle_playCounterHitSound_801C5F4(void) {
 }
 
 /* ── battle_drawOrderBGSelectionArrows_801C640 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640;
-/* register form: generated wrapper: battle_IsBattleEnding_800A97A has no typed C interface yet */
-static inline call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640 call_battle_IsBattleEnding_800A97A_battle_drawOrderBGSelectionArrows_801C640(void) {
-    GUEST_CALL(battle_IsBattleEnding_800A97A);
-    return (call_battle_IsBattleEnding_800A97A_result_battle_drawOrderBGSelectionArrows_801C640){ R0, R1, R3 };
-}
-
-typedef struct { u32 r4, r6, r7; } call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640 call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_battle_drawOrderBGSelectionArrows_801C640){ R4, R6, R7 };
-}
+BattleEndingCheck check_battle_ending(u32 carried_value);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
 TileIdWriteResult write_tile_id_at_block(u32 column, u32 row, u32 screen, u32 tile_id);
 /* generated wrapper: bgmap_WriteTileIdAtBlock_800187C calls its typed function write_tile_id_at_block directly (C values, no guest registers) */
@@ -3142,62 +3124,79 @@ static inline void call_QueueEightWordAlignedGFXTransfer_battle_drawOrderBGSelec
     queue_eight_word_transfer(src, dest, size);
 }
 
-/* Callee-saved registers that the original restores from its push/pop frame. */
-typedef struct {
-    u32 r4; Struct2035280 *r5; u32 r6;
-} SavedRegs;
+enum {
+    GAUGE_COLUMN = 7,               /* leftmost tile of the gauge bar */
+    GAUGE_ROW = 1,
+    GAUGE_BACKGROUND = 3,
+    GAUGE_WIDTH_TILES = 16,
+    GAUGE_HEIGHT_TILES = 1,
+    GAUGE_TILE_EMPTY = 0x9222,      /* the partial end tiles follow this one */
+    GAUGE_TILE_FULL = 0x922A,
+    GAUGE_VALUE_FULL = 0x4000,
+    GAUGE_FULL_TILE_SHIFT = 10,     /* value units per whole tile, as a shift */
+    GAUGE_PARTIAL_STEP_SHIFT = 7,   /* value units per partial step, as a shift */
+    GAUGE_PARTIAL_STEP_MASK = 7,
+    ORDER_ENTRY_NONE_BLOCK = -2,    /* stands in for an order entry of 0 */
+    ORDER_TILE_BLOCK_SIZE = 0x20
+};
 
-/* Draws the order-BG selection arrows for the battle object in r5.
- * Returns r4-r6 unchanged, since the original pops them back on every path. */
-static SavedRegs draw_order_bg_selection_arrows(SavedRegs saved) {
-    u32 obj = (u32)(uintptr_t)saved.r5;
-    u32 bits;
-    u32 shifted;
-    u32 column;
-    u32 row;
-    s32 index;
+/* Gauge data of the object, layout as this function uses it (padding in Struct2035280). */
+typedef struct {
+    u8 pad_00[0x18];
+    u8 OrderEntry;                  /* 0x18: selects the tile block to transfer */
+    u8 pad_19[0x07];
+    u16 GaugeValue;                 /* 0x20: full at GAUGE_VALUE_FULL */
+} OrderGaugeRecord;
+
+/* Draws the gauge bar on the battle background and queues the tile block of the current order entry. */
+static void draw_order_bg_selection_arrows(Struct2035280 *object) {
+    OrderGaugeRecord *gauge;
+    u32 value;
+    u32 full_tiles;
+    s32 block_index;
 
     /* Nothing to draw while the battle is ending. */
-    if (call_battle_IsBattleEnding_800A97A_battle_drawOrderBGSelectionArrows_801C640().r0 != 0)
-        return saved;
+    if (check_battle_ending(0).is_ending != 0)
+        return;
 
-    /* Arrow tile for the first cursor position. */
-    call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(7, 1, 3, 0x9222, 0x10, 1);
+    /* Lay down the empty bar. */
+    fill_background_rect(GAUGE_COLUMN, GAUGE_ROW, GAUGE_BACKGROUND, GAUGE_TILE_EMPTY,
+                         GAUGE_WIDTH_TILES, GAUGE_HEIGHT_TILES);
 
-    /* Object state: bits 10+ select a second arrow, and bits 7-9 and 10+ pick the BG tile. */
-    bits = LD16(obj + 0x20);
-    shifted = bits >> 10;
-    if (shifted != 0)
-        call_call_sub_3005EBA_battle_drawOrderBGSelectionArrows_801C640(7, 1, 3, 0x922A, shifted, 1);
+    /* Fill the whole tiles covered by the value. */
+    gauge = (OrderGaugeRecord *)object;
+    value = gauge->GaugeValue;
+    full_tiles = value >> GAUGE_FULL_TILE_SHIFT;
+    if (full_tiles != 0)
+        fill_background_rect(GAUGE_COLUMN, GAUGE_ROW, GAUGE_BACKGROUND, GAUGE_TILE_FULL,
+                             full_tiles, GAUGE_HEIGHT_TILES);
 
-    /* 0x4000 means no tile needs to be written. */
-    if (bits != 0x4000) {
-        column = 7 & (bits >> 7);
-        row = 7 + (bits >> 10);
-        call_bgmap_WriteTileIdAtBlock_800187C(row, 1, 3, 0x9222 + column);
+    /* A gauge at exactly full has no partial end tile. */
+    if (value != GAUGE_VALUE_FULL) {
+        u32 partial_step = GAUGE_PARTIAL_STEP_MASK & (value >> GAUGE_PARTIAL_STEP_SHIFT);
+        u32 end_column = GAUGE_COLUMN + (value >> GAUGE_FULL_TILE_SHIFT);
+        call_bgmap_WriteTileIdAtBlock_800187C(end_column, GAUGE_ROW, GAUGE_BACKGROUND,
+                                              GAUGE_TILE_EMPTY + partial_step);
     }
 
-    /* Pick the arrow block for the current order-list entry (0 is treated as -2). */
-    index = LD8(obj + 0x18);
-    if (index == 0)
-        index -= 2;
-    index -= 1;
+    /* Pick the tile block for the current order entry. */
+    block_index = gauge->OrderEntry;
+    if (block_index == 0)
+        block_index = ORDER_ENTRY_NONE_BLOCK;
+    block_index -= 1;
 
-    /* Queue the 0x20-byte tile block for this entry. */
     call_QueueEightWordAlignedGFXTransfer_battle_drawOrderBGSelectionArrows_801C640(
-        A_battleOrderBgTileIdBlocks + (index * 0x20),
+        A_battleOrderBgTileIdBlocks + (block_index * ORDER_TILE_BLOCK_SIZE),
         A_iGfxTransferBuffer,
-        0x20);
-
-    return saved;
+        ORDER_TILE_BLOCK_SIZE);
 }
 
 Next battle_drawOrderBGSelectionArrows_801C640(void) {
-    SavedRegs regs = {R4, G(Struct2035280, R5), R6};
-    regs = draw_order_bg_selection_arrows(regs);
-    R4 = regs.r4;
-    R5 = (u32)(uintptr_t)regs.r5;
-    R6 = regs.r6;
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6;
+    draw_order_bg_selection_arrows(G(Struct2035280, object));
+    R4 = saved_r4;
+    R5 = object;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

@@ -1686,35 +1686,16 @@ Next aiAttack_stepMoveToTargetPanel_810CB78(void) {
 }
 
 /* ── sub_810CC0A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5, r7; } call_aiAttack_spawnFrontPanelRegion_810CD38_result_sub_810CC0A;
-/* register form: generated wrapper: aiAttack_spawnFrontPanelRegion_810CD38 has no typed C interface yet */
-static inline call_aiAttack_spawnFrontPanelRegion_810CD38_result_sub_810CC0A call_aiAttack_spawnFrontPanelRegion_810CD38_sub_810CC0A(u32 r0, u32 r5, AIAttackVars *r7) {
-    R0 = r0;
-    R5 = r5;
-    R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(aiAttack_spawnFrontPanelRegion_810CD38);
-    return (call_aiAttack_spawnFrontPanelRegion_810CD38_result_sub_810CC0A){ R2, R5, R7 };
-}
-
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_sub_810CC0A(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-}
-
-struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
-/* generated wrapper: sprite_getFrameParameters calls its typed function read_sprite_frame_params directly (C values, no guest registers) */
-static inline u32 call_sprite_getFrameParameters_sub_810CC0A(u32 object) {
-    return read_sprite_frame_params(G(ObjectHeader, object)).attr_flags;
-}
-
 /* AI attack timeline, bn6f sub_810CC0A. */
 #define AI_FIRST_TICK_SFX      0xEE  /* sound effect played when the step timer reaches AI_STRIKE_STEP */
 #define AI_STRIKE_STEP         5     /* step-timer value that spawns the front-panel region */
 #define AI_STRIKE_REGION_KIND  3     /* argument for aiAttack_spawnFrontPanelRegion_810CD38 */
 #define AI_FRAME_FLAG_BIT      0x80  /* bit 7 of the sprite frame parameters, tested after each step */
 #define AI_HIT_ELEMENT_VALUE   0x1C  /* written to HitElement when the attack ends */
+
+void spawn_front_panel_region_aiAttack_spawnFrontPanelRegion_810CD38(u32 region_arg, BattleObject *object, AIAttackVars *attack_vars, CollisionRegionResult *region);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
 /* Ends the attack: stop the battle object's animation, arm the hit window. */
 static void aiAttack_finish(BattleObject *battleObj, AIAttackVars *attackVars) {
@@ -1723,21 +1704,21 @@ static void aiAttack_finish(BattleObject *battleObj, AIAttackVars *attackVars) {
     attackVars->StepAndInitFlag = AI_HIT_ELEMENT_VALUE;
 }
 
-/* Runs one step of the attack. Returns the r1 value the original leaves:
- * r1 is passed in and returned unchanged on the early exits, and is 0x80 once
- * the frame flag has been tested. */
-static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 r1In) {
-    /* Not started yet: a low difficulty tier skips the attack entirely. */
+/* Runs one step of the attack. Returns passedValue unchanged on the early exits,
+ * and AI_FRAME_FLAG_BIT once the frame flag has been tested. soundParam is the
+ * second argument of the cue sound, unless the region spawn replaces it. */
+static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 passedValue, u32 soundParam) {
+    /* Not started yet: a low attack variant skips the attack entirely. */
     if (attackVars->AttackElement == 0) {
         if (attackVars->AttackVariant <= 1) {
             aiAttack_finish(battleObj, attackVars);
-            return r1In;
+            return passedValue;
         }
-        /* Start the attack: switch to the active element and play its animation. */
+        /* Start the attack: mark it started and play its animation. */
         attackVars->AttackElement = 1;
         battleObj->CurAnim = CUR_ANIM_DESPAWN;
         attackVars->StepTimer = 0;
-        return r1In;
+        return passedValue;
     }
 
     /* Attack in progress: advance the step timer. */
@@ -1746,14 +1727,14 @@ static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 
 
     if (stepTimer == AI_STRIKE_STEP) {
         /* The strike step spawns the front-panel region, then plays the cue sound.
-         * The sound's r2 argument is the value the spawn call returned in r2. */
-        call_aiAttack_spawnFrontPanelRegion_810CD38_result_sub_810CC0A spawn =
-            call_aiAttack_spawnFrontPanelRegion_810CD38_sub_810CC0A(AI_STRIKE_REGION_KIND, (uintptr_t)battleObj, attackVars);
-        call_PlaySoundEffect_sub_810CC0A(AI_FIRST_TICK_SFX, spawn.r2);
+         * A spawned region supplies its panel row in the sound's second argument. */
+        CollisionRegionResult region = { 0 };
+        spawn_front_panel_region_aiAttack_spawnFrontPanelRegion_810CD38(AI_STRIKE_REGION_KIND, battleObj, attackVars, &region);
+        play_sound_effect(AI_FIRST_TICK_SFX, (soundParam & ~region.done_mask) | region.panel_y);
     }
 
     /* Finish the attack once the sprite frame flag is set. */
-    u32 frame = call_sprite_getFrameParameters_sub_810CC0A((uintptr_t)battleObj);
+    u32 frame = read_sprite_frame_params((ObjectHeader *)battleObj).attr_flags;
     if (frame & AI_FRAME_FLAG_BIT)
         aiAttack_finish(battleObj, attackVars);
     return AI_FRAME_FLAG_BIT;
@@ -1761,7 +1742,11 @@ static u32 aiAttack_step(BattleObject *battleObj, AIAttackVars *attackVars, u32 
 
 /* sub_810CC0A(r5 = battle object, r7 = AI attack vars, r1 passed through) -> r1 */
 Next sub_810CC0A(void) {
-    R1 = aiAttack_step(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R1 = aiAttack_step(G(BattleObject, R5), G(AIAttackVars, R7), R1, R2);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
