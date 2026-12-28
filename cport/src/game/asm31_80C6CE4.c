@@ -28477,7 +28477,6 @@ Next battle_objectFrameUpdate(void) {
 }
 
 /* ── battle_updateFallingToPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_battle_updateFallingToPanel;
 /* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
@@ -28486,217 +28485,103 @@ static inline call_object_getCoordinatesForPanels_result_battle_updateFallingToP
     return (call_object_getCoordinatesForPanels_result_battle_updateFallingToPanel){ result.x, result.y };
 }
 
-typedef struct { u32 r0, r1, r2, r3; } call_object_isCurrentPanelSolid_result_battle_updateFallingToPanel;
-/* register form: generated wrapper: object_isCurrentPanelSolid has no typed C interface yet */
-static inline call_object_isCurrentPanelSolid_result_battle_updateFallingToPanel call_object_isCurrentPanelSolid_battle_updateFallingToPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_isCurrentPanelSolid);
-    return (call_object_isCurrentPanelSolid_result_battle_updateFallingToPanel){ R0, R1, R2, R3 };
-}
-
-typedef struct { u32 r3, r4; BattleObject *r5; u32 r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_updateFallingToPanel;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_updateFallingToPanel call_PlaySoundEffect_battle_updateFallingToPanel(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_updateFallingToPanel){ R3, R4, G(BattleObject, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 check_current_panel_solid(BattleObject *obj);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 u32 camera_initShakeEffect(u16 magnitude, u16 duration);
-/* generated wrapper: camera_initShakeEffect_80302a8 calls its typed function camera_initShakeEffect directly (C values, no guest registers) */
-static inline u32 call_camera_initShakeEffect_80302a8_battle_updateFallingToPanel(u32 magnitude, u32 duration) {
-    return camera_initShakeEffect((u16)magnitude, (u16)duration);
-}
-
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_setCollisionRegion_battle_updateFallingToPanel(u32 region, u32 object) {
-    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
-}
-
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_battle_updateFallingToPanel(BattleObject *battleObject) {
-    set_coordinates_from_panels(battleObject);
-}
-
-typedef struct { u32 r2, r3, r4; BattleObject *r5; u32 r6, r7; bool c, v; } call_sub_80E1D7A_result_battle_updateFallingToPanel;
-/* register form: generated wrapper: battle_spawnType4Object14_80E1D7A has no typed C interface yet */
-static inline call_sub_80E1D7A_result_battle_updateFallingToPanel call_sub_80E1D7A_battle_updateFallingToPanel(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battle_spawnType4Object14_80E1D7A);
-    return (call_sub_80E1D7A_result_battle_updateFallingToPanel){ R2, R3, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+SpawnedBattleObject spawn_type4_object(u32 x, u32 y, u32 z, u32 params);
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion_battle_updateFallingToPanel(BattleObject *battle_object) {
-    clear_collision_region_object_clearCollisionRegion(battle_object);
-}
-
-typedef struct { u32 r2; bool c, v; } call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel;
-/* register form: generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 has no typed C interface yet */
-static inline call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel call_clearEntryOfBattleStateBattleObjectList_800F656_battle_updateFallingToPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(clearEntryOfBattleStateBattleObjectList_800F656);
-    return (call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r4; BattleObject *r5; u32 r6, r7; bool c, v; } call_battle_dispatchDestroyEvents_802EF5C_result_battle_updateFallingToPanel;
-/* register form: generated wrapper: battle_dispatchDestroyEvents_802EF5C has no typed C interface yet */
-static inline call_battle_dispatchDestroyEvents_802EF5C_result_battle_updateFallingToPanel call_battle_dispatchDestroyEvents_802EF5C_battle_updateFallingToPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
-    return (call_battle_dispatchDestroyEvents_802EF5C_result_battle_updateFallingToPanel){ R1, R2, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut);
+DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
 
 /* Falling-to-panel update. Each frame the object moves by its velocity under gravity.
  * When its timer runs out, or it drops below the panel height, it lands on its panel.
  * A solid panel shakes the screen and returns the object to idle; an empty panel
  * destroys it. */
 
-/* Final register values of the function (r5 and r10 are preserved). The C/V flags
- * are those of flag_a + flag_b. The N/Z flags come from flag_source, the value of
- * the original's last flag-setting instruction. */
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r6, r7;
-    u32 flag_source;
-    u32 flag_a, flag_b;
-} FallResult_battle_updateFallingToPanel;
+enum {
+    FALL_GRAVITY_battle_updateFallingToPanel = 0x2800,          /* subtracted from the Z velocity every airborne frame */
+    LANDING_SOUND_battle_updateFallingToPanel = 0xC0,           /* sound effect played on hitting a solid panel */
+    LANDING_SHAKE_MAGNITUDE_battle_updateFallingToPanel = 1,
+    LANDING_SHAKE_FRAMES_battle_updateFallingToPanel = 0xF,
+    LANDED_COLLISION_REGION_battle_updateFallingToPanel = 1
+};
 
-/* Fills in two addends whose addition produces the given C and V flags. */
-static void set_carry_overflow_battle_updateFallingToPanel(FallResult_battle_updateFallingToPanel *res, bool c, bool v) {
-    if (v) {
-        res->flag_a = c ? 0x80000000u : 0x7FFFFFFFu;
-        res->flag_b = c ? 0x80000000u : 1u;
-    } else {
-        res->flag_a = c ? 0xFFFFFFFFu : 0u;
-        res->flag_b = c ? 1u : 0u;
-    }
-}
-
-/* Clears the landing state and switches the object to its idle action. */
+/* Restores the collision region and switches the object to its idle action. */
 static void settle_in_place(BattleObject *obj) {
-    call_object_setCollisionRegion_battle_updateFallingToPanel(1, (uintptr_t)obj);
-    obj->Flags = obj->Flags | 0x10;
+    set_collision_region_object_setCollisionRegion(obj, LANDED_COLLISION_REGION_battle_updateFallingToPanel);
+    obj->Flags |= OBJECT_FLAG_UPDATE_DURING_TIMESTOP;
     obj->CurAction = CUR_ACTION_TIMER_WAIT_ADVANCE;
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static FallResult_battle_updateFallingToPanel update_falling_to_panel(BattleObject *obj, u32 r2_in, u32 r3_in, u32 r4_in,
-                                          u32 r6_in, u32 r7_in, bool c_in, bool v_in) {
-    u32 timer;
-    u32 r4 = r4_in;
-    u32 r6 = r6_in;
-
-    /* Already marked as landed: only settle. Registers r2..r7 and C/V are unchanged here. */
+static void update_falling_to_panel(BattleObject *obj) {
+    /* Already marked as landed: only settle. */
     if (obj->Param1 != 0) {
-        FallResult_battle_updateFallingToPanel landed;
         settle_in_place(obj);
-        landed = (FallResult_battle_updateFallingToPanel){ .r0 = 0, .r1 = 0x10, .r2 = r2_in, .r3 = r3_in,
-                             .r4 = r4_in, .r6 = r6_in, .r7 = r7_in, .flag_source = 0 };
-        set_carry_overflow_battle_updateFallingToPanel(&landed, c_in, v_in);
-        return landed;
+        return;
     }
 
-    timer = obj->Timer - 1;
-    obj->Timer = timer;
-
-    if (timer != 0) {
+    if (--obj->Timer != 0) {
         /* Still airborne: apply gravity to the Z velocity, then move by the velocity. */
-        u32 vel_x = obj->XVelocity;
-        u32 vel_y = obj->YVelocity;
-        u32 vel_z = obj->ZVelocity + 0xFFFFD800u;   /* gravity */
-        obj->ZVelocity = vel_z;
-        r4 = vel_y;
-        r6 = vel_z;
+        u32 velocity_x = obj->XVelocity;
+        u32 velocity_y = obj->YVelocity;
+        u32 velocity_z = obj->ZVelocity - FALL_GRAVITY_battle_updateFallingToPanel;
+        obj->ZVelocity = velocity_z;
 
-        {
-            u32 new_x = obj->XCoord + vel_x;
-            u32 new_y = obj->YCoord + vel_y;
-            u32 new_z = obj->ZCoord + vel_z;
+        u32 new_x = obj->XCoord + velocity_x;
+        u32 new_y = obj->YCoord + velocity_y;
+        s32 new_z = obj->ZCoord + velocity_z;
 
-            if ((s32)new_z > 0) {
-                obj->XCoord = new_x;
-                obj->YCoord = new_y;
-                obj->ZCoord = new_z;
-                /* The original's last flag op is ADDS r7 = obj + 0x34. */
-                return (FallResult_battle_updateFallingToPanel){ .r0 = new_x, .r1 = new_y, .r2 = new_z,
-                                     .r3 = vel_x, .r4 = vel_y, .r6 = vel_z,
-                                     .r7 = (u32)(uintptr_t)obj + 0x40, .flag_source = (u32)(uintptr_t)obj + 0x34,
-                                     .flag_a = (u32)(uintptr_t)obj, .flag_b = 0x34 };
-            }
+        if (new_z > 0) {
+            obj->XCoord = new_x;
+            obj->YCoord = new_y;
+            obj->ZCoord = new_z;
+            return;
         }
     }
 
-    /* Landed: snap to the panel the object is on. */
-    {
-        u32 panel_x = obj->Param3;
-        u32 panel_y = obj->Param4;
-        CollisionData *coll;
-        call_object_getCoordinatesForPanels_result_battle_updateFallingToPanel coords;
-        call_object_isCurrentPanelSolid_result_battle_updateFallingToPanel solid;
+    /* Landed: snap to the target panel. */
+    u32 panel_x = obj->Param3;
+    u32 panel_y = obj->Param4;
+    obj->PanelX = panel_x;
+    obj->PanelY = panel_y;
+    CollisionData *collision = obj->CollisionDataPtr;
+    collision->PanelX = panel_x;
+    collision->PanelY = panel_y;
 
-        obj->PanelX = panel_x;
-        obj->PanelY = panel_y;
-        coll = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
-        coll->PanelX = panel_x;
-        coll->PanelY = panel_y;
+    call_object_getCoordinatesForPanels_result_battle_updateFallingToPanel coords =
+        call_object_getCoordinatesForPanels_battle_updateFallingToPanel(panel_x, panel_y);
+    u32 landed_height = 0;
+    obj->XCoord = coords.x;
+    obj->YCoord = coords.y;
+    obj->ZCoord = landed_height;
 
-        coords = call_object_getCoordinatesForPanels_battle_updateFallingToPanel(panel_x, panel_y);
-        obj->XCoord = coords.x;
-        obj->YCoord = coords.y;
-        obj->ZCoord = 0;
-
-        solid = call_object_isCurrentPanelSolid_battle_updateFallingToPanel((u32)(uintptr_t)obj);
-        if (solid.r0 != 0) {
-            /* Solid panel: impact sound and screen shake, then settle in place. */
-            call_PlaySoundEffect_result_battle_updateFallingToPanel sfx = call_PlaySoundEffect_battle_updateFallingToPanel(0xC0, solid.r2);
-            u32 cam =
-                call_camera_initShakeEffect_80302a8_battle_updateFallingToPanel(1, 0xF);
-            FallResult_battle_updateFallingToPanel shaken;
-            settle_in_place(sfx.r5);
-            /* r7 is left pointing just past the coordinates written above. */
-            shaken = (FallResult_battle_updateFallingToPanel){ .r0 = 0, .r1 = 0x10, .r2 = cam, .r3 = sfx.r3,
-                                 .r4 = r4, .r6 = r6, .r7 = (u32)(uintptr_t)obj + 0x40, .flag_source = 0 };
-            set_carry_overflow_battle_updateFallingToPanel(&shaken, sfx.c, sfx.v);
-            return shaken;
-        }
+    if (check_current_panel_solid(obj) != 0) {
+        /* Solid panel: impact sound and screen shake, then settle in place.
+         * The sound's extra parameter is the zero landing height. */
+        play_sound_effect(LANDING_SOUND_battle_updateFallingToPanel, landed_height);
+        camera_initShakeEffect(LANDING_SHAKE_MAGNITUDE_battle_updateFallingToPanel, LANDING_SHAKE_FRAMES_battle_updateFallingToPanel);
+        settle_in_place(obj);
+        return;
     }
 
     /* Empty panel: the object falls through and is destroyed. */
-    call_object_setCoordinatesFromPanels_battle_updateFallingToPanel(obj);
-    {
-        call_sub_80E1D7A_result_battle_updateFallingToPanel sub_res = call_sub_80E1D7A_battle_updateFallingToPanel(obj->XCoord,
-                                                           obj->YCoord, 0, 0);
-        call_battle_dispatchDestroyEvents_802EF5C_result_battle_updateFallingToPanel disp;
-        FallResult_battle_updateFallingToPanel destroyed;
-        u32 past_coords = (u32)(uintptr_t)obj + 0x40;
-        obj = sub_res.r5;
-        call_object_clearCollisionRegion_battle_updateFallingToPanel(obj);
-        call_clearEntryOfBattleStateBattleObjectList_800F656_battle_updateFallingToPanel((u32)(uintptr_t)obj);
-        disp = call_battle_dispatchDestroyEvents_802EF5C_battle_updateFallingToPanel((u32)(uintptr_t)obj);
-        disp.r5->CurState = CUR_STATE_DESTROY;
-        destroyed = (FallResult_battle_updateFallingToPanel){ .r0 = CUR_STATE_DESTROY, .r1 = disp.r1, .r2 = disp.r2,
-                             .r3 = sub_res.r3, .r4 = 0, .r6 = r6, .r7 = past_coords,
-                             .flag_source = CUR_STATE_DESTROY };
-        set_carry_overflow_battle_updateFallingToPanel(&destroyed, disp.c, disp.v);
-        return destroyed;
-    }
+    u32 list_count;
+    u32 list_last_entry;
+
+    set_coordinates_from_panels(obj);
+    spawn_type4_object(obj->XCoord, obj->YCoord, 0, 0);
+    clear_collision_region_object_clearCollisionRegion(obj);
+    clear_battle_object_list((uintptr_t)obj, &list_count, &list_last_entry);
+    dispatch_destroy_events((uintptr_t)obj);
+    obj->CurState = CUR_STATE_DESTROY;
 }
 
-/* battle_updateFallingToPanel: r5 is the object; r2..r4, r6, r7 and C/V are passed
- * through unchanged on the already-landed path. */
+/* battle_updateFallingToPanel: per-frame update of the falling object. */
 Next battle_updateFallingToPanel(void) {
-    FallResult_battle_updateFallingToPanel res = update_falling_to_panel(G(BattleObject, R5), R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
-    R4 = res.r4, R6 = res.r6, R7 = res.r7;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);   /* C/V */
-    SET_FLAGS_NZ(res.flag_source);           /* N/Z */
+    update_falling_to_panel(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

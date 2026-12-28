@@ -66304,13 +66304,10 @@ enum {
     TARGET_WAIT_FRAMES = 0x14           /* wait between the effect and picking the target */
 };
 
-/* Operands for the adapter's flag macros: SET_FLAGS_ADD(a, b) sets C and V,
- * then SET_FLAGS_NZ(result) sets N and Z. */
 #define FLAG_OPERAND_SIGN_BIT 0x80000000u
 #define FLAG_OPERAND_MAX_POSITIVE 0x7FFFFFFFu
 #define FLAG_OPERAND_ALL_ONES_aiAttack_spawnEffectThenPickTargetPanel_80FC9F8 0xFFFFFFFFu
 
-/* Returns operands that produce the given N, Z, C and V. */
 static FlagPair flags_as_cmp_sub_80FC9F8(bool n, bool z, bool c, bool v) {
     FlagPair p;
     if (v) {
@@ -66379,7 +66376,6 @@ AttackStepResult_sub_80FC9F8 attack_step_sub_80FC9F8(BattleObject *obj, u32 unus
         vars->StepAndInitFlag = AI_ATTACK_STEP_START;
         res.timer_or_hit_element = AI_ATTACK_STEP_START;
 
-        /* C and V are those of the target search's last compare. */
         u32 lhs = target.cmp_a;
         u32 rhs = target.cmp_b;
         bool carry = lhs >= rhs;
@@ -66395,15 +66391,11 @@ AttackStepResult_sub_80FC9F8 attack_step_sub_80FC9F8(BattleObject *obj, u32 unus
     return res;
 }
 
-/* aiAttack_spawnEffectThenPickTargetPanel_80FC9F8(r5 = object, r6, r7 = AI attack vars) -> r0 */
 Next aiAttack_spawnEffectThenPickTargetPanel_80FC9F8(void) {
     u32 entry_r4 = R4, object = R5;   /* both are unchanged on return */
     AttackStepResult_sub_80FC9F8 step = attack_step_sub_80FC9F8(G(BattleObject, object), R6, G(AIAttackVars, R7));
-    R0 = step.timer_or_hit_element;
     R4 = entry_r4;
     R5 = object;
-    SET_FLAGS_ADD(step.flags.a, step.flags.b);
-    SET_FLAGS_NZ(step.flags.result);
     RETURN_TO_CALLER();
 }
 

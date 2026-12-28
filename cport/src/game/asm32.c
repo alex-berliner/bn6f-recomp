@@ -17289,140 +17289,73 @@ Next aiAttack_beginSlideMove_8113350(void) {
 }
 
 /* ── battleObject_advanceMoveStep_811339A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion_battleObject_advanceMoveStep_811339A(BattleObject *battle_object) {
-    clear_collision_region_object_clearCollisionRegion(battle_object);
-}
-
-typedef struct { u32 r1; } call_object_setCollisionRegion_result_battleObject_advanceMoveStep_811339A;
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline call_object_setCollisionRegion_result_battleObject_advanceMoveStep_811339A call_object_setCollisionRegion_battleObject_advanceMoveStep_811339A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-    return (call_object_setCollisionRegion_result_battleObject_advanceMoveStep_811339A){ R1 };
-}
-
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
 u32 set_panels_from_object(BattleObject *obj);
-/* generated wrapper: object_setPanelsFromCoordinates calls its typed function set_panels_from_object directly (C values, no guest registers) */
-static inline void call_object_setPanelsFromCoordinates_battleObject_advanceMoveStep_811339A(BattleObject *obj) {
-    set_panels_from_object(obj);
-}
-
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
-/* generated wrapper: object_checkPanelParameters calls its typed function check_panel_flags directly (C values, no guest registers) */
-static inline u32 call_object_checkPanelParameters_battleObject_advanceMoveStep_811339A(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
-    return check_panel_flags(object, aux, wanted_set, wanted_clear).result;
-}
-
 BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
-/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
-static inline void call_spawn_t1_0x0_EffectObject_battleObject_advanceMoveStep_811339A(u32 x, u32 y, u32 z, u32 params) {
-    spawn_effect_object_0(x, y, z, params);
-}
-
 CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
-static inline u32 call_object_updateCollisionPanels_battleObject_advanceMoveStep_811339A(u32 object) {
-    return update_collision_panels_object_updateCollisionPanels(G(BattleObject, object)).delta_y;
-}
-
 call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
-/* generated wrapper: object_isCurrentPanelValid calls its typed function check_current_panel directly (C values, no guest registers) */
-static inline u32 call_object_isCurrentPanelValid(BattleObject *battleObject) {
-    return check_current_panel(battleObject).resultX;
-}
-
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_battleObject_advanceMoveStep_811339A(BattleObject *obj) {
-    return front_direction_of(obj).facing_multiplier;
-}
-
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_object_setCoordinatesFromPanels_result_battleObject_advanceMoveStep_811339A;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battleObject_advanceMoveStep_811339A call_object_setCoordinatesFromPanels_battleObject_advanceMoveStep_811339A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battleObject_advanceMoveStep_811339A){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void set_coordinates_from_panels(BattleObject *battleObject);
 RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
-/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
-static inline void call_object_removePanelReserve_battleObject_advanceMoveStep_811339A(u32 gridX, u32 gridY, u32 reserver) {
-    remove_panel_reserve(gridX, gridY, reserver);
-}
-
 u32 set_collision_panels_to_current(BattleObject *object_addr);
-/* generated wrapper: object_setCollisionPanelsToCurrent calls its typed function set_collision_panels_to_current directly (C values, no guest registers) */
-static inline void call_object_setCollisionPanelsToCurrent_battleObject_advanceMoveStep_811339A(BattleObject *object_addr) {
-    set_collision_panels_to_current(object_addr);
-}
-
 ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
-/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
-static inline void call_object_clearFlag_battleObject_advanceMoveStep_811339A(u32 clear_mask, BattleObject *object) {
-    clear_object_flags(clear_mask, object);
-}
-
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
-/* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
-static inline void call_object_setFlag1_battleObject_advanceMoveStep_811339A(u32 flagBits, BattleObject *object) {
-    object_set_flag1(flagBits, object);
-}
-
 ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
-/* generated wrapper: object_exitAttackState_801171C calls its typed function exit_attack_state_object_exitAttackState_801171C directly (C values, no guest registers) */
-static inline u32 call_object_exitAttackState_801171C_battleObject_advanceMoveStep_811339A(u32 object, u32 unused_r6, u32 unused_r7) {
-    return exit_attack_state_object_exitAttackState_801171C(G(BattleObject, object)).ai_or_collision_data;
-}
+
+enum {
+    REGION_RESET_COLLISION_FLAGS = 0xC000000, /* collision results that drop the object out of its region */
+    MOVE_COLLISION_REGION = 1,
+    RIGHT_BORDER_COLUMN = 7,                  /* the left border column is 0 */
+    WRAP_AROUND_COLUMNS = 6,                  /* shift from an invalid column back onto the field */
+    IMPACT_EFFECT_HEIGHT = 0x100000,          /* added to the object's Z for the impact effect */
+    IMPACT_EFFECT_PARAMS = 0x14,
+    MOVE_END_CLEARED_FLAGS = 0x40             /* object flags dropped when the move is committed */
+};
 
 /* Advance one movement step for an AI-controlled battle object during an attack sequence.
  * Manages collision region updates, arena-boundary effects, panel validation,
  * and the final commit of movement once the step timer expires.
- * Returns the r1 value left by the last relevant collision/exit call. */
+ * Returns the value left by the last relevant collision, coordinate or exit call. */
 u32 advance_move_step_battleObject_advanceMoveStep_811339A(BattleObject *battle_obj, AIState *ai_state, AIAttackVars *attack_vars) {
     /* If the move's collision flags demand a region reset, save the panel
      * coordinate and clear the collision region */
     CollisionData *col_data = battle_obj->CollisionDataPtr;
     u32 col_flags = col_data->FlagsFromCollision;
-    if (col_flags & 0xC000000) {
+    if (col_flags & REGION_RESET_COLLISION_FLAGS) {
         attack_vars->ScratchPointerOrPanel = battle_obj->PanelXY;
-        call_object_clearCollisionRegion_battleObject_advanceMoveStep_811339A(battle_obj);
+        clear_collision_region_object_clearCollisionRegion(battle_obj);
     }
 
     /* Restore collision region when the object shifted to a new panel */
-    if (battle_obj->PanelXY
-        != attack_vars->ScratchPointerOrPanel)
-        call_object_setCollisionRegion_battleObject_advanceMoveStep_811339A(1, (u32)(uintptr_t)battle_obj);
+    if (battle_obj->PanelXY != attack_vars->ScratchPointerOrPanel)
+        set_collision_region_object_setCollisionRegion(battle_obj, MOVE_COLLISION_REGION);
 
     /* Advance X position by horizontal velocity */
-    battle_obj->XCoord = battle_obj->XCoord + battle_obj->XVelocity;
-    (void)call_object_setPanelsFromCoordinates_battleObject_advanceMoveStep_811339A(battle_obj);
+    battle_obj->XCoord += battle_obj->XVelocity;
+    set_panels_from_object(battle_obj);
 
-    /* Check arena boundary: if panelX is at an edge (0 or 7) or panel
-     * parameters report a blocked move, the normal update path applies;
+    /* Check arena boundary: if panelX is at a border column or the panel
+     * parameters allow the move, the normal update path applies;
      * otherwise spawn a boundary-hit effect */
     u8 panel_x = battle_obj->PanelX;
     bool boundary_hit = false;
 
-    if (panel_x != 0 && panel_x != 7) {
-        u32 check = call_object_checkPanelParameters_battleObject_advanceMoveStep_811339A(
+    if (panel_x != 0 && panel_x != RIGHT_BORDER_COLUMN) {
+        u32 check = check_panel_flags(
             panel_x,
             battle_obj->PanelY,
             attack_vars->AiAttackParamWord,
-            attack_vars->PanelParamFlags2);
+            attack_vars->PanelParamFlags2).result;
 
         if (check == 0) {
             /* Object walked into an obstacle: spawn impact effect */
-            u32 p = (u32)(uintptr_t)battle_obj + 0x34;
-            call_spawn_t1_0x0_EffectObject_battleObject_advanceMoveStep_811339A(
-                LD32(p),
-                LD32(p + 4),
-                LD32(p + 8) + 0x100000,
-                0x14);
+            spawn_effect_object_0(
+                battle_obj->XCoord,
+                battle_obj->YCoord,
+                battle_obj->ZCoord + IMPACT_EFFECT_HEIGHT,
+                IMPACT_EFFECT_PARAMS);
             attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_LONG;
             ai_state->TurnCounter = 0;
             attack_vars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
@@ -17430,32 +17363,28 @@ u32 advance_move_step_battleObject_advanceMoveStep_811339A(BattleObject *battle_
         }
     }
 
-    u32 result_r1;
-
     if (!boundary_hit) {
         /* Refresh collision panels for the new position */
-        u32 upd =
-            call_object_updateCollisionPanels_battleObject_advanceMoveStep_811339A((u32)(uintptr_t)battle_obj);
-        result_r1 = upd;
+        u32 delta_y = update_collision_panels_object_updateCollisionPanels(battle_obj).delta_y;
 
         /* Tick step timer; if still counting, this step is not done yet */
-        s32 remaining = (s32)attack_vars->StepTimer - 1;
+        s32 remaining = attack_vars->StepTimer - 1;
         attack_vars->StepTimer = remaining;
         if (remaining > 0)
-            return result_r1;
+            return delta_y;
 
         /* Timer expired: validate the landing panel */
-        if (call_object_isCurrentPanelValid(battle_obj) == 0) {
+        if (check_current_panel(battle_obj).resultX == 0) {
             /* Invalid panel: adjust panelX by facing-direction offset */
-            u32 dir = call_object_getFrontDirection_battleObject_advanceMoveStep_811339A(battle_obj);
-            battle_obj->PanelX = (u32)battle_obj->PanelX - dir * 6;
+            u32 direction = front_direction_of(battle_obj).facing_multiplier;
+            battle_obj->PanelX -= direction * WRAP_AROUND_COLUMNS;
 
             /* Pick panel Y: use target's row mid-turn if AI-data supports it,
              * otherwise fall back to the reserved future row */
             if (ai_state->TurnCounter == 1) {
                 BattleObject *target = attack_vars->TargetObjectPtr;
                 AIData *ai_data = battle_obj->AIDataPtr;
-                if (target != 0 && ai_data->Version_16 != 0) {
+                if (target != NULL && ai_data->Version_16 != 0) {
                     battle_obj->PanelY = target->PanelY;
                 } else {
                     battle_obj->PanelY = battle_obj->FuturePanelY;
@@ -17466,36 +17395,35 @@ u32 advance_move_step_battleObject_advanceMoveStep_811339A(BattleObject *battle_
         }
 
         /* If future X still differs, snap to coordinates and reload charge timer */
-        if (battle_obj->FuturePanelX
-            != battle_obj->PanelX) {
-            result_r1 = call_object_setCoordinatesFromPanels_battleObject_advanceMoveStep_811339A((u32)(uintptr_t)battle_obj).r1;
+        if (battle_obj->FuturePanelX != battle_obj->PanelX) {
+            set_coordinates_from_panels(battle_obj);
+            u32 snapped_y = battle_obj->YCoord;
             attack_vars->StepTimer = attack_vars->ChargeCycles;
-            return result_r1;
+            return snapped_y;
         }
     }
 
     /* Commit future panels to current unless mid-turn (turnCounter == 1 waits) */
     if (ai_state->TurnCounter != 1) {
-        u8 fx = battle_obj->FuturePanelX;
-        u8 fy = battle_obj->FuturePanelY;
-        battle_obj->PanelX = fx;
-        battle_obj->PanelY = fy;
-        (void)call_object_removePanelReserve_battleObject_advanceMoveStep_811339A(fx, fy, (u32)(uintptr_t)battle_obj);
+        u8 future_x = battle_obj->FuturePanelX;
+        battle_obj->PanelX = future_x;
+        u8 future_y = battle_obj->FuturePanelY;
+        battle_obj->PanelY = future_y;
+        remove_panel_reserve(future_x, future_y, (uintptr_t)battle_obj);
     }
 
     /* Finalize position, collision, and movement flags */
-    (void)call_object_setCoordinatesFromPanels_battleObject_advanceMoveStep_811339A((u32)(uintptr_t)battle_obj);
-    (void)call_object_setCollisionPanelsToCurrent_battleObject_advanceMoveStep_811339A(battle_obj);
-    call_object_clearFlag_battleObject_advanceMoveStep_811339A(0x40, battle_obj);
-    (void)call_object_setFlag1_battleObject_advanceMoveStep_811339A(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, battle_obj);
-    result_r1 = call_object_setCollisionRegion_battleObject_advanceMoveStep_811339A(1, (u32)(uintptr_t)battle_obj).r1;
+    set_coordinates_from_panels(battle_obj);
+    set_collision_panels_to_current(battle_obj);
+    clear_object_flags(MOVE_END_CLEARED_FLAGS, battle_obj);
+    object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, battle_obj);
+    u32 last_value = set_collision_region_object_setCollisionRegion(battle_obj, MOVE_COLLISION_REGION);
 
-    /* Exit attack state unless hit element is already finalised (== 8) */
+    /* Exit attack state unless hit element is already finalised */
     if (attack_vars->HitElement != AI_ATTACK_STEP_NEXT_STEP)
-        result_r1 = call_object_exitAttackState_801171C_battleObject_advanceMoveStep_811339A(
-            (u32)(uintptr_t)battle_obj, (u32)(uintptr_t)ai_state, (u32)(uintptr_t)attack_vars);
+        last_value = exit_attack_state_object_exitAttackState_801171C(battle_obj).ai_or_collision_data;
 
-    return result_r1;
+    return last_value;
 }
 
 /* battleObject_advanceMoveStep_811339A(r5=obj, r6=ai_state, r7=attack_vars) -> r1 */

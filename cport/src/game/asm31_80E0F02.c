@@ -9138,31 +9138,37 @@ Next battle_spawnType4Obj23WithPanelAndElement_80E2F24(void) {
 }
 
 /* ── t4_0x24_80E2F56 ── */
-/* State handlers, indexed by CurState (a byte offset: 0, 4, 8):
- *   0: battle_shuffleParamByteArray
- *   4: battle_runRepeatingPanelEffect
- *   8: battleObject_freeSlotStep_80E2FE0 */
-#define STATE_HANDLERS A_off_80E2F68
+/* State handlers, selected by CurState, which holds a byte offset into the handler table. */
+enum {
+    STATE_SHUFFLE_PARAM_BYTES = 0,
+    STATE_REPEAT_PANEL_EFFECT = 4,
+    STATE_FREE_OBJECT = 8
+};
 
-/* Call a state handler through its code address. The handler works on the object in r5;
- * r0 and r1 hold the state offset and handler address, as at the original call site. */
-static void call_state_handler_t4_0x24_80E2F56(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+void shuffle_param_byte_array(BattleObject *object);
+void run_repeating_panel_effect(BattleObject *obj);
+void free_current_object(u32 object);
 
 /* Run the object's handler for its current state. */
-static void update_object_state(BattleObject *object) {
-    u32 state = object->CurState;
-    u32 handler = LD32(STATE_HANDLERS + state);
-
-    call_state_handler_t4_0x24_80E2F56(state, handler);
+static void update_object_state(BattleObject *object, u32 object_address) {
+    switch (object->CurState) {
+    case STATE_SHUFFLE_PARAM_BYTES:
+        shuffle_param_byte_array(object);
+        break;
+    case STATE_REPEAT_PANEL_EFFECT:
+        run_repeating_panel_effect(object);
+        break;
+    case STATE_FREE_OBJECT:
+        free_current_object(object_address);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
 }
 
 /* t4_0x24_80E2F56(r5 = object) */
 Next t4_0x24_80E2F56(void) {
-    update_object_state(G(BattleObject, R5));
+    update_object_state(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -19231,32 +19237,44 @@ Next battle_spawnHitOnFlaggedPanel_80E5068(void) {
 }
 
 /* ── t4_0x40_80E50C4 ── */
-/* Calls the state handler at `handler`. The handler takes its object in r5 and
- * its state in r0, and is entered with its own address still in r1 (the original
- * does `bx r1`), so all three are set before the call. The return address stays
- * pushed during the call, so the handler runs at the original's stack depth. */
-static void invoke_state_handler(u32 handler, u32 state, u32 obj) { /* register form: calls through a guest code address (noted by the tool), with the original's stack frame */
-    SP -= 4;
-    ST32(SP, LR);
-    R5 = obj;
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    SP += 4;
-}
+u32 init_extra_vars_and_enter_update(BattleObject *object);
+void scripted_effect_tick(BattleObject *obj);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* Looks up the handler for the object's current state and runs it. The table is
- * indexed by the raw state byte, as in the original. */
+/* Byte offsets into the state handler table, as held in the object's state byte. */
+enum {
+    STATE_INIT_t4_0x40_80E50C4 = 0,
+    STATE_UPDATE_t4_0x40_80E50C4 = 4,
+    STATE_DESTROY_t4_0x40_80E50C4 = 8
+};
+
+/* Runs the handler for the current state of the scripted-effect object:
+ * set up, tick the effect script, or free the object. */
 static void run_state_handler(BattleObject *obj) {
-    u8 state = obj->CurState;
-    u32 handler = off_80E50D8[state / sizeof(*off_80E50D8)];
-    invoke_state_handler(handler, state, (uintptr_t)obj);
+    switch (obj->CurState) {
+    case STATE_INIT_t4_0x40_80E50C4:
+        init_extra_vars_and_enter_update(obj);
+        break;
+    case STATE_UPDATE_t4_0x40_80E50C4:
+        scripted_effect_tick(obj);
+        break;
+    case STATE_DESTROY_t4_0x40_80E50C4:
+        release_battle_object_memory(obj);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
-/* t4_0x40_80E50C4: runs the handler for the current state of the object in r5.
- * The handler's register results are left in place, so there are no outputs to write. */
+/* t4_0x40_80E50C4: runs the handler for the current state of the object in r5,
+ * which is left in r5 for the caller. The return address slot stays reserved
+ * during the call, so the handler runs at the original's stack depth. */
 Next t4_0x40_80E50C4(void) {
+    u32 object = R5;
+    SP -= 4;
     run_state_handler(G(BattleObject, R5));
+    SP += 4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

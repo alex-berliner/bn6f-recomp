@@ -26140,39 +26140,50 @@ Next bgEffect_loadScriptParamStep_81384FC(void) {
 }
 
 /* ── object_clearType25AndAdvance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; Rec_object_freeAllOfType25_result_r5 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_object_freeAllOfType25_result;
-/* register form: generated wrapper: object_freeAllOfType25 has no typed C interface yet */
-static inline call_object_freeAllOfType25_result call_object_freeAllOfType25(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_freeAllOfType25);
-    return (call_object_freeAllOfType25_result){ R2, R3, R4, G(Rec_object_freeAllOfType25_result_r5, R5), R6, R7, R8, R9, R10, R11, R12 };
+u32 free_all_objects_of_type_25(void);
+
+enum {
+    CONTROLLER_STATE_AFTER_CLEAR = 0x0C  /* state the controller moves to when the objects are cleared */
+};
+
+/* Controlling structure, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[1];
+    u8 State;
+    u8 pad_02[0x16];
+    u32 unk_18;
+} Clear25Controller;
+
+typedef struct {
+    u32 status;             /* always 1 */
+    u32 objectMemoryEntry;  /* address of the ObjectMemoryPointers entry where the free routine stopped */
+} Clear25Result;
+
+/* Move the controller to its next state, free every type 25 object, then record
+ * the address just past the free routine's active-bitfield table position. */
+static Clear25Result clear_type25_objects(Rec_clear_type25_and_advance_controller *controller) {
+    Clear25Controller *state = (Clear25Controller *)controller;
+
+    state->State = CONTROLLER_STATE_AFTER_CLEAR;
+
+    u32 slot = free_all_objects_of_type_25();
+
+    state->unk_18 = A_ActiveObjectBitfieldPointers + slot + 1;
+    return (Clear25Result){ 1, A_ObjectMemoryPointers + slot };
 }
 
-/* Offsets in the controlling structure (r5) */
-#define CLEAR25_STATE_OFFSET   0x01
-#define CLEAR25_RESULT_OFFSET  0x18
-#define CLEAR25_NEXT_STATE     0x0C
-
-/* Move the controller to state 0xC, free every type 25 object, then record the
- * callee's r3 result plus one in the controller. Always returns 1.
- * r4, r6 and r7 are only handed through to the free routine. */
-u32 clear_type25_and_advance(u32 r4, Rec_clear_type25_and_advance_controller *controller, u32 r6, u32 r7) {
-    controller->unk_01 = CLEAR25_NEXT_STATE;
-
-    call_object_freeAllOfType25_result freed =
-        call_object_freeAllOfType25(r4, (uintptr_t)controller, r6, r7);
-
-    freed.r5->unk_18 = freed.r3 + 1;
-    return 1;
+/* Clear all type 25 objects and advance the controller. Always returns 1. */
+u32 clear_type25_and_advance(u32 carried_first, Rec_clear_type25_and_advance_controller *controller, u32 carried_second, u32 carried_third) {
+    return clear_type25_objects(controller).status;
 }
 
-/* object_clearType25AndAdvance(r4, r5 = controller, r6, r7) -> r0 = 1 */
+/* object_clearType25AndAdvance(r5 = controller) -> r0 = 1, r2 = object memory entry */
 Next object_clearType25AndAdvance(void) {
-    R0 = clear_type25_and_advance(R4, G(Rec_clear_type25_and_advance_controller, R5), R6, R7);
+    u32 caller_lr = LR;
+    Clear25Result result = clear_type25_objects(G(Rec_clear_type25_and_advance_controller, R5));
+    R0 = result.status;
+    R2 = result.objectMemoryEntry;
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 

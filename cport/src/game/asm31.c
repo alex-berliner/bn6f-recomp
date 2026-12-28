@@ -52598,188 +52598,112 @@ Next t3_0x0_80C4E58(void) {
 }
 
 /* ── battleObject_initAttackFromDefTable_80C4E7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline void call_sprite_load_battleObject_initAttackFromDefTable_80C4E7C(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_battleObject_initAttackFromDefTable_80C4E7C(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_initAttackFromDefTable_80C4E7C(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_battleObject_initAttackFromDefTable_80C4E7C(BattleObject *battleObject) {
-    set_coordinates_from_panels(battleObject);
-}
-
 void step_up_onto_elevated_panel(BattleObject *object);
-/* generated wrapper: battle_objectStepUpOntoElevatedPanel_80C5090 calls its typed function step_up_onto_elevated_panel directly (C values, no guest registers) */
-static inline void call_battle_objectStepUpOntoElevatedPanel_80C5090(BattleObject *object) {
-    step_up_onto_elevated_panel(object);
-}
-
-typedef struct { CollisionData *collision_data; u32 leftover; } call_object_createCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C;
-/* register form: generated wrapper: object_createCollisionData has no typed C interface yet */
-static inline call_object_createCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C call_object_createCollisionData_battleObject_initAttackFromDefTable_80C4E7C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_createCollisionData);
-    return (call_object_createCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C){ G(CollisionData, R0), R4 };
-}
-
+CollisionAlloc create_collision_data(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrapper: object_freeMemory calls its typed function release_battle_object_memory directly (C values, no guest registers) */
-static inline u32 call_object_freeMemory_battleObject_initAttackFromDefTable_80C4E7C(u32 obj) {
-    release_battle_object_memory(G(BattleObject, obj));
-    return obj;
-}
-
 CollisionSetupResult setup_collision_data(u32 out_addr, CollisionData *out_ptr, BattleObject *parent_addr, BattleObject *parent_ptr, u32 table_self, u32 table_target, u32 hit_modifier);
-/* generated wrapper: object_setupCollisionData calls its typed function setup_collision_data directly (C values, no guest registers) */
-static inline void call_object_setupCollisionData_battleObject_initAttackFromDefTable_80C4E7C(CollisionData *r0, u32 table_self, u32 table_target, u32 hit_modifier, BattleObject *r5) {
-    setup_collision_data((u32)(uintptr_t)r0, r0, r5, r5, table_self, table_target, hit_modifier);
-}
-
 u32 set_collision_hit_effect(BattleObject *battle_object, u8 hit_effect);
-/* generated wrapper: object_setCollisionHitEffect calls its typed function set_collision_hit_effect directly (C values, no guest registers) */
-static inline void call_object_setCollisionHitEffect_battleObject_initAttackFromDefTable_80C4E7C(u32 hit_effect, BattleObject *battle_object) {
-    set_collision_hit_effect(battle_object, (u8)hit_effect);
-}
-
 u32 set_collision_status_effect(u8 status, BattleObject *object);
-/* generated wrapper: object_setCollisionStatusEffect1 calls its typed function set_collision_status_effect directly (C values, no guest registers) */
-static inline void call_object_setCollisionStatusEffect1(u32 status, BattleObject *object) {
-    set_collision_status_effect((u8)status, object);
-}
-
 PackedParamResult set_collision_packed_param(BattleObject *object, u32 low, u32 high);
-/* generated wrapper: battle_collisionSetPackedParam calls its typed function set_collision_packed_param directly (C values, no guest registers) */
-static inline u32 call_battle_collisionSetPackedParam(u32 low, u32 high, BattleObject *object) {
-    return set_collision_packed_param(object, low, high).packed;
-}
+u32 present_collision_data(u32 collision_flags, BattleObject *battle_object);
+u32 process_collision_phase(BattleObject *obj, u32 entry_r4, u32 entry_r7, u32 entry_r8);
 
-typedef struct { u32 value3, phase_input, object, value6, value7, context; } call_object_presentCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C;
-/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
-static inline call_object_presentCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C call_object_presentCollisionData_battleObject_initAttackFromDefTable_80C4E7C(u32 r1, u32 r5, u32 r8) {
-    R1 = r1;
-    R5 = r5;
-    R8 = r8;
-    GUEST_CALL(object_presentCollisionData);
-    return (call_object_presentCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C){ R3, R4, R5, R6, R7, R8 };
-}
+/* One entry of the attack definition table (off_80C4C78), indexed by Param1; layout as this function uses it. */
+typedef struct {
+    u8 collision_self;     /* 0x00: three arguments of the collision data setup */
+    u8 collision_target;   /* 0x01 */
+    u8 hit_modifier;       /* 0x02 */
+    u8 element;            /* 0x03 */
+    u8 hit_effect;         /* 0x04 */
+    u8 sprite_category;    /* 0x05: NO_SPRITE if the attack has no sprite */
+    u8 sprite_index;       /* 0x06 */
+    u8 animation;          /* 0x07 */
+    u8 unk_08;             /* 0x08 */
+    u8 status_effect;      /* 0x09: 0 = none */
+    u8 bug_param_low;      /* 0x0A: 0 = no bug inflicted */
+    u8 bug_param_high;     /* 0x0B */
+} AttackDef;
 
-typedef struct { u32 leftover, object, context, toolkit; } call_battle_object_collisionPhase_80C4F02_result;
-/* register form: generated wrapper: battle_object_collisionPhase_80C4F02 has no typed C interface yet */
-static inline call_battle_object_collisionPhase_80C4F02_result call_battle_object_collisionPhase_80C4F02(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battle_object_collisionPhase_80C4F02);
-    return (call_battle_object_collisionPhase_80C4F02_result){ R4, R5, R8, R10 };
-}
-
-/* One 12-byte entry of the attack definition table (off_80C4C78), indexed by Param1.
- * The table has no struct, so an entry is read as bytes at these indices. */
 enum {
-    ATTACK_DEF_SIZE             = 0xC,
-
-    ATTACK_DEF_COLLISION_ARG1   = 0x0,   /* three arguments of object_setupCollisionData */
-    ATTACK_DEF_COLLISION_ARG2   = 0x1,
-    ATTACK_DEF_COLLISION_ARG3   = 0x2,
-    ATTACK_DEF_ELEMENT          = 0x3,
-    ATTACK_DEF_HIT_EFFECT       = 0x4,
-    ATTACK_DEF_SPRITE_CATEGORY  = 0x5,   /* NO_SPRITE if the attack has no sprite */
-    ATTACK_DEF_SPRITE_INDEX     = 0x6,
-    ATTACK_DEF_ANIMATION        = 0x7,
-    ATTACK_DEF_STATUS_EFFECT    = 0x9,   /* 0 = none */
-    ATTACK_DEF_PACKED_PARAM     = 0xA,   /* 0 = none */
-    ATTACK_DEF_PACKED_PARAM_ARG = 0xB,
-
-    NO_SPRITE                   = 0xFF
+    NO_SPRITE         = 0xFF,
+    SPRITE_LOAD_FLAGS_battleObject_initAttackFromDefTable_80C4E7C = 0x80
 };
-
 
 /* First-frame setup of an attack object from its definition table entry: sprite,
  * element, position and collision data. Then runs the first collision phase.
- * The object is freed if no collision data could be allocated. */
-AttackInitResult init_attack_from_def_table(BattleObject *object, u32 context) {
-    BattleObject *attack = object;
+ * The object is freed if no collision data could be allocated.
+ * caller_value is handed through to the collision phase and returned as the leftover.
+ * The returned context is the new collision data, or the incoming one if the object was freed. */
+static AttackInitResult init_attack(BattleObject *object, u32 context, u32 caller_value) {
+    const Rec_off_80C4C78 *def_entry = &off_80C4C78[object->Param1];
+    object->RelatedObject1Ptr = (BattleObject *)def_entry;
+    const AttackDef *def = (const AttackDef *)def_entry;
 
-    const Rec_off_80C4C78 *def_address = &off_80C4C78[attack->Param1];
-    attack->RelatedObject1Ptr = G(BattleObject, def_address);
-    const u8 *def = (u8 *)def_address;
-
-    u32 sprite_category = def[ATTACK_DEF_SPRITE_CATEGORY];
+    u32 sprite_category = def->sprite_category;
     if (sprite_category != NO_SPRITE) {
-        call_sprite_load_battleObject_initAttackFromDefTable_80C4E7C(0x80, sprite_category, def[ATTACK_DEF_SPRITE_INDEX], ((ObjectHeader *)object));
-        call_sprite_loadAnimationData_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
-        call_sprite_noShadow_battleObject_initAttackFromDefTable_80C4E7C(((ObjectHeader *)object));
-        (object)->Flags |= OBJECT_FLAG_VISIBLE;
-        attack->CurAnim = def[ATTACK_DEF_ANIMATION];
+        load_object_sprite_sprite_load(SPRITE_LOAD_FLAGS_battleObject_initAttackFromDefTable_80C4E7C, sprite_category, def->sprite_index, (ObjectHeader *)object);
+        load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+        set_sprite_no_shadow((ObjectHeader *)object);
+        object->Flags |= OBJECT_FLAG_VISIBLE;
+        object->CurAnim = def->animation;
         /* differs from CurAnim, so the animation gets (re)started */
-        attack->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
+        object->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
     }
 
-    attack->Element = def[ATTACK_DEF_ELEMENT];
-    call_object_setCoordinatesFromPanels_battleObject_initAttackFromDefTable_80C4E7C(object);
-    call_battle_objectStepUpOntoElevatedPanel_80C5090(object);
-    attack->Timer2 = 1;
+    object->Element = def->element;
+    set_coordinates_from_panels(object);
+    step_up_onto_elevated_panel(object);
+    object->Timer2 = 1;
 
-    call_object_createCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C created =
-        call_object_createCollisionData_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
-    if (created.collision_data == 0) {
-        u32 freed_object = call_object_freeMemory_battleObject_initAttackFromDefTable_80C4E7C((uintptr_t)object);
-        AttackInitResult freed = { freed_object, context, created.leftover };
+    CollisionData *collision_data = create_collision_data(object).data;
+    if (collision_data == NULL) {
+        release_battle_object_memory(object);
+        AttackInitResult freed = { (uintptr_t)object, context, caller_value };
         return freed;
     }
 
-    call_object_setupCollisionData_battleObject_initAttackFromDefTable_80C4E7C(created.collision_data,
-                                   def[ATTACK_DEF_COLLISION_ARG1],
-                                   def[ATTACK_DEF_COLLISION_ARG2],
-                                   def[ATTACK_DEF_COLLISION_ARG3],
-                                   object);
-    call_object_setCollisionHitEffect_battleObject_initAttackFromDefTable_80C4E7C(def[ATTACK_DEF_HIT_EFFECT], object);
+    setup_collision_data((uintptr_t)collision_data, collision_data, object, object,
+                         def->collision_self, def->collision_target, def->hit_modifier);
+    set_collision_hit_effect(object, def->hit_effect);
 
-    u32 status_effect = def[ATTACK_DEF_STATUS_EFFECT];
+    u8 status_effect = def->status_effect;
     if (status_effect != 0)
-        call_object_setCollisionStatusEffect1(status_effect, object);
+        set_collision_status_effect(status_effect, object);
 
-    u32 packed_param = def[ATTACK_DEF_PACKED_PARAM];
-    u32 present_arg = def[ATTACK_DEF_PACKED_PARAM_ARG];
-    if (packed_param != 0)
-        present_arg = call_battle_collisionSetPackedParam(packed_param, present_arg, object);
+    u32 bug_param_low = def->bug_param_low;
+    u32 collision_flags = def->bug_param_high;
+    if (bug_param_low != 0)
+        collision_flags = set_collision_packed_param(object, bug_param_low, collision_flags).packed;
 
-    call_object_presentCollisionData_result_battleObject_initAttackFromDefTable_80C4E7C presented =
-        call_object_presentCollisionData_battleObject_initAttackFromDefTable_80C4E7C(present_arg, (uintptr_t)object, context);
+    present_collision_data(collision_flags, object);
 
-    attack->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battle_object_collisionPhase_80C4F02_result phase =
-        call_battle_object_collisionPhase_80C4F02(presented.phase_input, (uintptr_t)object, (uintptr_t)def_address, presented.context);
+    /* presenting leaves the object's collision data as the context of the collision phase */
+    u32 phase_context = (uintptr_t)collision_data;
+    process_collision_phase(object, caller_value, (uintptr_t)def_entry, phase_context);
 
-    AttackInitResult result = { phase.object, phase.context, phase.leftover };
+    AttackInitResult result = { (uintptr_t)object, phase_context, caller_value };
     return result;
 }
 
-/* battleObject_initAttackFromDefTable_80C4E7C(r5 = battle object, r8) -> r4, r5, r8 */
+/* Attack setup for callers that have no value to hand through to the collision phase. */
+AttackInitResult init_attack_from_def_table(BattleObject *object, u32 context) {
+    return init_attack(object, context, 0);
+}
+
+/* battleObject_initAttackFromDefTable_80C4E7C(r5 = battle object, r8) -> r5, r8 */
 Next battleObject_initAttackFromDefTable_80C4E7C(void) {
-    u32 caller_r7 = R7;   /* callee-saved: the collision phase call is given the definition in r7 */
-    AttackInitResult result = init_attack_from_def_table(G(BattleObject, R5), R8);
+    u32 caller_r4 = R4;
+    u32 caller_r7 = R7;
+    AttackInitResult result = init_attack(G(BattleObject, R5), R8, caller_r4);
     R4 = result.leftover;
     R5 = result.object;
-    R8 = result.context;
-    R7 = caller_r7;
+    R7 = caller_r7;   /* R8 stays as the callees leave it */
     RETURN_TO_CALLER();
 }
 

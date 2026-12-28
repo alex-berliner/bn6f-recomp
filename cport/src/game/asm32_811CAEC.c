@@ -4052,33 +4052,53 @@ Next sprite_addStateOffsetToY_811DC00(void) {
 }
 
 /* ── sprite_runStateHandler_811DC34 ── */
-/* Byte offset of the object's state. It is already scaled by 4 (0, 4 or 8),
- * so it indexes the handler table directly. */
-#define OBJECT_STATE_OFFSET 8
+/* The object's state byte. It is already scaled by 4, as a byte offset into the
+ * original's handler table. */
+enum {
+    STATE_INIT = 0,
+    STATE_UPDATE = 4,
+    STATE_CLEAR_SCALE_sprite_runStateHandler_811DC34 = 8
+};
 
-/* Call a state handler through its code address. As in the original, the
- * handler also sees its own address in r0 and the state value in r1. */
-static void call_state_handler_sub_811DC34(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = state;
-    GUEST_CALL_ADDR(handler);
-}
+SpriteUpdateResult init_sprite_object_at_fixed_position(BattleObject *object, u32 palette_record);
+SpriteUpdateResult update_sprite_if_flagged(ObjectHeader *object, u32 palette_record, u32 update_leftover);
+void tail_clear_scale_counter_and_make_unscalable_sub_811DC80(S2008450 *sprite_arg);
 
-/* Run the handler for the object's current state:
- *   0: sprite_initStateAndCoordinates_811DC54
- *   4: sprite_updateIfFlagSet
- *   8: sprite_clearScaleState_811DC80
- * Whatever the handler leaves in the registers and flags is the result. */
-static void run_object_state(Rec_run_object_state_object_4 *object) {
-    u32 state = object->unk_08;
-    u32 handler = off_811DC48[state / sizeof(*off_811DC48)];
+/* Run the handler for the object's current state. The init and update handlers
+ * hand back a palette record and the last sub-frame index; the clear-scale
+ * handler leaves both outputs to its own callees. */
+static void run_object_state(S2008450 *object, u32 *palette_record, u32 *last_sub_frame) {
+    switch (object->CurState) {
+    case STATE_INIT: {
+        SpriteUpdateResult result =
+            init_sprite_object_at_fixed_position((BattleObject *)object, *palette_record);
 
-    call_state_handler_sub_811DC34(handler, state);
+        *palette_record = result.palette_record;
+        *last_sub_frame = result.last_sub_frame;
+        break;
+    }
+    case STATE_UPDATE: {
+        SpriteUpdateResult result =
+            update_sprite_if_flagged((ObjectHeader *)object, *palette_record, *last_sub_frame);
+
+        *palette_record = result.palette_record;
+        *last_sub_frame = result.last_sub_frame;
+        break;
+    }
+    case STATE_CLEAR_SCALE_sprite_runStateHandler_811DC34:
+        tail_clear_scale_counter_and_make_unscalable_sub_811DC80(object);
+        break;
+    default:
+        /* no handler for any other state */
+        break;
+    }
 }
 
 /* sprite_runStateHandler_811DC34(r5 = object) */
 Next sprite_runStateHandler_811DC34(void) {
-    run_object_state(G(Rec_run_object_state_object_4, R5));
+    u32 return_addr = LR;
+    run_object_state(G(S2008450, R5), &R2, &R3);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 

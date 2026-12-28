@@ -9944,31 +9944,53 @@ Next ow_animVariantToAnimId(void) {
 /* ── battle_dispatchCustomJumptableByIndex_80A8208 ── */
 /* Custom jumptable dispatch for a battle object (0x080A8208).
  *
- * The object's current state selects an entry from a three-way handler table
- * (setup beast sprite / update sprite / delete); the selected handler is
- * called with the object and the shared work area (unk_2000B40). Whatever the
- * handler leaves in its output registers is this function's output, so those
- * registers must pass straight through. */
+ * The object's current state selects one of three handlers: set up the beast
+ * sprite, update the sprite, or delete the object. Only the update handler
+ * changes the caller's saved value and object value; they are passed back. */
 
-/* register form: dispatch through a jumptable address. The callee's results
- * in r2-r5/r8-r12 are our caller's outputs and no typed call form can carry
- * them, so the guest register file itself must carry them across the call. */
-static void run_jumptable_handler(u32 handler, u32 index, u32 object) {
-    R0 = handler;                       /* the original calls with r0 = target */
-    R1 = index;
-    R5 = object;
-    R6 = A_unk_2000B40;                 /* work area the handlers expect */
-    GUEST_CALL_ADDR(handler);
-}
+u32 setup_beast_sprite(OverworldMapObject *object);
+battleObject_update_result battleObject_updateSpriteAndMaybeReloadAnim(u32 caller_saved, BattleObject *obj);
+UnscalableResult free_overworld_map_object_deleteOverworldMapObject(OverworldMapObject *object);
 
-static void dispatch_object_handler(BattleObject *obj, u32 object_address) {
-    u32 state = obj->CurState;
-    u32 handler = off_80A821C[state / sizeof(*off_80A821C)];   /* State handler jumptable */
-    run_jumptable_handler(handler, state, object_address);
+/* The state is a byte offset into the original's handler table. */
+enum {
+    STATE_SETUP = 0,
+    STATE_UPDATE_battle_dispatchCustomJumptableByIndex_80A8208 = 4,
+    STATE_DELETE = 8
+};
+
+typedef struct {
+    u32 saved;
+    u32 object_value;
+} DispatchResult;
+
+static DispatchResult dispatch_object_handler(u32 caller_saved, BattleObject *obj, u32 object_value) {
+    DispatchResult result = { caller_saved, object_value };
+
+    switch (obj->CurState) {
+    case STATE_SETUP:
+        setup_beast_sprite((OverworldMapObject *)obj);
+        break;
+    case STATE_UPDATE_battle_dispatchCustomJumptableByIndex_80A8208: {
+        battleObject_update_result update = battleObject_updateSpriteAndMaybeReloadAnim(caller_saved, obj);
+        result.saved = update.saved;
+        result.object_value = update.sprite_data;
+        break;
+    }
+    case STATE_DELETE:
+        free_overworld_map_object_deleteOverworldMapObject((OverworldMapObject *)obj);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return result;
 }
 
 Next battle_dispatchCustomJumptableByIndex_80A8208(void) {
-    dispatch_object_handler(G(BattleObject, R5), R5);
+    R6 = A_unk_2000B40; /* work area, also left for the caller */
+    DispatchResult result = dispatch_object_handler(R4, G(BattleObject, R5), R5);
+    R4 = result.saved;
+    R5 = result.object_value;
     RETURN_TO_CALLER();
 }
 
