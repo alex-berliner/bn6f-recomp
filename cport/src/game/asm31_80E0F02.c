@@ -26362,19 +26362,9 @@ static inline call_object_setPanelsFromCoordinates_result call_object_setPanelsF
     return (call_object_setPanelsFromCoordinates_result){ result.panel.column, result.panel.row };
 }
 
-typedef struct { BattleObject *r0; u32 r2, r4, r5, r6; } call_battle_findPlayer_result;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result){ G(BattleObject, R0), R2, R4, R5, R6 };
-}
+FindPlayerResult find_player_actor(u32 alliance);
 
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
-/* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
-static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
-}
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -26398,24 +26388,31 @@ static inline u32 call_PlaySoundEffect_battle_homingPanelBoostChip(u32 sound_id,
 /* battle_homingPanelBoostChip (080E667C): steer the chip toward its target panel.
  * On arrival, boost the owner (or the chip in the owner's hand), play the boost sound,
  * and destroy the chip. Otherwise, speed up.
- * Constants marked "provisional" are named from usage, not from documentation. */
+ * Constants are named from usage, not from documentation. */
 
-#define SOUND_HOMING_BOOST_HIT   0x8C
-#define HOMING_SPEED_STEP        0x4000
-#define AI_ATTACK_VARS_OFFSET    0xA0      /* AIDataPtr + 0xA0 points at the attack vars */
-#define ENTRY_BOOST_COUNTER      0x36      /* 16-bit counter in the player entry (provisional name) */
-#define HAND_SLOT_BOOST_VALUE    0x18      /* 16-bit value in a hand slot (provisional name) */
-#define HAND_SLOT_EMPTY          0xFFFF
-#define CHIP_FLAGS_OFFSET        9         /* flags byte in the chip data */
-#define CHIP_FLAG_BOOSTABLE      0x02
+enum {
+    SOUND_HOMING_BOOST_HIT = 0x8C,
+    HOMING_SPEED_STEP = 0x4000,
+    HAND_CHIP_SLOTS = 12,
+    HAND_SLOT_EMPTY = 0xFFFF,
+    CHIP_FLAG_BOOSTABLE = 0x02
+};
+
+/* A battle hand, layout as this function uses it. */
+typedef struct {
+    u8 CurrentSlot;
+    u8 pad_01[1];
+    u16 ChipIds[HAND_CHIP_SLOTS];
+    u16 ChipBoosts[HAND_CHIP_SLOTS];
+} HomingBoostHand;
 
 void homing_panelBoostChip(BattleObject *obj) {
     call_object_getCoordinatesForPanels_result_battle_homingPanelBoostChip centre;
     call_math_getPolarVector_result step;
     call_object_setPanelsFromCoordinates_result panel;
-    call_battle_findPlayer_result player;
-    u32 dx, dy, angle, oldVelocity, newVelocity, cmpValue, soundArg2;
-    u32 hand; Rec_homing_panelBoostChip_slot *slot; u32 chipId; Rec_homing_panelBoostChip_chip *chip; u32 boosted; Rec_homing_panelBoostChip_entry *entry; u32 boost; BattleObject *related;
+    FindPlayerResult player;
+    struct AIAttackVars *attackVars;
+    u32 dx, dy, angle, soundParam;
     bool arrived;
 
     /* Aim at the target panel's centre. */
@@ -26427,65 +26424,57 @@ void homing_panelBoostChip(BattleObject *obj) {
 
     /* Move along that angle at the chip's current speed. */
     step = call_math_getPolarVector(angle, obj->XVelocity);
-    obj->XCoord = obj->XCoord + step.cosOut;
-    obj->YCoord = obj->YCoord + step.negSinOut;
+    obj->XCoord += step.cosOut;
+    obj->YCoord += step.negSinOut;
 
-    /* Check the panel we are now on against the target, X first. */
-    panel = call_object_setPanelsFromCoordinates_battle_homingPanelBoostChip((u32)(uintptr_t)obj);
-    cmpValue = obj->Param3;
-    arrived = (panel.value == cmpValue);
+    /* Check the panel we are now on against the target, column first. */
+    panel = call_object_setPanelsFromCoordinates_battle_homingPanelBoostChip((uintptr_t)obj);
+    arrived = (panel.value == obj->Param3);
     if (arrived) {
-        cmpValue = obj->Param4;
-        arrived = (panel.value2 == cmpValue);
+        arrived = (panel.value2 == obj->Param4);
     }
 
     /* Not on target yet: speed up. */
     if (!arrived) {
-        oldVelocity = obj->XVelocity;
-        newVelocity = oldVelocity + HOMING_SPEED_STEP;
-        obj->XVelocity = newVelocity;
+        obj->XVelocity += HOMING_SPEED_STEP;
         return;
     }
 
     /* On target: apply the boost, play the sound, then destroy the chip. */
-    player = call_battle_findPlayer(obj->Alliance);
-    soundArg2 = player.r2;
+    soundParam = obj->Param4; /* the sound parameter starts out as the target row */
+    player = find_player_actor(obj->Alliance);
+    attackVars = (struct AIAttackVars *)&player.actor->AIDataPtr->AttackVars;
 
-    if (LD8((u32)(uintptr_t)player.r0->AIDataPtr
-            + AI_ATTACK_VARS_OFFSET + oAIAttackVars_IsInvincible) != 0) {
-        /* Invincible owner: boost the player entry's counter instead. */
-        entry = call_getEntryPtr_2036120_1D0_802E070_battle_homingPanelBoostChip(
-                    obj->Alliance);
-        boost = obj->Param2;
-        entry->unk_36 = (u32)entry->unk_36 + boost;
-        soundArg2 = boost;
+    if (attackVars->IsInvincible != 0) {
+        /* Invincible player: boost the side entry's counter instead. */
+        Rec_homing_panelBoostChip_entry *entry =
+            call_getEntryPtr_2036120_1D0_802E070_battle_homingPanelBoostChip(obj->Alliance);
+        u32 boost = obj->Param2;
+        entry->unk_36 += boost;
+        soundParam = boost;
     } else {
-        /* Normal owner: boost the chip in the owner's hand, if it is boostable. */
-        hand = call_getBattleHandAddr_8010018(obj->Alliance);
-        slot = G(Rec_homing_panelBoostChip_slot, hand + 2 * LD8(hand) + 2);
-        chipId = slot->unk_00;
+        /* Otherwise boost the current chip in the hand, if it is boostable. */
+        HomingBoostHand *hand =
+            (HomingBoostHand *)get_battle_hand_addr_getBattleHandAddr_8010018(obj->Alliance).entry_address;
+        u32 slot = hand->CurrentSlot;
+        u32 chipId = hand->ChipIds[slot];
 
         if (chipId != HAND_SLOT_EMPTY) {
-            chip = call_getChip8021DA8_battle_homingPanelBoostChip(chipId);
-            soundArg2 = 2;
+            Rec_homing_panelBoostChip_chip *chip =
+                call_getChip8021DA8_battle_homingPanelBoostChip(chipId);
+            soundParam = CHIP_FLAG_BOOSTABLE;
             if (chip->unk_09 & CHIP_FLAG_BOOSTABLE) {
-                boosted = slot->unk_18
-                        + obj->Param2;
-                slot->unk_18 = boosted;
-                soundArg2 = boosted;
+                soundParam = hand->ChipBoosts[slot] + obj->Param2;
+                hand->ChipBoosts[slot] = soundParam;
             }
         }
     }
 
-    call_PlaySoundEffect_battle_homingPanelBoostChip(SOUND_HOMING_BOOST_HIT, soundArg2);
+    call_PlaySoundEffect_battle_homingPanelBoostChip(SOUND_HOMING_BOOST_HIT, soundParam);
 
-    /* Clear the owner header's flags and mark the chip for destruction. */
-    related = obj->RelatedObject1Ptr;
-    ((ObjectHeader *)related)->Flags = 0;
+    /* Clear the related object's header flags and mark the chip for destruction. */
+    (obj->RelatedObject1Ptr)->Flags = 0;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-
-    /* The original's C/V here are PlaySoundEffect's leftovers, which this ADD does not reproduce (ADD
-     * of x + 0 gives C = V = 0). */
 }
 
 /* Thin adapter: the chip object is in r5. */

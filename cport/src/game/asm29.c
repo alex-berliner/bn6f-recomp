@@ -2797,15 +2797,11 @@ static inline call_battle_beastOutGetMapEntry_result call_battle_beastOutGetMapE
     return (call_battle_beastOutGetMapEntry_result){ G(Rec_beastOutInit_mapEntry, R0), R2 };
 }
 
-typedef struct { u32 r4, r5; } call_sprite_load_result_battle_beastOutInit_80A5AF8;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battle_beastOutInit_80A5AF8 call_sprite_load_battle_beastOutInit_80A5AF8(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battle_beastOutInit_80A5AF8){ R4, R5 };
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
+static inline u32 call_sprite_load_battle_beastOutInit_80A5AF8(u32 flags2, u32 category, u32 index, u32 r5) {
+    load_object_sprite_sprite_load(flags2, category, index, (ObjectHeader *)(G(ObjectHeader, r5)));
+    return (u32)(uintptr_t)((ObjectHeader *)(G(ObjectHeader, r5)));
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -2814,12 +2810,11 @@ static inline void call_sprite_setAnimation_battle_beastOutInit_80A5AF8(u32 anim
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8 call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -2836,11 +2831,10 @@ static inline call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit
     return (call_applyLayerEffectToOWObject_8035694_result_battle_beastOutInit_80A5AF8){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline void call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
+static inline void call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(u32 priority, u32 object) {
+    set_sprite_priority_sprite_setPriority_8002E14(priority, G(ObjectHeader, object));
 }
 
 u32 beast_out_check_unlock_flag(OverworldMapObject *obj);
@@ -2901,8 +2895,8 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, 
     obj->Z = mapEntry->unk_04 << 16;
 
     {
-        call_sprite_load_result_battle_beastOutInit_80A5AF8 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, (uintptr_t)obj);
-        obj = G(OverworldMapObject, loaded.r5);
+        u32 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, (uintptr_t)obj);
+        obj = G(OverworldMapObject, loaded);
     }
 
     /* Form id from the map entry drives the animation and the stored field. */
@@ -2912,8 +2906,8 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, OverworldMapObject *beastOut, 
     call_sprite_setAnimation_battle_beastOutInit_80A5AF8(formId, ((ObjectHeader *)obj));
 
     {
-        call_sprite_loadAnimationData_result_battle_beastOutInit_80A5AF8 anim = call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((uintptr_t)obj);
-        obj = G(OverworldMapObject, anim.r5);
+        u32 anim = call_sprite_loadAnimationData_battle_beastOutInit_80A5AF8((uintptr_t)obj);
+        obj = G(OverworldMapObject, anim);
     }
     call_sprite_noShadow_battle_beastOutInit_80A5AF8(((ObjectHeader *)obj));
 
@@ -3046,12 +3040,10 @@ static inline OverworldMapObject *call_battleObject_loadAIDataEntry_80A6014(Over
     return battleObject;
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battle_beastOutTick_80A5B70;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battle_beastOutTick_80A5B70 call_sprite_update_battle_beastOutTick_80A5B70(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battle_beastOutTick_80A5B70){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline void call_sprite_update_battle_beastOutTick_80A5B70(u32 header) {
+    sprite_update_frame(G(ObjectHeader, header));
 }
 
 /* Event flags used by the beast-out sequence, as (group, index) pairs:
@@ -3992,16 +3984,11 @@ Next getMapGroupVariant(void) {
 
 /* ── ow_spawnLogoutObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r6; } call_SpawnOverworldMapObject_result_ow_spawnLogoutObject;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_ow_spawnLogoutObject call_SpawnOverworldMapObject_ow_spawnLogoutObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_ow_spawnLogoutObject){ R1, R2, R3, R4, R6 };
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+/* generated wrapper: SpawnOverworldMapObject calls its typed function spawn_overworld_map_object directly (C values, no guest registers) */
+static inline u32 call_SpawnOverworldMapObject_ow_spawnLogoutObject(u32 index, u32 x, u32 y, u32 z, u32 objectId) {
+    spawn_overworld_map_object(index, x, y, z, objectId, false);
+    return y;
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_ow_spawnLogoutObject;
@@ -4020,7 +4007,7 @@ static inline call_PlaySoundEffect_result_ow_spawnLogoutObject call_PlaySoundEff
 
 LogoutSpawnResult spawn_logout_object(u32 r4, Rec_spawn_logout_object_r5 *r5) {
     /* Object kind 0x14 at the position stored in the block pointed to by r5. */
-    call_SpawnOverworldMapObject_result_ow_spawnLogoutObject spawned = call_SpawnOverworldMapObject_ow_spawnLogoutObject(
+    u32 spawned = call_SpawnOverworldMapObject_ow_spawnLogoutObject(
         0x14,
         r5->unk_0C,
         r5->unk_10,
@@ -4028,7 +4015,7 @@ LogoutSpawnResult spawn_logout_object(u32 r4, Rec_spawn_logout_object_r5 *r5) {
         r4);
 
     /* Play the log-out sound; the sound call gets the object's r2 from the spawn. */
-    call_PlaySoundEffect_result_ow_spawnLogoutObject sound = call_PlaySoundEffect_ow_spawnLogoutObject(SOUND_LOG_OUT_76, spawned.r2);
+    call_PlaySoundEffect_result_ow_spawnLogoutObject sound = call_PlaySoundEffect_ow_spawnLogoutObject(SOUND_LOG_OUT_76, spawned);
 
     /* r5 is restored to its value on entry, as the original's push/pop does. */
     LogoutSpawnResult result = { sound.r4, r5, sound.r6, sound.r10 };

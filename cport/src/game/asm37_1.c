@@ -702,98 +702,16 @@ Next battle_canBeastOut_8141AD2(void) {
 }
 
 /* ── beast_spawnObjectsAndSetup_8141F7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C){ R2, R3 };
-}
-
 void run_both_steps(void);
 /* generated wrapper: story_initStateAndSumFlagGroups_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
 static inline void call_sub_814189A(void) {
     run_both_steps();
 }
 
-typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C;
-/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
-static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C(void) {
-    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
-    return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C){ R0, R4, R5 };
-}
-
 u32 map_group_id_base(u32 local_index);
 /* generated wrapper: beast_getMapGroupIdBase calls its typed function map_group_id_base directly (C values, no guest registers) */
 static inline u32 call_beast_getMapGroupIdBase(u32 local_index) {
     return map_group_id_base(local_index);
-}
-
-typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3 };
-}
-
-typedef struct { u32 r5; } call_beast_setSpawnCoords_result;
-/* register form: generated wrapper: beast_setSpawnCoords has no typed C interface yet */
-static inline call_beast_setSpawnCoords_result call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(beast_setSpawnCoords);
-    return (call_beast_setSpawnCoords_result){ R5 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_SpawnObjectsFromList_result;
-/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
-static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SpawnObjectsFromList);
-    return (call_SpawnObjectsFromList_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r5; } call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_beast_spawnObjectsAndSetup_8141F7C){ R2, R5 };
-}
-
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 u8 read_elevator_hover_flag(void);
@@ -803,90 +721,100 @@ static inline bool call_owMapObject_isHoveringElevator_0809E3A2(void) {
     return ((u32)result) == 0;
 }
 
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline void call_gameState_setUnk09_8001172(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
-}
-
 void set_event_flag_e17_b0_f7(void);
 /* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-/* Constants for the movflag halves: movflag EVENT_700 sets r0 = 7, r1 = 0. */
-#define FLAG_EVENT_700_R0 7
-#define FLAG_EVENT_700_R1 0
-#define FLAG_EVENT_702_R0 7
-#define FLAG_EVENT_702_R1 2
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void zero_fill_by_word(u32 dest, u32 size);
+u32 find_enemy_index_for_map_group(void);
+EventFlagByte story_flag_test(u32 flag);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+void store_spawn_coords(u8 x, u8 y);
+u32 spawn_objects_from_list(Rec_spawner_entry *entry, u32 object);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 set_jack_out_lock_state(u8 lock_state);
+
+enum {
+    /* Event flags, as the two bytes the flag functions take. */
+    EVENT_700_HIGH = 7,
+    EVENT_700_LOW = 0,
+    EVENT_702_HIGH = 7,
+    EVENT_702_LOW = 2,
+
+    BEAST_MAP_OBJECT_INDEX = 0xD,     /* index given to each spawned map group object */
+    BEAST_SPAWN_COORD_Y = 0xF,        /* second byte of the stored spawn coordinates */
+    ELEVATOR_JACK_OUT_LOCK = 0x54,    /* jack-out lock state while on the elevator */
+};
+
+static bool is_flag_set(EventFlagByte flag) {
+    return (flag.value & flag.mask) != 0;
+}
 
 /* Battle-object setup for the beast room. Clears the saved buffer when the
  * stored spawn data no longer matches, spawns map objects for every group whose
- * flag is clear, then runs the one-off cutscene and elevator hooks. */
-static void beast_spawnObjectsAndSetup(void) {
+ * flag is clear, then runs the one-off cutscene and elevator hooks.
+ * Returns the result of clearing EVENT_700 at the end. */
+static EventFlagByte beast_spawnObjectsAndSetup(u32 map_script_state) {
     GameState *spawn_data = eToolkit.GameStatePtr;
-    u32 saved_a = spawn_data->MapGroup;
-    u32 saved_b = spawn_data->LastMapGroup;
-    u32 saved_x = spawn_data->MapNumber << 2;
-    u32 saved_y = spawn_data->LastMapNumber << 2;
+    u32 map_group = spawn_data->MapGroup;
+    u32 last_map_group = spawn_data->LastMapGroup;
+    u32 map_number_offset = spawn_data->MapNumber << 2;
+    u32 last_map_number_offset = spawn_data->LastMapNumber << 2;
 
     /* Reset the saved buffer unless EVENT_700 is clear and both pairs match. */
-    bool event700_set = !call_TestEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1).z;
-    if (event700_set || saved_a != saved_b || saved_x != saved_y) {
-        call_ZeroFillByWord(A_unk_2000BE0, ZERO_FILL_BEAST_OBJECT_BUFFER);
+    bool event700_set = is_flag_set(story_flag_test_from_immediate(EVENT_700_HIGH, EVENT_700_LOW));
+    if (event700_set || map_group != last_map_group || map_number_offset != last_map_number_offset) {
+        zero_fill_by_word(A_unk_2000BE0, ZERO_FILL_BEAST_OBJECT_BUFFER);
         call_sub_814189A();
     }
 
-    /* Spawn an overworld object for each map group whose flag is clear.
-     * r2 is carried from one spawn call to the next, starting from saved_a. */
-    u32 group_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
-    u32 entry = (u32)(uintptr_t)off_8141B18[group_index];
-    u32 carried_r2 = saved_a;
-    for (u32 group = 0; LD32(entry) != 0; group++, entry += 4) {
+    /* Spawn an overworld object for each map group whose flag is clear. The
+     * position comes from what the flag test found and the current map group. */
+    const u32 *entry = off_8141B18[find_enemy_index_for_map_group()];
+    for (u32 group = 0; *entry != 0; group++, entry++) {
         u32 map_group_base = call_beast_getMapGroupIdBase(group);
-        call_TestEventFlag_result flag = call_TestEventFlag(map_group_base);
-        if (flag.z) {
-            call_SpawnOverworldMapObject_result spawn =
-                call_SpawnOverworldMapObject(0xD, flag.r1, carried_r2, flag.r3, group);
-            carried_r2 = spawn.r2;
+        EventFlagByte flag = story_flag_test(map_group_base);
+        if (!is_flag_set(flag)) {
+            /* the flag test leaves no signed overflow behind */
+            spawn_overworld_map_object(BEAST_MAP_OBJECT_INDEX, flag.mask, map_group, flag.address,
+                                       group, false);
         }
     }
 
     /* Place the spawn point and load this group's object list. */
-    u32 coord_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
-    u8 coord = dword_8142044[coord_index];
-    call_beast_setSpawnCoords_beast_spawnObjectsAndSetup_8141F7C(coord, 0xF);
-    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C enemy =
-        call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C();
-    Rec_spawner_entry *object_list = off_8141B24[enemy.r0];
-    call_SpawnObjectsFromList((u32)(uintptr_t)object_list, enemy.r5);
+    u8 coord = dword_8142044[find_enemy_index_for_map_group()];
+    store_spawn_coords(coord, BEAST_SPAWN_COORD_Y);
+    Rec_spawner_entry *object_list = off_8141B24[find_enemy_index_for_map_group()];
+    spawn_objects_from_list(object_list, map_script_state);
 
     /* One-off cutscene, gated by EVENT_702. */
-    if (!call_TestEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1).z) {
-        call_StartCutscene_beast_spawnObjectsAndSetup_8141F7C(A_beastRoomOneOffCutscene_8089DF4, 0);
-        call_ClearEventFlagFromImmediate(FLAG_EVENT_702_R0, FLAG_EVENT_702_R1);
+    if (is_flag_set(story_flag_test_from_immediate(EVENT_702_HIGH, EVENT_702_LOW))) {
+        start_cutscene_StartCutscene(A_beastRoomOneOffCutscene_8089DF4, 0);
+        story_flag_clear_from_immediate(EVENT_702_HIGH, EVENT_702_LOW);
     }
 
     /* Elevator hover hook. */
     if (!call_owMapObject_isHoveringElevator_0809E3A2()) {
-        call_gameState_setUnk09_8001172(0x54);
+        set_jack_out_lock_state(ELEVATOR_JACK_OUT_LOCK);
         call_reqBBS_setFlag_e17b0f7_8140A00();
     }
 
-    call_ClearEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1);
+    return story_flag_clear_from_immediate(EVENT_700_HIGH, EVENT_700_LOW);
 }
 
-/* The original pushes r4-r7 on entry and pops them on exit. The callee
- * wrappers overwrite r4-r7 with their own results, so save them first
- * and restore them after the call. */
+/* The original pushes r4-r7 on entry and pops them on exit. Register code inside
+ * the callees can overwrite them, so save them first and restore them after. */
 Next beast_spawnObjectsAndSetup_8141F7C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    beast_spawnObjectsAndSetup();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    EventFlagByte cleared = beast_spawnObjectsAndSetup(R5);
+    R1 = cleared.mask;
+    R3 = cleared.address;
+    R4 = saved_r4, R5 = saved_r5;
+    R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

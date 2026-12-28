@@ -276,204 +276,116 @@ Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
 }
 
 /* ── busStation_runBusMoveSequence_controller_808F900 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
-    story_flag_clear_from_immediate(high, low);
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA7C_result;
-void tail_call_loc_808FA90(void);
-/* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C runs its typed function tail_call_loc_808FA90 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_808FA7C_result call_sub_808FA7C(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    tail_call_loc_808FA90();
-    return (call_sub_808FA7C_result){ R4, R5, R6, R7 };
-}
-
+u32 run_shared_body(u32 variant, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
 u32 owPlayer_clearWallCollision(u32 toolkit);
-/* generated wrapper: owPlayer_disableWallCollision_809e254 calls its typed function owPlayer_clearWallCollision directly (C values, no guest registers) */
-static inline void call_owPlayer_disableWallCollision_809e254(void) {
-    owPlayer_clearWallCollision(A_eToolkit);
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result;
 u32 ow_player_step_toward_target(void);
-/* register form: generated wrapper: owPlayer_stepTowardTarget runs its typed function ow_player_step_toward_target directly (the adapter's statements, no GUEST_CALL) */
-static inline call_owPlayer_stepTowardTarget_result call_owPlayer_stepTowardTarget(void) {
-    R0 = ow_player_step_toward_target();
-    SET_FLAGS_NZ(R0);
-    return (call_owPlayer_stepTowardTarget_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r4, r5; } call_sub_808FA84_result;
-/* register form: generated wrapper: ow_player_loadPlacementFromTable1_808FA84 has no typed C interface yet */
-static inline call_sub_808FA84_result call_sub_808FA84(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_player_loadPlacementFromTable1_808FA84);
-    return (call_sub_808FA84_result){ R4, R5 };
-}
-
 u32 zero_ow_player_navi_palette_index(void);
-/* generated wrapper: ZeroOWPlayerNaviPaletteIndex calls its typed function zero_ow_player_navi_palette_index directly (C values, no guest registers) */
-static inline void call_ZeroOWPlayerNaviPaletteIndex(void) {
-    zero_ow_player_navi_palette_index();
-}
-
 SpawnMapObject1bResult spawn_map_object_1b(Rec_read_map_entry_objPtr *entry, u32 savedR4, u32 savedR6);
-/* generated wrapper: ow_spawnMapObject1b calls its typed function spawn_map_object_1b directly (C values, no guest registers) */
-static inline void call_ow_spawnMapObject1b(u32 entry) {
-    spawn_map_object_1b(G(Rec_read_map_entry_objPtr, entry), 0, 0);
-}
-
 seat_bus_result seat_player_for_bus_ride(u32 caller_saved_value);
-/* generated wrapper: ow_seatPlayerForBusRide calls its typed function seat_player_for_bus_ride directly (C values, no guest registers) */
-static inline void call_ow_seatPlayerForBusRide(void) {
-    seat_player_for_bus_ride(0);
-}
-
-typedef struct { u32 r3; } call_owPlayer_enableWallCollision_809e248_result;
 u32 enable_player_wall_collision(u32 toolkit);
-/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 runs its typed function enable_player_wall_collision directly (the adapter's statements, no GUEST_CALL) */
-static inline call_owPlayer_enableWallCollision_809e248_result call_owPlayer_enableWallCollision_809e248(void) {
-    R3 = enable_player_wall_collision(R10);
-    return (call_owPlayer_enableWallCollision_809e248_result){ R3 };
-}
-
 void reset_struct2000aa0_state(void);
-/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
-static inline void call_resetStruct2000aa0State_809E3B2(void) {
-    reset_struct2000aa0_state();
-}
-
 void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
-/* generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 calls its typed function move_overworld_player directly (C values, no guest registers) */
-static inline void call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 new_x, u32 new_y, u32 new_z) {
-    move_overworld_player(new_x, new_y, new_z);
-}
-
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
-}
-
 u32 set_ow_player_facing_direction(u8 facing);
-/* generated wrapper: SetOWPlayerFacingDirection calls its typed function set_ow_player_facing_direction directly (C values, no guest registers) */
-static inline void call_SetOWPlayerFacingDirection(u32 facing) {
-    set_ow_player_facing_direction((u8)facing);
-}
-
 BbsClearResult bbs_clear_request_flag(void);
-/* generated wrapper: reqBBS_clearFlag_8140A0C calls its typed function bbs_clear_request_flag directly (C values, no guest registers) */
-static inline void call_reqBBS_clearFlag_8140A0C(void) {
-    bbs_clear_request_flag();
-}
 
-/* Offsets into the bus-ride state block (the struct pointed at by owPlayerStatePtr_808F5D4). */
-#define BUS_STATE       (A_byte_2000312 - 0x2000310)  /* byte: current sequence step   */
-#define BUS_ANIM_SELECT (A_byte_200031F - 0x2000310)  /* byte: arrival animation       */
-#define BUS_FACING      (A_byte_2000320 - 0x2000310)  /* byte: arrival facing          */
-#define BUS_RIDE_DONE   (A_byte_2000321 - 0x2000310)  /* byte: ride-started marker     */
-#define BUS_ARRIVE_X    (A_word_2000322  - 0x2000310) /* halfword: arrival x, 1/65536  */
-#define BUS_ARRIVE_Y    (A_dword_2000324 - 0x2000310) /* halfword: arrival y, 1/65536  */
+enum {
+    STEP_BEGIN = 0,                  /* ride not started yet */
+    STEP_WALK_TO_BUS = 1,            /* player walks to the bus */
+    STEP_BOARD = 2,                  /* bus spawns and the player is seated */
 
-/* Result of the sequence tick: r0 is the status (0 = ride finished,
- * 1 = still running); r4-r7 are pass-through, since the original pops
- * them back to their entry values no matter which exit it takes. */
+    PLACEMENT_SET_DEPARTURE = 0,     /* placement table set used when the ride begins */
+    PLACEMENT_SET_BOARDING = 1,      /* placement table set used when boarding */
+
+    RIDE_STARTED_MARK = 0xFF,
+    EVENT_BE4_INDEX = 0xE4,
+    EVENT_BE5_INDEX = 0xE5,
+    ARRIVAL_Z = 0x00400000
+};
+
+/* Bus-ride state block, layout as this function uses it. */
 typedef struct {
-    u32 r0;
-    u32 r4, r5, r6, r7;
-} BusRideResult;
+    u8 pad_00[2];
+    u8 State;            /* current sequence step */
+    u8 pad_03[11];
+    u8 unk_0E;
+    u8 ArrivalAnim;      /* animation at the destination */
+    u8 ArrivalFacing;    /* facing at the destination */
+    u8 RideStarted;      /* ride-started marker */
+    u16 ArrivalX;        /* whole part of the 16.16 arrival position */
+    u16 ArrivalY;
+} BusRideState;
 
-/* Run one tick of the bus-ride cutscene state machine. */
-static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
-    BusRideResult out;
-    out.r0 = 1;                 /* default exit: the ride is still in progress */
-    out.r4 = r4;
-    out.r5 = r5;
-    out.r6 = r6;
-    out.r7 = r7;
+/* Run one tick of the bus-ride cutscene state machine.
+ * Returns 1 while the ride is still running, 0 once it has finished.
+ * The two caller values are only handed on to the placement loader. */
+static u32 run_bus_ride_sequence(u32 caller_value, u32 caller_address) {
+    BusRideState *bus = (BusRideState *)owPlayerStatePtr_808F5D4;
+    u32 state = bus->State;
 
-    Rec_read_map_entry_objPtr *bus   = (Rec_read_map_entry_objPtr *)owPlayerStatePtr_808F5D4;
-    u32 state = LD8((u32)(uintptr_t)bus + BUS_STATE);
-
-    /* Step 0: the ride has not started yet - mark it started, clear the
-     * two gate event flags and set up the bus approach. */
-    if ((s32)state <= 0) {
-        ST8((u32)(uintptr_t)bus + BUS_RIDE_DONE, 0xFF);
-        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE4);    /* EVENT_BE4 */
-        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE5);    /* EVENT_BE5 */
-        call_sub_808FA7C_result begin = call_sub_808FA7C(state, (u32)(uintptr_t)bus, r6, r7);
-        state = begin.r4;
-        bus   = G(Rec_read_map_entry_objPtr, begin.r5);
-        r6    = begin.r6;
-        r7    = begin.r7;
-        call_owPlayer_disableWallCollision_809e254();
-        state = state + 1;
-        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
+    /* The ride has not started yet: mark it started, clear the two gate
+     * event flags and set up the bus approach. */
+    if (state == STEP_BEGIN) {
+        bus->RideStarted = RIDE_STARTED_MARK;
+        story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE4_INDEX);
+        story_flag_clear_from_immediate(EVENT_FLAG_BANK_BUS_RIDE, EVENT_BE5_INDEX);
+        state = run_shared_body(PLACEMENT_SET_DEPARTURE, state, (uintptr_t)bus,
+                                caller_value, caller_address);
+        owPlayer_clearWallCollision(A_eToolkit);
+        state++;
+        bus->State = state;
     }
 
-    /* Step 1: step the player towards the bus until it has reached it. */
-    if ((s32)state <= 1) {
-        if (!call_owPlayer_stepTowardTarget().z)
-            return out;                 /* player still walking: keep riding */
-        state = state + 1;
-        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
+    /* Step the player towards the bus until it has reached it. */
+    if (state <= STEP_WALK_TO_BUS) {
+        if (ow_player_step_toward_target() != 0)
+            return 1;                   /* player still walking */
+        state++;
+        bus->State = state;
     }
 
-    /* Step 2: the bus has pulled in - reset the player's navi palette,
-     * spawn the bus map object and seat the player inside it. */
-    if ((s32)state <= 2) {
-        call_sub_808FA84_result arrive = call_sub_808FA84(state, (u32)(uintptr_t)bus, r6, r7);
-        state = arrive.r4;
-        bus   = G(Rec_read_map_entry_objPtr, arrive.r5);
-        call_ZeroOWPlayerNaviPaletteIndex();
-        call_ow_spawnMapObject1b((u32)(uintptr_t)bus);
-        call_ow_seatPlayerForBusRide();
-        state = state + 1;
-        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
-        return out;
+    /* The bus has pulled in: reset the player's navi palette, spawn the
+     * bus map object and seat the player inside it. */
+    if (state <= STEP_BOARD) {
+        state = run_shared_body(PLACEMENT_SET_BOARDING, state, (uintptr_t)bus,
+                                caller_value, caller_address);
+        zero_ow_player_navi_palette_index();
+        spawn_map_object_1b((Rec_read_map_entry_objPtr *)bus, 0, 0);
+        seat_player_for_bus_ride(0);
+        state++;
+        bus->State = state;
+        return 1;
     }
 
-    /* Step 3: ride over - walk the player off the bus, then restore wall
-     * collision and place the player at the arrival coordinates. */
-    if (!call_owPlayer_stepTowardTarget().z)
-        return out;
+    /* Ride over: walk the player off the bus, then restore wall collision
+     * and place the player at the arrival coordinates. */
+    if (ow_player_step_toward_target() != 0)
+        return 1;
 
-    call_owPlayer_enableWallCollision_809e248();
-    state = 0;
-    ST8((u32)(uintptr_t)bus + BUS_STATE, state);
-    call_resetStruct2000aa0State_809E3B2();
+    enable_player_wall_collision(A_eToolkit);
+    bus->State = STEP_BEGIN;
+    reset_struct2000aa0_state();
 
-    u32 x = LD16((u32)(uintptr_t)bus + BUS_ARRIVE_X) << 16;
-    u32 y = LD16((u32)(uintptr_t)bus + BUS_ARRIVE_Y) << 16;
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
-        x, y, 0x00400000);
+    u32 x = bus->ArrivalX << 16;
+    u32 y = bus->ArrivalY << 16;
+    move_overworld_player(x, y, ARRIVAL_Z);
 
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(LD8((u32)(uintptr_t)bus + BUS_ANIM_SELECT));
-    call_SetOWPlayerFacingDirection(LD8((u32)(uintptr_t)bus + BUS_FACING));
-    call_reqBBS_clearFlag_8140A0C();
+    set_owPlayer_fixed_animation_select(bus->ArrivalAnim);
+    set_ow_player_facing_direction(bus->ArrivalFacing);
+    bbs_clear_request_flag();
 
-    out.r0 = 0;                 /* ride complete */
-    return out;
+    return 0;                           /* ride complete */
 }
 
 /* busStation_runBusMoveSequence_controller_808F900(r4-r7 passed through) -> r0, nz */
 Next busStation_runBusMoveSequence_controller_808F900(void) {
-    BusRideResult res = run_bus_ride_sequence(R4, R5, R6, R7);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = run_bus_ride_sequence(saved6, saved7);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

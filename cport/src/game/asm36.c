@@ -12020,28 +12020,10 @@ static inline bool call_IsButtonPressed_submenu_beastSpTextStateTick_8133B18(u32
     return (r0 & result) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_beastSpTextStateTick_8133B18 call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_beastSpTextStateTick_8133B18(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript2028A20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7 };
-}
-
 void submenu_store_unk26(u16 value);
 /* generated wrapper: submenu_setUnk26 calls its typed function submenu_store_unk26 directly (C values, no guest registers) */
 static inline void call_submenu_setUnk26_submenu_beastSpTextStateTick_8133B18(u32 value) {
     submenu_store_unk26((u16)value);
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_battle_setFieldsFromObj_81340FC_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: battle_setFieldsFromObj_81340FC has no typed C interface yet */
-static inline call_battle_setFieldsFromObj_81340FC_result_submenu_beastSpTextStateTick_8133B18 call_battle_setFieldsFromObj_81340FC_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setFieldsFromObj_81340FC);
-    return (call_battle_setFieldsFromObj_81340FC_result_submenu_beastSpTextStateTick_8133B18){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
 void run_all_update_handlers(void);
@@ -12050,90 +12032,60 @@ static inline void call_entity_runAllUpdateHandlers_80465BC_submenu_beastSpTextS
     run_all_update_handlers();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_submenu_beastSpTextStateTick_8133B18 call_battle_updateEStructSprites_80465F8_submenu_beastSpTextStateTick_8133B18(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
+BattleFieldsResult setBattleFieldsFromObject(SubMenu *obj);
+EStructLastValues update_estruct_sprites(void);
+void run_shield_or_status_effect_action(u32 object);
+spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 kept_a, u32 effect_context, u32 kept_c);
+void ensure_submenu_cleared(u32 entry_r5);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
+void apply_beast_status_effect(u32 object);
+void resolve_table_entry_fixed_args(SubMenu *submenu_addr);
 
-typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: battleObject_runActionShieldOrStatusEffect_81345D4 has no typed C interface yet */
-static inline call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_beastSpTextStateTick_8133B18 call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runActionShieldOrStatusEffect_81345D4);
-    return (call_battleObject_runActionShieldOrStatusEffect_81345D4_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7 };
-}
+enum {
+    STEP_SAVE_AND_SWITCH = 0x30,  /* step on which the current step is saved and replaced */
+    STEP_AFTER_SAVE = 8,
+    CANCEL_TEXT_SCRIPT = 0xB,     /* script run when B cancels the text */
+    CANCEL_STATE = 4,
+    CANCEL_STEP = 4
+};
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: battle_spawnFixedArgEffect_wrapper_81345E8 has no typed C interface yet */
-static inline call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_beastSpTextStateTick_8133B18 call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_spawnFixedArgEffect_wrapper_81345E8);
-    return (call_battle_spawnFixedArgEffect_wrapper_81345E8_result_submenu_beastSpTextStateTick_8133B18){ R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
-static inline call_submenu_clearBgIfClosed_8134594_result_submenu_beastSpTextStateTick_8133B18 call_submenu_clearBgIfClosed_8134594_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_clearBgIfClosed_8134594);
-    return (call_submenu_clearBgIfClosed_8134594_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
-static inline call_object_resolveTableEntryByIndex_8134538_result_submenu_beastSpTextStateTick_8133B18 call_object_resolveTableEntryByIndex_8134538_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
-    return (call_object_resolveTableEntryByIndex_8134538_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: battleObject_runBeastStatusEffect_81345B0 has no typed C interface yet */
-static inline call_battleObject_runBeastStatusEffect_81345B0_result_submenu_beastSpTextStateTick_8133B18 call_battleObject_runBeastStatusEffect_81345B0_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
-    return (call_battleObject_runBeastStatusEffect_81345B0_result_submenu_beastSpTextStateTick_8133B18){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_resolveTableEntryWrapper_8134548_result_submenu_beastSpTextStateTick_8133B18;
-/* register form: generated wrapper: object_resolveTableEntryWrapper_8134548 has no typed C interface yet */
-static inline call_object_resolveTableEntryWrapper_8134548_result_submenu_beastSpTextStateTick_8133B18 call_object_resolveTableEntryWrapper_8134548_submenu_beastSpTextStateTick_8133B18(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
-    return (call_object_resolveTableEntryWrapper_8134548_result_submenu_beastSpTextStateTick_8133B18){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+/* Per-frame tick of the beast-SP text state: handle the step change or a B cancel,
+ * then keep the battle scene behind the text updating.
+ * submenu is the address of the submenu state, sSubmenu. */
 void tick_beast_sp_text_state(u32 scriptContext, u32 submenu) {
-    if (call_submenu_getUnk02_submenu_beastSpTextStateTick_8133B18() == 0x30) {
-        /* Save the current text state before switching to state 8. */
-        ST8(submenu + 0xD, LD8(submenu + 2));
-        ST8(submenu + 2, 8);
+    SubMenu *menu = &sSubmenu;
+
+    if (call_submenu_getUnk02_submenu_beastSpTextStateTick_8133B18() == STEP_SAVE_AND_SWITCH) {
+        /* Save the current step before switching to the next one. */
+        menu->YesNoCursor = menu->JumpOffset02;
+        menu->JumpOffset02 = STEP_AFTER_SAVE;
     } else if (!call_IsButtonPressed_submenu_beastSpTextStateTick_8133B18(JOYPAD_B)) {
-        /* Run the cancel script and reset the submenu state. */
-        submenu = call_chatbox_runScript_803FD9C_on_eTextScript2028A20_submenu_beastSpTextStateTick_8133B18(
-            0xB, scriptContext, submenu).r5;
-        ST8(submenu + 1, 4);
-        ST8(submenu + 2, 4);
-        ST8(submenu + 3, 0);
+        /* B pressed: run the cancel script and reset the submenu state. */
+        run_eTextScript2028A20_script(CANCEL_TEXT_SCRIPT, scriptContext, submenu);
+        menu->JumpOffset01 = CANCEL_STATE;
+        menu->JumpOffset02 = CANCEL_STEP;
+        menu->JumpOffset03 = 0;
         call_submenu_setUnk26_submenu_beastSpTextStateTick_8133B18(0);
     }
 
     /* Keep battle entities, sprites and effects updating during the text. */
-    call_battle_setFieldsFromObj_81340FC_submenu_beastSpTextStateTick_8133B18(submenu);
+    setBattleFieldsFromObject(menu);
     call_entity_runAllUpdateHandlers_80465BC_submenu_beastSpTextStateTick_8133B18();
-    call_battle_updateEStructSprites_80465F8_submenu_beastSpTextStateTick_8133B18();
-    call_battleObject_runActionShieldOrStatusEffect_81345D4_submenu_beastSpTextStateTick_8133B18(submenu);
-    call_battle_spawnFixedArgEffect_wrapper_81345E8_submenu_beastSpTextStateTick_8133B18(submenu);
-    call_submenu_clearBgIfClosed_8134594_submenu_beastSpTextStateTick_8133B18(submenu);
-    call_object_resolveTableEntryByIndex_8134538_submenu_beastSpTextStateTick_8133B18(submenu);
-    call_battleObject_runBeastStatusEffect_81345B0_submenu_beastSpTextStateTick_8133B18(submenu);
-    call_object_resolveTableEntryWrapper_8134548_submenu_beastSpTextStateTick_8133B18(submenu);
+    update_estruct_sprites();
+    run_shield_or_status_effect_action(submenu);
+    /* The last argument is only handed back in the result, which is not used here. */
+    battle_spawnFixedArgEffect_wrapper(scriptContext, submenu, 0);
+    ensure_submenu_cleared(submenu);
+    menu = resolve_table_entry_by_index(menu).value_b;
+    apply_beast_status_effect((uintptr_t)menu);
+    resolve_table_entry_fixed_args(menu);
 }
 
 Next submenu_beastSpTextStateTick_8133B18(void) {
+    u32 savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
     tick_beast_sp_text_state(R4, R5);
+    R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     RETURN_TO_CALLER();
 }
 

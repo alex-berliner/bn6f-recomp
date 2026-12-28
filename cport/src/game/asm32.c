@@ -2484,17 +2484,10 @@ static inline void call_object_spawnCollisionRegion(u32 r0, u32 r1, u32 r2, u32 
     spawn_collision_region_impl(r0, r1, r2, r3, r4, G(BattleObject, r5), r6, r7);
 }
 
-typedef struct { u32 r1, r2, r3, r8; } call_battleObject_spawnPanelEffects_801BD3C_result;
-/* register form: generated wrapper: battleObject_spawnPanelEffects_801BD3C has no typed C interface yet */
-static inline call_battleObject_spawnPanelEffects_801BD3C_result call_battleObject_spawnPanelEffects_801BD3C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R7 = r7;
-    GUEST_CALL(battleObject_spawnPanelEffects_801BD3C);
-    return (call_battleObject_spawnPanelEffects_801BD3C_result){ R1, R2, R3, R8 };
+PanelEffectsResult panel_effects_values(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object, u32 listSpawnArg);
+/* generated wrapper: battleObject_spawnPanelEffects_801BD3C calls its typed function panel_effects_values directly (C values, no guest registers) */
+static inline u32 call_battleObject_spawnPanelEffects_801BD3C(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 object, u32 listSpawnArg) {
+    return panel_effects_values(panelX, panelY, effect, spec, object, listSpawnArg).effectOrRequired;
 }
 
 typedef struct { u32 r1; } call_battle_ResetObjectTimerTo8_80C4072_result_ai_chargedPanelStrikeUpdate;
@@ -2538,7 +2531,7 @@ static u32 charged_panel_strike_hit(BattleObject *obj, AIAttackVars *attackVars)
     u32 panelY = obj->PanelY;
     u32 facing = obj->Alliance ^ obj->DirectionFlip;
     u32 soundArg = call_battleObject_spawnPanelEffects_801BD3C(panelX, panelY, 0x32, 0x10,
-                                                               facing, 0).r2;
+                                                               facing, 0);
 
     call_battle_ResetObjectTimerTo8_80C4072_ai_chargedPanelStrikeUpdate(obj->ExtraWord64);
     obj->ExtraWord64 = 0;

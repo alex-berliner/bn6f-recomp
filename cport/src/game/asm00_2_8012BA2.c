@@ -17211,62 +17211,15 @@ Next battleAdvanceObjectPhase_8016D08(void) {
 }
 
 /* ── battleObject_landOnDestinationPanel_8016D8C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C call_object_getCoordinatesForPanels_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1 };
-}
-
-typedef struct { u32 r0, r3; } call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: IsR2BetweenR0AndR1 has no typed C interface yet */
-static inline call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(IsR2BetweenR0AndR1);
-    return (call_IsR2BetweenR0AndR1_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R3 };
-}
-
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
-
-typedef struct { PanelData *r0; u32 r3; } call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
-static inline call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C call_object_getPanelDataOffset_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelDataOffset);
-    return (call_object_getPanelDataOffset_result_battleObject_landOnDestinationPanel_8016D8C){ G(PanelData, R0), R3 };
-}
-
-typedef struct { u32 r3, r5, r6, r7; bool z, n; } call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: battle_objectCheckPanelByAlliance_800E5AC has no typed C interface yet */
-static inline call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_objectCheckPanelByAlliance_800E5AC);
-    return (call_battle_objectCheckPanelByAlliance_800E5AC_result_battleObject_landOnDestinationPanel_8016D8C){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* prototypes of the game functions it calls */
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+u32 is_value_in_range(s32 value, s32 bound_a, s32 bound_b);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
+PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check_panel_by_alliance(u32 panel_x, u32 panel_y, u32 r3_in, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
 
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
 /* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
@@ -17274,61 +17227,52 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_landOnDesti
     set_coordinates_from_panels(battleObject_addr);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_battleObject_landOnDestinationPanel_8016D8C){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SLIDE_PANEL_TYPE_ICE = 7,
+    SLIDE_IMMUNE_ELEMENT_AQUA = 2,
+    LANDED_CUR_PHASE = 0x14,
+    LANDED_MOVE_SUB_STATE = 8
+};
 
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_battleObject_landOnDestinationPanel_8016D8C){ R5, R6 };
-}
+typedef struct {
+    u32 slideRow;                /* row of the latest slide attempt, else the value passed in */
+    u32 rowDeltaOrObjectFlags;   /* row change of the collision update, or the flags from the new reservation */
+    /* What the last panel check handed back. When no new reservation is made,
+     * its first member holds the previous row of the collision update instead. */
+    PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC panelCheck;
+} LandingResult;
 
-static u32 land_on_destination_panel(BattleObject *object, u32 nextX, u32 nextY) {
-    call_object_getCoordinatesForPanels_result_battleObject_landOnDestinationPanel_8016D8C destination =
-        call_object_getCoordinatesForPanels_battleObject_landOnDestinationPanel_8016D8C(
-            object->FuturePanelX,
-            object->FuturePanelY);
+static LandingResult land_on_destination_panel(BattleObject *object, u32 slideRow) {
+    PanelPos_object_getCoordinatesForPanels destination =
+        panel_to_screen_coords(object->FuturePanelX, object->FuturePanelY);
 
     /* Reaching the destination on either axis completes this step. */
     u32 oldX = object->XCoord;
     u32 newX = oldX + object->XVelocity;
     object->XCoord = newX;
 
-    if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newX, oldX, destination.r0).r0) {
+    if (!is_value_in_range(destination.x, newX, oldX)) {
         u32 oldY = object->YCoord;
         u32 newY = oldY + object->YVelocity;
         object->YCoord = newY;
 
-        if (!call_IsR2BetweenR0AndR1_battleObject_landOnDestinationPanel_8016D8C(newY, oldY, destination.r1).r0) {
+        if (!is_value_in_range(destination.y, newY, oldY)) {
             /* Still moving between panels. */
-            call_object_setPanelsFromCoordinates_battleObject_landOnDestinationPanel_8016D8C((u32)(uintptr_t)object);
-            call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C((u32)(uintptr_t)object);
-            return nextY;
+            update_object_panels(object);
+            CollisionPanelsResult moving = update_collision_panels_object_updateCollisionPanels(object);
+            return (LandingResult){ slideRow, moving.delta_y, { moving.old_y, 0, 0 } };
         }
     }
 
-    call_object_removePanelReserve_battleObject_landOnDestinationPanel_8016D8C(
-        object->FuturePanelX,
-        object->FuturePanelY, (u32)(uintptr_t)object);
+    remove_panel_reserve(object->FuturePanelX, object->FuturePanelY, (uintptr_t)object);
 
-    PanelData *panel = call_object_getPanelDataOffset_battleObject_landOnDestinationPanel_8016D8C(
-        object->FuturePanelX,
-        object->FuturePanelY).r0;
+    PanelDataLookup lookup = panel_data_lookup(object->FuturePanelX, object->FuturePanelY);
 
     /* Ice extends the slide unless the object is Aqua element. */
-    if (panel->Type == 7) {
+    if (lookup.panelData->Type == SLIDE_PANEL_TYPE_ICE) {
         CollisionData *collision = object->CollisionDataPtr;
-        if (collision->PrimaryElement != 2) {
-            u32 steps = object->PhaseInitialized;
-            object->PhaseInitialized = steps + 1;
-        }
+        if (collision->PrimaryElement != SLIDE_IMMUNE_ELEMENT_AQUA)
+            object->PhaseInitialized++;
     }
 
     s32 stepsLeft = object->PhaseInitialized - 1;
@@ -17336,31 +17280,34 @@ static u32 land_on_destination_panel(BattleObject *object, u32 nextX, u32 nextY)
 
     if (stepsLeft > 0) {
         /* Continue in the same direction if the next panel is available. */
-        nextX = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
-        nextY = object->FuturePanelY + (s8)object->ContactOffsetY;
+        u32 slideColumn = object->FuturePanelX + (s8)object->ContactPanelOffsetX;
+        slideRow = object->FuturePanelY + (s8)object->ContactOffsetY;
 
-        if (!call_battle_objectCheckPanelByAlliance_800E5AC_battleObject_landOnDestinationPanel_8016D8C(
-                nextX, nextY, (u32)(uintptr_t)object).z) {
-            object->FuturePanelX = nextX;
-            object->FuturePanelY = nextY;
-            call_object_reservePanel_battleObject_landOnDestinationPanel_8016D8C(nextX, nextY, (u32)(uintptr_t)object);
-            return nextY;
+        PanelCheckResult_battle_objectCheckPanelByAlliance_800E5AC check =
+            check_panel_by_alliance(slideColumn, slideRow, lookup.checkedIndex, object);
+        if (check.flag_a + check.flag_b != 0) {
+            object->FuturePanelX = slideColumn;
+            object->FuturePanelY = slideRow;
+            reserve_panel_result reservation = reserve_panel(slideColumn, slideRow, (ObjectHeader *)object);
+            return (LandingResult){ slideRow, reservation.object_flags, check };
         }
     }
 
     /* Finish movement at the center of the destination panel. */
     object->PanelXY = object->FuturePanelXY;
     call_object_setCoordinatesFromPanels_battleObject_landOnDestinationPanel_8016D8C(object);
-    call_object_updateCollisionPanels_battleObject_landOnDestinationPanel_8016D8C((u32)(uintptr_t)object);
-    object->CurPhase = 0x14;
-    object->MoveSubState = 8;
+    CollisionPanelsResult landed = update_collision_panels_object_updateCollisionPanels(object);
+    object->CurPhase = LANDED_CUR_PHASE;
+    object->MoveSubState = LANDED_MOVE_SUB_STATE;
 
-    return nextY;
+    return (LandingResult){ slideRow, landed.delta_y, { landed.old_y, 0, 0 } };
 }
 
 Next battleObject_landOnDestinationPanel_8016D8C(void) {
-    u32 result = land_on_destination_panel(G(BattleObject, R5), R6, R7);
-    R7 = result;
+    LandingResult result = land_on_destination_panel(G(BattleObject, R5), R7);
+    R1 = result.rowDeltaOrObjectFlags;
+    R3 = result.panelCheck.r3;
+    R7 = result.slideRow;
     RETURN_TO_CALLER();
 }
 

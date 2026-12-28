@@ -1351,7 +1351,7 @@ void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u32 objec
 }
 
 /* Spawn the panel effects and return the values left for the caller. */
-static PanelEffectsResult panel_effects_values(u32 panelX, u32 panelY, u32 effect, u32 spec,
+PanelEffectsResult panel_effects_values(u32 panelX, u32 panelY, u32 effect, u32 spec,
                                                u32 object, u32 listSpawnArg) {
     PanelEffectsResult result;
     spawn_panel_effects(panelX, panelY, effect, spec, object, listSpawnArg, &result);
@@ -3176,51 +3176,13 @@ Next battle_drawOrderBGSelectionArrows_801C640(void) {
 
 /* ── battle_drawSelectedChipNameAndDamage_801C6EE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; } call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE call_call_sub_3005EBA_battle_drawSelectedChipNameAndDamage_801C6EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE){ R2, R4, R5, R6, R7 };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
-typedef struct { u32 r0, r1, r2, r3, r5; } call_battle_getSelectedChipForUse_800ED90_result;
-/* register form: generated wrapper: battle_getSelectedChipForUse_800ED90 has no typed C interface yet */
-static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSelectedChipForUse_800ED90(u32 r0, u32 r4, u32 r6) {
-    R0 = r0;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(battle_getSelectedChipForUse_800ED90);
-    return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5 };
-}
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 saved_value, Struct2035280 *saved_state, u32 saved_context, u32 saved_address);
 
 NameTextTableSelection select_name_text_table(u32 chip_id);
-typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027D10_result;
-/* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
-static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 chip_id) {
-    NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result){ (u32)(uintptr_t)result.text_table, result.index };
-}
 
-typedef struct { u32 r0, r5, r6, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE call_renderTextGfx_8045F8C_battle_drawSelectedChipNameAndDamage_801C6EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE){ R0, R5, R6, R8, R9, R10, R11, R12 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count);
 /* generated wrapper: bg_writeTileIdRow_80018E0 calls its typed function bg_write_tile_row directly (C values, no guest registers) */
@@ -3247,136 +3209,119 @@ static inline u32 call_countHexDigits_8000C5C(u32 value) {
 }
 
 ChipCategoryResult classify_chip_category(BattleObject *battleObject, u32 chipId, u32 flags, u32 extra);
-/* generated wrapper: battle_aiClassifyChipCategory_8012A38 calls its typed function classify_chip_category directly (C values, no guest registers) */
-static inline u32 call_battle_aiClassifyChipCategory_8012A38(u32 battleObject, u32 chipId, u32 flags, u32 extra) {
-    return classify_chip_category(G(BattleObject, battleObject), chipId, flags, extra).category;
-}
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
-/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_CopyBackgroundTiles_battle_drawSelectedChipNameAndDamage_801C6EE(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
-}
 
-#define CHIP_DATA_FLAGS        9       /* byte offset in the chip data entry */
 #define CHIP_FLAG_SHOW_DAMAGE  2
 
-#define SAVED_REGS_SIZE        20      /* room of the original's push {r4-r7,lr} */
-#define LOCALS_SIZE            0x30
-#define LOCAL_CHIP_ID          0
-#define LOCAL_DAMAGE           4
-#define LOCAL_BONUS            8
-#define LOCAL_TILES            0xC     /* 9x2 tile ids for the damage text */
-#define TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE         0x12    /* 9 tiles of 2 bytes */
+enum {
+    CHIP_TEXT_ROW = 0x12,        /* top tile row of the chip text */
+    CHIP_TEXT_BG = 3,            /* background block the chip text is drawn in */
+    CHIP_TEXT_COLUMNS = 0x11,    /* width of the cleared chip text area */
+    CHIP_TEXT_ROWS = 2,
+    NAME_VRAM = 0x600CB00,       /* where the name glyphs are rendered */
+    NAME_RENDER_WIDTH = 8,
+    NAME_RENDER_LINES = 1,
+    DAMAGE_COLUMNS = 9,          /* size of the damage text's tile buffer */
+    TILE_TOP = 0,                /* each glyph is a top tile and a bottom tile */
+    TILE_BOTTOM = 1,
+    TILES_PER_DIGIT = 2,
+    BCD_DIGIT_MASK = 0xF,
+    TILE_DIGIT_0 = 0xD1B8,
+    TILE_PLUS_TOP = 0xD1CE,
+    TILE_PLUS_BOTTOM = 0xD1CF,
+    TILE_MARK_LEFT_TOP = 0xD1D2, /* the mark is two glyph columns wide */
+    TILE_MARK_LEFT_BOTTOM = 0xD1D3,
+    TILE_MARK_RIGHT_TOP = 0xD1D4,
+    TILE_MARK_RIGHT_BOTTOM = 0xD1D5
+};
 
-#define TILE_DIGIT_0           0xD1B8  /* each glyph is a top tile and a bottom tile */
-#define TILE_PLUS              0xD1CE
-#define TILE_MARK              0xD1D2  /* two glyph columns wide */
-
+/* layout as this function uses it: the battle actor whose selected chip is shown */
 typedef struct {
-    u32 r4, r5, r6, r7;
-} ChipTextSavedRegs;
+    u8 pad_00[0x48];
+    BattleObject *actor;
+} ChipTextBattleRecord;
 
-/* Write a BCD number's glyphs right to left, ending at lastCell.
- * Returns the cell just left of the number. */
-static u32 write_damage_digits(u32 lastCell, u32 bcd, u32 digitCount) {
-    u32 cell = lastCell;
+/* Write a BCD number's glyphs right to left, ending at lastColumn. */
+static void write_damage_digits(u16 tiles[CHIP_TEXT_ROWS][DAMAGE_COLUMNS], u32 lastColumn, u32 bcd, u32 digitCount) {
+    u32 column = lastColumn;
 
     do {
-        u32 tile = TILE_DIGIT_0 + (bcd & 0xF) * 2;
-        ST16(cell, tile);
-        ST16(cell + TILE_ROW_BYTES_battle_drawSelectedChipNameAndDamage_801C6EE, tile + 1);
-        cell -= 2;
+        u32 tile = TILE_DIGIT_0 + (bcd & BCD_DIGIT_MASK) * TILES_PER_DIGIT;
+        tiles[TILE_TOP][column] = tile;
+        tiles[TILE_BOTTOM][column] = tile + 1;
+        column--;
         bcd >>= 4;
     } while (--digitCount != 0);
-
-    return cell;
 }
 
-/* Build the "damage + bonus" tiles in the frame and copy them to the background
- * at the given column. */
-static void draw_chip_damage(u32 frame, u32 column) {
-    u32 tiles = frame + LOCAL_TILES;
+/* Build the "damage + bonus" tiles and copy them to the background at the
+ * given column. */
+static void draw_chip_damage(u32 chipId, u32 damage, u32 bonus, u32 column) {
+    u16 tiles[CHIP_TEXT_ROWS][DAMAGE_COLUMNS] = { { 0 } };
 
-    u32 damageBcd = call_memory_bcdConvert(LD32(frame + LOCAL_DAMAGE));
+    u32 damageBcd = call_memory_bcdConvert(damage);
     u32 cellCount = call_countHexDigits_8000C5C(damageBcd);
-    u32 cursor = write_damage_digits(tiles + cellCount * 2 - 2, damageBcd, cellCount);
+    write_damage_digits(tiles, cellCount - 1, damageBcd, cellCount);
 
-    u32 bonus = LD32(frame + LOCAL_BONUS);
     if (bonus != 0) {
         u32 bonusBcd = call_memory_bcdConvert(bonus);
         u32 bonusDigits = call_countHexDigits_8000C5C(bonusBcd);
-        Rec_draw_chip_damage_plusCell *plusCell = G(Rec_draw_chip_damage_plusCell, tiles + cellCount * 2);
 
-        plusCell->unk_00 = TILE_PLUS;
-        plusCell->unk_12 = TILE_PLUS + 1;
-        cursor = write_damage_digits((uintptr_t)plusCell + bonusDigits * 2, bonusBcd, bonusDigits);
+        tiles[TILE_TOP][cellCount] = TILE_PLUS_TOP;
+        tiles[TILE_BOTTOM][cellCount] = TILE_PLUS_BOTTOM;
+        write_damage_digits(tiles, cellCount + bonusDigits, bonusBcd, bonusDigits);
         cellCount += bonusDigits + 1;
     }
 
-    /* the classifier also receives the digit cursor in r2 */
-    u32 category = call_battle_aiClassifyChipCategory_8012A38(
-        LD32(A_eStruct2035280 + 0x48), LD32(frame + LOCAL_CHIP_ID), cursor, 0);
+    u32 category = classify_chip_category(
+        ((ChipTextBattleRecord *)&eStruct2035280)->actor, chipId, 0, 0).category;
     if (category != 0) {
-        Rec_draw_chip_damage_markCell *markCell = G(Rec_draw_chip_damage_markCell, tiles + cellCount * 2);
-        markCell->unk_00 = TILE_MARK;
-        markCell->unk_12 = TILE_MARK + 1;
-        markCell->unk_02 = TILE_MARK + 2;
-        markCell->unk_14 = TILE_MARK + 3;
+        tiles[TILE_TOP][cellCount] = TILE_MARK_LEFT_TOP;
+        tiles[TILE_BOTTOM][cellCount] = TILE_MARK_LEFT_BOTTOM;
+        tiles[TILE_TOP][cellCount + 1] = TILE_MARK_RIGHT_TOP;
+        tiles[TILE_BOTTOM][cellCount + 1] = TILE_MARK_RIGHT_BOTTOM;
     }
 
-    call_CopyBackgroundTiles_battle_drawSelectedChipNameAndDamage_801C6EE(column, 0x12, 3, tiles, 9, 2);
+    copy_background_tile_block(column, CHIP_TEXT_ROW, CHIP_TEXT_BG, &tiles[TILE_TOP][0], DAMAGE_COLUMNS, CHIP_TEXT_ROWS);
 }
 
 /* Clear the chip text area, then draw the selected chip's name and, for
  * damaging chips, its damage. */
-static void draw_selected_chip_text(u32 frame) {
-    for (u32 offset = 0; offset < LOCALS_SIZE; offset += 4)
-        ST32(frame + offset, 0);
+static void draw_selected_chip_text(u32 callerContext, u32 callerAddress) {
+    fill_background_rect(0, CHIP_TEXT_ROW, CHIP_TEXT_BG, 0, CHIP_TEXT_COLUMNS, CHIP_TEXT_ROWS);
 
-    call_call_sub_3005EBA_result_battle_drawSelectedChipNameAndDamage_801C6EE cleared = call_call_sub_3005EBA_battle_drawSelectedChipNameAndDamage_801C6EE(0, 0x12, 3, 0, 0x11, 2);
-
-    call_battle_getSelectedChipForUse_800ED90_result chip =
-        call_battle_getSelectedChipForUse_800ED90(
-            LD32(A_eStruct2035280 + 0x48), cleared.r4, cleared.r6);
-    if (chip.r3 == 0)
+    ChipSelection_battle_getSelectedChipForUse_800ED90 selection = select_chip_for_use(
+        ((ChipTextBattleRecord *)&eStruct2035280)->actor, CHIP_TEXT_COLUMNS, NULL, callerContext, callerAddress);
+    if (selection.chips_held == 0)
         return;
 
-    ST32(frame + LOCAL_CHIP_ID, chip.r0);
-    ST32(frame + LOCAL_DAMAGE, chip.r1);
-    ST32(frame + LOCAL_BONUS, chip.r2);
+    u32 chipId = selection.chip;
+    u32 damage = selection.chip_stat;
+    u32 bonus = selection.damage;
 
     /* render the name; the result is its width in tiles */
-    call_chip_SelectNameTextTable_8027D10_result name =
-        call_chip_SelectNameTextTable_8027D10(chip.r0);
-    u32 nameWidth = call_renderTextGfx_8045F8C_battle_drawSelectedChipNameAndDamage_801C6EE(
-        name.text_table, name.index, A_byte_203EBA0, 0x600CB00, 8, 1, A_dword_86B7AE0, 0).r0;
+    NameTextTableSelection name = select_name_text_table(chipId);
+    u32 nameWidth = render_text_entry(
+        name.text_table, name.index, A_byte_203EBA0, NAME_VRAM,
+        NAME_RENDER_WIDTH, NAME_RENDER_LINES, A_dword_86B7AE0, 0).glyph_count;
 
-    call_bg_writeTileIdRow_80018E0(0, 0x12, 3, A_byte_801D944, nameWidth);
-    call_bg_writeTileIdRow_80018E0(0, 0x13, 3, A_byte_801D954, nameWidth);
+    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW, CHIP_TEXT_BG, A_byte_801D944, nameWidth);
+    call_bg_writeTileIdRow_80018E0(0, CHIP_TEXT_ROW + 1, CHIP_TEXT_BG, A_byte_801D954, nameWidth);
 
-    Rec_draw_selected_chip_text_chipData *chipData = call_getChip8021DA8(LD32(frame + LOCAL_CHIP_ID));
+    Rec_draw_selected_chip_text_chipData *chipData = call_getChip8021DA8(chipId);
     if (chipData->unk_09 & CHIP_FLAG_SHOW_DAMAGE)
-        draw_chip_damage(frame, nameWidth);
-}
-
-/* register form: the tile buffer lives on the guest stack and its guest address is
- * passed to CopyBackgroundTiles. r4-r7 are handed back unchanged. */
-static ChipTextSavedRegs draw_selected_chip_text_on_stack(ChipTextSavedRegs saved) {
-    SP -= SAVED_REGS_SIZE + LOCALS_SIZE;
-    draw_selected_chip_text(SP);
-    SP += SAVED_REGS_SIZE + LOCALS_SIZE;
-    return saved;
+        draw_chip_damage(chipId, damage, bonus, nameWidth);
 }
 
 /* battle_drawSelectedChipNameAndDamage_801C6EE(): r4-r7 preserved */
 Next battle_drawSelectedChipNameAndDamage_801C6EE(void) {
-    ChipTextSavedRegs kept =
-        draw_selected_chip_text_on_stack((ChipTextSavedRegs){ R4, R5, R6, R7 });
-    R4 = kept.r4;
-    R5 = kept.r5;
-    R6 = kept.r6;
-    R7 = kept.r7;
+    u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
+    draw_selected_chip_text(R6, R7);
+    R4 = kept_r4;
+    R5 = kept_r5;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
