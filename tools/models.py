@@ -261,6 +261,15 @@ def month_start(reset: float) -> float:
 PACE_RESERVE = float(os.environ.get("PACE_RESERVE", "2"))
 
 
+# The holiday week (user, 2026-12-29: "Anthropic's 2x holiday usage promotion ends on Sunday, January 3, 2027, at 4:00
+# PM PT (7:00 PM ET). Try to hit 95% of that week's usage by then"): the Claude week that ends on 2027-01-05 02:00 has
+# its own line, from 0 at its start to HOLIDAY_CAP six hours before the promotion ends (work trails the line), and it
+# stays there until the normal line is higher. Codex's week ends at another time and keeps the normal line.
+HOLIDAY_WEEK = time.mktime((2027, 1, 5, 2, 0, 0, 0, 0, -1))      # when the meter's week ends
+HOLIDAY_FULL = time.mktime((2027, 1, 3, 13, 0, 0, 0, 0, -1))
+HOLIDAY_CAP = 95.0
+
+
 def period_budget(reset: float, days: float, now: float | None = None) -> float:
     """Percent of a meter allowed by now when it is paced over its period of DAYS ending at RESET: the elapsed share
     of the period (hourly, continuous) minus PACE_RESERVE (weekly rule, user 2026-12-15; monthly, 2026-12-20; late
@@ -268,7 +277,10 @@ def period_budget(reset: float, days: float, now: float | None = None) -> float:
     now = time.time() if now is None else now
     start = reset - days * 86400
     share = min(1.0, max(0.0, (now - start) / (days * 86400)))
-    return max(0.0, 100.0 * share - PACE_RESERVE)
+    line = max(0.0, 100.0 * share - PACE_RESERVE)
+    if days == 7 and abs(reset - HOLIDAY_WEEK) < 3600:
+        line = max(line, HOLIDAY_CAP * min(1.0, max(0.0, (now - start) / (HOLIDAY_FULL - start))))
+    return line
 
 
 # The sprint (user, 2026-12-21: "after the 2:00 reset i think we should just use the quota as fast as possible and

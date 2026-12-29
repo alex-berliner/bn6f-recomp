@@ -1593,14 +1593,14 @@ build/north-star-levels.tsv). Repro: `python3 tools/wireless_reach.py --check` p
 disagree"; `python3 -c "import sys; sys.path[:0]=['tools']; import north_star; print(len(north_star.out_of_scope()))"`
 prints 91.
 
-- **End of the goal of 2026-12-22 (2026-12-29 00:14, before the weekly reset 2026-12-29 02:00): north star 86.9%, from
+- **End of the goal of 2026-12-22 (2026-12-29 01:47, before the weekly reset 2026-12-29 02:00): north star 86.9%, from
   68.5% (2026-12-22 20:59).** Repro: `python3 tools/north_star.py --dry`; the start is the row
-  `2026-12-22 20:59  68.52  66.63  70.40` of build/north-star-levels.tsv. State: 2c0ff202a, suite mt-land-0001, 123 of
+  `2026-12-22 20:59  68.52  66.63  70.40` of build/north-star-levels.tsv. State: 83652e2bf, suite mt-land-0134, 123 of
   123 routes on the spare.
   - **North star:** symbols 81.3% (functions 84.4%: none 0, hypothesis 179, probable 5,990, confirmed 7,431; struct
     fields 57.7%: none 11, hypothesis 436, probable 610, confirmed 137; data labels 79.8%: none 6, hypothesis 636,
-    probable 5,103, confirmed 4,816); C conversion 92.6% (lifted only 65, register form 33, typed 2,769, idiomatic
-    10,733). Past 24 h: north star +0.67, symbols +0.23, C +1.10 against 2026-12-28 00:21 (86.25%).
+    probable 5,103, confirmed 4,816); C conversion 92.6% (lifted only 65, register form 33, typed 2,748, idiomatic
+    10,754). Past 24 h: north star +0.69, symbols +0.23, C +1.16 against 2026-12-28 01:18 (86.25%).
   - **By day** (last row of each day in build/north-star-levels.tsv): 12-22 69.5%, 12-23 76.4%, 12-24 79.8%, 12-25
     82.5%, 12-26 84.9%, 12-27 86.2%, 12-28 86.9%. The pace fell from 6.9 to 0.7 points a day.
   - **Not all of it is work:** leaving out the 729 branch targets (2026-12-24, above) gave +0.58 by the count alone.
@@ -1609,7 +1609,7 @@ prints 91.
     proven by who reads them (tools/confirm_data.py); direct calls in place of register helpers (tools/direct_calls.py);
     and, in the last days, true shared types for what stuck rewrites cast from, the cheapest per function. Every
     experiment with its gain and tokens: docs/reviews/2026-12-experiments.md.
-  - **What is left:** the 2,769 typed functions are the hard rest. Many hand a register on to their caller, so they need
+  - **What is left:** the 2,748 typed functions are the hard rest. Many hand a register on to their caller, so they need
     their callers changed with them. A rewrite can pass its own test and still break a caller, so stored rewrites are
     tested installed together before the routes. The final cleanup starts when a full day adds under about 0.3 points
     (user, 2026-12-28).
