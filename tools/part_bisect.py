@@ -50,6 +50,7 @@ def parts(files: Files) -> dict[str, tuple[str, str]]:
     return {p.owner: (f, p.text) for f, t in files.items() if layout.PART.search(t) for p in layout.parts_of(f, t)[1]}
 
 
+WORD = re.compile(r"\b[A-Za-z_]\w+\b")
 DEFINED = re.compile(r"(?m)^(static )?(?!typedef|extern|return|else)([A-Za-z_][\w \*]*?\b(\w+)\([^;{}]*\) *\{)")
 
 
@@ -69,7 +70,9 @@ class Trees:
         whole = [f for f in bad if not layout.PART.search(bad[f]) and good.get(f) != bad[f]]
         if whole:
             say("files without parts differ and stay as they are:", *whole)
-        self.needs = {n: set(claude_batch.DIRECT_CALL.findall(self.b[n][1])) & changed - {n} for n in changed}
+        home = {m[3]: n for n in changed for m in DEFINED.finditer(self.b[n][1]) if not m[1]}       # shared function -> its changed part
+        self.needs = {n: ({home[w] for w in WORD.findall(self.b[n][1]) if w in home} |
+                          set(claude_batch.DIRECT_CALL.findall(self.b[n][1])) & changed) - {n} for n in changed}
         self.order: list[str] = []
         seen: set[str] = set()
 
@@ -126,12 +129,12 @@ class Trees:
         return out
 
 
-def prepare(k: int, ref: Path) -> Path:
+def prepare(k: int, ref: Path, bad: Path = ROOT) -> Path:
     d = WORK / str(k)
     d.mkdir(parents=True, exist_ok=True)
     # by content, and a changed file gets the time of the copy: with the time of the working tree, make kept the objects of
     # the tree this worker had before (batch of 2026-12-26: a tree passed, and failed when it was built again)
-    subprocess.run(["rsync", "-a", "--no-times", "--checksum", "--delete", "--exclude", "build", f"{ROOT}/cport/", f"{d}/cport/"], check=True)
+    subprocess.run(["rsync", "-a", "--no-times", "--checksum", "--delete", "--exclude", "build", f"{bad}/cport/", f"{d}/cport/"], check=True)
     for n in ("bn6f", "tools", "symbols", "toolchain", "build"):
         if (d / n).is_symlink() and (d / n).readlink() != ref / n:      # a run with another --ref left it
             (d / n).unlink()
@@ -192,16 +195,17 @@ def main() -> None:
     ap.add_argument("--routes", required=True)
     ap.add_argument("-w", "--workers", type=int, default=4)
     ap.add_argument("--good", default="HEAD")
+    ap.add_argument("--bad", type=Path, default=ROOT, help="the tree with the failing C")
     ap.add_argument("--ref", type=Path, default=HOME / "recomp", help="the tree with the routes, bn6f and the caches")
     ap.add_argument("--out", default="", help="names left out from the start, comma separated")
     ap.add_argument("--max", type=int, default=12, help="stop after this many culprits")
     a = ap.parse_args()
     routes = a.routes.split(",")
-    t = Trees(good_files(a.good), layout.read_game(game_dir=str(ROOT / "cport/src/game")))
+    t = Trees(good_files(a.good), layout.read_game(game_dir=str(a.bad / "cport/src/game")))
     culprits: list[str] = [n for n in a.out.split(",") if n]
     say(len(t.order), "changed parts")
     with cf.ThreadPoolExecutor(a.workers) as ex:
-        list(ex.map(lambda k: prepare(k, a.ref), range(a.workers)))
+        list(ex.map(lambda k: prepare(k, a.ref, a.bad), range(a.workers)))
         t.settle(WORK / "0")
         say(len(t.fixed), "of them stay in every tree (their types are in the shared header):", *sorted(t.fixed))
         jobs, run = max(3, 14 // a.workers), 0
