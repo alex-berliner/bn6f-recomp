@@ -1,4 +1,4 @@
-name: ai_stepMultishotAttack
+name: ai_windupThenMultishotStep_80EC11C
 address: '0x080EC11C'
 kind: function
 status: confirmed
@@ -106,5 +106,10 @@ changes:
     shot at the panel in front, repeating for ChargeCycles shots.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-28'
+  what: rename ai_stepMultishotAttack -> ai_windupThenMultishotStep_80EC11C
+  where: bn6f 1f9f7d48
+  tool: tools/rename_symbol.py
 previous_names:
 - sub_80EC11C
+- ai_stepMultishotAttack

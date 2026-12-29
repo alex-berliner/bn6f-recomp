@@ -45387,132 +45387,68 @@ Next t1_0x4c_80C34E0(void) {
 }
 
 /* ── battleObject_initSpriteAndLaunch_80C3504 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r12; } call_sprite_decompressTemp_result_battleObject_initSpriteAndLaunch_80C3504;
-/* register form: generated wrapper: sprite_decompressTemp has no typed C interface yet */
-static inline call_sprite_decompressTemp_result_battleObject_initSpriteAndLaunch_80C3504 call_sprite_decompressTemp_battleObject_initSpriteAndLaunch_80C3504(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_decompressTemp);
-    return (call_sprite_decompressTemp_result_battleObject_initSpriteAndLaunch_80C3504){ R4, R5, R6, R7, R8, R9, R12 };
-}
+SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1, BattleObject *entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r12);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+u32 place_facing_enemy(BattleObject *obj);
+void run_current_battle_object_phase(u32 sound_arg, u32 unused_offset, u32 unused_number, BattleObject *object, u32 unused_game_state, u32 unused_related_object, u32 unused_collision_data, u32 unused_address, u32 unused_zero, u32 unused_value);
 
-typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_initSpriteAndLaunch_80C3504;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battleObject_initSpriteAndLaunch_80C3504 call_sprite_load_battleObject_initSpriteAndLaunch_80C3504(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battleObject_initSpriteAndLaunch_80C3504){ R4, R5 };
-}
-
-typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_battleObject_initSpriteAndLaunch_80C3504;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initSpriteAndLaunch_80C3504 call_sprite_loadAnimationData_battleObject_initSpriteAndLaunch_80C3504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initSpriteAndLaunch_80C3504){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow_battleObject_initSpriteAndLaunch_80C3504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initSpriteAndLaunch_80C3504(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct { u32 r0; } call_object_getFlip_result_battleObject_initSpriteAndLaunch_80C3504;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battleObject_initSpriteAndLaunch_80C3504 call_object_getFlip_battleObject_initSpriteAndLaunch_80C3504(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battleObject_initSpriteAndLaunch_80C3504){ R0 };
-}
-
-typedef struct { u32 r2, r3; } call_sprite_setFlip_result_battleObject_initSpriteAndLaunch_80C3504;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_battleObject_initSpriteAndLaunch_80C3504 call_sprite_setFlip_battleObject_initSpriteAndLaunch_80C3504(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_battleObject_initSpriteAndLaunch_80C3504){ R2, R3 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_sub_80C36AE_result;
-/* register form: generated wrapper: battleObject_initPosAndVelocityFromOpponent_80C36AE has no typed C interface yet */
-static inline call_sub_80C36AE_result call_sub_80C36AE(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_initPosAndVelocityFromOpponent_80C36AE);
-    return (call_sub_80C36AE_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battleObject_runCurrentPhase_result;
-/* register form: generated wrapper: battleObject_runCurrentPhase has no typed C interface yet */
-static inline call_battleObject_runCurrentPhase_result call_battleObject_runCurrentPhase(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battleObject_runCurrentPhase);
-    return (call_battleObject_runCurrentPhase_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    LAUNCHED_SPRITE_LOAD_FLAGS = 0x80,
+    LAUNCHED_SPRITE_CATEGORY = 0xC,
+    LAUNCHED_SPRITE_INDEX = 0x4B
+};
 
 /* battleObject_initSpriteAndLaunch_80C3504: 080C3504-080C3550 THUMB, bn6f asm31.s:27088
- * Loads the object's sprite and animation, starts animation 0, applies the facing,
- * sets header flag bit 1, then runs the object's current phase.
- * r11 is passed in because the phase call forwards it unchanged. */
-void battle_object_init_sprite_and_launch(BattleObject *battle_object, u32 r11) {
-    /* Decompress the temporary sprite graphics. */
-    call_sprite_decompressTemp_result_battleObject_initSpriteAndLaunch_80C3504 decomp = call_sprite_decompressTemp_battleObject_initSpriteAndLaunch_80C3504(0xC, 0x4B);
+ * Loads the object's sprite and animation, turns on its shadow, starts animation 0,
+ * applies the facing, makes it visible, places and launches it, then runs the
+ * object's current phase in the update state.
+ * carried_value is handed on unchanged to the phase call. */
+void battle_object_init_sprite_and_launch(BattleObject *battle_object, u32 carried_value) {
+    ObjectHeader *header = (ObjectHeader *)battle_object;
 
-    /* Load the sprite and its animation data. */
-    battle_object = G(BattleObject, call_sprite_load_battleObject_initSpriteAndLaunch_80C3504(0x80, 0xC, 0x4B, (u32)(uintptr_t)battle_object).r5);
-    battle_object = G(BattleObject, call_sprite_loadAnimationData_battleObject_initSpriteAndLaunch_80C3504((u32)(uintptr_t)battle_object).r5);
-    call_sprite_hasShadow_battleObject_initSpriteAndLaunch_80C3504((u32)(uintptr_t)battle_object);
+    /* Decompress the temporary sprite graphics. The last three arguments only come back
+     * in results that are not used here. */
+    sprite_decompress_temp(LAUNCHED_SPRITE_CATEGORY, LAUNCHED_SPRITE_INDEX, battle_object, 0, 0, 0);
+
+    /* Load the sprite and its animation data, and give it a shadow. */
+    load_object_sprite_sprite_load(LAUNCHED_SPRITE_LOAD_FLAGS, LAUNCHED_SPRITE_CATEGORY,
+                                   LAUNCHED_SPRITE_INDEX, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_shadow_flags(header);
 
     /* Start on animation 0 with the object's animation state cleared. */
     battle_object->CurAnim = 0;
     battle_object->CurAnimCopy = 0;
-    call_sprite_setAnimation_battleObject_initSpriteAndLaunch_80C3504(0, (u32)(uintptr_t)battle_object);
-    battle_object = G(BattleObject, call_sprite_loadAnimationData_battleObject_initSpriteAndLaunch_80C3504((u32)(uintptr_t)battle_object).r5);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
 
     /* Apply the object's facing to the sprite. */
-    u32 flip = call_object_getFlip_battleObject_initSpriteAndLaunch_80C3504((u32)(uintptr_t)battle_object).r0;
-    call_sprite_setFlip_result_battleObject_initSpriteAndLaunch_80C3504 flip_state = call_sprite_setFlip_battleObject_initSpriteAndLaunch_80C3504(flip, (u32)(uintptr_t)battle_object);
+    ObjectFlip facing = read_object_flip(battle_object);
+    SpriteFlipResult sprite_flip = set_sprite_flip_sprite_setFlip(facing.flipped, (uintptr_t)battle_object);
 
-    /* Set header flag bit 1. */
-    ((ObjectHeader *)battle_object)->Flags = ((ObjectHeader *)battle_object)->Flags | 2;
+    battle_object->Flags |= OBJECT_FLAG_VISIBLE;
 
-    /* Finish setup and start the object's state machine. */
-    call_sub_80C36AE_result state = call_sub_80C36AE((u32)(uintptr_t)battle_object);
-    battle_object = G(BattleObject, state.r5);
+    /* Place and launch the object, then start its state machine. */
+    u32 launch_sound_arg = place_facing_enemy(battle_object);
 
     battle_object->ExtraWord60 = 1;
     battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    /* Run the current phase. Each register carries the value the last callee left in it. */
-    call_battleObject_runCurrentPhase(state.r2, flip_state.r3, state.r4, (u32)(uintptr_t)battle_object,
-                                      state.r6, state.r7, decomp.r8, decomp.r9,
-                                      r11, decomp.r12);
+    run_current_battle_object_phase(launch_sound_arg, sprite_flip.sprite, 0, battle_object,
+                                    0, 0, 0, 0,
+                                    carried_value, 0);
 }
 
-/* Thin adapter: r5 = battle object, r11 = value preserved for the phase call. */
+/* Thin adapter: r5 = battle object, r11 = value handed on to the phase call. */
 Next battleObject_initSpriteAndLaunch_80C3504(void) {
+    u32 object = R5;
     battle_object_init_sprite_and_launch(G(BattleObject, R5), R11);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

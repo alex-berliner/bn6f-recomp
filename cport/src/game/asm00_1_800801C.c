@@ -3579,49 +3579,63 @@ Next battle_effectWait30ThenSetType8_8008CAC(void) {
 }
 
 /* ── battle_effectWaitCrossNetReady ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_battle_dispatchKindEffect_801E792_result_battle_effectWaitCrossNetReady;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_battle_effectWaitCrossNetReady call_battle_dispatchKindEffect_801E792_battle_effectWaitCrossNetReady(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_winner_countdown_obj *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_battle_effectWaitCrossNetReady){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
-/* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
-static inline u32 call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady(void) {
-    return check_cross_net_battle_ready(false).status;
-}
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-/* Waits for the cross-net battle link to report ready. On the first pass it plays the effect (kind
- * 0x1C), resets the timer and moves to the next state. The result is never zero, so the caller's flags
- * come from it. */
-void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, CrossNetWaitRecord *obj, u32 a6, u32 a7) {
-    if (LD8((u32)(uintptr_t)obj + 3) == 0) {
-        /* a1..a7 are passed through unchanged to the effect dispatcher */
-        call_battle_dispatchKindEffect_801E792_battle_effectWaitCrossNetReady(0x1C, a1, a2, a3, a4, G(Rec_winner_countdown_obj, obj), a6, a7);
-        ST16((u32)(uintptr_t)obj + 8, 0);   /* clear the state timer */
-        ST8((u32)(uintptr_t)obj + 3, 4);    /* advance to the wait-for-link state */
+enum {
+    CROSS_NET_WAIT_EFFECT_KIND_battle_effectWaitCrossNetReady = 0x1C,  /* sub-effect started while waiting on the link */
+    PHASE_STARTED = 4,                  /* phase value once the sub-effect has been started */
+    STEP_AFTER_CROSS_NET_WAIT = 0xC     /* step taken when the link check returns 0 */
+};
+
+/* Effect state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    union {
+        u16 StepAndPhase;   /* written together to change step and restart its phase */
+        struct {
+            u8 Step;
+            u8 Phase;
+        };
+    };
+    u8 pad_04[4];
+    u16 Timer;
+} CrossNetWaitState;
+
+/* On the first pass, starts the wait sub-effect and resets the timer. Then checks the cross-net link
+ * and moves to the next step when the check returns 0. Returns the effect dispatcher's result; if it
+ * was not called, the result's second value is arg3 unchanged. */
+static KindEffectResult step_cross_net_wait(u32 arg1, u32 arg2, u32 arg3, CrossNetWaitState *state) {
+    KindEffectResult effect = { 0, arg3, 0, 0 };
+
+    if (state->Phase == 0) {
+        effect = dispatch_kind_effect(CROSS_NET_WAIT_EFFECT_KIND_battle_effectWaitCrossNetReady, arg1, arg2, arg3, false);
+        state->Timer = 0;
+        state->Phase = PHASE_STARTED;
     }
 
-    u32 linkStatus = call_comm_checkCrossNetBattleReady_801E754_battle_effectWaitCrossNetReady();
-    if (linkStatus != 0)
-        return;  /* link is ready: report its status */
+    if (check_cross_net_battle_ready(false).status == 0)
+        state->StepAndPhase = STEP_AFTER_CROSS_NET_WAIT;
 
-    ST16((u32)(uintptr_t)obj + 2, 0xC);     /* still waiting: move to state 0xC */
+    return effect;
 }
 
-/* battle_effectWaitCrossNetReady: r1-r4, r6, r7 pass through; r5 is the battle object. */
+/* Entry used by the other effect handlers. */
+void wait_cross_net_ready_battle_effectWaitCrossNetReady(u32 a1, u32 a2, u32 a3, u32 a4, CrossNetWaitRecord *obj, u32 a6, u32 a7) {
+    /* the last values are only carried along by the original */
+    (void)a4;
+    (void)a6;
+    (void)a7;
+    step_cross_net_wait(a1, a2, a3, (CrossNetWaitState *)obj);
+}
+
+/* battle_effectWaitCrossNetReady: r5 is the effect state; r5-r7 are kept. */
 Next battle_effectWaitCrossNetReady(void) {
-    wait_cross_net_ready_battle_effectWaitCrossNetReady(R1, R2, R3, R4, G(CrossNetWaitRecord, R5), R6, R7);
+    u32 object = R5, saved6 = R6, saved7 = R7;
+    R3 = step_cross_net_wait(R1, R2, R3, G(CrossNetWaitState, object)).r3;
+    R5 = object;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

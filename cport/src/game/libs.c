@@ -20531,7 +20531,7 @@ Next SWI_Sqrt(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── copyBytes ── */
+/* ── copyBytesForward_814D8CC ── */
 /* Copies count bytes forward from src to dst, one byte at a time.
  * Returns the address just past the copied bytes, and a loop sentinel that is -1 if any
  * bytes were copied, else 0. */
@@ -20552,9 +20552,9 @@ static CopyBytesResult copy_bytes_copyBytes(u8 *src, u8 *dst, u32 count) {
     return res;
 }
 
-/* copyBytes: 0814D8CC-0814D8F0 THUMB, bn6f libs.s:21025
+/* copyBytesForward_814D8CC: 0814D8CC-0814D8F0 THUMB, bn6f libs.s:21025
  * inputs: r0 r1 r2 lr; outputs: nz c v r0 r1 r2 r3 r4; preserved: r4 */
-Next copyBytes(void) {
+Next copyBytesForward_814D8CC(void) {
     CopyBytesResult res = copy_bytes_copyBytes(G(u8, R0), G(u8, R1), R2);
     R1 = res.dst_end;
     R2 = res.loop_sentinel;
@@ -20588,7 +20588,7 @@ static inline call_rfu_dispatchCallFromCallback_814DA6C_result call_rfu_dispatch
 /* Result of dispatch_with_copied_code: r0 is the saved return address, and
  * r4-r6 are the caller's values, restored after the callee clobbers them. */
 
-/* Copies the code block between copyBytes and save_readSramViaStackCopy_814D8F0 into a stack buffer,
+/* Copies the code block between copyBytesForward_814D8CC and save_readSramViaStackCopy_814D8F0 into a stack buffer,
  * then calls rfu_dispatchCallFromCallback with the buffer address in r3. */
 DispatchResult_sub_814D8F0 dispatch_with_copied_code(u32 r0, u32 r1, u32 r2,
                                                 u32 saved_r4, u32 saved_r5, u32 saved_r6,
@@ -20609,9 +20609,9 @@ DispatchResult_sub_814D8F0 dispatch_with_copied_code(u32 r0, u32 r1, u32 r2,
     buffer = G(u16, SP);
 
     /* Copy (span << 15) >> 16 halfwords, as the original's shift loop does. */
-    span = (A_save_readSramViaStackCopy_814D8F0 + 1) - (A_copyBytes + 1);
+    span = (A_save_readSramViaStackCopy_814D8F0 + 1) - (A_copyBytesForward_814D8CC + 1);
     halfword_count = (span << 15) >> 16;
-    src = G(u16, (A_copyBytes + 1) & ~1u);
+    src = G(u16, (A_copyBytesForward_814D8CC + 1) & ~1u);
     for (u32 i = 0; i < halfword_count; i++)
         ST16((u32)(uintptr_t)buffer + 2 * i, LD16((u32)(uintptr_t)src + 2 * i));
 

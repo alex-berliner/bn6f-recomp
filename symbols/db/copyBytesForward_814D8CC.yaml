@@ -1,4 +1,4 @@
-name: copyBytes
+name: copyBytesForward_814D8CC
 address: '0x0814D8CC'
 kind: function
 status: probable
@@ -44,5 +44,10 @@ changes:
   what: rename sub_814D8CC -> copyBytes
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-28'
+  what: rename copyBytes -> copyBytesForward_814D8CC
+  where: bn6f 1f9f7d48
+  tool: tools/rename_symbol.py
 previous_names:
 - sub_814D8CC
+- copyBytes

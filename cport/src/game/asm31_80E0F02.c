@@ -25975,128 +25975,64 @@ Next t4_0x51_80E655C(void) {
 }
 
 /* ── battle_initObjectOnPlayerPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battle_initObjectOnPlayerPanel call_sprite_load_battle_initObjectOnPlayerPanel(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battle_initObjectOnPlayerPanel){ R4, R5 };
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_initObjectOnPlayerPanel call_sprite_loadAnimationData_battle_initObjectOnPlayerPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_initObjectOnPlayerPanel){ R2, R4, R5 };
-}
-
-typedef struct { u32 r3; } call_sprite_noShadow_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_battle_initObjectOnPlayerPanel call_sprite_noShadow_battle_initObjectOnPlayerPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_battle_initObjectOnPlayerPanel){ R3 };
-}
-
-typedef struct { BattleObject *r0; u32 r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
-static inline call_battle_findPlayer_result_battle_initObjectOnPlayerPanel call_battle_findPlayer_battle_initObjectOnPlayerPanel(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findPlayer);
-    return (call_battle_findPlayer_result_battle_initObjectOnPlayerPanel){ G(BattleObject, R0), R2, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; } call_sprite_setPalette_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result_battle_initObjectOnPlayerPanel call_sprite_setPalette_battle_initObjectOnPlayerPanel(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result_battle_initObjectOnPlayerPanel){ R3 };
-}
-
-typedef struct { u32 r1, r2; } call_object_setCoordinatesFromPanels_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_battle_initObjectOnPlayerPanel call_object_setCoordinatesFromPanels_battle_initObjectOnPlayerPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_battle_initObjectOnPlayerPanel){ R1, R2 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_initObjectOnPlayerPanel;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_initObjectOnPlayerPanel call_PlaySoundEffect_battle_initObjectOnPlayerPanel(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_initObjectOnPlayerPanel){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectDispatchByAction_result;
-/* register form: generated wrapper: battle_objectDispatchByAction has no typed C interface yet */
-static inline call_battle_objectDispatchByAction_result call_battle_objectDispatchByAction(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_objectDispatchByAction);
-    return (call_battle_objectDispatchByAction_result){ R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* battle_initObjectOnPlayerPanel: set up a battle object on its player panel. If no player panel is
  * found, the object is marked for destruction instead. */
 
-void init_object_on_player_panel(BattleObject *obj, u32 entry_r8, u32 entry_r9,
-                                                   u32 entry_r11, u32 entry_r12) {
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+FindPlayerResult find_player_actor(u32 alliance);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+void set_coordinates_from_panels(BattleObject *battleObject);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void dispatch_by_action(BattleObject *obj, u32 steal_arg_a, u32 steal_arg_b);
+
+enum {
+    PANEL_OBJECT_SPRITE_FLAGS_battle_initObjectOnPlayerPanel = 0x80,
+    PANEL_OBJECT_SPRITE_CATEGORY_battle_initObjectOnPlayerPanel = 0x0C,
+    PANEL_OBJECT_SPRITE_INDEX_battle_initObjectOnPlayerPanel = 0x13,
+    PANEL_OBJECT_PLACED_SOUND = 0x129
+};
+
+void init_object_on_player_panel(BattleObject *obj, u32 unused_arg_a, u32 unused_arg_b,
+                                                   u32 unused_arg_c, u32 unused_arg_d) {
+    ObjectHeader *header = (ObjectHeader *)obj;
+
     /* Load the sprite and its animation data, then hide the shadow. */
-    call_sprite_load_result_battle_initObjectOnPlayerPanel loaded = call_sprite_load_battle_initObjectOnPlayerPanel(0x80, 0x0C, 0x13, obj);
-    call_sprite_loadAnimationData_result_battle_initObjectOnPlayerPanel anim = call_sprite_loadAnimationData_battle_initObjectOnPlayerPanel(loaded.r5);
-    obj = G(BattleObject, anim.r5);
-    call_sprite_noShadow_battle_initObjectOnPlayerPanel((u32)(uintptr_t)obj);
+    load_object_sprite_sprite_load(PANEL_OBJECT_SPRITE_FLAGS_battle_initObjectOnPlayerPanel, PANEL_OBJECT_SPRITE_CATEGORY_battle_initObjectOnPlayerPanel,
+                                   PANEL_OBJECT_SPRITE_INDEX_battle_initObjectOnPlayerPanel, header);
+    AnimLoadResult anim = load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
     obj->CurAnim = 1;
     obj->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
     /* Find the player panel for this object's alliance. */
-    call_battle_findPlayer_result_battle_initObjectOnPlayerPanel player = call_battle_findPlayer_battle_initObjectOnPlayerPanel(obj->Alliance);
-    obj = G(BattleObject, player.r5);
+    BattleObject *player = find_player_actor(obj->Alliance).actor;
 
-    if (player.r0 == 0) {
+    if (player == NULL) {
         /* No player panel: mark the object for destruction. */
-        BattleObject *related = G(BattleObject, G(BattleObject, obj)->RelatedObject1Ptr);
-        related->Flags = 0;
+        obj->RelatedObject1Ptr->Flags = 0;
         obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
         return;
     }
 
-    /* Copy the panel position and mark the object as placed on a panel. */
-    obj->Param3 = player.r0->PanelX;
-    obj->Param4 = player.r0->PanelY;
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags | OBJECT_FLAG_VISIBLE;
+    /* Copy the panel position and mark the object as visible. */
+    obj->Param3 = player->PanelX;
+    obj->Param4 = player->PanelY;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Palette index is Param1 * 4. Then snap the coordinates to the panel. */
-    call_sprite_setPalette_battle_initObjectOnPlayerPanel((obj->Param1) << 2, (u32)(uintptr_t)obj);
-    u32 setcoords_r2 = call_object_setCoordinatesFromPanels_battle_initObjectOnPlayerPanel((u32)(uintptr_t)obj).r2;
+    set_sprite_palette(obj->Param1 << 2, header);
+    set_coordinates_from_panels(obj);
 
-    /* Play the sound effect (0x2A + 0xFF = 0x129) and switch to the update state. */
-    call_PlaySoundEffect_result_battle_initObjectOnPlayerPanel sound = call_PlaySoundEffect_battle_initObjectOnPlayerPanel(0x2A + 0xFF, setcoords_r2);
-    obj = G(BattleObject, sound.r5);
+    /* Play the sound effect and switch to the update state. */
+    play_sound_effect(PANEL_OBJECT_PLACED_SOUND, anim.sum);
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    /* Dispatch the object's action. Registers r8, r9, r11, r12 are still the caller's values. */
-    call_battle_objectDispatchByAction(sound.r2, sound.r3, sound.r4, (u32)(uintptr_t)obj, sound.r6, sound.r7,
-                                           entry_r8, entry_r9, entry_r11, entry_r12);
+    /* Run the object's first action. This function has no value of its own for the second
+     * steal argument, so it passes 0. */
+    dispatch_by_action(obj, anim.sum, 0);
 }
 
 Next battle_initObjectOnPlayerPanel(void) {

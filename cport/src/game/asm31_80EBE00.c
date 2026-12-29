@@ -919,7 +919,7 @@ Next battle_aiSetAttackCharge(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── ai_stepMultishotAttack ── */
+/* ── ai_windupThenMultishotStep_80EC11C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
 static inline void call_object_setAnimation_ai_stepMultishotAttack(u32 r0, u32 r5) {
@@ -998,7 +998,7 @@ static inline call_sub_80C5176_result call_sub_80C5176(u32 r0, u32 r1, u32 r2, u
     return (call_sub_80C5176_result){ R1, R2, R3, R5, R7 };
 }
 
-/* ai_stepMultishotAttack (0x080EC11C): one frame of the multishot attack step.
+/* ai_windupThenMultishotStep_80EC11C (0x080EC11C): one frame of the multishot attack step.
  * The original pushes r4, r6 and r7 on entry and pops them on every exit, so the
  * adapter writes the entry values of r4 and r6 back and r7 gets the attack block.
  * C and V are set with a CMP whose operands give the same flags as the original's
@@ -1120,8 +1120,8 @@ MultishotStep ai_step_multishot_attack(u32 entry_r2, BattleObject *object, AIAtt
     return continue_multishot(entry_r2, (u32)(uintptr_t)object, attack);
 }
 
-/* ai_stepMultishotAttack: inputs r2 r5 r7. r4 and r6 are saved on entry and restored. */
-Next ai_stepMultishotAttack(void) {
+/* ai_windupThenMultishotStep_80EC11C: inputs r2 r5 r7. r4 and r6 are saved on entry and restored. */
+Next ai_windupThenMultishotStep_80EC11C(void) {
     u32 entry_r4 = R4, entry_r6 = R6;
     MultishotStep step = ai_step_multishot_attack(R2, G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = step.r0, R4 = entry_r4, R6 = entry_r6, R7 = step.attack_vars_address;
@@ -73428,9 +73428,9 @@ Next ai_attackLeapToPanelStep(void) {
     return DONE;
 }
 
-/* ── ai_attackWindupUpdate ── */
+/* ── ai_windupPoseThenHitStep_80FEDCC ── */
 /*
- * ai_attackWindupUpdate: Per-frame update of an AI attack's wind-up: starts the attack pose and counts down
+ * ai_windupPoseThenHitStep_80FEDCC: Per-frame update of an AI attack's wind-up: starts the attack pose and counts down
  * until the attack resolves.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -73438,7 +73438,7 @@ Next ai_attackLeapToPanelStep(void) {
  * (080FEDCC-080FEDF0 THUMB, bn6f asm31.s:163876). Contract: inputs r5 r7 lr; outputs nz c v r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is ai_attackWindupUpdate_typed) */
-static Next L_ai_attackWindupUpdate(void) {
+static Next L_ai_windupPoseThenHitStep_80FEDCC(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r5 = R5; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r5 = R5, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -73501,17 +73501,17 @@ static u32 ai_attackWindupUpdate_typed(u32 battle_object, u32 a7) {
     R5 = battle_object;
     R7 = a7;
     u32 return_address = LR;
-    run(L_ai_attackWindupUpdate);
+    run(L_ai_windupPoseThenHitStep_80FEDCC);
     LR = return_address;
     return R0;
 }
 
 /*
- * ai_attackWindupUpdate(r5 = battle_object, r7 = a7) -> r0. The other results its contract lists (nz c v) stay
+ * ai_windupPoseThenHitStep_80FEDCC(r5 = battle_object, r7 = a7) -> r0. The other results its contract lists (nz c v) stay
  * in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next ai_attackWindupUpdate(void) {
+Next ai_windupPoseThenHitStep_80FEDCC(void) {
     R0 = ai_attackWindupUpdate_typed(R5, R7);
     return DONE;
 }

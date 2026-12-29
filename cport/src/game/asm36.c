@@ -4257,15 +4257,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_chatbox_threeChoiceMenuUpdate
     return result == 0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
 ModeCheckResult check_mode_or_link_state(void);
 /* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
@@ -4274,12 +4266,6 @@ static inline u32 call_sub_803DD60(void) {
 }
 
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index);
-typedef struct { u32 index; u32 value; u32 value2; u32 value3; } call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate;
-/* generated wrapper: menu_moveCursorUpDown_811FA22 calls its typed function move_cursor_up_down directly (C values, no guest registers) */
-static inline call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(u32 keys, u32 count, u32 options, u32 index, u32 r4, u32 r5, u32 unused_r6, u32 unused_r7) {
-    CursorMove result = move_cursor_up_down(keys, count, options, index);
-    return (call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate){ result.index, result.wrap_or_sound, r4, r5 };
-}
 
 void load_cutscene_text_glyphs(void);
 /* generated wrapper: init_loadCutsceneTextGlyphs calls its typed function load_cutscene_text_glyphs directly (C values, no guest registers) */
@@ -4301,95 +4287,90 @@ static inline void call_PlaySoundEffect_chatbox_threeChoiceMenuUpdate(u32 sound_
 }
 
 /* chatbox_threeChoiceMenuUpdate (0x08131210): per-frame update of the three-choice
- * menu in the chat box. entryBase = r4, chatbox = r5 on entry, callerR6 = r6 on entry.
- * The adapter restores r4-r7 after the call, because the generated wrappers
- * leave them changed. */
+ * menu in the chat box. The adapter puts the caller's saved values back after the
+ * call, because the callees can leave them changed. */
 
-#define CHOICE_STATE_OPEN    4        /* waiting for the player to pick */
-#define CHOICE_STATE_DONE    8        /* confirmed or cancelled */
-#define CHOICE_ENTRY_LIMIT   0x8003   /* entries with a larger halfword at +0xA are skipped */
-#define CHAT_FLAG_SCRIPT     0x20     /* chat box flag: a script is pending */
-#define CHAT_FLAG_CLOSING    0x02     /* chat box flag: menu has finished */
-#define SCRIPT_CONFIRM       0x69     /* script run when A confirms */
-#define SFX_MENU_OPEN        0x81
-#define SFX_MENU_CLOSE       0x83
+#define CHOICE_STATE_OPEN      4        /* waiting for the player to pick */
+#define CHOICE_STATE_DONE      8        /* confirmed or cancelled */
+#define CHOICE_ENTRY_LIMIT     0x8003   /* entries with a larger value in this halfword are skipped */
+#define CHOICE_COUNT           3        /* number of options in the menu */
+#define CHOICE_CURSOR_OPTIONS  1        /* cursor movement options for this menu */
+#define CHATBOX_EVENT_BOX_DONE 8        /* chat box event flag awaited before the script runs */
+#define CHAT_FLAG_SCRIPT       0x20     /* chat box flag: a script is pending */
+#define CHAT_FLAG_CLOSING      0x02     /* chat box flag: menu has finished */
+#define SCRIPT_CONFIRM         0x69     /* script run when A confirms */
+#define SFX_MENU_OPEN          0x81
+#define SFX_MENU_CLOSE         0x83
 
 /* Script id for a choice index, from the table at A_dword_81312D4. */
 static u32 choice_script(u32 choice) {
     return dword_81312D4[choice];
 }
 
-void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox *chatbox, u32 callerR6) {
-    Rec_unk_2037780 *choice = call_sub_81312EC();   /* choice menu state; selected index at +0xC */
-    u32 ctxR4 = (uintptr_t)entryBase;             /* r4 as passed to runScript */
-    u32 ctxR5 = (uintptr_t)choice;                /* r5 as passed to runScript */
-    u32 sfxArg2 = 0;                   /* r2 as passed to PlaySoundEffect */
+void chatbox_threeChoiceMenuUpdate_impl(Rec_step_link_match_states *entryBase, Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox *chatbox, u32 unused) {
+    Rec_unk_2037780 *choice = call_sub_81312EC();   /* choice menu state, holds the selected index */
 
     if (chatbox->unk_1B & CHAT_FLAG_SCRIPT) {
         /* A script is pending: wait for the box, then clear the flag and run
          * the script for the current choice. */
-        if (call_chatbox_mask_eFlags2009F38_chatbox_threeChoiceMenuUpdate(8))
+        if (call_chatbox_mask_eFlags2009F38_chatbox_threeChoiceMenuUpdate(CHATBOX_EVENT_BOX_DONE))
             return;
-        chatbox->unk_1B = chatbox->unk_1B & ~CHAT_FLAG_SCRIPT;
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-            choice_script(choice->unk_0C), (uintptr_t)entryBase, (uintptr_t)choice);
+        chatbox->unk_1B &= ~CHAT_FLAG_SCRIPT;
+        run_chatbox_text_script(choice_script(choice->unk_0C), (uintptr_t)entryBase, (uintptr_t)choice);
         return;
     }
 
-    /* link_checkModeByteOrStateBits_803DD60 selects the second entry (+0x10) when it returns non-zero. */
+    /* The second entry is used when the link mode/state check is set. */
     Rec_step_link_match_states *entry = entryBase;
-    u32 dd = call_sub_803DD60();
-    if (dd != 0)
-        entry = G(Rec_step_link_match_states, (uintptr_t)entryBase + 0x10);
+    if (call_sub_803DD60() != 0)
+        entry = &entryBase[1];
     if (entry->unk_0A > CHOICE_ENTRY_LIMIT)
         return;
 
     u32 state = chatbox->unk_26;
-    sfxArg2 = CHOICE_ENTRY_LIMIT;      /* left in r2 by the range check */
+    u32 scriptContext = (uintptr_t)entryBase;
+    u32 soundParam = CHOICE_ENTRY_LIMIT;
 
     if (state != CHOICE_STATE_OPEN) {
         /* Not choosing yet: up/down moves the highlight. */
         u32 cursor = choice->unk_0C;
-        u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
-        call_menu_moveCursorUpDown_811FA22_result_chatbox_threeChoiceMenuUpdate moved =
-            call_menu_moveCursorUpDown_811FA22_chatbox_threeChoiceMenuUpdate(held, 3, 1, cursor, cursor, (uintptr_t)choice, callerR6, (uintptr_t)chatbox);
+        CursorMove moved = move_cursor_up_down(eToolkit.JoypadPtr->LowSensitivityHeld,
+                                               CHOICE_COUNT, CHOICE_CURSOR_OPTIONS, cursor);
 
-        if (moved.value2 != moved.index) {
+        if (cursor != moved.index) {
             /* Selection changed: store it, run its script, refresh the glyphs. */
-            ST8(moved.value3 + 0xC, moved.index);
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20(
-                choice_script(moved.index), moved.value2, moved.value3);
+            choice->unk_0C = moved.index;
+            run_chatbox_text_script(choice_script(moved.index), cursor, (uintptr_t)choice);
             call_init_loadCutsceneTextGlyphs();
             return;
         }
         /* Selection unchanged: fall through to the buttons. */
-        sfxArg2 = moved.value;
-        ctxR4 = moved.value2;
-        ctxR5 = moved.value3;
+        soundParam = moved.wrap_or_sound;
+        scriptContext = cursor;
     }
 
     /* Buttons: B cancels, A confirms. */
     if (call_IsButtonPressed_chatbox_threeChoiceMenuUpdate(JOYPAD_B) == 0) {
-        chatbox->unk_1B = chatbox->unk_1B | CHAT_FLAG_CLOSING;
+        chatbox->unk_1B |= CHAT_FLAG_CLOSING;
         state = CHOICE_STATE_DONE;
     } else {
         if (call_IsButtonPressed_chatbox_threeChoiceMenuUpdate(JOYPAD_A))
             return;
         /* A pressed: run the confirmation script. */
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result confirm =
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20(SCRIPT_CONFIRM, ctxR4, ctxR5);
-        sfxArg2 = confirm.r2;
+        run_chatbox_text_script(SCRIPT_CONFIRM, scriptContext, (uintptr_t)choice);
         if (chatbox->unk_11 == 0) {
             state = CHOICE_STATE_OPEN;
         } else {
-            chatbox->unk_1B = chatbox->unk_1B | CHAT_FLAG_CLOSING;
+            chatbox->unk_1B |= CHAT_FLAG_CLOSING;
             state = CHOICE_STATE_DONE;
         }
     }
 
     chatbox->unk_26 = state;
-    /* Open sound when the menu is still open, close sound when it has finished. */
-    call_PlaySoundEffect_chatbox_threeChoiceMenuUpdate(state == CHOICE_STATE_OPEN ? SFX_MENU_OPEN : SFX_MENU_CLOSE, sfxArg2);
+    /* Open sound when the menu is still open, close sound when it has finished.
+     * The script runner returns no value, so the second sound argument is the one
+     * held before any confirmation script. */
+    call_PlaySoundEffect_chatbox_threeChoiceMenuUpdate(state == CHOICE_STATE_OPEN ? SFX_MENU_OPEN : SFX_MENU_CLOSE, soundParam);
 }
 
 Next chatbox_threeChoiceMenuUpdate(void) {
@@ -18518,14 +18499,6 @@ static inline void call_navicust_handlePlacementCancelInput(u32 r2, SubMenu *r5)
     navicust_placement_cancel(r2, r5);
 }
 
-typedef struct { u32 r4, r5, r7; bool z, n; } call_battleObject_hasKeyItem_result;
-/* register form: generated wrapper: battleObject_hasKeyItem has no typed C interface yet */
-static inline call_battleObject_hasKeyItem_result call_battleObject_hasKeyItem(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_hasKeyItem);
-    return (call_battleObject_hasKeyItem_result){ R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 u32 navicust_get_placement_cursor_step(void);
 /* generated wrapper: navicust_getPlacementCursorStep calls its typed function navicust_get_placement_cursor_step directly (C values, no guest registers) */
 static inline u32 call_navicust_getPlacementCursorStep(void) {
@@ -18538,110 +18511,106 @@ static inline void call_storeWorkByte_813B920(u32 value) {
     store_work_byte(value);
 }
 
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_sub_8136384_result;
-/* register form: generated wrapper: navicust_clampPlacementCursorToGrid_8136384 has no typed C interface yet */
-static inline call_sub_8136384_result call_sub_8136384(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(navicust_clampPlacementCursorToGrid_8136384);
-    return (call_sub_8136384_result){ R2, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r4, r5, r8, r9, r10, r11, r12; } call_sub_813633C_result;
-/* register form: generated wrapper: navicust_getGridMarginBounds_813633C has no typed C interface yet */
-static inline call_sub_813633C_result call_sub_813633C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(navicust_getGridMarginBounds_813633C);
-    return (call_sub_813633C_result){ R0, R1, R4, R5, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0, r1, r4, r5, r8, r9, r10, r11, r12; } call_sub_8136318_result;
-/* register form: generated wrapper: navicust_getPlacementGridOffset_8136318 has no typed C interface yet */
-static inline call_sub_8136318_result call_sub_8136318(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(navicust_getPlacementGridOffset_8136318);
-    return (call_sub_8136318_result){ R0, R1, R4, R5, R8, R9, R10, R11, R12 };
-}
-
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
 static inline void call_PlaySoundEffect_navicust_handlePlacementCursorInput(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Scroll a menu cursor position by dir inside [lo, hi). A move out of range wraps back to
- * the first position, stored 2 bytes after pos_off. Returns the stored position. */
-static s32 scroll_menu_cursor(SubMenu *cursor, u32 pos_off, s32 dir, s32 lo, s32 hi) {
-    s32 pos = LD16((u32)(uintptr_t)cursor + pos_off) + dir;
+u32 has_key_item_for_object(SubMenu *submenu);
+u32 clamp_placement_cursor(SubMenu *cursor);
+GridBounds get_code_grid_bounds(u32 position, SubMenu *object);
+PlacementBounds grid_margin_position(SubMenu *menu, u32 grid_last_index);
+
+enum {
+    PLACEMENT_BUTTON_A = 0x1,
+    PLACEMENT_BUTTON_B = 0x2,
+    PLACEMENT_DPAD_RIGHT = 0x10,
+    PLACEMENT_DPAD_LEFT = 0x20,
+    PLACEMENT_DPAD_UP = 0x40,
+    PLACEMENT_DPAD_DOWN = 0x80,
+    PLACEMENT_BUTTON_R = 0x100,
+    PLACEMENT_BUTTON_L = 0x200,
+    PLACEMENT_DPAD_VERTICAL = PLACEMENT_DPAD_UP | PLACEMENT_DPAD_DOWN,
+    PLACEMENT_DPAD_HORIZONTAL = PLACEMENT_DPAD_LEFT | PLACEMENT_DPAD_RIGHT,
+    PLACEMENT_SHOULDER_BUTTONS = PLACEMENT_BUTTON_L | PLACEMENT_BUTTON_R,
+    CURSOR_STEP_MASK = 3 /* four cursor rotation steps, 0..3 */
+};
+
+/* Move a cursor coordinate by dir inside [lo, hi). A move out of range wraps back to
+ * the reset position. Returns the stored position. */
+static s32 scroll_menu_cursor(u16 *position, const u16 *reset_position, s32 dir, s32 lo, s32 hi) {
+    s32 pos = *position + dir;
+
     if (pos < lo || pos >= hi)
-        pos = LD16((u32)(uintptr_t)cursor + pos_off + 2);
-    ST16((u32)(uintptr_t)cursor + pos_off, pos);
+        pos = *reset_position;
+    *position = pos;
     return pos;
 }
 
-/* Placement-mode cursor input. r2_in is forwarded unchanged to the confirm and cancel
+/* Placement-mode cursor input. forwarded_arg is passed unchanged to the confirm and cancel
  * helpers. Cursor moves play the menu cursor sound. */
-void handle_placement_cursor_input(u32 r2_in, SubMenu *cursor) {
+void handle_placement_cursor_input(u32 forwarded_arg, SubMenu *cursor) {
     Joypad *joypad = eToolkit.JoypadPtr;
-    u32 held = joypad->Pressed;
+    u32 buttons = joypad->Pressed;
     const Rec_byte_8136210 *table;
     bool has_key;
 
     /* A confirms the placement, B cancels it. */
-    if (held & 1) {
-        call_navicust_confirmPartPlacement(r2_in, (u32)(uintptr_t)cursor);
+    if (buttons & PLACEMENT_BUTTON_A) {
+        call_navicust_confirmPartPlacement(forwarded_arg, (uintptr_t)cursor);
         return;
     }
-    if (held & 2) {
-        call_navicust_handlePlacementCancelInput(r2_in, cursor);
+    if (buttons & PLACEMENT_BUTTON_B) {
+        call_navicust_handlePlacementCancelInput(forwarded_arg, cursor);
         return;
     }
 
     /* Each cursor kind has a pair of list limits in byte_8136210. */
     table = &byte_8136210[cursor->FrameCounter];
-    has_key = !call_battleObject_hasKeyItem((u32)(uintptr_t)cursor).z;
+    has_key = has_key_item_for_object(cursor) != 0;
 
-    /* With the key item, L/R (0x200/0x100) steps through the four cursor slots. */
-    if (has_key && (held & 0x300)) {
-        s32 dir = (held & 0x200) ? -1 : 1;
-        u32 slot = (call_navicust_getPlacementCursorStep() + dir) & 3;
-        u32 sound_r2;
+    /* With the key item, L/R steps through the four cursor slots. */
+    if (has_key && (buttons & PLACEMENT_SHOULDER_BUTTONS)) {
+        s32 dir = (buttons & PLACEMENT_BUTTON_L) ? -1 : 1;
+        u32 slot = (call_navicust_getPlacementCursorStep() + dir) & CURSOR_STEP_MASK;
+        u32 clamp_result;
 
         call_storeWorkByte_813B920(slot);
         cursor->PaletteStep = slot;
-        sound_r2 = call_sub_8136384((u32)(uintptr_t)cursor).r2;
-        call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, sound_r2);
+        clamp_result = clamp_placement_cursor(cursor);
+        call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, clamp_result);
         return;
     }
 
     /* D-pad: move within the list limits, reading the joypad state again. */
     {
-        u32 pressed = eToolkit.JoypadPtr->LowSensitivityHeld;
+        u32 directions = eToolkit.JoypadPtr->LowSensitivityHeld;
 
-        if (pressed & 0xC0) {
-            call_sub_813633C_result limits = call_sub_813633C(table->unk_01, (u32)(uintptr_t)cursor);
+        if (directions & PLACEMENT_DPAD_VERTICAL) {
+            GridBounds limits = get_code_grid_bounds(table->unk_01, cursor);
             s32 dir;
             s32 pos;
 
-            if (limits.r0 == limits.r1)
+            if (limits.first == limits.second)
                 return;
-            dir = (pressed & 0x40) ? -1 : 1;
-            pos = scroll_menu_cursor(cursor, 0x2C, dir, limits.r0, limits.r1);
+            dir = (directions & PLACEMENT_DPAD_UP) ? -1 : 1;
+            pos = scroll_menu_cursor(&cursor->PieceY, &cursor->ListTop, dir, limits.first, limits.second);
             if (pos != cursor->ListTop)
                 call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, pos);
             return;
         }
 
-        if (pressed & 0x30) {
-            call_sub_8136318_result limits = call_sub_8136318(table->unk_00, (u32)(uintptr_t)cursor);
+        if (directions & PLACEMENT_DPAD_HORIZONTAL) {
+            PlacementBounds limits = grid_margin_position(cursor, table->unk_00);
             s32 dir;
             s32 pos;
 
-            if (limits.r0 == limits.r1)
+            if (limits.min_position == limits.max_position)
                 return;
-            dir = (pressed & 0x20) ? -1 : 1;
-            pos = scroll_menu_cursor(cursor, 0x28, dir, limits.r0, limits.r1);
+            dir = (directions & PLACEMENT_DPAD_LEFT) ? -1 : 1;
+            pos = scroll_menu_cursor(&cursor->PieceXOrCount, &cursor->ListRow, dir,
+                                     limits.min_position, limits.max_position);
             if (pos != cursor->ListRow)
                 call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, pos);
             return;
@@ -18649,8 +18618,8 @@ void handle_placement_cursor_input(u32 r2_in, SubMenu *cursor) {
     }
 }
 
-/* navicust_handlePlacementCursorInput: r2 r5 r10 -> r5 r8 r9 r10 r11 r12 (callee wrappers
- * leave r8-r12 as the callees do; r5 is restored by the original's pop). */
+/* navicust_handlePlacementCursorInput: r2 r5 r10 -> r5 r8 r9 r10 r11 r12 (callees
+ * leave r8-r12 as they do; r5 is restored by the original's pop). */
 Next navicust_handlePlacementCursorInput(void) {
     u32 kept_r6 = R6;
     handle_placement_cursor_input(R2, G(SubMenu, R5));

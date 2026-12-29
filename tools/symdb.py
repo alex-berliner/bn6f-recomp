@@ -241,6 +241,7 @@ def problems(es: list[dict[str, Any]], syms: dict[str, int], tree: Tree,
     pending = pending or {}
     out: list[Problem] = []
     names: dict[str, str] = {}
+    by_case: dict[str, str] = {}
     for e in es:
         where = e["_file"]
 
@@ -257,6 +258,10 @@ def problems(es: list[dict[str, Any]], syms: dict[str, int], tree: Tree,
         if e.get("name") in names:
             err(f"duplicate of {names[e['name']]}")
         names[e.get("name")] = where
+        # Windows and macOS keep one of two files whose names differ only in case
+        folded = os.path.basename(where).lower()
+        if where != by_case.setdefault(folded, where):
+            err(f"file name differs only in case from {by_case[folded]}")
         if e.get("kind") not in KINDS:
             err(f"unknown kind {e.get('kind')}")
         if e.get("status") not in STATUS:

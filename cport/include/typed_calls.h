@@ -4015,7 +4015,7 @@ typedef struct {
     u32 panelUpdateC;
 } AttackStepResult_ai_stepMoveAttackToTargetPanel;
 
-/* ai_stepMultishotAttack */
+/* ai_windupThenMultishotStep_80EC11C */
 typedef struct {
     u32 r0;             /* result in r0 */
     u32 attack_vars_address;             /* attack block pointer, restored by the original's pop */

@@ -176,7 +176,7 @@ def judge(a, places: Places, total: dict) -> tuple[collections.Counter, list[str
     for (s, t), n in total["edge"].items():
         s, t = home(s), home(t)
         # the save code copies short routines to the stack and calls them there (sub_814D8F0 and
-        # save_runCompareRoutineFromStack_814D9C4 load copyBytes and copy_compareToFirstMismatch): each is address-taken
+        # save_runCompareRoutineFromStack_814D9C4 load copyBytesForward_814D8CC and copy_compareToFirstMismatch): each is address-taken
         if 0x03007000 <= t < 0x03008000 and at_name(places, s) == "rfu_dispatchCallFromCallback_814DA6C" or \
                 0x03007000 <= s < 0x03008000 and behind_call(t):
             seen["copy on the stack"] += 1

@@ -1,13 +1,13 @@
-# what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-26)
-# bn6f	b5e4ff772839	f69ac1d398afdaf031a0decbbe1dc45f86955655
+# what tools/lifter writes for these inputs (tools/lifter/golden.py update, 2026-12-28)
+# bn6f	1f9f7d487ca0	881b59d7380944831d29acd07e5f9f8d479db0c5
 # edges	17 files 10d84c9b17c0c41b
 # overrides	13661	golden/overrides.txt
 # sha1	lines	path
 c1f46d0be835050915ddef4102fa9f8b60f2bee4	43402	include/bn6f_equates.h
-51b7619f1675ea0a20eade2c5695b0746949893b	7524	include/bn6f_syms.h
-7c949ea36d7189135e78431815e28ace9393976f	13665	include/difftest_pairs.h
-c1029f87472d96950cb3bdec84f1e63dc8d312cb	13901	include/lifted.h
-0ec93f761079d90b8bec8a55112bccc11b4f5032	13667	include/lifted_originals.h
+2f63d476e49ce0569143019cf67d48deb20a0840	7524	include/bn6f_syms.h
+107accecec6722384c867ad2cfa8cbc3c8517da1	13665	include/difftest_pairs.h
+ea86d633a2d98224676a45b0636eb249acd0a96e	13901	include/lifted.h
+077703763f6c225aece4257688724fdb61bfaf69	13667	include/lifted_originals.h
 b3c0d8740e2bb4af857f7ebfdbac96c9fca4599e	391	src/lifted/asm00_0.c
 1f85f6fa110bb44ad750455df7a7958932ee0818	353	src/lifted/asm00_1_00.c
 18ee4e930c0a6f0c27cf0122e531d96104d85477	24	src/lifted/asm00_1_01.c
@@ -52,8 +52,8 @@ b3cd0dd50254f6a24f617aedaf6f6ad165b4b7fe	128	src/lifted/asm38.c
 81bcfb171907823abb031e1887406cbf559aabda	345	src/lifted/dat35.c
 dd6ed603abe099cf49094839c5d243a685c880e9	117737	src/lifted/difftest_lifted_00.c
 a2f4539a71871852f437e5e4aefea7685e59a699	138853	src/lifted/difftest_lifted_01.c
-68328412d24c013e1500f98a843f8a19994d3ab6	707286	src/lifted/difftest_lifted_02.c
-38aa35321e9d576c2de2855f8fab73f7f9626f65	13892	src/lifted/dispatch_table.c
+29b2aae826fec8a594c8e4879a5a7ef7fc04a341	707286	src/lifted/difftest_lifted_02.c
+91743b82c4458c1582d0a31687c004308440e438	13892	src/lifted/dispatch_table.c
 c971db85222238f0bf145a50add15d8eb28e08b1	601	src/lifted/libs_00.c
 0afca13973f021106bffff35602ffefc796e6d50	3268	src/lifted/libs_01.c
 5d046d5e82458eb12777d37589a026efa750c8bd	366	src/lifted/libs_02.c

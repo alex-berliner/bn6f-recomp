@@ -1771,7 +1771,6 @@ ai_attackWindupStep
 ai_attackWindupStepIdle20
 ai_attackWindupStepLaunch10
 ai_attackWindupTick
-ai_attackWindupUpdate
 ai_attackWoodCountdownHit
 ai_attackWoodElementUpdate
 ai_attackWoodStep
@@ -2469,7 +2468,6 @@ ai_stepMoveBehindTarget
 ai_stepMoveTick
 ai_stepMoveToPanel
 ai_stepMultiShotAttack
-ai_stepMultishotAttack
 ai_stepPanelAttack
 ai_stepQuakeAttack
 ai_stepRefreshSprite
@@ -2580,6 +2578,8 @@ ai_waitThenScript4
 ai_walkSlashAttackStep
 ai_windAttackUpdate
 ai_windupAndFireAttack
+ai_windupPoseThenHitStep_80FEDCC
+ai_windupThenMultishotStep_80EC11C
 ai_windupTimerTick
 ai_woodAttackCharge
 ai_woodAttackChargeTick
@@ -8037,7 +8037,7 @@ copyBgTileBand
 copyBgTilesFromTable
 copyBgTilesToBlock0
 copyBot_initWorkArea_80AA394
-copyBytes
+copyBytesForward_814D8CC
 copyData_803B216
 copyData_803B2E4
 copyData_803B3C8
