@@ -1459,7 +1459,7 @@ static inline void call_cleareMemory_802FF2C_sub_8005F78(void) {
 /* start_screen_resetSpritePoolFromTable1_802FDB4 has no generated wrapper and no A_ macro, so call it through its
  * code address (THUMB entry 0x0802FDB4). It takes no arguments and its results are unused. */
 static void call_loc_802FDB4(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(0x0802FDB4);
+    GUEST_CALL(start_screen_resetSpritePoolFromTable1_802FDB4);
 }
 
 /* Runs the setup routine at start_screen_resetSpritePoolFromTable1_802FDB4, then clears memory with cleareMemory_802FF2C.
@@ -7391,6 +7391,9 @@ Next battle_dispatchStateHandler_8007B80(void) {
 }
 
 /* ── battle_runFrame_8007B9C ── */
+/* the handlers of off_8007BC8 (typed functions, called directly) */
+void battle_countdown_tick_frame(BattleState *state);
+void dispatch_jump_offset00(BattleState *battleState, BattleState *battle_state, S200BC50 *wait_arg);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 fifo_clearWriteCounter(void);
 /* generated wrapper: fifo_resetWriteCounter_800A01C calls its typed function fifo_clearWriteCounter directly (C values, no guest registers) */
@@ -7443,20 +7446,28 @@ static inline void call_sprite_resetPaletteCount_800286C(void) {
  * adapter passes those values in. If the test shows otherwise, the handler's
  * register effects need to be modeled. */
 
-/* Calls the state handler at handler_address with the phase in r0.
- * register form: the handler is reached through a code address (mov lr, pc; bx r1). */
-static void call_state_handler(u32 phase, u32 handler_address) {
-    GUEST_CALL_ADDR(handler_address);
-}
+/* Selectors of off_8007BC8 (a byte offset; the ROM words, in order: 0x08007bd1, 0x08007bf1). */
+enum {
+    RUN_BATTLE_STATE_COUNTDOWN_TICK_8007BD0 = 0,
+    RUN_E_STRUCT200BC30_DISPATCH_JUMP_OFFSET00_8007BF0 = 4,
+};
 
 static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_r3, u32 logic_r8, u32 logic_r9,
-                             u32 logic_r11, u32 logic_r12) {
+                             u32 logic_r11, u32 logic_r12, S200BC50 *wait_arg) {
     call_fifo_resetWriteCounter_800A01C();
 
     /* The handler table is indexed by the state phase byte. */
     u32 phase = battle_state->StatePhase;
-    u32 handler_address = off_8007BC8[phase / sizeof(*off_8007BC8)];
-    call_state_handler(phase, handler_address);
+    switch (phase) {
+    case RUN_BATTLE_STATE_COUNTDOWN_TICK_8007BD0:
+        battle_countdown_tick_frame(battle_state);
+        break;
+    case RUN_E_STRUCT200BC30_DISPATCH_JUMP_OFFSET00_8007BF0:
+        dispatch_jump_offset00(battle_state, battle_state, wait_arg);
+        break;
+    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x78e8b500) */
+        break;
+    }
 
     /* Object logic returns the r6 value that the panel step needs. */
     call_RunBattleObjectLogic_result logic =
@@ -7470,7 +7481,7 @@ static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_
 
 /* Thin adapter: r5 is the battle state pointer. Outputs are left by the callees. */
 Next battle_runFrame_8007B9C(void) {
-    battle_run_frame(G(BattleState, R5), R2, R3, R8, R9, R11, R12);
+    battle_run_frame(G(BattleState, R5), R2, R3, R8, R9, R11, R12, G(S200BC50, R7));
     RETURN_TO_CALLER();
 }
 

@@ -9,25 +9,40 @@
 #include "runtime.h"
 
 /* ── npc_dispatch_809E570 ── */
-/* Call an NPC state handler through its code address (the handler takes the NPC in r5). */
-static void call_npc_state_handler(
-    u32 handler, u32 npc) { /* register form: calls through a guest code address (noted by the tool) */
-    R5 = npc;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of jt_809E580 (typed functions, called directly) */
+void init_overworld_npc(OverworldNPCObject *npc);
+void update_standard_npc(u32 npc, u32 script_r2);
+void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr);
+/* Selectors of jt_809E580 (a byte offset; the ROM words, in order: 0x0809e591, 0x0809e5e3, 0x0809eadb). */
+enum {
+    RUN_NPC_INIT_809E590 = 0,
+    RUN_NPC_STANDARD_809E5E2 = 4,
+    RUN_NPC_IN_CHATBOX_809EADA = 8,
+};
 
 /* Run the overworld NPC's current state: init, standard or in-chatbox.
  * CurState is a byte offset into the handler table. */
-static void run_npc_state(u32 npc) {
-    u8 state = LD8(npc + oOverworldNPCObject_CurState);
-    u32 handler = LD32(A_jt_809E580 + state);
+void run_npc_state(OverworldNPCObject *npc) {
+    u8 state = npc->CurState;
 
-    call_npc_state_handler(handler, npc);
+    switch (state) {
+    case RUN_NPC_INIT_809E590:
+        init_overworld_npc(npc);
+        break;
+    case RUN_NPC_STANDARD_809E5E2:
+        update_standard_npc((uintptr_t)npc, 0);
+        break;
+    case RUN_NPC_IN_CHATBOX_809EADA:
+        npc_inChatbox_update(npc, npc);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x0809e580) */
+        break;
+    }
 }
 
 /* npc_dispatch_809E570(r5 = overworld NPC object) */
 Next npc_dispatch_809E570(void) {
-    run_npc_state(R5);
+    run_npc_state(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -54,7 +69,7 @@ enum {
 /* NPC state 0: set up a freshly spawned overworld NPC from the script pointer
  * its spawner left in UnkFlags_60, load the default sprite, and run the
  * standard state once. */
-static void init_overworld_npc(OverworldNPCObject *npc) {
+void init_overworld_npc(OverworldNPCObject *npc) {
     set_npc_script(npc, npc->UnkFlags_60);
 
     npc->HiddenOAMPieces = 0;
@@ -1349,7 +1364,7 @@ enum {
 
 /* npc and npc_addr are the same NPC object: the struct view and the address
  * the callees take. */
-static void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
+void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
     u32 action_index = npc->CurAction;
     switch (action_index) {
     case RUN_NPC_IN_CHATBOX_CUR_ACTION_809EB04:

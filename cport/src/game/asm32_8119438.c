@@ -3892,6 +3892,9 @@ Next submenu_noOp_811A4FC(void) {
 }
 
 /* ── object_dispatchUpdate_811A500 ── */
+/* the handlers of off_811A514 (typed functions, called directly) */
+u32 queue_sprite_oam_row(BattleObject *sprite);
+void sprite_updatePositionAndClamp(BattleObject *sprite);
 /* object_dispatchUpdate_811A500: dispatch to the update routine of the object in r5.
  *
  * The object's type byte (offset 7) indexes a small jump table at
@@ -3900,18 +3903,27 @@ Next submenu_noOp_811A4FC(void) {
  * with every register intact and returns straight to our caller; its
  * r5/r10/r11 are therefore this function's outputs. */
 
-/* register form: the call goes through an address read from the jump table
- * (mov lr, pc; bx rN), and the handlers receive the object in r5, so r5
- * must be live when the call is made */
-static void dispatch_object_update(Rec_sub_811A4DC_5 *object_ptr) {
+/* Selectors of off_811A514 (a byte offset; the ROM words, in order: 0x0811a51d, 0x0811a57d). */
+enum {
+    RUN_SPRITE_QUEUE_OAM_ROW_811A51C = 0,
+    RUN_SPRITE_UPDATE_POSITION_AND_CLAMP_811A57C = 4,
+};
+
+static u32 update_object_dispatchUpdate_811A500(Rec_sub_811A4DC_5 *object_ptr) {
     u32 index = LD8((u32)(uintptr_t)object_ptr + 7) << 2;
-    u32 handler = LD32(A_off_811A514 + index);
-    R5 = (u32)(uintptr_t)object_ptr;
-    GUEST_CALL_ADDR(handler);
+    switch (index) {
+    case RUN_SPRITE_QUEUE_OAM_ROW_811A51C:
+        return queue_sprite_oam_row((BattleObject *)object_ptr);
+    case RUN_SPRITE_UPDATE_POSITION_AND_CLAMP_811A57C:
+        sprite_updatePositionAndClamp((BattleObject *)object_ptr);
+        return (u32)(uintptr_t)object_ptr;
+    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2700b5f0) */
+        return (u32)(uintptr_t)object_ptr;
+    }
 }
 
 Next object_dispatchUpdate_811A500(void) {
-    dispatch_object_update(G(Rec_sub_811A4DC_5, R5));
+    R5 = update_object_dispatchUpdate_811A500(G(Rec_sub_811A4DC_5, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4013,7 +4025,7 @@ enum {
 /* Advance the sprite's X position by one step and, once it reaches the stop position,
  * hold it there and take Y from the table entry selected by Param3. Param4 is cleared
  * on that snap. Finally queue the sprite's OAM row. */
-static void sprite_updatePositionAndClamp(BattleObject *sprite) {
+void sprite_updatePositionAndClamp(BattleObject *sprite) {
     call_sprite_addCoordinates(SPRITE_STEP_X, 0, sprite);
 
     s32 x = call_sprite_getCoordinates(sprite);
@@ -5203,16 +5215,10 @@ call_sprite_setSubRecordFieldA_8003060_initSpriteObj23(u32 r0, u32 r5) {
     return (call_sprite_setSubRecordFieldA_8003060_result_initSpriteObj23){R3};
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_object_setPositionIfActive_result;
-/* register form: generated wrapper: object_setPositionIfActive has no typed C interface yet */
-static inline call_object_setPositionIfActive_result call_object_setPositionIfActive(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(object_setPositionIfActive);
-    return (call_object_setPositionIfActive_result){R4, R5, R6, R7};
+void set_position_if_active(u32 x, u32 y, u32 objectIndex);
+/* generated wrapper: object_setPositionIfActive calls its typed function set_position_if_active directly (C values, no guest registers) */
+static inline void call_object_setPositionIfActive(u32 x, u32 y, u32 objectIndex) {
+    set_position_if_active(x, y, objectIndex);
 }
 
 typedef struct {
@@ -5459,31 +5465,43 @@ Next sprite_makeUnscalableByIndex(void) {
 }
 
 /* ── sprite_runStateHandler_811A978 ── */
+/* the handlers of off_811A98C (typed functions, called directly) */
+void entity_initSpriteAtSpawnPoint(S2008450 *entity, u32 ctx_r6, u32 ctx_r7, u32 ctx_r8, u32 ctx_r9, u32 ctx_r11,
+                                   u32 ctx_r12);
+void tick_entity_state_and_sprite(S2008450 *entity);
+void sprite_make_unscalable(S2008450 *sprite);
 /* Byte offset of the state index inside the entity struct. */
 #define oEntity_StateOffset 8
 
-/* Enter the state handler at handler_addr (a thumb code address from the table).
- * The handler takes the state index in r1 and the entity in r5. */
-static void call_state_handler_sub_811A978(
-    u32 handler_addr, u32 state,
-    u32 entity) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler_addr;
-    R1 = state;
-    R5 = entity;
-    GUEST_CALL_ADDR(handler_addr);
-}
+/* Selectors of off_811A98C (a byte offset; the ROM words, in order: 0x0811a999, 0x0811aa15, 0x0811ab0d). */
+enum {
+    RUN_ENTITY_INIT_SPRITE_AT_SPAWN_POINT_811A998 = 0,
+    RUN_ENTITY_TICK_STATE_HANDLER_AND_SPRITE_811AA14 = 4,
+    RUN_SPRITE_CALL_CLEAR_SCALE_AND_MAKE_UNSCALABLE_811AB0C = 8,
+};
 
 /* Look up the entity's current state in the handler table and run that handler.
  * The state byte is used directly as a byte offset into the table. */
-static void run_entity_state_handler(S2008450 *entity) {
+static void run_entity_state_handler(S2008450 *entity, u32 ctx_r6, u32 ctx_r8, u32 ctx_r9, u32 ctx_r11) {
     u32 state = entity->CurState;
-    u32 handler = off_811A98C[state / sizeof(*off_811A98C)];
-    call_state_handler_sub_811A978(handler, state, (uintptr_t)entity);
+    switch (state) {
+    case RUN_ENTITY_INIT_SPRITE_AT_SPAWN_POINT_811A998:
+        entity_initSpriteAtSpawnPoint(entity, ctx_r6, 0, ctx_r8, ctx_r9, ctx_r11, 0);
+        break;
+    case RUN_ENTITY_TICK_STATE_HANDLER_AND_SPRITE_811AA14:
+        tick_entity_state_and_sprite(entity);
+        break;
+    case RUN_SPRITE_CALL_CLEAR_SCALE_AND_MAKE_UNSCALABLE_811AB0C:
+        sprite_make_unscalable(entity);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2023b500) */
+        break;
+    }
 }
 
 /* sprite_runStateHandler_811A978: runs the handler for the entity in r5 (state index at +8). */
 Next sprite_runStateHandler_811A978(void) {
-    run_entity_state_handler(G(S2008450, R5));
+    run_entity_state_handler(G(S2008450, R5), R6, R8, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -5609,19 +5627,17 @@ static inline call_entity_tickStateHandlerAndSprite_811AA14_result call_entity_t
                                                                   OVERFLOW_FLAG()};
 }
 
-/* loc_8002774(a1 = r0, a2 = r1) has no generated wrapper, so it is called through its code address. */
-static u32 call_loc_8002774(u32 a1,
-                            u32 a2) { /* register form: calls through a guest code address (noted by the tool) */
+/* loc_8002774(a1 = r0, a2 = r1) has no typed C interface yet; it returns nothing. */
+static void call_loc_8002774(u32 a1, u32 a2) { /* register form: sets the registers of a guest call */
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x08002774u);
-    return R0;
+    GUEST_CALL(loc_8002774);
 }
 
 /* Sets up the sprite for an entity at its spawn point. The ctx_r* arguments are the
  * caller's values; they are passed unchanged to the state handler, which runs last. */
-static void entity_initSpriteAtSpawnPoint(S2008450 *entity, u32 ctx_r6, u32 ctx_r7, u32 ctx_r8, u32 ctx_r9, u32 ctx_r11,
-                                          u32 ctx_r12) {
+void entity_initSpriteAtSpawnPoint(S2008450 *entity, u32 ctx_r6, u32 ctx_r7, u32 ctx_r8, u32 ctx_r9, u32 ctx_r11,
+                                   u32 ctx_r12) {
     u32 animation;
     u32 slot_offset;
     u32 x;
@@ -5725,7 +5741,7 @@ static void call_state_handler_entity_tickStateHandlerAndSprite_811AA14(
  * byte offset into the table). If the current state differs from the state
  * the sprite is showing (byte at +0xC), switches the sprite's animation and
  * palette bank. Always finishes by updating the sprite. */
-static void tick_entity_state_and_sprite(S2008450 *entity) {
+void tick_entity_state_and_sprite(S2008450 *entity) {
     u32 table = A_off_811AA44;
     u32 handler = LD32(table + entity->CurAction);
     call_state_handler_entity_tickStateHandlerAndSprite_811AA14(handler, table);
@@ -5798,7 +5814,7 @@ static void call_renderScriptToBuffer(u32 scriptPtr) {
     R5 = 1;
     R6 = A_dword_86B7AE0;
     R7 = 0;
-    GUEST_CALL_ADDR(A_textGfx_renderScriptToBuffer_3006B94 + 1);
+    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
 }
 
 /* Shows the player's text for one battle slot. */
@@ -5877,7 +5893,7 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_81
 
 /* Clears the sprite's scale counter and makes it unscalable.
  * The wrapper call leaves r0-r7 and the flags as the callee sets them. */
-static void sprite_make_unscalable(S2008450 *sprite) {
+void sprite_make_unscalable(S2008450 *sprite) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811AB0C(sprite);
 }
 
@@ -6199,7 +6215,7 @@ static u32 render_script_to_buffer(
     R5 = 1;
     R6 = A_dword_86B7AE0;
     R7 = 0;
-    GUEST_CALL_ADDR(A_textGfx_renderScriptToBuffer_3006B94 + 1);
+    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
     return R0;
 }
 
@@ -10646,7 +10662,7 @@ static void guest_loc_8002774_sprite_spawnObjectType23(u32 a1, u32 a2) {
 
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x08002774u);
+    GUEST_CALL(loc_8002774);
 
     R4 = saved_r4;
     R6 = saved_r6;

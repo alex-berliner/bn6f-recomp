@@ -2971,7 +2971,7 @@ static void call_project_and_cull(u32 transform_ptr, u32 obj) {
        args passed in R0 and R5 via GUEST_CALL_ADDR */
     R0 = transform_ptr;
     R5 = obj;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
 }
 
 static void call_ensure_gfx_resident(u32 obj) {
@@ -2979,7 +2979,7 @@ static void call_ensure_gfx_resident(u32 obj) {
        args passed in R0 and R5 via GUEST_CALL_ADDR */
     R0 = 1;
     R5 = obj;
-    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+    GUEST_CALL(sprite_ensureGfxResident);
 }
 
 static void call_queue_frame_pieces(u32 piece_list) {
@@ -2988,7 +2988,7 @@ static void call_queue_frame_pieces(u32 piece_list) {
     R0 = 2;
     R1 = 0x40;
     R5 = piece_list;
-    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    GUEST_CALL(sprite_queueFramePieces);
 }
 
 /* --- Main logic --- */
@@ -3116,7 +3116,7 @@ static u32 project_and_cull(u32 obj, u32 flags, u32 r3) {
     R2 = flags;
     R3 = r3;
     R5 = obj;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
     u32 r3_out = R3;
     restore_regs(saved);
     return r3_out;
@@ -3133,17 +3133,17 @@ static u32 draw_visible_object(u32 obj, u32 flags) {
     R2 = flags;
     R3 = 2;
     R5 = obj;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
 
     R0 = 3;
     R1 = A_sprite_ensureGfxResident + 1;
-    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+    GUEST_CALL(sprite_ensureGfxResident);
 
     R0 = 2;
     R1 = 0x40;
     R2 = A_sprite_queueFramePieces + 1;
     R5 = obj + OBJ_FRAME_OFFSET;
-    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    GUEST_CALL(sprite_queueFramePieces);
     u32 r3_out = R3;
     restore_regs(saved);
     return r3_out;
@@ -3261,7 +3261,7 @@ static void project_and_cull_battle_updateSprites_8004510(u32 sprite) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s8 = R8, s9 = R9, s12 = R12;
     R0 = sprite + SPRITE_POSITION_OFFSET;
     R5 = sprite;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
     R4 = s4;
     R5 = s5;
     R6 = s6;
@@ -3277,7 +3277,7 @@ static void ensure_gfx_resident(u32 sprite) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7, s8 = R8, s9 = R9, s12 = R12;
     R0 = 4;
     R5 = sprite;
-    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+    GUEST_CALL(sprite_ensureGfxResident);
     R4 = s4;
     R5 = s5;
     R6 = s6;
@@ -3295,7 +3295,7 @@ static void queue_frame_pieces(u32 sprite) {
     R0 = 2;
     R1 = 0x40;
     R5 = sprite + SPRITE_FRAME_OFFSET;
-    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    GUEST_CALL(sprite_queueFramePieces);
     R4 = s4;
     R5 = s5;
     R6 = s6;
@@ -4233,13 +4233,13 @@ static void restore_preserved_regs(PreservedRegs saved) {
 static void project_and_cull_owMapObject_queueSprites_8004934(u32 position, u32 object) {
     R0 = position;
     R5 = object;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
 }
 
 /* register form: indirect call `mov lr, pc; bx r1` to sprite_ensureGfxResident (r0 = group) */
 static void ensure_gfx_resident_owMapObject_queueSprites_8004934(u32 group) {
     R0 = group;
-    GUEST_CALL_ADDR(A_sprite_ensureGfxResident + 1);
+    GUEST_CALL(sprite_ensureGfxResident);
 }
 
 /* register form: indirect call `mov lr, pc; bx r2` to sprite_queueFramePieces,
@@ -4248,7 +4248,7 @@ static void queue_frame_pieces_owMapObject_queueSprites_8004934(u32 mode, u32 pr
     R0 = mode;
     R1 = priority;
     R5 = sprite;
-    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    GUEST_CALL(sprite_queueFramePieces);
 }
 
 /* Walk every overworld map object. Visible ones are projected to the screen,

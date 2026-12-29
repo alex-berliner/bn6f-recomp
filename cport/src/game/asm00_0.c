@@ -4315,7 +4315,7 @@ u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 
     R3 = tile;
     R4 = width;
     R5 = height;
-    GUEST_CALL_ADDR(A_bg_fillTilemapRect_3005EBA + 1);
+    GUEST_CALL(bg_fillTilemapRect_3005EBA);
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;
@@ -6185,7 +6185,7 @@ Next call_8002676(void) {
 /* Call sprite_queueFramePieces+1 (the Thumb entry, bit 0 set) through its code address.
  * Register form: the callee reads r0, r1 and r5 exactly as the caller left them. */
 static void call_sprite_queueFramePieces_thumb(void) {
-    GUEST_CALL_ADDR(A_sprite_queueFramePieces + 1);
+    GUEST_CALL(sprite_queueFramePieces);
 }
 
 /* sprite_queueFramePiecesViaSub_8002694: forward the current arguments to

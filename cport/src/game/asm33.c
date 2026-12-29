@@ -3127,7 +3127,7 @@ static void store_navi_hp(Rec_store_navi_hp_state *state) {
 
 /* Sub-chip screen setup: clears the graphics buffers, starts the fade, resets the
  * scene records, draws the tilemaps and shows the navi HP. */
-static void submenu_subchip_init(SubMenu *state) {
+void submenu_subchip_init(SubMenu *state) {
     call_zeroFillVRAM_submenu_subchip_init_8123F7C();
     call_ZeroFill_byte_3001960_submenu_subchip_init_8123F7C();
     call_ZeroFillGFX30025c0_submenu_subchip_init_8123F7C();
@@ -3240,7 +3240,7 @@ static void call_subchip_handler(u32 handler_entry, u32 state_a5) {
     GUEST_CALL_ADDR(handler_entry);
 }
 
-static void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(SubMenu *state_a5) {
+void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(SubMenu *state_a5) {
     /* state->phase byte at +2 selects the handler (byte offset into the table) */
     u32 handler_entry = jt_81240A0[(state_a5->JumpOffset02) / sizeof(*jt_81240A0)];
     call_subchip_handler(handler_entry, (uintptr_t)state_a5);
@@ -3988,7 +3988,7 @@ static inline void call_pet_menuExitToMap_811F708(void) {
  * entity update handlers and the e-struct sprites. Once no screen fade is
  * running, it resets the e-structs and leaves to the map, choosing the exit
  * from the state's exit flags. */
-static void submenu_subchip_frame(SubMenu *state) {
+void submenu_subchip_frame(SubMenu *state) {
     tick_subchip_oam_and_anim(state);
     call_entity_runAllUpdateHandlers_80465BC_submenu_subchip_8124350();
     update_estruct_sprites();

@@ -13295,28 +13295,32 @@ Next ai_attackTimerFinishStep(void) {
 }
 
 /* ── ai_dispatchHitElementHandler ── */
-/* Call a hit-element handler through its code address. The handlers get the
- * element offset in r0 and their own address in r1, as in the original. */
-static void call_hit_element_handler(
-    u32 element, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = element;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_8015628 (typed functions, called directly) */
+u32 attack_emerge_at_target_panel(BattleObject *self, u32 exit_arg, AIAttackVars *vars);
+/* Selectors of off_8015628 (a byte offset; the ROM words, in order: 0x0801562d). */
+enum {
+    RUN_AI_ATTACK_EMERGE_AT_TARGET_PANEL = 0,
+};
 
 /* Run the attack AI routine selected by the attack's hit element.
  * HitElement is used directly as a byte offset into the handler table
  * (the table's first entry is ai_attackEmergeAtTargetPanel). */
-static void dispatch_hit_element_handler(AIAttackVars *attack_vars) {
+static u32 dispatch_hit_element_handler(AIAttackVars *attack_vars, BattleObject *self) {
     u32 element = attack_vars->HitElement;
-    u32 handler = off_8015628[element / sizeof(*off_8015628)];
 
-    call_hit_element_handler(element, handler);
+    switch (element) {
+    case RUN_AI_ATTACK_EMERGE_AT_TARGET_PANEL:
+        return attack_emerge_at_target_panel(self, 0, attack_vars);
+    default: /* out of domain: byte offset 4 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf7edb510) */
+        return (uintptr_t)self;
+    }
 }
 
 /* ai_dispatchHitElementHandler(r7 = AI attack vars); r5, r6 and r10 pass through to the handler */
 Next ai_dispatchHitElementHandler(void) {
-    dispatch_hit_element_handler(G(AIAttackVars, R7));
+    u32 saved_r4 = R4;
+    R5 = dispatch_hit_element_handler(G(AIAttackVars, R7), G(BattleObject, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -13540,10 +13544,10 @@ call_battle_beginTurnOpenProcess_80144C0_ai_attackEmergeAtTargetPanel(u32 r4, u3
                                                                                           R8, R9, R10, R11, R12};
 }
 
-/* register form: generated wrapper: ai_resetAIState has no typed C interface yet */
-static inline void call_ai_resetAIState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_resetAIState);
+void reset_ai_state(BattleObject *battleObject);
+/* generated wrapper: ai_resetAIState calls its typed function reset_ai_state directly (C values, no guest registers) */
+static inline void call_ai_resetAIState(u32 battleObject) {
+    reset_ai_state(G(BattleObject, battleObject));
 }
 
 void clear_invulnerable_time(BattleObject *object);
@@ -13736,7 +13740,7 @@ static EmergeState attack_emerge_at_panel(EmergeState state, u32 sound_arg) {
 }
 
 /* Runs one frame of the emerge step and returns the battle object. */
-static u32 attack_emerge_at_target_panel(BattleObject *self, u32 exit_arg, AIAttackVars *vars) {
+u32 attack_emerge_at_target_panel(BattleObject *self, u32 exit_arg, AIAttackVars *vars) {
     u32 sound_arg = call_sprite_forceWhitePalette_ai_attackEmergeAtTargetPanel((ObjectHeader *)self);
     EmergeState state = {self, exit_arg, vars};
 

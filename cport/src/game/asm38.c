@@ -969,7 +969,7 @@ static u32 run_zcoord_modifier(u32 obj_pos) {
     u32 saved_r5 = R5;
     u32 saved_lr = LR;
     R0 = obj_pos;
-    GUEST_CALL_ADDR(A_checkZCoordModifiers_8031612 + 1);
+    GUEST_CALL(checkZCoordModifiers_8031612);
     u32 result = R0;
     R0 = saved_r0;
     R5 = saved_r5;
@@ -2032,18 +2032,18 @@ Next sub_3006CA8(void) {
 
 /* ── chatbox_printNumber ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_add_offset_to_row(const u32 *srcRow, u32 *dstRow);
 typedef struct {
-    u32 r0, r2, r4, r5, r6, r7;
+    u32 value;
+    u32 value2;
+    u32 value3;
+    u32 result;
 } call_chatbox_addOffsetToRow_result;
-/* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
-static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32 r1, u32 r2, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R2 = r2;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chatbox_addOffsetToRow);
-    return (call_chatbox_addOffsetToRow_result){R0, R2, R4, R5, R6, R7};
+/* generated wrapper: chatbox_addOffsetToRow calls its typed function chatbox_add_offset_to_row directly (C values, no guest registers) */
+static inline call_chatbox_addOffsetToRow_result call_chatbox_addOffsetToRow(u32 r1, u32 dstRow, u32 r4, u32 r5,
+                                                                             u32 r6) {
+    u32 result = chatbox_add_offset_to_row(G(u32, (r6 + (r1 << 6))), G(u32, dstRow));
+    return (call_chatbox_addOffsetToRow_result){dstRow + (0x40), r4 + (1), r5 + (1), result};
 }
 
 /* chatbox_printNumber: prints a BCD-converted number into the chat box, one
@@ -2061,15 +2061,10 @@ typedef struct {
     u32 r0, r2, r4, r5, r7, r8, r9;
 } PrintNumberResult;
 
-/* register form: calls a guest helper through its code address. The original
- * restores r3 and r6 from its stack afterwards, so the helper does the same. */
-static u32 bcd_convert_guest(u32 value) {
-    u32 saved_r3 = R3, saved_r6 = R6;
-    R0 = value;
-    GUEST_CALL_ADDR(A_memory_bcdConvert + 1);
-    R3 = saved_r3;
-    R6 = saved_r6;
-    return R0;
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+/* generated wrapper: memory_bcdConvert calls its typed function bcd_convert_memory_bcdConvert directly (C values, no guest registers) */
+static inline u32 call_bcd_convert_guest(u32 value) {
+    return bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
 }
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
@@ -2092,10 +2087,10 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
  * reload it, so the digit mask and pad character stay as they were. */
 static u32 print_char(PrintState *st, u32 offset) {
     call_chatbox_addOffsetToRow_result res = call_chatbox_addOffsetToRow(offset, st->r2, st->r4, st->r5, st->r6);
-    st->r2 = res.r2;
-    st->r4 = res.r4;
-    st->r5 = res.r5;
-    return res.r7;
+    st->r2 = res.value;
+    st->r4 = res.value2;
+    st->r5 = res.value3;
+    return res.result;
 }
 
 /* A digit or leading pad character: counted in r9, and r7 becomes the new count. */
@@ -2121,7 +2116,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
         value = LD32((uintptr_t)battle_table + (flags << 2) + 8);
     }
 
-    u32 bcd = bcd_convert_guest(value);
+    u32 bcd = call_bcd_convert_guest(value);
     s32 digit_count = call_count_hex_digits_guest(bcd);
 
     /* Padding: the descriptor's second byte is the field width. Its high bit
@@ -2187,23 +2182,10 @@ Next chatbox_printNumber(void) {
  * The original pushes r1-r7 on entry and pops them on return, so the helper saves
  * them before the call and writes them back afterwards. At this point they still
  * hold their entry values, because the typed code below never writes guest registers. */
-/* register form: calls CopyBytes through its guest code address; no wrapper exists */
-static void copy_bytes_at_address(u32 source, u32 destination, u32 length) {
-    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = source;
-    R1 = destination;
-    R2 = length;
-    GUEST_CALL_ADDR(A_CopyBytes + 1);
-
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+/* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
+static inline void call_copy_bytes_at_address(u32 source, u32 destination, u32 length) {
+    copy_bytes_backward(G(u8, source), G(u8, destination), length);
 }
 
 /* Copies a table-selected source block into the next slot of byte_200DD20.
@@ -2225,7 +2207,7 @@ static u32 copy_table_block(Rec_copy_table_block_request *request) {
     /* Destination slot: 64-byte slots, selected by the counter at block+0x34. */
     u32 slot = A_byte_200DD20 + (block->TextSlotIndex << 6);
 
-    copy_bytes_at_address(source, slot, length);
+    call_copy_bytes_at_address(source, slot, length);
 
     /* Advance the slot counter and record the slot and the request position. */
     block->TextSlotIndex = block->TextSlotIndex + 1;
@@ -2292,7 +2274,7 @@ static RowOffset read_row_offset(u32 rows_left, u32 data, u32 skip_zero_flag, u3
     R6 = cursor->r6;
     R7 = skip_zero_flag;
     R9 = row_number;
-    GUEST_CALL_ADDR(A_chatbox_8040D5C + 1);
+    GUEST_CALL(chatbox_8040D5C);
     result.offset = R0;
     result.next_data = R1;
     cursor->r2 = R2;
@@ -2406,18 +2388,10 @@ Next sprite_dispatchAnimHandler(void) {
  * then that slot index is advanced. Returns the destination slot address (the original's r6 after
  * the copy, which is the value it stores at +0x28 and returns in r0). */
 
-/* CopyBytes(src, dst, count) through its code address; r0 = src, r1 = dst, r2 = count.
- * CopyBytes clobbers r1-r3, which the original preserves by push/pop, so restore them here. */
-static void copy_bytes_helper(u32 src, u32 dst,
-                              u32 count) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    R0 = src;
-    R1 = dst;
-    R2 = count;
-    GUEST_CALL_ADDR(A_CopyBytes + 1);
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R3 = saved_r3;
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+/* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
+static inline void call_copy_bytes_helper(u32 src, u32 dst, u32 count) {
+    copy_bytes_backward(G(u8, src), G(u8, dst), count);
 }
 
 static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
@@ -2436,7 +2410,7 @@ static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
     /* Copy the 64-byte frame into the chatbox slot at the current slot index. */
     u32 slot = LD16((u32)(uintptr_t)state + 0x34);
     u32 dst = A_chatboxTextSlots + (slot << 6);
-    copy_bytes_helper(frame_src, dst, 0x40);
+    call_copy_bytes_helper(frame_src, dst, 0x40);
 
     /* Advance the slot index. Only the low byte is written back, as in the original. */
     ST8((u32)(uintptr_t)state + 0x34, (u8)(LD8((u32)(uintptr_t)state + 0x34) + 1));
@@ -3396,7 +3370,7 @@ static u32 object_getFlipDirection_call(
     R0 = alliance;
     R1 = flip;
     R2 = A_object_getFlipDirection + 1;
-    GUEST_CALL_ADDR(A_object_getFlipDirection + 1);
+    GUEST_CALL(object_getFlipDirection);
     return R0;
 }
 
@@ -3409,7 +3383,7 @@ static bool object_isValidPanel_zero(
     R1 = panelY;
     R2 = collision;
     R3 = A_object_isValidPanel + 1;
-    GUEST_CALL_ADDR(A_object_isValidPanel + 1);
+    GUEST_CALL(object_isValidPanel);
     return ZERO_FLAG();
 }
 
@@ -3644,7 +3618,7 @@ typedef struct {
 
 static TimeStopProbe call_battle_isTimeStop_probe(
     void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_battle_isTimeStop + 1);
+    GUEST_CALL(battle_isTimeStop);
     TimeStopProbe probe;
     probe.r3 = R3;
     probe.z = ZERO_FLAG();
@@ -3842,7 +3816,7 @@ static u32 guest_getFlipDirection(u32 alliance, u32 flip, u32 entry_r8) {
     R3 = entry_r8;
     R0 = alliance;
     R1 = flip;
-    GUEST_CALL_ADDR(A_object_getFlipDirection + 1);
+    GUEST_CALL(object_getFlipDirection);
     return R0;
 }
 
@@ -3853,7 +3827,7 @@ static bool guest_isValidPanel_Z(u32 panel_x, u32 panel_y, u32 panel_y_byte) {
     R1 = panel_y;
     R2 = panel_y_byte;
     R3 = A_object_isValidPanel + 1;
-    GUEST_CALL_ADDR(A_object_isValidPanel + 1);
+    GUEST_CALL(object_isValidPanel);
     return ZERO_FLAG();
 }
 
@@ -3866,7 +3840,7 @@ static u32 guest_checkPanelParameters(u32 column, u32 row, u32 table_word0, u32 
     R2 = table_word0;
     R3 = table_word1;
     R4 = A_object_checkPanelParameters + 1;
-    GUEST_CALL_ADDR(A_object_checkPanelParameters + 1);
+    GUEST_CALL(object_checkPanelParameters);
     R4 = saved_r4;
     return R0;
 }

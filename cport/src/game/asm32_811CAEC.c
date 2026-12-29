@@ -7231,7 +7231,7 @@ static void call_loc_8002774_battleObject_initType23CenteredSprite_811E7F8(u32 a
 
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x08002775u); /* loc_8002774, THUMB address (bit 0 set) */
+    GUEST_CALL(loc_8002774); /* loc_8002774, THUMB address (bit 0 set) */
 
     R4 = saved_r4;
     R6 = saved_r6;
@@ -7683,7 +7683,7 @@ static void call_loc_8002774_object_initKind23Entity(
 
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x08002774); /* loc_8002774 */
+    GUEST_CALL(loc_8002774); /* loc_8002774 */
 
     R4 = keep4;
     R6 = keep6;
@@ -7899,7 +7899,7 @@ static void call_loc_8002774_object_initType23(
     u32 saved_r8 = R8, saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
 
     R0 = value;
-    GUEST_CALL_ADDR(0x08002774);
+    GUEST_CALL(loc_8002774);
 
     R4 = saved_r4;
     R5 = saved_r5;

@@ -16771,6 +16771,10 @@ Next owMapObject_stateFree_80A9A96(void) {
 }
 
 /* ── battle_dispatchObjectBehaviorStep_80A9B70 ── */
+/* the handlers of off_80A9B8C (typed functions, called directly) */
+u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ, u32 *modifierResult);
+void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_object_script *script);
+UnscalableResult free_overworld_map_object_for_battle_object(ObjectHeader *mapObject);
 /* Per-object behavior dispatch. The object's first parameter byte selects a
  * behavior record in byte_80A9AA0. Its current state is a byte offset into the
  * handler table at off_80A9B8C. The handler receives its own code address,
@@ -16779,25 +16783,34 @@ Next owMapObject_stateFree_80A9A96(void) {
 
 #define BEHAVIOR_RECORD_SIZE 0x10
 
-/* Calls one behavior handler through its code address.
- * register form: the handler reads r0, r1 and r7 directly, so they are set
- * from the parameters right before the call.
- */
-void call_object_handler(u32 handler, u32 offset, u32 record) {
-    R0 = handler;
-    R1 = offset;
-    R7 = record;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80A9B8C (a byte offset; the ROM words, in order: 0x080a9b9d, 0x080a9c27, 0x080a9ca7). */
+enum {
+    RUN_OW_SPAWN_OBJECT_FROM_CONFIG_80A9B9C = 0,
+    RUN_EVENT_FLAG_NPC_UPDATE_80A9C26 = 4,
+    RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A9CA6 = 8,
+};
 
 /* Run the current behavior step of a battle object. */
 static void dispatch_object_behavior_step(BattleObject *obj) {
     u32 record = A_byte_80A9AA0 + BEHAVIOR_RECORD_SIZE * obj->Param1;
 
     u32 handler_offset = obj->CurState;
-    u32 handler = off_80A9B8C[handler_offset / sizeof(*off_80A9B8C)];
 
-    call_object_handler(handler, handler_offset, record);
+    switch (handler_offset) {
+    case RUN_OW_SPAWN_OBJECT_FROM_CONFIG_80A9B9C: {
+        u32 modifierResult = 0;
+        spawn_ow_object((OverworldMapObject *)obj, (Rec_spawn_ow_object_cfg *)record, 0, &modifierResult);
+        break;
+    }
+    case RUN_EVENT_FLAG_NPC_UPDATE_80A9C26:
+        update_event_flag_object((OverworldMapObject *)obj, (Rec_update_event_flag_object_script *)record);
+        break;
+    case RUN_BATTLE_OBJECT_FREE_OVERWORLD_MAP_OBJECT_80A9CA6:
+        free_overworld_map_object_for_battle_object((ObjectHeader *)obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x080a9aa0) */
+        break;
+    }
 }
 
 /* battle_dispatchObjectBehaviorStep_80A9B70 (r5 = object) */
@@ -17532,6 +17545,10 @@ Next cutscene_setStateActive_80A9EB6(void) {
 }
 
 /* ── ow_logoutDispatchState ── */
+/* the handlers of off_80A9EE0 (typed functions, called directly) */
+void ow_startLogoutEffect_impl(OverworldMapObject *effect);
+SpriteUpdateResult tick_sprite_and_mark(BattleObject *obj);
+call_FreeOverworldMapObject_result_ow_releaseMapObject release_map_object(OverworldMapObject *object);
 /* Dispatch a logout sub-state by the byte at [object+8] into a 3-entry
  * jump table at off_80A9EE0:
  *   0 → ow_startLogoutEffect
@@ -17539,25 +17556,34 @@ Next cutscene_setStateActive_80A9EB6(void) {
  *   8 → ow_releaseMapObject
  * The original guards r4–r7 with push/pop around the indirect call. */
 
-#define LOGOUT_STATE_OFFSET 8 /* byte offset of state index inside the object (r5) */
-#define LOGOUT_TABLE        A_off_80A9EE0
+/* Selectors of off_80A9EE0 (a byte offset; the ROM words, in order: 0x080a9eed, 0x080a9f31, 0x080a9f4f). */
+enum {
+    RUN_OW_START_LOGOUT_EFFECT = 0,
+    RUN_SPRITE_FRAME_TICK_MARK_STATE8_80A9F30 = 4,
+    RUN_OW_RELEASE_MAP_OBJECT = 8,
+};
 
-static void logout_dispatch(OverworldMapObject *object_ptr) {
-    u32 state_index = LD8((u32)(uintptr_t)object_ptr + LOGOUT_STATE_OFFSET);
-    u32 target_addr = LD32(LOGOUT_TABLE + state_index);
-
-    /* register form: preserve r4-r7 across the indirect jump-table call,
-       matching the original's push/pop {r4-r7,lr} guard */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    GUEST_CALL_ADDR(target_addr);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+static void update_ow_logoutDispatchState(OverworldMapObject *object_ptr) {
+    u32 state_index = object_ptr->CurState;
+    switch (state_index) {
+    case RUN_OW_START_LOGOUT_EFFECT:
+        ow_startLogoutEffect_impl(object_ptr);
+        break;
+    case RUN_SPRITE_FRAME_TICK_MARK_STATE8_80A9F30:
+        tick_sprite_and_mark((BattleObject *)object_ptr);
+        break;
+    case RUN_OW_RELEASE_MAP_OBJECT:
+        release_map_object(object_ptr);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2003b5f0) */
+        break;
+    }
 }
 
 Next ow_logoutDispatchState(void) {
-    logout_dispatch(G(OverworldMapObject, R5));
+    u32 saved_r8 = R8;
+    update_ow_logoutDispatchState(G(OverworldMapObject, R5));
+    R8 = saved_r8;
     RETURN_TO_CALLER();
 }
 
@@ -17598,7 +17624,7 @@ enum {
 
 /* Start the internet "log out" overworld effect: positions the logout
  * sprite, loads its visuals, plays the sound, advances the state machine. */
-static void ow_startLogoutEffect_impl(OverworldMapObject *effect) {
+void ow_startLogoutEffect_impl(OverworldMapObject *effect) {
     effect->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
     /* Place the effect next to the player using the cutscene direction offset */
@@ -17646,7 +17672,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
  *  - read the current animation frame's flags; when the mark flag is set,
  *    the object's state becomes OBJECT_STATE_MARKED;
  *  - then advance the sprite animator and hand back what it reports. */
-static SpriteUpdateResult tick_sprite_and_mark(BattleObject *obj) {
+SpriteUpdateResult tick_sprite_and_mark(BattleObject *obj) {
     u32 frame_flags = read_sprite_frame_params((ObjectHeader *)obj).attr_flags;
 
     if ((frame_flags & FRAME_FLAG_MARK_OBJECT) != 0) {
@@ -17673,10 +17699,6 @@ Next sprite_frameTickMarkState8_80A9F30(void) {
 /* ── ow_releaseMapObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* FreeOverworldMapObject has no typed interface yet, so its four results are named by position. */
-typedef struct {
-    u32 status, detail1, detail2, detail3;
-    bool z, n, c, v;
-} call_FreeOverworldMapObject_result_ow_releaseMapObject;
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 /* generated wrapper: FreeOverworldMapObject calls its typed function free_overworld_map_object_FreeOverworldMapObject directly (C values, no guest registers) */
 static inline call_FreeOverworldMapObject_result_ow_releaseMapObject call_FreeOverworldMapObject_ow_releaseMapObject(
@@ -17699,7 +17721,7 @@ static inline call_FreeOverworldMapObject_result_ow_releaseMapObject call_FreeOv
  * FreeOverworldMapObject, which frees it and reports the release status and
  * related values. The caller only uses detail2 and detail3, which are
  * whatever FreeOverworldMapObject produced. */
-static call_FreeOverworldMapObject_result_ow_releaseMapObject release_map_object(OverworldMapObject *object) {
+call_FreeOverworldMapObject_result_ow_releaseMapObject release_map_object(OverworldMapObject *object) {
     return call_FreeOverworldMapObject_ow_releaseMapObject(object);
 }
 

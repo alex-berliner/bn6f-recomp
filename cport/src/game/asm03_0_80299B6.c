@@ -1853,7 +1853,7 @@ static void call_loc_8006274(u32 a1,
                              u32 a2) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = a1;
     R1 = a2;
-    GUEST_CALL_ADDR(0x08006274);
+    GUEST_CALL(loc_8006274);
 }
 
 enum { FADE_ID_FIRST = 0x54, FADE_ID_SECOND = 0x5C, FADE_LENGTH_FRAMES = 0xA, STATE_STEP_AFTER_FADE = 4 };
@@ -7547,7 +7547,7 @@ static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte1
  * straight away. Caveat: loc_802C4B2 may expect the lr pushed on entry, which this port does not
  * model. */
 static void tail_branch_to_802C4B2(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(0x0802C4B2);
+    GUEST_CALL(loc_802C4B2);
 }
 
 static u32 chip_select_wait_button_then_branch(S20364C0 *obj, u32 r7_in) {

@@ -4385,16 +4385,10 @@ static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_s
     return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script
-call_chatbox_runScript_CutsceneCameraCmd_run_text_script(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script){R2, R3, R4, R5, R6, R7};
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_CutsceneCameraCmd_run_text_script(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(G(u16, archive), script_idx);
 }
 
 /* Camera-script command: run a text script in the chatbox.

@@ -171,7 +171,7 @@ static void enter_shared_runner_with_frame(u32 archive, u32 script_index) {
     R0 = archive;
     R1 = script_index;
     R4 = FALSE; /* resume flag cleared: start from the top */
-    GUEST_CALL_ADDR(0x0803FDA8);
+    GUEST_CALL(loc_803FDA8);
     LR = caller_lr; /* restore the caller's return address */
 }
 
@@ -10948,7 +10948,7 @@ static void render_subtitle_line(u32 lineArg, u32 slotIndex, u32 scriptPos, u32 
     R5 = chatbox;
     R6 = gfxAddr;
     R7 = aux;
-    GUEST_CALL_ADDR(A_chatbox_renderLineSubtitleGfx_03007038 + 1);
+    GUEST_CALL(chatbox_renderLineSubtitleGfx_03007038);
 }
 
 /* Plays the chatbox sound whose id is stored at chatbox + soundOfs.
@@ -11288,7 +11288,7 @@ static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 script, u32 ch
     R5 = chatbox;
     R6 = tiles;
     R7 = tableOffset;
-    GUEST_CALL_ADDR(A_chatbox_renderLineSubtitleGfx_03007038 + 1);
+    GUEST_CALL(chatbox_renderLineSubtitleGfx_03007038);
 }
 
 /* One frame of the number-dial choice box: move the cursor, change the selected digit,
@@ -11615,7 +11615,7 @@ static void render_choice_line(u32 value, u32 r4, u32 r5, u32 gfxPtr,
     R5 = r5;
     R6 = gfxPtr;
     R7 = r7;
-    GUEST_CALL_ADDR(A_chatbox_renderLineSubtitleGfx_03007038 + 1);
+    GUEST_CALL(chatbox_renderLineSubtitleGfx_03007038);
 }
 
 /* Per-frame update of a multi-choice chatbox menu.

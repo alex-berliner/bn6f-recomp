@@ -243,12 +243,6 @@ enum {
     START_SCREEN_STATE_TITLE_MENU = 8
 };
 
-/* Start screen state bytes, layout as this function uses it. */
-typedef struct {
-    u8 State;    /* 0x00: selects the start screen state handler */
-    u8 Substate; /* 0x01: step within that state */
-} StartScreenStateRecord;
-
 void trigger_start_screen_render(StartScreenStateRecord *start_screen) {
     call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(TITLE_SCREEN_LCD_CONTROL);
 
@@ -1290,7 +1284,7 @@ void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order) {
     R1 = attr2;
     R2 = layer;
     R3 = order;
-    GUEST_CALL_ADDR(A_sprite_queueOamEntry + 1);
+    GUEST_CALL(sprite_queueOamEntry);
 }
 
 /* sprite_queueOamEntryThunk_802FE28(r0 = attributes 0 and 1, r1 = attribute 2, r2 = layer, r3 = place in the layer) */

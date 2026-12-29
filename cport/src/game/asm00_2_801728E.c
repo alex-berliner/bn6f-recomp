@@ -2500,7 +2500,7 @@ static void record_ai_chip_object(u32 alliance, u32 object) {
     R0 = alliance;
     R1 = 0;
     R2 = object;
-    GUEST_CALL_ADDR(0x0800BF31u);
+    GUEST_CALL(loc_800BF30);
 }
 
 static bool ai_can_use_current_chip(u32 player) {
@@ -4936,7 +4936,7 @@ void remove_collision_data_object_removeCollisionData(
     BattleObject *object) { /* register form: calls through a guest code address (noted by the tool) */
     u32 kept_r5 = R5;
     R5 = (u32)(uintptr_t)object;
-    GUEST_CALL_ADDR(A__object_removeCollisionData + 1);
+    GUEST_CALL(_object_removeCollisionData);
     R5 = kept_r5;
 }
 
@@ -4976,7 +4976,7 @@ static inline void call_ZeroFillByHalfword(u32 r0, u32 r1) {
 static u32 call_object_updateCollisionPanels_by_address(
     u32 collision_data) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = collision_data;
-    GUEST_CALL_ADDR(A_object_updateCollisionPanels_300777C + 1);
+    GUEST_CALL(object_updateCollisionPanels_300777C);
     return R0;
 }
 

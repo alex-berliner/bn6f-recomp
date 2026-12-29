@@ -86,7 +86,9 @@ import argparse
 import bisect
 import collections
 import dataclasses
+import functools
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -110,6 +112,7 @@ MAX_SWITCH = 8                     # ROADMAP 4d: a switch for 8 entries or fewer
 # handlers that still make guest calls of their own (tools/abi/preserves.py names the entries where that shows).
 WIDE = False
 MAX_WIDE = 40
+OWN_INDEX = "@own index@"          # in a call of the switch: the table index of its own case
 JUMP_TABLE = re.compile(r"^#define (\w+) \(\(const u32 \*\)\(uintptr_t\)A_\w+\)\s*/\* 0x([0-9A-Fa-f]{8}) jump table, (\d+) entr", re.M)
 REG = r"(?:R(?:[0-9]|1[0-2])|LR)"
 GUEST_WRITE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|\bSET_FLAGS_|\bcpu\.\w+\s*=(?!=)"
@@ -358,8 +361,9 @@ class Helper:
     sets: dict[int, str]              # register -> the parameter it gets, or a constant (`A_eStruct200BC30`)
     restored: set[int]
     target: str                       # the parameter GUEST_CALL_ADDR calls
-    returns: int | None               # `return Rn;`
+    returns: int | None               # `return Rn;`, or `return G(T, Rn);` with ret `T *`
     span: tuple[int, int]             # its definition in the part text (from the return type to the closing brace)
+    left: dict[int, str] = dataclasses.field(default_factory=dict)     # WIDE: register -> the value it is set to after the call
 
 
 @dataclasses.dataclass
@@ -433,6 +437,8 @@ def functions_of(file: str, text: str) -> list:
 
 def parse_helper(f, text: str, code: str) -> Helper:
     """The register-form helper F (a function with GUEST_CALL_ADDR) of the part TEXT (CODE: comments blanked)."""
+    if WIDE:
+        return parse_wide_helper(f, code)
     head = code[:f.body[0]]
     sig = re.search(rf"(?:^|\n)((?:static\s+)?(?:inline\s+)?(void|u32)\s+{re.escape(f.name)}\s*\(([^)]*)\)\s*)$", head)
     if not sig:
@@ -472,6 +478,79 @@ def parse_helper(f, text: str, code: str) -> Helper:
         raise NotEligible("helper not the register-form shape", f"{f.name}: return type and return disagree")
     start = sig.start(1) + (1 if code[sig.start(1)] == "\n" else 0)
     return Helper(f.name, sig[2], params, sets, restored, target, returns, (start, f.body[1] + 1))
+
+
+def parse_wide_helper(f, code: str) -> Helper:
+    """parse_helper() for every dispatcher: a register may get any value made of the parameters and constants, the frame on
+    the guest stack, the return address and the flags are left out (a direct call has its own; a handler that reads one of
+    them is refused later), and the helper may return the pointer in a register."""
+    def no(why: str) -> NotEligible:
+        return NotEligible("helper not the register-form shape", f"{f.name}: {why}")
+    sig = re.search(rf"(?:^|\n)((?:static\s+)?(?:inline\s+)?(void|u32|[A-Z]\w* \*)\s*{re.escape(f.name)}\s*\(([^)]*)\)\s*)$", code[:f.body[0]])
+    if not sig:
+        raise no(f"its signature is not `void|u32|T * {f.name}(...)`")
+    params = [p.split()[-1].lstrip("*") for p in split_args(sig[3]) if p != "void"]
+    if not all(re.fullmatch(r"(?:const )?(?:u32 |u16 |u8 |bool |[A-Z]\w* \*)\w+", " ".join(p.split())) for p in split_args(sig[3]) if p != "void"):
+        raise no("a parameter is not a value or a pointer to a struct")
+    body = re.sub(r"\bif \(OVERFLOW_FLAG\(\)\)\s*SET_FLAGS_\w+\([^;]*\);\s*else\s*SET_FLAGS_\w+\([^;]*\);", " ", code[f.body[0] + 1:f.body[1]])
+    saves: dict[str, str] = {}
+    sets: dict[int, str] = {}
+    left: dict[int, str] = {}
+    stack: dict[str, str] = {}          # address on the guest stack -> what the helper keeps there
+    flag_only: set[str] = set()
+    restored: set[int] = set()
+    target, returns, called, result = None, None, False, ""
+
+    def plain(x: str) -> bool:
+        """X is a value of the parameters and constants: no register, no memory, no call."""
+        words = set(re.findall(r"\b[A-Za-z_]\w*\b(?!\s*\()", x))
+        return not re.search(r"\b\w+\s*\((?!\w+\s*\*?\)|uintptr_t)|->|\[|\*(?=\w)", x) and \
+            all(w in params or w in ("u32", "uintptr_t", "u8", "u16") or re.fullmatch(r"[A-Z][A-Z0-9_]*|A_\w+", w) and not re.fullmatch(REG, w) for w in words)
+    for s in (" ".join(x.split()) for x in body.split(";")):
+        if not s:
+            continue
+        if re.fullmatch(r"SP [-+]= \w+|SET_FLAGS_\w+\(.*\)|\(void\)\w+|LR = \w+", s):
+            continue
+        if not called and (m := re.fullmatch(rf"u32 (\w+ = {REG}(?:, \w+ = {REG})*)", s)):
+            for d in m[1].split(", "):
+                v, r = d.split(" = ")
+                saves[v] = r
+        elif not called and (m := re.fullmatch(r"u32 (\w+) = (.*OVERFLOW_FLAG\(\).*)", s)):
+            flag_only.add(m[1])
+        elif not called and (m := re.fullmatch(rf"u32 (\w+) = (\w+)", s)) and m[2] in params:
+            saves[m[1]] = m[2]
+        elif not called and (m := re.fullmatch(rf"ST32\((SP(?: \+ \w+)?), ({REG}|\w+)\)", s)):
+            stack[m[1]] = m[2]
+        elif not called and (m := re.fullmatch(r"R(\d+) = (.+)", s)) and plain(m[2]):
+            v = re.sub(r"^(?:\(u32\))?\(uintptr_t\)(?=\w+$)|^\(u32\)(?=\w+$)", "", m[2])
+            sets[int(m[1])] = v
+        elif not called and (m := re.fullmatch(r"GUEST_CALL_ADDR\((\w+)\)", s)) and m[1] in params:
+            target, called = m[1], True
+        elif called and (m := re.fullmatch(rf"({REG}) = (?:LD32\((SP(?: \+ \w+)?)\)|(\w+))", s)):
+            v = stack.get(m[2]) if m[2] else saves.get(m[3], m[3])
+            if m[1] == "LR":
+                continue
+            if v == m[1]:
+                restored.add(int(m[1][1:]))
+            elif v in params:
+                left[int(m[1][1:])] = v
+            else:
+                raise no(f"`{s[:60]}`")
+        elif called and not result and (m := re.fullmatch(r"u32 (\w+) = R(\d+)", s)):
+            result, returns = m[1], int(m[2])
+        elif called and (m := re.fullmatch(r"return (?:R(\d+)|G\((\w+), R(\d+)\)|(\w+))", s)) and (m[4] is None) == (returns is None):
+            if m[4] and m[4] != result or m[2] and sig[2] != f"{m[2]} *":
+                raise no(f"`{s[:60]}`")
+            returns = returns if m[4] else int(m[1] or m[3])
+            result = "-"
+        else:
+            raise no(f"`{s[:60]}`")
+    if target is None:
+        raise no("no GUEST_CALL_ADDR of a parameter")
+    if (sig[2] != "void") != (returns is not None) or returns in restored | set(left):
+        raise no("return type and return disagree")
+    start = sig.start(1) + (1 if code[sig.start(1)] == "\n" else 0)
+    return Helper(f.name, sig[2], params, sets, restored, target, returns, (start, f.body[1] + 1), left)
 
 
 def assigned(code: str, var: str) -> int:
@@ -524,6 +603,11 @@ def asm_bodies() -> dict[str, str]:
 def upper(name: str) -> str:
     """`ai_attackTelegraphStep` -> `AI_ATTACK_TELEGRAPH_STEP`; an address stays whole (`_804CCBC`)."""
     return re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[0-9])(?=[A-Z][a-z])", "_", name).upper()
+
+
+def named_values(text: str) -> str:
+    """The start value of a result record by its name (cport/include/typed_calls.h)."""
+    return re.sub(r"\(ExitAttackResult\)\{ \.ai_or_collision_data = 0, \.keep_mask = 0xFFFFFFFF \}", "ATTACK_FLAGS_KEPT", text)
 
 
 def analyse(ctx: Context, file: str, part) -> Plan | None:
@@ -593,7 +677,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         raise NotEligible("not run by a route")
     if not WIDE and not (SNAPSHOTS / part.owner).is_dir():
         raise NotEligible("no captured calls")
-    if not north_star.rewritten(part.owner):
+    if not WIDE and not north_star.rewritten(part.owner):       # WIDE: the switch opens the rest for the rewrite steps
         raise NotEligible("typed code not rewritten (north_star.rewritten)")
     if None in t.handlers:
         raise NotEligible("a table word is not a function's address")
@@ -637,6 +721,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         form, var = "assign", m[1]
     elif m := re.fullmatch(r"u32 (\w+) =", lead):
         form, var = "decl", m[1]
+    elif WIDE and (m := re.fullmatch(r"([A-Z]\w*) \*(\w+) =", lead)):
+        form, var = "decl", m[2]
     else:
         raise NotEligible("helper's value used inside an expression", lead)
     if form != "stmt" and H.returns is None:
@@ -663,7 +749,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         index = code[b + 1:e].strip()
     else:
         index = tm[1].strip()
-    if (m := re.fullmatch(rf"(\w+)\s*/\s*sizeof\s*\(\s*\*\s*{re.escape(t.name)}\s*\)", index)):
+    word = rf"(?:\(\s*(?:\*\s*{re.escape(t.name)}|{re.escape(t.name)}\s*\[0\]|u32)\s*\)|\s\*?{re.escape(t.name)}(?:\[0\])?)"
+    if (m := re.fullmatch(rf"(\w+)\s*/\s*(?:sizeof\s*{word}|4u?)", index)):
         ivar, step = m[1], 4
     elif re.fullmatch(r"\w+", index) and not re.fullmatch(r"\d+", index):
         ivar, step = index, 1
@@ -688,8 +775,13 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             why = ctx.guest_use(file, c)
             if why:
                 raise NotEligible("the dispatcher calls a function that uses guest state", why)
+    here: dict[int, str] = {}                   # WIDE: what F itself puts into registers for the handler (close_interfaces.py)
+    prelude: list[tuple[int, int]] = []
     if GUEST_ANY.search(fcode):
-        raise NotEligible("the dispatcher's typed function uses guest state")
+        if WIDE:
+            here, prelude = own_registers(ctx, file, code, F, site.start(), H)
+        else:
+            raise NotEligible("the dispatcher's typed function uses guest state")
     callers = [m for m in re.finditer(rf"\b{re.escape(F.name)}\s*\(", code) if not F.body[0] <= m.start() <= F.body[1]
                and not re.match(r"[^;{}]*\)\s*\{", code[m.end():])]
     nexts = [f for f in fns if f.kind in ("next", "adapter")]
@@ -714,6 +806,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                 for n in re.findall(r"\b(\w+)\(", q.text):
                     ctx.called_in[n].add(q.owner)
     fexported = bool(ctx.called_in[F.name] - {part.owner})
+    if WIDE and fexported and re.search(rf"^static [^;{{}}]*\b{re.escape(F.name)}\s*\([^;{{}}]*\)\s*\{{", text, re.M):
+        fexported = any(q.owner in ctx.called_in[F.name] for q in ctx.parts[file][1] if q.owner != part.owner)       # the others have a static one of their own
     if WIDE:
         for r, hp in list(H.sets.items()):
             if hp not in H.params:
@@ -724,12 +818,33 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                     re.fullmatch(rf"R{r}|G\(\w+, R{r}\)", " ".join(nargs[k].split())):
                 del H.sets[r]              # it holds that value since the adapter was entered
     # a register the helper sets -> its C value at the call
-    given = {r: args[H.params.index(p)] if p in H.params else p for r, p in H.sets.items()}
+    def filled(p: str) -> str:
+        """The helper's value P with the arguments of the call for its parameters."""
+        if p in H.params:
+            return args[H.params.index(p)]
+        def put(m: re.Match) -> str:
+            if m[0] not in H.params:
+                return m[0]
+            v = args[H.params.index(m[0])]
+            return v if re.fullmatch(r"\w+", v) else f"({v})"
+        return re.sub(r"\b[A-Za-z_]\w*\b", put, p)
+    given = {r: filled(p) for r, p in H.sets.items()}
+    for r, v in here.items():
+        if r not in H.sets:
+            k = next((i for i, p in enumerate(fparams) if p.split()[-1].lstrip("*") == plain_name(v)), None)
+            if k is not None and assigned(fcode, plain_name(v)) == 0 and re.fullmatch(rf"R{r}|G\(\w+, R{r}\)", " ".join(nargs[k].split())):
+                continue                    # F's caller has it there already
+            H.sets[r], given[r] = v, v
     if WIDE:            # what a handler's typed function reads of guest state itself: the helper that goes away must not set it
         for h in handlers:
             c = ctx.callees.get(h)
             if c is not None and c.guest and (lost := {f"R{r}" for r in H.sets} & c.takes):
                 raise NotEligible("handler uses guest state", f"{h}: {c.typed} reads {', '.join(sorted(lost))}, which the helper sets")
+    if WIDE:                    # the prototypes the switch needs: every type must be in a header
+        for e, h in handlers.items():
+            for x in h.params:
+                if "*" in x and (own := x.replace("const ", "").split("*")[0].strip()) not in header_types():
+                    raise NotEligible("a handler's parameter has a type of its own part", f"{e}: {own}")
     # each handler's arguments as C values
     channels: dict[tuple[int, str], str] = {}        # (register, C type) -> parameter name in F
     new_params: list[tuple[str, str, str]] = []      # (C declaration, adapter argument, register)
@@ -739,7 +854,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         key = (reg, ctype)
         if key in channels:
             return channels[key]
-        if early and (reg < 4 or reg == 12 or re.search(rf"\bR{reg}\s*=(?!=)", code[:N.body[0]].replace(text[slice(*H.span)], ""))):
+        moved = early and (reg < 4 or reg == 12 or re.search(rf"\bR{reg}\s*=(?!=)", code[:N.body[0]].replace(text[slice(*H.span)], "")) is not None)
+        if moved and not (WIDE and reg in (5, 6, 7)):           # (the battle code keeps its object, state and attack in r5 to r7)
             raise NotEligible("a handler reads a register an earlier call may have changed", f"R{reg}")
         expect = f"R{reg}" if ctype == "u32" else f"G({ctype[:-2].strip()}, R{reg})"
         for p, a in zip(fparams, nargs):
@@ -749,6 +865,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             if " ".join(a.split()) == expect and ptype == ctype and assigned(fcode, pname) == 0:
                 channels[key] = pname
                 return pname
+        if moved:
+            raise NotEligible("a handler reads a register an earlier call may have changed", f"R{reg}")
         name = re.sub(r"^(?:r\d+|unused_\w*)$", "", want) or f"arg{reg}"
         if north_star.REGISTER_NAME.fullmatch(name) or north_star.TOOLKIT_PARAM.search(name):
             name = f"value{reg}"
@@ -766,8 +884,19 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         """The original of H does not read NAME (`r1`, `c`) and nobody reads what H leaves there: its typed function only
         hands it on, any value will do (the rule of unwrap.passed_on())."""
         ins = unwrap.contract_inputs().get(h.entry)
-        return ins is not None and name not in ins and not unwrap.unobserved(
-            {int(name[1:])} if name[0] == "r" else set(), name[0] != "r", text)
+        if ins is None or name in ins:
+            return False
+        reg = name.upper()
+        c = ctx.callees.get(h.entry)
+        if WIDE and name[0] == "r" and reg not in h.out and f"R{h.dest}" != reg and c is not None and not c.writes:
+            return True                 # and H leaves the register itself alone, whoever reads it later
+        return not unwrap.unobserved({int(name[1:])} if name[0] == "r" else set(), name[0] != "r", text)
+
+    def asked(h: Handler, r: int, want: str) -> str:
+        """For the reason text: who takes register R, under which name, and whether the original reads it at all."""
+        ins = unwrap.contract_inputs().get(h.entry) or ()
+        return f"{h.entry}: {h.typed}'s {want or '?'} = R{r}, " + (
+            "which the original reads" if f"r{r}" in ins else unwrap.unobserved({r}, False, text) or "unused")
 
     def value(h: Handler, arg: str, ptype: str, want: str) -> str:
         m = re.fullmatch(r"R(\d+)", arg)
@@ -778,13 +907,18 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                 if v == target_arg:
                     if WIDE and unused(h, f"r{r}"):
                         return "0"
-                    raise NotEligible("a handler reads the handler address the helper passes")
+                    if WIDE and declared_table(t.name):      # it is a value like any other: the table entry of this case
+                        return f"{t.name}[{OWN_INDEX}]"
+                    raise NotEligible("a handler reads the handler address the helper passes", asked(h, r, want))
                 return v
             if r == 10:
                 return unwrap.TOOLKIT
             if WIDE and (r, "u32") not in channels and f"R{r}" not in [" ".join(a.split()) for a in nargs] and unused(h, f"r{r}"):
                 return "0"
-            return entry_value(r, want)
+            try:
+                return entry_value(r, want)
+            except NotEligible as e:
+                raise NotEligible(e.kind, asked(h, r, want))
         m = re.fullmatch(r"G\((\w+), R(\d+)\)", arg)
         if m is None or m[1] == "Toolkit":
             import adapters
@@ -803,6 +937,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                 return f"&{v[2:]}"
             if next((p for p in fparams if p.split()[-1] == f"*{v}"), "").rsplit(" ", 1)[0] == m[1]:
                 return v
+            if WIDE and given[r] != target_arg:
+                return f"G({m[1]}, {given[r]})"
             raise NotEligible("a handler takes a pointer the helper computes", f"G({m[1]}, {given[r]})")
         if WIDE and not early and held_by(r) and not any(" ".join(x.split()) == f"G({m[1]}, R{r})" for x in nargs):
             return f"({m[1]} *){held_by(r)}"        # one register, one parameter
@@ -819,21 +955,34 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         """What register R holds since the dispatcher was entered: a pointer parameter of F is that value."""
         if WIDE and not early and f"R{r}" not in [" ".join(a.split()) for a in nargs] and (q := held_by(r)):
             return f"(u32)(uintptr_t){q}"
+        if WIDE and f"R{r}" not in [" ".join(a.split()) for a in nargs]:       # another handler knows what the register points to
+            kinds = {m[1] for x in handlers.values() for a in x.args if (m := re.fullmatch(rf"G\((\w+), R{r}\)", a)) and m[1] != "Toolkit"}
+            if len(kinds) == 1:
+                return f"(u32)(uintptr_t){channel(r, f'{kinds.pop()} *', next(p.split()[-1].lstrip('*') for x in handlers.values() for a, p in zip(x.args, x.params) if re.fullmatch(rf'G[(](?!Toolkit)[A-Za-z_0-9]+, R{r}[)]', a)))}"
         return channel(r, "u32", want or f"arg{r}")
 
     def reg_value(h: Handler, r: int, call: str) -> str:
+        if r in H.left:
+            return filled(H.left[r])
         if r in H.restored:
             return entry_value(r)
         if h.dest == r:
             return call
         if f"R{r}" in h.out:
             e = h.out[f"R{r}"]
-            if not re.fullmatch(r"result(?:\.\w+)?", e):
+            if e in renamed.get(h.entry, {}):                   # what the handler put into an out-parameter
+                return renamed[h.entry][e]
+            if WIDE and re.fullmatch(r"\d\w*", e):
+                return e
+            m = re.fullmatch(r"((?:\(u32\)\(uintptr_t\))?)result((?:\.\w+)?)", e)
+            if not m or m[1] and not WIDE:
                 raise NotEligible("a register a handler computes reaches the entry's caller", e)
-            return call + e[6:]
+            return m[1] + call + m[2]
         if r in H.sets:
             v = given[r]
             if v == target_arg:
+                if WIDE:
+                    return f"{t.name}[{OWN_INDEX}]"
                 raise NotEligible("the handler address the helper leaves in a register reaches the caller")
             return v
         c = ctx.callees.get(h.entry)
@@ -841,21 +990,68 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             raise NotEligible("a register a handler's guest calls leave reaches the entry's caller", f"{h.entry}: R{r}")
         return entry_value(r)
 
+    pointers_f = {p.split()[-1].lstrip("*"): p[:p.index("*")].strip() for p in fparams if p.count("*") == 1}
+    pointers_f |= {m[2]: m[1] for m in re.finditer(r"^\s*((?:const )?\w+) \*(\w+) = ", fcode, re.M)}
+
+    def tidy(x: str) -> str:
+        """X as one would write it: `(T){...}` for `(T)({...})`, and a parameter that is a `T *` already for a cast of its address."""
+        x = re.sub(r"\((\w+)\)\((\{[^{}]*\})\)", r"(\1)\2", x)
+        def pointer(ctype: str, inner: str) -> str:
+            v = inner.strip()
+            while True:
+                w = re.sub(r"^\((?:u32|uintptr_t|\w+ \*)\)\s*", "", v)
+                w = w[1:-1].strip() if w.startswith("(") and matching(w, 0) == len(w) - 1 else w
+                if w == v:
+                    break
+                v = w
+            if not re.fullmatch(r"\w+", v):
+                return f"({ctype} *)({inner})"
+            return v if pointers_f.get(v) == ctype else f"({ctype} *){v}"
+        while m := re.search(r"\bG\((\w+), ", x):
+            e = matching(x, m.start() + 1)
+            x = x[:m.start()] + pointer(m[1], x[m.end():e]) + x[e + 1:]
+        if (m := re.match(r"\((\w+) \*\)\(", x)) and matching(x, m.end() - 1) == len(x) - 1:
+            x = pointer(m[1], x[m.end():-1])
+        return x
+
     calls: dict[str, str] = {}
     fills: dict[str, list[str]] = {}           # handler -> the locals its typed function fills, declared in its case
+    renamed: dict[str, dict[str, str]] = {}    # handler -> `left_r1` (tools/adapters.py: the adapter passes `&R1`) -> the parameter's name
     for e, h in handlers.items():
-        vals = [value(h, a, p.rsplit(" ", 1)[0], p.split()[-1].lstrip("*")) for a, p in zip(h.args, h.params)]
-        calls[e] = f"{h.typed}({', '.join(vals)})"
+        vals = [tidy(value(h, a, p.rsplit(" ", 1)[0], p.split()[-1].lstrip("*"))) for a, p in zip(h.args, h.params)]
+        calls[e] = named_values(f"{h.typed}({', '.join(vals)})")
         for o in h.locals:
+            if WIDE and re.fullmatch(r"left_r\d+", n := unwrap.out_name(o)):
+                name = next((p.split()[-1].lstrip("*") for a, p in zip(h.args, h.params) if a == f"&{n}"), "")
+                if not name or north_star.REGISTER_NAME.fullmatch(name) or re.search(r"(?:^|_)r\d+(?:_|$)|^(?:kept|held|left|saved)_|(?:_or_|leftover|scratch)", name):
+                    raise NotEligible("a handler hands back a register nobody has named", f"{e}: {n} ({name})")
+                c, own = ctx.callees.get(e), next((p.split()[-1].lstrip("*") for a, p in zip(h.args, h.params) if a == f"&{n}"), "")
+                bodies = [f.text[f.text.index("{"):] for f in ctx.resolve(h.file, h.typed)]
+                if (c is None or c.writes) and any(len(re.findall(rf"\b{own}\b", b)) != len(re.findall(rf"\*{own} = ", b)) for b in bodies):
+                    # `&R1`: the guest calls below H change the register that H reads through the pointer
+                    raise NotEligible("a handler reads a register its guest calls change", f"{e}: {n} ({name})")
+                value(h, o.rstrip("; ").partition(" = ")[2], "u32", name)      # it may add a parameter of that name
+                while name in taken:
+                    name += "_2"
+                renamed.setdefault(e, {})[n] = name
+                calls[e] = re.sub(rf"&{n}\b", f"&{name}", calls[e])
+                fills.setdefault(e, []).append(f"u32 {name} = {tidy(value(h, o.rstrip('; ').partition(' = ')[2], 'u32', name))};")
+                continue
             if (n := unwrap.out_name(o)) in set(re.findall(r"\w+", fcode)) | {c.rsplit(" ", 1)[-1].lstrip("*") for c, _, _ in new_params}:
                 raise NotEligible("a local a handler fills has a name the dispatcher uses", n)
+            if WIDE and re.search(r"(?:^|_)r\d+$", n):
+                raise NotEligible("a handler hands back a register nobody has named", f"{e}: {n}")
             left, eq, right = o.rstrip("; ").partition(" = ")
-            fills.setdefault(e, []).append(f"{left}{eq}{value(h, right, 'u32', '') if eq else ''};")
+            right = named_values(tidy(value(h, right, "u32", ""))) if eq else ""
+            fills.setdefault(e, []).append(f"{left}{eq}{right};")
     # what reaches the entry's caller
+    import contract_outputs
     observed: set[int] = set()
     for e, h in handlers.items():
         left = ({h.dest} if h.dest is not None else set()) | set(H.sets) | {int(r[1:]) for r in h.out if r[1:].isdigit()}
-        for r in left - H.restored:
+        for r in left - H.restored - set(H.left):
+            if WIDE and r > 3 and (ch := contract_outputs.may_change(e)) is not None and f"r{r}" not in ch:
+                continue                  # the original of H leaves the register alone: it holds what the dispatcher was entered with
             if unwrap.unobserved({r}, False, text):
                 observed.add(r)
         if h.flags and unwrap.unobserved(set(), True, text):
@@ -872,6 +1068,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         if len(observed) == 1 and form == "stmt" and H.returns is None and top_last and fvoid and nstmt and not fexported:
             carry = observed.pop()
         else:
+            if os.environ.get("DT_DEBUG"):
+                print(part.owner, sorted(observed), form, H.returns, top_last, fvoid, nstmt, fexported, file=sys.stderr)
             raise NotEligible("a register a handler leaves reaches the entry's caller",
                               ", ".join(f"R{r}" for r in sorted(observed | ({carry} if carry else set()))))
     if (new_params or carry is not None) and fexported:
@@ -910,6 +1108,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         groups.setdefault(h, []).append(c)
     out_reg = carry if carry is not None else (H.returns if form != "stmt" else None)
     for h, labels in groups.items():
+        own = labels[0] if step == 1 else f"{labels[0]} / sizeof(*{t.name})"       # OWN_INDEX: any label of H, the word is the same
         for c in labels:
             lines.append(f"{ind}case {c}:")
         if h in fills:
@@ -919,11 +1118,20 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             body = [f"{call};"]
         else:
             v = reg_value(handlers[h], out_reg, call)
-            body = ([] if v.startswith(call) else [f"{call};"])
+            body = ([] if call in v else [f"{call};"])
+            if H.ret.endswith("*") and carry is None:
+                v = tidy(f"G({H.ret[:-2]}, {v})") if not v.startswith(call) or not handlers[h].rettype.endswith("*") else v
+            if form == "assign" and v == var:
+                body.append("break;")
+                lines += [f"{ind}    {b}" for b in [*fills.get(h, []), *body]] + ([f"{ind}}}"] if h in fills else [])
+                continue
             body.append({"return": f"return {v};", "assign": f"{var} = {v};", "decl": f"{var} = {v};"}.get(form, f"return {v};"))
         if form in ("stmt", "assign", "decl") and carry is None:
             body.append("break;")
-        lines += [f"{ind}    {b}" for b in [*fills.get(h, []), *body]] + ([f"{ind}}}"] if h in fills else [])
+        rows = [b.replace(OWN_INDEX, own) for b in [*fills.get(h, []), *body]]
+        if any(OWN_INDEX in b for b in [*fills.get(h, []), *body]):
+            rows.insert(0, f"/* {handlers[h].typed} takes the handler's address, which the original leaves in its register */")
+        lines += [f"{ind}    {b}" for b in rows] + ([f"{ind}}}"] if h in fills else [])
     why = ("the original checks the index before it reads the table; any other value reads the table as the part did"
            if plan.bound_check else
            f"the original has no bound check: {kind} past the table{' or not a multiple of 4' if step == 4 else ''} "
@@ -942,9 +1150,10 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         if out_reg is None:
             lines.append(f"{ind}    break;")
         elif form in ("assign", "decl"):
-            lines += [f"{ind}    {var} = {stays};", f"{ind}    break;"]
+            stays = tidy(f"G({H.ret[:-2]}, {stays})") if H.ret.endswith("*") else stays
+            lines += [f"{ind}    {var} = {stays};"] * (stays != var) + [f"{ind}    break;"]
         else:
-            lines.append(f"{ind}    return {stays};")
+            lines.append(f"{ind}    return {tidy(f'G({H.ret[:-2]}, {stays})') if H.ret.endswith('*') and carry is None else stays};")
     else:
         lines.append(f"{ind}default:   /* {why} */")
     if plan.empty_default:
@@ -958,7 +1167,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     lines.append(f"{ind}}}")
     switch = "\n".join(lines)
     if form == "decl":
-        switch = f"u32 {var};\n{switch}"
+        switch = f"{'u32 ' if not H.ret.endswith('*') else H.ret}{var};\n{switch}"
     # edits on the part text, last first
     edits: list[tuple[int, int, str]] = [(stmt_at, stmt_end, switch.lstrip() if form != "decl" else switch.lstrip())]
     if local:
@@ -970,6 +1179,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             edits.append((ls, le + 1 if le >= 0 else len(text), ""))
         else:
             edits.append((s, e, ""))
+    edits += [(a, b, "") for a, b in prelude]
     if carry is not None:
         # F returns the register: `return;` gives the value it holds (the entry's)
         for m in re.finditer(r"\breturn\s*;", code[F.body[0]:F.body[1]]):
@@ -980,6 +1190,21 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         edits.append((vstart.start(), vstart.start() + 4, "u32"))
         nst = statement_start(code, cm.start())
         edits.append((nst, nst, f"R{carry} = "))
+    if WIDE:                    # what the adapters of the handlers put back after guest calls below them, this adapter puts back
+        put: set[str] = set()
+        for e in handlers:
+            c = ctx.callees.get(e)
+            if c is not None and c.writes and c.adapter is not None:
+                put |= {r for r in c.adapter.kept if re.fullmatch(r"R(?:[4-9]|1[12])", r)}
+        ncode = code[N.body[0]:N.body[1]]
+        put = {r for r in put if int(r[1:]) != carry and not re.search(rf"\b{r}\s*=(?!=)", ncode)}
+        done = N.body[0] + ncode.rfind("RETURN_TO_CALLER();")
+        if put and "RETURN_TO_CALLER();" in ncode and ncode.count("return") == 0 and ncode.count("RETURN_TO_CALLER();") == 1:
+            regs = sorted(put, key=lambda r: int(r[1:]))
+            top = text.index("\n", N.body[0]) + 1
+            line = text.rfind("\n", 0, done) + 1
+            edits.append((top, top, "    u32 " + ", ".join(f"saved_{r.lower()} = {r}" for r in regs) + ";\n"))
+            edits.append((line, line, "".join(f"    {r} = saved_{r.lower()};\n" for r in regs)))
     if new_params:
         pm = [m for m in re.finditer(rf"\b{re.escape(F.name)}\s*\(", code[:F.body[0]])][-1]
         po = pm.end() - 1
@@ -1043,10 +1268,10 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     protos_text = []
     others = "\n".join(q.text for q in ctx.parts[file][1] if q.owner != part.owner)
     for h in {h.typed: h for h in handlers.values()}.values():
-        own = re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(h.typed)}\([^;{{]*\)\s*\{{", new, re.M)
+        own = re.search(rf"^(?=\w)(?:static )?[\w *]+ \*?{re.escape(h.typed)}\([^;{{]*\)\s*\{{", new, re.M)
         if own:
             continue
-        proto = f"{h.rettype} {h.typed}({', '.join(h.params) or 'void'})"
+        proto = f"{h.rettype}{'' if h.rettype.endswith('*') else ' '}{h.typed}({', '.join(h.params) or 'void'})"
         bad = unwrap.declares_otherwise(h.typed, proto, new, others)
         if bad:
             raise NotEligible("another declaration of a handler disagrees", bad)
@@ -1057,6 +1282,9 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         hm = re.match(r"/\* ── \w+ ── \*/\n", new)
         p0 = hm.end() if hm else 0
         new = new[:p0] + "/* the handlers of " + t.name + " (typed functions, called directly) */\n" + "\n".join(protos_text) + "\n" + new[p0:]
+    if "GUEST_CALL" not in new:            # the last call through a register is gone: so is the exception that close_interfaces.py noted
+        new = re.sub(r"^(?:/\* register form: guest calls below still take registers; [^\n]*\(close_interfaces\.py\) \*/| *"
+                     r"/\* the guest calls below take these registers from here \*/)\n", "", new, flags=re.M)
     plan.text = new
 
 
@@ -1070,6 +1298,48 @@ def declared_type(name: str) -> str | None:
             for m in re.finditer(r"^extern (\w+) (\w+);", f.read_text(errors="replace"), re.M):
                 _DECLARED[m[2]] = m[1]
     return _DECLARED.get(name)
+
+
+def plain_name(v: str) -> str:
+    """The variable in `(u32)(uintptr_t)object`."""
+    return re.sub(r"^\(*(?:\(?u32\)|\(?uintptr_t\)|\(|\s)*", "", v).rstrip(") ")
+
+
+def own_registers(ctx: Context, file: str, code: str, F, call_at: int, H: Helper) -> tuple[dict[int, str], list[tuple[int, int]]]:
+    """WIDE: the registers the dispatcher's typed function F sets itself before the call (`R5 = (u32)(uintptr_t)object;`,
+    which it does for the handler), and the statements that go with the helper: those, and the ones that save registers and
+    put them back. Refused when another function F calls takes one of them."""
+    import unwrap
+    sets: dict[int, str] = {}
+    spans: list[tuple[int, int]] = []
+    kept: dict[str, str] = {}
+    a, b = F.body[0] + 1, F.body[1]
+    for m in re.finditer(rf"^[ \t]*(?:(?:u32 )(\w+ = {REG}(?:, \w+ = {REG})*)|({REG}) = ([^;=]+));[ \t]*\n", code[a:b], re.M):
+        if m[1]:
+            kept |= dict(x.split(" = ") for x in m[1].split(", "))
+        elif kept.get(m[3].strip()) == m[2]:
+            pass
+        elif a + m.start() < call_at and m[2][0] == "R" and re.fullmatch(r"[\w() ]+", m[3]) and not re.search(rf"\b{REG}\b", m[3]):
+            sets[int(m[2][1:])] = m[3].strip()
+        else:
+            raise NotEligible("the dispatcher's typed function uses guest state", m[0].strip()[:60])
+        spans.append((a + m.start(), a + m.end()))
+    rest = code[a:b]
+    for x, y in reversed(spans):
+        rest = rest[:x - a] + rest[y - a:]
+    if (m := GUEST_ANY.search(rest)) or any(re.search(rf"\b{v}\b", rest) for v in kept):
+        raise NotEligible("the dispatcher's typed function uses guest state", rest[max(0, m.start() - 30):m.end() + 20].strip().replace("\n", " ") if m else "a saved register")
+    if not hasattr(ctx, "for_reads"):
+        ctx.for_reads = {n: fs[0] for n, fs in ctx.by_name.items() if len(fs) == 1} | {k: fs[0] for k, fs in ctx.by_file.items()}
+    for c in sorted(set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", rest)) - NOT_CALLS - {H.name, F.name}):
+        t = ctx.for_reads.get((file, c)) or ctx.for_reads.get(c)
+        if t is not None and (lost := unwrap.reads_below(t, ctx.for_reads) & {f"R{r}" for r in sets}):
+            raise NotEligible("the dispatcher's typed function uses guest state", f"{c} reads {', '.join(sorted(lost))}")
+    return sets, spans
+
+
+def declared_table(name: str) -> bool:
+    return re.search(rf"^#define {name} ", HEADER.read_text(), re.M) is not None
 
 
 def without_return_address(text: str, fn: str) -> str:
@@ -1099,6 +1369,12 @@ def _span_of(code: str, open_at: int, arg: str) -> slice:
 
 
 _HEADER_IDS: set[str] = set()
+
+
+@functools.lru_cache(None)
+def header_types() -> set[str]:
+    """Every word of the C headers: a type name that is not one of them is defined in a part."""
+    return {w for h in (ROOT / "cport" / "include").glob("*.h") for w in re.findall(r"\b[A-Za-z_]\w*\b", h.read_text(errors="replace"))} | {"u32", "s32", "u8", "u16"}
 
 
 def header_identifiers() -> set[str]:

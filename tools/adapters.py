@@ -230,6 +230,17 @@ def read(name: str, text: str, functions=None) -> Adapter:
             v = f"({ctype})({v})" if not atom(v) else f"({ctype}){v}"
         return v
 
+    # `u32 kept[2] = {R4, R6}; ... R4 = kept[0];`: one local for each element
+    for m in reversed(list(re.finditer(r"\bu32 (\w+)\[\d*\] = \{([^{}]*)\};", code))):
+        items = [x.strip() for x in m[2].split(",") if x.strip()]
+        rest = re.sub(rf"\b{m[1]}\[(\d+)\]", rf"{m[1]}_\1", code[m.end():])
+        if re.search(rf"\b{m[1]}\b", rest) or not all(REG.fullmatch(x) for x in items):
+            continue
+        code = code[:m.start()] + "".join(f"u32 {m[1]}_{i} = {x}; " for i, x in enumerate(items)) + rest
+    # a frame on the guest stack around the call: a direct call needs none, unless something asks for SP
+    frames = re.findall(r"(?<![\w.>])SP ([-+])= ([^;,]+);", code)
+    if frames and {x for sign, x in frames if sign == "-"} == {x for sign, x in frames if sign == "+"} and len(re.findall(r"(?<![\w.>])SP\b", code)) == len(frames):
+        code = re.sub(r"(?<![\w.>])SP [-+]= [^;,]+;", "", code)
     code = re.sub(r"\b(R\d+)\s*(\+|-|\||&|<<|>>)=\s*([^;,]+)", r"\1 = \1 \2 (\3)", code)
     for st in split_top(code, ";"):
         if st.startswith("(") and st.endswith(")") and atom(st) and re.match(r"\(R\d+\s*=(?!=)", st):

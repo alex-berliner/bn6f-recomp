@@ -123,7 +123,7 @@ Next SetInterruptCallback(void) {
 /* Calls the IRQ-enable-bits routine through its code address (mov lr, pc; bx r1). */
 static u32 call_irq_enable_bits_keeping_return(
     u32 return_addr) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_irq_enableBits + 1);
+    GUEST_CALL(irq_enableBits);
     return return_addr;
 }
 
@@ -138,7 +138,7 @@ Next start_dead_800025C(void) {
  * with `mov lr, pc; bx r1`. The link register is clobbered by the call. */
 static void call_start_clearIrqEnableBits_thumb(
     void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_start_clearIrqEnableBits + 1);
+    GUEST_CALL(start_clearIrqEnableBits);
 }
 
 /* start_dead_8000268: runs the clear-IRQ routine, then returns to the address the
@@ -161,7 +161,7 @@ Next start_dead_8000268(void) {
  * The original saves LR on the stack and pops it back for the return,
  * so no stack handling is needed here. */
 void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_irq_clearDword3001D60WithImeOff_3005E18 + 1);
+    GUEST_CALL(irq_clearDword3001D60WithImeOff_3005E18);
 }
 
 /* crt0_start_800027C: no inputs used, no outputs. Returns to the caller. */

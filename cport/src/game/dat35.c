@@ -3037,13 +3037,10 @@ static inline call_t4_refreshChipPackBuffer_result call_t4_refreshChipPackBuffer
     return (call_t4_refreshChipPackBuffer_result){R5, R7};
 }
 
-typedef struct {
-    u32 r5, r7;
-} call_battle_drawFolderScreen_result;
-/* register form: generated wrapper: battle_drawFolderScreen has no typed C interface yet */
-static inline call_battle_drawFolderScreen_result call_battle_drawFolderScreen_sub_812F920(void) {
-    GUEST_CALL(battle_drawFolderScreen);
-    return (call_battle_drawFolderScreen_result){R5, R7};
+void draw_folder_screen(void);
+/* generated wrapper: battle_drawFolderScreen calls its typed function draw_folder_screen directly (C values, no guest registers) */
+static inline void call_battle_drawFolderScreen_sub_812F920(void) {
+    draw_folder_screen();
 }
 
 CopyTilesResult copy_scene_background(void);
@@ -3223,9 +3220,9 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context, u32 sc
 }
 
 Next link_checkRecordsAndOpenFolderScreen_812F920(void) {
-    u32 saved4 = R4, saved6 = R6;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6;
     LinkSceneResult result = update_link_folder_scene(R3, R4, R5, R6, R8, R9, R11, R12);
-    R4 = saved4, R6 = saved6;
+    R4 = saved4, R5 = saved5, R6 = saved6;
     R0 = result.value, R1 = result.field;
     R2 = result.expected, R3 = result.remaining;
     SET_FLAGS_CMP(result.compareLeft, result.compareRight);

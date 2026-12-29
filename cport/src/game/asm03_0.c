@@ -4790,6 +4790,12 @@ Next battle_runFirstTutorialChatboxStep(void) {
 }
 
 /* ── battleObject_chipSelectAnimTick_802770C ── */
+/* the handlers of off_8027724 (typed functions, called directly) */
+void init_object_state(BattleObject *object);
+FadeTransitionResult start_screen_fade_transition(BattleState *state, u32 fade_params, u32 state_address);
+u32 tick_fade_hold_counter(S20364C0 *obj, u32 leftover);
+ScreenFadeResult leave_custom_screen(S20364C0 *battleObj);
+u32 advance_script_state_on_fade_done(S20364C0 *script, u32 unchanged_step);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 scratch0, scratch1, pulseValueA, pulseValueB, pulseValueC, objectAddr, pulseValueD, scratch7;
@@ -4817,30 +4823,47 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result call_battleObj
  * from the pulse animation tick and are returned to the adapter explicitly.
  */
 
-/* register form: the step handler is reached through a jump-table address
- * (the table has no struct, so it is read here), called with the step as
- * its first argument and its own address still in the second argument
- * register.  The handler's updated object pointer has to be read back out of
- * the guest register file after the call.  Its other results are left in the
- * guest registers on purpose: the high registers must survive into this
- * function's callers, and the toolkit register is consumed directly from
- * there by the pulse tick wrapper. */
-static u32 run_chip_select_state_handler(u32 step) {
-    u32 handler = LD32(A_off_8027724 + step); /* no struct: step handler jump table */
-    R0 = step;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R5;
-}
+/* Selectors of off_8027724 (a byte offset; the ROM words, in order: 0x08027739, 0x0802774d, 0x0802777d, 0x08027797, 0x08027807). */
+enum {
+    RUN_OBJECT_SET_STATE_PHASE4_8027738 = 0,
+    RUN_START_FADE_SHAKE_TRANSITION_802774C = 4,
+    RUN_OBJECT_TICK_FADE_HOLD_THEN_SET_STATE12_802777C = 8,
+    RUN_BATTLE_CUSTOM_SCREEN_EXIT_ROTATE_CHIPS_8027796 = 12,
+    RUN_BATTLE_ADVANCE_SCRIPT_STATE_ON_FADE_DONE = 16,
+};
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 struct ChipSelectTickResult chip_select_anim_tick(S20364C0 *self) {
     /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)self;
     u32 step = self->StateHandled;
 
     /* the handler may update the object; its new address stays a plain number */
-    u32 updatedObjectAddr = run_chip_select_state_handler(step);
+    u32 updatedObjectAddr;
+    switch (step) {
+    case RUN_OBJECT_SET_STATE_PHASE4_8027738:
+        init_object_state((BattleObject *)self);
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    case RUN_START_FADE_SHAKE_TRANSITION_802774C:
+        start_screen_fade_transition((BattleState *)self, 0, (u32)(uintptr_t)self);
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    case RUN_OBJECT_TICK_FADE_HOLD_THEN_SET_STATE12_802777C:
+        tick_fade_hold_counter(self, 0);
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    case RUN_BATTLE_CUSTOM_SCREEN_EXIT_ROTATE_CHIPS_8027796:
+        leave_custom_screen(self);
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    case RUN_BATTLE_ADVANCE_SCRIPT_STATE_ON_FADE_DONE:
+        advance_script_state_on_fade_done(self, 0);
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    default: /* out of domain: byte offset 20 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2000b500) */
+        updatedObjectAddr = (u32)(uintptr_t)self;
+        break;
+    }
 
     call_battleObject_chipSelectAnimTick_8029C08_result tick =
         call_battleObject_chipSelectAnimTick_8029C08(updatedObjectAddr);
@@ -4911,15 +4934,10 @@ enum {
     TRANSITION_STATE_FADING = 8
 };
 
-typedef struct {
-    u32 sound_param;       /* value from the camera shake setup, handed on to each sound call */
-    ScreenFadeResult fade; /* what starting the screen fade reported */
-} FadeTransitionResult;
-
 /* Open a scripted transition: clear the frame counter, set up a screen fade,
  * start a camera shake, play three sound effects, then advance the object to
  * state 8. */
-static FadeTransitionResult start_screen_fade_transition(BattleState *state, u32 fade_params, u32 state_address) {
+FadeTransitionResult start_screen_fade_transition(BattleState *state, u32 fade_params, u32 state_address) {
     FadeTransitionResult result;
 
     state->ChipUseFrameCounter = 0;
@@ -5034,7 +5052,7 @@ typedef struct {
 /* Exit sequence for the chip custom screen: rotate the chip-id list, re-upload
  * the moved chips' sprite tiles, mark the exit slot as taken and start leaving
  * the screen. Returns what starting the fade produced. */
-static ScreenFadeResult leave_custom_screen(S20364C0 *battleObj) {
+ScreenFadeResult leave_custom_screen(S20364C0 *battleObj) {
     u32 form = HUD_FORM_DEFAULT;
     if (call_battle_getActorEmotion_802A564_sub_8027796((Rec_battle_getActorEmotion_actor *)battleObj).emotion ==
         EMOTION_WITH_OWN_HUD_FORM) {

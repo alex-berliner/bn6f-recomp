@@ -14580,7 +14580,7 @@ call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_battle_setBeastOutAttackD
  * The routine may change r4, r6 and r7; the adapter restores them. */
 static u32 call_loc_80126EA(u32 arg) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = arg;
-    GUEST_CALL_ADDR(0x080126EA);
+    GUEST_CALL(loc_80126EA);
     return R0;
 }
 

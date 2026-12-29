@@ -32,7 +32,7 @@ Next sprite_loadAnimationData(void) {
  * as the original's call does; the caller's lr is saved by the adapter. */
 static void call_sprite_loadAnimationData_by_address(void) {
     /* register form: call through a code address, so no wrapper exists */
-    GUEST_CALL_ADDR(A__sprite_loadAnimationData + 1);
+    GUEST_CALL(_sprite_loadAnimationData);
 }
 
 /* Forwards to sprite_loadAnimationData. Results (r2, r3, r4) are left in the
@@ -69,13 +69,10 @@ Next sprite_update(void) {
 /* Forwards to _sprite_update, entered through its Thumb address (+1). The original pushes
  * and pops r4/lr around the call; that saving is not reproduced here. */
 /* register form: call through a code address (mov lr, pc; bx r4) */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void call_sprite_update_thumb(u32 entry_r5) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = entry_r5;
-    GUEST_CALL_ADDR(A__sprite_update + 1);
-    R5 = kept_r5;
+SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_in);
+/* generated wrapper: _sprite_update calls its typed function update_sprite_animation directly (C values, no guest registers) */
+static inline void call_sprite_update_thumb(u32 entry_r5) {
+    update_sprite_animation(G(ObjectSprite, entry_r5), 0);
 }
 
 /* sprite_chatbox_80026D6: no inputs or outputs; returns to the caller after the forwarded call. */
@@ -1322,7 +1319,7 @@ static void longcall_project_and_cull(
     u32 arg, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = arg;
     R5 = object;
-    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    GUEST_CALL(sprite_projectAndCull);
     R5 = object;
 }
 

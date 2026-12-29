@@ -203,15 +203,10 @@ static inline void call_battle_setFlags_battle_updateMainFlow_80080D2(u32 flagBi
     set_battle_flags(flagBits);
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2;
-/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
-static inline call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2
-call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2(void) {
-    GUEST_CALL(battle_updatePhaseState_800AE0C);
-    return (call_battle_updatePhaseState_800AE0C_result_battle_updateMainFlow_80080D2){R2, R3, R4,  R5,  R6, R7,
-                                                                                       R8, R9, R10, R11, R12};
+void update_phase_state_battle_updatePhaseState_800AE0C(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c);
+/* generated wrapper: battle_updatePhaseState_800AE0C calls its typed function update_phase_state_battle_updatePhaseState_800AE0C directly (C values, no guest registers) */
+static inline void call_battle_updatePhaseState_800AE0C_battle_updateMainFlow_80080D2(void) {
+    update_phase_state_battle_updatePhaseState_800AE0C(0, 0, 0);
 }
 
 ChipUseAdvanceResult advance_chip_use_frame_counter(void);
@@ -1509,15 +1504,10 @@ static inline call_battle_setFlags_result_battle_dispatchNextPhase call_battle_s
     return (call_battle_setFlags_result_battle_dispatchNextPhase){R2};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase;
-/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
-static inline call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase
-call_battle_updatePhaseState_800AE0C_battle_dispatchNextPhase(void) {
-    GUEST_CALL(battle_updatePhaseState_800AE0C);
-    return (call_battle_updatePhaseState_800AE0C_result_battle_dispatchNextPhase){R2, R3, R4,  R5,  R6, R7,
-                                                                                  R8, R9, R10, R11, R12};
+void update_phase_state_battle_updatePhaseState_800AE0C(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c);
+/* generated wrapper: battle_updatePhaseState_800AE0C calls its typed function update_phase_state_battle_updatePhaseState_800AE0C directly (C values, no guest registers) */
+static inline void call_battle_updatePhaseState_800AE0C_battle_dispatchNextPhase(void) {
+    update_phase_state_battle_updatePhaseState_800AE0C(0, 0, 0);
 }
 
 typedef struct {
@@ -3064,13 +3054,10 @@ call_battle_setFlags_battle_advancePostMovePhase_80089CC(u32 r0) {
     return (call_battle_setFlags_result_battle_advancePostMovePhase_80089CC){R2};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updatePhaseState_800AE0C_result;
-/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
-static inline call_battle_updatePhaseState_800AE0C_result call_battle_updatePhaseState_800AE0C(void) {
-    GUEST_CALL(battle_updatePhaseState_800AE0C);
-    return (call_battle_updatePhaseState_800AE0C_result){R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
+void update_phase_state_battle_updatePhaseState_800AE0C(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c);
+/* generated wrapper: battle_updatePhaseState_800AE0C calls its typed function update_phase_state_battle_updatePhaseState_800AE0C directly (C values, no guest registers) */
+static inline void call_battle_updatePhaseState_800AE0C(void) {
+    update_phase_state_battle_updatePhaseState_800AE0C(0, 0, 0);
 }
 
 typedef struct {
@@ -4303,15 +4290,10 @@ call_battle_setFlags_battle_stepMainStateRunning_8008DDC(u32 r0) {
     return (call_battle_setFlags_result_battle_stepMainStateRunning_8008DDC){R2};
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
-} call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC;
-/* register form: generated wrapper: battle_updatePhaseState_800AE0C has no typed C interface yet */
-static inline call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC
-call_battle_updatePhaseState_800AE0C_battle_stepMainStateRunning_8008DDC(void) {
-    GUEST_CALL(battle_updatePhaseState_800AE0C);
-    return (call_battle_updatePhaseState_800AE0C_result_battle_stepMainStateRunning_8008DDC){R2, R3, R4,  R5,  R6, R7,
-                                                                                             R8, R9, R10, R11, R12};
+void update_phase_state_battle_updatePhaseState_800AE0C(u32 passthrough_a, u32 passthrough_b, u32 passthrough_c);
+/* generated wrapper: battle_updatePhaseState_800AE0C calls its typed function update_phase_state_battle_updatePhaseState_800AE0C directly (C values, no guest registers) */
+static inline void call_battle_updatePhaseState_800AE0C_battle_stepMainStateRunning_8008DDC(void) {
+    update_phase_state_battle_updatePhaseState_800AE0C(0, 0, 0);
 }
 
 typedef struct {

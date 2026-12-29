@@ -3254,7 +3254,7 @@ typedef struct {
 typedef struct {
     u32 r1;
     u32 r3;
-    u32 r5;
+    u32 object;  /* address of the attacking object */
 } AttackWindupResult_aiAttack_windupAndCollectTargetPanels_81023C0;
 
 /* aiAttack_windupTick_80EBD3C */
@@ -6488,7 +6488,7 @@ typedef struct {
 
 /* battle_timedHitCheckUpdate */
 struct TimedHitResult {
-    u32 r5;
+    u32 object;  /* address of the battle object */
     u32 r10;
 };
 
@@ -7617,6 +7617,8 @@ typedef struct {
     u32 ai_data;      /* the AI data pointer for r3, or 0 */
     u32 goes_on;      /* all ones when a step did not leave the attack state (r1 keeps what it held), else 0 */
 } ExitAttackResult;
+/* the start value of a record that a step fills: the attack goes on, its flags stay */
+#define ATTACK_FLAGS_KEPT ((ExitAttackResult){ .keep_mask = 0xFFFFFFFF })
 
 /* What an attack step returns while its attack goes on: it did not call object_exitAttackState. */
 #define ATTACK_GOES_ON ((ExitAttackResult){ .keep_mask = 0xFFFFFFFF, .goes_on = 0xFFFFFFFF })
@@ -15752,5 +15754,276 @@ typedef struct {
     u32 last_row;   /* index of the bottom visible row */
     u32 wrap;       /* cursor wrap mode */
 } SubmenuCursorInfo;
+
+/* aiAttack_arriveAtFuturePanelStep_80F531C */
+typedef struct {
+    u32 value;          /* timer or next action; the N and Z flags follow it */
+    u32 collision_data;
+    u32 object_flags;
+    bool just_landed;   /* the overflow flag is then the one the collision update left */
+    bool carry;
+} HopLandingResult;
+
+/* aiAttack_beginMoveToChosenPanelStep_80F52A8 */
+typedef struct {
+    u32 result;   /* r0 */
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+    u32 zn_value;
+} AttackStepOut;
+
+/* aiAttack_moveToFuturePanelThenExit_80FC792 */
+typedef struct {
+    u32 collisionOrAiData;
+    u32 panelYOrAiData;
+} MoveToFuturePanelLeftovers;
+
+/* aiAttack_moveToTargetPanelTick_810721C */
+typedef struct {
+    u32 value;          /* the remaining step time, or the hit element just armed */
+    bool stillCounting; /* the step timer has not run out yet */
+} StepResult_aiAttack_moveToTargetPanelTick_810721C;
+
+/* ai_attackChargeStrike */
+typedef struct {
+    u32 value;                          /* 0 on setup, else time left or the expiry value */
+    bool carry;
+    bool overflow;
+} ChargeStrikeResult_ai_attackChargeStrike;
+
+/* ai_attackElementStep */
+typedef struct {
+    bool carry;
+    bool overflow;
+} AttackElementStep;
+
+/* ai_attackPanelStrikeStep */
+typedef struct {
+    u32 value;         /* positive and nonzero, or 0 on the hit tick */
+    u32 calleeMask;    /* all ones on the hit tick, else 0 */
+    bool carry;
+} StrikeStepResult_ai_attackPanelStrikeStep;
+
+/* ai_attackStepElementCharge */
+typedef struct {
+    bool fired;
+    bool carry;
+} ChargeStepResult_ai_attackStepElementCharge;
+
+/* ai_hitElementAttackTwoPanelsStep_80F5366 */
+typedef struct {
+    u32 value;
+    u32 timer;
+    u32 delta;
+} TwoPanelsStepResult;
+
+/* ai_tickChargedAttack */
+typedef struct {
+    u32 returnValue;
+    u32 nzValue;
+    u32 cmpLeft;
+    u32 cmpRight;
+} ChargeTickResult;
+
+/* ai_updateFrontStrikeAttack */
+typedef struct {
+    u32 value;
+    bool carry;
+    bool overflow;
+} FrontStrikeResult_ai_updateFrontStrikeAttack;
+
+/* ai_updateStepAttack */
+typedef struct {
+    u32 timer;              /* step timer after this frame, 0 after leaving the attack */
+    u32 data_pointer;       /* collision data, AI data, or the value held before */
+    u32 flags_keep_mask;    /* which bits of the previous object flags value survive */
+    u32 object_flags;       /* object flags to merge in */
+    u32 ai_data_keep_mask;  /* which bits of the previous AI data value survive */
+    u32 ai_data;            /* AI data address to merge in */
+    u32 exit_mask;          /* all ones when the attack state was left */
+    bool carry;
+    bool keeps_overflow;    /* the overflow flag stays as the callees left it */
+} StepAttackOutcome;
+
+/* battle_aiAttack_stepGlide_80FE1B4 */
+typedef struct {
+    u32 r0;
+    u32 add_a;
+    u32 add_b;
+} MotionStepResult;
+
+/* aiAttack_chargeBlinkFrontPanelsStep_80F4ECC */
+typedef struct {
+    u32 value;                          /* main result of the frame */
+    u32 panel_row;                      /* row passed to the highlight, else unchanged */
+    HighlightRegionLeftovers region;    /* what the highlight left, else unchanged */
+    u32 alliance;                       /* side of the highlighting object, else unchanged */
+    u32 flag_value;                     /* value the N and Z flags describe */
+    bool carry;
+    bool overflow;
+} AttackStepResult_sub_80F4ECC;
+
+/* aiAttack_moveToFuturePanelThenExit_80F4FA8 */
+typedef struct {
+    u32 framesLeft;            /* step timer value; 0 after leaving the attack. N and Z follow it */
+    u32 collisionData;
+    u32 objectFlags;
+    u32 aiDataKeepMask;        /* all ones: the AI data value stays as the calls left it */
+    u32 aiData;
+    u32 collisionUpdatedMask;  /* all ones when the collision panels were updated */
+    bool carry;
+    bool keepOverflow;         /* overflow stays as the collision update left it */
+} MoveExitResult;
+
+/* aiAttack_waitDurationThenArmHitTick_80F4F88 */
+typedef struct {
+    u32 value;
+    u32 nzValue;      /* value that the N/Z flags describe on return */
+    u32 addendA;      /* an addition of these two yields the C/V flags on return */
+    u32 addendB;
+} AttackTimerResult;
+
+/* ai_attackCommitPanelStep */
+struct CommitStepResult {
+    u32 value;            /* timer left while counting, else the hit element set */
+    bool still_counting;  /* the timer has not run out yet */
+    u32 held_ai_data;     /* caller's values, handed back unchanged */
+    u32 held_ai_state;
+};
+
+/* ai_attackFrontSwingStep */
+typedef struct {
+    u32 value;          /* spawned effect object, or the timer / hit element */
+    u32 effect_height;  /* effect height on the first frame, else as passed in */
+    bool carry;
+} SwingStepResult;
+
+/* ai_attackTeleportToTargetStep */
+typedef struct {
+    u32 value;              /* value the step hands back to its caller; also decides N and Z */
+    bool keepsCalleeFlags;  /* carry and overflow stay as the collision panel update left them */
+    bool countdownCarry;    /* carry of the timer countdown; false when the callee's flags are kept */
+} TeleportStepResult_ai_attackTeleportToTargetStep;
+
+/* ai_chargeHighlightPanels */
+typedef struct {
+    u32 value;
+    HighlightRegionLeftovers leftovers;
+    u32 cmpLhs, cmpRhs;   /* compare operands that give the carry and overflow flags */
+    u32 nzValue;          /* value that gives the N and Z flags */
+} ChargeStepResult_ai_chargeHighlightPanels;
+
+/* battleObject_updateSlidingHit_80D62E8 */
+typedef struct {
+    u32 r0;
+    u32 nzValue;   /* value whose N/Z flags match the ones the original leaves */
+} UpdateResult_sub_80D62E8;
+
+/* battle_scanPanelRunEnd */
+typedef struct {
+    u32 r4;
+    u32 r6;
+    u32 r7;
+} scan_panel_run_end_saved;
+
+/* startFadeShakeTransition_802774C */
+typedef struct {
+    u32 sound_param;       /* value from the camera shake setup, handed on to each sound call */
+    ScreenFadeResult fade; /* what starting the screen fade reported */
+} FadeTransitionResult;
+
+/* t3_showFullScreenBackground */
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nz_value; /* value the N/Z flags reflect on exit */
+} FullScreenBgResult;
+
+/* aiAttack_moveToFuturePanelThenArmHit_80F4CB4 */
+typedef struct {
+    u32 value;             /* timer value, or the step just armed */
+    u32 collision_data;    /* address of the object's collision data after a move */
+    u32 flags;             /* flags word after a move */
+    bool carry;
+    bool keeps_overflow;   /* false: overflow is cleared */
+} AttackStepResult_aiAttack_moveToFuturePanelThenArmHit_80F4CB4;
+
+/* aiAttack_spawnMarkerAndWaitTick_80F4008 */
+typedef struct {
+    u32 value;               /* step timer, or the hit element once the wait is over */
+    u32 actorTypeOrMask;     /* left by the counter time setup, else as at entry */
+    u32 aiDataAddress;       /* left by the counter time setup, else as at entry */
+    u32 collisionAddress;    /* left by the counter time setup, else as at entry */
+    u32 compareLhs;          /* the compare that leaves the carry and overflow flags */
+    u32 compareRhs;
+} AttackTickResult_aiAttack_spawnMarkerAndWaitTick_80F4008;
+
+/* aiAttack_windupAndStrikeFrontPanel_80FC51C */
+typedef struct {
+    u32 value;
+    u32 keep_mask;
+    u32 actor_type_or_mask;
+    u32 ai_data_address;
+    u32 collision_address;
+    u32 cmp_left;
+    u32 cmp_right;
+} WindupStrikeResult;
+
+/* ai_attackChargeFrontPanel */
+typedef struct {
+    u32 value;                            /* scratch object address, timer left or next state */
+    bool carry;
+    bool overflow;
+} ChargeFrontPanelResult;
+
+/* ai_attackChargeThenHit */
+typedef struct {
+    u32 value;     /* loaded duration, remaining frames, or the hit value */
+    bool carry;
+    bool overflow;
+} ChargeThenHitResult;
+
+/* ai_attackWaitDurationThenExitStep_80F4CFA */
+typedef struct {
+    bool carry;
+    bool overflow;
+} AttackWaitResult_ai_attackWaitDurationThenExitStep_80F4CFA;
+
+/* ai_chargeAttackStep */
+typedef struct {
+    u32 status;
+    u32 detail;
+    u32 first_coord;
+    u32 second_coord;
+    bool carry;
+    bool overflow;
+} ChargeStepResult_ai_chargeAttackStep;
+
+/* ai_woodAttackChargeTick */
+typedef struct {
+    u32 value;          /* timer left, next attack step, or the object to destroy */
+    u32 detail;         /* linked phase, timer table address or destroy state */
+    u32 element;
+    u32 spawn_arg;
+    u32 last_result;    /* decides N and Z */
+    bool carry;
+    bool overflow;
+} ChargeTickResult_ai_woodAttackChargeTick;
+
+/* startscreen_renderTrigger_802F624 */
+/* Start screen state bytes, layout as this function uses it. */
+typedef struct {
+    u8 State;    /* 0x00: selects the start screen state handler */
+    u8 Substate; /* 0x01: step within that state */
+} StartScreenStateRecord;
+
+/* ai_attackNextStep_80F8A9C */
+typedef struct {
+    u32 r1;
+    u32 r5;
+    u32 r10;
+} Sub80F8A9CResult;
+
+/* ow_releaseMapObject */
+typedef struct { u32 status, detail1, detail2, detail3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_releaseMapObject;
 
 #endif

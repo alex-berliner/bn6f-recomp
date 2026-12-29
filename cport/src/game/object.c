@@ -3472,7 +3472,7 @@ void set_panel_type_object_setPanelType(
     R0 = panel_x;
     R1 = panel_y;
     R2 = type;
-    GUEST_CALL_ADDR(A__object_setPanelType + 1);
+    GUEST_CALL(_object_setPanelType);
 }
 
 /* object_setPanelType(r0 = panel x, r1 = panel y, r2 = type); r4-r6 keep their entry values, as the original's pop does */

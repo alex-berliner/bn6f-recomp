@@ -342,6 +342,46 @@ def jump_tables() -> dict[str, Any]:
     return dt.tables()
 
 
+MANY_HANDLERS = 40      # of a jump table; with more, the prompt is mostly callee sheets
+
+
+def entry_kept(name: str) -> frozenset[str]:
+    """The registers (`R5`) that hold what NAME was entered with at every call it makes through an address: the original neither writes
+    them before, nor calls a function that changes them. Empty when that is not known."""
+    import contract_outputs as co
+    f = co.analysis().p.funcs.get(name)
+    if f is None or f.arm:
+        return frozenset()
+    ins, sites = f.fn.ins, [i for i, x in enumerate(f.steps) if x.kind == "icall"]
+    if not sites:
+        return frozenset()
+    kept = set(range(4, 8))
+    for i, x in enumerate(f.steps[:max(sites)]):
+        if x.kind != "icall" and ins[i].op != "bl":
+            kept -= {r for r in kept if x.writes & co.BIT[f"r{r}"]}
+    for callee in {x.args.split("//")[0].strip() for x in ins[:max(sites)] if x.op == "bl"}:
+        lifted, _ = farm.find_lifted(callee)
+        saved = set(farm.contract_of(lifted)["preserved"]) if lifted else set()
+        kept -= {r for r in kept if f"r{r}" not in saved}
+    return frozenset(f"R{r}" for r in kept)
+
+
+def own_registers(handler: str) -> frozenset[str] | None:
+    """The registers that HANDLER's typed function, or one below it, reads itself, when those are known and no flags, else None."""
+    import dispatch_tables as dt
+    c = interfaces().get(handler)
+    return frozenset(c.takes) if c is not None and c.guest and handler not in KEEP_STATIC and dt.Context.takes_ok(c) else None
+
+
+def callable_handler(handler: str, name: str) -> bool:
+    """Can NAME's `switch` call the typed function of the jump table entry HANDLER directly? Also one that reads registers itself, as long
+    as they hold what NAME was entered with (the rule of tools/dispatch_tables.py)."""
+    if callable_callee(handler):
+        return True
+    own = own_registers(handler)
+    return own is not None and own <= entry_kept(name)
+
+
 def dispatched(name: str) -> list[Any] | None:
     """The jump tables NAME's part calls through, when it calls through an address: None when one handler cannot be called directly, the
     table is not known or there are too many handlers for one prompt."""
@@ -350,7 +390,7 @@ def dispatched(name: str) -> list[Any] | None:
     named = set(re.findall(r"\b(?:A_)?([A-Za-z_]\w*)\b", ns.part_text(name)))
     ts = [t for n, t in jump_tables().items() if n in named]
     handlers = {h for t in ts for h in t.handlers}
-    if not ts or None in handlers or len(handlers) > 14 or not all(callable_callee(h) for h in handlers):
+    if not ts or None in handlers or len(handlers) > MANY_HANDLERS or not all(callable_handler(h, name) for h in handlers):
         return None
     return ts
 
@@ -442,6 +482,10 @@ def call_prompt(name: str) -> str:
         sheets += (f"\nJump table {t.name}, {t.count} entries, by its ROM words (byte offset: handler): "
                    + ", ".join(f"{4 * i:#x}: {h}" for i, h in enumerate(t.handlers))
                    + f"; the word after it is {t.after:#x}" + (" (a function)" if t.after_is_code else " (not a function: an index past the table is out of domain)"))
+        own = {h: r for h in dict.fromkeys(t.handlers) if (r := own_registers(h)) and not callable_callee(h)}
+        if own:
+            sheets += ("\nThese handlers still read a register themselves, somewhere below; it must hold what this function was entered with, so "
+                       "do not write it before the call: " + ", ".join(f"{h} ({' '.join(sorted(r))})" for h, r in own.items()))
     asm = "" if "The original assembly:" in base else f"\nThe original assembly:\n```\n{farm.find_asm(name) or ''}\n```\n"
     state = [*(f"runs {c} through GUEST_CALL" for c in ns.untyped_callees(name)), *ns.guest_state(name)]
     return (base[:at] + "\nAlso to go from this part (register-style calls):\n" + "\n".join(f"- {s}" for s in state)

@@ -1418,13 +1418,10 @@ static inline call_SetScreenFade_result_t3_waitForAnyKeyStartFade call_SetScreen
     return (call_SetScreenFade_result_t3_waitForAnyKeyStartFade){G(SubMenu, R5)};
 }
 
-typedef struct {
-    u32 r1, r2, r4, r5, r6, r7;
-} call_t3_loadBackgroundTiles_result;
-/* register form: generated wrapper: t3_loadBackgroundTiles has no typed C interface yet */
-static inline call_t3_loadBackgroundTiles_result call_t3_loadBackgroundTiles(void) {
-    GUEST_CALL(t3_loadBackgroundTiles);
-    return (call_t3_loadBackgroundTiles_result){R1, R2, R4, R5, R6, R7};
+u32 load_background_tiles(void);
+/* generated wrapper: t3_loadBackgroundTiles calls its typed function load_background_tiles directly (C values, no guest registers) */
+static inline void call_t3_loadBackgroundTiles(void) {
+    load_background_tiles();
 }
 
 RenderInfoDecrementResult decrement_render_info_counter(void);
@@ -1522,7 +1519,7 @@ static void run_803D1AC(void) {
     u32 saved_r2 = R2, saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
 
-    GUEST_CALL_ADDR(0x0803D1AC);
+    GUEST_CALL(call_803D1AC);
 
     R2 = saved_r2;
     R4 = saved_r4;
@@ -1626,7 +1623,7 @@ enum {
 
 /* Load the background tile strip for this screen from the tile ids at byte_8038700.
  * Returns the offset of the last cell the copy visited. */
-static u32 load_background_tiles(void) {
+u32 load_background_tiles(void) {
     CopyTilesResult copy = copy_background_tile_block(STRIP_START_COLUMN, STRIP_START_ROW, STRIP_TILE_BLOCK,
                                                       byte_8038700, STRIP_WIDTH, STRIP_HEIGHT);
     return copy.offset;
@@ -3506,13 +3503,10 @@ static inline call_rfu_initLinkSession_result call_rfu_initLinkSession(void) {
     return (call_rfu_initLinkSession_result){R0, R1, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2;
-} call_sub_803C320_result_rfu_linkSessionStep;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_rfu_linkSessionStep call_sub_803C320_rfu_linkSessionStep(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_rfu_linkSessionStep){R2};
+u32 clear_state_fields_s200A290(void);
+/* generated wrapper: eS200A290_clearHalf20AndByte16_803C320 calls its typed function clear_state_fields_s200A290 directly (C values, no guest registers) */
+static inline void call_sub_803C320_rfu_linkSessionStep(void) {
+    clear_state_fields_s200A290();
 }
 
 typedef struct {
@@ -3764,13 +3758,10 @@ static inline call_rfu_initLinkSession_result_rfu_tryStartLinkSession call_rfu_i
                                                                      R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2;
-} call_sub_803C320_result_rfu_tryStartLinkSession;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_rfu_tryStartLinkSession call_sub_803C320_rfu_tryStartLinkSession(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_rfu_tryStartLinkSession){R2};
+u32 clear_state_fields_s200A290(void);
+/* generated wrapper: eS200A290_clearHalf20AndByte16_803C320 calls its typed function clear_state_fields_s200A290 directly (C values, no guest registers) */
+static inline void call_sub_803C320_rfu_tryStartLinkSession(void) {
+    clear_state_fields_s200A290();
 }
 
 typedef struct {
@@ -3959,15 +3950,15 @@ Next battle_setStateAfterFadeStepFrame_8039B82(void) {
 
 /* ── battle_waitFadeAndLinkPollStepFrame_8039B98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 screen_fade_active_flag(void);
 typedef struct {
-    u32 r3;
-    bool z, n, c, v;
+    u32 value;
+    bool z;
 } call_IsScreenFadeActive_result_sub_8039B98;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_8039B98 call_IsScreenFadeActive_sub_8039B98(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8039B98){R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(),
-                                                        OVERFLOW_FLAG()};
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_sub_8039B98){0, (u32)result == (u32)1};
 }
 
 typedef struct {
@@ -3990,13 +3981,10 @@ static inline call_rfu_pollLinkStepAndStoreValue_803A524_result call_rfu_pollLin
         R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2;
-} call_sub_803C320_result_sub_8039B98;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_sub_8039B98 call_sub_803C320_sub_8039B98(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_sub_8039B98){R2};
+u32 clear_state_fields_s200A290(void);
+/* generated wrapper: eS200A290_clearHalf20AndByte16_803C320 calls its typed function clear_state_fields_s200A290 directly (C values, no guest registers) */
+static inline u32 call_sub_803C320_sub_8039B98(void) {
+    return clear_state_fields_s200A290();
 }
 
 void store_object_field_28(BattleObject *object, u32 value);
@@ -4046,7 +4034,7 @@ typedef struct {
  * it reports ready, start the battle object's net script. Then step the battle frame. */
 static void update_battle_frame(BattleFrameRegs regs) {
     call_IsScreenFadeActive_result_sub_8039B98 fade = call_IsScreenFadeActive_sub_8039B98();
-    regs.r3 = fade.r3;
+    regs.r3 = fade.value;
 
     if (!fade.z) { /* beq skips this block when Z is set */
         call_rfu_pollLinkStepAndStoreValue_803A524_result link = call_rfu_pollLinkStepAndStoreValue_803A524(
@@ -4063,7 +4051,7 @@ static void update_battle_frame(BattleFrameRegs regs) {
         regs.r12 = link.r12;
 
         if (link.z) { /* bne skips this block when Z is clear */
-            regs.r2 = call_sub_803C320_sub_8039B98().r2;
+            regs.r2 = call_sub_803C320_sub_8039B98();
             /* Mark the battle object: use counter 0x1C at offset 1 */
             regs.r5->unk_01 = 0x1C;
             call_battleObject_setUseCounter_803BB7C_sub_8039B98(0x1E, (u32)(uintptr_t)regs.r5);
@@ -4786,10 +4774,10 @@ static inline void call_sub_813D5C8(u32 r0) {
     GUEST_CALL(sub_813D5C8);
 }
 
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline void call_rfu_orFlags_sub_8039D08(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
+u32 rfu_or_flags(u32 mask);
+/* generated wrapper: rfu_orFlags calls its typed function rfu_or_flags directly (C values, no guest registers) */
+static inline void call_rfu_orFlags_sub_8039D08(u32 mask) {
+    rfu_or_flags(mask);
 }
 
 typedef struct {
@@ -4957,15 +4945,17 @@ static inline call_t3_runStateHandler_result_sub_8039D66 call_t3_runStateHandler
                                                         OVERFLOW_FLAG()};
 }
 
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
 typedef struct {
-    u32 r3;
-    bool z, n;
+    u32 value;
+    bool z;
 } call_rfu_testStatusFlags_result_sub_8039D66;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_sub_8039D66 call_rfu_testStatusFlags_sub_8039D66(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_sub_8039D66){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+/* generated wrapper: rfu_testStatusFlags calls its typed function test_rfu_status_flags directly (C values, no guest registers) */
+static inline call_rfu_testStatusFlags_result_sub_8039D66 call_rfu_testStatusFlags_sub_8039D66(u32 mask) {
+    u32 status;
+    u32 state;
+    u32 result = test_rfu_status_flags(mask, &status, &state);
+    return (call_rfu_testStatusFlags_result_sub_8039D66){state, result == 0};
 }
 
 void mark_object_flagged_clear_byte2(Rec_mark_object_flagged_clear_byte2_object *object);
@@ -5032,7 +5022,7 @@ static void update_player_status(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le
 
     call_rfu_testStatusFlags_result_sub_8039D66 link_busy = call_rfu_testStatusFlags_sub_8039D66(0x40);
     if (!link_busy.z) {
-        call_rfu_drawConnectedPlayerEntries_sub_8039D66(run.r2, link_busy.r3, run.r4, run.r5, run.r6, run.r7, run.r8,
+        call_rfu_drawConnectedPlayerEntries_sub_8039D66(run.r2, link_busy.value, run.r4, run.r5, run.r6, run.r7, run.r8,
                                                         run.r9, run.r11, run.r12);
         return;
     }
@@ -5040,7 +5030,7 @@ static void update_player_status(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le
     call_rfu_testStatusFlags_result_sub_8039D66 flag_08 = call_rfu_testStatusFlags_sub_8039D66(0x08);
     if (!flag_08.z) {
         run.r5->JumpOffset01 = 0x48;
-        call_rfu_drawConnectedPlayerEntries_sub_8039D66(run.r2, flag_08.r3, run.r4, run.r5, run.r6, run.r7, run.r8,
+        call_rfu_drawConnectedPlayerEntries_sub_8039D66(run.r2, flag_08.value, run.r4, run.r5, run.r6, run.r7, run.r8,
                                                         run.r9, run.r11, run.r12);
         return;
     }
@@ -5234,15 +5224,17 @@ call_chatbox_dispatchNetworkScript_803BB2C_battle_transitionToStart(u32 r0, u32 
         R2, R3, R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
 typedef struct {
-    u32 r3;
-    bool z, n;
+    u32 value;
+    bool z;
 } call_rfu_testStatusFlags_result;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result call_rfu_testStatusFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+/* generated wrapper: rfu_testStatusFlags calls its typed function test_rfu_status_flags directly (C values, no guest registers) */
+static inline call_rfu_testStatusFlags_result call_rfu_testStatusFlags(u32 mask) {
+    u32 status;
+    u32 state;
+    u32 result = test_rfu_status_flags(mask, &status, &state);
+    return (call_rfu_testStatusFlags_result){state, result == 0};
 }
 
 typedef struct {
@@ -5267,24 +5259,19 @@ static inline call_sub_803C2A0_result call_sub_803C2A0(void) {
     return (call_sub_803C2A0_result){R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7)};
 }
 
-typedef struct {
-    u32 r3;
-} call_rfu_orFlags_result;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result call_rfu_orFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result){R3};
+u32 rfu_or_flags(u32 mask);
+/* generated wrapper: rfu_orFlags calls its typed function rfu_or_flags directly (C values, no guest registers) */
+static inline u32 call_rfu_orFlags(u32 mask) {
+    rfu_or_flags(mask);
+    return A_eS200BC50;
 }
 
-typedef struct {
-    u32 r3;
-} call_clearStatusBits_result;
-/* register form: generated wrapper: clearStatusBits has no typed C interface yet */
-static inline call_clearStatusBits_result call_clearStatusBits_battle_transitionToStart(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearStatusBits);
-    return (call_clearStatusBits_result){R3};
+u32 clear_status_bits(u32 mask, u32 *statusBase);
+/* generated wrapper: clearStatusBits calls its typed function clear_status_bits directly (C values, no guest registers) */
+static inline u32 call_clearStatusBits_battle_transitionToStart(u32 mask) {
+    u32 statusBase;
+    clear_status_bits(mask, &statusBase);
+    return statusBase;
 }
 
 typedef struct {
@@ -5426,7 +5413,7 @@ static void battle_transition_to_start(u32 reg2, u32 reg4, SubMenu *reg5, u32 re
         }
     } else {
         call_rfu_testStatusFlags_result status8 = call_rfu_testStatusFlags(8);
-        reg3 = status8.r3;
+        reg3 = status8.value;
 
         if (!status8.z) {
             reg5->JumpOffset01 = 0x48;
@@ -5444,15 +5431,15 @@ static void battle_transition_to_start(u32 reg2, u32 reg4, SubMenu *reg5, u32 re
                 reg6 = s2.r6;
                 reg7 = s2.r7;
 
-                reg3 = call_rfu_orFlags(0x20).r3;
+                reg3 = call_rfu_orFlags(0x20);
                 reg5->JumpOffset01 = 0x48;
             } else {
                 /* Battle-start sequence, only when status 0x10 is set. */
                 call_rfu_testStatusFlags_result status10 = call_rfu_testStatusFlags(0x10);
-                reg3 = status10.r3;
+                reg3 = status10.value;
 
                 if (!status10.z) {
-                    reg3 = call_clearStatusBits_battle_transitionToStart(0x100).r3;
+                    reg3 = call_clearStatusBits_battle_transitionToStart(0x100);
 
                     call_mem_fillZeroSharedStateBlock_8146CFC_result mem = call_mem_fillZeroSharedStateBlock_8146CFC();
                     reg2 = mem.r2;
@@ -5602,13 +5589,10 @@ call_rfu_initLinkSession_start_wirelessLinkSession(void) {
                                                                        R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2;
-} call_sub_803C320_result_start_wirelessLinkSession;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_start_wirelessLinkSession call_sub_803C320_start_wirelessLinkSession(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_start_wirelessLinkSession){R2};
+u32 clear_state_fields_s200A290(void);
+/* generated wrapper: eS200A290_clearHalf20AndByte16_803C320 calls its typed function clear_state_fields_s200A290 directly (C values, no guest registers) */
+static inline void call_sub_803C320_start_wirelessLinkSession(void) {
+    clear_state_fields_s200A290();
 }
 
 typedef struct {
@@ -5745,16 +5729,16 @@ static inline call_dispatch_803C620_result call_dispatch_803C620(u32 r2, u32 r4,
                                           R8, R9, R10, R11, R12};
 }
 
+u32 screen_fade_active_flag(void);
 typedef struct {
-    u32 r1, r3;
-    bool z, n, c, v;
+    u32 value;
+    bool z;
 } call_IsScreenFadeActive_result_battle_runBattleBootState;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_battle_runBattleBootState
 call_IsScreenFadeActive_battle_runBattleBootState(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_runBattleBootState){
-        R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_battle_runBattleBootState){0, (u32)result == (u32)1};
 }
 
 u32 hide_chatbox_visible(void);
@@ -5769,14 +5753,10 @@ static inline void call_copyMemory_8001850(void) {
     copy_init_data_blocks();
 }
 
-typedef struct {
-    u32 r4, r5, r6, r7;
-} call_resetAllGraphicsState_8005F40_result_battle_runBattleBootState;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_battle_runBattleBootState
-call_resetAllGraphicsState_8005F40_battle_runBattleBootState(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_battle_runBattleBootState){R4, R5, R6, R7};
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_battle_runBattleBootState(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -5791,14 +5771,10 @@ static inline void call_sprite_initBattleFadeGfxState_80027C4_battle_runBattleBo
     init_battle_fade_gfx_state();
 }
 
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r7;
-} call_RandomizeExtraToolkitPointers_result_battle_runBattleBootState;
-/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
-static inline call_RandomizeExtraToolkitPointers_result_battle_runBattleBootState
-call_RandomizeExtraToolkitPointers_battle_runBattleBootState(void) {
-    GUEST_CALL(RandomizeExtraToolkitPointers);
-    return (call_RandomizeExtraToolkitPointers_result_battle_runBattleBootState){R2, R3, R4, R5, R6, R7};
+u32 randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers(void);
+/* generated wrapper: RandomizeExtraToolkitPointers calls its typed function randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers directly (C values, no guest registers) */
+static inline void call_RandomizeExtraToolkitPointers_battle_runBattleBootState(void) {
+    randomize_extra_toolkit_pointers_RandomizeExtraToolkitPointers();
 }
 
 Rec_get_battle_effects_from_settings_settings *battle_settings_list0_entry(u32 index);
@@ -5858,7 +5834,7 @@ static void battle_run_boot_state(u32 r2, u32 r4, u32 r5, u32 r6, u32 r8, u32 r9
 
     if (fade.z) {
         /* No fade running: keep showing the connected-player list. */
-        call_rfu_drawConnectedPlayerEntries_battle_runBattleBootState(dispatch.r2, fade.r3, dispatch.r4, dispatch.r5,
+        call_rfu_drawConnectedPlayerEntries_battle_runBattleBootState(dispatch.r2, fade.value, dispatch.r4, dispatch.r5,
                                                                       dispatch.r6, dispatch.r7, dispatch.r8,
                                                                       dispatch.r9, dispatch.r11, dispatch.r12);
         return;
@@ -5997,7 +5973,7 @@ static void call_loc_8039578(u32 arg) { /* register form: calls through a guest 
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r10 = R10, saved_r11 = R11, saved_r12 = R12;
     R0 = arg;
-    GUEST_CALL_ADDR(0x08039578);
+    GUEST_CALL(loc_8039578);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -6174,15 +6150,17 @@ static inline call_t4_dispatchWaitStep_result_sub_8039F78 call_t4_dispatchWaitSt
         R11, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
 typedef struct {
-    u32 r3;
-    bool z, n;
+    u32 value;
+    bool z;
 } call_rfu_testStatusFlags_result_sub_8039F78;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_sub_8039F78 call_rfu_testStatusFlags_sub_8039F78(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_sub_8039F78){R3, ZERO_FLAG(), NEGATIVE_FLAG()};
+/* generated wrapper: rfu_testStatusFlags calls its typed function test_rfu_status_flags directly (C values, no guest registers) */
+static inline call_rfu_testStatusFlags_result_sub_8039F78 call_rfu_testStatusFlags_sub_8039F78(u32 mask) {
+    u32 status;
+    u32 state;
+    u32 result = test_rfu_status_flags(mask, &status, &state);
+    return (call_rfu_testStatusFlags_result_sub_8039F78){state, result == 0};
 }
 
 typedef struct {
@@ -6227,14 +6205,11 @@ call_chatbox_dispatchNetworkScript_803BB2C_sub_8039F78(u32 r0, u32 r4, u32 r5) {
         R2, R3, R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r3;
-} call_clearStatusBits_result_sub_8039F78;
-/* register form: generated wrapper: clearStatusBits has no typed C interface yet */
-static inline call_clearStatusBits_result_sub_8039F78 call_clearStatusBits_sub_8039F78(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearStatusBits);
-    return (call_clearStatusBits_result_sub_8039F78){R3};
+u32 clear_status_bits(u32 mask, u32 *statusBase);
+/* generated wrapper: clearStatusBits calls its typed function clear_status_bits directly (C values, no guest registers) */
+static inline void call_clearStatusBits_sub_8039F78(u32 mask) {
+    u32 statusBase;
+    clear_status_bits(mask, &statusBase);
 }
 
 typedef struct {
@@ -6346,7 +6321,7 @@ static void update_network_wait_step(u32 r2, u32 r4, SubMenu *r5, u32 r6, Rec_re
     r12 = dispatch.r12;
 
     call_rfu_testStatusFlags_result_sub_8039F78 flag10 = call_rfu_testStatusFlags_sub_8039F78(STATUS_FLAG_10);
-    r3 = flag10.r3;
+    r3 = flag10.value;
 
     if (!flag10.z) {
         /* Flag 0x10 is set: reset the shared state and start the battle. */
@@ -6407,11 +6382,11 @@ static void update_network_wait_step(u32 r2, u32 r4, SubMenu *r5, u32 r6, Rec_re
 
         u32 choice = NET_CHOICE_DEFAULT;
         call_rfu_testStatusFlags_result_sub_8039F78 flag80 = call_rfu_testStatusFlags_sub_8039F78(STATUS_FLAG_80);
-        r3 = flag80.r3;
+        r3 = flag80.value;
         if (flag80.z) {
             choice = NET_CHOICE_SECOND;
             call_rfu_testStatusFlags_result_sub_8039F78 flag20 = call_rfu_testStatusFlags_sub_8039F78(STATUS_FLAG_20);
-            r3 = flag20.r3;
+            r3 = flag20.value;
             if (flag20.z) {
                 choice = NET_CHOICE_THIRD;
             }
@@ -6495,14 +6470,10 @@ call_rfu_initLinkSession_rfu_startLinkSessionStep_8039FEC(void) {
         R0, R1, R2, R3, R4, R5, R6, R7, R8, R12, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 r2;
-} call_sub_803C320_result_rfu_startLinkSessionStep_8039FEC;
-/* register form: generated wrapper: eS200A290_clearHalf20AndByte16_803C320 has no typed C interface yet */
-static inline call_sub_803C320_result_rfu_startLinkSessionStep_8039FEC
-call_sub_803C320_rfu_startLinkSessionStep_8039FEC(void) {
-    GUEST_CALL(eS200A290_clearHalf20AndByte16_803C320);
-    return (call_sub_803C320_result_rfu_startLinkSessionStep_8039FEC){R2};
+u32 clear_state_fields_s200A290(void);
+/* generated wrapper: eS200A290_clearHalf20AndByte16_803C320 calls its typed function clear_state_fields_s200A290 directly (C values, no guest registers) */
+static inline void call_sub_803C320_rfu_startLinkSessionStep_8039FEC(void) {
+    clear_state_fields_s200A290();
 }
 
 typedef struct {
@@ -21172,7 +21143,7 @@ static void push_tail_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 lr) {
  * so control does not come back here.
  * register form: a Thumb tail jump with no C equivalent until loc_803E6A4 is ported. */
 static void tail_jump_to_loc_803E6A4(void) {
-    GUEST_CALL_ADDR(0x0803E6A4);
+    GUEST_CALL(loc_803E6A4);
 }
 
 /* r4-r8 and lr are inputs. The frame is pushed, then control moves to loc_803E6A4. */

@@ -1460,7 +1460,7 @@ static void call_set_screen_fade_sub_8126B6C(u32 mode, u32 level) {
 /* Initialise the PET-Navi visual scene: clear VRAM/GFX, configure render-info,
  * fill the scene-control struct at `scene`, run the intro chat script,
  * draw background layers, and fade the screen in. */
-static void pet_navi_scene_init(SubMenu *scene) {
+void pet_navi_scene_init(SubMenu *scene) {
     /* Clear video and scratch buffers */
     call_zero_fill_vram();
     call_zero_fill_3001960();
@@ -1822,7 +1822,7 @@ static void draw_navi_hp(SubMenu *menu) {
 
 /* Per-frame update of the PET navi display: run the menu state, update the
  * sprites, then redraw the HP number and background sections. */
-static void update_pet_navi_display(SubMenu *menu) {
+void update_pet_navi_display(SubMenu *menu) {
     menu->PaletteStep = menu->YesNoCursor;
 
     u32 state_offset = menu->JumpOffset02;
@@ -2497,7 +2497,7 @@ enum {
  * screen fade is no longer running, act on the dialogue choice or exit to the map.
  * The menu block's first byte receives the next menu state; its word of choice
  * flags has bit 0 = first choice, bit 1 = second choice, neither = backed out. */
-static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *menu) {
+void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *menu) {
     run_all_update_handlers();
 
     if (!pet_navi_active()) {

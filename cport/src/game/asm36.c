@@ -20769,7 +20769,7 @@ static void save_frame_regs(Rec_save_frame_regs_frame *frame, u32 arg, u32 r4, u
  * called through its code address here. The label has no A_ macro, so the
  * literal address is used. The callee works on the guest registers directly. */
 static void branch_to_loc_8136712(void) {
-    GUEST_CALL_ADDR(0x08136712);
+    GUEST_CALL(loc_8136712);
 }
 
 /* Thin adapter. */
@@ -28101,16 +28101,10 @@ static inline bool call_IsScreenFadeActive_scene_waitPressThenStartFade_8138700(
     return (u32)result == (u32)1;
 }
 
-typedef struct {
-    u32 r5;
-} call_SetScreenFade_result_scene_waitPressThenStartFade_8138700;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_scene_waitPressThenStartFade_8138700
-call_SetScreenFade_scene_waitPressThenStartFade_8138700(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_scene_waitPressThenStartFade_8138700){R5};
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+/* generated wrapper: SetScreenFade calls its typed function set_screen_fade directly (C values, no guest registers) */
+static inline void call_SetScreenFade_scene_waitPressThenStartFade_8138700(u32 fadeIndex, u32 timer) {
+    set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
 typedef struct {

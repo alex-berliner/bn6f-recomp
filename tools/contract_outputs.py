@@ -164,6 +164,8 @@ class Step:
     local: int | None = None  # jmp/cjmp: instruction index
     popped: int = 0           # ret: registers the return's pop writes
     locals: tuple[int, ...] = ()            # switch: the instruction indexes of its jump table
+    relays: tuple[tuple[int, int], ...] = ()                # push: (a bit it saves, the pop that puts it back in the middle)
+    copy: tuple[int, int] | None = None     # high_saves(): (the bit it writes, the bit it reads)
 
 
 @dataclass
@@ -177,12 +179,12 @@ class Func:
 
 class Program:
     def __init__(self, asm_dirs: list[str] | None = None, scan_root: str | None = None,
-                 texts: dict[str, str] | None = None, whole: bool | None = None, frames: bool = False) -> None:
+                 texts: dict[str, str] | None = None, whole: bool | None = None, frames: bool = False, copies: bool = False) -> None:
         """Parse the functions of ASM_DIRS (default bn6f/asm and bn6f/data). TEXTS (file name -> text) replaces
         the files on disk, for tests; SCAN_ROOT is where address uses are looked for (default bn6f). WHOLE: nothing
         outside the program calls into it but its entry point (_closed(); default: only the game). FRAMES: a push reads only
         what frame_reads() says (for real_inputs(); the callers' reads keep the rule check_reads.py has checked)."""
-        self.frames = frames
+        self.frames, self.copies = frames, copies       # COPIES: high_saves() too
         self.whole = texts is None if whole is None else whole
         self.fns: dict[str, object] = {}
         self._equates: dict[str, set[int]] | None = None
@@ -272,12 +274,16 @@ class Program:
             saves = prologue_saves(fn)
             ins = fn.ins
             lead = leading_pushes(fn)
-            loads = frame_reads(fn) if self.frames or lead - saves else None
+            relays: dict[int, set[tuple[str, int]]] = {}
+            loads = frame_reads(fn, self.equate, relays) if self.frames else frame_reads(fn) if lead - saves else None
+            copies = high_saves(fn) if self.frames and self.copies and (loads is not None or name in COPIES_R8) else {}
             for i, x in enumerate(ins):
                 f.steps.append(self._step(name, fn, i, x, saves))
+                f.steps[-1].copy = copies.get(i)
                 if x.op == "push" and loads is not None and i not in saves and (self.frames or i in lead):
                     f.steps[-1].reads = mask(loads[i])
                     f.steps[-1].saved = mask(full_reglist(x.args)) & ~mask(loads[i])
+                    f.steps[-1].relays = tuple((BIT[r], j) for r, j in sorted(relays.get(i, ())))
                 if x.op == "push" and not self.frames and name in SAVED_IN_PIECES:
                     s, b = f.steps[-1], BIT[SAVED_IN_PIECES[name]]
                     s.reads, s.saved = s.reads & ~b, s.saved | s.reads & b
@@ -592,11 +598,38 @@ def leading_pushes(fn) -> set[int]:
     return out
 
 
-def frame_reads(fn) -> dict[int, list[str]] | None:
+def high_saves(fn) -> dict[int, tuple[int, int]]:
+    """`mov r2, r9` -> (the bit of r2, the bit of r9), for a function that copies high registers to low ones to push them and
+    puts each back from the same low register: the copy reads r9 only if something reads r2 (Analysis._copy_needed())."""
+    copies = {i: operands(x.args) for i, x in enumerate(fn.ins) if x.op == "mov" and len(operands(x.args)) == 2
+              and is_hi(operands(x.args)[1]) and operands(x.args)[1] in BIT and operands(x.args)[0] in LOW_REGS}
+    pushed: dict[int, tuple[str, str]] = {}         # the ones a push saves right behind them, before the function's first label
+    for i, (lo, hi) in copies.items():
+        j = next((j for j in range(i + 1, len(fn.ins)) if fn.ins[j].op == "push"), None)
+        if j is not None and lo in full_reglist(fn.ins[j].args) and not any(i < k <= j for k in fn.labels.values()):
+            pushed[i] = (lo, hi)
+    back = [operands(x.args) for i, x in enumerate(fn.ins) if x.op == "mov" and len(operands(x.args)) == 2 and i and is_hi(operands(x.args)[0])
+            and (fn.ins[i - 1].op == "pop" or fn.ins[i - 1].op == "mov" and is_hi(operands(fn.ins[i - 1].args)[0]))]
+    for i, (lo, hi) in pushed.items():
+        if any(src == lo and dst != hi for dst, src in back):
+            del copies[i]
+    return {i: (BIT[lo], BIT[hi]) for i, (lo, hi) in copies.items()}
+
+
+# `mov r3, r8; push {r0}` at the start of object_updateCollisionPanels_300777C (asm38.s): r8 stays in r3, which it writes on every path
+# but one (a region whose panel list is empty). So it, and the function that ends with its call, read r8 only for a caller that reads r3.
+# Its other path (region flag 0x80) has `mov r1, r8` as the row for _object_updatePanelParameters although nothing on that path sets r8:
+# the row is 0 or the CollisionData pointer that the call before left there (r8 in all 48 captured calls, build-snapshots/NAME, 2026-12-29),
+# no panel, and _object_getPanelDataOffset gives 0 for it, so the call does nothing whatever r8 is.
+COPIES_R8 = {"object_updateCollisionPanels_300777C", "object_presentCollisionData"}
+
+
+def frame_reads(fn, number=None, relays: dict[int, set[tuple[str, int]]] | None = None) -> dict[int, list[str]] | None:
     """Push -> the registers whose saved value FN itself loads again (`ldr r0, [sp,#4]`, a pop that is not the epilogue's
     or goes to another register), by a walk over its paths that keeps what each stack slot holds: `push {r0-r7,lr}` of a
     function that keeps its arguments in the frame reads r0-r3 and only saves r4-r7. None when the frame cannot be
-    followed (its address is taken, two depths meet, it leaves with a frame)."""
+    followed (its address is taken, two depths meet, it leaves with a frame). NUMBER gives the value of a name in `[sp, #name]`.
+    With RELAYS, a pop in the middle that puts a value back into its own register is no read: push -> (register, pop)."""
     ins = fn.ins
     out: dict[int, set[str]] = {i: set() for i, x in enumerate(ins) if x.op == "push"}
     epilogue: set[int] = set()
@@ -625,6 +658,8 @@ def frame_reads(fn) -> dict[int, list[str]] | None:
         seen.add((i, st))
         x = ins[i]
         a = x.args.split("//")[0].replace(" ", "")
+        if number is not None and (n := re.search(r"\bsp,#([A-Za-z_]\w*)", a)):
+            a = a[:n.start(1)] + number(n[1]) + a[n.end(1):]
         ops = operands(x.args)
         if x.op == "push":
             st = tuple((i, r) for r in full_reglist(x.args)) + st          # (the lowest register at the lowest address)
@@ -633,7 +668,9 @@ def frame_reads(fn) -> dict[int, list[str]] | None:
             if len(regs) > len(st):
                 return None
             for r, slot in zip(regs, st):
-                if slot and slot[1] not in ("lr", r if i in epilogue else ""):
+                if slot and slot[1] == r and i not in epilogue and relays is not None:
+                    relays.setdefault(slot[0], set()).add((r, i))
+                elif slot and slot[1] not in ("lr", r if i in epilogue else ""):
                     out[slot[0]].add(slot[1])
             st = st[len(regs):]
             if "pc" in regs:
@@ -655,6 +692,10 @@ def frame_reads(fn) -> dict[int, list[str]] | None:
                 out[st[at][0]].add(st[at][1])
             elif x.op == "str":
                 st = st[:at] + (None,) + st[at + 1:]
+        elif (n := re.fullmatch(r"r\d+,sp(?:,#(0x[0-9a-fA-F]+|\d+))?", a)) and x.op in ("mov", "add"):
+            at = int(n[1] or "0", 0)            # the address of a local buffer: `sub sp` made it, no saved register is in it
+            if at % 4 or at // 4 >= len(st) or st[at // 4] is not None:
+                return None
         elif re.search(r"\bsp\b", a):
             return None
         if x.op == "b" or x.op in asmparse.COND:
@@ -1831,7 +1872,9 @@ class Analysis:
                 after = live[i + 1] if i + 1 < n else unknown_live
                 k = s.kind
                 if k == "op":
-                    v = ((s.reads if gen else 0) | (after & ~s.writes))
+                    v = ((s.reads if gen and (s.copy is None or self._copy_needed(name, i, after, s.copy[0])) else 0) | (after & ~s.writes))
+                    for bit, j in s.relays if gen else ():
+                        v |= bit & (live[j + 1] if j + 1 < n else ALL)
                 elif k == "call":
                     if s.target is None:
                         v = unknown_live | after
@@ -1844,6 +1887,8 @@ class Analysis:
                             callee_in &= ~mask(args) | self._table_inputs(tuple((q, 0) for q in self.queued[name, i]), inputs)
                         elif name in STUB_CALLS and t == STUB_CALLS[name][0] and self.p.texts is None:
                             callee_in &= self._table_inputs(tuple((q, 0) for q in STUB_CALLS[name][2]), inputs) | BIT[STUB_CALLS[name][1]]
+                        if gen and self.p.copies and t in COPIES_R8 and name not in COPIES_R8 and self._copy_needed(name, i, after, BIT["r3"], True):
+                            callee_in |= BIT["r8"]
                         v = ((callee_in if gen else 0) | (after & ~k_))
                 elif k == "icall":
                     ts = self.ientries.get((name, i))
@@ -1863,6 +1908,8 @@ class Analysis:
                         ins_t = inputs.get(t, [])
                         callee_in = ins_t[idx] if idx < len(ins_t) else ALL
                         k_ = self.kill.get(t, 0) if idx == 0 else 0
+                        if gen and self.p.copies and t in COPIES_R8 and self._copy_needed(name, i, 0, BIT["r3"]):
+                            callee_in |= BIT["r8"]
                         v = (callee_in if gen else 0) | (ret_live & ~k_)
                     v |= (s.reads if gen else 0) | (after if k == "ctail" else 0)
                 elif k == "switch":
@@ -1877,6 +1924,17 @@ class Analysis:
                     live[i] = v
                     changed = True
         return live
+
+    def _copy_needed(self, name: str, i: int, after: int, low: int, call: bool = False) -> bool:
+        """Something reads LOW, which NAME's instruction I made a copy of a high register: code of NAME behind it, or a caller
+        of NAME (by the analysis without this rule), where NAME may still have it at its return."""
+        if name in COPIES_R8:
+            return False                        # its callers ask
+        if after & low:
+            return True
+        old = analysis()
+        live = old.cl.get(name, ALL) & frame_analysis().cl.get(name, ALL)
+        return bool(live & low) and not (call and i + 1 < len(old.pass_.get(name, ())) and not old.pass_[name][i + 1] & low)
 
     def _table_kills(self, targets: tuple[tuple[str, int], ...] | None, kill: dict[str, int] | None = None) -> int:
         """What every function the indirect call may reach writes on every path (_must_kill()); nothing when they are not known."""
@@ -2162,6 +2220,8 @@ def real_outputs(name: str) -> set[str] | None:
     cl = analysis().caller_live(name)
     if ch is None or cl is None:
         return None
+    # Only this analysis: input_analysis().caller_live() is narrower, and with it 5 functions that leave other registers than the
+    # original passed the function test while 3 of their callers failed it (2026-12-29).
     return {x for x in ch if x in BIT and cl & BIT[x]}
 
 
@@ -2172,12 +2232,21 @@ _LOCK = threading.Lock()        # the test runs in several threads; one of them 
 
 
 _INPUT_ANALYSIS: Analysis | None = None
+_FRAME_ANALYSIS: Analysis | None = None
+
+
+def frame_analysis() -> Analysis:
+    """The analysis with frame_reads() and without high_saves(): what a caller reads, for Analysis._copy_needed()."""
+    global _FRAME_ANALYSIS
+    if _FRAME_ANALYSIS is None:
+        _FRAME_ANALYSIS = Analysis(Program(frames=True))
+    return _FRAME_ANALYSIS
 
 
 def input_analysis() -> Analysis:
     global _INPUT_ANALYSIS
     if _INPUT_ANALYSIS is None:
-        _INPUT_ANALYSIS = Analysis(Program(frames=True))
+        _INPUT_ANALYSIS = Analysis(Program(frames=True, copies=True))
     return _INPUT_ANALYSIS
 
 

@@ -2489,8 +2489,8 @@ enum {
 /* Run the handler for the object's current action. The values after the object
  * are handed through to the phase handlers. Only the undim handler gives back
  * an object address, which is stored in *object_after. */
-static void dispatch_object_action(BattleObject *object, u32 spawn_arg2, u32 spawn_arg3, u32 shared_arg,
-                                   u32 phase_value_b, u32 phase_value_c, u32 *object_after) {
+void dispatch_object_action(BattleObject *object, u32 spawn_arg2, u32 spawn_arg3, u32 shared_arg, u32 phase_value_b,
+                            u32 phase_value_c, u32 *object_after) {
     switch (object->CurAction) {
     case ACTION_DIM_SCREEN:
         update_dim_screen(object);
@@ -7448,28 +7448,48 @@ Next battleObject_spawnType4Id1DOnPanel_80E2566(void) {
 }
 
 /* ── t4_0x1e_80E25D0 ── */
-/* Call a state handler through its code address. The original leaves the state
- * in r0 and the handler address in r1 on entry to it; r5 is the battle object. */
-static void call_state_handler_t4_0x1e_80E25D0(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E25E4 (typed functions, called directly) */
+void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord, u32 carriedCollision,
+                      u32 carriedAddress, u32 carriedSpare, u32 carriedExtra);
+TrailStepResult panel_trail_step_update(BattleObject *obj, u32 r1, u32 entry_r2, u32 entry_r3, u32 entry_r4,
+                                        u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void free_with_related_object(BattleObject *object);
+/* Selectors of off_80E25E4 (a byte offset; the ROM words, in order: 0x080e25f1, 0x080e2629, 0x080e268d). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_PANEL_TRAIL_80E25F0 = 0,
+    RUN_BATTLE_PANEL_TRAIL_STEP_UPDATE = 4,
+    RUN_BATTLE_OBJECT_CLEAR_RELATED_FLAGS_AND_FREE_80E268C = 8,
+};
 
 /* Per-frame update of object type 4 #0x1E: run the handler for its current
  * state. CurState is a byte offset into the table (0, 4 or 8):
  *   0: battleObject_initPanelTrail_80E25F0, 4: battle_panelTrailStepUpdate, 8: battleObject_clearRelatedFlagsAndFree_80E268C */
-static void update_by_state(BattleObject *obj) {
+static void update_by_state(BattleObject *obj, u32 carriedCollision, u32 carriedAddress, u32 carriedSpare,
+                            u32 carriedExtra) {
     u32 state = obj->CurState;
-    u32 handler = off_80E25E4[state / sizeof(*off_80E25E4)];
 
-    call_state_handler_t4_0x1e_80E25D0(state, handler);
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_PANEL_TRAIL_80E25F0:
+        init_panel_trail(obj, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
+        break;
+    case RUN_BATTLE_PANEL_TRAIL_STEP_UPDATE:
+        panel_trail_step_update(obj, 0, 0, 0, 0, carriedCollision, carriedAddress, carriedSpare, carriedExtra);
+        break;
+    case RUN_BATTLE_OBJECT_CLEAR_RELATED_FLAGS_AND_FREE_80E268C:
+        free_with_related_object(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7928b500) */
+        break;
+    }
 }
 
 /* t4_0x1e_80E25D0(r5 = battle object) */
 Next t4_0x1e_80E25D0(void) {
-    update_by_state(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    update_by_state(G(BattleObject, R5), R8, R9, R11, R12);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7490,8 +7510,8 @@ enum {
 /* Initialise a panel trail object: select its trail variant, gather the target panels,
  * switch to the update state and run the first step right away.
  * The carried values come from the caller and are handed on to the first step. */
-static void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord, u32 carriedCollision,
-                             u32 carriedAddress, u32 carriedSpare, u32 carriedExtra) {
+void init_panel_trail(BattleObject *object, u32 carriedLastIndex, u32 carriedWord, u32 carriedCollision,
+                      u32 carriedAddress, u32 carriedSpare, u32 carriedExtra) {
     const Rec_byte_80E2588 *trailData = &byte_80E2588[object->Param1];
     u32 trailDataAddress = (uintptr_t)trailData;
     object->ExtraWord60 = trailDataAddress;
@@ -7723,7 +7743,7 @@ static inline void call_object_freeMemory_sub_80E268C(BattleObject *obj) {
 }
 
 /* Deactivate the object's first related object, then free the object itself. */
-static void free_with_related_object(BattleObject *object) {
+void free_with_related_object(BattleObject *object) {
     BattleObject *related = object->RelatedObject1Ptr;
 
     related->Flags = 0;
@@ -11622,50 +11642,82 @@ Next battle_spawnType4Obj26LinkedToCaller_80E31C0(void) {
 }
 
 /* ── t4_0x27_80E31D8 ── */
-/* Call a state handler through its code address, with r0 = state and r1 = handler
- * as the dispatcher leaves them. Everything the handler returns stays in place. */
-static void call_state_handler_t4_0x27_80E31D8(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E31EC (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+u32 update_battleObject_dispatchFreezeScreenStep_80E31F8(BattleObject *battle_object, BattleObject *partner);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E31EC (a byte offset; the ROM words, in order: 0x0800b917, 0x080e31f9, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E31EC = 0,
+    RUN_BATTLE_OBJECT_DISPATCH_FREEZE_SCREEN_STEP_80E31F8 = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E31EC = 8,
+};
 
 /* Run the current step of this time-freeze object: begin, active or end.
  * CurState is a byte offset into the handler table (0, 4, 8). */
-static void run_timefreeze_state_t4_0x27_80E31D8(BattleObject *object) {
+static u32 run_timefreeze_state_t4_0x27_80E31D8(BattleObject *object, BattleObject *partner) {
     u32 state = object->CurState;
-    u32 handler = off_80E31EC[state / sizeof(*off_80E31EC)]; /* Time-freeze state handler table */
 
-    call_state_handler_t4_0x27_80E31D8(state, handler);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E31EC:
+        object_timefreeze_begin(object);
+        return (uintptr_t)object;
+    case RUN_BATTLE_OBJECT_DISPATCH_FREEZE_SCREEN_STEP_80E31F8:
+        return update_battleObject_dispatchFreezeScreenStep_80E31F8(object, partner);
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E31EC:
+        return end_time_freeze(object);
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        return (uintptr_t)object;
+    }
 }
 
 /* t4_0x27_80E31D8(r5 = battle object) */
 Next t4_0x27_80E31D8(void) {
-    run_timefreeze_state_t4_0x27_80E31D8(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r6 = R6;
+    R5 = run_timefreeze_state_t4_0x27_80E31D8(G(BattleObject, R5), G(BattleObject, R7));
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_dispatchFreezeScreenStep_80E31F8 ── */
-/* Freeze-screen step dispatch: picks the handler for the object's current action
- * from the table at A_off_80E320C and calls it. The handler gets r0 = action index,
- * r1 = its own table entry, and r5 = the battle object. Its results are left in the
- * guest registers, and the caller's LR is restored afterward. */
-/* register form: the handler is a code address read from a table at run time, so
- * it can only be reached through GUEST_CALL_ADDR, and it expects r0, r1 and r5 set
- * as the original leaves them. */
-static void dispatch_freeze_screen_step(BattleObject *battle_object) {
-    u32 caller_lr = LR;
-    u32 action = LD8((u32)(uintptr_t)battle_object + oBattleObject_CurAction);
-    u32 handler = LD32(A_off_80E320C + action);
-    R0 = action;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    LR = caller_lr;
+/* the handlers of off_80E320C (typed functions, called directly) */
+void update_dim_screen(BattleObject *obj);
+void chip_name_dispatch(BattleObject *obj);
+void battleObject_tickSpawnTimer(BattleObject *obj, BattleObject *obj_address, BattleObject *partner);
+u32 undim_battle_object(BattleObject *object);
+/* Selectors of off_80E320C (a byte offset; the ROM words, in order: 0x0800b94d, 0x0800b9b1, 0x080e321d, 0x0800bc89). */
+enum {
+    RUN_OBJECT_DIM_SCREEN_OFF_80E320C = 0,
+    RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E320C = 4,
+    RUN_BATTLE_OBJECT_TIMED_SPAWN_FRONT_PANEL_VARIANT_80E321C = 8,
+    RUN_OBJECT_UNDIM_SCREEN_OFF_80E320C = 12,
+};
+
+u32 update_battleObject_dispatchFreezeScreenStep_80E31F8(BattleObject *battle_object, BattleObject *partner) {
+    u32 action = battle_object->CurAction;
+    switch (action) {
+    case RUN_OBJECT_DIM_SCREEN_OFF_80E320C:
+        update_dim_screen(battle_object);
+        return (uintptr_t)battle_object;
+    case RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E320C:
+        chip_name_dispatch(battle_object);
+        return (uintptr_t)battle_object;
+    case RUN_BATTLE_OBJECT_TIMED_SPAWN_FRONT_PANEL_VARIANT_80E321C:
+        battleObject_tickSpawnTimer(battle_object, battle_object, partner);
+        return (uintptr_t)battle_object;
+    case RUN_OBJECT_UNDIM_SCREEN_OFF_80E320C:
+        return undim_battle_object(battle_object);
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7ae8b550) */
+        return (uintptr_t)battle_object;
+    }
 }
 
 Next battleObject_dispatchFreezeScreenStep_80E31F8(void) {
-    dispatch_freeze_screen_step(G(BattleObject, R5));
+    u32 saved_r4 = R4, saved_r6 = R6;
+    R5 = update_battleObject_dispatchFreezeScreenStep_80E31F8(G(BattleObject, R5), G(BattleObject, R7));
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -11679,7 +11731,7 @@ enum {
 /* Spawns the front-panel pair once, then counts the object's timer down.
  * When the timer runs out, the object moves on to the wait-timer action and phase 0.
  * The spawn step leaves the object in place, so obj stays valid after the call. */
-static void battleObject_tickSpawnTimer(BattleObject *obj, BattleObject *obj_address, BattleObject *partner) {
+void battleObject_tickSpawnTimer(BattleObject *obj, BattleObject *obj_address, BattleObject *partner) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         spawn_paired_variant_at_front_panel(obj, obj_address, partner);
@@ -11821,6 +11873,10 @@ Next battle_spawnPairedVariantAtFrontPanel(void) {
 }
 
 /* ── t4_0x28_80E32B8 ── */
+/* the handlers of off_80E32CC (typed functions, called directly) */
+void battleObject_initSprite(BattleObject *obj);
+void update_mystery_data(BattleObject *obj);
+void despawn_enemy_object(BattleObject *obj);
 /* Battle object task step (task type 0x28): run the handler selected by the
  * object's CurState byte. r5 holds the battle object and r10 passes through
  * to the handler untouched. The table at off_80E32CC holds:
@@ -11832,20 +11888,35 @@ Next battle_spawnPairedVariantAtFrontPanel(void) {
  * caller (the original is a tail call: pop {pc} returns straight to the
  * caller's lr). */
 
-/* register form: the handler address comes out of the state table at run
- * time, so the call must go through its address; the handler receives
- * r0 = state and r1 = handler address, and reads the object (r5) and the
- * pass-through value (r10) directly from the register file. */
-static void run_curstate_handler_t4_0x28_80E32B8(BattleObject *object) {
-    u32 state = LD8((u32)(uintptr_t)object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E32CC + state);
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
+/* Selectors of off_80E32CC (a byte offset; the ROM words, in order: 0x080e32d9, 0x080e336f, 0x080e33d3). */
+enum {
+    RUN_BATTLE_OBJECT_INIT_SPRITE_FROM_RELATED_OR_PARAM2_80E32D8 = 0,
+    RUN_BATTLE_OBJECT_UPDATE_MYSTERY_DATA_80E336E = 4,
+    RUN_BATTLE_DESPAWN_ENEMY_OBJECT = 8,
+};
+
+static void update_t4_0x28_80E32B8(BattleObject *object) {
+    u32 state = object->CurState;
+    switch (state) {
+    case RUN_BATTLE_OBJECT_INIT_SPRITE_FROM_RELATED_OR_PARAM2_80E32D8:
+        battleObject_initSprite(object);
+        break;
+    case RUN_BATTLE_OBJECT_UPDATE_MYSTERY_DATA_80E336E:
+        update_mystery_data(object);
+        break;
+    case RUN_BATTLE_DESPAWN_ENEMY_OBJECT:
+        despawn_enemy_object(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x7828b580) */
+        break;
+    }
 }
 
 Next t4_0x28_80E32B8(void) {
-    run_curstate_handler_t4_0x28_80E32B8(G(BattleObject, R5));
+    u32 saved_r5 = R5, saved_r7 = R7;
+    update_t4_0x28_80E32B8(G(BattleObject, R5));
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -11902,7 +11973,7 @@ enum {
 /* Initialize a battle object's sprite: either by copying the name ID from a
  * related object or directly from Param1/Param2, then configure animation,
  * shadow, palette, flip and color shader, and run the first update. */
-static void battleObject_initSprite(BattleObject *obj) {
+void battleObject_initSprite(BattleObject *obj) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     /* Make the object visible */
@@ -15325,6 +15396,10 @@ Next object_setDestroyState_80E3FC4(void) {
 }
 
 /* ── t4_0x32_80E3FD0 ── */
+/* the handlers of off_80E3FF0 (typed functions, called directly) */
+u32 spawn_init_battle_object_sprite(BattleObject *object);
+void sync_with_related_sprite(BattleObject *obj);
+void free_battle_object_object_freeMemoryWrapper_8016C9C(BattleObject *object);
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 paused, leftover;
@@ -15348,14 +15423,12 @@ static inline call_object_updateSpritePaused_result_t4_0x32_80E3FD0 call_object_
         R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* Calls the state handler selected by the object's current state.
- * The handler takes the state as its argument. It also works on the current
- * object, which it is expected to leave in place for the sprite update. */
-static void run_state_handler_t4_0x32_80E3FD0(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80E3FF0 (a byte offset; the ROM words, in order: 0x080e3ffd, 0x080e403f, 0x08016c9d). */
+enum {
+    RUN_SPAWN_INIT_BATTLE_OBJECT_SPRITE = 0,
+    RUN_SUB_80E403E = 4,
+    RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E3FF0 = 8,
+};
 
 /* Runs the object's state handler (init, update or free), then steps its
  * sprite unless the battle is paused. The sprite update gets the same object
@@ -15363,9 +15436,20 @@ static void run_state_handler_t4_0x32_80E3FD0(
 static void update_battle_object_t4_0x32_80E3FD0(BattleObject *obj) {
     u32 state = obj->CurState;
     /* State handler table, indexed by the raw state byte (not scaled by 4) */
-    u32 handler = off_80E3FF0[state / sizeof(*off_80E3FF0)];
 
-    run_state_handler_t4_0x32_80E3FD0(state, handler);
+    switch (state) {
+    case RUN_SPAWN_INIT_BATTLE_OBJECT_SPRITE:
+        spawn_init_battle_object_sprite(obj);
+        break;
+    case RUN_SUB_80E403E:
+        sync_with_related_sprite(obj);
+        break;
+    case RUN_OBJECT_FREE_MEMORY_WRAPPER_8016C9C_OFF_80E3FF0:
+        free_battle_object_object_freeMemoryWrapper_8016C9C(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf72ab500) */
+        break;
+    }
 
     if (call_battle_isPaused_t4_0x32_80E3FD0().paused == 0) {
         call_object_updateSpritePaused_t4_0x32_80E3FD0((uintptr_t)obj);
@@ -15439,7 +15523,7 @@ enum {
 /* Set up a freshly spawned battle object's sprite: panels, sprite load,
  * shadow off, flags and animation, then palette and flip.
  * Returns the object unchanged. */
-static u32 spawn_init_battle_object_sprite(BattleObject *object) {
+u32 spawn_init_battle_object_sprite(BattleObject *object) {
     call_object_setPanelsFromCoordinates_spawn_initBattleObjectSprite(object);
     call_sprite_load_spawn_initBattleObjectSprite(SPAWN_SPRITE_LOAD_FLAGS, SPAWN_SPRITE_CATEGORY, SPAWN_SPRITE_INDEX,
                                                   (ObjectHeader *)object);
@@ -15620,7 +15704,7 @@ static void destroy_object(BattleObject *obj_addr) {
 
 /* Per-frame sync with the related sprite object. Ends the object when the battle
  * is over or the action no longer matches; action 1 resets it to idle. */
-static void sync_with_related_sprite(BattleObject *obj) {
+void sync_with_related_sprite(BattleObject *obj) {
     copy_related_block(obj);
     mirror_header_flags(obj);
     refresh_sprite_from_related(obj);
@@ -20047,7 +20131,7 @@ static inline u32 call_object_getFlag_battleObject_updateAttachedArmCoords_80E4A
 /* Calls loc_8002F02 (0x08002F02), which has no generated wrapper.
  * It takes no parameters, so the r0/r2 left by the previous call pass through unchanged. */
 static void invoke_loc_8002F02(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(0x08002F02);
+    GUEST_CALL(loc_8002F02);
 }
 
 enum {
@@ -22729,6 +22813,9 @@ Next battle_condDispatchRelatedPhase_80E527A(void) {
 }
 
 /* ── object_dispatchPhaseHandler ── */
+/* the handlers of off_80E52A8 (typed functions, called directly) */
+scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj, u32 r4_in, u32 r6_in, u32 r7_in);
+void battle_phaseWaitTimer2_impl(BattleObject *obj);
 /* object_dispatchPhaseHandler — hand a battle object to the handler for the
  * phase it is currently in.
  *
@@ -22740,35 +22827,40 @@ Next battle_condDispatchRelatedPhase_80E527A(void) {
  * those registers pass straight through to the dispatcher's caller.
  */
 
-/* register form: the phase handler has no fixed entry point — its address
- * comes out of the jump table, so no generated wrapper covers it. The
- * original enters it with r0 = phase byte and r1 = handler address; the
- * remaining registers (r5 object, r10 context, and the scratch registers the
- * dispatcher is allowed to clobber) must reach it exactly as the caller of
- * the dispatcher left them, so they are not touched here. */
-static void call_phase_handler(u32 phase, u32 handler) {
-    R0 = phase;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* Selectors of off_80E52A8 (a byte offset; the ROM words, in order: 0x080e52b1, 0x080e5305). */
+enum {
+    RUN_BATTLE_SCAN_PANEL_RUN_END = 0,
+    RUN_BATTLE_PHASE_WAIT_TIMER2 = 4,
+};
 
 /* Read the object's current phase, look up its handler in the jump table and
  * run it. Everything the handler leaves in r5/r8-r12 stays in place for the
  * dispatcher's caller. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void dispatch_phase_handler_object_dispatchPhaseHandler(BattleObject *object) {
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
     u32 phase = object->CurPhase;
-    u32 handler = off_80E52A8[phase / sizeof(*off_80E52A8)];
-    call_phase_handler(phase, handler);
+    switch (phase) {
+    case RUN_BATTLE_SCAN_PANEL_RUN_END:
+        scan_panel_run_end_body(object, 0, 0, 0);
+        break;
+    case RUN_BATTLE_PHASE_WAIT_TIMER2:
+        battle_phaseWaitTimer2_impl(object);
+        break;
+    default: /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x79a8b5d0) */
+        break;
+    }
 }
 
 /* object_dispatchPhaseHandler(r5 = battle object, r10 = context)
  * -> r5 r8 r9 r10 r11 r12 as left by the phase handler (results the handler
  * leaves behind, not values this code computes). */
 Next object_dispatchPhaseHandler(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
     dispatch_phase_handler_object_dispatchPhaseHandler(G(BattleObject, R5));
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -22824,13 +22916,8 @@ static inline call_battle_spawnObject49_result call_battle_spawnObject49(u32 r0,
  * it: untouched on early paths, and whatever battle_spawnObject49 left on
  * the success path, so the adapter does not write it.
  */
-typedef struct {
-    u32 r4;
-    u32 r6;
-    u32 r7;
-} scan_panel_run_end_saved;
 
-static scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj, u32 r4_in, u32 r6_in, u32 r7_in) {
+scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj, u32 r4_in, u32 r6_in, u32 r7_in) {
     scan_panel_run_end_saved saved = {r4_in, r6_in, r7_in};
 
     /* Gate 1: with Param3 set, the alliance's battle-state slot must be free. */
@@ -22893,7 +22980,7 @@ Next battle_scanPanelRunEnd(void) {
 /* ── battle_phaseWaitTimer2 ── */
 /* Tick down a battle object's phase-wait timer; when it reaches zero, reset the
  * object's current phase (clearing the "phase initialized" bit with it). */
-static void battle_phaseWaitTimer2_impl(BattleObject *obj) {
+void battle_phaseWaitTimer2_impl(BattleObject *obj) {
     if (--obj->Timer2 != 0) {
         return;
     }
@@ -25393,22 +25480,35 @@ Next battle_spawnCollisionRegionPreset(void) {
 }
 
 /* ── t4_0x45_80E5944 ── */
-/* Call a battle object state handler through its code address.
- * register form: the handler is reached by address, with the state offset in r0
- * and its own address in r1, as the jump-table dispatch leaves them. */
-static void call_state_handler_t4_0x45_80E5944(u32 state, u32 handler) {
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E5958 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void exec_cur_action_handler(BattleObject *object);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E5958 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e5965, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E5958 = 0,
+    RUN_OBJECT_EXEC_CUR_ACTION_HANDLER = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E5958 = 8,
+};
 
 /* Run the current phase of this time-freeze object: begin, execute its action,
  * or end the time freeze. CurState is a byte offset into the handler table. */
 static void run_timefreeze_state_t4_0x45_80E5944(BattleObject *object) {
     u32 state = object->CurState;
-    u32 handler = off_80E5958[state / sizeof(*off_80E5958)]; /* Time-freeze state handler table */
 
-    call_state_handler_t4_0x45_80E5944(state, handler);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E5958:
+        object_timefreeze_begin(object);
+        break;
+    case RUN_OBJECT_EXEC_CUR_ACTION_HANDLER:
+        exec_cur_action_handler(object);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E5958:
+        end_time_freeze(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* t4_0x45_80E5944(r5 = battle object); results are whatever the state handler leaves */
@@ -25428,7 +25528,7 @@ void run_action_handler(u32 action,
 
 /* Run the step of the object's current action: dim the screen, draw the chip name,
  * run the handler, then undim the screen. CurAction is a byte offset into the handler table. */
-static void exec_cur_action_handler(BattleObject *object) {
+void exec_cur_action_handler(BattleObject *object) {
     u32 action = object->CurAction;
     u32 handler = off_80E5978[action / sizeof(*off_80E5978)]; /* Action handler table */
 
@@ -34696,19 +34796,16 @@ Next object_thundercloudNextPanelStep(void) {
 }
 
 /* ── t4_0x58_80E6F88 ── */
-/* Call a time-freeze state handler through its code address.
- * The handler is looked up in the state handler table (no struct for it in the header)
- * and is entered with the state in the first argument register and its own address
- * in the second, as in the original.
- * Its registers and flags are left in place for our caller. */
-static u32 call_time_freeze_state_t4_0x58_80E6F88(
-    u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 handler = LD32(A_off_80E6F9C + state); /* no struct: time-freeze state handler table */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+/* the handlers of off_80E6F9C (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(BattleObject *battle_object);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E6F9C (a byte offset; the ROM words, in order: 0x0800b917, 0x080e6fa9, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E6F9C = 0,
+    RUN_BATTLE_OBJECT_DISPATCH_DIM_SCREEN_ACTION_80E6FA8 = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E6F9C = 8,
+};
 
 /* Run the current step of the time freeze for this battle object:
  * object_timefreezeBegin, battleObject_dispatchDimScreenAction_80E6FA8 or object_timefreezeEnd.
@@ -34716,7 +34813,19 @@ static u32 call_time_freeze_state_t4_0x58_80E6F88(
 static void update_time_freeze_t4_0x58_80E6F88(BattleObject *obj) {
     u32 state = obj->CurState;
 
-    call_time_freeze_state_t4_0x58_80E6F88(state);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E6F9C:
+        object_timefreeze_begin(obj);
+        break;
+    case RUN_BATTLE_OBJECT_DISPATCH_DIM_SCREEN_ACTION_80E6FA8:
+        run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(obj);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E6F9C:
+        end_time_freeze(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* t4_0x58_80E6F88(r5 = battle object); outputs are whatever the state handler leaves */
@@ -34736,7 +34845,7 @@ static void call_handler_addr(
 
 /* Runs the handler for the battle object's current action.
  * CurAction is a byte offset into the handler table, not an entry index. */
-static void run_current_action_handler(BattleObject *battle_object) {
+void run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(BattleObject *battle_object) {
     u32 action = battle_object->CurAction;
     u32 handler_addr = off_80E6FBC[action / sizeof(*off_80E6FBC)];
     call_handler_addr(action, handler_addr);
@@ -34746,7 +34855,7 @@ static void run_current_action_handler(BattleObject *battle_object) {
  * returns to the caller with LR as it was on entry. */
 Next battleObject_dispatchDimScreenAction_80E6FA8(void) {
     u32 caller_lr = LR;
-    run_current_action_handler(G(BattleObject, R5));
+    run_current_action_handler_battleObject_dispatchDimScreenAction_80E6FA8(G(BattleObject, R5));
     LR = caller_lr;
     RETURN_TO_CALLER();
 }
@@ -35929,20 +36038,35 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
 }
 
 /* ── t4_0x5d_80E74D4 ── */
-/* t4_0x5d_80E74D4: calls the handler for the object's current state.
- * The state byte is used as a byte offset into a table of handler addresses.
- * The handler runs with r0 = state and r5 = object; the caller's lr is restored by RETURN_TO_CALLER. */
-static void run_state_handler_t4_0x5d_80E74D4(BattleObject *object) {
-    u32 state = LD8((u32)(uintptr_t)object + oBattleObject_CurState);
-    u32 handler = LD32(A_off_80E74E8 + state);
-    /* register form: the handler expects the state index in r0, as the original's ldrb left it */
-    R0 = state;
-    GUEST_CALL_ADDR(handler);
+/* the handlers of off_80E74E8 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+u32 dispatch_overlay(BattleObject *battleObject);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E74E8 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e74f5, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E74E8 = 0,
+    RUN_BATTLE_DISPATCH_SCREEN_OVERLAY = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E74E8 = 8,
+};
+
+static u32 update_t4_0x5d_80E74D4(BattleObject *object) {
+    u32 state = object->CurState;
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E74E8:
+        object_timefreeze_begin(object);
+        return (uintptr_t)object;
+    case RUN_BATTLE_DISPATCH_SCREEN_OVERLAY:
+        return dispatch_overlay(object);
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E74E8:
+        return end_time_freeze(object);
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        return (uintptr_t)object;
+    }
 }
 
 /* t4_0x5d_80E74D4(r5 = object) -> handler's results (r5 r8 r9 r10 r11 r12 come from the handler) */
 Next t4_0x5d_80E74D4(void) {
-    run_state_handler_t4_0x5d_80E74D4(G(BattleObject, R5));
+    R5 = update_t4_0x5d_80E74D4(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -35966,7 +36090,7 @@ enum {
     RUN_OBJECT_UNDIM_SCREEN_battle_dispatchScreenOverlay = 12,
 };
 
-static u32 dispatch_overlay(BattleObject *battleObject) {
+u32 dispatch_overlay(BattleObject *battleObject) {
     u32 curAction = battleObject->CurAction;
     /* Overlay handler table, indexed by the raw action byte (the header has no member for it) */
     switch (curAction) {
@@ -39593,22 +39717,35 @@ Next object_checkFrontPanelFlag(void) {
 }
 
 /* ── cornfiestaObject_80E7E9C ── */
-/* Run one state handler of the Cornfiesta object through its code address.
- * The handler is entered with the state offset and its own address in the first two argument registers, as in the original. */
-static void call_cornfiesta_state(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E7EB0 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void run_dim_screen_action_sub_80E7EBC(BattleObject *object);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E7EB0 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e7ebd, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7EB0 = 0,
+    RUN_CORNFIESTA_OBJECT_DISPATCH_ACTION_PHASE_80E7EBC = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E7EB0 = 8,
+};
 
 /* Per-frame update of the Cornfiesta time-freeze object: dispatch on its current state
  * (0: time freeze begins, 4: the attack itself, 8: time freeze ends). */
 static void update_cornfiesta_object(BattleObject *object) {
-    u32 state = object->CurState;                            /* byte offset into the handler table */
-    u32 handler = off_80E7EB0[state / sizeof(*off_80E7EB0)]; /* State handler table, no bn6f global covers it */
+    u32 state = object->CurState; /* byte offset into the handler table */
 
-    call_cornfiesta_state(state, handler);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7EB0:
+        object_timefreeze_begin(object);
+        break;
+    case RUN_CORNFIESTA_OBJECT_DISPATCH_ACTION_PHASE_80E7EBC:
+        run_dim_screen_action_sub_80E7EBC(object);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E7EB0:
+        end_time_freeze(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* cornfiestaObject_80E7E9C(battle object in R5); outputs are whatever the state handler leaves */
@@ -39630,7 +39767,7 @@ static void call_action_handler_sub_80E7EBC(
 /* Run the current step of the screen-dimming sequence: dim the screen, show the chip
  * name, run the init phase or advance, then undim. CurAction is a byte offset into
  * the handler table (a multiple of 4). */
-static void run_dim_screen_action_sub_80E7EBC(BattleObject *object) {
+void run_dim_screen_action_sub_80E7EBC(BattleObject *object) {
     u32 action = object->CurAction;
     /* Table of action handler code addresses, indexed by the action byte offset */
     u32 handler = off_80E7ED0[action / sizeof(*off_80E7ED0)];
@@ -39901,14 +40038,16 @@ Next battle_spawnType4Init(void) {
 }
 
 /* ── dblHeroSetupObject_t4_0x6a_80E7FDC ── */
-/* Run one state handler of the object. The handler receives the state offset in r0 and its own
- * address in r1, as the original dispatch leaves them; r5 still points to the object. */
-static void call_state_handler_dblHeroSetupObject_t4_0x6a_80E7FDC(
-    u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E7FF0 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void run_dim_screen_action_sub_80E7FFC(BattleObject *object);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E7FF0 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e7ffd, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7FF0 = 0,
+    RUN_BATTLE_DBL_HERO_SETUP_DISPATCH_ACTION_80E7FFC = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E7FF0 = 8,
+};
 
 /* Hero-setup effect object (type 4, 0x6A): dispatch on its current state.
  * States: time-freeze begin, the setup step (battle_dblHeroSetupDispatchAction_80E7FFC), time-freeze end.
@@ -39916,9 +40055,20 @@ static void call_state_handler_dblHeroSetupObject_t4_0x6a_80E7FDC(
 static void update_hero_setup_object(BattleObject *object) {
     u32 state = object->CurState;
     /* State handler pointer table */
-    u32 handler = off_80E7FF0[state / sizeof(*off_80E7FF0)];
 
-    call_state_handler_dblHeroSetupObject_t4_0x6a_80E7FDC(state, handler);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E7FF0:
+        object_timefreeze_begin(object);
+        break;
+    case RUN_BATTLE_DBL_HERO_SETUP_DISPATCH_ACTION_80E7FFC:
+        run_dim_screen_action_sub_80E7FFC(object);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E7FF0:
+        end_time_freeze(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* dblHeroSetupObject_t4_0x6a_80E7FDC(r5 = battle object); registers and flags are the handler's */
@@ -39940,7 +40090,7 @@ static void call_dim_screen_state(
 /* Run the current step of the screen-dimming sequence for this battle object:
  * dim the screen, draw the chip name, the double hero spawn phase, or undim the screen.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static void run_dim_screen_action_sub_80E7FFC(BattleObject *object) {
+void run_dim_screen_action_sub_80E7FFC(BattleObject *object) {
     u32 action = object->CurAction;
     u32 handler = off_80E8010[action / sizeof(*off_80E8010)]; /* Dim-screen handler table */
 
@@ -47878,21 +48028,35 @@ Next ai_freeAttackObjects(void) {
 }
 
 /* ── t4_0x79_80E8FE0 ── */
-/* Dispatch the battle object's current state to its handler. The handler address comes from the table
- * at off_80E8FF4, indexed by the byte oBattleObject_CurState (the index is a byte offset, not scaled). */
-static u32 call_state_handler_t4_0x79_80E8FE0(
-    u32 handler_addr, u32 cur_state) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = cur_state;
-    R1 = handler_addr;
-    GUEST_CALL_ADDR(handler_addr);
-    return R0;
-}
+/* the handlers of off_80E8FF4 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
+    Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E8FF4 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9001, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E8FF4 = 0,
+    RUN_BATTLE_OBJECT_DISPATCH_FREEZE_ACTION_80E9000 = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4 = 8,
+};
 
 static void run_current_state_handler_t4_0x79_80E8FE0(
     Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object *battle_object) {
     u32 cur_state = battle_object->CurState;
-    u32 handler_addr = off_80E8FF4[cur_state / sizeof(*off_80E8FF4)];
-    call_state_handler_t4_0x79_80E8FE0(handler_addr, cur_state);
+    switch (cur_state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E8FF4:
+        object_timefreeze_begin((BattleObject *)battle_object);
+        break;
+    case RUN_BATTLE_OBJECT_DISPATCH_FREEZE_ACTION_80E9000:
+        dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
+            (Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *)battle_object);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E8FF4:
+        end_time_freeze((BattleObject *)battle_object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 Next t4_0x79_80E8FE0(void) {
@@ -47903,24 +48067,40 @@ Next t4_0x79_80E8FE0(void) {
 }
 
 /* ── battleObject_dispatchFreezeAction_80E9000 ── */
-/* Calls one of the freeze handlers through its code address, as the original does:
- * R0 = action index and R1 = handler address before the call. The handler may
- * leave R0 and R1 with its own values, and those are what the caller sees.
- * register form: the handler is a code address read from a table, so it can only
- * be reached with mov lr, pc; bx rN, which is what GUEST_CALL_ADDR emits. */
-static void call_freeze_handler_battleObject_dispatchFreezeAction_80E9000(u32 handler, u32 action) {
-    R0 = action;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E9014 (typed functions, called directly) */
+void update_dim_screen(BattleObject *obj);
+void chip_name_dispatch(BattleObject *obj);
+void dispatch_current_phase(Rec_dispatch_current_phase_object *object);
+u32 undim_battle_object(BattleObject *object);
+/* Selectors of off_80E9014 (a byte offset; the ROM words, in order: 0x0800b94d, 0x0800b9b1, 0x080e9025, 0x0800bc89). */
+enum {
+    RUN_OBJECT_DIM_SCREEN_OFF_80E9014 = 0,
+    RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E9014 = 4,
+    RUN_BATTLE_OBJECT_DISPATCH_CUR_PHASE_HANDLER_80E9024 = 8,
+    RUN_OBJECT_UNDIM_SCREEN_OFF_80E9014 = 12,
+};
 
 /* Looks up the handler for the object's current freeze action (a byte index,
  * used unscaled as an offset into the table) and runs it. */
-static void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
+void dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(
     Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject *battleObject) {
     u32 action = battleObject->CurAction;
-    u32 handler = off_80E9014[action / sizeof(*off_80E9014)];
-    call_freeze_handler_battleObject_dispatchFreezeAction_80E9000(handler, action);
+    switch (action) {
+    case RUN_OBJECT_DIM_SCREEN_OFF_80E9014:
+        update_dim_screen((BattleObject *)battleObject);
+        break;
+    case RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E9014:
+        chip_name_dispatch((BattleObject *)battleObject);
+        break;
+    case RUN_BATTLE_OBJECT_DISPATCH_CUR_PHASE_HANDLER_80E9024:
+        dispatch_current_phase((Rec_dispatch_current_phase_object *)battleObject);
+        break;
+    case RUN_OBJECT_UNDIM_SCREEN_OFF_80E9014:
+        undim_battle_object((BattleObject *)battleObject);
+        break;
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* battleObject_dispatchFreezeAction_80E9000: 080E9000-080E9024 THUMB
@@ -47944,7 +48124,7 @@ static void invoke_phase_routine(u32 routine, u32 phase) {
 
 /* Runs the handler for the object's current phase. The table is indexed by the raw
  * phase byte, not scaled by 4, exactly as the original reads it. */
-static void dispatch_current_phase(Rec_dispatch_current_phase_object *object) {
+void dispatch_current_phase(Rec_dispatch_current_phase_object *object) {
     u32 phase = object->CurPhase;
     u32 handler = off_80E9038[phase / sizeof(*off_80E9038)];
     invoke_phase_routine(handler, phase);
@@ -48185,14 +48365,16 @@ Next battleObject_spawnType4Obj79AtPanel_80E90FE(void) {
 }
 
 /* ── t4_0x7c_80E9120 ── */
-/* register form: calls a state handler through its code address.
- * The handler receives r0 = state offset, r1 = handler address, and the
- * object pointer still in r5. Its registers and flags pass on to our caller. */
-static void call_state_handler_t4_0x7c_80E9120(u32 state, u32 handler) {
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E9134 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void run_dim_screen_action_sub_80E9140(BattleObject *object);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E9134 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9141, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9134 = 0,
+    RUN_BATTLE_RUN_TIME_FREEZE_ACTION_80E9140 = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E9134 = 8,
+};
 
 /* Run one frame of this time-freeze object's current state:
  * begin (object_timefreezeBegin), active (battle_runTimeFreezeAction_80E9140) or end
@@ -48200,9 +48382,20 @@ static void call_state_handler_t4_0x7c_80E9120(u32 state, u32 handler) {
 static void update_timefreeze_state(BattleObject *object) {
     u32 state = object->CurState;
     /* Time-freeze state handler table (code addresses, indexed by byte offset) */
-    u32 handler = off_80E9134[state / sizeof(*off_80E9134)];
 
-    call_state_handler_t4_0x7c_80E9120(state, handler);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9134:
+        object_timefreeze_begin(object);
+        break;
+    case RUN_BATTLE_RUN_TIME_FREEZE_ACTION_80E9140:
+        run_dim_screen_action_sub_80E9140(object);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E9134:
+        end_time_freeze(object);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 /* t4_0x7c_80E9120(r5 = battle object) -> whatever the state handler leaves */
@@ -48226,7 +48419,7 @@ static void call_dim_screen_step_sub_80E9140(
 /* Run the current step of the screen-dimming chip sequence: dim the screen,
  * draw the chip name, battle_timeFreezeSpawnObjectInFront_80E9164, then undim.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
-static void run_dim_screen_action_sub_80E9140(BattleObject *object) {
+void run_dim_screen_action_sub_80E9140(BattleObject *object) {
     u32 action = object->CurAction;
     u32 handler = off_80E9154[action / sizeof(*off_80E9154)];
 
@@ -49285,24 +49478,35 @@ Next spawn_objectKind7eFromSource(void) {
 }
 
 /* ── t4_0x7f_80E9310 ── */
-/* Call the state handler for the given state through the handler table. The
- * handler receives the state offset in r0 and its own address in r1, as the
- * original leaves them; whatever it returns in registers and flags passes
- * straight back to our caller. */
-static void call_state_handler_t4_0x7f_80E9310(
-    u32 state) { /* register form: calls through a guest code address (noted by the tool) */
-    u32 handler = LD32(A_off_80E9324 + state); /* no struct: time-freeze state handler table */
-    R0 = state;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E9324 (typed functions, called directly) */
+void object_timefreeze_begin(BattleObject *obj);
+void run_dim_screen_phase_sub_80E9330(BattleObject *obj);
+u32 end_time_freeze(BattleObject *obj);
+/* Selectors of off_80E9324 (a byte offset; the ROM words, in order: 0x0800b917, 0x080e9331, 0x0800bd35). */
+enum {
+    RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9324 = 0,
+    RUN_BATTLE_OBJECT_RUN_DIM_SCREEN_PHASE_80E9330 = 4,
+    RUN_OBJECT_TIMEFREEZE_END_OFF_80E9324 = 8,
+};
 
 /* Run the current step of the time-freeze object's state machine:
  * begin, active, or end. CurState is a byte offset into the handler table. */
 static void run_timefreeze_state_t4_0x7f_80E9310(BattleObject *obj) {
     u32 state = obj->CurState;
 
-    call_state_handler_t4_0x7f_80E9310(state);
+    switch (state) {
+    case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E9324:
+        object_timefreeze_begin(obj);
+        break;
+    case RUN_BATTLE_OBJECT_RUN_DIM_SCREEN_PHASE_80E9330:
+        run_dim_screen_phase_sub_80E9330(obj);
+        break;
+    case RUN_OBJECT_TIMEFREEZE_END_OFF_80E9324:
+        end_time_freeze(obj);
+        break;
+    default: /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
+        break;
+    }
 }
 
 Next t4_0x7f_80E9310(void) {
@@ -49311,24 +49515,42 @@ Next t4_0x7f_80E9310(void) {
 }
 
 /* ── battleObject_runDimScreenPhase_80E9330 ── */
-/* Call a phase handler through its code address. The handler receives the
- * table offset in r0 and its own address in r1, as the original leaves them. */
-static void call_phase_handler_sub_80E9330(
-    u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = action;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* the handlers of off_80E9344 (typed functions, called directly) */
+void update_dim_screen(BattleObject *obj);
+void chip_name_dispatch(BattleObject *obj);
+void dispatch_phase_update_battle_objDispatchPhaseUpdate(BattleObject *obj);
+u32 undim_battle_object(BattleObject *object);
+/* Selectors of off_80E9344 (a byte offset; the ROM words, in order: 0x0800b94d, 0x0800b9b1, 0x080e9355, 0x0800bc89). */
+enum {
+    RUN_OBJECT_DIM_SCREEN_OFF_80E9344 = 0,
+    RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E9344 = 4,
+    RUN_BATTLE_OBJ_DISPATCH_PHASE_UPDATE = 8,
+    RUN_OBJECT_UNDIM_SCREEN_OFF_80E9344 = 12,
+};
 
 /* Run the current phase of a screen-dimming attack object:
  * dim screen -> draw chip name -> attack-specific update -> undim screen.
  * CurAction is a byte offset into the handler table. */
-static void run_dim_screen_phase_sub_80E9330(BattleObject *obj) {
+void run_dim_screen_phase_sub_80E9330(BattleObject *obj) {
     u32 action = obj->CurAction;
     /* Phase handler table in ROM, indexed by byte offset */
-    u32 handler = off_80E9344[action / sizeof(*off_80E9344)];
 
-    call_phase_handler_sub_80E9330(action, handler);
+    switch (action) {
+    case RUN_OBJECT_DIM_SCREEN_OFF_80E9344:
+        update_dim_screen(obj);
+        break;
+    case RUN_OBJECT_DRAW_CHIP_NAME_OFF_80E9344:
+        chip_name_dispatch(obj);
+        break;
+    case RUN_BATTLE_OBJ_DISPATCH_PHASE_UPDATE:
+        dispatch_phase_update_battle_objDispatchPhaseUpdate(obj);
+        break;
+    case RUN_OBJECT_UNDIM_SCREEN_OFF_80E9344:
+        undim_battle_object(obj);
+        break;
+    default: /* out of domain: byte offset 16 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b5d0) */
+        break;
+    }
 }
 
 /* battleObject_runDimScreenPhase_80E9330(r5 = battle object); registers and flags are left as the handler returns them */
@@ -49360,7 +49582,7 @@ static void call_phase_handler_battle_objDispatchPhaseUpdate(u32 phase) {
 
 /* Run this frame's update for the battle object's current phase. CurPhase is a
  * byte offset into the handler table (0, 4, 8, 12). */
-static void dispatch_phase_update_battle_objDispatchPhaseUpdate(BattleObject *obj) {
+void dispatch_phase_update_battle_objDispatchPhaseUpdate(BattleObject *obj) {
     u32 phase = obj->CurPhase;
 
     call_phase_handler_battle_objDispatchPhaseUpdate(phase);
