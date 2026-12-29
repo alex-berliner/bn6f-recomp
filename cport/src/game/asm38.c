@@ -4253,12 +4253,6 @@ Next _object_getPanelDataOffset(void) {
 }
 
 /* ── object_orHighCollisionFlagsForMaskedEntities ── */
-typedef struct {
-    u32 combinedFlags;
-    CollisionData *nextEntry;
-    u32 remainingMask;
-    u32 lastFlags;
-} CollisionFlagsResult;
 
 #define COLLISION_ENTRY_SIZE      0xA8
 #define FIRST_ENTITY_BIT          0x80000000u
@@ -4270,7 +4264,7 @@ bool add_overflows_s32(u32 a, u32 b) {
     return (((a ^ sum) & (b ^ sum)) >> 31) != 0;
 }
 
-static CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 maskIndex, u32 slot, u32 previousFlags) {
+CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 maskIndex, u32 slot, u32 previousFlags) {
     u32 slotOffset = slot << 3;
     u32 mask = unk_2034F60[maskIndex + slotOffset];
     CollisionData *entry = eToolkit.CollisionDataPtr;

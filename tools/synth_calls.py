@@ -92,8 +92,8 @@ SNAPSHOTS = ROOT / "build-snapshots"
 FILL = ROOT / "build-snapshots-fill"
 
 UNIT = re.compile(r"^Next (\w+)\(void\) \{\s*$")
-SHARED = re.compile(r"^static Next U_([0-9A-F]{8})\(u32 \w+\) \{\s*$")          # the body of a unit with several entries
-ENTRY = re.compile(r"^Next (\w+)\(void\) \{ return U_([0-9A-F]{8})\((0x[0-9A-Fa-f]+)\); \}")
+SHARED = re.compile(r"^static Next (?:L_)?U_([0-9A-F]{8})\(u32 \w+\) \{\s*$")          # the body of a unit with several entries
+ENTRY = re.compile(r"^Next (\w+)\(void\) \{ return (?:L_)?U_([0-9A-F]{8})\((0x[0-9A-Fa-f]+)\); \}")
 INSN = re.compile(r"^\s*/\* ([0-9A-F]{8}): (.*?) \*/\s*$")
 LABEL = re.compile(r"^L_([0-9A-F]{8}):;")
 COND = re.compile(r"^b(eq|ne|cs|hs|cc|lo|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)\b")
@@ -656,9 +656,33 @@ def steer(runs: list[tuple], missing: set, blocks: set[int], run_states: Callabl
         seen |= {c[1] for k, c in enumerate(cands) if k in got and c[1]}
 
 
+original_runs = trace
+
+RETURN_STUB = FREE_STACK           # the far end of the free stack; no call of the game gets that deep
+
+
+def returning(state: tuple[list[int], bytearray], frame: int) -> tuple[list[int], bytearray]:
+    """STATE, for a trace only, at a label inside a function whose frame of FRAME bytes, the return address last, is on the stack already. Its
+    pop leaves sp FRAME bytes higher than the emulator expects at a return, so the frame's return address is a stub that takes sp back."""
+    hdr, mem = state
+    word, stub = offset(hdr[15] + frame - 4), offset(RETURN_STUB)
+    if not frame or word is None or stub is None:
+        return state
+    mem = bytearray(mem)
+    mem[word:word + 4] = struct.pack("<I", RETURN_STUB | 1)
+    # sub sp, #FRAME; ldr r3, [pc, #4]; bx r3; nop; .word RETURN_TO | 1
+    mem[stub:stub + 12] = struct.pack("<4HI", 0xB080 | frame // 4, 0x4B01, 0x4718, 0x46C0, RETURN_TO | 1)
+    return hdr, mem
+
+
 def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) -> dict:
     """States beside NAME's own calls (captured or synthetic): blocks they miss, and other values of what it loads."""
     rng = random.Random(name)
+    frame = t.get("frame", 0)
+
+    def trace(states: list, *rest, **options) -> dict[int, dict]:
+        return original_runs([returning(s, frame) for s in states], *rest, **options)
+
     work = tempfile.mkdtemp(dir=os.environ.get("SYNTH_TMP", "/dev/shm"), prefix="fill-")
     try:
         here = os.path.join(snaps, name)
@@ -811,7 +835,32 @@ def target(unit, body: dict) -> dict:
 def _all_targets() -> dict[str, dict]:
     import funcindex
     units, bodies = funcindex.lifted_units(funcindex.LIFTED_DIR), lifted_bodies()
-    return {n: target(units[n], bodies[n]) for n in units if n in bodies}
+    out = {n: target(units[n], bodies[n]) for n in units if n in bodies}
+    at = {u.lo: n for n, u in units.items()}
+    import claude_convert as cc
+    import farm
+    for name, start, address in other_entries():
+        if (unit := at.get(start)) in out and name not in out:
+            lifted = farm.find_lifted(unit)[0] or ""
+            stack = cc.entry_frame(lifted, name) or []
+            # nothing below the label jumps back above it: the code above is not this entry's
+            below = lifted.split(f"\nL_{address:08X}:", 1)[-1]
+            first = min([address, *(int(x, 16) for x in re.findall(r"goto L_([0-9A-F]{8});", below))])
+            # which registers are live at a label in the middle no contract says: none of them is garbage
+            out[name] = {**out[unit], "addr": address, "frame": 4 * len(stack) if stack[-1:] == ["lr"] else 0,
+                         "blocks": [x for x in out[unit]["blocks"] if x >= first], "conds": [x for x in out[unit]["conds"] if x >= first],
+                         "contract": [*(f"r{r}" for r in range(13)), "nz", "c", "v"], "inputs": [f"r{r}" for r in range(13)]}
+    return out
+
+
+def other_entries() -> list[tuple[str, int, int]]:
+    """(label, start of its unit, its address) of every entry in the middle of a unit that other functions jump to."""
+    out = {}
+    for path in sorted(glob.glob(str(ROOT / "cport/src/lifted/*.c"))):
+        for m in re.finditer(r"^Next (?:L_)?(\w+)\(void\) \{ return (?:L_)?U_([0-9A-F]{8})\(0x([0-9A-Fa-f]+)\); \}(?! */\* internal)", Path(path).read_text(), re.M):
+            if int(m[2], 16) != int(m[3], 16):
+                out[m[1]] = (int(m[2], 16), int(m[3], 16))
+    return [(n, *a) for n, a in out.items()]
 
 
 _filled_lock = threading.Lock()

@@ -1142,7 +1142,8 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     the caller the new prototype and tests it, and a second `install` takes it. `retest` tests failed attempts again without a
     model, after a repair of the test program.
   - Refused though the test passes: a BIOS call replaced by its routine written out in C (the port calls the real BIOS), and a
-    union over a callee's result that only renames its register members. Parts that call the BIOS are not offered.
+    union over a callee's result that only renames its register members. The BIOS
+    services are C functions in `cport/include/bios.h`; `bios_calls()` counts them.
   - Refused too: a copy of a ROM table in a const array of the part, unless its index is bounded there. `read_ai_tier_byte` reads past
     its table when the AI version is above the last tier. Such tables are `const u8 NAME[]` in `bn6f_structs.h` (`ROM_BYTE_TABLES` in
     `tools/abi/gen_structs.py`), at the game's address.

@@ -662,7 +662,7 @@ Next battle_ClearWorkBuffer_8021D08(void) {
 #define RECORD_COUNTER_MAX  0xFF
 
 /* Increment one byte counter of a record, unless it is already saturated at 0xFF. */
-static u32 bump_record_counter(u32 record_index, u32 counter_offset) {
+u32 bump_record_counter(u32 record_index, u32 counter_offset) {
     u8 *counter = &unk_203A0A0[record_index * RECORD_TABLE_STRIDE + counter_offset];
     u32 count = *counter;
     u32 res;

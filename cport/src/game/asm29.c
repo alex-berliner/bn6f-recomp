@@ -637,7 +637,7 @@ enum {
  * loads its sprite, picks the draw layer at the modified height, sets up priority, animation,
  * shadow and palette, then runs the first animation tick. Returns the object's Z, which the
  * original also leaves behind for its caller. */
-static u32 setup_effect_sprite(OverworldMapObject *obj) {
+u32 setup_effect_sprite(OverworldMapObject *obj) {
     ObjectHeader *header = (ObjectHeader *)obj;
 
     obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
@@ -702,7 +702,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 
 /* Release an overworld map object. Returns the third value of the release:
  * the pass-through value (unscaled) or the flag word after the clear (scaled). */
-static u32 free_overworld_map_object_ow_freeOverworldMapObject_80A4C5C(OverworldMapObject *mapObject) {
+u32 free_overworld_map_object_ow_freeOverworldMapObject_80A4C5C(OverworldMapObject *mapObject) {
     UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)mapObject);
     return freed.pass_or_after;
 }
@@ -4616,18 +4616,6 @@ static AddOperands operands_for_carry_overflow(bool c, bool v) {
     return ops;
 }
 
-/* BIOS Div (svc 6): returns numerator / denominator. */
-static u32 bios_div(u32 numerator, u32 denominator) {
-    /* register form: the BIOS call also writes r3, which the original gets back
-     * from its stack, so restore it here */
-    u32 saved_r3 = R3;
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    R3 = saved_r3;
-    return R0;
-}
-
 /* Eased displacement along one axis: the distance to the target (in 1/256 units)
  * scaled by the sine table value. */
 static u32 eased_offset(u32 target, u32 start, s32 sine) {
@@ -4648,8 +4636,8 @@ static void begin_sine_move(u32 flag_offset, OverworldMapObject *obj, u32 pair_i
     u32 speed = LD16(pair + 8);
     ST16((u32)(uintptr_t)obj + timer_offset, speed); /* provisional; replaced below, as in the original */
 
-    u32 step = bios_div(SINE_FULL_TIME, speed);    /* progress per frame */
-    u32 remainder = SINE_FULL_TIME - step * speed; /* SINE_FULL_TIME % speed */
+    u32 step = (u32)bios_divide(SINE_FULL_TIME, speed).quotient; /* progress per frame */
+    u32 remainder = SINE_FULL_TIME - step * speed;               /* SINE_FULL_TIME % speed */
     obj->ExtraWord38 = step;
     ST16((u32)(uintptr_t)obj + timer_offset, SINE_FULL_TIME - remainder);
 
@@ -4750,21 +4738,7 @@ static inline call_addToWordAt_80A6E70_result_sub_80A6BD8 call_addToWordAt_80A6E
     return (call_addToWordAt_80A6E70_result_sub_80A6BD8){R1, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define BIOS_DIV_sub_80A6BD8 6
-#define HOP_TIMER_FULL       0x4000 /* the countdown runs from here to 0 over one hop */
-
-/* register form: BIOS Div takes r0/r1 and also overwrites r3, which this function must preserve */
-static s32 bios_div_sub_80A6BD8(s32 numerator, s32 denominator) {
-    u32 savedR3 = R3;
-    u32 quotient;
-
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(BIOS_DIV_sub_80A6BD8);
-    quotient = R0;
-    R3 = savedR3;
-    return (s32)quotient;
-}
+#define HOP_TIMER_FULL 0x4000 /* the countdown runs from here to 0 over one hop */
 
 /* Load the current list entry (target x/y, z acceleration, duration in frames)
  * and set up the per-frame velocities and countdown for the hop. */
@@ -4780,7 +4754,7 @@ static void start_hop(OverworldMapObject *obj, u32 list, u32 timerOffset) {
     /* countdown step per frame; the start value is trimmed by the division remainder */
     frames = entry->unk_08;
     ST16((uintptr_t)obj + timerOffset, frames);
-    step = bios_div_sub_80A6BD8(HOP_TIMER_FULL, frames);
+    step = bios_divide(HOP_TIMER_FULL, frames).quotient;
     obj->ExtraWord38 = step;
     remainder = HOP_TIMER_FULL - step * frames;
     ST16((uintptr_t)obj + timerOffset, HOP_TIMER_FULL - remainder);
@@ -4789,12 +4763,12 @@ static void start_hop(OverworldMapObject *obj, u32 list, u32 timerOffset) {
     /* x velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = entry->unk_08;
-    obj->ExtraWord2c = bios_div_sub_80A6BD8(obj->TargetX - obj->X, frames);
+    obj->ExtraWord2c = bios_divide(obj->TargetX - obj->X, frames).quotient;
 
     /* y velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = entry->unk_08;
-    obj->ExtraWord30 = bios_div_sub_80A6BD8(obj->TargetY - obj->Y, frames);
+    obj->ExtraWord30 = bios_divide(obj->TargetY - obj->Y, frames).quotient;
 }
 
 /* Advance the object's hop by one frame, starting it first if needed.
@@ -6084,7 +6058,7 @@ static bool step_coordinate_toward_target(s32 *coordinate, s32 target, s32 step)
  * Beast SP face picker returns. If an axis would overshoot, it is left alone.
  * If neither axis moved, the phase counter (Param3) advances.
  * Here the Timer word holds the X target and ExtraWord28 the Y target. */
-static void battleObject_stepBeastOut(OverworldMapObject *obj) {
+void battleObject_stepBeastOut(OverworldMapObject *obj) {
     set_charge_params_from_table((BattleObject *)obj);
     update_beast_out_sprite(obj);
 
@@ -6315,7 +6289,7 @@ static inline void call_SetEventFlagFromImmediate_battle_beastOut_checkPlayerInB
  * trigger box around the object contains the player (when the player's
  * coordinate flag is 0) or the stored position, and if so set the flag and
  * mark the object as triggered. */
-static void check_player_in_box_trigger(OverworldMapObject *obj, Rec_check_player_in_box_trigger_state *state) {
+void check_player_in_box_trigger(OverworldMapObject *obj, Rec_check_player_in_box_trigger_state *state) {
     u32 boxX, boxY;
     bool triggered = false;
 
@@ -6446,7 +6420,8 @@ static inline void call_battleObject_releaseMapObjectSlot_80A6F70(OverworldMapOb
  *   wait frame: wait for the sprite's frame flag
  *   spawn:      copy the owner's position, play the spawn animation and sound
  *   countdown:  count down, then release the object's map slot */
-static void battle_object_step(OverworldMapObject *obj, LogoScreenState *owner, u32 timer_arg) {
+void battle_object_step_reqBBS_stepTwoAnimSequence_80A7160(OverworldMapObject *obj, LogoScreenState *owner,
+                                                           u32 timer_arg) {
     ObjectHeader *header = (ObjectHeader *)obj;
     BbsSequenceOwner *owner_fields = (BbsSequenceOwner *)owner;
     u8 stage = obj->CurAction;
@@ -6504,7 +6479,7 @@ static void battle_object_step(OverworldMapObject *obj, LogoScreenState *owner, 
 
 /* reqBBS_stepTwoAnimSequence_80A7160: r2 = timer argument, r5 = map object, r6 = owner object. Preserves r5 and r10. */
 Next reqBBS_stepTwoAnimSequence_80A7160(void) {
-    battle_object_step(G(OverworldMapObject, R5), G(LogoScreenState, R6), R2);
+    battle_object_step_reqBBS_stepTwoAnimSequence_80A7160(G(OverworldMapObject, R5), G(LogoScreenState, R6), R2);
     RETURN_TO_CALLER();
 }
 
@@ -8364,16 +8339,6 @@ static inline void call_sub_80A7BA2(u32 r0, u32 r6) {
 
 #define DIV_FIXED_POINT 0x4000u
 
-/* register form: BIOS Div via svc 6 — dividend in R0, divisor in R1;
- * returns the quotient (R0) and reports the remainder (R1) through *rem */
-static u32 bios_div_rem(u32 dividend, u32 divisor, u32 *rem) {
-    R0 = dividend;
-    R1 = divisor;
-    swi_call(6);
-    *rem = R1;
-    return R0;
-}
-
 /* r5 = sprite context, r6 = battle object, r7 = step descriptor. Returns 1. */
 static u32 start_facing_step(OverworldMapObject *sprite, Rec_start_facing_step_object *object,
                              Rec_start_facing_step_step *step) {
@@ -8398,10 +8363,9 @@ static u32 start_facing_step(OverworldMapObject *sprite, Rec_start_facing_step_o
     /* BIOS Div(0x4000, flip): the quotient seeds the object's timer and
      * 0x4000 minus the remainder becomes the Z-sort halfword */
     u32 flip = step->unk_02;
-    u32 rem;
-    u32 quotient = bios_div_rem(DIV_FIXED_POINT, flip, &rem);
-    object->unk_24 = quotient;
-    object->unk_06 = DIV_FIXED_POINT - rem;
+    BiosDivision timing = bios_divide(DIV_FIXED_POINT, flip);
+    object->unk_24 = timing.quotient;
+    object->unk_06 = DIV_FIXED_POINT - timing.remainder;
 
     /* Remember where the step starts */
     object->unk_14 = (u32)sprite->X;
@@ -9510,7 +9474,7 @@ Next battleObject_beastSP_battlerUpdate_80A7E14(void) {
 #define BATTLE_OBJECT_ACTION_PHASE_UNK09 9
 
 /* Clears the unk09 byte of the battle object at objAddr. */
-static void battleObject_clearActionPhaseUnk09(OverworldMapObject *objAddr) {
+void battleObject_clearActionPhaseUnk09(OverworldMapObject *objAddr) {
     objAddr->CurAction = 0;
 }
 
@@ -9534,21 +9498,12 @@ Next battleObject_clearActionPhaseUnk09_80A7E44(void) {
  * r5 survives as both an unchanged output and a preserved register.
  */
 
-struct AIActionOut {
-    u32 r5;
-    u32 r8;
-    u32 r9;
-    u32 r10;
-    u32 r11;
-    u32 r12;
-};
-
 /* register form: the three handlers are reachable only through a jump-table
  * address (no typed wrapper exists), they read/write the live register file,
  * and their results land in r8-r12 which GUEST_CALL_ADDR cannot return.
  * r4 and r6 are saved across the call because the original's push/pop
  * protects them but a guest-register call does not. */
-static struct AIActionOut ai_dispatch_by_kind(OverworldMapObject *object, u32 arg7, u32 arg10) {
+struct AIActionOut ai_dispatch_by_kind(OverworldMapObject *object, u32 arg7, u32 arg10) {
     u32 table_off = LD8((u32)(uintptr_t)object + 9); /* byte offset (0/4/8) */
     u32 handler = LD32(A_off_80A7E60 + table_off);   /* thumb code address  */
 
@@ -9733,8 +9688,8 @@ enum {
     RUN_OW_OBJECT_FINISH_EVENT_AND_FREE = 8,
 };
 
-static void update_beast_out_stage(OverworldMapObject *object, ObjectHeader *anim_owner,
-                                   Rec_finish_object_event_and_free_slot *slot) {
+void update_beast_out_stage(OverworldMapObject *object, ObjectHeader *anim_owner,
+                            Rec_finish_object_event_and_free_slot *slot) {
     /* The stage is a byte offset into the animation handler table. */
     u32 stage = object->CurAction;
     switch (stage) {
@@ -9888,8 +9843,8 @@ RepeatResult count_animation_repeats(OverworldMapObject *object_addr, Rec_count_
 enum { STEP_BEGIN_TARGET_ANIM = 0, STEP_COUNTDOWN_THEN_ADVANCE = 4, STEP_COUNT_ANIMATION_REPEATS = 8 };
 
 /* Runs the Beast-SP handler for the object's current sub-state. */
-static void dispatch_beast_sp_sub_state(OverworldMapObject *obj, Rec_beginBeastSpTargetAnim_src *target_src,
-                                        Rec_count_animation_repeats_state *repeat_state) {
+void dispatch_beast_sp_sub_state(OverworldMapObject *obj, Rec_beginBeastSpTargetAnim_src *target_src,
+                                 Rec_count_animation_repeats_state *repeat_state) {
     switch (obj->CurAction) {
     case STEP_BEGIN_TARGET_ANIM:
         beginBeastSpTargetAnim(obj, target_src);
@@ -10163,7 +10118,7 @@ Next battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4(void) {
  * The original pushes r4-r7 and lr, then pops r4-r7 and pc. The saved values are
  * restored unchanged, so the net effect is a plain return: nothing is computed
  * and r4-r7 come back exactly as they went in. */
-static void return_preserving_registers(void) {
+void return_preserving_registers(void) {
     /* Nothing to do: the callee-saved registers already hold their caller's values. */
 }
 
@@ -10201,7 +10156,7 @@ call_sprite_loadAnimationData_sprite_restartAnimation(ObjectHeader *object) {
 /* sprite_restartAnimation: restart a sprite's animation. Starts the animation whose id is stored at
  * anim+3, reloads the sprite's animation data, then clears anim+6 and the object's current action
  * byte. Returns the object. */
-static u32 restart_animation(ObjectHeader *sprite, Rec_restart_animation_anim *anim) {
+u32 restart_animation(ObjectHeader *sprite, Rec_restart_animation_anim *anim) {
     call_sprite_setAnimation_sprite_restartAnimation(anim->unk_03, sprite);
     call_sprite_loadAnimationData_result_sprite_restartAnimation load =
         call_sprite_loadAnimationData_sprite_restartAnimation(sprite);
@@ -13336,23 +13291,13 @@ static inline void call_sub_8143220_sub_80A8CCC(u32 r0) {
 }
 
 enum {
-    SWI_DIV = 6,
     STATE_COUNTDOWN = 2, /* effect state in which the timer runs */
     JITTER_RANGE = 0x60,
 };
 
-/* BIOS Div, keeping only the signed remainder. */
-static u32 bios_div_remainder_sub_80A8CCC(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(SWI_DIV);
-    return R1;
-}
-
 /* A random offset of up to 0x5F whole units (8.8 fixed point), in either direction. */
 static u32 random_jitter(void) {
-    u32 magnitude = bios_div_remainder_sub_80A8CCC(call_GetRNG_sub_80A8CCC().r0, JITTER_RANGE) << 8;
+    u32 magnitude = (u32)bios_divide(call_GetRNG_sub_80A8CCC().r0, JITTER_RANGE).remainder << 8;
 
     /* Half of the 8 possible rolls flip the direction. */
     if ((call_GetRNG_sub_80A8CCC().r0 & 7) < 4) {
@@ -17042,7 +16987,7 @@ void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_obj
 enum { MAP_OBJECT_SPRITE_LOAD_FLAGS_ow_spawnObjectFromConfig_80A9B9C = 0x80, PRIORITY_FROM_LAYER = 0xFF };
 
 /* Initialise a freshly spawned overworld object from its config entry. */
-static u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ, u32 *modifierResult) {
+u32 spawn_ow_object(OverworldMapObject *obj, Rec_spawn_ow_object_cfg *cfg, u32 savedZ, u32 *modifierResult) {
     ObjectHeader *header = (ObjectHeader *)obj;
     EventFlagByte spawnedFlag;
     u32 priority;
@@ -17225,7 +17170,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *
 
 /* Behaviour step of a battle object: frees the overworld map object it refers to
  * and passes on whatever the release routine produced. */
-static UnscalableResult free_overworld_map_object_for_battle_object(ObjectHeader *mapObject) {
+UnscalableResult free_overworld_map_object_for_battle_object(ObjectHeader *mapObject) {
     return free_overworld_map_object_FreeOverworldMapObject(mapObject);
 }
 
@@ -20371,14 +20316,6 @@ static u32 call_positive_rng(u32 offset) {
     return result;
 }
 
-/* register form: BIOS SWI 6 (divide R0 by R1; remainder in R1) */
-static u32 call_divmod_remainder(u32 numerator, u32 modulus) {
-    R0 = numerator;
-    R1 = modulus;
-    swi_call(6);
-    return R1;
-}
-
 /* Scan two consecutive u16 entries at (base + byte_off) stepping back by 2.
  * An entry is valid if bits 15:14 are zero. Valid entries collected into pool[].
  * Returns how many were found (0, 1, or 2). */
@@ -20480,7 +20417,7 @@ ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
 
     /* Pick a random entry from the pool */
     u32 rng = call_positive_rng(saved_offset);
-    u32 remainder = call_divmod_remainder(rng, found_count);
+    u32 remainder = (u32)bios_divide(rng, found_count).remainder;
 
     res.value = pool[remainder];
     res.flag_a = remainder;
@@ -20551,8 +20488,6 @@ static inline call_battle_collectRewardRarityMask_result call_battle_collectRewa
     return (call_battle_collectRewardRarityMask_result){R0, G(u16, R4)};
 }
 
-#define BIOS_DIV 6
-
 /* Guest stack frame: 0xC bytes of locals with the saved registers right above them. */
 #define REWARD_FRAME_SIZE 0x20
 #define FRAME_CANDIDATES  0x00 /* u16 list of eligible rewards; long lists run past the locals */
@@ -20563,14 +20498,6 @@ static inline call_battle_collectRewardRarityMask_result call_battle_collectRewa
 #define FRAME_SAVED_R6    0x14
 #define FRAME_SAVED_R7    0x18
 #define FRAME_SAVED_LR    0x1C
-
-/* BIOS Div: returns the remainder of value / divisor. */
-static u32 bios_mod(u32 value, u32 divisor) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
-    R0 = value;
-    R1 = divisor;
-    swi_call(BIOS_DIV);
-    return R1;
-}
 
 /* Pick a random reward from a list of `count` u16 entries.
  * With `filtered` set, only entries whose rarity mask has bit 0 are eligible;
@@ -20592,7 +20519,7 @@ u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
     ST32(SP + FRAME_SAVED_LR, LR);
 
     if (!filtered) {
-        u32 index = bios_mod(call_GetPositiveSignedRNG_sub_80AAA3C().r0, (u32)count);
+        u32 index = (u32)bios_divide(call_GetPositiveSignedRNG_sub_80AAA3C().r0, (u32)count).remainder;
         reward = LD16((u32)(uintptr_t)list + index * 2);
     } else {
         ST32(SP + FRAME_NUM_FOUND, 0);
@@ -20619,7 +20546,7 @@ u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
         /* choose one of them at random */
         if (LD32(SP + FRAME_NUM_FOUND) != 0) {
             u32 random = call_GetPositiveSignedRNG_sub_80AAA3C().r0;
-            u32 index = bios_mod(random, LD32(SP + FRAME_NUM_FOUND));
+            u32 index = (u32)bios_divide(random, LD32(SP + FRAME_NUM_FOUND)).remainder;
             reward = LD16(SP + FRAME_CANDIDATES + index * 2);
         }
     }
@@ -20849,23 +20776,6 @@ static inline call_GetPositiveSignedRNG_result_sub_80AABA4 call_GetPositiveSigne
 #define FRAME_SAVED_R7_sub_80AABA4 0x1C
 #define FRAME_SAVED_LR_sub_80AABA4 0x20
 
-typedef struct {
-    u32 remainder;
-    u32 abs_quotient;
-} BiosDivResult;
-
-/* BIOS Div (svc 6): r1 = remainder, r3 = |quotient| */
-static BiosDivResult bios_div_sub_80AABA4(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    BiosDivResult result;
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    result.remainder = R1;
-    result.abs_quotient = R3;
-    return result;
-}
-
 /* Pick a random eligible chip the player has marked, with one of its codes.
  * The class is rolled from a table; empty classes fall back to lower ones. */
 /* register form: the per-class counters live on the guest stack, and a rolled
@@ -20955,7 +20865,7 @@ RandomChipResult pick_random_chip(u32 table) {
         call_GetPositiveSignedRNG_result_sub_80AABA4 rng = call_GetPositiveSignedRNG_sub_80AABA4();
         chip_class = LD32(frame + FRAME_CLASS);
         slot_count = LD8(counts + chip_class);
-        BiosDivResult slot = bios_div_sub_80AABA4(rng.r0, slot_count);
+        BiosDivision slot = bios_divide(rng.r0, slot_count);
         chip = LD16(A_dword_2033000 + chip_class * CLASS_LIST_SIZE + slot.remainder * 2);
         ST32(frame + FRAME_CHIP, chip);
         data = call_getChip8021DA8_sub_80AABA4(chip).r0;
@@ -20975,10 +20885,10 @@ RandomChipResult pick_random_chip(u32 table) {
         /* choose one of them; a chip with none gets the asterisk code */
         if (code_count != 0) {
             call_GetPositiveSignedRNG_result_sub_80AABA4 code_rng = call_GetPositiveSignedRNG_sub_80AABA4();
-            BiosDivResult pick = bios_div_sub_80AABA4(code_rng.r0, code_count);
+            BiosDivision pick = bios_divide(code_rng.r0, code_count);
             code = LD8(data + pick.remainder);
             result.r2 = code_rng.r2;
-            result.r3 = pick.abs_quotient;
+            result.r3 = pick.magnitude;
         }
 
         chip = LD32(frame + FRAME_CHIP);
@@ -21201,15 +21111,6 @@ call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable(void) {
 #define CHIP_ROW_STRIDE  0xC
 #define CHIP_ROW_SLOTS   4
 
-/* register form: SWI 6 (Div) takes numerator in r0 and denominator in r1,
- * and returns the quotient in r0. */
-static u32 bios_div_quotient(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     u32 chipId = 1;
     Rec_dword_203300C *record = dword_203300C; /* chip flag record for chipId */
@@ -21247,7 +21148,7 @@ ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     /* Random pick among the nonzero slots: roll % slotCount, where the
      * remainder comes from the BIOS divide (truncating, sign of the numerator). */
     u32 roll = call_GetPositiveSignedRNG_getRandomChipBonusOfKindFromTable().r0;
-    s32 quotient = bios_div_quotient(roll, slotCount);
+    s32 quotient = (u32)bios_divide(roll, slotCount).quotient;
     s32 remainder = roll - quotient * (s32)slotCount;
 
     u32 slot = slots[remainder];

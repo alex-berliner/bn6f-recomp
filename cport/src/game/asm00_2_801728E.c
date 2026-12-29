@@ -3706,14 +3706,7 @@ static inline call_object_clearCollisionRegion_result_sub_801802C call_object_cl
     return (call_object_clearCollisionRegion_result_sub_801802C){R1};
 }
 
-static s32 bios_divide_signed(s32 dividend, s32 divisor) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = (u32)dividend;
-    R1 = (u32)divisor;
-    swi_call(6);
-    return (s32)R0;
-}
-
-static void begin_object_rise(BattleObject *object) {
+void begin_object_rise(BattleObject *object) {
     enum { TARGET_HEIGHT = 0x40 << 16, RISE_DURATION = 0x20, RISE_SOUND = 0x12A };
 
     /* Set the alliance from the pending alliance flags, then clear them. */
@@ -3724,7 +3717,7 @@ static void begin_object_rise(BattleObject *object) {
 
     /* Rise to the target height over 32 frames. */
     u32 height = object->ZCoord;
-    s32 velocity = bios_divide_signed((s32)(TARGET_HEIGHT - height), RISE_DURATION);
+    s32 velocity = bios_divide((s32)(TARGET_HEIGHT - height), RISE_DURATION).quotient;
     object->ZVelocity = (u32)velocity;
 
     /* Release the destination panel and disable collision during the rise. */
@@ -3751,7 +3744,7 @@ enum {
 };
 
 /* Advance the object's height and reset it when the effect timer expires. */
-static u32 update_effect_height(BattleObject *object) {
+u32 update_effect_height(BattleObject *object) {
     u32 height = object->ZCoord;
     u32 velocity = object->ZVelocity;
     object->ZCoord = height + velocity;
@@ -3774,7 +3767,7 @@ Next battle_objectStepZWithTimer_8018076(void) {
 enum { PREVENT_ANIM_FRAMES = 12 };
 
 /* Save the chip pose state and prevent animation for PREVENT_ANIM_FRAMES frames. */
-static void init_chip_pose_state(BattleObject *battleObject) {
+void init_chip_pose_state(BattleObject *battleObject) {
     u8 effectTimer = battleObject->Unk_1e_Unk_1f;
     battleObject->WobbleOrEffectTimer = effectTimer;
 
@@ -3807,7 +3800,7 @@ enum {
 /* Wobble around the saved X and Z coordinates until the hold timer expires, then lob the object
  * at its contact panel. The scratch output gets the jittered X while still wobbling; on launch it
  * gets the target panel Y before the launch, which the launch itself may then replace. */
-static void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object, u32 *scratch_out) {
+void wobble_then_launch_at_panel(Rec_launch_object_at_panel_object *object, u32 *scratch_out) {
     u32 savedX = object->ChipID << 16;
     u32 y = object->Y;
     u32 savedZ = object->Z16Save << 16;
@@ -3871,17 +3864,8 @@ static inline call_object_spawnDimmingCollisionRegion_result_sub_80180EC call_ob
     return (call_object_spawnDimmingCollisionRegion_result_sub_80180EC){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-typedef struct {
-    u32 timer;
-    u32 y;
-    u32 z;
-    u32 stepX;
-    u32 compareLeft;
-    u32 compareRight;
-} MovementResult;
-
 /* Advance toward the target panel and create the collision region on arrival. */
-static MovementResult update_panel_movement(BattleObject *object) {
+MovementResult update_panel_movement(BattleObject *object) {
     Rec_update_panel_movement_position *position = G(Rec_update_panel_movement_position, (u32)(uintptr_t)object + 0x34);
     u32 x = LD32((u32)(uintptr_t)position);
     u32 y = LD32((u32)(uintptr_t)position + 4);
@@ -3950,11 +3934,11 @@ Next battleObject_glideThenLandOnFuturePanel_80180EC(void) {
 }
 
 /* ── nullsub_57 ── */
-static void do_nothing(void) {
+void do_nothing_nullsub_57(void) {
 }
 
 Next nullsub_57(void) {
-    do_nothing();
+    do_nothing_nullsub_57();
     RETURN_TO_CALLER();
 }
 
@@ -4666,14 +4650,6 @@ enum {
 #define ADDS_ALL_ONES 0xFFFFFFFFu
 
 /* Everything the self-damage resolution leaves for its caller. */
-typedef struct {
-    u32 value;          /* damage, 1 after paralysis, or the bug setter's result */
-    u32 bug_packed;     /* packed bug parameter, else the incoming high parameter */
-    u32 collision_addr; /* collision data the bug was written to, else the incoming value */
-    u32 flag_value;     /* value that gives the final N and Z */
-    bool carry;
-    bool overflow;
-} SelfDamageOutcome;
 
 /* Set the bug a hit inflicts and record what the setter leaves behind. */
 static void set_self_damage_bug(SelfDamageOutcome *outcome, u32 bug, u32 param_high, BattleObject *battle_object) {
@@ -4687,8 +4663,8 @@ static void set_self_damage_bug(SelfDamageOutcome *outcome, u32 bug, u32 param_h
     outcome->overflow = ((~(packed.highBits ^ bug) & (packed.highBits ^ packed.packed)) >> 31) != 0;
 }
 
-static SelfDamageOutcome resolve_self_damage(CollisionData *collision, u32 param_high, BattleObject *battle_object,
-                                             u32 collision_addr) {
+SelfDamageOutcome resolve_self_damage(CollisionData *collision, u32 param_high, BattleObject *battle_object,
+                                      u32 collision_addr) {
     u32 word = collision->SelfDamage;
     u32 damage = word & SELF_DAMAGE_MASK;
     SelfDamageOutcome outcome;
@@ -5744,7 +5720,7 @@ enum {
  * A hit flagged HIT_FLAG_MARK_OPPONENT may also mark the opposing navi's stats.
  * Returns a leftover value that callers receive and that depends on the path taken;
  * `leftover` is the incoming one, kept when nothing is done. */
-static u32 apply_collision_mood(BattleObject *object, u32 leftover) {
+u32 apply_collision_mood(BattleObject *object, u32 leftover) {
     if (check_battle_over().result != 0) {
         return leftover;
     }
@@ -7163,7 +7139,7 @@ HpDigit4Check check_hp_digit4_state(Rec_check_hp_digit4_state_obj_state_base *ob
 /* battle_objectDieOnCollisionHit_801A6D6: if the object's HP digit-4 check, run on its
  * collision data, reports active, set the object's HP to zero.
  * Returns the converter value the check hands back. */
-static u32 die_on_collision_hit(BattleObject *obj, u32 passthrough_a) {
+u32 die_on_collision_hit(BattleObject *obj, u32 passthrough_a) {
     HpDigit4Check check =
         check_hp_digit4_state((Rec_check_hp_digit4_state_obj_state_base *)obj->CollisionDataPtr, obj, passthrough_a);
 
@@ -7809,9 +7785,8 @@ HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry,
  * panel effects, stat buffs, damage, and finally the hit effect.
  * incoming_value is handed on to the barrier update and the hit effect.
  * carried_value is handed on to the alliance stat update. */
-static void process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object,
-                                                                                   u32 incoming_value,
-                                                                                   u32 carried_value) {
+void process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object, u32 incoming_value,
+                                                                            u32 carried_value) {
     call_sprite_clearFinalPalette_battleObject_processCollisionResults_801A9B8((ObjectHeader *)object);
     CollisionData *collision = object->CollisionDataPtr;
 
@@ -8110,7 +8085,7 @@ HitEffectResult spawn_hit_effect(BattleObject *object, u32 soundArg, bool carry,
  * this frame and finally spawns the hit effect.
  * effect_arg is handed on through the barrier and poison panel updates to the hit effect;
  * alliance_stat_value is handed to the alliance stat update. */
-static void handle_collision_and_status_tick(BattleObject *object, u32 effect_arg, u32 alliance_stat_value) {
+void handle_collision_and_status_tick(BattleObject *object, u32 effect_arg, u32 alliance_stat_value) {
     clear_final_palette((ObjectHeader *)object);
     CollisionData *collision = object->CollisionDataPtr;
 

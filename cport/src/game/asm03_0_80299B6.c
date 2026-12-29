@@ -5384,60 +5384,74 @@ Next sub_802B6ECEnterWithR6Set_802B6EC(void) {
 }
 
 /* ── submenu_storeHalfwordListRecord ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline void call_ZeroFillByWord_submenu_storeHalfwordListRecord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-}
+/* Halfword list record at word_2036660: a header (one halfword and two bytes), the index of the
+ * last list entry, and a copy of a 0xFFFF-terminated halfword list. */
 
-/* Halfword list record at A_word_2036660 (offsets: +0x4 halfword, +0x6 byte, +0x7 byte,
- * +0x8 entry count, +0x14 halfword list). */
+/* layout as this function uses it; the byte at 0x07 is the header struct's own member */
+typedef struct {
+    u8 pad_00[4];
+    u16 HeaderHalfword;
+    u8 HeaderByte6;
+    u8 pad_07[1];
+    u8 LastIndex;
+    u8 pad_09[11];
+    u16 List[];
+} HalfwordListRecord;
 
-/* Shared body. r6_in selects the flag bits: non-zero sets bits 0x1C << 9 on every entry.
- * The list is copied until a halfword equal to 0xFFFF (after OR-ing) is written. */
-HalfwordListResult store_halfword_list_record(u32 header_halfword, u32 header_byte6, u32 header_byte7, u32 list_ptr,
-                                              u32 r6_in) {
-    u32 record = A_word_2036660;
-    u32 flag_bits = 0;
-    u32 entry_count = 0xFF;  /* incremented before each entry, so the first entry is 0x100 */
-    u32 dst = record + 0x14; /* destination of the first list entry */
-    u32 src = list_ptr;
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum {
+    RECORD_SIZE = 0x20,
+    INDEX_BEFORE_FIRST_ENTRY = 0xFF, /* stored as a byte, so the first entry gets index 0 */
+    ENTRY_TAG_BITS = 0x1C << 9       /* set on every entry when tagging is requested */
+};
+
+#define LIST_TERMINATOR 0xFFFFFFFFu /* a sign-extended 0xFFFF entry */
+
+/* Shared body. A non-zero tag_entries sets the tag bits on every entry.
+ * The list is copied up to and including the first entry that reads as the terminator after tagging.
+ * list_addr is the game address of list; the result reports where the list ended. */
+HalfwordListResult store_halfword_list_record(u32 header_halfword, u32 header_byte6, u32 header_byte7, const s16 *list,
+                                              u32 list_addr, u32 tag_entries) {
+    HalfwordListRecord *record = (HalfwordListRecord *)&word_2036660;
+    u32 tag_bits = 0;
+    u32 last_index = INDEX_BEFORE_FIRST_ENTRY;
+    u16 *dest = record->List;
     u32 value;
     HalfwordListResult res;
 
-    /* Clear the 32-byte record. */
-    call_ZeroFillByWord_submenu_storeHalfwordListRecord(record, 0x20);
+    /* Clear the whole record. */
+    zero_fill_by_word(A_word_2036660, RECORD_SIZE);
 
-    if (r6_in != 0) {
-        flag_bits = 0x1C << 9;
+    if (tag_entries != 0) {
+        tag_bits = ENTRY_TAG_BITS;
     }
 
     /* Fill in the record header. */
-    ST16(record + 0x4, header_halfword);
-    ST8(record + 0x6, header_byte6);
-    ST8(record + 0x7, header_byte7);
+    record->HeaderHalfword = header_halfword;
+    record->HeaderByte6 = header_byte6;
+    word_2036660.unk_07 = header_byte7;
 
-    /* Copy the list, tagging each halfword with the flag bits, until the 0xFFFF terminator. */
+    /* Copy the list, tagging each entry, until the terminator has been written. */
     do {
-        entry_count++;
-        value = LDS16(src) | flag_bits;
-        ST16(dst, value);
-        src += 2;
-        dst += 2;
-    } while (value != 0xFFFFFFFFu);
+        last_index++;
+        value = *list | tag_bits;
+        *dest = value;
+        list++;
+        list_addr += sizeof(*list);
+        dest++;
+    } while (value != LIST_TERMINATOR);
 
-    ST8(record + 0x8, entry_count);
+    record->LastIndex = last_index;
 
     res.last_value = value;
-    res.list_end = src;
+    res.list_end = list_addr;
     return res;
 }
 
-/* Entry at submenu_storeHalfwordListRecord: the head sets r6 = 0 before the shared body. */
+/* Entry at submenu_storeHalfwordListRecord: the entries are stored untagged. */
 Next submenu_storeHalfwordListRecord(void) {
-    HalfwordListResult res = store_halfword_list_record(R0, R1, R2, R3, 0);
+    HalfwordListResult res = store_halfword_list_record(R0, R1, R2, G(const s16, R3), R3, 0);
     R3 = res.list_end;
     RETURN_TO_CALLER();
 }
@@ -5445,7 +5459,7 @@ Next submenu_storeHalfwordListRecord(void) {
 /* Entry at loc_802B6F6: r6 comes from the caller; the shared body's pop is replaced by
  * RETURN_POP_FRAME, which restores r4-r7 from the 20 bytes the caller pushed. */
 Next loc_802B6F6(void) {
-    HalfwordListResult res = store_halfword_list_record(R0, R1, R2, R3, R6);
+    HalfwordListResult res = store_halfword_list_record(R0, R1, R2, G(const s16, R3), R3, R6);
     R0 = res.last_value;
     R1 = 0xFFFFFFFFu;
     R2 = 0;
@@ -12313,14 +12327,6 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 #define FRAME_SIZE        0x30 /* same stack depth as the original */
 #define CANDIDATES_OFFSET 8    /* candidate list within the frame */
 
-/* BIOS Div (svc 6): remainder of a signed division. */
-static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Pick a random target panel in rows 1-3. Candidates are packed one per byte as x | y << 4.
  * Falls back to the object's own panel if no row offers a candidate. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -12378,7 +12384,7 @@ TargetPanel_battle_pickRandomTargetPanel pick_random_target_panel_battle_pickRan
         target.x = LD8((u32)(uintptr_t)object + oBattleObject_PanelX);
         target.y = LD8((u32)(uintptr_t)object + oBattleObject_PanelY);
     } else {
-        u32 index = bios_remainder(call_GetPositiveSignedRNG_battle_pickRandomTargetPanel().r0, count);
+        u32 index = (u32)bios_divide(call_GetPositiveSignedRNG_battle_pickRandomTargetPanel().r0, count).remainder;
         u32 packed = LD8((u32)(uintptr_t)candidates + index);
         target.x = packed & 7;
         target.y = packed >> 4;

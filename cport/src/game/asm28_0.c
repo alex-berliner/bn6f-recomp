@@ -1144,15 +1144,6 @@ enum {
     TRADER_TABLE_VALUE_B = 0x80
 };
 
-/* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
-static u32 bios_div_remainder(u32 numerator,
-                              u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Advance the trader while EVENT_F6 is set: first run the countdown, ticking
  * the shown bugfrag count down every 4th frame; once it has expired, resync the
  * count and, if EVENT_F5 is set, set up the next screen.
@@ -1165,7 +1156,7 @@ static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_tr
             u32 frames_left = timer - 1;
 
             trader->unk_0C = frames_left;
-            if (bios_div_remainder(frames_left, 4) == 0) {
+            if ((u32)bios_divide(frames_left, 4).remainder == 0) {
                 trader->unk_70 = trader->unk_70 - 1;
             }
         } else {
@@ -2071,15 +2062,6 @@ static inline call_chatbox_runScript_result_sub_809A520 call_chatbox_runScript_s
     return (call_chatbox_runScript_result_sub_809A520){R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-static u32 divide_trader_cost(u32 cost, u32 divisor,
-                              u32 traderType) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = cost;
-    R1 = divisor;
-    R2 = traderType;
-    swi_call(6);
-    return R0;
-}
-
 /* Wait for the trader prompt, then handle the player's choice and reward. */
 static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     call_menu_drawTraderTilesAndText_809A80C_result_sub_809A520 draw =
@@ -2198,7 +2180,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     ST16(menu + 0x0E, off_809A624[traderType]);
     ST16(menu + 0x0C, 10);
 
-    u32 tens = divide_trader_cost(cost, 10, traderType);
+    u32 tens = (u32)bios_divide(cost, 10).quotient;
     ST8(menu + 0x0F, tens);
     return 0;
 }
@@ -5857,7 +5839,7 @@ static inline void call_chatbox_runScript_pet_confirmNaviSelect(u16 *archive, u3
     chatbox_runScript_impl(archive, script_idx);
 }
 
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 /* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
 static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect(void) {
     reset_comm_hardware();

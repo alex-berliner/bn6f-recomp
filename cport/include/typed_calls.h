@@ -7323,12 +7323,6 @@ typedef struct {
     u32 player_z;
 } EnterMapOnWarpResult;
 
-/* mem_fillZeroSharedStateBlock_8146CFC */
-typedef struct {
-    u32 r2;
-    u32 r3;
-} ZeroFillOut;
-
 /* memory_bcdConvert */
 typedef struct {
     u32 packed_digits;            /* first result: the packed BCD value */
@@ -10819,9 +10813,6 @@ typedef struct {
     u32 bonus;      /* r1 on return: chip data byte at the picked slot */
     u32 slot;       /* the slot index picked from the row; only used to set V */
 } ChipBonus;
-
-/* link_resetHardwareAndClearLinkBuffers_81440D8 */
-typedef struct { u32 r1, r2, r3; } call_SWI_CpuSet_result;
 
 /* map_dispatchInternetGroupHook */
 struct internet_hook_regs {
@@ -15361,5 +15352,405 @@ typedef struct {
     u16 first;
     u16 second;
 } GraphicsEntryPair;
+
+/* STWI_send_DataRxREQ */
+typedef struct {
+    u32 errorOrReturnAddress;  /* the refusal code, or the return address of the started command */
+    u32 sioControlOrCallback;  /* the ready callback or work address when refused, else the SIO control value */
+    u32 callbackOrOldIme;      /* what STWI_init left when refused, else the previous interrupt master enable */
+    u32 flagValue;             /* value the N and Z flags describe */
+    bool carry;
+} StwiDataRxResult;
+
+/* aiAttack_fireAtPanelAndSetTimer_80EE66E */
+typedef struct {
+    u32 boostLevel;     /* 0 if the difficulty tier is 0, else the boost2 byte */
+    u32 initFlag;       /* the init flag the spawn was given */
+    u32 totalDamage;    /* the damage the spawn was given */
+} FireAtPanelResult;
+
+/* aiAttack_landAndSpawnImpactEffect_80EE92C */
+typedef struct {
+    u32 scratch_keep_mask;  /* dropped on the landing frame, which leaves zero */
+    u32 height_keep_mask;   /* dropped when the effect is spawned */
+    u32 spawn_height;       /* height of the spawned effect, else zero */
+} LandingLeftovers;
+
+/* aiAttack_launchAndMoveTick_80F97C0 */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 cmp_lhs;       /* SET_FLAGS_CMP(cmp_lhs, cmp_rhs): sets C and V */
+    u32 cmp_rhs;
+    u32 result_flags;  /* SET_FLAGS_NZ(result_flags): sets N and Z last */
+} AttackTickResult_aiAttack_launchAndMoveTick_80F97C0;
+
+/* aiAttack_moveToTargetPanelAndFlashPattern_80F975A */
+typedef struct {
+    u32 value;
+    u32 flag_value;                      /* decides the negative and zero flags */
+    bool carry;                          /* the step never leaves a signed overflow */
+    HighlightRegionLeftovers leftovers;
+} AttackStep_sub_80F975A;
+
+/* aiAttack_reserveAdjacentPanelAndStartMove_80F42F6 */
+typedef struct {
+    u32 value;       /* 8 if the slide started, 0 if the attack ended; sets N and Z */
+    u32 dataPointer; /* collision data after a slide start, else what ending the attack left */
+    bool carry;
+    bool overflow;
+} StartMoveResult;
+
+/* aiAttack_slideTowardTargetColumnTick_80F441C */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 cmp_a, cmp_b;
+} SlideResult_aiAttack_slideTowardTargetColumnTick_80F441C;
+
+/* ai_attackPanelStrikes */
+typedef struct {
+    u32 anim_name_or_flip;  /* the animation's name ID, or what the last strike spawn handed back for its X */
+    u32 slot_or_element;    /* the panel shuffle's result, or the last strike spawn's element */
+} AttackPanelStrikesResult;
+
+/* ai_attackStepFire */
+typedef struct {
+    u32 targetColumn;
+    u32 spawnResult;
+    u32 spawnParams;
+    u32 damage;
+} AttackStepShot;
+
+/* ai_attackTwoPanelsAheadOfTarget */
+typedef struct {
+    u32 panelRow;
+    u32 panel_y_or_header_flags;
+    u32 element_or_alliance;
+} TwoPanelsAheadResult;
+
+/* ai_chargeShotSpawnObject_80D5D34 */
+typedef struct {
+    u32 panelXOrInitResult;
+    u32 element;
+} ChargeShotSpawnResult;
+
+/* ai_fire3RandomOffsetShots */
+typedef struct {
+    u32 value;          /* frames until the next shot, shots left, or 0 when done */
+    u32 spawnOutFirst;  /* first value handed back by the shot spawn */
+    u32 spawnOutThird;  /* third value handed back by the shot spawn */
+} Fire3ShotsResult;
+
+/* ai_getOpposingPlayerPanelCode_8101584 */
+typedef struct {
+    u32 code;     /* matched table code, or 0 */
+    u32 panel_y;  /* the found player's panel Y */
+} PanelLookup_sub_8101584;
+
+/* ai_scanFrontPanelsForTargets */
+typedef struct {
+    u32 rowOrFlagBit;
+    u32 panelYOrHeaderFlags;
+    u32 elementOrAllianceFlip;
+    u32 loopEnd;
+} FrontPanelTargetScanResult;
+
+/* ai_setHitElementForAttack */
+typedef struct {
+    u32 r0, r1, r2, r6, r7;
+} HitElementResult;
+
+/* battleObject_applyEmotionShaderIfCounterReady_8016CA4 */
+typedef struct {
+    u32 mood;     /* the player's mood if it was queried, else the value passed in */
+    u32 leftover; /* last working value of the check that ended the function */
+} EmotionShaderResult;
+
+/* battleObject_glideThenLandOnFuturePanel_80180EC */
+typedef struct {
+    u32 timer;
+    u32 y;
+    u32 z;
+    u32 stepX;
+    u32 compareLeft;
+    u32 compareRight;
+} MovementResult;
+
+/* battleObject_spawnDimmingRegionThenDestroy_80DC588 */
+typedef struct {
+    u32 result_value;   /* the value the update returns; N and Z follow it */
+    u32 cmp_a, cmp_b;   /* a compare of these gives the carry and overflow flags to leave */
+    u32 spawn_aux1;     /* first extra value of the region spawn, else as passed in */
+    u32 spawn_aux2;     /* second extra value of the region spawn, else as passed in */
+} ObjectUpdateResult_sub_80DC588;
+
+/* battleObject_stepFuturePanel_80C2EC4 */
+typedef struct {
+    u32 row_or_aux;          /* off field: the row; else the panel check's second result */
+    u32 check_result;        /* gives N and Z */
+    u32 compare_lhs;         /* compare that gives C and V */
+    u32 compare_rhs;
+} PanelStepOutcome_battleObject_stepFuturePanel_80C2EC4;
+
+/* battle_dispatchAIActionByAction_80A7E4C */
+struct AIActionOut {
+    u32 r5;
+    u32 r8;
+    u32 r9;
+    u32 r10;
+    u32 r11;
+    u32 r12;
+};
+
+/* battle_objectDelayThenDestroyUpdate */
+typedef struct {
+    u32 value;     /* frames left on the countdown, or the new state once it has run out */
+    u32 phase;     /* phase to report back to the caller */
+    bool carry;    /* carry of the countdown subtraction, else as passed in */
+    bool overflow; /* signed overflow of the countdown subtraction, else as passed in */
+} DelayDestroyResult;
+
+/* battle_objectRunActionHandler */
+typedef struct {
+    u32 value;                /* main result of the path taken */
+    u32 detail;               /* secondary result of the path taken */
+    BattleState *battleState; /* left over from the battle-over check */
+    u32 flagValue;            /* value that decides the N and Z flags */
+    bool carry;
+    bool overflow;
+} BattleActionResult;
+
+/* battle_objectWaitPhaseHandler */
+typedef struct {
+    u32 value;      /* last value the handler produced */
+    u32 phase;      /* the phase set on the first frame, otherwise the caller's value */
+    bool carry;
+    bool overflow;
+} WaitPhaseResult_battle_objectWaitPhaseHandler;
+
+/* battle_runTransition_8125444 */
+typedef struct {
+    u32 entity;       /* address of the battle submenu */
+    u32 tile_end_col; /* end column of the tile redraw, if one ran */
+    u32 last_object;  /* address of the redrawn object, if a redraw ran */
+} BattleTransitionResult;
+
+/* battle_scanChipSeq_80295C8 */
+typedef struct {
+    u32 result_chip; /* resulting chip on success, 0 on failure */
+    u32 scan_value;  /* on success: start offset; on failure: last value checked against */
+} SeqScanResult;
+
+/* battle_setupObjectSpriteFromEntry */
+typedef struct {
+    SpriteSetupResult_battle_setupObjectSpriteFromEntry setup;
+    u32 palette_table;
+    u32 sprite_block;
+} EntrySpriteOutcome;
+
+/* battle_spawnLinkedChild2E */
+typedef struct {
+    BattleObject *child;      /* the new battle object, or NULL */
+    u32 z_or_pool_end;        /* left by the spawn: the Z coordinate, or the end of the pool when it is full */
+} LinkedChild2ESpawn;
+
+/* battle_spawnObject56LinkedToOwner_80C44A8 */
+typedef struct {
+    linked_spawn_result linked;
+    u32 z_or_pool_end; /* from the spawn: the Z coordinate, or the end of the pool if it is full */
+    BattleObject *owner;
+} Object56Spawn;
+
+/* battle_spawnType4Obj24WithPanelList_80E2FE8 */
+typedef struct {
+    PatternSpawnResult values;
+    u32 scratch_keep;
+    u32 scratch_value;
+} PatternSpawnOutcome;
+
+/* battle_stepPreActionWait */
+typedef struct {
+    u32 actor_type_or_mask;
+    u32 collision_address;
+} PreActionWaitResult;
+
+/* battle_updateWaitTimerPhase */
+typedef struct {
+    u32 timerValue;   /* delay just loaded, or the timer after this frame's countdown (0 on expiry) */
+    u32 phaseValue;   /* new phase on the first call, otherwise the caller's value */
+    bool carry;
+    bool overflow;
+} WaitTimerResult_battle_updateWaitTimerPhase;
+
+/* battle_waitPhaseHandler */
+typedef struct {
+    u32 last_value;   /* last value the handler worked with */
+    u32 phase_value;  /* new phase on the first frame; otherwise the incoming value, left alone */
+} WaitPhaseResult_battle_waitPhaseHandler;
+
+/* chatbox_804247C */
+typedef struct {
+    u32 status;
+    u32 fade_params;
+    u32 fade_slot_offset;
+} StartBattleCommandResult;
+
+/* chatbox_processPurchaseIfNotOwned */
+typedef struct {
+    bool not_owned;
+    u32 item_id;
+    u32 code;
+} ChatboxProcessPurchaseCheck;
+
+/* chatbox_scriptStepSyncPlayerTextState_8041F44 */
+typedef struct {
+    u32 nextScript;            /* script position after this command */
+    u32 animationPassthrough;  /* value handed back by the animation request */
+    u32 playerObject;          /* address of the overworld player if it was updated, else the value passed in */
+} SyncPlayerTextStateResult;
+
+/* groundmanMinigame_finishAfterMove_809316C */
+typedef struct {
+    u32 still_running;
+    u32 z;
+} GroundmanFinishStep;
+
+/* groundmanMinigame_handleABInput_8092F76 */
+typedef struct {
+    u32 handled;
+    u32 velocity;       /* from the bounce step or the entry clearing, else the incoming value */
+    u32 acceleration;   /* from the bounce step or the entry clearing, else the incoming value */
+    u32 limit;          /* from the bounce step or the entry clearing, else the incoming value */
+} ConfirmCancelResult;
+
+/* groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2 */
+typedef struct {
+    u32 r0;
+    u32 r4, r5, r6, r7;
+} GroundmanRoutineResult;
+
+/* groundmanMinigame_updateTileMove_80930A4 */
+typedef struct {
+    u32 keep_mask;
+    u32 value;
+} Leftover;
+
+/* groundmanMinigame_updateTileMove_80930A4 */
+typedef struct {
+    u32 keep_going;
+    Leftover last_value;
+    Leftover last_param;
+    Leftover last_address;
+} GroundmanMoveResult;
+
+/* matchHalfwordPatternEntry_802961A */
+typedef struct {
+    u32 value;   /* the record's value on a full match, else 0 */
+    u32 detail;  /* the run's offset on a full match, else the record halfword that differed */
+} HalfwordMatchResult;
+
+/* minigame_groundmanStartMotionToPlayerCell_809319C */
+typedef struct {
+    u32 value;
+    bool carry;
+    bool overflow;
+} GroundmanCountdownResult;
+
+/* object_applySelfCollision_8019F44 */
+typedef struct {
+    u32 value;          /* damage, 1 after paralysis, or the bug setter's result */
+    u32 bug_packed;     /* packed bug parameter, else the incoming high parameter */
+    u32 collision_addr; /* collision data the bug was written to, else the incoming value */
+    u32 flag_value;     /* value that gives the final N and Z */
+    bool carry;
+    bool overflow;
+} SelfDamageOutcome;
+
+/* object_blinkThenSetState8_811CD60 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} BlinkResult;
+
+/* object_checkPanelParameters */
+typedef struct {
+    PanelCheckResult_object_checkPanelParameters check;
+    bool carry;              /* C of the wanted-set compare, clear if it did not run */
+    bool overflow;           /* V of the wanted-set compare, clear if it did not run */
+    bool keeps_lookup_flags; /* no compare ran: the lookup's C and V stand */
+} PanelTest;
+
+/* object_createAIData */
+typedef struct {
+    Rec_eAIData *block;        /* the newly claimed AIData block, or NULL if all slots are taken */
+    u32 passThrough;  /* caller's value, handed back unchanged */
+} AIDataAlloc;
+
+/* object_flyOffFieldInitVelocities */
+typedef struct {
+    u32 xVelocity;
+    u32 speed;       /* horizontal speed selected by Param1 */
+    bool v;          /* V flag as left by the last object_getFrontDirection */
+} FlyOffResult;
+
+/* object_orHighCollisionFlagsForMaskedEntities */
+typedef struct {
+    u32 combinedFlags;
+    CollisionData *nextEntry;
+    u32 remainingMask;
+    u32 lastFlags;
+} CollisionFlagsResult;
+
+/* object_runSubStateHandler_811CD94 */
+typedef struct {
+    u32 sound_param;
+    u32 sound_param_mask;
+    u32 sprite_block;
+    u32 sprite_block_mask;
+} SubStateLeftovers;
+
+/* object_spawnHiteffect */
+typedef struct {
+    HitEffectResult result;
+    u32 sound_param;    /* replaced by the spawner's leftover when a spark is spawned */
+    u32 pool_value;     /* likewise */
+} HitEffectOutcome;
+
+/* object_updateSprite */
+typedef struct {
+    struct updateSprite_out result;
+    u32 palette_record;
+    u32 frame_data;
+    u32 carry_overflow;
+} ObjectSpriteUpdate;
+
+/* ow_player_shiftUntilCountdownExpires_80931CA */
+typedef struct {
+    u32 stillShifting;      /* 1 while the countdown is running, 0 once it has expired */
+    u32 shiftedZ;
+} OWPlayerShiftStep;
+
+/* rfu_updateSendRecvTargets */
+typedef struct {
+    u32 last_value;     /* last slot table offset, send-target result or receive slot address */
+    u32 table_address;  /* link table address reported by the send-target changes */
+} LinkUpdateExit;
+
+/* spawnGuardianObject */
+typedef struct {
+    BattleObject *object; /* NULL when no object slot was free */
+    u32 slot_or_panel_x;
+    u32 displaced_or_panel_y;
+    u32 spare_or_spawn_arg;
+    bool carry;
+    bool overflow;
+} GuardianObjectSpawn;
+
+/* submenu_handleCursorAndABInput_812ECAC */
+typedef struct {
+    u32 last_row;   /* index of the bottom visible row */
+    u32 wrap;       /* cursor wrap mode */
+} SubmenuCursorInfo;
 
 #endif

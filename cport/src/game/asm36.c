@@ -1871,7 +1871,7 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_link_resetOrStartWaitTimer
     return read_jump_offset00().offset_byte;
 }
 
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 /* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
 static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
     reset_comm_hardware();
@@ -6282,7 +6282,7 @@ Next battleObject_setFlag40AndDispatchUpdate(void) {
 
 /* ── link_resetOrWaitAndSwitchState_81318B0 ── */
 JumpOffsetResult read_jump_offset00(void);
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 u32 init_wait_timer(S200BC50 *self, u32 *status);
 
 enum {
@@ -9812,14 +9812,6 @@ Next storeTableEntryIntoUnk200a220Field8_8132FC4(void) {
 }
 
 /* ── decomposeTileBlock_8132FD0 ── */
-/* register form: calls SWI 6 (game-custom tile-chain decompression), no typed C interface yet */
-static u32 swi6_decompress_tile(u32 tile, u32 param) {
-    R0 = tile;
-    R1 = param;
-    swi_call(6);
-    return R0; /* next tile in chain; 0 means end */
-}
-
 /* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet */
 static void copy_bg_tiles_sub_8132FD0(u32 j, u32 i, u32 which_block, u16 *tile_ids, u32 j_size, u32 i_size) {
     R0 = j;
@@ -9846,7 +9838,7 @@ void decompose_tile_block(SubMenu *tile_block_header) {
         u32 n = 0;
         do {
             n++;
-            tile = swi6_decompress_tile(tile, 0xA);
+            tile = (u32)bios_divide(tile, 0xA).quotient;
         } while (tile != 0);
         counts[blk] = n;
         total += n;
@@ -26699,8 +26691,8 @@ static void store_anim_byte(u8 *dest, u8 value) {
 
 /* The object's layout is chosen by the caller: the offsets of the animation byte and of
  * the line counter are arguments. A line counter offset of 0 means there is none. */
-static void animate_step_queue_oam(u8 *object, u32 x, u32 y, u32 line_offset, u32 anim_offset, const u16 *tiles,
-                                   u32 table_address, u32 extra_attr, u8 *anim_table) {
+void animate_step_queue_oam(u8 *object, u32 x, u32 y, u32 line_offset, u32 anim_offset, const u16 *tiles,
+                            u32 table_address, u32 extra_attr, u8 *anim_table) {
     u32 line = 0;
     if (line_offset != 0) {
         line = ((const u16 *)object)[line_offset / sizeof(u16)];
@@ -28835,7 +28827,7 @@ enum {
 
 /* Fill a two-row, 32-tile-wide background strip. Its tile row comes from the
  * object's byte at +0xC, moved down by one screen height (wrapping at 8 bits). */
-static u32 fill_strip_below_screen(const Rec_sub_81388EE_request_object *object) {
+u32 fill_strip_below_screen(const Rec_sub_81388EE_request_object *object) {
     u8 pixel_y = object->unk_0C + SCREEN_HEIGHT_PIXELS;
     u32 tile_row = pixel_y >> TILE_PIXEL_SHIFT;
 

@@ -458,14 +458,6 @@ static PanelChoice_sub_810C544 call_panel_choose_callback(u32 target_object, u32
     return (PanelChoice_sub_810C544){R0, R1, R6};
 }
 
-/* register form: GBA BIOS Div (SWI 6). r0 = numerator, r1 = denominator; returns quotient in r0. */
-static u32 bios_div(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Object cannot move, or no panel was chosen: clear HasMoved and leave the attack state. */
 static AttackStepResult end_attack_state(u32 obj, u32 r6_value, AIAttackVars *vars) {
     vars->AttackSucceeded = 0;
@@ -536,7 +528,7 @@ static AttackStepResult attack_choose_and_reserve_panel(u32 sound_arg, BattleObj
     u32 scratch = vars->ScratchVarWord;
     vars->StepTimer = scratch;
     vars->ChargeCycles = scratch >> 1;
-    u32 speed_quotient = bios_div(0x28u << 16, scratch);
+    u32 speed_quotient = (u32)bios_divide(0x28u << 16, scratch).quotient;
     obj->XVelocity = speed_quotient * dx;
     obj->CurAnim = CUR_ANIM_DESPAWN;
     return (AttackStepResult){true, dx};
@@ -4338,8 +4330,8 @@ static void fire_charged_shot(Rec_fire_charged_shot_aiData *aiData, BattleObject
 
 /* One step of the charge-and-shoot attack. Returns the last highlighted panel row,
  * or the blink bit if the highlight was skipped. */
-static u32 charge_and_shoot_step(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj,
-                                 Rec_begin_charge_attackVars *attackVars) {
+u32 charge_and_shoot_step(Rec_fire_charged_shot_aiData *aiData, BattleObject *battleObj,
+                          Rec_begin_charge_attackVars *attackVars) {
     if (attackVars->AttackElement == 0) {
         begin_charge(battleObj, attackVars);
     }

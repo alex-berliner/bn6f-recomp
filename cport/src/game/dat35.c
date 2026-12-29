@@ -118,7 +118,7 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_sub_812F014(void) {
     return read_jump_offset00().offset_byte;
 }
 
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 typedef struct {
     bool c;
     bool v;

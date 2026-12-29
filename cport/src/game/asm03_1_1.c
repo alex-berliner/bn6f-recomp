@@ -1690,12 +1690,6 @@ Next battle_initThreeEmotionEntriesByIndex_8038FB4(void) {
 /* ── battle_initEmotionSlotsAndUnpackGfx_8039024 ── */
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 enum {
     EMOTION_ENTRY_ID = 0x3A, /* entry type used for every slot */
     EMOTION_SLOT0_VALUE = 0x607,
@@ -1716,7 +1710,7 @@ static u32 init_emotion_slots(void) {
         init_emotion_table_entry(EMOTION_ENTRY_ID, slot, value);
     }
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit(A_comp_82E8470, A_unk_201AA00);
+    bios_lz77_unpack((const void *)(uintptr_t)A_comp_82E8470, A_unk_201AA00);
     return value;
 }
 
@@ -12401,7 +12395,7 @@ enum {
 
 /* Build the tile-id list of one background in unk_2030A00, then copy it into
  * the background's 32x32 tile block. Returns what the copy reports. */
-static CopyTilesResult build_and_copy_background_tile_block(u32 index) {
+CopyTilesResult build_and_copy_background_tile_block(u32 index) {
     /* descriptor: first tile id, palette, size in stripe steps, position and target tile block */
     const Rec_byte_803B6AC *desc = &byte_803B6AC[index];
     /* tile id buffer in RAM */
@@ -22511,40 +22505,23 @@ Next link_clearStateAndSetByte1_803EABC(void) {
 }
 
 /* ── link_clearBuffersAndSetByte1_803EAD0 ── */
-ZeroFillOut zero_fill_shared_state_block(u32 sp_on_entry, u32 lr_on_entry);
+void zero_fill_shared_state_block(void);
 void clear_scratch_buffers(void);
 u32 set_struct_byte_01(u8 value);
 
-enum {
-    /* Return address (Thumb) that the shared state block fill is entered with */
-    SHARED_STATE_FILL_RETURN_ADDRESS = 0x0803EAD7,
-    /* This function's saved return address lies between its stack top and the fill's frame */
-    SAVED_RETURN_ADDRESS_BYTES = 4,
-    /* The fill keeps its zero source word on the stack. Callers that give no stack position
-     * use this spot in the stack area. */
-    DEFAULT_FILL_STACK_TOP = 0x03007C00,
-    /* Value of byte 01 of eStruct200BC30 after the reset */
-    STRUCT_200BC30_BYTE_01_SET = 1
-};
+enum { STRUCT_200BC30_BYTE_01_SET = 1 }; /* value of byte 01 of eStruct200BC30 after the reset */
 
 /* Clears the shared state block and the scratch buffers, then sets byte 01 of eStruct200BC30.
  * Returns what that last setter returns. */
-static u32 reset_scratch_state_on_stack(u32 fill_stack_top) {
-    zero_fill_shared_state_block(fill_stack_top, SHARED_STATE_FILL_RETURN_ADDRESS);
+u32 reset_battle_scratch_state(void) {
+    zero_fill_shared_state_block();
     clear_scratch_buffers();
     return set_struct_byte_01(STRUCT_200BC30_BYTE_01_SET);
 }
 
-/* The same reset for callers that do not provide a stack position. */
-u32 reset_battle_scratch_state(void) {
-    return reset_scratch_state_on_stack(DEFAULT_FILL_STACK_TOP);
-}
-
 /* link_clearBuffersAndSetByte1_803EAD0: reset the battle scratch state. */
 Next link_clearBuffersAndSetByte1_803EAD0(void) {
-    SP -= SAVED_RETURN_ADDRESS_BYTES;
-    reset_scratch_state_on_stack(SP);
-    SP += SAVED_RETURN_ADDRESS_BYTES;
+    reset_battle_scratch_state();
     RETURN_TO_CALLER();
 }
 
@@ -25638,7 +25615,7 @@ u32 select_link_mode(void);
  * An empty slot gives value 0 with the empty mark set, and leaves the second value as it was passed in.
  * Otherwise both values are read from the link state.
  * The shared result type is filled in member order: value, empty mark, second value, table byte. */
-static ModeLookupResult lookup_slot_state(u32 previous_second_value) {
+ModeLookupResult lookup_slot_state(u32 previous_second_value) {
     u8 entry = byte_803F774[select_link_mode()];
 
     if (entry == EMPTY_SLOT_ENTRY) {
@@ -26029,7 +26006,7 @@ typedef struct {
 
 /* Sums the bytes of the EWRAM region from the last one down to the first, adds the bias,
  * then stores the checksum in the S2001c04 work area and returns it. */
-static u32 s2001c04_checksum_ewram(const u8 *region) {
+u32 s2001c04_checksum_ewram(const u8 *region) {
     ChecksumWorkArea *work = (ChecksumWorkArea *)eToolkit.S2001c04_Ptr;
     u32 sum = 0;
 
@@ -26070,7 +26047,7 @@ static inline void call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(u8 *src, 
 #define TIMESTAMP_BUFFER_POS 0x6C /* position of the timestamp slot inside S2001c04 */
 #define TIMESTAMP_BYTES      0x14 /* length of the timestamp text */
 
-static void copy_timestamp_to_work_area(void) {
+void copy_timestamp_to_work_area(void) {
     u8 *work_area = &eToolkit.S2001c04_Ptr->BuildString[0];
     call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(EXE6_InfoText_timestamp, work_area, TIMESTAMP_BYTES);
 }
@@ -26585,7 +26562,7 @@ call_save_runCompareRoutineFromStack_814D9C4_save_BackupToGamePakWithRetry_803FA
  * Every attempt runs, even after an earlier one has verified.
  * Returns 1 if at least one attempt verified, 0 if all of them failed.
  * r8, r9, r11 and r12 are passed through the verify routine from one attempt to the next. */
-static u32 backup_save_to_gamepak(u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 backup_save_to_gamepak(u32 r8, u32 r9, u32 r11, u32 r12) {
     s32 failures = 0;
 
     for (s32 attempt = 0; attempt < SAVE_BACKUP_ATTEMPTS; attempt++) {
@@ -26665,7 +26642,7 @@ static inline void call_libSave_CopyToGamePak(u8 *src, u8 *dst, u32 count) {
 
 /* Stores the caller's value in the first word of the save work buffer, then
  * copies the whole buffer to the Game Pak save area. */
-static void commit_work_buffer_to_game_pak(u32 value, u8 *save_area) {
+void commit_work_buffer_to_game_pak(u32 value, u8 *save_area) {
     eSaveWorkBuffer[0] = value;
     call_libSave_CopyToGamePak((u8 *)eSaveWorkBuffer, save_area, SAVE_WORK_BUFFER_BYTES);
 }

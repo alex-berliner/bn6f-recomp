@@ -16,12 +16,6 @@ static inline u32 call_chatbox_selectCompTextByMap_8040730(u32 idx) {
     return select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(idx).text;
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void);
 /* generated wrapper: chatbox_selectCompTextByMap_8040794 calls its typed function lookup_comp_text directly (C values, no guest registers) */
 static inline u32 call_chatbox_selectCompTextByMap_8040794(void) {
@@ -39,15 +33,15 @@ static inline u32 call_chatbox_selectCompTextByMap_80407C8(void) {
 GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value) {
     /* Archive A: CompText for slot 0 -> eDecompressedTextArchive202DA00 */
     u32 comp_text_a = call_chatbox_selectCompTextByMap_8040730(0);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_a, A_eDecompressedTextArchive202DA00);
+    bios_lz77_unpack((const void *)(uintptr_t)comp_text_a, A_eDecompressedTextArchive202DA00);
 
     /* Archive B: current CompText -> DecompressionBuf2033400 */
     u32 comp_text_b = call_chatbox_selectCompTextByMap_8040794();
-    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_b, A_DecompressionBuf2033400);
+    bios_lz77_unpack((const void *)(uintptr_t)comp_text_b, A_DecompressionBuf2033400);
 
     /* Archive C: text script archive -> eDecompressedTextArchive202FA00 */
     u32 comp_text_c = call_chatbox_selectCompTextByMap_80407C8();
-    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_c, A_eDecompressedTextArchive202FA00);
+    bios_lz77_unpack((const void *)(uintptr_t)comp_text_c, A_eDecompressedTextArchive202FA00);
 
     return unchanged_value;
 }
@@ -67,17 +61,11 @@ static inline u32 call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapText
     return select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(idx).text;
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 /* Select the map's compressed text archive and decompress it into the shared buffer.
  * The original returns 0 in r0, which is in the clobber list, so nothing is passed back. */
 void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void) {
     u32 comp_text = call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapTextArchives_803FD3C(1);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(comp_text, A_eDecompressionBuf2034A00);
+    bios_lz77_unpack((const void *)(uintptr_t)comp_text, A_eDecompressionBuf2034A00);
 }
 
 /* chatbox_uncompMapTextArchives_803FD3C(): no inputs read, no outputs. */
@@ -87,11 +75,6 @@ Next chatbox_uncompMapTextArchives_803FD3C(void) {
 }
 
 /* ── chatbox_uncompMapTextArchives_803FD54 ── */
-/* Notes for the reviewer: the register-free change is not applied. The typed callee
- * lz77_uncomp_read_normal_write8 returns void, so it cannot supply the r1 value the
- * entry leaves behind. Keeping the generated register-form wrapper preserves that
- * value and the behaviour. Removing it needs a typed callee that returns r1. */
-
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 archive_ptr, progress_byte, table_info;
@@ -103,33 +86,17 @@ call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54(v
     return (call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54){R0, R2, R3};
 }
 
-/* dest_after is the r1 the BIOS call leaves; scratch_a and scratch_b are r2 and r3 */
-typedef struct {
-    u32 dest_after, scratch_a, scratch_b;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54
-call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54){R1, R2, R3};
-}
-
-/* Decompress the map's text archive into the shared decompression buffer.
- * Returns the destination value the decompression call leaves behind (the original leaves it in r1). */
+/* Decompress the map's text archive into the shared decompression buffer. Returns where the text ends. */
 static u32 uncomp_map_text_archives(void) {
     call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 comp =
         call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54();
-    call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54 out =
-        call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(comp.archive_ptr,
-                                                                                     A_DecompressionBuf2033400);
-    return out.dest_after;
+    return bios_lz77_unpack((const void *)(uintptr_t)comp.archive_ptr, A_DecompressionBuf2033400);
 }
 
-/* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, r1 = dest_after, flags from r0 */
+/* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, r1 = end of the unpacked text, flags from r0 */
 Next chatbox_uncompMapTextArchives_803FD54(void) {
     R1 = uncomp_map_text_archives();
+    R3 = 0; /* the BIOS's count of bytes to repeat, used up */
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -5894,15 +5861,6 @@ typedef struct {
     u32 r2, r3, r4, r6, r7;
 } ChatboxJumpRegs;
 
-/* BIOS Div (SWI 6): numerator in r0, denominator in r1, quotient returned in r0.
- * register form: the BIOS call takes and returns its values in r0/r1 */
-static u32 bios_div_quotient(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Runs the chatbox config routine for a script ID. Its r4 result becomes the jump's;
  * r2 and r3 stay as they were before the call. */
 static ChatboxJumpRegs run_config(u32 script_id, u32 chat, u32 r2, u32 r3, u32 r6, u32 r7) {
@@ -5971,7 +5929,7 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u8 *script, Chatbox *chat, u32 r2_in
         k--;
     } while ((s32)k >= (s32)first);
 
-    u32 quotient = bios_div_quotient(roll, total);
+    u32 quotient = (u32)bios_divide(roll, total).quotient;
     u32 remainder = roll - quotient * total;
 
     /* Walk forward from first; take the first entry whose running weight exceeds the
@@ -6902,12 +6860,6 @@ enum {
     PLAYER_STATE_LIMIT = 7, /* larger values are not copied to the player */
     SCRIPT_COMMAND_SIZE = 2
 };
-
-typedef struct {
-    u32 nextScript;           /* script position after this command */
-    u32 animationPassthrough; /* value handed back by the animation request */
-    u32 playerObject;         /* address of the overworld player if it was updated, else the value passed in */
-} SyncPlayerTextStateResult;
 
 /* Chatbox script step: copy the chatbox's player state to the overworld player (if in range),
  * request the matching fixed animation and advance past this command. */
@@ -8098,11 +8050,6 @@ enum { BATTLE_START_FADE_TYPE = 0x2C, BATTLE_START_FADE_STEP = 0x10, FIRST_FADE_
 
 /* What the command leaves for its caller. The two fade values are those of the screen fade when a
  * battle was started, else the ones passed in. */
-typedef struct {
-    u32 status;
-    u32 fade_params;
-    u32 fade_slot_offset;
-} StartBattleCommandResult;
 
 /* Text script command: start the battle named by the 16-bit settings index at script bytes 2-3.
  * State 0 launches the battle and moves to state 1; any other state does nothing.

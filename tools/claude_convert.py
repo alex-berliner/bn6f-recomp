@@ -262,13 +262,15 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
 
 @functools.cache
 def typed_file_parts() -> dict[str, tuple[str, layout.Part]]:
-    """Function -> (laid-out file, part) for every part of a laid-out file that holds one `Next` function."""
+    """Function -> (laid-out file, part) for every part of a laid-out file that holds one function: its `Next` alone, or with the
+    other entry points of its own unit (SetScreenFade and loc_8006274). check() tests every entry."""
     found: dict[str, tuple[str, layout.Part]] = {}
     for file, text in layout.read_game(game_dir=str(GAME)).items():
         if not layout.PART.search(text):
             continue
         for part in layout.parts_of(file, text)[1]:
-            if part.functions == (part.owner,):
+            if part.functions == (part.owner,) or part.owner in part.functions \
+                    and set(part.functions) - {part.owner} <= set(extra_entries(part.owner)):
                 found[part.owner] = (file, part)
     return found
 
@@ -339,9 +341,10 @@ def extra_entries(name: str) -> list[str]:
     override that does not define every entry of its unit (an internal one, reached only from its own jump table, is
     not needed). first_prompt() asks for them and check() tests each."""
     lifted, _ = farm.find_lifted(name)
-    entries = re.findall(r"^Next (\w+)\(void\)(?!.*/\* internal \*/)", lifted or "", re.M)
+    internal = set(re.findall(r"^Next (\w+)\(void\).*/\* internal \*/", lifted or "", re.M))     # its declaration has no such mark
+    entries = [e for e in re.findall(r"^Next (\w+)\(void\)", lifted or "", re.M) if e not in internal]
     # an entry with an override (register form) is lifted as L_NAME, as the function itself is
-    return [e.removeprefix("L_") for e in entries if e not in (name, f"L_{name}")]
+    return list(dict.fromkeys(e.removeprefix("L_") for e in entries if e not in (name, f"L_{name}")))
 
 
 def blocked_entries(name: str) -> list[str]:

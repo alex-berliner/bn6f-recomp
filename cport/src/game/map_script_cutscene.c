@@ -6716,17 +6716,6 @@ Next CutsceneCmd_decomp_text_archive(void) {
 #define TEXT_ARCHIVE_HEADER_SIZE    4           /* 4-byte header skipped at the start of the decompressed text */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 leftover_a, leftover_b, leftover_c;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R1, R2, R3};
-}
-
 /* DecompressTextArchiveForCutscene(archive) -> result, aux_a, aux_b, aux_c
  * If the archive pointer's top bit is clear, it is an uncompressed pointer and is
  * returned unchanged. Otherwise the top bit marks a compressed archive: it is cleared
@@ -6743,13 +6732,10 @@ ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive, u32 au
 
     u32 compressed_src = archive & ~TEXT_ARCHIVE_COMPRESSED_BIT;
     u32 text_buffer = A_eDecompressionBuf2034A00;
-    call_SWI_LZ77UnCompReadNormalWrite8bit_result dec =
-        call_SWI_LZ77UnCompReadNormalWrite8bit(compressed_src, text_buffer);
 
+    out.aux_a = bios_lz77_unpack((const void *)(uintptr_t)compressed_src, text_buffer);
+    out.aux_c = 0;
     out.result = text_buffer + TEXT_ARCHIVE_HEADER_SIZE;
-    out.aux_a = dec.leftover_a;
-    out.aux_b = dec.leftover_b;
-    out.aux_c = dec.leftover_c;
     return out;
 }
 
@@ -6765,12 +6751,6 @@ Next DecompressTextArchiveForCutscene(void) {
 
 /* ── DecompressTextArchiveForCutscene2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_DecompressTextArchiveForCutscene2(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 enum {
     ARCHIVE_POINTER_MASK = 0x7FFFFFFF, /* every bit of an archive pointer except the "compressed" flag (bit 31) */
     ARCHIVE_HEADER_SIZE = 4            /* bytes before the text in a decompressed archive */
@@ -6788,7 +6768,7 @@ u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 
     u32 compressed_src = (uintptr_t)archive_ptr & ARCHIVE_POINTER_MASK; /* clear the compression flag bit */
     u32 buffer = A_DecompressionBuf2033400;
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit_DecompressTextArchiveForCutscene2(compressed_src, buffer);
+    bios_lz77_unpack((const void *)(uintptr_t)compressed_src, buffer);
     return (u16 *)(DecompressionBuf2033400 + ARCHIVE_HEADER_SIZE);
 }
 

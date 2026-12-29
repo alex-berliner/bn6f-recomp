@@ -3498,12 +3498,6 @@ Next shopBuyMenu_updateFrame_8047134(void) {
 
 /* ── text_decompressMessageAssets_80471F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 /* Unpacks the three LZ77-compressed message text assets into their RAM buffers.
  * The first source is found by following the pointer chain at object+0x1C, then +4.
  * The caller's r5 (the object) is preserved. */
@@ -3511,9 +3505,9 @@ void text_decompress_message_assets(Rec_text_decompress_message_assets_object *o
     Rec_text_decompress_message_assets_asset_table *asset_table = object->unk_1C;
     u32 first_source = asset_table->unk_04;
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit(first_source, A_unk_2029A00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText873DE4C, A_eDecomp202BA00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText873ECC8, A_eDecompressedTextArchive202DA00);
+    bios_lz77_unpack((const void *)(uintptr_t)first_source, A_unk_2029A00);
+    bios_lz77_unpack((const void *)(uintptr_t)A_CompText873DE4C, A_eDecomp202BA00);
+    bios_lz77_unpack((const void *)(uintptr_t)A_CompText873ECC8, A_eDecompressedTextArchive202DA00);
 }
 
 /* text_decompressMessageAssets_80471F8: input r5, output r5 (unchanged) */
@@ -3708,16 +3702,11 @@ enum {
 };
 
 /* Result of the check, with the item ID and code that were checked. */
-typedef struct {
-    bool not_owned;
-    u32 item_id;
-    u32 code;
-} ChatboxProcessPurchaseCheck;
 
 /* Looks up the highlighted item. If it is not found, clears the work buffer and
  * flags the menu. The item record has its kind in unk_00, the byte offset of its
  * list in unk_08 and the list length in unk_0C. */
-static ChatboxProcessPurchaseCheck purchase_flag_if_not_owned(u32 item_id, u32 code, CutsceneCameraInfo *menu) {
+ChatboxProcessPurchaseCheck purchase_flag_if_not_owned(u32 item_id, u32 code, CutsceneCameraInfo *menu) {
     ChatboxProcessPurchaseCheck check = {false, item_id, code};
     Rec_purchase_flag_if_not_owned_record *item = menu->ShopItemRecord;
 
@@ -14722,15 +14711,6 @@ enum {
     OBJ_ENTRY_COUNT = 0x48 /* r5 struct: number of entries in the list */
 };
 
-/* BIOS Div (svc 6): returns the remainder, which the BIOS leaves in r1. */
-static u32 bios_div_remainder(u32 numerator,
-                              u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Return the first group id in the priority list whose enable byte is nonzero. */
 static u32 first_enabled_group(u8 *group_list, u8 *group_enabled) {
     u32 i = 0;
@@ -14773,7 +14753,7 @@ PickedEntry pick_random_group_entry(u8 *group_list, u8 *group_enabled, Rec_pick_
 
     /* Random index: a 10-bit random number modulo the number of matches. */
     u32 roll = call_GetRNG_sub_804BE88().r0 & 0x3FF;
-    u32 index = bios_div_remainder(roll, obj->unk_48);
+    u32 index = (u32)bios_divide(roll, obj->unk_48).remainder;
     Rec_dword_2034800 *entry = G(Rec_dword_2034800, A_dword_2034800 + index * ENTRY_SIZE_sub_804BE88);
 
     PickedEntry picked;
@@ -14953,14 +14933,6 @@ call_GetRNG_chipTraderGetRewardFromRedraw_804BF94(void) {
 /* Field of the caller's object (r5) that receives the number of pool entries. */
 #define TRADER_POOL_COUNT 0x48
 
-/* BIOS Div (svc 6): returns the remainder. */
-static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Expand the redraw list into the reward pool, then draw one entry at random. */
 TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *trader) {
     call_ZeroFillByWord_chipTraderGetRewardFromRedraw_804BF94(REWARD_POOL, REWARD_POOL_BYTES);
@@ -14984,7 +14956,7 @@ TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *
     trader->unk_48 = ((uintptr_t)entry - REWARD_POOL) / REWARD_ENTRY_SIZE;
 
     u32 roll = call_GetRNG_chipTraderGetRewardFromRedraw_804BF94().r0 & 0x3FF;
-    u32 index = bios_mod(roll, trader->unk_48);
+    u32 index = (u32)bios_divide(roll, trader->unk_48).remainder;
     Rec_dword_2035800 *picked = G(Rec_dword_2035800, REWARD_POOL + index * REWARD_ENTRY_SIZE);
 
     TraderReward reward;

@@ -2841,9 +2841,8 @@ static SpawnRelatedResult_sub_80E37D2 spawn_placed_object(u32 panelX, u32 panelY
     return out;
 }
 
-static SpawnRelatedResult_sub_80E37D2 place_panel_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ,
-                                                         u32 spawnParams, BattleObject *source, u32 damage,
-                                                         u32 chipIdWord) {
+SpawnRelatedResult_sub_80E37D2 place_panel_object(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams,
+                                                  BattleObject *source, u32 damage, u32 chipIdWord) {
     if (spawnZ == 0) {
         u32 entry = call_getTable2036720EntryFields_802CE78(opposite_alliance(source));
         if (entry == TABLE_SPECIAL_PANEL) {
@@ -6429,159 +6428,77 @@ Next t4_0x19_80E2080(void) {
 }
 
 /* ── object_initLobbedProjectile ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_object_initLobbedProjectile(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-}
+void set_coordinates_from_panels(BattleObject *battleObject);
+PositiveRngResult step_positive_rng(void);
+FrontDirection front_direction_of(BattleObject *obj);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+ObjectFlip read_object_flip(BattleObject *obj);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 
-typedef struct {
-    u32 r0, r2, r3, r7;
-} call_GetPositiveSignedRNG_result_object_initLobbedProjectile;
-/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
-static inline call_GetPositiveSignedRNG_result_object_initLobbedProjectile
-call_GetPositiveSignedRNG_object_initLobbedProjectile(void) {
-    GUEST_CALL(GetPositiveSignedRNG);
-    return (call_GetPositiveSignedRNG_result_object_initLobbedProjectile){R0, R2, R3, R7};
-}
+enum {
+    /* Length of a full flight; not a phase wait, so the shared fifteen-frame-wait name does not apply. */
+    FLIGHT_FRAMES = 15,
 
-typedef struct {
-    u32 r0;
-} call_object_getFrontDirection_result_object_initLobbedProjectile;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_object_initLobbedProjectile
-call_object_getFrontDirection_object_initLobbedProjectile(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_object_initLobbedProjectile){R0};
-}
+    /* Arguments of sprite_load for the projectile's art. */
+    PROJECTILE_SPRITE_LOAD_FLAGS = 0x80,
+    PROJECTILE_SPRITE_CATEGORY = 0x10,
+    PROJECTILE_SPRITE_INDEX = 0x10,
 
-typedef struct {
-    u32 r4, r5;
-} call_sprite_load_result_object_initLobbedProjectile;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_object_initLobbedProjectile call_sprite_load_object_initLobbedProjectile(
-    u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_object_initLobbedProjectile){R4, R5};
-}
+    PROJECTILE_ANIMATION = 0,
+    PROJECTILE_PALETTE = 0
+};
 
-typedef struct {
-    u32 r1, r2, r4, r5;
-} call_sprite_loadAnimationData_result_object_initLobbedProjectile;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_initLobbedProjectile
-call_sprite_loadAnimationData_object_initLobbedProjectile(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_initLobbedProjectile){R1, R2, R4, R5};
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_object_initLobbedProjectile(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_initLobbedProjectile(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 r3;
-    bool c, v;
-} call_sprite_setPalette_result_object_initLobbedProjectile;
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline call_sprite_setPalette_result_object_initLobbedProjectile
-call_sprite_setPalette_object_initLobbedProjectile(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-    return (call_sprite_setPalette_result_object_initLobbedProjectile){R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0;
-} call_object_getFlip_result_object_initLobbedProjectile;
-/* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_object_initLobbedProjectile call_object_getFlip_object_initLobbedProjectile(
-    u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_object_initLobbedProjectile){R0};
-}
-
-typedef struct {
-    u32 r1, r2, r3;
-    bool c, v;
-} call_sprite_setFlip_result_object_initLobbedProjectile;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_object_initLobbedProjectile call_sprite_setFlip_object_initLobbedProjectile(
-    u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_object_initLobbedProjectile){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* BIOS Div (SWI 6): r0 / r1 -> r0 quotient, r1 remainder. Returns the remainder. */
-static u32 bios_div_remainder_object_initLobbedProjectile(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
+#define LAUNCH_SETBACK_X  0x140000u       /* start distance behind the spawn panel position */
+#define LAUNCH_HEIGHT_Z   0x800000u       /* height at the start of a full flight */
+#define FLIGHT_SPEED_X    (0x15555u << 1) /* per frame, toward the facing direction */
+#define FLIGHT_VELOCITY_Z 0xFFF77778u     /* per frame, negative as a signed value */
 
 /* Set up a lobbed projectile: random landing spread, arc velocity, sprite and timers.
- * Returns CUR_STATE_UPDATE (the original leaves it in r0 and sets N/Z from it). */
+ * Returns CUR_STATE_UPDATE (the original leaves it as its result and sets N/Z from it). */
 u32 init_lobbed_projectile(BattleObject *obj) {
-    call_object_setCoordinatesFromPanels_object_initLobbedProjectile((u32)(uintptr_t)obj);
+    set_coordinates_from_panels(obj);
 
-    /* Random spread in 0..14 (the original keeps it in r4 across the calls). */
-    u32 rng = call_GetPositiveSignedRNG_object_initLobbedProjectile().r0;
-    u32 randomSpread = bios_div_remainder_object_initLobbedProjectile(rng, 15);
+    /* Random spread: the flight starts 0..14 frames into the arc. */
+    u32 randomValue = step_positive_rng().value;
+    u32 skippedFrames = bios_divide(randomValue, FLIGHT_FRAMES).remainder;
 
-    /* Horizontal position: push back along the facing direction, with spread. */
-    u32 facing = call_object_getFrontDirection_object_initLobbedProjectile((u32)(uintptr_t)obj).r0;
-    u32 negFacing = 0u - facing;
+    /* Horizontal position: push back along the facing direction, then advance by the skipped frames. */
+    u32 facing = front_direction_of(obj).facing_multiplier;
+    u32 backward = 0u - facing;
     u32 x = obj->XCoord;
-    x += negFacing * 0x140000u;
-    x -= (0x15555u << 1) * negFacing * randomSpread;
+    x += backward * LAUNCH_SETBACK_X;
+    x -= FLIGHT_SPEED_X * backward * skippedFrames;
     obj->XCoord = x;
 
     /* Height and flight timers. */
-    obj->ZCoord = 0x800000u + 0xFFF77778u * randomSpread;
-    obj->Timer = 15u - randomSpread;
+    obj->ZCoord = LAUNCH_HEIGHT_Z + FLIGHT_VELOCITY_Z * skippedFrames;
+    obj->Timer = FLIGHT_FRAMES - skippedFrames;
     obj->Timer2 = obj->Param1;
 
-    /* Velocities: horizontal follows facing, vertical is a fixed upward speed. */
-    facing = call_object_getFrontDirection_object_initLobbedProjectile((u32)(uintptr_t)obj).r0;
-    obj->XVelocity = facing * (0x15555u << 1);
-    obj->ZVelocity = 0xFFF77778u;
+    /* Velocities: horizontal follows facing, vertical is fixed. */
+    facing = front_direction_of(obj).facing_multiplier;
+    obj->XVelocity = facing * FLIGHT_SPEED_X;
+    obj->ZVelocity = FLIGHT_VELOCITY_Z;
 
-    /* Sprite setup: load art, no shadow, flag bit 1, animation 0, palette 0, flip. */
-    call_sprite_load_object_initLobbedProjectile(0x80, 0x10, 0x10, obj);
-    call_sprite_loadAnimationData_object_initLobbedProjectile((u32)(uintptr_t)obj);
-    call_sprite_noShadow_object_initLobbedProjectile((u32)(uintptr_t)obj);
+    /* Sprite setup: load art, no shadow, make visible, set animation, palette and flip. */
+    load_object_sprite_sprite_load(PROJECTILE_SPRITE_LOAD_FLAGS, PROJECTILE_SPRITE_CATEGORY, PROJECTILE_SPRITE_INDEX,
+                                   (ObjectHeader *)obj);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_no_shadow((ObjectHeader *)obj);
 
-    obj->Flags = obj->Flags | 2u;
-    obj->CurAnim = 0;
-    obj->CurAnimCopy = 0;
-    call_sprite_setAnimation_object_initLobbedProjectile(0, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_object_initLobbedProjectile((u32)(uintptr_t)obj);
-    call_sprite_setPalette_object_initLobbedProjectile(0, (u32)(uintptr_t)obj);
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
+    obj->CurAnim = PROJECTILE_ANIMATION;
+    obj->CurAnimCopy = PROJECTILE_ANIMATION;
+    set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, PROJECTILE_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    set_sprite_palette(PROJECTILE_PALETTE, (ObjectHeader *)obj);
 
-    u32 flip = call_object_getFlip_object_initLobbedProjectile((u32)(uintptr_t)obj).r0;
-    call_sprite_setFlip_object_initLobbedProjectile(flip, (u32)(uintptr_t)obj);
+    u32 flip = read_object_flip(obj).flipped;
+    set_sprite_flip_sprite_setFlip(flip, (uintptr_t)obj);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
     return CUR_STATE_UPDATE;
@@ -7012,14 +6929,6 @@ static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
 /* Param1 values 0-1 are the sweepers that get a random Y offset; 2 and up get a random X offset. */
 #define FIRST_X_OFFSET_VARIANT 2
 
-/* BIOS Div (svc 6): returns the remainder of num / den. */
-static u32 bios_div_remainder(u32 num, u32 den) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    swi_call(6);
-    return R1;
-}
-
 /* Set up a sweeping obstacle: pick its start position, velocity, lifetime and sprite
  * from its variant (Param1), then move it to the update state. */
 void init_sweep_obstacle(BattleObject *obj) {
@@ -7035,10 +6944,10 @@ void init_sweep_obstacle(BattleObject *obj) {
     /* Randomly shift the start position along one axis. */
     u32 random = call_GetPositiveSignedRNG().r0;
     if ((u32)obj->Param1 < FIRST_X_OFFSET_VARIANT) {
-        u32 offset = bios_div_remainder(random, 0x48);
+        u32 offset = (u32)bios_divide(random, 0x48).remainder;
         obj->Y16 = (u32)obj->Y16 + offset;
     } else {
-        u32 offset = bios_div_remainder(random, 0xF0);
+        u32 offset = (u32)bios_divide(random, 0xF0).remainder;
         obj->X16 = (u32)obj->X16 + offset;
     }
     call_object_setPanelsFromCoordinates_battle_initSweepObstacle((u32)(uintptr_t)obj);
@@ -10994,19 +10903,14 @@ enum {
 
 /* The result for the callers, plus the scratch word that the last step leaves behind:
  * it is (what the callee left & scratch_keep) | scratch_value. */
-typedef struct {
-    PatternSpawnResult values;
-    u32 scratch_keep;
-    u32 scratch_value;
-} PatternSpawnOutcome;
 
 /* Spawn a type-4 object (type 0x24). If the spawn fails, return at once with the selector and timer.
  * Otherwise set the object's Timer2 to the timer and fill Param2 with the number of panels from either
  * a panel search (bit 7 of selector set) or a pattern-tile collection (bit 7 clear).
  * selector = pattern selector, timer = Timer2 value, the three spawn values = spawn arguments,
  * caller = the caller's object (its alliance is read on the tile path). */
-static PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u32 spawn_y, u32 spawn_z,
-                                                             u32 spawn_params, BattleObject *caller) {
+PatternSpawnOutcome spawn_pattern_object_with_scratch(u32 selector, u32 timer, u32 spawn_y, u32 spawn_z,
+                                                      u32 spawn_params, BattleObject *caller) {
     PatternSpawnOutcome out = {{selector, timer, (uintptr_t)caller}, 0, 0};
     SpawnedBattleObject spawn = spawn_type4(PATTERN_OBJECT_INDEX, timer, spawn_y, spawn_z, spawn_params);
     BattleObject *object = spawn.object;
@@ -14210,14 +14114,6 @@ call_PlaySoundEffect_battleObject_initFromRelatedObject_init_80E3B94(u32 r0, u32
         R1, R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* BIOS Div (SWI 6): signed numerator / denominator, as the BIOS computes it. */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Set up a freshly spawned battle object: place its sprite, start its idle
  * animation, and give it a horizontal speed based on its facing direction. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -14250,7 +14146,7 @@ void battleObject_initSpriteAndSound(BattleObject *obj) {
     obj->XVelocity = frontDir * speed;
 
     /* Timer2 = 0x280000 / speed, stored as 16 bits. */
-    obj->Timer2 = bios_div(0x280000, speed);
+    obj->Timer2 = (u32)bios_divide(0x280000, speed).quotient;
 
     /* Mark the object header as active (bit 1). */
     u8 flags = ((ObjectHeader *)obj)->Flags;
@@ -22593,8 +22489,7 @@ enum {
 /* battle_spawnHitObject (080E5150): spawn a hit object and link it to the source
  * object, giving it the element, the source's alliance/direction and the damage.
  * If no object slot is free, nothing is written. */
-static SpawnedBattleObject spawn_damage_hit_object(u32 x, u32 element, u32 z, u32 params, BattleObject *source,
-                                                   u32 damage) {
+SpawnedBattleObject spawn_damage_hit_object(u32 x, u32 element, u32 z, u32 params, BattleObject *source, u32 damage) {
     SpawnedBattleObject out;
     BattleObject *object;
 
@@ -23654,16 +23549,6 @@ call_object_getFrontDirection_battle_initPanelMover(u32 r5) {
     return (call_object_getFrontDirection_result_battle_initPanelMover){R0, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* BIOS Div (SWI 6): numerator in r0, denominator in r1, quotient returned in r0.
- * The BIOS also clobbers r1 and r3, which the caller does not use afterwards. */
-static u32 bios_div_battle_initPanelMover(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Snaps the object onto its panel, loads and starts its sprite, then sets its
  * horizontal speed from the facing direction and a countdown timer.
  * sprite_load and sprite_loadAnimationData return the object pointer in r5,
@@ -23684,7 +23569,7 @@ u32 init_panel_mover(BattleObject *object) {
     object->XVelocity = direction * extra_vars;
 
     /* Timer = 0x280000 / ExtraVars (BIOS Div) */
-    u32 timer = bios_div_battle_initPanelMover(0x280000, extra_vars);
+    u32 timer = (u32)bios_divide(0x280000, extra_vars).quotient;
     object->Timer2 = timer;
 
     /* Set the "initialized" bit (0x02) in the object header flags */
@@ -25934,16 +25819,7 @@ enum {
     ACTOR_SLOTS_PER_SIDE = 4,
     ACTOR_HP_OFFSET = 0x24,      /* u16 HP of a battle object */
     CANDIDATE_FRAME_SIZE = 0x1C, /* the original's saved registers (0xC) + actor list (0x10) */
-    BIOS_DIV = 6,
 };
-
-/* register form: the BIOS Div call returns the remainder in r1. */
-static u32 bios_remainder(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV);
-    return R1;
-}
 
 /* Pick a random living actor on the side opposing battle object `object`.
  * Returns the actor's address, or 0 if that side has none.
@@ -25971,7 +25847,7 @@ u32 pick_random_opposing_actor(u32 object) {
 
     if (count != 0) {
         u32 roll = call_GetPositiveSignedRNG_battle_pickRandomOpposingActor().r0;
-        u32 index = bios_remainder(roll, count);
+        u32 index = (u32)bios_divide(roll, count).remainder;
         picked = LD32(candidates + index * 4);
     }
 
@@ -28413,8 +28289,8 @@ enum {
 /* Spawn the panel-linked type 4 battle object for the given panel and element,
  * as a child of `parent` and on the parent's side. `damage` and `chip_id` are
  * stored in the new object. Returns the new object, or 0 if none could be spawned. */
-static BattleObject *spawn_panel_linked_child(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 params,
-                                              BattleObject *parent, u32 damage, u32 chip_id) {
+BattleObject *spawn_panel_linked_child(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 params, BattleObject *parent,
+                                       u32 damage, u32 chip_id) {
     SpawnedBattleObject spawned = spawn_type4(PANEL_LINKED_CHILD_OBJECT_INDEX, panel_y, element, z, params);
 
     if (spawned.object != NULL) {
@@ -39958,8 +39834,8 @@ enum {
 /* Runs the battle object's current step action.
  * The phase values are handed on to the phase dispatcher unchanged.
  * Only the screen undim step stores a new value through object_out. */
-static void run_snake_arm_step_action(BattleObject *obj, u32 phase_value_a, u32 phase_value_b, u32 phase_value_c,
-                                      u32 *object_out) {
+void run_snake_arm_step_action(BattleObject *obj, u32 phase_value_a, u32 phase_value_b, u32 phase_value_c,
+                               u32 *object_out) {
     switch (obj->CurAction) {
     case STEP_DIM_SCREEN_battleObject_snakeArmStepAction:
         update_dim_screen(obj);
@@ -49556,7 +49432,7 @@ enum {
 
 /* On the first frame, signal the related object and start the wait; on later frames, count the
  * timer down and advance the phase when it runs out. */
-static void object_phase_signal_and_wait(BattleObject *object, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
+void object_phase_signal_and_wait(BattleObject *object, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     if (object->PhaseInitialized == 0) {
         object->PhaseInitialized = PHASE_STARTED_object_phaseSignalRelatedAndWait;
         spawn_linked_object_type2d(object->RelatedObject1Ptr, 1, spawn_arg2, spawn_arg3, spawn_arg4);
@@ -49589,7 +49465,7 @@ enum {
 /* battle_obj33UpdateSpawnElementPair: 080E93A0-080E93F2 THUMB, bn6f asm31.s:114870. On the object's
  * first tick, spawn its two element child objects (linked to Param1 and Param2) and mark it
  * initialized. Then, once both Param1 and Param2 are clear, advance the phase to vanish. */
-static void update_spawn_element_pair(BattleObject *object, u32 x, u32 z) {
+void update_spawn_element_pair(BattleObject *object, u32 x, u32 z) {
     if (object->PhaseInitialized == 0) {
         object->PhaseInitialized = ELEMENT_PAIR_SPAWNED;
 
@@ -49645,7 +49521,7 @@ enum {
  * register form: the flags are set here because the first-call path must leave the
  * incoming C and V untouched while the countdown path replaces them, and a thin
  * adapter cannot choose between the two without branching. */
-static u32 wait_then_advance_phase(BattleObject *obj) {
+u32 wait_then_advance_phase_battleObject_waitPhaseTimerThenAdvance_80E93F2(BattleObject *obj) {
     if (LD8((u32)(uintptr_t)obj + oBattleObject_PhaseInitialized) == 0) {
         /* first frame of the phase: start the countdown */
         ST8((u32)(uintptr_t)obj + oBattleObject_PhaseInitialized, WAIT_PHASE_INITIALIZED);
@@ -49670,7 +49546,7 @@ static u32 wait_then_advance_phase(BattleObject *obj) {
 
 /* battleObject_waitPhaseTimerThenAdvance_80E93F2(r5 = battle object) -> r0, flags */
 Next battleObject_waitPhaseTimerThenAdvance_80E93F2(void) {
-    R0 = wait_then_advance_phase(G(BattleObject, R5));
+    R0 = wait_then_advance_phase_battleObject_waitPhaseTimerThenAdvance_80E93F2(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -49684,7 +49560,7 @@ enum {
 
 /* Spawn a linked object for the related object on the first frame, then wait out the timer and move
  * on to the next action. The last three spawn arguments are passed through from the caller. */
-static void phase_step(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
+void phase_step(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4) {
     if (obj->PhaseInitialized == 0) {
         /* First frame of the phase: mark it initialized, spawn, and start the 30-frame timer. */
         obj->PhaseInitialized = SPAWN_PHASE_INITIALIZED_sub_80E9412;
@@ -50882,15 +50758,6 @@ static inline call_object_getFlipDirection_result call_object_getFlipDirection_i
 
 /* Result of init_fly_to_player: the values the adapter must leave in r0, r1 and the flags. */
 
-/* BIOS Div (SWI 6): signed numerator / denominator, quotient returned in r0. */
-static u32 bios_div_initFlyToPlayer(u32 numerator,
-                                    u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Set up the object to fly to its target player over 9 frames.
  * Its sprite comes from a table entry chosen by Param1. */
 FlyInitResult init_fly_to_player(BattleObject *object) {
@@ -50936,15 +50803,15 @@ FlyInitResult init_fly_to_player(BattleObject *object) {
     /* Horizontal and vertical velocity: distance to the target spread over 9 frames. */
     u32 xDistance = targetX - object->XCoord;
     object->Timer = 9;
-    object->XVelocity = bios_div_initFlyToPlayer(xDistance, 9);
+    object->XVelocity = (u32)bios_divide(xDistance, 9).quotient;
 
     u32 yDistance = object->ExtraWord64 - object->YCoord;
-    object->YVelocity = bios_div_initFlyToPlayer(yDistance, 9);
+    object->YVelocity = (u32)bios_divide(yDistance, 9).quotient;
 
     /* Vertical velocity toward height 0x10 (in 16.16) over 9 frames. */
     u32 zTarget = 0x10 << 16;
     u32 zValue = object->ZCoord;
-    object->ZVelocity = bios_div_initFlyToPlayer(zTarget - zValue, 9);
+    object->ZVelocity = (u32)bios_divide(zTarget - zValue, 9).quotient;
 
     /* Mark the object as flying and enter the update state. */
     object->Flags = object->Flags | 2;
@@ -58951,8 +58818,8 @@ static SpawnAllianceResult launch_tiered_attack(u32 variant, BattleObject *objec
 
 /* Advance the windup, release the attack, and finish the attack step.
  * Keep the last collision or AI data address and the spawn height result. */
-static SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attack, u32 *dataAddress, u32 *yLeft,
-                                              u32 *zLeft, u32 *carriedDamage) {
+SpawnAllianceResult tiered_attack_step(BattleObject *object, AIAttackVars *attack, u32 *dataAddress, u32 *yLeft,
+                                       u32 *zLeft, u32 *carriedDamage) {
     u32 dataPtr = *dataAddress;
 
     if (attack->AttackElement == 0) {
@@ -59041,8 +58908,8 @@ ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_o
  * the timer drops below zero, the object leaves its attack state.
  * While the attack goes on, the result holds `incoming_value` and keeps everything
  * else the caller had. */
-static ExitAttackResult ai_attack_timer_tick(BattleObject *battle_object, AIAttackVars *attack_vars,
-                                             u32 incoming_value) {
+ExitAttackResult ai_attack_timer_tick_aiAttackTimerTick_80EB758(BattleObject *battle_object, AIAttackVars *attack_vars,
+                                                                u32 incoming_value) {
     /* value passed through, no carry, keep the caller's values, nothing to merge in */
     ExitAttackResult still_attacking = {incoming_value, 0, KEEP_CALLER_VALUES, 0, 0};
     s32 step_timer;
@@ -59066,7 +58933,8 @@ static ExitAttackResult ai_attack_timer_tick(BattleObject *battle_object, AIAtta
 
 /* aiAttackTimerTick_80EB758: r5 r6 r7 -> (r1 r3 r6 r7 when the attack ends) */
 Next aiAttackTimerTick_80EB758(void) {
-    ExitAttackResult result = ai_attack_timer_tick(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    ExitAttackResult result =
+        ai_attack_timer_tick_aiAttackTimerTick_80EB758(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     R1 = result.ai_or_collision_data;
     R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();

@@ -2721,17 +2721,6 @@ static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1,
 }
 
 typedef struct {
-    u32 r1, r2, r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R1, R2, R3};
-}
-
-typedef struct {
     u32 r2, r3;
 } call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
@@ -2798,7 +2787,7 @@ void decomp_and_copy_map_tiles(void) {
     u32 tileset = tileset_base;
     for (u32 i = 0; i < BG_TILESET_COUNT; i++) {
         u32 comp_src = LD32(tileset + oMapBGTilesetHeader_CompressedDataOffset) + tileset_base;
-        call_SWI_LZ77UnCompReadNormalWrite8bit(comp_src, A_eDecompBuffer2013A00);
+        bios_lz77_unpack((const void *)(uintptr_t)comp_src, A_eDecompBuffer2013A00);
 
         u32 vram_dest = LD32(tileset + oMapBGTilesetHeader_VRAMOffset) + BG_VRAM_BASE;
         u32 copy_bytes = LD32(tileset + oMapBGTilesetHeader_WordCount) << 2;
@@ -2813,12 +2802,12 @@ void decomp_and_copy_map_tiles(void) {
         G(Rec_decomp_and_copy_map_tiles_bg_desc, eMapTilesState200be70.MapBGDescriptorPtr);
     u32 tilemap = bg_desc->unk_08;
     call_CopyWords(tilemap, A_eDecompBuffer2013A00, oMapBGTilemapHeader_Size);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_result decomp = call_SWI_LZ77UnCompReadNormalWrite8bit(
-        tilemap + oMapBGTilemapHeader_Size, A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
+    u32 tilemap_end = bios_lz77_unpack((const void *)(uintptr_t)(tilemap + oMapBGTilemapHeader_Size),
+                                       A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
 
     /* Hand control to the map's post-load callback. */
     run_map_load_callback(eMapTilesState200be70.MapLoadCallback, A_eMapTilesState200be70, tileset_base, tileset,
-                          decomp.r1, decomp.r2, decomp.r3);
+                          tilemap_end, oMapBGTilemapHeader_Size, 0);
 }
 
 Next decompAndCopyMapTiles_8030472(void) {
@@ -2843,12 +2832,6 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
         ((~((u32)result.flag_a ^ (u32)result.flag_b) &
           ((u32)result.flag_a ^ ((u32)result.flag_a + (u32)result.flag_b))) >>
          31) != 0};
-}
-
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
@@ -2926,14 +2909,14 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     }
 
     /* Tile graphics: word 0 gives the size, word 1 the offset of the LZ77 data. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)gfx + gfx->unk_04, A_eDecompressionBuf2034A00);
+    bios_lz77_unpack((const void *)(uintptr_t)((uintptr_t)gfx + gfx->unk_04), A_eDecompressionBuf2034A00);
     u32 gfx_dest = anim->GFXDest;
     u32 gfx_size = gfx->unk_00 << 2;
     call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, gfx_dest, gfx_size);
 
     /* Tilemap: width and height bytes, followed further on by the LZ77 data. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)anim->TilemapSrc + TILEMAP_LZ77_OFFSET,
-                                                          A_eDecompressionBuf2034A00);
+    bios_lz77_unpack((const void *)(uintptr_t)((uintptr_t)anim->TilemapSrc + TILEMAP_LZ77_OFFSET),
+                     A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
     u32 tilemap_base = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
@@ -3773,12 +3756,6 @@ Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
  * after decompression into the shared scratch buffer DecompBuf_2027A00.
  */
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_lz77_uncompress(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 void coordEvent_initTableHeader(u32 *dataPtr);
 /* generated wrapper: coordEvent_initTableHeader_8030B0C calls its typed function coordEvent_initTableHeader directly (C values, no guest registers) */
 static inline void call_sub_8030B0C(u32 *arg) {
@@ -3839,7 +3816,7 @@ void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5,
     buf = A_DecompBuf_2027A00;
 
     /* Compressed payload sits after the four section offsets. */
-    call_lz77_uncompress((u32)(uintptr_t)record + 0x10, buf);
+    bios_lz77_unpack((const u8 *)record + 0x10, buf);
 
     call_sub_8030B0C(G(u32, LD32((u32)(uintptr_t)record + 0x00) + buf));
     call_sub_8031600(G(u32, LD32((u32)(uintptr_t)record + 0x04) + buf));

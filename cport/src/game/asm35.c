@@ -463,10 +463,6 @@ enum {
 };
 
 /* What the cursor handler reports beyond the cursor itself; unchanged when it does not run. */
-typedef struct {
-    u32 last_row; /* index of the bottom visible row */
-    u32 wrap;     /* cursor wrap mode */
-} SubmenuCursorInfo;
 
 /* Low-sensitivity held buttons. */
 static u32 held_low_sensitivity(void) {
@@ -474,7 +470,7 @@ static u32 held_low_sensitivity(void) {
     return joypad->LowSensitivityHeld;
 }
 
-static SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCursorInfo cursor_info) {
+SubmenuCursorInfo tick_submenu(u32 prior_delta, SubMenu *item, SubmenuCursorInfo cursor_info) {
     /* the submenu state block has the SubMenu layout */
     SubMenu *state = (SubMenu *)call_submenu_getStatePtr();
     u32 scroll_delta = prior_delta;

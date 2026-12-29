@@ -452,12 +452,6 @@ Next npc_doNonCutsceneMovement_809E6DC(void) {
 
 /* ── npc_nonCutsceneMovementInit_809E704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 bios_div_SWI_Div(u32 number, u32 denom);
-/* generated wrapper: SWI_Div calls its typed function bios_div_SWI_Div directly (C values, no guest registers) */
-static inline u32 call_SWI_Div(u32 number, u32 denom) {
-    return bios_div_SWI_Div(number, denom);
-}
-
 u32 refresh_npc_interaction_area(OverworldNPCObject *npc, u32 z_radius_reach);
 
 enum {
@@ -488,7 +482,7 @@ static u32 begin_walk_step(OverworldNPCObject *npc, u32 z_radius_reach) {
     ((NPCWalkTargetRecord *)npc)->TargetY = *(u32 *)&npc->Y + (offset->y << 16);
 
     /* frames = ceil(step length / distance per frame) */
-    u32 quotient = call_SWI_Div(WALK_STEP_LENGTH, npc->MovementSpeed);
+    u32 quotient = bios_divide(WALK_STEP_LENGTH, npc->MovementSpeed).quotient;
     npc->Timer = (quotient + WALK_SPEED_UNIT - 1) >> WALK_SPEED_SHIFT;
 
     /* Per-frame delta: unit vector scaled by speed */
@@ -1427,7 +1421,7 @@ enum {
 };
 
 /* Select the NPC's facing animation, run the matching text script and enter the wait-close step. */
-static void chatbox_cur_action_init(OverworldNPCObject *npc, u32 reward_type) {
+void chatbox_cur_action_init(OverworldNPCObject *npc, u32 reward_type) {
     u32 flags = npc->UnkFlags_60;
     u32 reward_value = flags; /* what the HP memory check sees if nothing below replaces it */
 
@@ -4249,7 +4243,7 @@ static u32 npc_center_offset(u8 offset) {
 /* Register this frame's interaction areas for an active overworld NPC, then clear its
  * two area fields. Returns the radius/reach word left by the area requests; an inactive
  * NPC returns the value passed in. */
-static u32 npc_create_interaction_areas(OverworldNPCObject *npc, u32 coordsAddress, u32 radiusReach) {
+u32 npc_create_interaction_areas(OverworldNPCObject *npc, u32 coordsAddress, u32 radiusReach) {
     u32 npcFlags = (npc)->UnkFlags_60;
 
     if (npc->ObjectHeader & OBJECT_FLAG_ACTIVE) {

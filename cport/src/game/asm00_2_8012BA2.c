@@ -3389,7 +3389,7 @@ NaviStatsAddrResult navi_stats_addr_of(u32 index);
 
 /* Write a 16-bit navi stat at a byte offset into the first record of the 203CCE0 navi stats table.
  * The write is halfword-aligned: the low bit of the address is ignored. */
-static void store_navi_stats_hword(u32 offset, u16 value) {
+void store_navi_stats_hword(u32 offset, u16 value) {
     NaviStatsAddrResult record = navi_stats_addr_of(0);
     /* the record address is only available as a u32 */
     u8 *field = record.addr + offset;
@@ -4939,14 +4939,6 @@ static u32 get_positive_rng(void) {
     return R0;
 }
 
-/* register form: SWI 6 computes value % modulus, result left in R1 */
-static u32 swi6_mod(u32 value, u32 modulus) {
-    R0 = value;
-    R1 = modulus;
-    swi_call(6);
-    return R1;
-}
-
 /* register form: calls battle_setPlayerNaviStatsField0E_8015BEC outside this file, which has no typed C interface yet */
 static void set_player_navi_field0e(u32 alliance, u32 value) {
     R0 = alliance;
@@ -5020,7 +5012,7 @@ static void ai_navi_update_inner(BattleObject *battle_obj) {
 
     /* Random selection via RNG modulo table size */
     u32 rng_val = get_positive_rng();
-    u32 index = swi6_mod(rng_val, 16);
+    u32 index = (u32)bios_divide(rng_val, 16).remainder;
     u32 new_state = mark[index];
     ai_data->AiActionState = new_state;
 
@@ -19184,13 +19176,8 @@ enum {
     SHADER_BLINK_FRAME_BIT = 2  /* bit of the frame counter that alternates the shader */
 };
 
-typedef struct {
-    u32 mood;     /* the player's mood if it was queried, else the value passed in */
-    u32 leftover; /* last working value of the check that ended the function */
-} EmotionShaderResult;
-
 /* Flash opposing objects during their counter window when the player has the triggering emotion. */
-static EmotionShaderResult apply_emotion_shader_if_counter_ready(BattleObject *object, u32 mood) {
+EmotionShaderResult apply_emotion_shader_if_counter_ready(BattleObject *object, u32 mood) {
     call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 battle =
         call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4();
     if (battle.result) {
@@ -20127,7 +20114,10 @@ static inline call_battle_dispatchActorByTypeAndAIIdx_800F378_result call_battle
     return (call_battle_dispatchActorByTypeAndAIIdx_800F378_result){R3, R5, R8, R9, R10, R11, R12};
 }
 
-enum { BATTLE_MODE_6 = 6, NAVI_STAT_DIFFICULTY = 0x3E, BIOS_DIV = 6 };
+enum {
+    BATTLE_MODE_6 = 6,
+    NAVI_STAT_DIFFICULTY = 0x3E,
+};
 
 /* UnkFlags_03 bits of enemy struct 2 */
 enum {
@@ -20137,15 +20127,6 @@ enum {
     ENEMY_FLAG_ICE = 0x08,
     ENEMY_FLAG_BIT4 = 0x10
 };
-
-/* BIOS signed division: returns num / den. */
-static u32 bios_div_battleObject_initNaviObject_8016F56(
-    u32 num, u32 den) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    swi_call(BIOS_DIV);
-    return R0;
-}
 
 /* Set up a newly spawned navi battle object: sprite, element, collision data,
  * object flags, facing, AI difficulty tier, then move it to the update state. */
@@ -20241,7 +20222,7 @@ static void init_navi_object_inner(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
 
     /* AI difficulty tier: opponent's stat / 100, clamped to 1..10 */
     u32 stat = call_GetBattleNaviStatsHword(obj->Alliance ^ 1, NAVI_STAT_DIFFICULTY).r0;
-    s32 tier = bios_div_battleObject_initNaviObject_8016F56(stat, 100);
+    s32 tier = (u32)bios_divide(stat, 100).quotient;
     if (tier > 10) {
         tier = 10;
     } else if (tier <= 0) {

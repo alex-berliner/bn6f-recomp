@@ -1067,12 +1067,6 @@ Next reqBBS_813E534(void) {
 
 /* ── reqBBS_uncomp_813E5A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 /* Decompress the three graphics blobs for the BBS set selected by the request's set index.
  * The table at off_813E04C has 8-byte entries: { source for buffer A, source for buffer B }.
  * The request structure is not modified here, so the caller's register is left as it was. */
@@ -1080,9 +1074,9 @@ void decompress_bbs_set(Rec_decompress_bbs_set_r5 *request) {
     u32 set_index = request->unk_04;
     const Rec_off_813E04C *entry = &off_813E04C[set_index];
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(entry->unk_00, A_unk_2025A00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(entry->unk_04, A_unk_2029A00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(A_CompText87EE1AC, A_unk_2033A00);
+    bios_lz77_unpack((const void *)(uintptr_t)entry->unk_00, A_unk_2025A00);
+    bios_lz77_unpack((const void *)(uintptr_t)entry->unk_04, A_unk_2029A00);
+    bios_lz77_unpack((const void *)(uintptr_t)A_CompText87EE1AC, A_unk_2033A00);
 }
 
 Next reqBBS_uncomp_813E5A0(void) {
@@ -3496,17 +3490,6 @@ Next reqBBS_813F8F0(void) {
 
 /* ── reqBBS_copyTextDataToRAM ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R2, R3};
-}
-
 /* reqBBS_copyTextDataToRAM: 0813F964-0813F9A0 THUMB, bn6f reqBBS.s:2651.
  * Decompresses the three text blobs for the text slot named by byte [object+4]
  * into their RAM buffers. Returns object unchanged (r5 is preserved). */
@@ -3514,9 +3497,9 @@ Rec_copy_text_data_object *copy_text_data(Rec_copy_text_data_object *object) {
     u32 slot = object->unk_04;
     const Rec_off_813F378 *entry = &off_813F378[slot]; /* each slot is two compressed pointers */
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit(entry->unk_00, A_unk_2025A00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(entry->unk_04, A_unk_2029A00);
-    call_SWI_LZ77UnCompReadNormalWrite8bit(A_CompText87EFE14, A_unk_2033A00);
+    bios_lz77_unpack((const void *)(uintptr_t)entry->unk_00, A_unk_2025A00);
+    bios_lz77_unpack((const void *)(uintptr_t)entry->unk_04, A_unk_2029A00);
+    bios_lz77_unpack((const void *)(uintptr_t)A_CompText87EFE14, A_unk_2033A00);
 
     return object;
 }
@@ -6278,29 +6261,12 @@ static inline call_GetRNG_result call_GetRNG(void) {
 
 /* Remainder of the random byte divided by the divisor, and the absolute value of the quotient. */
 
-/* register form: SWI 6 (Divide) takes its operands in r0 and r1 and returns the quotient in r0.
- * The BIOS defines the result for a zero divisor, so the division is delegated to it. */
-static s32 bios_divide_quotient(s32 numerator, s32 divisor) {
-    R0 = (u32)numerator;
-    R1 = (u32)divisor;
-    swi_call(6);
-    return (s32)R0;
-}
-
-/* register form: SWI 6 (Divide) leaves the remainder in r1. */
-static s32 bios_divide_remainder(s32 numerator, s32 divisor) {
-    R0 = (u32)numerator;
-    R1 = (u32)divisor;
-    swi_call(6);
-    return (s32)R1;
-}
-
 /* Random byte modulo the divisor, with the sign rules of the BIOS Divide. */
 DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw) {
     s32 divisor = divisor_raw;
     s32 numerator = call_GetRNG().rng_value & 0xFF;
-    s32 quotient = bios_divide_quotient(numerator, divisor);
-    s32 remainder = bios_divide_remainder(numerator, divisor);
+    s32 quotient = bios_divide(numerator, divisor).quotient;
+    s32 remainder = bios_divide(numerator, divisor).remainder;
     DivideResult_reqBBS_81409D0 result;
 
     if (quotient < 0) {

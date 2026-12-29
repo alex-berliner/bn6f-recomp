@@ -769,16 +769,6 @@ typedef struct {
     u32 r7;
 } PanelPickResult;
 
-/* register form: SWI 6 (Div) reads r0 (numerator) and r1 (denominator) and leaves
- * r3 = |quotient| behind. The original's r3 output depends on that, so the BIOS call
- * has to run through swi_call. The quotient is returned but not needed. */
-static u32 bios_div_battle_pickRandomRegionPanel(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Removes the first entry equal to `value` by shifting the later entries down one slot.
  * Returns the new count. The copy loop reads the byte just past the last entry, as the
  * original does. */
@@ -840,8 +830,7 @@ static PanelPickResult pick_random_region_panel(BattleObject *battle_object, u8 
     /* The original keeps the count in r7 across the RNG call and divides by it, so the
      * divisor is the count after removal. The count is at least 1 here. */
     rng = call_GetPositiveSignedRNG_battle_pickRandomRegionPanel();
-    bios_div_battle_pickRandomRegionPanel(rng.r0, count);
-    index = (s32)rng.r0 % (s32)count;
+    index = bios_divide(rng.r0, count).remainder;
 
     entry = list[index];
     res.r0 = entry & 7;
@@ -5946,7 +5935,7 @@ enum {
  * Returns the approach column and 0 when a column is chosen.
  * Otherwise the column is 0; the second value is 0 if the target has no HP, else it keeps
  * what the last callee left. pick_scratch changes only when a random panel is picked. */
-static RushApproachColumn choose_approach_column(BattleObject *object, AIAttackVars *attack_vars, u32 *pick_scratch) {
+RushApproachColumn choose_approach_column(BattleObject *object, AIAttackVars *attack_vars, u32 *pick_scratch) {
     /* Random-panel rush: take the column from a random target panel. */
     if (object->ExtraVars[EXTRA_VAR_PICK_RANDOM_PANEL] != 0) {
         PanelPickResult_ai_rushPickRandomTargetPanel pick =
@@ -6028,21 +6017,13 @@ Next ai_rushPickRandomTargetPanel(void) {
 }
 
 /* ── sub_810FA4C ── */
-enum { SWI_DIV = 6, GAUGE_STEPS = 5 };
-
-/* BIOS Div: signed num / den, returning the quotient. */
-static s32 bios_div_sub_810FA4C(s32 num, s32 den) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = (u32)num;
-    R1 = (u32)den;
-    swi_call(SWI_DIV);
-    return (s32)R0;
-}
+enum { GAUGE_STEPS = 5 };
 
 /* Which fifth (0-4) of `max` the `value` falls in. A quotient of exactly 5
  * (e.g. value == max) counts as the top fifth. */
 u32 get_fifth_of_max(s32 value, s32 max) {
-    s32 step_size = bios_div_sub_810FA4C(max, GAUGE_STEPS);
-    s32 step = bios_div_sub_810FA4C(value, step_size);
+    s32 step_size = bios_divide(max, GAUGE_STEPS).quotient;
+    s32 step = bios_divide(value, step_size).quotient;
 
     if (step == GAUGE_STEPS) {
         step = GAUGE_STEPS - 1;
@@ -6848,13 +6829,6 @@ static inline call_object_setAttack0_result_ai_dashAttackInit call_object_setAtt
     return (call_object_setAttack0_result_ai_dashAttackInit){R2, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-static u32 dash_bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 typedef struct {
     u32 r1;
     u32 r3;
@@ -6893,10 +6867,10 @@ static DashAttackInitResult init_dash_attack(AIData *aiData, BattleObject *objec
     object->XVelocity = direction * speed;
 
     /* Compute the travel time for one panel and its phase increment. */
-    u32 framesPerPanel = dash_bios_div(0x280000, speed);
+    u32 framesPerPanel = (u32)bios_divide(0x280000, speed).quotient;
     object->ExtraByte75 = framesPerPanel;
     if (framesPerPanel != 0) {
-        u32 phaseStep = dash_bios_div(0x80, framesPerPanel);
+        u32 phaseStep = (u32)bios_divide(0x80, framesPerPanel).quotient;
         object->ExtraByte76 = phaseStep;
     }
 
@@ -7404,15 +7378,6 @@ call_GetPositiveSignedRNG_battle_pickRandomPanelFromOffsetList(void) {
 #define MAX_PANEL_CANDIDATES 0x1C
 #define OFFSET_LIST_END      0x7F
 
-/* register form: BIOS Div (svc 6) takes r0/r1 and returns the remainder in r1;
- * it also leaves the quotient's magnitude in r3, which callers of this function see. */
-static u32 bios_div_remainder_battle_pickRandomPanelFromOffsetList(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Apply each (dx, dy) of the list to the origin panel, with dx mirrored by the alliance's
  * facing direction. Keep the panels that pass the parameter check and are not on the
  * object's own row, then pick one of them at random. */
@@ -7451,7 +7416,7 @@ PanelPick_battle_pickRandomPanelFromOffsetList pick_random_panel_battle_pickRand
     PanelPick_battle_pickRandomPanelFromOffsetList pick = {0, lastY, count};
     if (count != 0) {
         u32 random = call_GetPositiveSignedRNG_battle_pickRandomPanelFromOffsetList().r0;
-        u32 panel = candidates[bios_div_remainder_battle_pickRandomPanelFromOffsetList(random, count)];
+        u32 panel = candidates[(u32)bios_divide(random, count).remainder];
         pick.x = panel & 7;
         pick.y = panel >> 4;
     }
@@ -9978,14 +9943,6 @@ Next ai_hoverFlightUpdate(void) {
 #define LUNGE_X_SCALE 0x280000
 #define LUNGE_Y_SCALE 0x180000
 
-/* register form: BIOS SVC 6 (signed DIV) consumes/produces R0 and R1 as guest registers. */
-static u32 bios_div_ai_lungeAttackInit(s32 dividend, s32 divisor) {
-    R0 = (u32)dividend;
-    R1 = (u32)divisor;
-    swi_call(6);
-    return R0;
-}
-
 /* Initialise a lunge attack: set velocity from the AI-version speed table,
  * orient it toward the target panel, and compute per-frame sub-pixel steps
  * via BIOS signed division. */
@@ -10010,7 +9967,7 @@ void ai_lunge_attack_init(AIData *ai_data, BattleObject *battle_obj) {
     }
     battle_obj->XVelocity = xv;
 
-    u32 step_x = bios_div_ai_lungeAttackInit(dx * LUNGE_X_SCALE, xv);
+    u32 step_x = (u32)bios_divide(dx * LUNGE_X_SCALE, xv).quotient;
     ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_X, step_x);
 
     /* --- Y axis --- */
@@ -10024,7 +9981,7 @@ void ai_lunge_attack_init(AIData *ai_data, BattleObject *battle_obj) {
     }
     battle_obj->YVelocity = yv;
 
-    u32 step_y = bios_div_ai_lungeAttackInit(dy * LUNGE_Y_SCALE, yv);
+    u32 step_y = (u32)bios_divide(dy * LUNGE_Y_SCALE, yv).quotient;
     ST16((u32)(uintptr_t)battle_obj + LUNGE_STEP_Y, step_y);
 }
 
@@ -11985,15 +11942,6 @@ call_GetPositiveSignedRNG_ai_pickRandomOffRowPanelFromOffsets(void) {
 /* Max number of candidate panels the original's stack buffer can hold (0x1C bytes). */
 #define MAX_CANDIDATE_PANELS 28
 
-/* Division BIOS call (svc 6): returns the remainder (r1). */
-static u32 bios_div_remainder_ai_pickRandomOffRowPanelFromOffsets(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Walk a list of (dx, dy) panel offsets (terminated by 0x7F), mirror dx by the
  * alliance direction of allianceObj, and collect every panel that passes the
  * panel-parameter check and is not on the same row as the object (byte 0x13 of obj).
@@ -12034,7 +11982,7 @@ static u32 ai_pickRandomOffRowPanelFromOffsets_impl_inner(u32 baseX, u32 baseY, 
 
     {
         u32 rng = call_GetPositiveSignedRNG_ai_pickRandomOffRowPanelFromOffsets().r0;
-        u32 index = bios_div_remainder_ai_pickRandomOffRowPanelFromOffsets(rng, count);
+        u32 index = (u32)bios_divide(rng, count).remainder;
         u32 packed = candidates[index];
         *outY = packed >> 4;
         return packed & 7;
@@ -13049,15 +12997,6 @@ typedef struct {
     BattleObject *r5;
 } SpawnVariantResult;
 
-/* register form: BIOS SWI 6 (Div) computes R0/R1, leaves remainder in R1.
-   Used to pick a random panel index from the region buffer. */
-static u32 bios_div_remainder(u32 dividend, u32 divisor) {
-    R0 = dividend;
-    R1 = divisor;
-    swi_call(6);
-    return R1;
-}
-
 /* register form: call a panel-region variant through a jump-table address;
    callee reads R4 (buffer) and R5 (object), returns results in R0/R1/R2/R5.
    R0 (object flags), R1 (flag mask) and R6 (handler address) are as the original leaves them at the call. */
@@ -13110,7 +13049,7 @@ static SpawnVariantResult ai_attackSpawnVariant_compute(u32 index, BattleObject 
     u32 region_count = region.r0;
     call_GetPositiveSignedRNG_ai_attackSpawnVariant();
     /* register form: read RNG dividend left in R0 by GetPositiveSignedRNG wrapper */
-    u32 remainder = bios_div_remainder(R0, region_count);
+    u32 remainder = (u32)bios_divide(R0, region_count).remainder;
     u32 panel_byte = LD8((u32)(uintptr_t)buf + remainder);
 
     /* Pack (upper nibble << 24) | (low 3 bits << 16) | (0x28 << 8) | step_timer into an attack ID. */
@@ -18483,14 +18422,6 @@ static inline call_object_exitAttackState_801171C_result_sub_8113350 call_object
 #define SLIDE_TIME_NUMERATOR 0x280000
 
 /* BIOS Div (SWI 6): returns numerator / denominator. Division is done by the BIOS. */
-/* register form: the BIOS call takes its operands in r0 and r1 and returns the quotient in r0 */
-static u32 bios_div_sub_8113350(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Reserve the panel the object is sliding onto and play the reservation sound. */
 static void reserve_destination_panel(BattleObject *object) {
     u32 panelX = object->PanelX;
@@ -18509,7 +18440,7 @@ static void set_slide_velocity(BattleObject *object, AIAttackVars *attackVars) {
     u32 scratch = attackVars->ScratchVarWord;
     object->XVelocity = facing * scratch;
 
-    u32 stepTime = bios_div_sub_8113350(SLIDE_TIME_NUMERATOR, scratch);
+    u32 stepTime = (u32)bios_divide(SLIDE_TIME_NUMERATOR, scratch).quotient;
     attackVars->StepTimer = stepTime;
     attackVars->ChargeCycles = stepTime;
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_START;
@@ -24600,15 +24531,6 @@ static void leave_collision_data_in_r3(u32 collision) {
     R3 = collision;
 }
 
-/* BIOS Div (svc 6): returns numerator / denominator */
-static u32 bios_divide_ai_attackVars_runMoveStep_8115272(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* End the movement: hold for the attack's duration and advance to the next attack state */
 static void stop_moving(u32 obj, AIAttackVars *vars) {
     vars->StepTimer = vars->AttackDuration;
@@ -24690,7 +24612,7 @@ static void run_move_step(BattleObject *obj, AIAttackVars *vars) {
         vars->TargetPanelY = target_y;
 
         /* frames needed to cross one panel; ScratchVar is the speed */
-        u32 step_frames = bios_divide_ai_attackVars_runMoveStep_8115272(PANEL_STEP_DISTANCE, vars->ScratchVarWord);
+        u32 step_frames = (u32)bios_divide(PANEL_STEP_DISTANCE, vars->ScratchVarWord).quotient;
         vars->StepTimer = step_frames;
         vars->ChargeCycles = step_frames >> 1;
     }
@@ -25167,7 +25089,7 @@ static void ai_attack_substep_tick_inner(AIAttackVars *attack_vars, BattleObject
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void ai_attack_substep_tick(AIAttackVars *attack_vars, BattleObject *attacker) {
+void ai_attack_substep_tick(AIAttackVars *attack_vars, BattleObject *attacker) {
     u32 kept_r5 = R5, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)attacker;
@@ -26614,15 +26536,6 @@ typedef struct {
     u32 extra3;
 } EnemyFrontPanelResult;
 
-/* register form: BIOS Div returns the remainder in r1 and the absolute quotient in r3. */
-static u32 enemy_front_panel_remainder(u32 dividend, u32 divisor, u32 *quotient) {
-    R0 = dividend;
-    R1 = divisor;
-    swi_call(6);
-    *quotient = R3;
-    return R1;
-}
-
 /* register form: The candidate list lives on the guest stack. Its address is
  * returned in r2, and removing a panel copies one byte past the list. */
 static EnemyFrontPanelResult pick_panel_in_front_of_enemies(u32 saved4, BattleObject *self, u32 saved6,
@@ -26728,8 +26641,9 @@ static EnemyFrontPanelResult pick_panel_in_front_of_enemies(u32 saved4, BattleOb
             }
 
             u32 random = call_GetPositiveSignedRNG_ai_pickPanelInFrontOfEnemies().r0;
-            u32 index = enemy_front_panel_remainder(random, count, &result.extra3);
-            u32 panel = LD8(panels + index);
+            BiosDivision pick = bios_divide(random, count);
+            result.extra3 = pick.magnitude;
+            u32 panel = LD8(panels + pick.remainder);
             result.x = panel & 7;
             result.y = panel >> 4;
             result.extra2 = panels;
@@ -27902,16 +27816,6 @@ static inline call_object_updateCollisionPanels_result_sub_8116414 call_object_u
 #define SPAWN_PANEL_X 7
 #define DIV_NUMERATOR 0x4000
 
-/* BIOS Div (svc 6): returns the quotient in R0. The BIOS also leaves
- * |quotient| in R3, which the original's caller sees, so R3 is left alone. */
-static u32 bios_div_sub_8116414(u32 numerator,
-                                u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Put the object on panel X 7, clear its timers, then load the
  * version-dependent timer limits from the tables.
  * Returns the value stored in field 0x64 (the original's final r0). */
@@ -27930,7 +27834,7 @@ static u32 object_init_timers(BattleObject *obj) {
     limit = byte_811645C[version];
     obj->ExtraHalf62 = limit;
 
-    quotient = bios_div_sub_8116414(DIV_NUMERATOR, limit);
+    quotient = (u32)bios_divide(DIV_NUMERATOR, limit).quotient;
     obj->ExtraHalf66 = quotient;
 
     version = obj->AIDataPtr->Version_16;
@@ -28235,15 +28139,6 @@ enum {
     BATTLE_OBJECT_HP_RECIPROCAL = 0x80 /* object offset of the stored 0x4000 / MaxHP */
 };
 
-/* BIOS Div (svc 6): returns the quotient. The BIOS also leaves its usual values in r1 and r3. */
-static u32 bios_div_object_setupOfffieldHpReciprocal(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Place a battle object off the field and store the reciprocal of its max HP.
  * Returns that reciprocal. */
 static u32 setup_offfield_hp_reciprocal(BattleObject *object) {
@@ -28254,7 +28149,7 @@ static u32 setup_offfield_hp_reciprocal(BattleObject *object) {
     call_object_setCoordinatesFromPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
     call_object_updateCollisionPanels_object_setupOfffieldHpReciprocal((uintptr_t)object);
 
-    reciprocal = bios_div_object_setupOfffieldHpReciprocal(HP_RECIPROCAL_NUMERATOR, object->MaxHP);
+    reciprocal = (u32)bios_divide(HP_RECIPROCAL_NUMERATOR, object->MaxHP).quotient;
     ST16((uintptr_t)object + BATTLE_OBJECT_HP_RECIPROCAL, reciprocal);
     return reciprocal;
 }
@@ -30552,17 +30447,6 @@ static inline call_sprite_setUnk0x2c_result call_sprite_setUnk0x2c(u32 r0, u32 r
 #define MASK_BIT_SECOND_DRAW  0x10000000u
 #define MASK_BIT_SECOND_STATE 0x00040000u
 
-/* One BIOS svc 6 (Random) draw: inputs r0/r1, outputs r0/r1. */
-static u32 bios_random(u32 r0_in, u32 r1_in, u32 *r1_out) {
-    /* register form: svc 6 is a BIOS service that consumes and returns r0/r1 */
-    R0 = r0_in;
-    R1 = r1_in;
-    swi_call(6);
-    u32 result = R0;
-    *r1_out = R1;
-    return result;
-}
-
 /* ARM register-shift LSR (no flags): shift amount is the low byte; a count
  * of 32 or more yields zero. */
 static u32 lsr_byte(u32 value, u32 amount) {
@@ -30585,10 +30469,9 @@ static u32 build_sprite_mask(u32 first_draw, u32 second_draw, u32 second_state) 
 }
 
 void draw_sprite_random_mask(u32 first_seed, u32 object) {
-    u32 first_state, second_draw, second_state;
-    u32 first_draw = bios_random(first_seed, 0x64, &first_state);
-    second_draw = bios_random(first_state, 0x0A, &second_state);
-    call_sprite_setUnk0x2c(build_sprite_mask(first_draw, second_draw, second_state), object);
+    BiosDivision hundreds = bios_divide(first_seed, 100);
+    BiosDivision tens = bios_divide(hundreds.remainder, 10);
+    call_sprite_setUnk0x2c(build_sprite_mask(hundreds.quotient, tens.quotient, tens.remainder), object);
 }
 
 Next sprite_setRandomMask_81170C0(void) {
@@ -36399,7 +36282,7 @@ enum {
 
 /* Set up a battle object as the panel cursor and run its first update. `owner`
  * supplies the cursor row. Returns what the update leaves. */
-static SpriteUpdateResult init_panel_cursor(S2008450 *object, SubMenu *owner) {
+SpriteUpdateResult init_panel_cursor(S2008450 *object, SubMenu *owner) {
     u32 row;
 
     object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;

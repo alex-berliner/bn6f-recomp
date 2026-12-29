@@ -2033,7 +2033,7 @@ enum {
 /* Advance a downward fade by one update. While the level is above the end level,
  * fill the two software palette slots with a gray of that brightness and reload
  * the sprite palettes; otherwise hand off to the screen fade routine. */
-static void update_fade_down(ScreenFade *fade) {
+void update_fade_down(ScreenFade *fade) {
     GreyCountdownHeader *header = (GreyCountdownHeader *)fade->pad_00;
     GreyCountdownState *state = (GreyCountdownState *)fade->pad_04;
     s32 level = state->Level;
@@ -2833,14 +2833,6 @@ static inline call_win_buildDiagonalEdgeTable_result_sub_8006A6C call_win_buildD
 #define EDGE_ENTRY_SIZE 8 /* bytes of the edge table per scanline */
 #define EDGE_TABLE_SIZE (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
 #define EMPTY_LINE_LEFT 0xFF
-#define SWI_SQRT        8
-
-/* BIOS square root. */
-static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (noted by the tool) */
-    R0 = value;
-    swi_call(SWI_SQRT);
-    return R0;
-}
 
 /* Window edges (left << 8 | right) of the circle's scanline with the given half width,
  * clipped to the screen. A line entirely off screen gets left = 0xFF, right = 0. */
@@ -2889,7 +2881,7 @@ void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
 
     /* the circle itself, top and bottom halves at once */
     do {
-        u32 halfWidth = bios_sqrt(radius * radius - dy * dy);
+        u32 halfWidth = bios_square_root(radius * radius - dy * dy);
         u32 edges = circle_line_edges(centerX, halfWidth);
 
         upperOffset = line * EDGE_ENTRY_SIZE;
@@ -2924,13 +2916,6 @@ Next win_buildCircleEdgeTable_8006A6C(void) {
 /* Bit 15 of the left-edge difference: set when the left edge lies left of the screen. */
 #define SPAN_LEFT_EDGE_NEGATIVE_BIT 0x8000
 
-/* BIOS Sqrt: integer square root. */
-static u32 bios_sqrt_sub_8006B3A(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
-    R0 = value;
-    swi_call(8);
-    return R0;
-}
-
 /* Horizontal span of a circular window on one scanline, as a WINxH value (left << 8 | right).
  * rowOffset is the line's distance from the circle's center row.
  * Returns 0 if the line is outside the circle's radius. */
@@ -2943,7 +2928,7 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
 
     /* Half chord length, measured at the far side of this line */
     edgeY = rowOffset + 1;
-    halfWidth = bios_sqrt_sub_8006B3A(radius * radius - edgeY * edgeY);
+    halfWidth = bios_square_root(radius * radius - edgeY * edgeY);
 
     /* Right edge: only the low 17 bits matter; negative or overflowed hides the line */
     rightSum = halfWidth + centerX;
@@ -3298,7 +3283,7 @@ Next gameState_GetUnk74_8006DEC(void) {
  * low byte of the cipher key word. The key word is written back afterwards,
  * unchanged. The loop always runs once, so a length of 0 touches the byte just
  * before the buffer, as the original does. */
-static void encryption_xor_buffer(u8 *buffer, u32 length) {
+void encryption_xor_buffer(u8 *buffer, u32 length) {
     /* Cipher key word, kept in the unused extra toolkit pointers block. */
     u32 key = eUnusedExtraToolkitPtrsOffset.unk_04;
     /* Signed index: a length of 0 gives -1, the byte before the buffer. */
@@ -5632,12 +5617,6 @@ static inline void call_queue_gfx_transfers_in_list(u32 dataRefs) {
     queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, dataRefs));
 }
 
-void lz77_uncomp_read_normal_write16(u32 src, u32 dst);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite16bit calls its typed function lz77_uncomp_read_normal_write16 directly (C values, no guest registers) */
-static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
-    lz77_uncomp_read_normal_write16(src, dst);
-}
-
 enum {
     SCENE_TILE_BUFFER_VRAM = 0x6008000, /* VRAM area cleared before the scene loads */
     SCENE_TILE_BUFFER_BYTES = 0x40,
@@ -5652,7 +5631,7 @@ static void load_scene_gfx(void) {
     zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
     zero_fill_by_word(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
     call_queue_gfx_transfers_in_list(A_off_80075F0);
-    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, SCENE_TILE_SET_VRAM);
+    bios_lz77_unpack_vram((const void *)(uintptr_t)A_sceneTileSetLz77_86DDBA0, SCENE_TILE_SET_VRAM);
 }
 
 /* loadSceneGfx_80075CA(): no arguments and no computed results */
@@ -8418,7 +8397,7 @@ static inline u32 call_GetBattleEffects_battle_showCommError(void) {
 }
 
 PauseBattleResult pause_battle(void);
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 sub_80062EC_result run_sub_80062EC(u32 slot);

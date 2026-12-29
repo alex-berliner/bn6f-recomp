@@ -2397,134 +2397,70 @@ Next t3_clearWhileScreenFade(void) {
 }
 
 /* ── pet_saveDialogUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-    bool z, n, c, v;
-} call_IsScreenFadeActive_result_pet_saveDialogUpdate;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_pet_saveDialogUpdate call_IsScreenFadeActive_pet_saveDialogUpdate(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_pet_saveDialogUpdate){
-        R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result_pet_saveDialogUpdate;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_pet_saveDialogUpdate
-call_chatbox_mask_eFlags2009F38_pet_saveDialogUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_pet_saveDialogUpdate){R0, R1, ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r2;
-} call_chatbox_clear_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2009F38_pet_saveDialogUpdate(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-    return (call_chatbox_clear_eFlags2009F38_result){R2};
-}
-
-typedef struct {
-    bool z, n;
-} call_TestEventFlagFromImmediate_result_pet_saveDialogUpdate;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_pet_saveDialogUpdate
-call_TestEventFlagFromImmediate_pet_saveDialogUpdate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_pet_saveDialogUpdate){ZERO_FLAG(), NEGATIVE_FLAG()};
-}
-
-typedef struct {
-    u32 r0, r1, r2, r3, r4, r5, r6, r7;
-    bool z, n, c, v;
-} call_submenu_runTextScript_result_pet_saveDialogUpdate;
-/* register form: generated wrapper: submenu_runTextScript has no typed C interface yet */
-static inline call_submenu_runTextScript_result_pet_saveDialogUpdate call_submenu_runTextScript_pet_saveDialogUpdate(
-    u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_runTextScript);
-    return (call_submenu_runTextScript_result_pet_saveDialogUpdate){
-        R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
-}
-
-/* Offsets into the PET submenu's state block (r5). */
-enum {
-    SAVE_MENU_STATE_1 = 1,
-    SAVE_MENU_STATE_2 = 2,
-    SAVE_MENU_STATE_3 = 3,
-};
+u32 screen_fade_active_flag(void);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 clear_eflags_bits(u32 mask);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void run_submenu_text_script(u32 script_index);
 
 enum {
+    SAVE_CHATBOX_REQUEST_FLAG = 0x8, /* chatbox flag that starts the save dialog */
+    SAVE_CHATBOX_CLEAR_FLAG = 0x40,  /* chatbox flag cleared before the save script runs */
     SAVE_DIALOG_NEXT_STEP = 0x14,
     SAVE_SCRIPT_NORMAL = 0x35,
     SAVE_SCRIPT_COMM_SAVE_DISABLED = 0x39,
 };
 
-/* Once IsScreenFadeActive reports a non-zero result, reset the submenu's state bytes.
- * Returns what the original leaves in r0. */
-static u32 save_dialog_wait_for_fade(Rec_save_dialog_wait_for_fade_menu *menu) {
-    call_IsScreenFadeActive_result_pet_saveDialogUpdate fade = call_IsScreenFadeActive_pet_saveDialogUpdate();
+/* Unless the screen fade check reports active, reset the submenu's step bytes.
+ * Returns the fade flag while waiting, 0 after the reset. */
+static u32 save_dialog_wait_for_fade(SubMenu *menu) {
+    u32 fade_active = screen_fade_active_flag();
 
-    if (fade.z) {
-        return fade.r0;
+    if (fade_active == 1) {
+        return fade_active;
     }
 
-    menu->unk_01 = 0;
-    menu->unk_02 = 0;
-    menu->unk_03 = 0;
+    menu->JumpOffset01 = 0;
+    menu->JumpOffset02 = 0;
+    menu->JumpOffset03 = 0;
     return 0;
 }
 
-/* register form: the script id is also left in r6, which is live across the call to
- * submenu_runTextScript and visible to the caller afterwards. */
-static void run_save_script(u32 script, u32 r4, u32 menu) {
-    R6 = script;
-    call_submenu_runTextScript_pet_saveDialogUpdate(script, r4, menu);
-}
-
-/* When the chatbox raises flag 8, acknowledge it, advance the dialog and run the
- * save text script (a different one if saving is disabled during PET comm). */
-static void save_dialog_start_script(u32 r4, SubMenu *menu) {
+/* When the chatbox raises the request flag, clear the other chatbox flag, advance the
+ * dialog and run the save text script (a different one if saving is disabled during
+ * PET comm). Returns the script that was run, else previous_script unchanged. */
+static u32 save_dialog_start_script(SubMenu *menu, u32 previous_script) {
+    EventFlagByte comm_save_disabled;
     u32 script;
 
-    if (call_chatbox_mask_eFlags2009F38_pet_saveDialogUpdate(8).z) {
-        return;
+    if (chatbox_mask_eFlags(SAVE_CHATBOX_REQUEST_FLAG) == 0) {
+        return previous_script;
     }
 
-    call_chatbox_clear_eFlags2009F38_pet_saveDialogUpdate(0x40);
+    clear_eflags_bits(SAVE_CHATBOX_CLEAR_FLAG);
     menu->JumpOffset02 = SAVE_DIALOG_NEXT_STEP;
 
     script = SAVE_SCRIPT_NORMAL;
-    if (!call_TestEventFlagFromImmediate_pet_saveDialogUpdate(EVENT_PET_COMM_SAVE_DISABLED >> 8,
-                                                              EVENT_PET_COMM_SAVE_DISABLED & 0xFF)
-             .z) {
+    comm_save_disabled =
+        story_flag_test_from_immediate(EVENT_PET_COMM_SAVE_DISABLED >> 8, EVENT_PET_COMM_SAVE_DISABLED & 0xFF);
+    if ((comm_save_disabled.value & comm_save_disabled.mask) != 0) {
         script = SAVE_SCRIPT_COMM_SAVE_DISABLED;
     }
 
-    run_save_script(script, r4, (u32)(uintptr_t)menu);
+    run_submenu_text_script(script);
+    return script;
 }
 
 /* pet_saveDialogUpdate(r5 = submenu state) */
 Next pet_saveDialogUpdate(void) {
-    R0 = save_dialog_wait_for_fade(G(Rec_save_dialog_wait_for_fade_menu, R5));
-    SET_FLAGS_NZ(0); /* Z set, N clear on both paths; C and V come from the fade check */
+    R0 = save_dialog_wait_for_fade(G(SubMenu, R5));
+    SET_FLAGS_NZ(0); /* Z set, N clear on both paths */
     RETURN_TO_CALLER();
 }
 
-/* loc_8126FC4(r4, r5 = submenu state) */
+/* loc_8126FC4(r5 = submenu state); r6 is left holding the script that was run */
 Next loc_8126FC4(void) {
-    save_dialog_start_script(R4, G(SubMenu, R5));
+    R6 = save_dialog_start_script(G(SubMenu, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2537,7 +2473,7 @@ void dispatch_next_cmd(BattleObject *obj);
 void draw_battle_chip_cursor_oam(SubMenu *cursor);
 u32 screen_fade_active_flag(void);
 u32 clear_eflags_bits(u32 mask);
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 void reset_entity_records(void);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 u32 hide_chatbox_visible(void);
@@ -15983,12 +15919,6 @@ static inline u32 call_eStruct200BC30_getJumpOffset00(void) {
     return read_jump_offset00().offset_byte;
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 enum {
@@ -16006,7 +15936,7 @@ u32 load_entity_jump_offset00_gfx(SubMenu *entity) {
     u32 src = off_812B55C[table_offset / sizeof(*off_812B55C)];
     u32 decomp_buf = A_eDecompBuffer2013A00;
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit(src, decomp_buf);
+    bios_lz77_unpack((const void *)(uintptr_t)src, decomp_buf);
     queue_eight_word_transfer(decomp_buf + DECOMP_HEADER_BYTES, JUMP_GFX_VRAM_DEST, JUMP_GFX_SIZE_BYTES);
 
     entity->MenuFlags |= ENTITY_FLAG_JUMP00_GFX;

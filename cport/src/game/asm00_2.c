@@ -7091,7 +7091,7 @@ typedef struct {
  * scratch ends as the row size, an idle object's HP, or what the last spawn left;
  * sound_param is what the spawn hands on to the sound call;
  * depth is changed only when something spawns. */
-static void tick_and_spawn_alliance_effects(const BattleObject *object, u32 *scratch, u32 *sound_param, u32 *depth) {
+void tick_and_spawn_alliance_effects(const BattleObject *object, u32 *scratch, u32 *sound_param, u32 *depth) {
     u32 alliance = object->Alliance;
     BattleObject **row =
         ((BattleStateObjectList_battle_allianceTickAndSpawnEffects_801050C *)eToolkit.BattleStatePtr)->slots[alliance];
@@ -10888,8 +10888,8 @@ static DamageOutcome hit_battle_object(u32 kind, u32 damage, BattleObject *objec
 }
 
 /* Spawn the hit effect, total the panel damage and apply it to the object's HP. */
-static DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObject *object, bool carry, bool overflow,
-                                            u32 *lastDataAddress) {
+DamageOutcome apply_collision_damage(u32 kind, u32 spawnArg2, BattleObject *object, bool carry, bool overflow,
+                                     u32 *lastDataAddress) {
     DamageOutcome out;
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE total;
     u32 damage;
@@ -21203,15 +21203,6 @@ static inline call_sub_800B79A_result call_sub_800B79A(u32 r0, u32 r2, u32 r3, u
     return (call_sub_800B79A_result){R1, R2, R3, G(Rec_sub_800B79A_result_r4, R4), R5, R8, R9, R10, R11, R12};
 }
 
-/* BIOS Div (SWI 6): returns the quotient in r0. The BIOS also leaves |quotient| in r3,
- * which the caller computes itself (see the heal-bonus stage). */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Called when the player or an AI uses a chip. Looks up the chip's attack parameters,
  * lets the dispatcher swap the chip, writes the results into the attack-vars block,
  * applies the chip's effects, and returns a byte from the chip record. */
@@ -21355,7 +21346,7 @@ UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_useChipRelated_80127C0(0x2C, battle);
     if ((navStat.r0 == 6 || navStat.r0 == 0x12) && LD8(chipRec + 4) == 2 && (LD8(chipRec + 9) & 1) == 0) {
         u32 healStat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(0x3E, (u32)(uintptr_t)battle).r0;
-        u32 quotient = bios_div(healStat + 0x13, 0x14);
+        u32 quotient = (u32)bios_divide(healStat + 0x13, 0x14).quotient;
         u32 magnitude = quotient;
         if ((s32)quotient < 0) {
             magnitude = 0u - quotient;

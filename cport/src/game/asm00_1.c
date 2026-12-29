@@ -2660,7 +2660,7 @@ enum {
  * bitmask, clear its header flags and make its sprite unscalable.
  * `object` is the address of the object's header. Returns what making the
  * sprite unscalable leaves behind. */
-static UnscalableResult release_ow_player_object(ObjectHeader *object) {
+UnscalableResult release_ow_player_object(ObjectHeader *object) {
     /* NOT LEVEL 1: the exported free_ow_player_object takes the header's address
      * as a number. This cast can only go once that prototype and its callers
      * take ObjectHeader *. */

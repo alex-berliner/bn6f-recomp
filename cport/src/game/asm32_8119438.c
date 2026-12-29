@@ -8472,11 +8472,6 @@ enum {
 #define FLAG_WRAP_PAST_ZERO    (1u << 1)
 
 /* The setup result, plus the palette table address and sprite block address it leaves behind. */
-typedef struct {
-    SpriteSetupResult_battle_setupObjectSpriteFromEntry setup;
-    u32 palette_table;
-    u32 sprite_block;
-} EntrySpriteOutcome;
 
 /* Build the result, choosing two addends whose sum produces the given N, Z, C and V. */
 static SpriteSetupResult_battle_setupObjectSpriteFromEntry sprite_setup_result(u32 value, u32 detail, bool negative,
@@ -8501,7 +8496,7 @@ static SpriteSetupResult_battle_setupObjectSpriteFromEntry sprite_setup_result(u
 
 /* Set up the sprite of the battle object named by this object's entry in the entry list.
  * If the entry position falls outside the list, nothing is done and the two addresses are returned as passed in. */
-static EntrySpriteOutcome set_up_entry_sprite(S2008450 *sprite, u32 palette_table, u32 sprite_block) {
+EntrySpriteOutcome set_up_entry_sprite(S2008450 *sprite, u32 palette_table, u32 sprite_block) {
     u32 slot = sprite->Param1;
     s32 position = word_20377A4 + slot - ENTRY_POSITION_BASE;
     if (position < 0) {
@@ -11447,12 +11442,6 @@ static inline call_getStructFrom2008450_result_sub_811C2A8 call_getStructFrom200
     return (call_getStructFrom2008450_result_sub_811C2A8){(u32)(uintptr_t)result.address, result.flagByte == 0};
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 typedef struct {
     u32 r4, r5, r6;
 } call_initGuiSprite_8002770_result_sub_811C2A8;
@@ -11546,7 +11535,7 @@ u32 setup_battle_sprite_sub_811C2A8(u32 slot_index, u32 struct_key, u32 r6_in) {
      * decompressed into the scratch buffer. */
     u32 gfx_arg = A_SpritePointerArr811C3A4;
     if (entry & SPRITE_GFX_COMPRESSED) {
-        call_SWI_LZ77UnCompReadNormalWrite8bit(entry & SPRITE_GFX_ADDR_MASK, A_unk_201D2F8);
+        bios_lz77_unpack((const void *)(uintptr_t)(entry & SPRITE_GFX_ADDR_MASK), A_unk_201D2F8);
         gfx_arg = A_unk_201D2F8 + 4;
     }
 

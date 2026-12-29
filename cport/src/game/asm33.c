@@ -358,12 +358,6 @@ static inline u32 call_GetCurPETNavi(void) {
     return read_cur_pet_navi().navi;
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 /* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
 static inline void call_CopyBytes(u8 *src, u8 *dst, u32 count) {
@@ -409,7 +403,7 @@ void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf) {
     }
 
     /* The table address arrives as a number from the callers. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit(bank_table[entry], (uintptr_t)out_buf);
+    bios_lz77_unpack((const void *)(uintptr_t)bank_table[entry], (uintptr_t)out_buf);
 
     /* The upper 24 bits of the first word are a length in bytes, header included. */
     size = (*out_buf >> 8) - LZ77_HEADER_SIZE;
@@ -7496,16 +7490,12 @@ void load_scene_backgrounds(Rec_load_scene_backgrounds_scene_ptr *scene_ptr);
 CopyTilesResult redraw_object_tiles(SubMenu *obj);
 
 /* What the transition frame leaves behind for its caller. */
-typedef struct {
-    u32 entity;       /* address of the battle submenu */
-    u32 tile_end_col; /* end column of the tile redraw, if one ran */
-    u32 last_object;  /* address of the redrawn object, if a redraw ran */
-} BattleTransitionResult;
 
 /* Run the per-frame battle sprite and entity updates. If a redraw is pending,
  * clear the flag, reload the scene backgrounds and redraw the background tiles.
  * Without a redraw, the tile column and object values pass through unchanged. */
-static BattleTransitionResult run_battle_transition(SubMenu *entity, u32 tile_end_col, u32 last_object) {
+BattleTransitionResult run_battle_transition_battle_runTransition_8125444(SubMenu *entity, u32 tile_end_col,
+                                                                          u32 last_object) {
     draw_battle_rows(entity);
     update_battle_sprite(entity);
     run_all_update_handlers();
@@ -7523,13 +7513,14 @@ static BattleTransitionResult run_battle_transition(SubMenu *entity, u32 tile_en
 
 /* One frame of the battle transition; returns the submenu's address. */
 u32 battle_runTransition(SubMenu *entity) {
-    return run_battle_transition(entity, 0, 0).entity;
+    return run_battle_transition_battle_runTransition_8125444(entity, 0, 0).entity;
 }
 
 /* battle_runTransition_8125444: r5 = entity -> r5; r4/r7 change only when the tiles are redrawn */
 Next battle_runTransition_8125444(void) {
     u32 savedR4 = R4, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
-    BattleTransitionResult result = run_battle_transition(G(SubMenu, R5), savedR4, savedR7);
+    BattleTransitionResult result =
+        run_battle_transition_battle_runTransition_8125444(G(SubMenu, R5), savedR4, savedR7);
     R4 = result.tile_end_col;
     R5 = result.entity;
     R7 = result.last_object;
@@ -8941,7 +8932,7 @@ static u32 panel_column(const SubMenu *folder, u32 column) {
 /* battle_drawCustFolderSlots_8125D10: 08125D10-08125D94 THUMB, bn6f asm33.s:5749.
  * Draws the chip list panel of the custom folder screen: row numbers, chip names,
  * chip icons, selection slots and the surrounding tile strips. */
-static void draw_cust_folder_slots(SubMenu *folder, u32 carried_value, u32 *icon_vram) {
+void draw_cust_folder_slots(SubMenu *folder, u32 carried_value, u32 *icon_vram) {
     SubMenu *menu = draw_bcd_rows(list_position(folder), (u16 *)byte_2017A00, folder);
 
     draw_tile_strip_3_wide(panel_column(menu, NAME_STRIP_COLUMN_battle_drawCustFolderSlots_8125D10), PANEL_TOP_ROW,
@@ -9110,7 +9101,7 @@ void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slot
 u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
 /* carried_value is handed through to the chip icon loader. */
-static void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
+void draw_arena_tiles(SubMenu *arena, u32 *iconVram, u32 carried_value) {
     const u32 tiles = A_byte_2017A00;
     u32 mode = arena->HistoryCursor;
 
@@ -9758,7 +9749,7 @@ enum {
 };
 
 /* Redraw the second set of chip slot strips. */
-static void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
+void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
     u32 tick = slot->SpawnState;
     if (tick == 0) {
         return;

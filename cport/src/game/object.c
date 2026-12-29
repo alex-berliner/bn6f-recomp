@@ -3630,14 +3630,7 @@ PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extr
  *   - otherwise:              C and V come from CMP(masked, wanted_set)
  */
 
-typedef struct {
-    PanelCheckResult_object_checkPanelParameters check;
-    bool carry;              /* C of the wanted-set compare, clear if it did not run */
-    bool overflow;           /* V of the wanted-set compare, clear if it did not run */
-    bool keeps_lookup_flags; /* no compare ran: the lookup's C and V stand */
-} PanelTest;
-
-static PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
+PanelTest test_panel(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear) {
     PanelLookup_object_getPanelParameters panel = find_panel_parameters(object, aux);
     PanelTest test;
     u32 lhs = 0;
@@ -5683,7 +5676,7 @@ PanelDataLookup panel_data_lookup(u32 panelX, u32 panelY);
 
 /* Check whether the panel has the requested status, excluding a status equal to its alliance.
  * checkedIndex receives the index that the panel lookup last range-checked. */
-static PanelTypeCheck check_panel_type(u32 panelX, u32 panelY, u32 wantedType, u32 *checkedIndex) {
+PanelTypeCheck check_panel_type(u32 panelX, u32 panelY, u32 wantedType, u32 *checkedIndex) {
     PanelDataLookup lookup = panel_data_lookup(panelX, panelY);
     PanelTypeCheck result = {0};
     PanelData *panel = lookup.panelData;
@@ -8084,7 +8077,7 @@ enum {
 
 /* Zero the invulnerability timer in the object's collision data, then clear the
  * invulnerable flag. Returns what the flag clear reports. */
-static ObjectFlagsResult end_invulnerability(BattleObject *object) {
+ObjectFlagsResult end_invulnerability(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     collision->InvulnerabilityTimer = 0;
     return clear_object_flags(CLEAR_MASK_INVULNERABLE, object);
@@ -8294,17 +8287,12 @@ typedef struct {
 } HitEffectCoords;
 
 /* The result of the hit effect, plus the two further values it leaves behind. */
-typedef struct {
-    HitEffectResult result;
-    u32 sound_param; /* replaced by the spawner's leftover when a spark is spawned */
-    u32 pool_value;  /* likewise */
-} HitEffectOutcome;
 
 /* When a collision lands on this battle object, play the hit sound and spawn a
  * hit spark over it. Does nothing while the battle is paused, or if the
  * collision flags don't ask for a hit effect. */
-static HitEffectOutcome spawn_hit_effect_outcome(BattleObject *target, u32 sound_param, u32 pool_value, bool carry,
-                                                 bool overflow) {
+HitEffectOutcome spawn_hit_effect_outcome(BattleObject *target, u32 sound_param, u32 pool_value, bool carry,
+                                          bool overflow) {
     BattlePauseQuery pause = query_battle_paused();
     if (pause.paused != 0) {
         return (HitEffectOutcome){{(uintptr_t)pause.game_state, carry, overflow}, sound_param, pool_value};
@@ -8648,16 +8636,12 @@ typedef struct {
 } AIDataSlot;
 
 /* What the original leaves behind for its callers. */
-typedef struct {
-    Rec_eAIData *block; /* the newly claimed AIData block, or NULL if all slots are taken */
-    u32 passThrough;    /* caller's value, handed back unchanged */
-} AIDataAlloc;
 
 /* Allocate the first free AI data slot for a battle object. The 8 slots are
  * tracked in the top byte of eUsedAIDataBitfield, bit 31 = slot 0, and live
  * back to back starting at eAIData. On success the slot's bit is set and its
  * AIData/AIState/AIAttackVars fields are cleared. */
-static AIDataAlloc create_ai_data(u32 passThrough) {
+AIDataAlloc create_ai_data(u32 passThrough) {
     u32 *usedBitsAddr = &eUsedAIDataBitfield;
     u32 usedBits = *usedBitsAddr;
     u32 slotBit = AI_DATA_FIRST_SLOT_BIT;

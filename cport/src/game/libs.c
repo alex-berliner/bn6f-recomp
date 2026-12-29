@@ -10,28 +10,16 @@
 
 /* ── link_resetHardwareAndClearLinkBuffers_81440D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result call_SWI_CpuSet(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result){R1, R2, R3};
-}
-
 /* link_resetHardwareAndClearLinkBuffers_81440D8 - shut down the link-communication hardware (run before the
  * game hands control over to different hardware/mode): back up and mask the
  * interrupt state, stop SIO and Timer 3, then BIOS-zero the timer-enable
- * block and the SIO buffer at 0x200F44C.
- *
- * register form: the CpuSet source operand is a scratch word on the guest
- * stack whose address must be handed to the BIOS, so SP is read and adjusted
- * here (SP -= 8 ... SP += 8); a plain C buffer would not live at the guest
- * stack address the call needs. */
-call_SWI_CpuSet_result reset_comm_hardware(void) {
+ * block and the SIO buffer at 0x200F44C. */
+#define LINK_BUFFER_CLEAR_MODE 0x1000002u /* CpuSet: fill two halfwords */
+
+void reset_comm_hardware(void) {
+    const u32 zero = 0;
     u32 ime = LD16(A_InterruptMasterEnableRegister);
     u32 ie;
-    call_SWI_CpuSet_result last;
 
     /* Save IME, disable interrupts, trim IE to 0xFF3F (clears the timer IRQ
      * sources), then restore IME. */
@@ -48,21 +36,12 @@ call_SWI_CpuSet_result reset_comm_hardware(void) {
     ST16(A_SIOControlRegister + 0xDA, 0xC0);
 
     /* BIOS-fill with zeros: 0x266 halfwords into the timer-enable block, and
-     * 2 words into the SIO buffer; the fill sources are stack scratch slots
-     * (only the low halfword of the second slot is written, as in the
-     * original). */
-    SP -= 8;
-    ST32(SP, 0);
-    call_SWI_CpuSet(SP, A_eTimerEnable200F460, 0x5000266);
-    ST16(SP + 4, 0);
-    last = call_SWI_CpuSet(SP + 4, A_unk_200F44C, 0x1000002);
-    SP += 8;
+     * 2 halfwords into the SIO buffer. */
+    bios_cpu_set(&zero, A_eTimerEnable200F460, 0x5000266);
+    bios_cpu_set(&zero, A_unk_200F44C, LINK_BUFFER_CLEAR_MODE);
 
     /* Clear the second byte of the SIO buffer header. */
     ST8(A_unk_200F44C + 1, 0);
-
-    /* r1/r2/r3 exactly as the last BIOS CpuSet left them. */
-    return last;
 }
 
 /* Entry: thin adapter. The original preserves r4/r5 (push/pop around the
@@ -70,39 +49,15 @@ call_SWI_CpuSet_result reset_comm_hardware(void) {
  * flag-setting instruction is "mov r1, r4" (= adds r1, r4, #0) with
  * r4 = 0x200F44C, i.e. C = 0, V = 0 (and N = 0, Z = 0). */
 Next link_resetHardwareAndClearLinkBuffers_81440D8(void) {
-    call_SWI_CpuSet_result out = reset_comm_hardware();
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    reset_comm_hardware();
+    R1 = A_unk_200F44C; /* as the last CpuSet leaves them */
+    R2 = LINK_BUFFER_CLEAR_MODE;
+    R3 = BIOS_CPU_SET_RETURN;
     SET_FLAGS_ADD(A_unk_200F44C, 0);
     RETURN_TO_CALLER();
 }
 
 /* ── link_initAndClear_8144158 ── */
-/* register form: calls SWI_CpuSet outside this file, which has no typed C interface yet.
- * CpuSet's fill source must be a guest address, so a zero is placed on the stack. */
-static void cpu_set_fill_32(u32 dest, u32 mode) {
-    SP -= 4;
-    ST32(SP, 0);
-    R0 = SP;
-    R1 = dest;
-    R2 = mode;
-    GUEST_CALL(SWI_CpuSet);
-    SP += 4;
-}
-
-/* register form: calls SWI_CpuSet outside this file, which has no typed C interface yet.
- * CpuSet's copy source must be a guest address, so a zero halfword is placed on the stack. */
-static void cpu_set_copy_16(u32 dest, u32 mode) {
-    SP -= 4;
-    ST16(SP, 0);
-    R0 = SP;
-    R1 = dest;
-    R2 = mode;
-    GUEST_CALL(SWI_CpuSet);
-    SP += 4;
-}
-
 /* Reset the GBA link-cable (SIO) hardware and clear all multiplayer communication
  * state.  Saves/restores IME around masked IE writes, puts SIO into general-purpose
  * mode, fires a dummy transfer to reset the state machine, re-enables the SIO
@@ -138,8 +93,9 @@ void init_sio_and_clear_link_state(void) {
     ST32(A_SIOData0_Parent__Multi_PlayerMode_ + 4, 0);
 
     /* Zero-fill timer-enable table (614 32-bit words) and comm halfword buffer (2 halfwords) */
-    cpu_set_fill_32(A_eTimerEnable200F460, 0x5000266);
-    cpu_set_copy_16(A_unk_200F44C, 0x1000002);
+    const u32 zero = 0;
+    bios_cpu_set(&zero, A_eTimerEnable200F460, 0x5000266);
+    bios_cpu_set(&zero, A_unk_200F44C, 0x1000002);
 
     /* Clear per-link software state */
     byte_200F450 = 0;
@@ -166,7 +122,7 @@ static inline void call_link_initAndClear_8144158(void) {
     init_sio_and_clear_link_state();
 }
 
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 /* generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 calls its typed function reset_comm_hardware directly (C values, no guest registers) */
 static inline void call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
     reset_comm_hardware();
@@ -1471,12 +1427,6 @@ Next rfu_sendLinkState(void) {
 
 /* ── rfu_initREQ ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_initREQ(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 void set_msc_callback(u32 callback);
 /* generated wrapper: rfu_setMSCCallback calls its typed function set_msc_callback directly (C values, no guest registers) */
 static inline void call_rfu_setMSCCallback(u32 callback) {
@@ -1516,7 +1466,7 @@ RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
     /* Zero the block's first halfword and use it as the fixed source that fills the whole block. */
     RfuInitRecord *state = (RfuInitRecord *)&eStruct200FE00;
     state->fill_source = 0;
-    call_SWI_CpuSet_rfu_initREQ(A_eStruct200FE00, A_eStruct200FE00, RFU_INIT_CLEAR_MODE);
+    bios_cpu_set((const void *)(uintptr_t)A_eStruct200FE00, A_eStruct200FE00, RFU_INIT_CLEAR_MODE);
 
     byte_200FE06 = RFU_INIT_STATE_UNSET;
     dword_200FE40 = value40;
@@ -1538,19 +1488,6 @@ Next rfu_initREQ(void) {
 
 /* ── rfu_clearConnectionInfo ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r1, r2, r3;
-} call_SWI_CpuSet_result_rfu_clearConnectionInfo;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_clearConnectionInfo call_SWI_CpuSet_rfu_clearConnectionInfo(u32 r0, u32 r1,
-                                                                                                     u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_clearConnectionInfo){R1, R2, R3};
-}
-
 enum {
     CPUSET_FILL = 0x01000000,         /* CpuSet mode: repeat one source halfword */
     CONNECTION_INFO_HALFWORDS = 0x20, /* 0x40 bytes */
@@ -1559,18 +1496,18 @@ enum {
 
 /* Reset the wireless adapter's connection info: zero the whole block,
  * then set its byte at offset 6 to 0xFF. */
-/* register form: CpuSet takes the guest address of the zero fill value, which lives on the guest stack */
 void clear_connection_info(void) {
-    SP -= 12; /* same stack depth as the original, so the fill source has the same address */
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_clearConnectionInfo(SP, A_eStruct200FE00, CPUSET_FILL | CONNECTION_INFO_HALFWORDS);
-    ST8(A_byte_200FE06, CONNECTION_INFO_NONE);
-    SP += 12;
+    const u16 zero = 0;
+    bios_cpu_set(&zero, A_eStruct200FE00, CPUSET_FILL | CONNECTION_INFO_HALFWORDS);
+    byte_200FE06 = CONNECTION_INFO_NONE;
 }
 
-/* rfu_clearConnectionInfo() */
+/* rfu_clearConnectionInfo() -> r1, r2, r3 as CpuSet leaves them */
 Next rfu_clearConnectionInfo(void) {
     clear_connection_info();
+    R1 = A_eStruct200FE00;
+    R2 = CPUSET_FILL | CONNECTION_INFO_HALFWORDS;
+    R3 = BIOS_CPU_SET_RETURN;
     RETURN_TO_CALLER();
 }
 
@@ -4960,10 +4897,6 @@ typedef struct {
 } RfuLinkSlot;
 
 /* Values the link update leaves for its caller. */
-typedef struct {
-    u32 last_value;    /* last slot table offset, send-target result or receive slot address */
-    u32 table_address; /* link table address reported by the send-target changes */
-} LinkUpdateExit;
 
 SendTargetExit change_send_target(u32 kind, u32 index, u32 newTargets);
 StopReceivingResult stop_receiving_data(u32 slot_arg, u32 incoming_address, u32 passed_through);
@@ -5518,7 +5451,7 @@ static inline u32 call_sub_813D924(void) {
 
 /* Fill in the 0x16-byte record at `record` with the default values for a new entry.
  * The original leaves r4 unchanged, so `saved_r4` is passed in and returned as is. */
-static u32 fill_record(Rec_fill_record_record *record, u32 saved_r4) {
+u32 fill_record(Rec_fill_record_record *record, u32 saved_r4) {
     u32 timer = call_sub_813D924(); /* value stored at +0x06 */
 
     record->unk_00 = 4; /* state = 4 */
@@ -5559,7 +5492,7 @@ typedef union {
 
 /* Collect the indices of active, connected link slots into the peer list.
  * Returns the slot index at which the scan stopped (the slot count). */
-static u32 collect_active_peer_slots(void) {
+u32 collect_active_peer_slots(void) {
     u8 slot;
 
     byte_2010288 = 0; /* number of collected peers */
@@ -6354,23 +6287,14 @@ Next mem_copyBytesU8Count_8146A48(void) {
 
 /* ── rfu_clearSlotBuffer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_clearSlotBuffer(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* CpuSet control word: 32-bit fill (bits 26 and 24) of 0x55 words. */
 #define SLOT_BUFFER_CLEAR_MODE 0x05000055
 
 /* Zero an RFU (wireless adapter) slot buffer, then set its first byte to 1. */
-/* register form: the fill source is a zero word on the guest stack, whose address is passed to CpuSet */
 void clear_slot_buffer(u8 *slot_buffer) {
+    const u32 zero = 0;
     /* 12 bytes: the original's two saved registers plus the fill word */
-    SP -= 12;
-    ST32(SP, 0);
-    call_SWI_CpuSet_rfu_clearSlotBuffer(SP, (u32)(uintptr_t)slot_buffer, SLOT_BUFFER_CLEAR_MODE);
-    SP += 12;
+    bios_cpu_set(&zero, (u32)(uintptr_t)slot_buffer, SLOT_BUFFER_CLEAR_MODE);
 
     ST8((u32)(uintptr_t)slot_buffer, 1);
 }
@@ -6725,51 +6649,21 @@ Next rfu_copyToBuffer200DD10_8146CE4(void) {
 
 /* ── mem_fillZeroSharedStateBlock_8146CFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC
-call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC){R2, R3};
-}
-
 /* CpuSet mode word: bits 0-20 = unit count (12), bit 24 = fixed source (fill),
  * bit 26 clear = 16-bit units. Fills 24 bytes at the shared state block with 0. */
 #define CPUSET_FILL_HALFWORDS_12 0x100000C
 
-/* sp_on_entry is the stack pointer at entry and lr_on_entry the return address.
- * The original pushes lr (at SP-4), then reserves 4 more bytes, so the zero
- * halfword lives at SP-8. The pop and bx afterwards return to lr_on_entry,
- * which the adapter does with RETURN_TO_CALLER. */
-ZeroFillOut zero_fill_shared_state_block(u32 sp_on_entry, u32 lr_on_entry) {
-    u32 *saved_lr_slot = G(u32, sp_on_entry - 4);
-    u16 *zero_slot = G(u16, sp_on_entry - 8);
-
-    /* push {lr} */
-    *saved_lr_slot = lr_on_entry;
-
-    /* Zero halfword used as the CpuSet fill source. */
-    *zero_slot = 0;
-
-    /* Fill 24 bytes at byte_200AF80 with the zero halfword. */
-    call_SWI_CpuSet_result_mem_fillZeroSharedStateBlock_8146CFC fill =
-        call_SWI_CpuSet_mem_fillZeroSharedStateBlock_8146CFC((u32)(uintptr_t)zero_slot, A_byte_200AF80,
-                                                             CPUSET_FILL_HALFWORDS_12);
-    ZeroFillOut out = {fill.r2, fill.r3};
-    return out;
+/* Fill the shared state block (24 bytes at byte_200AF80) with zeros. */
+void zero_fill_shared_state_block(void) {
+    const u16 zero = 0;
+    bios_cpu_set(&zero, A_byte_200AF80, CPUSET_FILL_HALFWORDS_12);
 }
 
-/* Zero-fills the shared state block (24 bytes at byte_200AF80) via SWI CpuSet.
- * Outputs r2 and r3 come from the CpuSet call. */
+/* mem_fillZeroSharedStateBlock_8146CFC() -> r2, r3 as CpuSet leaves them */
 Next mem_fillZeroSharedStateBlock_8146CFC(void) {
-    ZeroFillOut out = zero_fill_shared_state_block(SP, LR);
-    R2 = out.r2;
-    R3 = out.r3;
+    zero_fill_shared_state_block();
+    R2 = CPUSET_FILL_HALFWORDS_12;
+    R3 = BIOS_CPU_SET_RETURN;
     RETURN_TO_CALLER();
 }
 
@@ -7029,12 +6923,6 @@ Next rfu_callSub8146F90WithFixedArgs_8146E78(void) {
 
 /* ── rfu_resetRecvSlots ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_resetRecvSlots(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 void clear_slot_buffer(u8 *slot_buffer);
 /* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
 static inline void call_rfu_clearSlotBuffer_rfu_resetRecvSlots(u32 slot_buffer) {
@@ -7064,7 +6952,6 @@ static inline call_rfu_setRecvBuffer_result_rfu_resetRecvSlots call_rfu_setRecvB
 #define CPUSET_FIXED_SRC_HALF             0x01000000u /* SWI_CpuSet mode: 16-bit units, fixed source */
 #define CPUSET_COUNT_MASK                 0x001FFFFFu /* SWI_CpuSet unit-count field */
 #define RFU_SLOT_COUNT_rfu_resetRecvSlots 4u
-#define RFU_SCRATCH_FRAME                 28u /* bytes the original keeps on the stack here */
 
 /* Result registers the original leaves behind. */
 
@@ -7075,26 +6962,15 @@ static inline call_rfu_setRecvBuffer_result_rfu_resetRecvSlots call_rfu_setRecvB
  * entryR8 is the r8 the caller passed in; the original restores it and leaves
  * it in r3 as a side effect of its pop. */
 RfuResetRegs reset_recv_slots(u32 ctrlBuf, u32 recvBuf, u32 recvSize, u32 entryR8) {
+    const u32 zero = 0;
     RfuResetRegs out;
     /* r2 is 0 after the table-clear loop, or the r2 returned by the last
      * rfu_setRecvBuffer call if one was made. */
     u32 lastR2 = 0;
 
-    /* register form: the fill source is a zeroed halfword in the guest stack
-     * scratch area, and its guest address must be passed to SWI_CpuSet in r0.
-     * The frame is released again before returning. */
-    SP -= RFU_SCRATCH_FRAME;
-    Rec_reset_recv_slots_zeroHalf *zeroHalf = G(Rec_reset_recv_slots_zeroHalf, SP);
+    bios_cpu_set(&zero, ctrlBuf, ((recvSize >> 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
 
-    ST16((u32)(uintptr_t)zeroHalf, 0);
-    call_SWI_CpuSet_rfu_resetRecvSlots((u32)(uintptr_t)zeroHalf, ctrlBuf,
-                                       ((recvSize >> 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
-
-    ST16((u32)(uintptr_t)zeroHalf + 2, 0);
-    call_SWI_CpuSet_rfu_resetRecvSlots((u32)(uintptr_t)zeroHalf + 2, recvBuf,
-                                       ((recvSize << 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
-
-    SP += RFU_SCRATCH_FRAME;
+    bios_cpu_set(&zero, recvBuf, ((recvSize << 1) & CPUSET_COUNT_MASK) | CPUSET_FIXED_SRC_HALF);
 
     call_rfu_clearSlotBuffer_rfu_resetRecvSlots(A_unk_200FFF0);
     call_rfu_clearSlotBuffer_rfu_resetRecvSlots(A_unk_200FE90);
@@ -7736,18 +7612,6 @@ Next rfu_processLinkClose(void) {
 
 /* ── rfu_refreshRecord20101E0_814728C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SWI_CpuSet_result_sub_814728C;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_sub_814728C call_SWI_CpuSet_sub_814728C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_814728C){R3};
-}
-
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 /* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
 static inline void call_CopyWords_sub_814728C(u32 src, u32 dest, u32 size) {
@@ -7757,38 +7621,34 @@ static inline void call_CopyWords_sub_814728C(u32 src, u32 dest, u32 size) {
 /* rfu_refreshRecord20101E0_814728C: clears the 12-byte link-state block at byte_20101E0, then, while the
  * link is up, copies the shared block into it for each slot whose bit is set in
  * byte_2010292. Finally bumps the counter byte if the link is up. */
-static void refresh_link_slots(Rec_refresh_link_slots_zero_halfword_addr *zero_halfword_addr) {
+enum {
+    LINK_STATE_HALFWORDS = 6, /* the 12 bytes at byte_20101E0 */
+    LINK_STATE_BYTES = 12,
+    PLAYER_COUNT_MAX = 4,
+    CONNECTION_UP = 1
+};
+
+void refresh_link_slots(void) {
+    const u16 zero = 0;
     u8 old_counter = byte_20101E0[0];
 
-    /* Source for the fill: a halfword of zero in the caller's stack frame. */
-    zero_halfword_addr->unk_00 = 0;
-    /* Fill mode, 16-bit units, 6 units: clears 12 bytes at byte_20101E0. */
-    call_SWI_CpuSet_sub_814728C((u32)(uintptr_t)zero_halfword_addr, A_byte_20101E0, 0x1000006);
+    bios_cpu_set(&zero, A_byte_20101E0, BIOS_FIXED_SOURCE | LINK_STATE_HALFWORDS);
 
-    for (u32 slot = 0; slot <= 3; slot++) {
+    for (u32 slot = 0; slot < PLAYER_COUNT_MAX; slot++) {
         bool slot_flagged = (byte_2010292 & (2u << slot)) != 0;
-        if (!slot_flagged) {
+        if (!slot_flagged || uniConnectionState != CONNECTION_UP) {
             continue;
         }
-        if (uniConnectionState != 1) {
-            continue;
-        }
-        call_CopyWords_sub_814728C(A_byte_200DD10, A_byte_20101E0, 12);
+        call_CopyWords_sub_814728C(A_byte_200DD10, A_byte_20101E0, LINK_STATE_BYTES);
     }
 
-    if (uniConnectionState == 1) {
-        byte_20101E0[0] = (u8)(old_counter + 1);
+    if (uniConnectionState == CONNECTION_UP) {
+        byte_20101E0[0] = old_counter + 1;
     }
 }
 
-/* rfu_refreshRecord20101E0_814728C: the caller's frame (push r4,r5,lr plus 4 bytes) is reserved in SP
- * so the fill source keeps the same stack address as the original. */
 Next rfu_refreshRecord20101E0_814728C(void) {
-    /* register form: the BIOS fill reads its source halfword from guest stack memory,
-     * so SP is moved to reserve that frame and its address is passed on. */
-    SP -= 16;
-    refresh_link_slots(G(Rec_refresh_link_slots_zero_halfword_addr, SP));
-    SP += 16;
+    refresh_link_slots();
     RETURN_TO_CALLER();
 }
 
@@ -7965,12 +7825,6 @@ static inline void call_zeroFill_813D960(void) {
     zero_fill_keep_byte();
 }
 
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_initWirelessLinkState_8147350(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 typedef struct {
     u32 r4;
 } call_sub_81465FC_result;
@@ -7996,6 +7850,7 @@ static inline void call_mem_fillZeroSharedStateBlock_8146CFC_rfu_initWirelessLin
  * zero the shared buffer, initialise the RFU request block, and reset the
  * link timer and the S200 link record. */
 static void rfu_init_wireless_link_state(void) {
+    const u32 zero = 0;
     call_eLinkState_ResetForNewUse_803DE88_rfu_initWirelessLinkState_8147350(4);
 
     /* Clear the link-state flags and their shadow bytes. */
@@ -8008,13 +7863,7 @@ static void rfu_init_wireless_link_state(void) {
 
     call_zeroFill_813D960();
 
-    /* register form: CpuSet reads its source from a zeroed halfword in a 12-byte
-     * stack slot (the original's push and "sub sp, #4" put it at SP - 12), so the
-     * callee needs that slot's guest address. */
-    SP -= 12;
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_initWirelessLinkState_8147350(SP, A_byte_2010290, 0x1000020);
-    SP += 12;
+    bios_cpu_set(&zero, A_byte_2010290, 0x1000020);
 
     call_sub_81465FC(A_unk_2010350);
 
@@ -9142,12 +8991,6 @@ Next rfu_tickLinkStateWithBuffers_8147B3C(void) {
 
 /* ── rfu_initCommState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_initCommState(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 typedef struct {
     u32 r4;
 } call_rfu_clearSlotBuffer_result;
@@ -9174,19 +9017,13 @@ static inline void call_rfu_setRecvBuffer(u32 mode_word, u32 slot_word, u32 lo, 
  * per-slot tables and receive buffer, and sets the connection flags.
  * buf_a and buf_b are the fill targets. recv_bytes sets the fill count and the receive size. */
 void init_comm_state(u32 buf_a, u32 buf_b, u32 recv_bytes) {
+    const u32 zero = 0;
     /* CpuSet fill in halfword units with a fixed source (bit 24).
      * Count = bits 1..21 of recv_bytes (the original shifts left 10, then right 11). */
     u32 fill_mode = ((recv_bytes << 10) >> 11) | (1u << 24);
 
-    /* register form: CpuSet reads its fill source from a guest stack address, so the zeroed
-     * halfword must live in the guest stack and its address is passed to the callee.
-     * The scratch buffer sits 28 bytes below the entry SP, as in the original frame. */
-    SP -= 28;
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_initCommState(SP, buf_a, fill_mode);
-    ST16(SP + 2, 0);
-    call_SWI_CpuSet_rfu_initCommState(SP + 2, buf_b, fill_mode);
-    SP += 28;
+    bios_cpu_set(&zero, buf_a, fill_mode);
+    bios_cpu_set(&zero, buf_b, fill_mode);
 
     /* Reset the two slot buffers and the connection flags. */
     call_rfu_clearSlotBuffer(A_unk_200FFF0);
@@ -9733,18 +9570,6 @@ Next rfu_handleSlotState26And27_8147E98(void) {
 
 /* ── rfu_clearBufferAndCopyData_8147F00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SWI_CpuSet_result_sub_8147F00;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_sub_8147F00 call_SWI_CpuSet_sub_8147F00(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_sub_8147F00){R3};
-}
-
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 /* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
 static inline void call_CopyWords_sub_8147F00(u32 src, u32 dest, u32 size) {
@@ -9754,19 +9579,12 @@ static inline void call_CopyWords_sub_8147F00(u32 src, u32 dest, u32 size) {
 /* CpuSet mode bit 24: fill mode, repeat one source unit across the destination. */
 #define CPUSET_FILL_BIT 0x01000000u
 
-/* Clears 'size' bytes' worth of halfwords at byte_2010390 with a fill from a zero halfword.
- * Then, if the link state is 1, bumps the counter byte and copies the block to 'dest'.
- * The stack slot is written to match the original frame: its guest address is passed to CpuSet.
- * register form: the CpuSet source is a zero halfword in a stack slot, so its guest address is passed. */
 void clear_block_and_maybe_copy(u32 dest, u32 size) {
-    /* Original frame: 20 bytes of saved registers (not reproduced) plus a 4-byte scratch slot. */
-    SP -= 24;
+    const u32 zero = 0;
     u32 counter = LD8(A_byte_2010390);       /* value read before the clear */
     u32 halfword_count = (size << 10) >> 11; /* size / 2, keeping the low 21 bits */
 
-    ST16(SP, 0); /* zero halfword used as the fill source */
-    call_SWI_CpuSet_sub_8147F00(SP, A_byte_2010390, halfword_count | CPUSET_FILL_BIT);
-    SP += 24;
+    bios_cpu_set(&zero, A_byte_2010390, halfword_count | CPUSET_FILL_BIT);
 
     if (LD8(A_uniConnectionState) == 1) {
         ST8(A_byte_2010390, counter + 1); /* counter is advanced after the clear */
@@ -9883,12 +9701,6 @@ static inline void call_rfu_initREQ_sub_8147F98(u32 value40, u32 value44) {
     rfu_init_request(value40, value44);
 }
 
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_sub_8147F98(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 typedef struct {
     u32 r2, r3;
 } call_mem_fillZeroSharedStateBlock_8146CFC_result;
@@ -9904,10 +9716,8 @@ static inline call_mem_fillZeroSharedStateBlock_8146CFC_result call_mem_fillZero
  * The original pushes r4-r6 and lr, then reserves 4 scratch bytes. The saved
  * registers are not reproduced, but the 4-byte scratch sits at the same guest
  * address, so the CpuSet source buffer matches. */
-/* register form: the SWI_CpuSet source is a halfword in the stack scratch, so
- * its guest address (SP) is passed to the BIOS call. */
 void init_link_hardware(void) {
-    SP -= 20;
+    const u32 zero = 0;
 
     call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(4);
 
@@ -9931,13 +9741,9 @@ void init_link_hardware(void) {
     ST8(A_byte_2010288, 0);
     ST8(A_rfuSlotId, 0);
 
-    /* Fill the buffer at byte_2010290 using the zeroed halfword in the stack scratch. */
-    ST16(SP, 0);
-    call_SWI_CpuSet_sub_8147F98(SP, A_byte_2010290, 0x1000020);
+    bios_cpu_set(&zero, A_byte_2010290, 0x1000020);
 
     call_mem_fillZeroSharedStateBlock_8146CFC();
-
-    SP += 20;
 }
 
 /* rfu_initLinkSession_8147F98: link init. The original pops r4-r6 back to their entry values,
@@ -10344,12 +10150,6 @@ Next rfu_tickConnectionState_8148224(void) {
 
 /* ── rfu_startLinkTransfer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_startLinkTransfer(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 void clear_slot_buffer(u8 *slot_buffer);
 /* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
 static inline void call_rfu_clearSlotBuffer_rfu_startLinkTransfer(u32 slot_buffer) {
@@ -10443,15 +10243,10 @@ typedef struct {
     bool overflow;
 } LinkStartResult;
 
-/* Zero the two 0x40-byte transfer buffers with CpuSet fills.
- * register form: the fill source is a stack halfword whose guest address is passed to CpuSet. */
 static void clear_transfer_buffers(void) {
-    SP -= 28;
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_startLinkTransfer(SP, A_byte_20101E0, RECV_FILL_ZERO_32_HALFWORDS);
-    ST16(SP + 2, 0);
-    call_SWI_CpuSet_rfu_startLinkTransfer(SP + 2, A_rfuPerSlotRecvBuffers, RECV_FILL_ZERO_32_HALFWORDS);
-    SP += 28;
+    const u32 zero = 0;
+    bios_cpu_set(&zero, A_byte_20101E0, RECV_FILL_ZERO_32_HALFWORDS);
+    bios_cpu_set(&zero, A_rfuPerSlotRecvBuffers, RECV_FILL_ZERO_32_HALFWORDS);
 }
 
 /* Reset all link bookkeeping before a new transfer session. */
@@ -11107,12 +10902,6 @@ static inline void call_rfu_prepareLinkState_sub_8148A80(u8 *arg0, u32 arg1) {
     prepare_link_state(arg0, arg1);
 }
 
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_sub_8148A80(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 /* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
 static inline void call_CopyWords_sub_8148A80(u32 src, u32 dest, u32 size) {
@@ -11138,36 +10927,34 @@ static inline void call_rfu_advanceTickCounter_sub_8148A80(void) {
 #define RFU_BLOCK_SIZE             0x40         /* bytes in the outgoing block */
 #define RFU_BLOCK_PEND_COUNT       0x3C         /* outgoing block: pending entry count */
 #define RFU_BLOCK_PLAYER_COUNT     0x3D         /* outgoing block: copy of player count */
-#define RFU_CPUSET_FILL_32         0x01000020   /* CpuSet: fixed source (fill), 0x20 words */
+#define RFU_CPUSET_FILL_32         0x01000020   /* CpuSet: fixed source (fill), 0x20 halfwords */
 #define RFU_SLOT_COPY_SIZE         0xC          /* bytes copied from each slot, and its stride at unk_20101EC */
 #define RFU_SLOT_COUNT_sub_8148A80 4
 #define RFU_QUEUE_ENTRY_SIZE       0xC
 
-/* scratch is a stack word used as the CpuSet fill source, with the four words the
- * original saves on the stack just above it.
- * queueAddress receives the queue's address (byte_200AC20) only when the block is
- * offered to the queue; otherwise it is not written. */
-static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *scratch, u32 savedFirst, u32 savedSecond,
-                                   u32 savedThird, u32 returnAddress, u32 *queueAddress) {
+typedef enum {
+    RFU_BLOCK_NOT_BUILT, /* the link is down, or a peer is not ready */
+    RFU_BLOCK_BUILT,     /* built, but the link is not up yet */
+    RFU_BLOCK_OFFERED    /* built and offered to the send queue */
+} RfuBlockStep;
+
+/* Builds the outgoing block from the peers' receive buffers and queues it while connected. */
+static RfuBlockStep refresh_rfu_link_state(void) {
+    const u16 zero = 0;
+    RfuBlockStep step = RFU_BLOCK_BUILT;
     u8 *block = byte_20101E0;
     u8 connState = uniConnectionState;
     u8 peerMask;
     u8 pendingCount;
 
-    /* Save the caller's values on the stack. */
-    scratch->unk_04 = savedFirst;
-    scratch->unk_08 = savedSecond;
-    scratch->unk_0C = savedThird;
-    scratch->unk_10 = returnAddress;
-
     if (connState == RFU_CONN_INACTIVE) {
-        return;
+        return RFU_BLOCK_NOT_BUILT;
     }
 
     /* Every peer in the required mask must be marked ready. */
     peerMask = RFU_LINK_PEER_MASK;
     if ((byte_20101D0 & peerMask) != peerMask) {
-        return;
+        return RFU_BLOCK_NOT_BUILT;
     }
 
     /* Pending count of the outgoing block, read before any further calls. */
@@ -11180,10 +10967,8 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
 
     eRfuLinkFlags = 0;
 
-    /* Clear the outgoing block by filling it from a zeroed stack word.
-     * The upper half of that word is whatever the stack already held. */
-    scratch->unk_00 = 0;
-    call_SWI_CpuSet_sub_8148A80((uintptr_t)scratch, (uintptr_t)block, RFU_CPUSET_FILL_32);
+    /* Clear the outgoing block. */
+    bios_cpu_set(&zero, (uintptr_t)block, RFU_CPUSET_FILL_32);
     block[RFU_BLOCK_PLAYER_COUNT] = RFU_LINK_PLAYER_COUNT;
 
     /* Copy the receive buffer of every slot whose peer bit is set. */
@@ -11199,7 +10984,7 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     connState = uniConnectionState;
     if (connState == RFU_CONN_CONNECTED) {
         u32 queueFull = rfu_queue_push_entry((uintptr_t)block, RFU_QUEUE_ENTRY_SIZE);
-        *queueAddress = A_byte_200AC20;
+        step = RFU_BLOCK_OFFERED;
 
         if (!queueFull) {
             /* Entry queued: mark the block as sent, bump the pending count, tick. */
@@ -11215,21 +11000,25 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     if (RFU_LINK_PLAYER_COUNT > 1) {
         eRfuLinkFlags = 1;
     }
+    return step;
 }
 
+/* The address the last step used: the send queue's, or the one CpuSet returns through. */
+static u32 address_after_block_step(RfuBlockStep step, u32 previousAddress) {
+    switch (step) {
+    case RFU_BLOCK_OFFERED:
+        return A_byte_200AC20;
+    case RFU_BLOCK_BUILT:
+        return BIOS_CPU_SET_RETURN;
+    default:
+        return previousAddress;
+    }
+}
+
+/* rfu_buildAndQueueSlotBlock_8148A80() -> r3 = what CpuSet or the queue left there, if the block was built */
 Next rfu_buildAndQueueSlotBlock_8148A80(void) {
-    /* register form: the original pushes r4-r6 and lr, then lowers SP by 4 more
-     * for a stack scratch word. The scratch word sits at SP-20, so SP is moved
-     * around the typed call, and r4-r6 are restored as the original's pop does.
-     * r3 is handed over by address: it is written only on the queue path, and
-     * otherwise keeps what the callees left in it. */
-    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryLr = LR;
-    SP -= 20;
-    refresh_rfu_link_state(G(Rec_refresh_link_slots_zero_halfword_addr, SP), entryR4, entryR5, entryR6, entryLr, &R3);
-    SP += 20;
-    R4 = entryR4;
-    R5 = entryR5;
-    R6 = entryR6;
+    RfuBlockStep step = refresh_rfu_link_state();
+    R3 = address_after_block_step(step, R3);
     RETURN_TO_CALLER();
 }
 
@@ -11377,12 +11166,6 @@ Next rfu_uniPollPeerValueChanges(void) {
 
 /* ── rfu_initWirelessSession ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_initWirelessSession(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 void clear_slot_buffer(u8 *slot_buffer);
 /* generated wrapper: rfu_clearSlotBuffer calls its typed function clear_slot_buffer directly (C values, no guest registers) */
 static inline void call_rfu_clearSlotBuffer_rfu_initWirelessSession(u32 slot_buffer) {
@@ -11516,9 +11299,9 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
 
     fill_source = G(Rec_init_wireless_session_fill_source, SP);
     ST16((u32)(uintptr_t)fill_source, 0);
-    call_SWI_CpuSet_rfu_initWirelessSession((u32)(uintptr_t)fill_source, A_byte_2010390, CPUSET_FILL_8_HALFWORDS);
+    bios_cpu_set(fill_source, A_byte_2010390, CPUSET_FILL_8_HALFWORDS);
     ST16((u32)(uintptr_t)fill_source + 2, 0);
-    call_SWI_CpuSet_rfu_initWirelessSession((u32)(uintptr_t)fill_source + 2, A_unk_20103A0, CPUSET_FILL_32_HALFWORDS);
+    bios_cpu_set((const void *)(uintptr_t)((u32)(uintptr_t)fill_source + 2), A_unk_20103A0, CPUSET_FILL_32_HALFWORDS);
 
     call_rfu_clearSlotBuffer_rfu_initWirelessSession(A_unk_200FFF0);
     call_rfu_clearSlotBuffer_rfu_initWirelessSession(A_unk_200FE90);
@@ -12326,19 +12109,6 @@ static void rfu_clear_all_slots(void) {
     GUEST_CALL(rfu_clearAllSlot);
 }
 
-/* register form: calls SWI_CpuSet outside this file, which has no typed C interface yet.
- * CpuSet takes its fill value by guest address, so the halfword has to be staged in
- * scratch space on the guest stack (SP -= 4 ... SP += 4) where the BIOS can read it. */
-static void cpu_set_fill16(u16 value, u32 dest, u32 halfword_count) {
-    SP -= 4;
-    ST16(SP, value);
-    R0 = SP;
-    R1 = dest;
-    R2 = 0x01000000 | halfword_count; /* bit 24 set: fixed-value fill, 16-bit units */
-    GUEST_CALL(SWI_CpuSet);
-    SP += 4;
-}
-
 /* rfu_STC_clearAPIVariables: reset the wireless-adapter API state.
  *
  * Runs with interrupts disabled (IME saved and restored). Wipes the 40-byte
@@ -12353,11 +12123,12 @@ void clear_rfu_api_variables(void) {
     /* Link-state block: clear 40 bytes, but bit 3 of byte 0 survives the reset. */
     u8 *link_state = (u8 *)dword_2010CC4;
     u8 kept_flag = *link_state & 0x08;
-    cpu_set_fill16(0, (uintptr_t)link_state, 20);
+    const u16 zero = 0;
+    bios_cpu_set(&zero, (uintptr_t)link_state, BIOS_FIXED_SOURCE | 20);
     ST8((u32)(uintptr_t)dword_2010CC4, kept_flag);
 
     /* API work block: clear 180 bytes, then re-seed the header fields. */
-    cpu_set_fill16(0, (u32)(uintptr_t)dword_2010CC0, 90);
+    bios_cpu_set(&zero, (u32)(uintptr_t)dword_2010CC0, BIOS_FIXED_SOURCE | 90);
     ST8((u32)(uintptr_t)dword_2010CC0 + 9, 4);
     ST8((u32)(uintptr_t)dword_2010CC4 + 6, 0);
     ST8((u32)(uintptr_t)dword_2010CC0, 0xFF);
@@ -12853,12 +12624,6 @@ Next rfu_getRFUStatus(void) {
 
 /* ── rfu_MBOOT_CHILD_inheritanceLinkStatus ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* rfu_MBOOT_CHILD_inheritanceLinkStatus (0x081495CC): check the link-status
  * string and checksum in IWRAM, then, if both match, run the CpuSet copy and
  * set bit 7 of the link-status byte. Results are not returned in registers
@@ -12906,8 +12671,7 @@ static void inherit_link_status_check(void) {
     }
 
     /* Copy the block with CpuSet, then mark the link status as set. */
-    call_SWI_CpuSet_rfu_MBOOT_CHILD_inheritanceLinkStatus(INHERIT_CHECK_IWRAM_BASE, (u32)(uintptr_t)dword_2010CC0,
-                                                          INHERIT_CHECK_MODE);
+    bios_cpu_set((const void *)(uintptr_t)INHERIT_CHECK_IWRAM_BASE, (u32)(uintptr_t)dword_2010CC0, INHERIT_CHECK_MODE);
 
     u8 *status_ptr = (u8 *)dword_2010CC4;
     *status_ptr = *status_ptr | 0x80;
@@ -13231,12 +12995,6 @@ static inline call_STWI_send_SystemConfigREQ_result call_STWI_send_SystemConfigR
     return (call_STWI_send_SystemConfigREQ_result){R6, R7, R8, R9, R10, R11, R12};
 }
 
-u32 bios_div_SWI_Div(u32 number, u32 denom);
-/* generated wrapper: SWI_Div calls its typed function bios_div_SWI_Div directly (C values, no guest registers) */
-static inline u32 call_SWI_Div(u32 number, u32 denom) {
-    return bios_div_SWI_Div(number, denom);
-}
-
 /* Frames per second times 10: divided by the MC timer to get the watch interval. */
 #define RFU_MC_TIMER_DIVIDEND 600
 /* Offset in the rfu fixed struct of the halfword set from the MC timer. */
@@ -13258,7 +13016,7 @@ void rfu_req_config_system(u32 availSlotFlag, u32 maxMFrame, u32 mcTimer, u32 r7
         /* Keep interrupts off around the BIOS division. */
         u16 savedIme = REG_IME;
         REG_IME = 0;
-        u32 interval = call_SWI_Div(RFU_MC_TIMER_DIVIDEND, timer);
+        u32 interval = (u32)bios_divide(RFU_MC_TIMER_DIVIDEND, timer).quotient;
         ST16((u32)(uintptr_t)dword_2010CC4 + RFU_FIXED_WATCH_INTERVAL, interval);
         REG_IME = savedIme;
     }
@@ -13481,12 +13239,6 @@ static inline void call_rfu_clearAllSlot(void) {
     rfu_clear_all_slots_rfu_clearAllSlot();
 }
 
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_STC_clearLinkStatus(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* CpuSet control word: fill, 16-bit units, 0x40 halfwords (0x80 bytes). */
 #define CLEAR_LINK_CPUSET_MODE 0x1000040
 
@@ -13494,12 +13246,8 @@ static inline void call_SWI_CpuSet_rfu_STC_clearLinkStatus(u32 source, u32 desti
 
 /* Zero-fill the 0x80 bytes at status + 0x14. */
 static void clear_link_status_block(void) {
-    /* register form: CpuSet reads its fill value from a halfword on the guest
-     * stack; 16 bytes matches the original frame (push of 3 words + 4). */
-    SP -= 16;
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_STC_clearLinkStatus(SP, LD32(A_dword_2010CC0) + 0x14, CLEAR_LINK_CPUSET_MODE);
-    SP += 16;
+    const u32 zero = 0;
+    bios_cpu_set(&zero, LD32(A_dword_2010CC0) + 0x14, CLEAR_LINK_CPUSET_MODE);
 }
 
 /* Clear all RFU slots and reset the link status counters and per-slot flags.
@@ -14033,12 +13781,6 @@ Next rfu_REQ_endSearchParent(void) {
 
 /* ── rfu_STC_readParentCandidateList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_STC_readParentCandidateList(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* Constants of the RFU parent-candidate scan (bn6f). */
 enum {
     CANDIDATE_TABLE_PAD_SIZE = 8, /* bytes before the stored-candidate count */
@@ -14152,8 +13894,7 @@ static ParentListScan scan_parent_candidate_list(u16 *zero_fill, u32 saved_value
 
     /* Clear the candidate entries (128 bytes) using a zero halfword as the fixed source. */
     *zero_fill = 0;
-    call_SWI_CpuSet_rfu_STC_readParentCandidateList((uintptr_t)zero_fill, (uintptr_t)table->Entries,
-                                                    CPUSET_FIXED_HALFWORD_X64);
+    bios_cpu_set(zero_fill, (uintptr_t)table->Entries, CPUSET_FIXED_HALFWORD_X64);
 
     frame = ((ParentSearchState *)dword_2010CC8)->RxFrame;
     remaining = frame->Length;
@@ -14283,19 +14024,6 @@ Next rfu_REQ_pollConnectParent(void) {
 
 /* ── rfu_CB_pollConnectParent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r2, r3;
-} call_SWI_CpuSet_result_rfu_CB_pollConnectParent;
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline call_SWI_CpuSet_result_rfu_CB_pollConnectParent call_SWI_CpuSet_rfu_CB_pollConnectParent(u32 r0, u32 r1,
-                                                                                                       u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-    return (call_SWI_CpuSet_result_rfu_CB_pollConnectParent){R2, R3};
-}
-
 enum {
     POLL_FRAME_SIZE = 0x4C,  /* the original's saved registers plus locals */
     POLL_ZERO_OFFSET = 0x20, /* halfword used as the CpuSet fill source */
@@ -14369,10 +14097,10 @@ static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
                     if (LD8(state + 8) != 0) {
                         /* keep a copy of the entry, then clear the whole list */
                         parent_data = SP;
-                        call_SWI_CpuSet_rfu_CB_pollConnectParent((u32)(uintptr_t)entry, parent_data, PARENT_COPY_MODE);
+                        bios_cpu_set(entry, parent_data, PARENT_COPY_MODE);
                         ST16(SP + POLL_ZERO_OFFSET, 0);
-                        call_SWI_CpuSet_rfu_CB_pollConnectParent(
-                            SP + POLL_ZERO_OFFSET, LD32(A_dword_2010CC0) + PARENT_SLOT_LIST, PARENT_CLEAR_MODE);
+                        bios_cpu_set((const void *)(uintptr_t)(SP + POLL_ZERO_OFFSET),
+                                     LD32(A_dword_2010CC0) + PARENT_SLOT_LIST, PARENT_CLEAR_MODE);
                         ST8(LD32(A_dword_2010CC0) + 8, 0);
                     } else {
                         parent_data = (u32)(uintptr_t)entry;
@@ -14384,9 +14112,9 @@ static void poll_connect_parent(u32 request, u32 result, u32 r2_value) {
                     /* move the parent's entry to the slot it was assigned */
                     u32 offset = (u32)slot * PARENT_SLOT_SIZE;
 
-                    r2_value = call_SWI_CpuSet_rfu_CB_pollConnectParent(
-                                   parent_data, LD32(A_dword_2010CC0) + (offset + PARENT_SLOT_LIST), PARENT_COPY_MODE)
-                                   .r2;
+                    bios_cpu_set((const void *)(uintptr_t)parent_data,
+                                 LD32(A_dword_2010CC0) + (offset + PARENT_SLOT_LIST), PARENT_COPY_MODE);
+                    r2_value = PARENT_COPY_MODE;
                     ST8(LD32(A_dword_2010CC0) + offset + 0x16, slot);
                 }
             }
@@ -15035,7 +14763,6 @@ Next rfu_REQBN_watchLink(void) {
 
 /* ── rfu_STC_removeLinkData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
 
 enum {
     LINK_SLOT_COUNT_rfu_STC_removeLinkData = 8, /* one bit per link slot in the table's byte masks */
@@ -15085,7 +14812,7 @@ static void clear_link_slot(u8 link_id, u32 link_bit, u16 *fill_buffer, u32 fill
 
     *fill_buffer = 0;
     table = ((RfuLinkTable *)dword_2010CC0);
-    bios_cpu_set_copy(fill_address, (uintptr_t)table->SlotData[link_id], RFU_CPUSET_FILL_ZERO);
+    bios_cpu_set((const void *)(uintptr_t)fill_address, (uintptr_t)table->SlotData[link_id], RFU_CPUSET_FILL_ZERO);
 
     table = ((RfuLinkTable *)dword_2010CC0);
     table->PendingMask &= ~link_bit;
@@ -15623,9 +15350,8 @@ enum {
  * The result is laid out as the callback's: the handed-back word, the value whose
  * N/Z are the final flags, carry and overflow.
  * The two words left by the sent request are stored only when it is sent. */
-static RfuReqCallbackResult request_master_slave_change(u32 context_a, u32 context_b, u32 context_c, u32 context_d,
-                                                        u32 context_e, u32 context_f, u32 *left_control,
-                                                        u32 *left_sending) {
+RfuReqCallbackResult request_master_slave_change(u32 context_a, u32 context_b, u32 context_c, u32 context_d,
+                                                 u32 context_e, u32 context_f, u32 *left_control, u32 *left_sending) {
     u16 status = stwi_read_status_field(1);
     if (status == 1) {
         stwi_set_callback(A_rfu_STC_REQ_callback + 1);
@@ -15699,38 +15425,24 @@ Next rfu_getMasterSlave(void) {
 
 /* ── rfu_clearAllSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_clearAllSlot(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* rfu_clearAllSlot: zero all four RFU wireless slot buffers, mark each slot
  * closed, reset the link-state control bytes, and restore the saved
  * interrupt master enable.  Always loops exactly 4 times (slots 0–3).
  * Returns the RFU base pointer, used as the r2 output. */
 u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
+    const u32 zero = 0;
     /* Save and disable interrupts for the duration of the clear */
     u32 saved_ime = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
 
-    /* register form: SWI_CpuSet needs a guest-addressed buffer on the stack
-     * as its source (a zero halfword acts as the fill pattern); the BIOS
-     * dereferences the SP-relative pointer we hand it. */
-    SP -= 4;
-    u16 *fill_word = G(u16, SP);      /* [SP+0] = 0 → src for data-buffer fill   */
-    u16 *fill_word2 = G(u16, SP + 2); /* [SP+2] = 0 → src for link-buffer fill   */
-
     for (u32 slot = 0; slot < 4; slot++) {
         /* Zero the slot's received-data buffer (0x34 halfwords) */
-        ST16((u32)(uintptr_t)fill_word, 0);
         u32 data_ptr = LD32(A_rfuConnectionSlots + slot * 4);
-        call_SWI_CpuSet_rfu_clearAllSlot((u32)(uintptr_t)fill_word, data_ptr, 0x1000034);
+        bios_cpu_set(&zero, data_ptr, 0x1000034);
 
         /* Zero the slot's link/destination buffer (10 halfwords) */
-        ST16((u32)(uintptr_t)fill_word2, 0);
         u32 link_ptr = LD32(A_off_2010CA0 + slot * 4);
-        call_SWI_CpuSet_rfu_clearAllSlot((u32)(uintptr_t)fill_word2, link_ptr, 0x100000A);
+        bios_cpu_set(&zero, link_ptr, 0x100000A);
 
         /* Mark slot closed: status byte at RFU_base+0x10+slot ← 0x10 */
         ST8(LD32(A_dword_2010CC0) + 0x10 + slot, 0x10);
@@ -15746,8 +15458,6 @@ u32 rfu_clear_all_slots_rfu_clearAllSlot(void) {
 
     /* Restore the saved interrupt master enable */
     ST16(A_InterruptMasterEnableRegister, saved_ime);
-
-    SP += 4;
 
     return rfu_base;
 }
@@ -15828,12 +15538,6 @@ static inline void call_rfu_STC_releaseFrame_rfu_clearSlot(u32 slot_arg, u32 sup
     release_frame(slot_arg, suppress_arg, frame);
 }
 
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_clearSlot(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* Bits of the clear mask */
 enum {
     RFU_CLEAR_SEND_UNI = 1,
@@ -15851,9 +15555,9 @@ enum {
 /* Clear the communication state (NI and/or UNI, send and/or receive) of one wireless adapter slot,
  * with interrupts disabled. */
 RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
+    const u32 zero = 0;
     RfuClearSlotResult result = {RFU_OK, entryR2, false, false};
     u32 savedIme;
-    u16 *zeroAddr;
     u32 i, bit;
 
     clearMask &= 0xFF;
@@ -15869,10 +15573,6 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
 
     savedIme = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
-
-    /* register form: CpuSet's fill source is a zero halfword on the guest stack, so it needs a guest address */
-    SP -= 36;
-    zeroAddr = G(u16, SP);
 
     result.saved_ime = savedIme;
     result.carry = true;
@@ -15914,8 +15614,7 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
                     }
                 }
             }
-            ST16((u32)(uintptr_t)zeroAddr, 0);
-            call_SWI_CpuSet_rfu_clearSlot((u32)(uintptr_t)zeroAddr, ni, 0x100001A);
+            bios_cpu_set(&zero, ni, 0x100001A);
         }
     }
 
@@ -15937,23 +15636,20 @@ RfuClearSlotResult clear_rfu_slot(u32 clearMask, u32 slot, u32 entryR2) {
             status = G(Rec_clear_rfu_slot_status, LD32(A_dword_2010CC0));
             ST8((u32)(uintptr_t)status + 6, LD8((u32)(uintptr_t)status + 6) & ~LD8(uni + 3));
         }
-        ST16((u32)(uintptr_t)zeroAddr, 0);
-        call_SWI_CpuSet_rfu_clearSlot((u32)(uintptr_t)zeroAddr, uni, 0x1000006);
+        bios_cpu_set(&zero, uni, 0x1000006);
     }
 
     if (clearMask & RFU_CLEAR_RECV_UNI) {
         u32 uni, recv;
 
-        ST16((u32)(uintptr_t)zeroAddr, 0);
         uni = LD32(A_off_2010CA0 + slot * 4);
         recv = uni + 0xC;
         /* C and V are left over from computing the receive state's address */
         result.carry = recv < uni;
         result.overflow = ((~(uni ^ 0xC) & (uni ^ recv)) >> 31) != 0;
-        call_SWI_CpuSet_rfu_clearSlot((u32)(uintptr_t)zeroAddr, recv, 0x1000004);
+        bios_cpu_set(&zero, recv, 0x1000004);
     }
 
-    SP += 36;
     ST16(A_InterruptMasterEnableRegister, savedIme);
     return result;
 }
@@ -16545,7 +16241,7 @@ enum {
 
 /* Queues a payload on a slot if enough bytes are available. Gives back the slot
  * number if the slot is rejected, else the number of bytes that were available. */
-static u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
+u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
     u32 result = slot;
 
     if (slot >= RFU_SEND_SLOT_COUNT) {
@@ -19582,14 +19278,6 @@ static inline call_STWI_init_result_STWI_send_DataTxREQ call_STWI_init_STWI_send
     return (call_STWI_init_result_STWI_send_DataTxREQ){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
 }
 
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_STWI_send_DataTxREQ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
-}
-
 typedef struct {
     u32 r1, r2, r3;
     bool z, n, c, v;
@@ -19672,7 +19360,7 @@ SendResult_STWI_send_DataTxREQ send_data_tx_request(u32 src, u32 size, u32 r7, u
 
     Rec_send_data_tx_request_work *work = (Rec_send_data_tx_request_work *)pSTWIWork;
     u32 dest = work->unk_24 + TX_PACKET_DATA;
-    call_SWI_CpuSet_STWI_send_DataTxREQ(src, dest, work->unk_04 | CPUSET_32BIT);
+    bios_cpu_set((const void *)(uintptr_t)src, dest, work->unk_04 | CPUSET_32BIT);
 
     /* The flags on return are the ones STWI_start_Command leaves. */
     call_STWI_start_Command_result_STWI_send_DataTxREQ started = call_STWI_start_Command_STWI_send_DataTxREQ();
@@ -19705,14 +19393,6 @@ static inline call_STWI_init_result_STWI_send_DataTxAndChangeREQ call_STWI_init_
     R12 = r12;
     GUEST_CALL(STWI_init);
     return (call_STWI_init_result_STWI_send_DataTxAndChangeREQ){R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12};
-}
-
-/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
-static inline void call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuSet);
 }
 
 typedef struct {
@@ -19809,7 +19489,7 @@ SendResult send_data_tx_and_change(u32 data, u32 size, u32 r7, u32 r8, u32 r9, u
     Rec_send_data_tx_and_change_work *work = (Rec_send_data_tx_and_change_work *)pSTWIWork;
     u32 dest = work->unk_24 + STWI_PACKET_DATA;
     u32 mode = work->unk_04 | CPU_SET_32BIT;
-    call_SWI_CpuSet_STWI_send_DataTxAndChangeREQ(data, dest, mode);
+    bios_cpu_set((const void *)(uintptr_t)data, dest, mode);
 
     call_STWI_start_Command_result_STWI_send_DataTxAndChangeREQ started =
         call_STWI_start_Command_STWI_send_DataTxAndChangeREQ();
@@ -19844,14 +19524,6 @@ typedef struct {
     u8 pad_00[4];
     u8 reqLength; /* length of the request's parameters */
 } StwiRequestRecord;
-
-typedef struct {
-    u32 errorOrReturnAddress; /* the refusal code, or the return address of the started command */
-    u32 sioControlOrCallback; /* the ready callback or work address when refused, else the SIO control value */
-    u32 callbackOrOldIme;     /* what STWI_init left when refused, else the previous interrupt master enable */
-    u32 flagValue;            /* value the N and Z flags describe */
-    bool carry;
-} StwiDataRxResult;
 
 /* Ask the wireless adapter to hand over the data it has received.
  * The command is only started if STWI_init accepts the request.
@@ -21475,108 +21147,86 @@ Next Sio32IDIntr(void) {
 }
 
 /* ── SWI_CpuFastSet ── */
-/* SWI_CpuFastSet (BIOS 0x0C): copy or fill a block of words.
- * r0 = source address (4-byte aligned), r1 = destination address (4-byte aligned),
- * r2 = word count (bits 0-20, rounded up to a multiple of 8) | fixed-source flag (bit 24).
- * No results; the destination memory is written. Clobbers r0-r3. */
+/* The game's own entry to the BIOS CpuFastSet: copies or fills whole blocks of eight words (control as in bios.h). */
+static void copy_or_fill_eight_words(const void *source, u32 destination, u32 control) {
+    bios_cpu_fast_set(source, destination, control);
+}
 
-/* register form: the whole routine is one BIOS call, and the arguments are already
- * in r0-r2 when it is entered, so swi_call(0xC) passes them through unchanged. */
+/* SWI_CpuFastSet(r0 = source, r1 = destination, r2 = control) */
 Next SWI_CpuFastSet(void) {
-    swi_call(0xC);
+    copy_or_fill_eight_words(G(void, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_CpuSet ── */
-/* SWI_CpuSet: BIOS CpuSet (svc 0xB). Copies or fills memory. The source is in r0,
- * the destination in r1 and the length/mode word in r2. The BIOS does all the work,
- * so there is no result to compute and no flags to set. */
-/* register form: a BIOS SWI reads its arguments from r0-r2 and has no C equivalent */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control) {
-    R0 = source;
-    R1 = destination;
-    R2 = control;
-    swi_call(0xB);
+/* The game's own entry to the BIOS CpuSet: copies or fills halfwords or words (control as in bios.h).
+ * Returns the destination the BIOS is left with: past the last word, or where it was after halfwords. */
+static u32 copy_or_fill_units(const void *source, u32 destination, u32 control) {
+    bios_cpu_set(source, destination, control);
+    if (control & BIOS_WORDS) {
+        return destination + (control & BIOS_COUNT_MASK) * sizeof(u32);
+    }
+    return destination;
 }
 
+/* SWI_CpuSet(r0 = source, r1 = destination, r2 = control) -> r1 = destination after it, r3 as the BIOS leaves it */
 Next SWI_CpuSet(void) {
-    bios_cpu_set_copy(R0, R1, R2);
+    R1 = copy_or_fill_units(G(void, R0), R1, R2);
+    R3 = BIOS_CPU_SET_RETURN;
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_Div ── */
-/* SWI_Div (BIOS Div, svc 6): signed r0 / r1.
- * Returns the quotient in r0, the remainder in r1 and |quotient| in r3.
- * The BIOS leaves r1, r2 and r3 in the registers, so only r0 is returned here.
- * Calling the BIOS itself keeps its edge cases (division by zero, INT_MIN / -1)
- * identical to the original. */
-
-/* register form: the BIOS reads its operands from r0/r1 and leaves its results in r0-r3 */
-u32 bios_div_SWI_Div(u32 number, u32 denom) {
-    R0 = number;
-    R1 = denom;
-    swi_call(6);
-    return R0;
+/* The game's own entry to the BIOS Div: signed, with the remainder and the size of the quotient. */
+static BiosDivision divide_signed(s32 numerator, s32 denominator) {
+    return bios_divide(numerator, denominator);
 }
 
-/* SWI_Div(r0 = number, r1 = denom) -> r0 = quotient; r1, r2, r3 as the BIOS leaves them */
+/* SWI_Div(r0 = numerator, r1 = denominator) -> r0 = quotient, r1 = remainder, r3 = |quotient| */
 Next SWI_Div(void) {
-    R0 = bios_div_SWI_Div(R0, R1);
+    BiosDivision division = divide_signed((s32)R0, (s32)R1);
+    R0 = (u32)division.quotient;
+    R1 = (u32)division.remainder;
+    R3 = division.magnitude;
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_LZ77UnCompReadNormalWrite16bit ── */
-/* SWI 0x12 (LZ77UnCompReadNormalWrite16bit): decompress LZ77 data from src into dst.
- * The BIOS takes its arguments directly in r0 (source) and r1 (destination),
- * so this one call must stay in register form. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void lz77_uncomp_read_normal_write16(u32 src, u32 dst) {
-    /* the guest calls below take these registers from here */
-    R0 = src;
-    R1 = dst;
-    /* register form: BIOS call reads src/dst from r0/r1 */
-    swi_call(0x12);
+/* The game's own entry to the BIOS LZ77UnCompVram: unpacks LZ77 data (with its header) into video memory. */
+static void unpack_lz77_to_vram(const void *source, u32 destination) {
+    bios_lz77_unpack_vram(source, destination);
 }
 
-/* SWI_LZ77UnCompReadNormalWrite16bit(r0 = source, r1 = destination) -> no return value */
+/* SWI_LZ77UnCompReadNormalWrite16bit(r0 = source, r1 = destination) */
 Next SWI_LZ77UnCompReadNormalWrite16bit(void) {
-    lz77_uncomp_read_normal_write16(R0, R1);
+    unpack_lz77_to_vram(G(void, R0), R1);
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_LZ77UnCompReadNormalWrite8bit ── */
-/* register form: BIOS call (SWI 0x11, LZ77 decompression with 8-bit writes). The BIOS takes the
- * source and destination in fixed argument registers, and the values it leaves behind stay there
- * for the callers of the entry point. */
-static void bios_lz77_uncomp_wram(u32 src, u32 dest) {
-    R0 = src;
-    R1 = dest;
-    swi_call(0x11);
+/* The game's own entry to the BIOS LZ77UnCompWram: unpacks LZ77 data (with its header) into work RAM.
+ * Returns where the unpacked data ends. */
+static u32 unpack_lz77_to_ram(const void *source, u32 destination) {
+    return bios_lz77_unpack(source, destination);
 }
 
-/* Unpack the LZ77 data (header and compressed stream) at src into the RAM buffer at dest. */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest) {
-    bios_lz77_uncomp_wram(src, dest);
-}
-
-/* SWI_LZ77UnCompReadNormalWrite8bit(source, destination); the BIOS sets the output registers */
+/* SWI_LZ77UnCompReadNormalWrite8bit(r0 = source, r1 = destination) -> r1 = end of the unpacked data; r3 = 0, which the
+ * BIOS's count of bytes to repeat has come down to */
 Next SWI_LZ77UnCompReadNormalWrite8bit(void) {
-    lz77_uncomp_read_normal_write8(R0, R1);
+    R1 = unpack_lz77_to_ram(G(void, R0), R1);
+    R3 = 0;
     RETURN_TO_CALLER();
 }
 
 /* ── SWI_Sqrt ── */
-/* Integer square root through the GBA BIOS (Sqrt, svc 8).
- * Takes an unsigned 32-bit number and returns its 16-bit root. */
-u32 bios_sqrt_SWI_Sqrt(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
-    R0 = value;
-    swi_call(8);
-    return R0;
+/* The game's own entry to the BIOS Sqrt: the square root of an unsigned number, rounded down. */
+static u32 square_root(u32 value) {
+    return bios_square_root(value);
 }
 
-/* SWI_Sqrt(r0 = value) -> r0 = square root of value */
+/* SWI_Sqrt(r0 = value) -> r0 = its square root */
 Next SWI_Sqrt(void) {
-    R0 = bios_sqrt_SWI_Sqrt(R0);
+    R0 = square_root(R0);
     RETURN_TO_CALLER();
 }
 
@@ -22462,7 +22112,7 @@ ScriptPointerCheck validate_script_pointer(u32 address, u32 script, bool overflo
 /* Fetch the byte at the script pointer, then validate the pointer: the byte is
  * rejected (becomes 0) if the address is outside the allowed script range.
  * The validation takes the pointer as a game address, so both forms are passed in. */
-static ScriptPointerCheck read_and_validate_script_byte(const u8 *script_cursor, u32 script_addr, bool overflow) {
+ScriptPointerCheck read_and_validate_script_byte(const u8 *script_cursor, u32 script_addr, bool overflow) {
     u8 script_byte = *script_cursor;
 
     return validate_script_pointer(script_addr, script_byte, overflow);
@@ -24532,19 +24182,6 @@ Next sound_mplayStop(void) {
 }
 
 /* ── cgbSoundInit_814EB84 ── */
-/* register form: calls SWI_CpuSet (BIOS wrapper) outside this file;
- * needs SP because it passes a stack address as the 32-bit fill source.
- * Leaves R2/R3 as the callee's outputs (the caller reads those after the call). */
-static void cpu_set_fill_zero(u32 dest, u32 mode) {
-    SP -= 4;
-    ST32(SP, 0);
-    R0 = SP;
-    R1 = dest;
-    R2 = mode;
-    GUEST_CALL(SWI_CpuSet);
-    SP += 4;
-}
-
 /* Reset GBA sound hardware, verify the CGB-sound tag, patch the driver jump
  * table and state struct, zero-fill the 256-byte buffer, then stamp
  * channel-pattern bytes.  sound_buf is the caller-supplied buffer (r0). */
@@ -24609,7 +24246,8 @@ void init_cgb_sound(Rec_init_cgb_sound_sound_buf *sound_buf) {
     state_ptr->unk_0C = 0;
 
     /* Zero-fill the 256-byte buffer (64 × 32-bit, fixed source/dest) */
-    cpu_set_fill_zero((uintptr_t)sound_buf, 0x05000040);
+    const u32 zero = 0;
+    bios_cpu_set(&zero, (uintptr_t)sound_buf, BIOS_FIXED_SOURCE | BIOS_WORDS | 0x40);
 
     /* Stamp channel-pattern identification bytes into the buffer */
     sound_buf->unk_01 = 1;
@@ -24697,12 +24335,6 @@ Next mplay_trackHandler_814ECB4(void) {
 
 /* ── soundInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_soundInit(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 typedef struct {
     u32 r4;
     Rec_sub_814E09C_result_r5 *r5;
@@ -24772,6 +24404,7 @@ static void stop_repeating_dma(u32 *count_reg) {
 /* Set up the sound hardware and the driver's work area at `area`.
  * r6-r11 are only handed on to the jump table copy (sound_copyJumpTable_814E09C). */
 void init_sound_driver(Rec_init_sound_driver_area *area, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11) {
+    const u32 zero = 0;
     ST32((u32)(uintptr_t)area + oSoundArea_Ident, 0);
 
     stop_repeating_dma(G(u32, A_DMA1WordCount));
@@ -24792,11 +24425,7 @@ void init_sound_driver(Rec_init_sound_driver_area *area, u32 r6, u32 r7, u32 r8,
 
     ST32(A_byte_3007FF0, (u32)(uintptr_t)area);
 
-    /* register form: CpuSet reads its fill word through a guest address, so it lives on the guest stack */
-    SP -= 4;
-    ST32(SP, 0);
-    call_SWI_CpuSet_soundInit(SP, (u32)(uintptr_t)area, SOUND_AREA_CLEAR);
-    SP += 4;
+    bios_cpu_set(&zero, (u32)(uintptr_t)area, SOUND_AREA_CLEAR);
 
     ST8((u32)(uintptr_t)area + oSoundArea_MaxChans, 8);
     ST8((u32)(uintptr_t)area + oSoundArea_MasterVolume, 0xF);

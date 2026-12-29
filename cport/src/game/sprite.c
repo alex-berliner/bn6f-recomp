@@ -562,18 +562,6 @@ Next initUncompSpriteState_80028d4(void) {
 
 /* ── uncompSprite_8002906 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(
-    u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R3};
-}
-
 /* Queue-table layout at the base of A_byte_200DCA0 (the sprite load queue). */
 #define SPRITE_VRAM_LIMIT    0x2040000u /* a load may not end at or past this address */
 #define LOAD_QUEUE_MAX       12         /* the queue holds at most 12 loads */
@@ -621,7 +609,7 @@ u32 uncomp_sprite_list(u32 sprite_load) {
         ST8(queue + LOAD_QUEUE_COUNT, count + 1);
 
         /* Decompress the sprite into VRAM and advance the destination. */
-        call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(src, dest);
+        bios_lz77_unpack((const void *)(uintptr_t)src, dest);
         dest += size;
         ST32(queue + LOAD_QUEUE_NEXT_DEST, dest);
 
@@ -668,12 +656,6 @@ static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition
     R0 = r0;
     GUEST_CALL(enemy_getArmPosition_800F26C);
     return (call_enemy_getArmPosition_800F26C_result){R0, R1, R4};
-}
-
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* Layout of the decompressed-sprite cache at byte_200DCA0 */
@@ -756,7 +738,7 @@ bool decompress_listed_sprites(u32 entry) {
         ST16(SPRITE_CACHE + CACHE_IDS + slot * 2, spriteId);
         ST32(SPRITE_CACHE + CACHE_DATA_PTRS + slot * 4, dest + 4);
         ST8(SPRITE_CACHE + CACHE_COUNT, slot + 1);
-        call_SWI_LZ77UnCompReadNormalWrite8bit((uintptr_t)src, dest);
+        bios_lz77_unpack(src, dest);
 
         dest += size;
         ST32(SPRITE_CACHE + CACHE_NEXT_FREE, dest);
@@ -771,12 +753,6 @@ Next decompSprites_80029A8(void) {
 
 /* ── sprite_decompress ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 /* The table of decompressed sprites kept at byte_200DCA0:
  *   +0x00  u8   number of entries
  *   +0x04  u16  sprite key of each entry
@@ -821,7 +797,7 @@ bool decompress_sprite(u32 category, u32 index) {
     ST32(LOADED_SPRITE_DATA + count * 4, dest + 4); /* data starts after a 4-byte prefix */
     ST8(LOADED_SPRITE_COUNT, count + 1);
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress((uintptr_t)src, dest);
+    bios_lz77_unpack(src, dest);
     SPRITE_BUFFER_NEXT = dest + size;
     return true;
 }
@@ -902,12 +878,6 @@ static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC
     return (call_sprite_clearSlot_8002BCC_result){R0, R5};
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 /* sprite_decompressTemp (08002B30, bn6f sprite.s:821).
  * The sprite key is (r0 << 8) | r1. If the key is not yet in the slot's 12-entry
  * key list and its LZ77 data fits below the buffer limit, the data is decompressed
@@ -977,7 +947,7 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
      * The slot count is not changed here. */
     ST16(slot + SLOT_KEY_LIST_OFFSET + count * 2, key);
     ST32(slot + SLOT_DEST_LIST_OFFSET + count * 4, free_ptr + 4);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp((u32)(uintptr_t)src, free_ptr);
+    bios_lz77_unpack(src, free_ptr);
 
     /* Last flag-setting op on this path: SUBS of (free_ptr + 4) by 4. */
     return outcome(1, free_ptr + 4, 4);

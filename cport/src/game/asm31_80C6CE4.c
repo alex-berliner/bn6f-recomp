@@ -6230,15 +6230,6 @@ static inline call_object_presentCollisionData_result_sub_80C83B8 call_object_pr
                                                                  R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* BIOS Div: signed numerator / denominator, quotient only. */
-static u32 bios_div_sub_80C83B8(u32 numerator,
-                                u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Init state of a flying attack object.
  * Param1 selects its speed, Param2 its direction (left, right, up, down).
  * r8 is only passed through to the collision presentation. */
@@ -6256,7 +6247,7 @@ static void init_flying_attack(BattleObject *obj, u32 r8) {
 
     /* lifetime in frames = distance to cover in this direction / speed */
     u32 distance = byte_80C8488[obj->Param2];
-    obj->Timer = bios_div_sub_80C83B8(distance, speed);
+    obj->Timer = (u32)bios_divide(distance, speed).quotient;
 
     /* sprite: no shadow, animation and flip depend on the direction */
     call_sprite_load_sub_80C83B8(0x80, 8, 0xC, obj);
@@ -6681,14 +6672,6 @@ static inline call_object_getPanelParameters_result_sub_80C85F4 call_object_getP
 }
 
 /* BIOS Div (svc 6): signed 32-bit quotient of numerator / denominator. */
-/* register form: BIOS call reads R0/R1 as inputs and returns quotient in R0 */
-static u32 bios_div(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Battle-object fly-to-panel update: initializes velocity on first tick,
  * then integrates position and checks the target panel on later ticks. */
 void sub_80C85F4_logic(BattleObject *obj) {
@@ -6701,11 +6684,11 @@ void sub_80C85F4_logic(BattleObject *obj) {
         obj->XVelocity = direction * (4u << 16);
 
         /* Timer = (0x28<<17 - 0x18<<16) / (4<<16)  ≈  14 ticks */
-        u32 timer = bios_div((0x28u << 17) - (0x18u << 16), 4u << 16);
+        u32 timer = (u32)bios_divide((0x28u << 17) - (0x18u << 16), 4u << 16).quotient;
         obj->Timer = timer;
 
         /* ZVelocity = (0x10<<16) / timer  (fixed-point per-tick rise) */
-        obj->ZVelocity = bios_div(0x10u << 16, timer);
+        obj->ZVelocity = (u32)bios_divide(0x10u << 16, timer).quotient;
         return;
     }
 
@@ -10188,17 +10171,6 @@ enum { SLIDE_PHASE_MOVING_object_slideToTargetPanelY = 4 };
 
 /* What the function leaves in r0, plus the values that reproduce its final flags. */
 
-/* BIOS Div. velocity is loaded into r2, which the BIOS keeps, so it is still there on return.
- * The remainder and |quotient| are left in r1 and r3. */
-static u32 slide_div(u32 distance, u32 divisor,
-                     u32 velocity) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = distance;
-    R1 = divisor;
-    R2 = velocity;
-    swi_call(6);
-    return R0;
-}
-
 /* Build a result with N/Z taken from flag_source and the given C and V. */
 static SlideResult_object_slideToTargetPanelY slide_result(u32 r0, u32 flag_source, bool carry, bool overflow) {
     SlideResult_object_slideToTargetPanelY result;
@@ -10228,7 +10200,7 @@ SlideResult_object_slideToTargetPanelY slide_to_target_panel_y(BattleObject *obj
         u32 velocity = SLIDE_SPEED_PER_PANEL_FIXED * rows;
         obj->YVelocity = velocity;
 
-        u32 frames = slide_div(PANEL_HEIGHT_FIXED * rows, velocity, velocity);
+        u32 frames = (u32)bios_divide(PANEL_HEIGHT_FIXED * rows, velocity).quotient;
         obj->Timer = frames;
         return slide_result(frames, velocity, false, false);
     }
@@ -10357,7 +10329,7 @@ static CollisionRegionResult spawn_trail_region(u32 panelX, u32 panelY, u32 elem
 /* Spawn a collision region on the object's panel and on each of the two panels
  * behind it. Each region's timer is set from the object's Param2.
  * Returns the third value left by the last spawn, which callers receive. */
-static u32 spawn_backward_trail(BattleObject *obj) {
+u32 spawn_backward_trail(BattleObject *obj) {
     u32 lastSpawnValue = 0;
 
     for (u32 distance = 0; distance < TRAIL_LENGTH; distance++) {
@@ -17133,15 +17105,6 @@ static inline call_battle_panelObjectUpdate_result call_battle_panelObjectUpdate
 #define VANISH_EFFECT_ID_sub_80CA6D8 0x14
 #define LAUNCH_SOUND_ID              0x187
 
-/* BIOS Div: returns numerator / denominator (the BIOS also leaves the remainder in r1). */
-static u32 bios_divide_sub_80CA6D8(u32 numerator,
-                                   u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Puff of effect at the object's position (raised by 0x10 pixels), then delete the object. */
 static void vanish_with_effect(BattleObject *self_addr) {
     BattleObject *self = self_addr;
@@ -17218,7 +17181,7 @@ static u32 init_travelling_object(BattleObject *self, u32 r4, u32 r6, u32 r7, u3
 
     /* Lifetime = distance (panels are 0x28 pixels wide) / speed, plus one frame. */
     u32 distance = 0x280000 * panels;
-    u32 frames = bios_divide_sub_80CA6D8(distance, speed);
+    u32 frames = (u32)bios_divide(distance, speed).quotient;
     u32 remainder = distance - frames * speed; /* left in r1 by the BIOS */
     self->Timer = frames + 1;
 
@@ -19344,9 +19307,7 @@ static PanelPos pick_row_filtered_panel(u8 extra, u32 f0, u32 f1) {
     if (count != 0) {
         R0 = (u32)count;
         GUEST_CALL(GetPositiveSignedRNG);
-        R1 = (u32)count;
-        swi_call(6);
-        u32 packed = LD8((u32)(uintptr_t)buf_addr + R1);
+        u32 packed = LD8((u32)(uintptr_t)buf_addr + bios_divide(R0, count).remainder);
         out.column = ((u32)packed << 29) >> 29;
         out.row = (u32)packed >> 4;
     }
@@ -19371,9 +19332,7 @@ static PanelPos pick_ignore_col_panel(u8 extra, u32 f0, u32 f1) {
     if (count != 0) {
         R0 = (u32)count;
         GUEST_CALL(GetPositiveSignedRNG);
-        R1 = (u32)count;
-        swi_call(6);
-        u32 packed = LD8((u32)(uintptr_t)buf_addr + R1);
+        u32 packed = LD8((u32)(uintptr_t)buf_addr + bios_divide(R0, count).remainder);
         out.column = ((u32)packed << 29) >> 29;
         out.row = (u32)packed >> 4;
     }
@@ -22704,15 +22663,6 @@ static inline void call_storeFirstFreeSlotOf3(u32 r0, u32 r5) {
 #define BEAST_SPOUT_SOUND           0x123
 #define BEAST_SPOUT_STATUS_EFFECT   0x60
 
-/* BIOS Div (swi 6): returns numerator / denominator */
-static u32 bios_div_battleObject_beastSpOut_init_80CB964(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Initialise a beast "special out" object. If sprite/collision setup fails,
  * spawn a small effect at the object's position and free the object.
  * Otherwise set up HP, palette, collision, velocity and timer, register the
@@ -22756,7 +22706,7 @@ static void beast_spout_init(BattleObject *obj, u32 r6, u32 r7, u32 r8) {
     u32 speed = obj->ExtraWord60;
     obj->XVelocity = dir * speed;
 
-    u32 timer = bios_div_battleObject_beastSpOut_init_80CB964(BEAST_SPOUT_TIMER_DIVIDEND, speed);
+    u32 timer = (u32)bios_divide(BEAST_SPOUT_TIMER_DIVIDEND, speed).quotient;
     obj->Timer2 = timer;
 
     call_PlaySoundEffect_result_battleObject_beastSpOut_init_80CB964 snd =
@@ -27512,17 +27462,7 @@ enum {
     DRIFT_FAIL_EFFECT_HEIGHT = 0x100000,
     DRIFT_PANEL_DISTANCE = 0x500000, /* divided by the velocity to time the drift */
     DRIFT_ONE = 0x10000,
-    BIOS_DIV = 6
 };
-
-/* BIOS Div: signed numerator / denominator. */
-static u32 bios_div_battleObject_initDriftSpawn(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV);
-    return R0;
-}
 
 /* The object cannot be placed: show an effect above its position and free it. */
 static void abort_drift_spawn(Rec_abort_drift_spawn_object *object) {
@@ -27538,7 +27478,7 @@ static void abort_drift_spawn(Rec_abort_drift_spawn_object *object) {
 
 /* Initialize a drifting battle object: sprite, collision, horizontal velocity and
  * timers, then run its first update. Returns saved_r4, which the callees overwrite. */
-static u32 init_drift_spawn(u32 saved_r4, BattleObject *object, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 init_drift_spawn(u32 saved_r4, BattleObject *object, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_object_setCoordinatesFromPanels_battleObject_initDriftSpawn((u32)(uintptr_t)object);
     if (call_object_isCurrentPanelValid_battleObject_initDriftSpawn((u32)(uintptr_t)object).r0 == 0) {
         abort_drift_spawn(G(Rec_abort_drift_spawn_object, object));
@@ -27563,11 +27503,11 @@ static u32 init_drift_spawn(u32 saved_r4, BattleObject *object, u32 r6, u32 r7, 
     u32 velocity = speed * direction;
     object->XVelocity = velocity;
 
-    u32 duration = bios_div_battleObject_initDriftSpawn(DRIFT_PANEL_DISTANCE, velocity);
+    u32 duration = (u32)bios_divide(DRIFT_PANEL_DISTANCE, velocity).quotient;
     if ((s32)duration < 0) {
         duration = 0 - duration;
     }
-    object->ExtraWord68 = bios_div_battleObject_initDriftSpawn(DRIFT_ONE, duration);
+    object->ExtraWord68 = (u32)bios_divide(DRIFT_ONE, duration).quotient;
     object->Timer2 = 0x8000;
 
     u32 panel_x = object->PanelX;
@@ -35881,21 +35821,13 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80CE198 call_spawn_t1_0x
 #define SPARK_EFFECT   0x26 /* effect object type */
 #define DESCENT_SPEED  3    /* height lost per frame */
 
-/* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
-static u32 bios_mod(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Descend a battle object, spawning an effect near it every few frames.
  * Once it can't descend any further, clear flag 0x02 and move to action 4. */
 static void descend_with_effects(BattleObject *object) {
     u32 timer = object->Timer + 1;
     object->Timer = timer;
 
-    if (bios_mod(timer, SPARK_INTERVAL) == 0) {
+    if ((u32)bios_divide(timer, SPARK_INTERVAL).remainder == 0) {
         u32 x = object->XCoord;
         u32 y = object->YCoord;
         u32 z = object->ZCoord;
@@ -37602,7 +37534,7 @@ enum { PHASE_BEGIN = 0, PHASE_PANEL_SLIDE = 4 };
 
 /* Per-frame update of a battle object: run the handler for its current phase.
  * Returns the object's address as the handler leaves it. */
-static u32 dispatch_phase_update(BattleObject *object, u32 object_address) {
+u32 dispatch_phase_update_object_dispatchPhaseUpdate(BattleObject *object, u32 object_address) {
     switch (object->CurPhase) {
     case PHASE_BEGIN:
         return begin_object_phase(object);
@@ -37618,7 +37550,7 @@ static u32 dispatch_phase_update(BattleObject *object, u32 object_address) {
 
 /* object_dispatchPhaseUpdate(r5 = battle object) -> r5 */
 Next object_dispatchPhaseUpdate(void) {
-    R5 = dispatch_phase_update(G(BattleObject, R5), R5);
+    R5 = dispatch_phase_update_object_dispatchPhaseUpdate(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -37768,7 +37700,7 @@ enum {
 /* Per-frame update of a battle object.
  * If a skipped frame is requested, mark it as taken and do nothing else.
  * Otherwise run the handler for the current phase. */
-static void update_phased_object(BattleObject *object) {
+void update_phased_object(BattleObject *object) {
     if (object->ExtraWord68 == UPDATE_SKIP_REQUESTED) {
         object->ExtraWord68 = UPDATE_SKIP_DONE;
         return;
@@ -37865,7 +37797,7 @@ enum {
 
 /* Run the battle object's current phase: 0: battle_setPhase4RevealExtraVarsOrDestroy 4:
  * battle_moveAcrossPanelsThenDestroy CurPhase is stored as a byte offset into the handler table. */
-static void run_object_phase_sub_80CEA0A(BattleObject *object) {
+void run_object_phase_sub_80CEA0A(BattleObject *object) {
     u32 phaseOffset = object->CurPhase;
 
     switch (phaseOffset) {
@@ -38767,14 +38699,6 @@ typedef struct {
     u32 y;
 } PanelTarget;
 
-/* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
-static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Choose the panel an AI object aims at. Candidates are packed as x | (y << 4) into `list`:
  * four fixed panels, then the panels passing the alliance's filter, scanned column by column.
  * With Param2 clear, the panel stored in ExtraVars is kept while the current panel is valid. */
@@ -38821,7 +38745,7 @@ static PanelTarget pick_random_panel_target_ai_pickRandomPanelTarget(BattleObjec
         column += step;
     } while (column >= 1 && column <= 6);
 
-    u32 index = bios_remainder(call_GetPositiveSignedRNG_ai_pickRandomPanelTarget().r0, count);
+    u32 index = (u32)bios_divide(call_GetPositiveSignedRNG_ai_pickRandomPanelTarget().r0, count).remainder;
     u32 panel = list[index];
     target.x = panel & 7;
     target.y = panel >> 4;
@@ -40230,16 +40154,6 @@ typedef struct {
     u32 y; /* panel row */
 } PickedPanel_sub_80CF332;
 
-/* BIOS Div (svc 6): returns the remainder. It also leaves |quotient| in r3,
- * which is where the original leaves it for its caller. */
-static u32 bios_div_remainder(u32 numerator,
-                              u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R1;
-}
-
 /* Pick a random panel, other than the object's current one, that passes the
  * panel filter for the object's alliance. panelList is a 0x18-byte guest stack
  * buffer that receives the candidates, one byte each: x in bits 0-2, y in the
@@ -40257,7 +40171,7 @@ static PickedPanel_sub_80CF332 pick_random_other_panel(BattleObject *object, u8 
         picked.x = 0;
         picked.y = candidates.r1; /* r1 stays as the search left it */
     } else {
-        u32 index = bios_div_remainder(call_GetPositiveSignedRNG_sub_80CF332().r0, count);
+        u32 index = (u32)bios_divide(call_GetPositiveSignedRNG_sub_80CF332().r0, count).remainder;
         u32 panel = panelList[index];
 
         picked.x = panel & 7;
@@ -41296,15 +41210,6 @@ static inline void call_object_clearCollisionRegion_battle_slideOffFieldUpdate(u
 /* Distance an object covers while sliding off the field (16.16 fixed point, 40 pixels). */
 #define SLIDE_DISTANCE (0x28 << 16)
 
-/* BIOS Div (svc 6): returns numerator / denominator. */
-static u32 bios_divide_battle_slideOffFieldUpdate(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Slide a battle object forward until its timer runs out or it leaves the valid panels,
  * then remove its collision, clear the owner's reference and destroy it.
  * Returns the value the original leaves in r1. */
@@ -41316,7 +41221,7 @@ u32 slide_off_field_update(BattleObject *object) {
         u32 direction = call_object_getFrontDirection_battle_slideOffFieldUpdate((u32)(uintptr_t)object).r0;
         u32 speed = byte_80CF75C[object->Param1];
         object->XVelocity = speed * direction;
-        object->Timer = bios_divide_battle_slideOffFieldUpdate(SLIDE_DISTANCE, speed);
+        object->Timer = (u32)bios_divide(SLIDE_DISTANCE, speed).quotient;
     }
 
     s32 timer = object->Timer - 1;
@@ -44379,7 +44284,7 @@ static void destroy_object(BattleObject *object) {
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-static struct TimedHitResult object_stateStep_run(u32 handlerArg, BattleObject *object) {
+struct TimedHitResult object_stateStep_run(u32 handlerArg, BattleObject *object) {
     /* The object and toolkit addresses the caller gets back; the action handler may replace them. */
     struct TimedHitResult after = {(uintptr_t)object, A_eToolkit};
 
@@ -46529,7 +46434,7 @@ static u32 countdown_tick(BattleObject *obj, BattleObject *obj_addr) {
 }
 
 /* Phase dispatch: phase 0 starts the countdown, any other phase ticks it. */
-static u32 update_countdown_phase(BattleObject *obj, BattleObject *obj_addr, u32 sound_param) {
+u32 update_countdown_phase_battle_countdownPhaseHandler(BattleObject *obj, BattleObject *obj_addr, u32 sound_param) {
     if (obj->CurPhase == 0) {
         return countdown_start(obj, obj_addr, sound_param);
     }
@@ -46539,7 +46444,7 @@ static u32 update_countdown_phase(BattleObject *obj, BattleObject *obj_addr, u32
 /* battle_countdownPhaseHandler(r5 = battle object, r2 = sound parameter) -> r1 */
 Next battle_countdownPhaseHandler(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R1 = update_countdown_phase(G(BattleObject, R5), G(BattleObject, R5), R2);
+    R1 = update_countdown_phase_battle_countdownPhaseHandler(G(BattleObject, R5), G(BattleObject, R5), R2);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -46804,24 +46709,7 @@ call_object_getFirstPanelInDirectionFiltered_object_flyOffFieldInitVelocities(u3
 }
 
 /* Panel row offsets to the target are tried in the order byte_80D0A48 lists them */
-#define FLY_OFF_ROW_TRIES                         5
-#define BIOS_DIV_object_flyOffFieldInitVelocities 6
-
-typedef struct {
-    u32 xVelocity;
-    u32 speed; /* horizontal speed selected by Param1 */
-    bool v;    /* V flag as left by the last object_getFrontDirection */
-} FlyOffResult;
-
-/* BIOS Div: signed num / den */
-static u32 bios_div_object_flyOffFieldInitVelocities(
-    u32 num,
-    u32 den) { /* register form: a BIOS call (svc BIOS_DIV_object_flyOffFieldInitVelocities) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    swi_call(BIOS_DIV_object_flyOffFieldInitVelocities);
-    return R0;
-}
+#define FLY_OFF_ROW_TRIES 5
 
 /* Horizontal fly-off speed for this object's Param1 */
 static u32 fly_off_speed(BattleObject *obj) {
@@ -46831,7 +46719,7 @@ static u32 fly_off_speed(BattleObject *obj) {
 /* If Param2 is set, look ahead for a panel to fly to (own row first, then the
  * neighbouring rows) and pick the Y velocity that drifts to that row in the time
  * the object takes to cover the horizontal distance. Then launch it forward. */
-static FlyOffResult init_fly_off_velocities(BattleObject *obj) {
+FlyOffResult init_fly_off_velocities(BattleObject *obj) {
     FlyOffResult result;
 
     if (obj->Param2 == 0) {
@@ -46867,8 +46755,8 @@ static FlyOffResult init_fly_off_velocities(BattleObject *obj) {
                 columns = -columns;
             }
             /* a panel is 0x28 wide and 0x18 tall (16.16 fixed point) */
-            frames = bios_div_object_flyOffFieldInitVelocities(columns * (0x28 << 16), fly_off_speed(obj));
-            obj->YVelocity = bios_div_object_flyOffFieldInitVelocities((0x18 << 16) * rowOffset, frames);
+            frames = (u32)bios_divide(columns * (0x28 << 16), fly_off_speed(obj)).quotient;
+            obj->YVelocity = (u32)bios_divide((0x18 << 16) * rowOffset, frames).quotient;
         }
     }
 
@@ -53202,14 +53090,6 @@ call_object_getFrontDirection_battleObject_stateInitHp50Enemy(u32 r5) {
 #define HP50_TRAVEL_DISTANCE 0x280000
 #define SPAWN_POS_OFFSET     0x34 /* X, Y, Z words of the object */
 
-/* register form: BIOS Div (svc 6), r0 = numerator, r1 = denominator -> r0 = quotient */
-static u32 bios_div_battleObject_stateInitHp50Enemy(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Init state of a 50 HP enemy object: set up sprite/collision, or, if that
  * fails, spawn a vanish effect at its position and free it. */
 static void init_hp50_enemy(BattleObject *obj, u32 r6, u32 r7, u32 r8) {
@@ -53249,7 +53129,7 @@ static void init_hp50_enemy(BattleObject *obj, u32 r6, u32 r7, u32 r8) {
     obj->XVelocity = direction * speed;
 
     /* Timer = frames needed to cover the travel distance */
-    obj->Timer2 = bios_div_battleObject_stateInitHp50Enemy(HP50_TRAVEL_DISTANCE, speed);
+    obj->Timer2 = (u32)bios_divide(HP50_TRAVEL_DISTANCE, speed).quotient;
 
     /* Bump the related object's reference counter */
     BattleObject *related = obj->RelatedObject1Ptr;
@@ -55827,7 +55707,7 @@ enum {
  * One frame after spawning, set its collision region; when the timer expires,
  * move on to the next action. Returns the value the last collision call leaves
  * for the caller, or the given one unchanged when no collision call is made. */
-static u32 update_panel_element_collision(BattleObject *obj, u32 caller_value) {
+u32 update_panel_element_collision(BattleObject *obj, u32 caller_value) {
     if (obj->PhaseInitialized == 0) {
         obj->PhaseInitialized = COLLISION_PHASE_STARTED;
         CollisionRegionResult spawned;
@@ -55868,7 +55748,7 @@ Next battle_panelElementCollisionPhase_80D2714(void) {
  * with its phase reset.
  * On the setup call it returns the table address; otherwise the value passed in
  * as unchanged_value is returned unchanged. */
-static u32 wait_phase(BattleObject *obj, u32 unchanged_value) {
+u32 wait_phase(BattleObject *obj, u32 unchanged_value) {
     if (obj->PhaseInitialized == 0) {
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
         u8 param = obj->Param1;
@@ -55904,7 +55784,7 @@ enum {
  * starting from that action's first phase.
  * target_row receives the row that was tested. It is stored before the move, because the calls that
  * follow may leave a different value in that same place. */
-static CollisionPanelsResult set_move_panel_and_action(BattleObject *object, u32 *target_row) {
+CollisionPanelsResult set_move_panel_and_action(BattleObject *object, u32 *target_row) {
     CollisionPanelsResult panels = PANELS_NOT_UPDATED;
 
     /* panel_x is 0 if there is no destination */
@@ -55954,7 +55834,7 @@ enum {
 
 /* Start the animation and sound, then wait for the next action.
  * Only the setup frame replaces the incoming result. */
-static u32 anim_sound_phase(BattleObject *obj, u32 previous_result, u32 sound_param) {
+u32 anim_sound_phase(BattleObject *obj, u32 previous_result, u32 sound_param) {
     if (obj->PhaseInitialized == 0) {
         obj->PhaseInitialized = PHASE_RUNNING;
         obj->CurAnim = SOUND_PHASE_ANIM;
@@ -56010,7 +55890,7 @@ enum {
  * crack panel), and switch to action 4 once Param2 is set.
  * handedBack receives the phase handler's address before the handler runs, and whatever
  * the handler leaves there; it is not written when the object is destroyed. */
-static void update_attack_state(BattleObject *obj, u32 damageArg, u32 *handedBack) {
+void update_attack_state(BattleObject *obj, u32 damageArg, u32 *handedBack) {
     DamageOutcome damage = basic_handle_battle_object_damage(HIT_KIND_KEEP_HP, damageArg, obj);
 
     if (damage.result != 0) {
@@ -58631,15 +58511,6 @@ typedef struct {
     u32 nzValue; /* a value whose N/Z flags match the ones left on exit */
 } HoneyInitResult;
 
-/* BIOS Div (svc 6): returns the quotient; the remainder and |quotient| stay in r1/r3. */
-static u32 bios_divide_riskyHoneyObject_init_80D30F4(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Set up a RiskyHoney attack object: sprite, collision, palette, speed and lifetime.
  * If the sprite/collision setup fails, spawn an effect above it and free the object. */
 static HoneyInitResult risky_honey_init(BattleObject *object, u32 r6, u32 r7, u32 r8) {
@@ -58679,7 +58550,7 @@ static HoneyInitResult risky_honey_init(BattleObject *object, u32 r6, u32 r7, u3
     u32 direction = call_object_getFrontDirection_riskyHoneyObject_init_80D30F4((u32)(uintptr_t)object).r0;
     u32 velocity = direction * object->ExtraWord60;
     object->XVelocity = velocity;
-    object->Timer2 = bios_divide_riskyHoneyObject_init_80D30F4(HONEY_FLIGHT_DISTANCE, velocity);
+    object->Timer2 = (u32)bios_divide(HONEY_FLIGHT_DISTANCE, velocity).quotient;
 
     object->CurState = CUR_STATE_UPDATE;
 
@@ -59858,7 +59729,7 @@ enum {
 
 /* Switch the battle object to animation 1, start a 30-frame timer, play sound 0x1A9 and move on to
  * phase 4 (with the phase not yet initialized). */
-static SoundQueueFlags set_anim1_play_sound_goto_phase4(BattleObject *obj, u32 sound_param) {
+SoundQueueFlags set_anim1_play_sound_goto_phase4(BattleObject *obj, u32 sound_param) {
     obj->CurAnim = ANIM_PHASE4;
     obj->Timer2 = PHASE4_TIMER;
 
@@ -59885,7 +59756,7 @@ Next battle_setAnim1PlaySoundA9GotoPhase4(void) {
  * Returns the timer value from before this frame's countdown.
  * The header types Z as u16, but the game keeps height as a 32-bit value
  * (the carry goes into the next halfword), so it is updated through a u32 view. */
-static u32 rise_z_until_timer(BattleObject *object) {
+u32 rise_z_until_timer(BattleObject *object) {
     *(u32 *)&object->Z += RISE_Z_STEP;
 
     u32 timer = object->Timer2;
@@ -68957,20 +68828,12 @@ enum {
 /* The new guardian, followed by the values the spawn leaves for its caller.
  * With no free object slot these are the first three spawn arguments;
  * otherwise they come from registering the object on the field. */
-typedef struct {
-    BattleObject *object; /* NULL when no object slot was free */
-    u32 slot_or_panel_x;
-    u32 displaced_or_panel_y;
-    u32 spare_or_spawn_arg;
-    bool carry;
-    bool overflow;
-} GuardianObjectSpawn;
 
 /* Spawn a guardian object on a panel and register it on the battle field.
  * With Param1 == 0 it faces the same way as its parent; otherwise it takes the
  * alliance of the panel it stands on. */
-static GuardianObjectSpawn spawn_guardian_object(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 spawn_arg3,
-                                                 u32 spawn_params, BattleObject *parent, u32 damage) {
+GuardianObjectSpawn spawn_guardian_object(u32 panel_x, u32 panel_y, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_params,
+                                          BattleObject *parent, u32 damage) {
     BattleObject *object = spawn_type3(GUARDIAN_OBJECT_ID, panel_y, spawn_arg2, spawn_arg3, spawn_params).object;
 
     if (object == NULL) {
@@ -71531,15 +71394,6 @@ call_object_getCoordinatesForPanels_object_setVelocityTowardPanel(u32 r0, u32 r1
     return (call_object_getCoordinatesForPanels_result_object_setVelocityTowardPanel){R0, R1};
 }
 
-/* BIOS Div (svc 6): signed quotient of numerator / denominator. */
-static u32 bios_divide_object_setVelocityTowardPanel(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* +1 if the target lies ahead of the current coordinate, otherwise -1. */
 static u32 direction_toward(u32 current, u32 target) {
     if ((s32)current < (s32)target) {
@@ -71571,12 +71425,12 @@ void set_velocity_toward_panel(BattleObject *object) {
         object->XVelocity = x_direction * speed;
 
         u32 x_distance = distance_between(object->XCoord, target_x);
-        object->Timer = bios_divide_object_setVelocityTowardPanel(x_distance, speed);
+        object->Timer = (u32)bios_divide(x_distance, speed).quotient;
 
         u32 y = object->YCoord;
         u32 y_direction = direction_toward(y, target_y);
         u32 y_distance = distance_between(y, target_y);
-        u32 y_speed = bios_divide_object_setVelocityTowardPanel(y_distance, object->Timer);
+        u32 y_speed = (u32)bios_divide(y_distance, object->Timer).quotient;
         object->YVelocity = y_speed * y_direction;
     } else {
         /* Same column: move straight along Y at full speed. */
@@ -71586,7 +71440,7 @@ void set_velocity_toward_panel(BattleObject *object) {
         object->YVelocity = y_direction * speed;
 
         u32 y_distance = distance_between(object->YCoord, target_y);
-        object->Timer = bios_divide_object_setVelocityTowardPanel(y_distance, speed);
+        object->Timer = (u32)bios_divide(y_distance, speed).quotient;
     }
 }
 
@@ -71958,17 +71812,6 @@ call_object_getCoordinatesForPanels_battle_calcDistanceToTargetColumn(u32 r0, u3
     return (call_object_getCoordinatesForPanels_result_battle_calcDistanceToTargetColumn){R0, R2};
 }
 
-#define SWI_DIV 6
-
-/* BIOS Div: signed numerator / denominator, returns the quotient. */
-static u32 divide_by_bios(u32 numerator,
-                          u32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(SWI_DIV);
-    return R0;
-}
-
 /* Horizontal distance from the object to the target column on its own row,
  * divided by the value in the object's ExtraVars (e.g. a speed or frame count).
  * The target is column 7 for alliance 0, and column 0 for the other side. */
@@ -71986,7 +71829,7 @@ u32 distance_to_target_column(BattleObject *object) {
         distance = 0u - distance;
     }
 
-    return divide_by_bios(distance, object->ExtraWord60);
+    return (u32)bios_divide(distance, object->ExtraWord60).quotient;
 }
 
 /* battle_calcDistanceToTargetColumn(r5 = battle object) -> r0 */
@@ -72260,10 +72103,6 @@ enum {
 
 /* Values handed back to the caller: the first setup value (replaced by the initializer's
  * result when an object was spawned) and the element. */
-typedef struct {
-    u32 panelXOrInitResult;
-    u32 element;
-} ChargeShotSpawnResult;
 
 /* Spawn the charge shot's type 3 object and, if a slot was free, run the basic battle object
  * setup on it with the caller's object as its related object. The spawner takes the panel Y
@@ -77671,15 +77510,6 @@ static inline call_object_getEnemyDirection_result_sub_80D71FE call_object_getEn
     return (call_object_getEnemyDirection_result_sub_80D71FE){R0};
 }
 
-/* BIOS Div (svc 6): numerator / denominator, quotient in r0. */
-static u32 bios_div_sub_80D71FE(u32 numerator,
-                                u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Start the next leg of the object's movement pattern: set how long the leg
  * lasts and its velocity, then advance the step counter.
  * Returns the new Y velocity (the original leaves it in r1). */
@@ -77689,7 +77519,7 @@ u32 start_movement_leg(BattleObject *obj) {
 
     /* frames for this leg = distance / speed */
     u32 distance = byte_80D725C[obj->ExtraWord64];
-    obj->Timer = bios_div_sub_80D71FE(distance, speed);
+    obj->Timer = (u32)bios_divide(distance, speed).quotient;
 
     /* each step has a signed (x, y) direction pair */
     const Rec_byte_80D726C *direction = &byte_80D726C[obj->ExtraWord60];
@@ -78494,23 +78324,12 @@ static inline call_object_updateWithHitShake_result call_object_updateWithHitSha
 #define PROJECTILE_PUFF_Z_OFFSET                     0x100000
 #define PROJECTILE_DEFAULT_PANELS                    3
 #define PANEL_WIDTH_FIXED                            0x280000 /* 40 pixels in 16.16 */
-#define SWI_DIV_battle_initProjectileAttack          6
-
-/* BIOS Div: numerator / divisor */
-static u32 bios_divide_battle_initProjectileAttack(
-    u32 numerator,
-    u32 divisor) { /* register form: a BIOS call (svc SWI_DIV_battle_initProjectileAttack) (noted by the tool) */
-    R0 = numerator;
-    R1 = divisor;
-    swi_call(SWI_DIV_battle_initProjectileAttack);
-    return R0;
-}
 
 /* Set up a newly spawned projectile attack object and run its first update.
  * If it spawned off the field, or its sprite/collision could not be set up,
  * leave a puff effect and free the object instead.
  * Returns saved_r4: the callees overwrite r4, but this function preserves it. */
-static u32 init_projectile_attack(u32 saved_r4, BattleObject *self, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 init_projectile_attack(u32 saved_r4, BattleObject *self, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     bool ready = false;
 
     call_object_setCoordinatesFromPanels_battle_initProjectileAttack((uintptr_t)self);
@@ -78561,7 +78380,7 @@ static u32 init_projectile_attack(u32 saved_r4, BattleObject *self, u32 r6, u32 
     /* Timer = frames needed to cover that distance. */
     u32 divisor = self->YVelocity;
     u32 distance = PANEL_WIDTH_FIXED * panels - divisor * 2;
-    u32 frames = bios_divide_battle_initProjectileAttack(distance, divisor);
+    u32 frames = (u32)bios_divide(distance, divisor).quotient;
     self->Timer = frames + 1;
 
     /* The division remainder is still in r1 for this call. */
@@ -78677,18 +78496,7 @@ call_object_presentCollisionData_object_updateWithHitShake(u32 r1, u32 r5, u32 r
         R0, R1, R2, R3, R5, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define SHAKE_DISTANCE                    0x280000 /* distance divided by the Y velocity to get the shake timer */
-#define SWI_DIV_object_updateWithHitShake 6
-
-/* BIOS Div: returns numerator / denominator. */
-static u32 bios_divide_object_updateWithHitShake(
-    u32 numerator,
-    u32 denominator) { /* register form: a BIOS call (svc SWI_DIV_object_updateWithHitShake) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(SWI_DIV_object_updateWithHitShake);
-    return R0;
-}
+#define SHAKE_DISTANCE 0x280000 /* distance divided by the Y velocity to get the shake timer */
 
 /* Call the current action's handler from the jump table. */
 static u32 run_action_handler_object_updateWithHitShake(
@@ -78726,7 +78534,7 @@ void update_with_hit_shake(BattleObject *obj, u32 r4, u32 r7, u32 r8, u32 entry_
 
         /* ExtraVars+4 flags that the shake has already been started. */
         if (obj->ExtraWord64 == 0) {
-            u32 timer = bios_divide_object_updateWithHitShake(SHAKE_DISTANCE, obj->YVelocity);
+            u32 timer = (u32)bios_divide(SHAKE_DISTANCE, obj->YVelocity).quotient;
             obj->TimerAndTimer2 = timer + 2;
             call_camera_initShakeEffect_80302a8_object_updateWithHitShake(1, 0x1E);
             obj->ExtraWord64 = 1;
@@ -88423,7 +88231,7 @@ static inline void call_object_clearCollisionRegion_sub_80D907C(BattleObject *ba
 
 /* Move a battle object sideways by its X velocity (counted in panels), snap it to
  * the new panel, and destroy it if that panel is not a valid one. */
-static u32 step_object_to_next_panel_column(BattleObject *object) {
+u32 step_object_to_next_panel_column(BattleObject *object) {
     u32 result;
 
     u32 velocity_x = object->XVelocity;
@@ -88471,7 +88279,7 @@ enum { PHASE_PANEL_AURA = 0, PHASE_TIMER_WAIT = 4 };
 /* Run the battle object's current phase: lay a panel aura pulse, or wait on the
  * timer and then reset the phase. The result is the pulse phase's result; the
  * timer phase produces none, so the handler's table entry is returned instead. */
-static u32 run_panel_aura_phase(BattleObject *obj) {
+u32 run_panel_aura_phase(BattleObject *obj) {
     u32 phaseOffset = obj->CurPhase;
     u32 handler = off_80D90C0[phaseOffset / sizeof(*off_80D90C0)];
 
@@ -97973,8 +97781,8 @@ enum {
  * is the choice. Otherwise (and in the other 10 of 16) the neighbor-panel picker
  * chooses, starting from the object's panel. The object's address is passed separately
  * because the picker takes it as a plain number. */
-static PickedPanel_sub_80DAC0C choose_cornfiesta_panel(BattleObject *obj, u32 obj_addr, const u32 *alliance_params,
-                                                       const s8 *candidates) {
+PickedPanel_sub_80DAC0C choose_cornfiesta_panel(BattleObject *obj, u32 obj_addr, const u32 *alliance_params,
+                                                const s8 *candidates) {
     u32 roll = call_GetRNG_chooseCornfiestaPanelXY_80DABC4() & ROLL_RANGE_MASK;
 
     if (roll < PANEL_CHECK_ROLL_LIMIT) {
@@ -98071,15 +97879,6 @@ static inline call_GetPositiveSignedRNG_result_sub_80DAC0C call_GetPositiveSigne
 /* The eight panels around (and including) the target, as (dx, dy) byte pairs. */
 enum { PANEL_OFFSETS_END = 0x7F, MAX_CANDIDATE_PANELS = 12 };
 
-/* BIOS Div (svc 6): returns the quotient. */
-static u32 bios_div_sub_80DAC0C(u32 numerator,
-                                u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Is this panel (packed as x | y << 4) one of the object's last three shots? */
 static bool was_recently_hit(u32 object, u32 packed_panel) {
     Rec_was_recently_hit_recent *recent = G(Rec_was_recently_hit_recent, object + oBattleObject_ExtraVars + 0xC);
@@ -98137,7 +97936,7 @@ static PickedPanel_sub_80DAC0C pick_random_target_panel_inner(u32 center_x, u32 
     }
 
     u32 random = call_GetPositiveSignedRNG_sub_80DAC0C().r0;
-    u32 quotient = bios_div_sub_80DAC0C(random, count);
+    u32 quotient = (u32)bios_divide(random, count).quotient;
     u32 packed_panel = candidates[random - quotient * count];
 
     picked.panel_x = packed_panel & 7;
@@ -99812,22 +99611,11 @@ call_object_getFrontDirection_object_startFrontLunge(u32 r5) {
 }
 
 #define PANEL_WIDTH_FIXED_object_startFrontLunge (0x28 << 16) /* one panel is 40 pixels, in 16.16 fixed point */
-#define BIOS_DIV_object_startFrontLunge          6
 
 typedef struct {
     u32 distance; /* lunge distance in 16.16 pixels */
     u32 frames;   /* distance / speed */
 } FrontLunge;
-
-/* BIOS Div: returns the quotient (also leaves the remainder in r1 and |quotient| in r3). */
-static u32 bios_div_object_startFrontLunge(
-    u32 numerator,
-    u32 denominator) { /* register form: a BIOS call (svc BIOS_DIV_object_startFrontLunge) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV_object_startFrontLunge);
-    return R0;
-}
 
 /* Start a forward lunge: move at the speed held in ExtraVars toward the front,
  * and time it to reach the column just off the opposing end of the field. */
@@ -99848,7 +99636,7 @@ static FrontLunge start_front_lunge(BattleObject *object) {
     }
 
     lunge.distance = columns * PANEL_WIDTH_FIXED_object_startFrontLunge;
-    lunge.frames = bios_div_object_startFrontLunge(lunge.distance, speed);
+    lunge.frames = (u32)bios_divide(lunge.distance, speed).quotient;
     object->Timer = lunge.frames;
     return lunge;
 }
@@ -100716,7 +100504,7 @@ u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 regi
 
 /* Fly the thrown bomb until its timer expires, then land it: on a suitable panel it explodes (effect,
  * sound, cracked panel, hit region). */
-static void update_bomb_battle_bombUpdate(BattleObject *bomb) {
+void update_bomb_battle_bombUpdate(BattleObject *bomb) {
     if (--bomb->Timer != 0) {
         /* still in the air: advance along the arc */
         u32 xVelocity = bomb->XVelocity;
@@ -100784,7 +100572,7 @@ static void clear_collision_if_touched(BattleObject *obj) {
 
 /* Blink a vanishing object until its timer runs out, then destroy it. An object over a non-solid panel
  * is replaced by an effect and destroyed at once. */
-static void update_vanish_and_destroy(BattleObject *obj) {
+void update_vanish_and_destroy(BattleObject *obj) {
     bool panel_is_solid;
     s32 time_left;
 
@@ -101739,15 +101527,6 @@ call_object_getCoordinatesForPanels_battle_beginFrontCharge(u32 r0, u32 r1) {
 /* Horizontal speed of a front charge: 6 pixels per frame, in 16.16 fixed point. */
 #define FRONT_CHARGE_SPEED 0x60000
 
-/* BIOS Div (svc 6): signed numerator / denominator. */
-static u32 bios_div_battle_beginFrontCharge(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Start a charge towards the far end of the row: set the object's X velocity in
  * the direction it faces, and set its timer to the number of frames it takes to
  * reach the last column. If it already stands there, it does not move. */
@@ -101771,7 +101550,7 @@ void begin_front_charge(BattleObject *object) {
         distance = 0 - (u32)distance;
     }
 
-    object->Timer = bios_div_battle_beginFrontCharge(distance, FRONT_CHARGE_SPEED);
+    object->Timer = (u32)bios_divide(distance, FRONT_CHARGE_SPEED).quotient;
 }
 
 /* battle_beginFrontCharge(r5 = battle object) */
@@ -103993,7 +103772,6 @@ enum {
     TRAVEL_FRAMES = 0x10,
     COLLISION_REGION = 3,
     LAUNCH_SOUND_sub_80DBF04 = 0xC4,
-    BIOS_DIV_sub_80DBF04 = 6
 };
 
 typedef struct {
@@ -104001,15 +103779,6 @@ typedef struct {
     u32 nz_value; /* value whose N/Z flags match the ones left behind */
     u32 r7;       /* value left in r7 */
 } InitResult_sub_80DBF04;
-
-/* BIOS signed division, returning the quotient. */
-static u32 bios_div_sub_80DBF04(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc BIOS_DIV_sub_80DBF04) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV_sub_80DBF04);
-    return R0;
-}
 
 /* Init state of a projectile object: set up its sprite, start it in the air next to
  * its panel, aim it at the panel three columns ahead (landing in 16 frames) and
@@ -104044,8 +103813,8 @@ static InitResult_sub_80DBF04 init_lobbed_object(BattleObject *obj, u32 caller_r
     /* Velocities that reach the target panel and the ground in time. */
     target_panel_x = direction * TRAVEL_PANELS + obj->PanelX;
     target_x = call_object_getCoordinatesForPanels_sub_80DBF04(target_panel_x, obj->PanelY).r0;
-    obj->XVelocity = bios_div_sub_80DBF04(target_x - obj->XCoord, TRAVEL_FRAMES);
-    obj->ZVelocity = bios_div_sub_80DBF04(0 - obj->ZCoord, TRAVEL_FRAMES);
+    obj->XVelocity = (u32)bios_divide(target_x - obj->XCoord, TRAVEL_FRAMES).quotient;
+    obj->ZVelocity = (u32)bios_divide(0 - obj->ZCoord, TRAVEL_FRAMES).quotient;
     obj->Timer = 1;
 
     call_object_createCollisionData_result_sub_80DBF04 collision =
@@ -105635,13 +105404,6 @@ enum {
 #define INT32_MAX_BITS     0x7FFFFFFFu
 #define UNSIGNED_MINUS_ONE 0xFFFFFFFFu
 
-typedef struct {
-    u32 result_value; /* the value the update returns; N and Z follow it */
-    u32 cmp_a, cmp_b; /* a compare of these gives the carry and overflow flags to leave */
-    u32 spawn_aux1;   /* first extra value of the region spawn, else as passed in */
-    u32 spawn_aux2;   /* second extra value of the region spawn, else as passed in */
-} ObjectUpdateResult_sub_80DC588;
-
 /* Operands whose compare (a - b) produces the given carry and overflow flags,
  * used to hand PlaySoundEffect's carry and overflow through to the caller. */
 void compare_operands_for(bool carry, bool overflow, ObjectUpdateResult_sub_80DC588 *result) {
@@ -105657,8 +105419,8 @@ void compare_operands_for(bool carry, bool overflow, ObjectUpdateResult_sub_80DC
 /* First frame: spawn the dimming region on the object's panel, play its sound and start the timer.
  * Later frames: count the timer down and destroy the object when it runs out.
  * object_addr is the object's address for the calls; object is the same object. */
-static ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *object_addr, BattleObject *object,
-                                                                      u32 spawn_aux1, u32 spawn_aux2) {
+ObjectUpdateResult_sub_80DC588 update_timed_object_sub_80DC588(BattleObject *object_addr, BattleObject *object,
+                                                               u32 spawn_aux1, u32 spawn_aux2) {
     ObjectUpdateResult_sub_80DC588 result;
 
     result.spawn_aux1 = spawn_aux1;
@@ -108731,15 +108493,6 @@ call_object_getFrontDirection_battle_setStraightShotMotion(u32 r5) {
 
 #define STRAIGHT_SHOT_PANEL_WIDTH (0x28 << 16) /* 40 pixels in 16.16 fixed point */
 
-/* BIOS Div (svc 6): signed numerator / denominator, returning the quotient. */
-static u32 straight_shot_div(u32 numerator,
-                             u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Send a battle object flying straight ahead: set its X velocity from the speed
  * chosen by Param1, and set its timer to the number of frames it takes to travel
  * from its column to just past the far edge of the field. */
@@ -108758,7 +108511,7 @@ void set_straight_shot_motion(BattleObject *object) {
         columns = -columns;
     }
 
-    object->Timer = straight_shot_div(columns * STRAIGHT_SHOT_PANEL_WIDTH, speed);
+    object->Timer = (u32)bios_divide(columns * STRAIGHT_SHOT_PANEL_WIDTH, speed).quotient;
 }
 
 /* battle_setStraightShotMotion(r5 = battle object) */
@@ -114464,15 +114217,6 @@ enum {
     OBJ_JUMP_PHASE_STEP = 0x64
 };
 
-/* BIOS Div: signed numerator / denominator */
-static u32 bios_div_battle_initVariantJumpMotion(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Set up an object's jump from its variant (Param1): the Y velocity comes from a
  * table, the X velocity is that speed toward the object's front, and the duration
  * and per-frame step are derived from the speed. */
@@ -114485,10 +114229,10 @@ JumpMotion init_variant_jump_motion(BattleObject *obj) {
     obj->YVelocity = speed;
     obj->XVelocity = call_object_getFrontDirection_battle_initVariantJumpMotion((uintptr_t)obj).r0 * speed;
 
-    frames = bios_div_battle_initVariantJumpMotion(JUMP_DISTANCE, speed);
+    frames = (u32)bios_divide(JUMP_DISTANCE, speed).quotient;
     obj->ExtraByte63 = frames;
     if (frames != 0) {
-        obj->ExtraByte64 = bios_div_battle_initVariantJumpMotion(JUMP_PHASE_TOTAL, frames);
+        obj->ExtraByte64 = (u32)bios_divide(JUMP_PHASE_TOTAL, frames).quotient;
     }
 
     obj->ExtraByte62 = 0;
@@ -115261,15 +115005,6 @@ call_object_getFrontDirection_object_initPanelMotion(u32 r5) {
 #define PANEL_WIDTH_FIXED_object_initPanelMotion 0x280000 /* 40 pixels in 16.16 fixed point */
 #define PANEL_PROGRESS_UNIT                      0x80
 
-/* BIOS Div (svc 6): numerator / denominator, signed. */
-static u32 bios_div_object_initPanelMotion(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Start an object moving panel by panel in the direction it faces.
  * Param1 selects the speed. */
 void init_panel_motion(BattleObject *obj) {
@@ -115286,10 +115021,10 @@ void init_panel_motion(BattleObject *obj) {
     u32 front_direction = call_object_getFrontDirection_object_initPanelMotion((uintptr_t)obj).r0;
     obj->XVelocity = front_direction * speed;
 
-    u32 frames_per_panel = bios_div_object_initPanelMotion(PANEL_WIDTH_FIXED_object_initPanelMotion, speed);
+    u32 frames_per_panel = (u32)bios_divide(PANEL_WIDTH_FIXED_object_initPanelMotion, speed).quotient;
     obj->ExtraByte65 = frames_per_panel;
     if (frames_per_panel != 0) {
-        u32 step = bios_div_object_initPanelMotion(PANEL_PROGRESS_UNIT, frames_per_panel);
+        u32 step = (u32)bios_divide(PANEL_PROGRESS_UNIT, frames_per_panel).quotient;
         obj->ExtraByte66 = step;
     }
 
@@ -115524,20 +115259,9 @@ Next object_changeSolidPanelType(void) {
 enum {
     SPEED_TIMER_OFFSET = 0x62,          /* object byte that receives the frame count */
     SPEED_DISTANCE_INDEX_OFFSET = 0x64, /* object byte that selects the distance */
-    BIOS_DIV_battle_calcConstDivSpeedTimer = 6
 };
 
 /* The operands of the last CMP/NEG, which callers see in the C and V flags. */
-
-/* BIOS Div: signed num / den (the call also leaves |quotient| in r3). */
-static u32 bios_div_battle_calcConstDivSpeedTimer(
-    u32 num,
-    u32 den) { /* register form: a BIOS call (svc BIOS_DIV_battle_calcConstDivSpeedTimer) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    swi_call(BIOS_DIV_battle_calcConstDivSpeedTimer);
-    return R0;
-}
 
 SpeedSignCompare calc_const_div_speed_timer(BattleObject *object) {
     u32 distance_index = object->ExtraByte64;
@@ -115552,7 +115276,7 @@ SpeedSignCompare calc_const_div_speed_timer(BattleObject *object) {
         speed = 0 - speed;
     }
 
-    object->ExtraByte62 = bios_div_battle_calcConstDivSpeedTimer(distance, speed);
+    object->ExtraByte62 = bios_divide(distance, speed).quotient;
     return sign_check;
 }
 
@@ -117037,7 +116761,7 @@ static inline void call_object_genericDestroy_sub_80DEE84(BattleObject *object) 
 }
 
 /* Destroy the battle object with the standard teardown, nothing type-specific. */
-static void destroy_object_sub_80DEE84(BattleObject *object) {
+void destroy_object_sub_80DEE84(BattleObject *object) {
     call_object_genericDestroy_sub_80DEE84(object);
 }
 
@@ -117134,7 +116858,7 @@ static inline call_battle_objectRunActionHandler_result call_battle_objectRunAct
 /* First frame of an object: load its sprite, set the starting animation, palette and
  * facing, place it for its lunge to the front panel, then switch to the update state
  * and run the first action handler right away. */
-static void init_sprite_enter_update(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12) {
+void init_sprite_enter_update(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Sprite 0x1A of category 4, without a shadow */
     obj = G(BattleObject, call_sprite_load_object_initSpriteEnterUpdate(0x80, 4, 0x1A, (ObjectHeader *)obj));
     call_sprite_removeShadow(((ObjectHeader *)obj));
@@ -117185,18 +116909,9 @@ enum {
     ACTION_HIDE_AND_DESTROY = 8
 };
 
-typedef struct {
-    u32 value;                /* main result of the path taken */
-    u32 detail;               /* secondary result of the path taken */
-    BattleState *battleState; /* left over from the battle-over check */
-    u32 flagValue;            /* value that decides the N and Z flags */
-    bool carry;
-    bool overflow;
-} BattleActionResult;
-
 /* Per-frame action dispatcher of a battle object: destroys the object if the battle-over
  * check says so, does nothing during time stop, else runs the current action's handler. */
-static BattleActionResult run_object_action_handler(BattleObject *object, bool carry, bool overflow) {
+BattleActionResult run_object_action_handler(BattleObject *object, bool carry, bool overflow) {
     BattleOverResult battleOver = check_battle_over();
     if (battleOver.result != 0) {
         /* Destroy the object and clear its action and phase fields. */
@@ -119044,20 +118759,14 @@ Next loc_80DF390(void) {
 }
 
 /* ── battle_updateWaitTimerPhase ── */
-typedef struct {
-    u32 timerValue; /* delay just loaded, or the timer after this frame's countdown (0 on expiry) */
-    u32 phaseValue; /* new phase on the first call, otherwise the caller's value */
-    bool carry;
-    bool overflow;
-} WaitTimerResult_battle_updateWaitTimerPhase;
 
 enum { WAIT_TIMER_PHASE_COUNTING = 4, WAIT_TIMER_DONE_ACTION = 4 };
 
 /* Wait phase of a battle object's action. The first call arms the timer from Param1.
  * Later calls count it down, and when it runs out the object moves to the next action
  * with its phase reset. The caller's value, carry and overflow pass through on the first call. */
-static WaitTimerResult_battle_updateWaitTimerPhase update_wait_timer_phase(BattleObject *obj, u32 callerValue,
-                                                                           bool carry, bool overflow) {
+WaitTimerResult_battle_updateWaitTimerPhase update_wait_timer_phase(BattleObject *obj, u32 callerValue, bool carry,
+                                                                    bool overflow) {
     WaitTimerResult_battle_updateWaitTimerPhase result;
     u32 oldTimer;
     u32 timer;
@@ -119108,16 +118817,12 @@ Next battle_updateWaitTimerPhase(void) {
 }
 
 /* ── battle_waitPhaseHandler ── */
-typedef struct {
-    u32 last_value;  /* last value the handler worked with */
-    u32 phase_value; /* new phase on the first frame; otherwise the incoming value, left alone */
-} WaitPhaseResult_battle_waitPhaseHandler;
 
 /* Wait phase of a battle object: on the first frame, start a 20-frame timer with the
  * object on the ground in animation 0; once the timer runs out, move to action 8.
  * incoming_value, carry and overflow are the incoming values, kept where the handler leaves them alone. */
-static WaitPhaseResult_battle_waitPhaseHandler wait_phase_battle_waitPhaseHandler(BattleObject *obj, u32 incoming_value,
-                                                                                  bool carry, bool overflow) {
+WaitPhaseResult_battle_waitPhaseHandler wait_phase_battle_waitPhaseHandler(BattleObject *obj, u32 incoming_value,
+                                                                           bool carry, bool overflow) {
     /* the two ends of the signed word range, used to reproduce a set overflow flag */
     enum { SIGNED_WORD_MAX = 0x7FFFFFFF };
     static const u32 SIGNED_WORD_MIN = 1u << 31;
@@ -119174,16 +118879,10 @@ enum {
     SHOT_SOUND_EFFECT = 0xB9
 };
 
-typedef struct {
-    u32 value;         /* frames until the next shot, shots left, or 0 when done */
-    u32 spawnOutFirst; /* first value handed back by the shot spawn */
-    u32 spawnOutThird; /* third value handed back by the shot spawn */
-} Fire3ShotsResult;
-
 /* Attack phase that fires three shots, one every 10 frames, each with a random offset.
  * After the third shot the object switches to action 0xC.
  * On frames without a shot the two spawn values are returned as they were passed in. */
-static Fire3ShotsResult fire_3_random_offset_shots(BattleObject *obj, u32 spawnOutFirst, u32 spawnOutThird) {
+Fire3ShotsResult fire_3_random_offset_shots(BattleObject *obj, u32 spawnOutFirst, u32 spawnOutThird) {
     Fire3ShotsResult result = {0, spawnOutFirst, spawnOutThird};
 
     if (obj->CurPhase == 0) {
@@ -119248,18 +118947,10 @@ enum {
     ACTION_AFTER_WAIT_battle_objectWaitPhaseHandler = 0x10
 };
 
-typedef struct {
-    u32 value; /* last value the handler produced */
-    u32 phase; /* the phase set on the first frame, otherwise the caller's value */
-    bool carry;
-    bool overflow;
-} WaitPhaseResult_battle_objectWaitPhaseHandler;
-
 /* Hold a battle object in a 10-frame wait, then move it on to its next action. */
-static WaitPhaseResult_battle_objectWaitPhaseHandler wait_phase_step_battle_objectWaitPhaseHandler(BattleObject *object,
-                                                                                                   u32 callerPhase,
-                                                                                                   bool carry,
-                                                                                                   bool overflow) {
+WaitPhaseResult_battle_objectWaitPhaseHandler wait_phase_step_battle_objectWaitPhaseHandler(BattleObject *object,
+                                                                                            u32 callerPhase, bool carry,
+                                                                                            bool overflow) {
     WaitPhaseResult_battle_objectWaitPhaseHandler result;
     result.phase = callerPhase;
     result.carry = carry;
@@ -119306,17 +118997,10 @@ Next battle_objectWaitPhaseHandler(void) {
 /* ── battle_objectDelayThenDestroyUpdate ── */
 enum { DELAY_PHASE_COUNTING = 4, DELAY_ANIM = 2, DELAY_FRAMES = 13 };
 
-typedef struct {
-    u32 value;     /* frames left on the countdown, or the new state once it has run out */
-    u32 phase;     /* phase to report back to the caller */
-    bool carry;    /* carry of the countdown subtraction, else as passed in */
-    bool overflow; /* signed overflow of the countdown subtraction, else as passed in */
-} DelayDestroyResult;
-
 /* On the first frame, start the animation and the delay timer. On later frames, count the
  * timer down and switch the object to its destroy state once it runs out.
  * The phase, carry and overflow passed in are kept unless the path sets them. */
-static DelayDestroyResult delay_then_destroy(BattleObject *object, u32 incoming_phase, bool carry, bool overflow) {
+DelayDestroyResult delay_then_destroy(BattleObject *object, u32 incoming_phase, bool carry, bool overflow) {
     DelayDestroyResult result;
     result.phase = incoming_phase;
     result.carry = carry;
@@ -122301,17 +121985,9 @@ static inline call_object_updateCollisionStateBasic_result call_object_updateCol
 #define OFF_OWNER_HP     0x24
 #define OFF_OWNER_MAX_HP 0x26
 
-/* BIOS Div (svc 6): signed num / den */
-static u32 bios_div_sub_80DF930(u32 num, u32 den) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    swi_call(6);
-    return R0;
-}
-
 /* Set up the object's sprite, position, speed, damage and collision, then
  * move it to the update state. Frees the object if no collision data is left. */
-static void init_flying_object(BattleObject *obj, u32 r8) {
+void init_flying_object(BattleObject *obj, u32 r8) {
     (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
     obj = G(BattleObject, call_sprite_load_sub_80DF930(0x80, 0x10, 0x56, (uintptr_t)obj).r5);
     call_sprite_noShadow_sub_80DF930((uintptr_t)obj);
@@ -122319,7 +121995,7 @@ static void init_flying_object(BattleObject *obj, u32 r8) {
     /* Once the owner is down to half HP or less, there is a chance to
      * replace the variant with a random one from the table */
     Rec_init_flying_object_owner *owner = G(Rec_init_flying_object_owner, obj->ExtraWord64);
-    u32 hp_ratio = bios_div_sub_80DF930(owner->unk_26, owner->unk_24);
+    u32 hp_ratio = (u32)bios_divide(owner->unk_26, owner->unk_24).quotient;
     if ((s32)hp_ratio >= 2) {
         u32 roll = call_GetPositiveSignedRNG_sub_80DF930().r0 & 0xF;
         u32 new_variant = byte_80DFA48[roll];

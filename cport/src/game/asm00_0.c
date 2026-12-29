@@ -871,19 +871,13 @@ Next CopyBytes(void) {
 
 /* ── CopyHalfwords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* Copy `size` bytes from src to dest in halfword units with the BIOS CpuSet.
  * A CpuSet mode of just the unit count means: 16-bit copy, incrementing source.
  * Returns that mode word. An odd trailing byte is not copied. */
 u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size) {
     u32 halfwordCount = size >> 1;
 
-    call_SWI_CpuSet(src, dest, halfwordCount);
+    bios_cpu_set((const void *)(uintptr_t)src, dest, halfwordCount);
     return halfwordCount;
 }
 
@@ -900,12 +894,6 @@ Next CopyHalfwords(void) {
 
 /* ── CopyWords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_CopyWords(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 /* CpuSet control bit 26: copy in 32-bit units. */
 #define CPUSET_32BIT 0x4000000u
 
@@ -914,7 +902,7 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size) {
     CopyWordsFlags flags;
     flags.control = (size >> 2) | CPUSET_32BIT;
     flags.carry = ((size >> 1) & 1) != 0;
-    call_SWI_CpuSet_CopyWords(src, dest, flags.control);
+    bios_cpu_set((const void *)(uintptr_t)src, dest, flags.control);
     return flags;
 }
 
@@ -930,14 +918,6 @@ Next CopyWords(void) {
 
 /* ── CopyByEightWords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
-static inline void call_SWI_CpuFastSet(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuFastSet);
-}
-
 #define COPY_FAST_CPU_SET_MASK 0x0 /* CpuFastSet mode bits: plain copy, not fill */
 
 /* Copy `size` bytes from src to dest with the BIOS CpuFastSet call, which moves the data in bursts of
@@ -946,7 +926,7 @@ CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u
     u32 num_words = size >> 2;
     bool carry = (size >> 1) & 1; /* last bit shifted out by the divide */
 
-    call_SWI_CpuFastSet(src, dest, num_words | COPY_FAST_CPU_SET_MASK);
+    bios_cpu_fast_set((const void *)(uintptr_t)src, dest, num_words | COPY_FAST_CPU_SET_MASK);
 
     return (CopyByEightWordsResult){src, dest, size, saved_r3, num_words, carry};
 }
@@ -982,67 +962,31 @@ Next ByteFill(void) {
 
 /* ── HalfwordFill ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_HalfwordFill(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
-/* HalfwordFill(r0 = dest, r1 = halfword count, r2 = fill value) -> r2
- * Fills dest with halfword_count halfwords of fill_value using BIOS CpuSet in fill mode.
- * The fill word is staged in a stack slot because CpuSet reads its source from memory. */
+/* HalfwordFill(r0 = dest, r1 = size in bytes, r2 = fill value)
+ * Fills the first halfword_count bytes at dest with the halfword fill_value; r0-r3 are preserved. */
 u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value) {
-    /* register form: the fill word lives in a stack slot whose guest address is passed to CpuSet.
-     * The original's 20-byte register save area is not reproduced; the slot sits at the same address. */
-    SP -= 24;
-    ST32(SP, fill_value);
-    /* CpuSet counts words; bit 24 selects fill mode */
-    call_SWI_CpuSet_HalfwordFill(SP, dest, 0x1000000 | (halfword_count >> 1));
-    SP += 24;
+    bios_cpu_set(&fill_value, dest, BIOS_FIXED_SOURCE | (halfword_count >> 1));
     return fill_value;
 }
 
 Next HalfwordFill(void) {
-    /* The BIOS call clobbers r0, r1 and r3; the original restores them on return, so keep copies */
-    u32 dest = R0;
-    u32 halfword_count = R1;
-    u32 saved_r3 = R3;
-    R2 = fill_halfwords_HalfwordFill(dest, halfword_count, R2);
-    R0 = dest;
-    R1 = halfword_count;
-    R3 = saved_r3;
+    fill_halfwords_HalfwordFill(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── WordFill ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_WordFill(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
-
 #define CPUSET_FILL_32BIT 0x05000000u /* CpuSet mode: fixed source, 32-bit units */
 
 /* Fill `size` bytes at `dest` with the 32-bit `value` using the BIOS CpuSet call. */
-/* register form: CpuSet reads the fill value through a pointer, so it needs a stack
- * slot whose guest address is passed to the callee */
 void word_fill_WordFill(u32 dest, u32 size, u32 value) {
-    SP -= 4;
-    ST32(SP, value);
-    call_SWI_CpuSet_WordFill(SP, dest, CPUSET_FILL_32BIT | (size >> 2));
-    SP += 4;
+    bios_cpu_set(&value, dest, CPUSET_FILL_32BIT | (size >> 2));
 }
 
 /* WordFill(r0 = dest, r1 = size in bytes, r2 = fill word); r0-r3 are preserved */
 Next WordFill(void) {
-    u32 dest = R0, size = R1, value = R2, saved_r3 = R3;
-    word_fill_WordFill(dest, size, value);
-    R0 = dest;
-    R1 = size;
-    R2 = value;
-    R3 = saved_r3;
-    SET_FLAGS_ADD(dest, 0); /* flags left by `mov r1, r0`: N/Z of dest, C = V = 0 */
+    word_fill_WordFill(R0, R1, R2);
+    SET_FLAGS_ADD(R0, 0); /* flags left by `mov r1, r0`: N/Z of dest, C = V = 0 */
     RETURN_TO_CALLER();
 }
 
@@ -1477,17 +1421,6 @@ Next unused_8000B18(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct {
     u32 r2, r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R2, R3};
-}
-
-typedef struct {
-    u32 r2, r3;
 } call_CopyBytes_result;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
 static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
@@ -1583,7 +1516,7 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
 
         if (source_word & COPY_SOURCE_COMPRESSED) {
             u32 *buffer = G(u32, LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER));
-            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, (uintptr_t)buffer).r3;
+            bios_lz77_unpack((const void *)(uintptr_t)source, (uintptr_t)buffer);
             u32 dest = LD32(entry + COPY_ENTRY_DEST);
 
             if (dest != 0) {
@@ -1592,7 +1525,7 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
                 copy_block((uintptr_t)buffer + 4, dest, size, &result);
             } else {
                 result.r1 = 0;
-                result.r3 = swi_r3;
+                result.r3 = 0;
             }
         } else {
             u32 dest = LD32(entry + COPY_ENTRY_DEST);
@@ -1624,12 +1557,6 @@ Next decompAndCopyData(void) {
 
 /* Size of one entry in the transfer list handled below. */
 #define GFX_TRANSFER_ENTRY_SIZE 12
-
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_lz77_unpack_to_buffer(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
 
 /* register form: calls QueueByteAlignedGFXTransfer outside this file, which has no typed C interface yet */
 static void queue_byte_aligned_transfer(u32 src, u32 dest, u32 size) {
@@ -1689,7 +1616,7 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
         if (source & GFX_SOURCE_PACKED) {
             /* Unpack the compressed graphics into the scratch buffer. */
             u32 *buffer = G(u32, LD32(entry + 8));
-            call_lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (uintptr_t)buffer);
+            bios_lz77_unpack((const void *)(uintptr_t)(source & ~GFX_SOURCE_PACKED), (uintptr_t)buffer);
 
             dest = LD32(entry + 4);
             if (dest == 0) {
@@ -2018,24 +1945,12 @@ static inline u32 call_GetPositiveSignedRNG_unused_8000D4A(void) {
     return step_positive_rng().value;
 }
 
-typedef struct {
-    u32 r1;
-} call_SWI_Div_result_unused_8000D4A;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result_unused_8000D4A call_SWI_Div_unused_8000D4A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result_unused_8000D4A){R1};
-}
-
 /* Pick a byte from a table at a random index: roll the RNG (the value
  * advances the generator), take it modulo divisor, and read the byte at
  * table + index. Returns the byte, zero-extended. */
 static u8 random_table_entry(u8 *table, u32 divisor) {
     u32 roll = call_GetPositiveSignedRNG_unused_8000D4A();
-    u32 index = call_SWI_Div_unused_8000D4A(roll, divisor).r1; /* remainder: roll % divisor */
-    return table[index];
+    return table[bios_divide(roll, divisor).remainder];
 }
 
 /* unused_8000D4A(r0 = table base, r1 = divisor) -> r0 = table byte */
@@ -2278,15 +2193,6 @@ static u32 draw_rng(void) {
     return R0;
 }
 
-/* register form: BIOS Div (swi 6) — must run with the raw guest registers so
- * the hardware/BIOS side effects match; only the remainder (r1) is used here */
-static s32 bios_div_remainder(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return (s32)R1;
-}
-
 weighted_pick pick_weighted_index(u8 *table, s32 count) {
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
@@ -2308,7 +2214,7 @@ weighted_pick pick_weighted_index(u8 *table, s32 count) {
     } while (--i >= 0);
 
     /* Target point in [1, total]; BIOS Div leaves the remainder in r1. */
-    s32 target = bios_div_remainder(rng, total) + 1;
+    s32 target = bios_divide(rng, total).remainder + 1;
 
     /* First index whose running weight reaches the target; if the walk
      * passes the end of the table, fall back to index 0. The last byte
@@ -3289,22 +3195,6 @@ Next getPointInCircle(void) {
 
 /* ── battle_calcTargetApproach ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r2, r3;
-} call_SWI_Div_result;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result call_SWI_Div(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result){R0, R1, R2, R3};
-}
-
-u32 bios_sqrt_SWI_Sqrt(u32 value);
-/* generated wrapper: SWI_Sqrt calls its typed function bios_sqrt_SWI_Sqrt directly (C values, no guest registers) */
-static inline u32 call_SWI_Sqrt(u32 value) {
-    return bios_sqrt_SWI_Sqrt(value);
-}
 
 /* No horizontal travel: if the target height is below the current one, return
  * the time taken to cover the height difference with zero initial Z velocity.
@@ -3319,8 +3209,8 @@ static void calc_vertical_approach(Rec_calc_target_approach_position *position, 
         return;
     }
 
-    u32 timeSquared = call_SWI_Div(height, accel >> 8).r0;
-    u32 time = call_SWI_Sqrt(timeSquared);
+    u32 timeSquared = (u32)bios_divide(height, accel >> 8).quotient;
+    u32 time = bios_square_root(timeSquared);
     u32 roundUp = (time & 0xFF) != 0 ? 1 : 0;
 
     result->frames = (time >> 8) + roundUp;
@@ -3347,13 +3237,13 @@ TargetApproach calc_target_approach(Rec_calc_target_approach_position *position,
     /* horizontal distance to the target */
     u32 dx = (s32)(targetX - x) >> 8;
     u32 dy = (s32)(targetY - y) >> 8;
-    u32 distance = call_SWI_Sqrt(dx * dx + dy * dy) << 8;
+    u32 distance = bios_square_root(dx * dx + dy * dy) << 8;
 
     /* travel time = distance / speed, rounded to the nearest frame */
-    call_SWI_Div_result travel = call_SWI_Div(distance, speed);
+    BiosDivision travel = bios_divide(distance, speed);
     u32 halfSpeed = speed >> 1;
-    u32 frames = travel.r0;
-    if ((s32)(travel.r1 - halfSpeed) >= 0) {
+    u32 frames = travel.quotient;
+    if ((s32)(travel.remainder - halfSpeed) >= 0) {
         frames++;
     }
     result.speed = halfSpeed;
@@ -3367,7 +3257,7 @@ TargetApproach calc_target_approach(Rec_calc_target_approach_position *position,
 
     /* initial Z velocity that lands on the target height after `frames` */
     u32 height = targetZ - position->unk_08;
-    u32 climbVelocity = call_SWI_Div(height, frames).r0;
+    u32 climbVelocity = (u32)bios_divide(height, frames).quotient;
     u32 accelCompensation = ((0 - accel) * frames) >> 1;
 
     result.zVelocity = climbVelocity + accelCompensation;
@@ -3388,17 +3278,6 @@ Next battle_calcTargetApproach(void) {
 
 /* ── object_calcStepDeltas ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r0, r1, r3;
-} call_SWI_Div_result_object_calcStepDeltas;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result_object_calcStepDeltas call_SWI_Div_object_calcStepDeltas(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result_object_calcStepDeltas){R0, R1, R3};
-}
-
 /* Per-frame movement steps for an object moving toward a target.
  * stepCount is the number of frames the move takes; stepX and stepY are the
  * per-frame deltas, in the same units as the original calculation. */
@@ -3411,23 +3290,22 @@ typedef struct {
 /* Computes the offset from the object's current position (first two words of
  * the object struct) to the target, then divides it by the step count. */
 static StepDeltas calc_step_deltas(Rec_calc_step_deltas_obj *obj, s32 targetX, s32 targetY, u32 speed, u32 frames) {
-    u32 dx = (u32)targetX - obj->unk_00;
-    u32 dy = (u32)targetY - obj->unk_04;
+    u32 dx = targetX - obj->unk_00;
+    u32 dy = targetY - obj->unk_04;
 
     /* Frame count is speed * 2 / -frames, rounded up when the remainder
      * reaches half the divisor. */
-    call_SWI_Div_result_object_calcStepDeltas d = call_SWI_Div_object_calcStepDeltas(speed << 1, 0u - frames);
-    u32 stepCount = d.r0;
-    u32 remainder = d.r1;
-    u32 halfMagnitude = d.r3 >> 1;
-    if ((s32)(remainder - halfMagnitude) >= 0) {
+    BiosDivision count = bios_divide(speed << 1, 0u - frames);
+    u32 stepCount = count.quotient;
+    u32 halfMagnitude = count.magnitude >> 1;
+    if ((s32)(count.remainder - halfMagnitude) >= 0) {
         stepCount += 1;
     }
 
     StepDeltas out;
     out.stepCount = stepCount;
-    out.stepX = call_SWI_Div_object_calcStepDeltas(dx, stepCount).r0;
-    out.stepY = call_SWI_Div_object_calcStepDeltas(dy, stepCount).r0;
+    out.stepX = bios_divide(dx, stepCount).quotient;
+    out.stepY = bios_divide(dy, stepCount).quotient;
     return out;
 }
 
@@ -3462,33 +3340,6 @@ static inline call_math_getPolarVector_result_sub_80012C6 call_math_getPolarVect
     return (call_math_getPolarVector_result_sub_80012C6){R0, R1, R2, R3};
 }
 
-typedef struct {
-    u32 r0;
-} call_SWI_Div_result_sub_80012C6;
-/* register form: generated wrapper: SWI_Div has no typed C interface yet */
-static inline call_SWI_Div_result_sub_80012C6 call_SWI_Div_sub_80012C6(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_Div);
-    return (call_SWI_Div_result_sub_80012C6){R0};
-}
-
-/* BIOS Sqrt (SWI 8): integer square root of r0. */
-static u32 bios_sqrt_sub_80012C6(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
-    R0 = value;
-    swi_call(8);
-    return R0;
-}
-
-/* BIOS Div (SWI 6): signed numerator / denominator, quotient in r0. */
-static u32 bios_div_sub_80012C6(u32 numerator,
-                                u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Turns toward the point (pos_x, pos_y) from the reference point stored at ref_pos,
  * then queues a polar step of length (distance / (2 * speed)) along that angle.
  * Only the calls are kept: the callers do not read the register results, and the
@@ -3507,15 +3358,15 @@ static void aim_step(Rec_aim_step_ref_pos *ref_pos, u32 pos_x, u32 pos_y, u32 sc
     /* Whole-pixel distance from the offset. */
     u32 dx_px = (u32)((s32)dx >> 8);
     u32 dy_px = (u32)((s32)dy >> 8);
-    u32 dist_px = bios_sqrt_sub_80012C6(dx_px * dx_px + dy_px * dy_px);
+    u32 dist_px = bios_square_root(dx_px * dx_px + dy_px * dy_px);
 
     /* Fixed-point distance divided by twice the speed. */
-    u32 step = bios_div_sub_80012C6(dist_px << 8, speed << 1);
+    u32 step = (u32)bios_divide(dist_px << 8, speed << 1).quotient;
 
     call_math_getPolarVector_sub_80012C6(angle, step);
 
     /* Same divide the original performs; its result is not used by any caller. */
-    call_SWI_Div_sub_80012C6(scale_in << 17, speed * speed);
+    bios_divide(scale_in << 17, speed * speed);
 }
 
 /* math_calcStepToPointAndArcTerms_80012C6(r0 = ref_pos, r1 = pos_x, r2 = pos_y, r4 = scale_in, r6 = speed); r5, r8 preserved. */

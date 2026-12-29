@@ -11159,22 +11159,13 @@ Next battle_clearFlags(void) {
 }
 
 /* ── battle_initTypeAndFieldFromSettings_800A2F8 ── */
-/* BIOS Div (svc 6): r0 / r1 -> r0. Operands and result are in guest registers. */
-static u32 bios_div_battle_initTypeAndFieldFromSettings_800A2F8(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Converts the navi's HP (offset 0x3E of the navi stats) into a percentage of 100
  * and stores it at offset 0x2B. Then copies the battle type and battlefield from
  * the battle settings into the battle state. */
 static void battle_init_type_and_field(void) {
     NaviStats *navi_stats = eToolkit.NaviStatsPtr;
     u16 hp = navi_stats->MaxBaseHP;
-    u32 percent = bios_div_battle_initTypeAndFieldFromSettings_800A2F8(hp, 100);
+    u32 percent = (u32)bios_divide(hp, 100).quotient;
     ST8((uintptr_t)navi_stats + 0x2B, percent);
 
     BattleState *battle_state = eToolkit.BattleStatePtr;
@@ -11957,15 +11948,6 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
 
 #define COPY_HALFWORDS_CNT 0x3C /* 60 halfwords = 120 bytes */
 
-/* register form: DivARM (svc 6) reads dividend/divisor from R0/R1 and leaves
-   the remainder in R1, which swi_call does not expose as a return value */
-static u32 divarm_remainder(u32 dividend, u32 divisor) {
-    R0 = dividend;
-    R1 = divisor;
-    swi_call(6);
-    return R1;
-}
-
 /* register form: ShuffleHwordList_SecondaryRNG reads list pointer from R0 and count
    from R1, which the generated wrapper (r2-only) does not set */
 static void shuffle_hword_list(u32 list_ptr, u32 count) {
@@ -12022,11 +12004,11 @@ void shuffle_folder(u16 *folder_ptr, u32 reg_flag, u32 tag_flag) {
             u32 insert_pos;
 
             if (is_crossover) {
-                u32 remainder = divarm_remainder(rng_val, CROSSOVER_MOD);
+                u32 remainder = (u32)bios_divide(rng_val, CROSSOVER_MOD).remainder;
                 insert_pos = CROSSOVER_INS + remainder;
             } else {
                 u32 divisor = non_giga_count - NORMAL_MOD_OFF;
-                u32 remainder = divarm_remainder(rng_val, divisor);
+                u32 remainder = (u32)bios_divide(rng_val, divisor).remainder;
                 insert_pos = NORMAL_INS_OFF + remainder;
             }
 
@@ -12038,7 +12020,7 @@ void shuffle_folder(u16 *folder_ptr, u32 reg_flag, u32 tag_flag) {
     /* If tag_flag is set, swap a random consecutive pair into the last two slots */
     if (tag_flag != 0) {
         u32 rng_val = call_GetPositiveSignedRNGSecondary().r0;
-        u32 remainder = divarm_remainder(rng_val, SWAP_MODULUS);
+        u32 remainder = (u32)bios_divide(rng_val, SWAP_MODULUS).remainder;
         u32 pair_index = remainder + 1;
 
         /* Record the chosen index in the battle state */
@@ -14005,15 +13987,6 @@ call_flags_clearBits_eStruct2035280_801BED6_battle_tickTimeLimitCountdown_800AB7
  */
 #define COUNTDOWN_UNITS_PER_SECOND 0x3C
 
-/* GBA BIOS Div (SWI 6): r0 / r1 -> r0 = quotient (r1 = remainder, r3 = |quotient|). */
-static s32 bios_div_battle_tickTimeLimitCountdown_800AB7C(
-    s32 numerator, s32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(6);
-    return (s32)R0;
-}
-
 void tick_time_limit_countdown(void) {
     /* The countdown holds while paused or while time is stopped. */
     bool frozen = call_battle_isPaused_battle_tickTimeLimitCountdown_800AB7C().r0 != 0 ||
@@ -14039,8 +14012,7 @@ void tick_time_limit_countdown(void) {
 
     /* Show the remaining time in seconds (timer / 60). */
     s32 remaining = (s32)word_203CA7A;
-    call_req_sendTextScriptGfx800(
-        (u32)bios_div_battle_tickTimeLimitCountdown_800AB7C(remaining, COUNTDOWN_UNITS_PER_SECOND));
+    call_req_sendTextScriptGfx800((u32)bios_divide(remaining, COUNTDOWN_UNITS_PER_SECOND).quotient);
 }
 
 Next battle_tickTimeLimitCountdown_800AB7C(void) {
@@ -14176,14 +14148,6 @@ static inline call_battle_findPlayer_result_sub_800AC20 call_battle_findPlayer_s
 #define SCORE_MIN 1
 #define SCORE_MAX 11
 
-/* BIOS Div (svc 6): returns the quotient */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4) {
     u32 kept_r6 = R6;
@@ -14282,7 +14246,7 @@ BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32
                 if (behind) {
                     gap = -gap;
                 }
-                s32 steps = bios_div(gap, 100);
+                s32 steps = (u32)bios_divide(gap, 100).quotient;
                 if (steps > 1) {
                     steps &= ~1;
                     if (steps > 4) {

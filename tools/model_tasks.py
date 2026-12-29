@@ -283,6 +283,18 @@ Direct calls (these win over rules 4, 5 and 7 and over the conventions about wra
      that value from the typed function (a field of the callee's result, or the value it had before the call) and let the adapter write it
      after the call. Outputs that this function never gives a value and its callees leave alone need nothing.
    - Name result fields and parameters for what they hold, never for a register.
+   - The BIOS services are C functions of bios.h, which every file includes. Use them in place of swi_call, SWI and GUEST_CALL(SWI_...),
+     and never write the service out in C:
+       BiosDivision bios_divide(s32 numerator, s32 denominator);   .quotient, .remainder, .magnitude (the quotient without its sign)
+       u32 bios_square_root(u32 value);
+       void bios_cpu_set(const void *src, u32 dest, u32 control);  control: the count, | BIOS_FIXED_SOURCE for a fill, | BIOS_WORDS
+       void bios_cpu_fast_set(const void *src, u32 dest, u32 control);
+       u32 bios_lz77_unpack(const void *src, u32 dest);            returns where the unpacked data ends
+       void bios_lz77_unpack_vram(const void *src, u32 dest);
+     The value of a fill is a C local (`const u16 zero = 0; bios_cpu_set(&zero, ...)`), not a word on the guest stack.
+     What the service leaves in registers counts only where it is an output of this function: Div leaves r0 = quotient, r1 = remainder,
+     r3 = magnitude; CpuSet r3 = BIOS_CPU_SET_RETURN; LZ77 to RAM r1 = the end, r3 = 0. Return the value from the typed function under a name
+     for what it means here, and let the adapter write the register.
    - Some callees still run register code inside, which can leave r4 to r7 different, while the original function kept them. The adapter may
      hold the incoming value and put it back after the call: `u32 object = R5; ... R5 = object;`. Do it when a test report names the register, or
      when the current adapter or a helper does it.
@@ -346,7 +358,7 @@ def dispatched(name: str) -> list[Any] | None:
 def passed_toolkit(name: str) -> bool:
     """A function of NAME's part takes the toolkit from callers in other parts: only tools/toolkit_pass.py can take that parameter away."""
     import unwrap
-    return any(re.search(r"\bToolkit \*", proto) for proto in unwrap.exports_of(name).values())
+    return "Toolkit *" in ns.part_text(name) and any(re.search(r"\bToolkit \*", proto) for proto in unwrap.exports_of(name).values())
 
 
 def direct_callees(name: str) -> list[str]:
@@ -364,7 +376,7 @@ def pick_call() -> list[str]:
         u = ns.untyped_callees(n)
         waiting.update(c for c in u if c != "(code address)" and not callable_callee(c))
         if n in testable() and (u or ns.guest_state(n)) and all(callable_callee(c) for c in u if c != "(code address)") \
-                and dispatched(n) is not None and not re.search(BIOS_CALL, ns.part_text(n)) and not passed_toolkit(n):
+                and dispatched(n) is not None and not passed_toolkit(n):
             out.append(n)
     return sorted(out, key=lambda n: (-waiting[n] if waiting[n] >= 3 else 0, group(n).endswith("hard"), len(ns.untyped_callees(n)), len(ns.part_text(n)), n))
 
@@ -575,7 +587,18 @@ def functions(code: str) -> list[tuple[str, str]]:
 
 
 # a BIOS call: through the guest registers, or by one of bios.h's C functions (bios_divide, bios_cpu_set ...)
-BIOS_CALL = r"\bswi_call\s*\(|\bSWI\s*\(|\bGUEST_CALL\w*\s*\(\s*SWI_|\bbios_\w+\s*\("
+BIOS_CALL = r"\bswi_call\s*\(|\bSWI\s*\(|\bGUEST_CALL\w*\s*\(\s*SWI_|\bbios_(?:divide|square_root|arctan2|cpu_set|cpu_fast_set|lz77_unpack|lz77_unpack_vram)\s*\("
+
+
+def bios_calls(code: str) -> int:
+    """The BIOS calls CODE makes. A helper that only wraps one counts where it is called, so that a call of bios.h's function in
+    its place is not a call less."""
+    total = len(re.findall(BIOS_CALL, code))
+    for fn, body in functions(code):
+        if len(re.findall(BIOS_CALL, body)) == 1 and not re.search(r"\b(?:for|while|if|switch)\b", body) and not re.match(r"(?:static )?Next\b", body):
+            named = len(re.findall(rf"\b{fn}\s*\(", code)) - len(re.findall(rf"^[^\n{{}}=;]*\b{fn}\([^{{}};]*\)\s*[;{{]", code, re.M))
+            total += max(named - 1, 0)
+    return total
 
 
 CONST_TABLE = re.compile(r"^[ \t]*(?:static const|const static|const) (?!char\b)\w+ (\w+)((?:\[[^\]]*\])+)\s*=\s*\{", re.M)
@@ -603,7 +626,7 @@ def tricks(code: str, old: str) -> list[str]:
     import lint
     new, was = lint.strip(code)[0], lint.strip(old)[0]
     out = []
-    if len(re.findall(BIOS_CALL, new)) < len(re.findall(BIOS_CALL, was)):
+    if bios_calls(new) < bios_calls(was):
         out.append("a BIOS call is gone: the port calls the real BIOS (docs/PROCESS.md), so its routine is not written out in C")
     for table in loose_tables(new):
         if table not in {m[1] for m in CONST_TABLE.finditer(was)}:
@@ -1084,7 +1107,9 @@ def refill(name: str) -> dict[str, Any] | None:
     import tempfile
 
     import synth_calls
-    was = fill_record(name)
+    if (was := fill_record(name)) is None:
+        synth_calls.filled(name)
+        was = fill_record(name)
     t = synth_calls._all_targets().get(name)
     if was is None or t is None or was["covered"] >= was["blocks"]:
         return was
@@ -1136,6 +1161,24 @@ def machine_code(name: str, code: str) -> str:
     return re.sub(r"\.L\w+", lambda m: labels.setdefault(m[0], f".L{len(labels)}"), "\n".join(keep))
 
 
+def shared_blocks(missing: dict[str, list[str]], rows: dict[str, dict[str, Any] | None]) -> dict[str, list[str]]:
+    """MISSING without what the calls of another entry of the same unit reach: the entries share that code. An entry whose own calls never
+    get to the shared code, at the label of another entry, keeps its list."""
+    import synth_calls
+    targets = synth_calls._all_targets()
+    name = lambda g: hex(g) if isinstance(g, int) else f"{g[0]} {g[1]:#x}"      # noqa: E731  as fill_one() writes them
+    full = {n: len(row["missing"]) == row["blocks"] - row["covered"] for n, row in rows.items() if row and not row.get("why") and n in targets}
+    reached = {n: {name(g) for g in synth_calls.goals(targets[n])} - set(rows[n]["missing"]) for n, whole in full.items() if whole}      # type: ignore[index]
+    out = {}
+    for n, left in missing.items():
+        labels = {hex(targets[e]["addr"]) for e in rows if e != n and e in targets}
+        if full.get(n) and not labels & set(left):
+            left = [g for g in left if not any(g in r for e, r in reached.items() if e != n)]
+        if left:
+            out[n] = left
+    return out
+
+
 def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
     """Does a call take every branch of NAME (of the original's code)? If one is left: is the compiled code the same as before the rewrite?"""
     d, r = rdir(name), record(name)
@@ -1144,6 +1187,7 @@ def coverage_one(name: str) -> tuple[str, dict[str, Any]]:
     rows = {n: refill(n) for n in entries}
     missing = {n: row["missing"] if row and not row.get("why") else [(row or {}).get("why", "no record")]
                for n, row in rows.items() if not row or row.get("why") or row["covered"] < row["blocks"]}
+    missing = shared_blocks(missing, rows)
     out: dict[str, Any] = {"goals": sum((row or {}).get("blocks", 0) for row in rows.values()), "covered": sum((row or {}).get("covered", 0) for row in rows.values()),
                            "missing": missing, "code": digest((d / "code.c").read_text())}
     if missing:

@@ -75,7 +75,7 @@ Next start_copyMemory(void) {
 /* ── entryRomInit_800023C ── */
 /* register form: calls irq_initCallbackTableAndEnable_3005DA0 outside this file, which has no typed C
  * interface yet. */
-static void call_rom_init(void) {
+void call_rom_init(void) {
     GUEST_CALL(irq_initCallbackTableAndEnable_3005DA0);
 }
 

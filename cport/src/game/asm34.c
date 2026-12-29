@@ -1949,7 +1949,7 @@ Next npc_runDialog41(void) {
 ScreenFadeBytes read_screen_fade_bytes(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 JumpOffsetResult read_jump_offset00(void);
-call_SWI_CpuSet_result reset_comm_hardware(void);
+void reset_comm_hardware(void);
 u32 init_wait_timer(S200BC50 *self, u32 *status);
 pack_all_folder_result add_all_folder_chips_to_pack(void);
 
@@ -1962,8 +1962,8 @@ enum {
 
 /* Finish a communication screen step: restart the fade if needed, reset the link or start
  * the wait timer, move the screen to its next state, then return all folder chips to the pack. */
-static pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_commScreen *commScreen,
-                                                           S200BC50 *battle) {
+pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_commScreen *commScreen,
+                                                    S200BC50 *battle) {
     if (read_screen_fade_bytes().fade_mode == FADE_MODE_NEEDS_RESTART) {
         set_screen_fade(RESTART_FADE_ID, RESTART_FADE_TIMER, 0, 0, 0);
     }

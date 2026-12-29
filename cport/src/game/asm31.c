@@ -14734,15 +14734,6 @@ static inline call_object_getFrontDirection_result_battle_slideXStart call_objec
 #define PANEL_WIDTH_FIXED_battle_slideXStart 0x280000 /* one panel is 40 pixels, 16.16 fixed point */
 #define OFF_FIELD_COLUMN_battle_slideXStart  7        /* one column past the far edge of the field */
 
-/* BIOS Div (svc 6): returns the quotient; the remainder and |quotient| are left in the other result registers. */
-static u32 bios_div_battle_slideXStart(u32 numerator,
-                                       u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Start sliding the object forward until it is past the far side of the field:
  * set its X velocity and the number of frames the slide takes. */
 SlideXInfo start_slide_x(BattleObject *obj, u32 object_addr) {
@@ -14764,7 +14755,7 @@ SlideXInfo start_slide_x(BattleObject *obj, u32 object_addr) {
     }
 
     slide.distance = column_distance * PANEL_WIDTH_FIXED_battle_slideXStart;
-    slide.frames = bios_div_battle_slideXStart(slide.distance, SLIDE_SPEED_battle_slideXStart);
+    slide.frames = (u32)bios_divide(slide.distance, SLIDE_SPEED_battle_slideXStart).quotient;
     obj->Timer = slide.frames;
     return slide;
 }
@@ -18564,14 +18555,6 @@ static inline call_sprite_forceWhitePalette_result call_sprite_forceWhitePalette
     return (call_sprite_forceWhitePalette_result){R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-/* register form: GBA BIOS SVC 6 (Div) has no generated wrapper */
-static u32 bios_random(u32 max, u32 range) {
-    R0 = max;
-    R1 = range;
-    swi_call(6);
-    return R0;
-}
-
 /* Initialize a beast-special chip popup: loads sprite/animation data, computes
  * screen position with an X offset and a Y/Z pop-in lift, creates the
  * associated text popup, and sets CUR_STATE_UPDATE so the state machine advances. */
@@ -18607,7 +18590,7 @@ void init_chip_popup_sprite(BattleObject *obj) {
 
     /* BIOS Div(0x280000, panelCol) → ExtraVars+4 */
     u16 panelCol = obj->ExtraHalf62;
-    u32 rnd = bios_random(0x280000, panelCol);
+    u32 rnd = (u32)bios_divide(0x280000, panelCol).quotient;
     obj->ExtraWord64 = rnd;
 
     /* Anchor to panel, then add X offset: X += rnd * panelCol * frontDir */
@@ -21825,18 +21808,7 @@ enum {
     PANEL_X_MASK = 7,     /* column bits of a packed panel entry */
     EFFECT_DEFAULT = 0x21,
     EFFECT_ALTERNATE = 0x16, /* used when the spawner's Param1 is nonzero */
-    SWI_DIV_battle_spawnEffectOnRandomEnemyPanel = 6
 };
-
-/* BIOS Div: remainder of numerator / denominator. */
-u32 bios_div_remainder(
-    u32 numerator,
-    u32 denominator) { /* register form: a BIOS call (svc SWI_DIV_battle_spawnEffectOnRandomEnemyPanel) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(SWI_DIV_battle_spawnEffectOnRandomEnemyPanel);
-    return R1;
-}
 
 /* List the panels not owned by the object's side, scanning column by column from the
  * one in front of it until leaving the field. Each entry is packed as x | (y << 4).
@@ -21871,7 +21843,7 @@ u32 spawn_effect_on_random_enemy_panel(BattleObject *object) {
     u32 count = collect_enemy_panels_ahead(object, panels);
 
     u32 random = call_GetPositiveSignedRNG().random;
-    u32 chosen = panels[bios_div_remainder(random, count)];
+    u32 chosen = panels[(u32)bios_divide(random, count).remainder];
     u32 panel_x = chosen & PANEL_X_MASK;
     u32 panel_y = chosen >> 4;
     call_object_getCoordinatesForPanels_result_battle_spawnEffectOnRandomEnemyPanel pos =
@@ -31405,7 +31377,7 @@ enum {
 /* Per-frame dispatch for a battle object: CurPhase is a byte offset into the
  * handler table (battleObject_runAlphaFadePhase_80BF81C, battleObject_waitThirtyFramesThenAdvance_80BF866). Whatever the handler leaves in the
  * registers and flags is this function's result. */
-static void run_object_phase_sub_80BF800(BattleObject *object, u32 soundArg) {
+void run_object_phase_sub_80BF800(BattleObject *object, u32 soundArg) {
     u32 phase = object->CurPhase;
 
     switch (phase) {
@@ -31542,7 +31514,7 @@ enum { PHASE_SPAWN_TEMP_ATTACK = 0, PHASE_SHAKE_GROUND = 4, PHASE_PLAY_ANIM_AND_
 /* Run the current phase of a battle object's action:
  * spawn the temporary attack and wait, shake the ground, or play the
  * animation and wait out the delay. */
-static void run_attack_phase_sub_80BF888(BattleObject *obj, u32 spawnArg2, u32 spawnArg3) {
+void run_attack_phase_sub_80BF888(BattleObject *obj, u32 spawnArg2, u32 spawnArg3) {
     u32 phase = obj->CurPhase;
     /* ROM table of phase handler addresses; some handlers take the address as an argument */
     u32 handler = off_80BF89C[phase / sizeof(*off_80BF89C)];
@@ -31744,7 +31716,7 @@ enum {
 };
 
 /* Battle object phase: play an animation for a few frames, then move on to the next action. */
-static void run_object_anim_phase(BattleObject *object) {
+void run_object_anim_phase(BattleObject *object) {
     if (object->PhaseInitialized == 0) {
         object->CurAnim = ANIM_PHASE_ANIM;
 
@@ -31778,7 +31750,7 @@ u32 update_timed_self_destroy(BattleObject *battleObject);
 enum { PHASE_WAIT_FOR_FUTURE_PANEL = 0, PHASE_TIMED_SELF_DESTROY = 4 };
 
 /* Run the battle object's current phase: wait for the future panel, or count down to self-destroy. */
-static void run_current_phase_sub_80BF9B0(BattleObject *object) {
+void run_current_phase_sub_80BF9B0(BattleObject *object) {
     switch (object->CurPhase) {
     case PHASE_WAIT_FOR_FUTURE_PANEL:
         wait_for_future_panel_phase(object);
@@ -31891,7 +31863,7 @@ enum { LUNGE_PHASE_MOVE = 0, LUNGE_PHASE_WAIT = 4 };
 /* Run the current phase of a battle object's lunge:
  * either the lunge movement itself, or the wait before the next action.
  * The sound value is handed on to the lunge movement. */
-static void run_lunge_phase(BattleObject *object, u32 sound) {
+void run_lunge_phase(BattleObject *object, u32 sound) {
     switch (object->CurPhase) {
     case LUNGE_PHASE_MOVE:
         lunge_update(sound, object);
@@ -32063,7 +32035,7 @@ enum { PHASE_ARM_CHARGE = 0, PHASE_REGION_ATTACK = 4, PHASE_WAIT_THEN_END = 8 };
 
 /* Run the current phase of this battle object's dimming-region attack.
  * The last three arguments are only handed on to the region attack tick. */
-static void run_attack_phase_sub_80BFAD8(BattleObject *obj, u32 tickArg2, u32 tickArg3, u32 extraVarsParam) {
+void run_attack_phase_sub_80BFAD8(BattleObject *obj, u32 tickArg2, u32 tickArg3, u32 extraVarsParam) {
     u32 phase = obj->CurPhase;
     /* ROM table of phase handler addresses, indexed by the phase byte offset */
     u32 handler = off_80BFAEC[phase / sizeof(*off_80BFAEC)];
@@ -32346,7 +32318,7 @@ enum {
 
 /* Run the battle object's current phase: first battleObject_fadeOutSpritePhase_80BFC44, then wait 30 frames
  * and destroy the object. CurPhase is a byte offset into the handler table. */
-static void run_current_phase_sub_80BFC28(BattleObject *object) {
+void run_current_phase_sub_80BFC28(BattleObject *object) {
     u32 phaseOffset = object->CurPhase;
     /* Table of phase handler addresses. */
 
@@ -39439,7 +39411,7 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
 
 /* Battle object update: wait a few frames, tear down the related object,
  * then switch this object to its destroy state. */
-static void update_related_object_teardown(BattleObject *self) {
+void update_related_object_teardown(BattleObject *self) {
     if (self->PhaseInitialized == 0) {
         /* First frame: with Param4 set, the related object is removed right away */
         if (self->Param4 != 0) {
@@ -39646,17 +39618,7 @@ call_object_syncAppearanceFromRelatedAndDispatchAction(u32 r2, u32 r5) {
         R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()};
 }
 
-#define BIOS_DIV           6
 #define MIRROR_BATTLE_MODE 6
-
-/* BIOS Div: signed numerator / denominator. */
-static u32 bios_div_battle_initMirrorSpriteState(
-    u32 numerator, u32 denominator) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV);
-    return R0;
-}
 
 /* First-frame setup of a mirror sprite: load its sprite, give it a palette derived
  * from the related object's, copy that object's position, then switch to the
@@ -39674,7 +39636,7 @@ void init_mirror_sprite_state(BattleObject *obj) {
 
     /* palette = related object's palette / 3 + 0x12 */
     u32 source_palette = call_sprite_getPalette_battle_initMirrorSpriteState(G(ObjectHeader, obj->RelatedObject1Ptr));
-    call_sprite_setPalette_battle_initMirrorSpriteState(bios_div_battle_initMirrorSpriteState(source_palette, 3) + 0x12,
+    call_sprite_setPalette_battle_initMirrorSpriteState((u32)bios_divide(source_palette, 3).quotient + 0x12,
                                                         (uintptr_t)obj);
 
     call_sprite_setAnimation_battle_initMirrorSpriteState(8, (uintptr_t)obj);
@@ -40153,11 +40115,6 @@ Next battle_countdownNotifySourceThenDestroy(void) {
 SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 #define LINKED_CHILD_OBJ_IDX 0x2E
-
-typedef struct {
-    BattleObject *child; /* the new battle object, or NULL */
-    u32 z_or_pool_end;   /* left by the spawn: the Z coordinate, or the end of the pool when it is full */
-} LinkedChild2ESpawn;
 
 /* Spawn a type-1 battle object (index 0x2E) linked to `parent`, giving it the
  * parent's alliance and facing direction. */
@@ -47550,12 +47507,6 @@ PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 a
 
 /* What the function leaves for its callers besides the two out-parameters:
  * one left-over value and the operands of the flags of the last panel check. */
-typedef struct {
-    u32 row_or_aux;   /* off field: the row; else the panel check's second result */
-    u32 check_result; /* gives N and Z */
-    u32 compare_lhs;  /* compare that gives C and V */
-    u32 compare_rhs;
-} PanelStepOutcome;
 
 /* Advance the object's future panel by step `step` of the movement pattern
  * (byte_80C2F20: signed {dx, dy} pairs, dx relative to the facing direction),
@@ -47563,8 +47514,9 @@ typedef struct {
  * Off the field, the two out-parameters get the new Y and the pattern entry's
  * address. On the field, they get the panel flag masks before the check, and
  * keep whatever the check leaves in them. */
-static PanelStepOutcome step_future_panel(u32 step, BattleObject *object, Rec_future_panel_step_phase_state *scratch,
-                                          u32 *y_or_required, u32 *entry_or_forbidden) {
+PanelStepOutcome_battleObject_stepFuturePanel_80C2EC4 step_future_panel(u32 step, BattleObject *object,
+                                                                        Rec_future_panel_step_phase_state *scratch,
+                                                                        u32 *y_or_required, u32 *entry_or_forbidden) {
     /* Odd/even step, mirrored by the object's side and direction flip */
     u32 side = (step & 1) ^ object->Alliance ^ object->DirectionFlip;
     scratch->unk_0C = side;
@@ -47585,7 +47537,8 @@ static PanelStepOutcome step_future_panel(u32 step, BattleObject *object, Rec_fu
         /* Off the field */
         *y_or_required = new_y;
         *entry_or_forbidden = (uintptr_t)offset;
-        PanelStepOutcome off_field = {on_grid.row, on_grid.valid, on_grid.compared, on_grid.limit};
+        PanelStepOutcome_battleObject_stepFuturePanel_80C2EC4 off_field = {on_grid.row, on_grid.valid, on_grid.compared,
+                                                                           on_grid.limit};
         return off_field;
     }
 
@@ -47600,13 +47553,14 @@ static PanelStepOutcome step_future_panel(u32 step, BattleObject *object, Rec_fu
     *entry_or_forbidden = forbidden;
     PanelCheckResult_object_checkPanelParameters check =
         check_panel_flags(x, y, PANEL_REQUIRED_FLAGS_sub_80C2EC4, forbidden);
-    PanelStepOutcome checked = {check.panel_aux, check.result, check.cmp_lhs, check.cmp_rhs};
+    PanelStepOutcome_battleObject_stepFuturePanel_80C2EC4 checked = {check.panel_aux, check.result, check.cmp_lhs,
+                                                                     check.cmp_rhs};
     return checked;
 }
 
 /* battleObject_stepFuturePanel_80C2EC4(r0 = step index, r5 = battle object, r7 = scratch area) -> r1-r3, nz c v */
 Next battleObject_stepFuturePanel_80C2EC4(void) {
-    PanelStepOutcome outcome =
+    PanelStepOutcome_battleObject_stepFuturePanel_80C2EC4 outcome =
         step_future_panel(R0, G(BattleObject, R5), G(Rec_future_panel_step_phase_state, R7), &R2, &R3);
     R1 = outcome.row_or_aux;
     SET_FLAGS_CMP(outcome.compare_lhs, outcome.compare_rhs);
@@ -53936,18 +53890,13 @@ enum {
 };
 
 /* The linked spawn plus what only this function's own entry point hands back. */
-typedef struct {
-    linked_spawn_result linked;
-    u32 z_or_pool_end; /* from the spawn: the Z coordinate, or the end of the pool if it is full */
-    BattleObject *owner;
-} Object56Spawn;
 
 SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Spawns object 0x56 and, if it was created, links it to its owner:
  * stores the owner pointer, copies the owner's alliance/direction flags,
  * and sets the pause-update and update-during-timestop bits in the new object's header flags. */
-static Object56Spawn spawn_and_link_object56(BattleObject *owner, u32 x, u32 y, u32 z, u32 params) {
+Object56Spawn spawn_and_link_object56(BattleObject *owner, u32 x, u32 y, u32 z, u32 params) {
     SpawnedBattleObject spawn =
         spawn_type1(LINKED_OBJECT_SPAWN_INDEX_battle_spawnObject56LinkedToOwner_80C44A8, x, y, z, params);
     BattleObject *spawned = spawn.object;
@@ -64244,7 +64193,7 @@ enum { ENTRY_PANEL_X_MASK = 7, ENTRY_PANEL_Y_SHIFT = 4 };
  * when a type-3 object 0x10 already stands on the panel).
  * Returns the last entry's panel Y, or the spawn's init result if that entry
  * spawned; with no entries, returns last_result unchanged. */
-static u32 apply_queued_damage_entries(BattleObject *object, u32 last_result) {
+u32 apply_queued_damage_entries(BattleObject *object, u32 last_result) {
     u32 remaining = object->ExtraWord60;
 
     while (remaining != 0) {

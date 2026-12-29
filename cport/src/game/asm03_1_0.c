@@ -662,7 +662,7 @@ enum {
 
 /* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
  * then the map name. Returns what the HP digit drawer leaves for the caller. */
-static hp_draw_regs redraw_overworld_ui(S2011E30 *ui_state, u32 incoming_ease_dir) {
+hp_draw_regs redraw_overworld_ui(S2011E30 *ui_state, u32 incoming_ease_dir) {
     hp_draw_regs hp_digits = draw_hp_digits(ui_state, incoming_ease_dir);
 
     /* The overlay starts from the HP digits' layer; its layer result is handed on to the alert timer. */

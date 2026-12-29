@@ -131,7 +131,7 @@ enum {
  * - turns the player according to the angle toward the panel, using a fixed animation
  * - plays the select sound and moves the minigame object to its centering state
  * Returns the high halfword of the X distance, as left by the angle calculation. */
-static u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_address, u32 *motion) {
+u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_address, u32 *motion) {
     *motion = pick_tile_toward_object();
 
     OWPlayerCoords player = read_ow_player_coords();
@@ -202,8 +202,8 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
 
 /* Shift the overworld player by the step offsets. Once the countdown has expired, snap the player
  * to its grid cell, turn it toward the goal cell and play the matching facing animation. */
-static u32 face_player_toward_goal(CutsceneState *state, const Rec_offset_ow_player_coords_params *params,
-                                   const u32 *goal_cell_ptr) {
+u32 face_player_toward_goal(CutsceneState *state, const Rec_offset_ow_player_coords_params *params,
+                            const u32 *goal_cell_ptr) {
     OWPlayerShift shift = offset_ow_player_coords(params);
 
     /* Still counting down: only the shift happens this frame. */
@@ -260,7 +260,7 @@ enum { STATE_AFTER_RESET = 0x0C };
 
 /* Reset the state fields, set up the two AI chip queue slots, then move the cutscene state block to state 0x0C.
  * Always returns 1; what the queue slot setup leaves behind is passed on through setup. */
-static u32 reset_and_enter_state_0c(CutsceneState *cutscene, AiChipQueueSlotsSetup *setup) {
+u32 reset_and_enter_state_0c(CutsceneState *cutscene, AiChipQueueSlotsSetup *setup) {
     call_e_resetStateFields();
     *setup = init_ai_chip_queue_slots();
 
@@ -299,17 +299,10 @@ enum {
     CLEAR_LEFTOVER_LIMIT = 0x20
 };
 
-typedef struct {
-    u32 handled;
-    u32 velocity;     /* from the bounce step or the entry clearing, else the incoming value */
-    u32 acceleration; /* from the bounce step or the entry clearing, else the incoming value */
-    u32 limit;        /* from the bounce step or the entry clearing, else the incoming value */
-} ConfirmCancelResult;
-
 /* Handle A/B input on this screen: B backs out, A confirms, otherwise keep bouncing.
  * `state` points to the screen's state byte. Always reports the input as handled. */
-static ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_param, u32 limit,
-                                                       Rec_handle_confirm_cancel_input_state *state) {
+ConfirmCancelResult handle_confirm_cancel_input(u32 velocity, u32 sound_param, u32 limit,
+                                                Rec_handle_confirm_cancel_input_state *state) {
     ConfirmCancelResult result = {1, velocity, sound_param, limit};
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
@@ -356,7 +349,7 @@ CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_ad
 
 /* Tick the long pause countdown of cutscene script 3. Once it has run out,
  * mark the pause as done. */
-static u32 tick_long_pause(CutsceneState *cutscene) {
+u32 tick_long_pause(CutsceneState *cutscene) {
     CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
     if (step.result == 0) {
         return 1;
@@ -467,10 +460,6 @@ static inline call_PlaySoundEffect_result_sub_8092FD2 call_PlaySoundEffect_sub_8
 
 /* Result of the routine: r0 is its return value. r4-r7 are the caller's values, which the
  * original restores from its frame on return. */
-typedef struct {
-    u32 r0;
-    u32 r4, r5, r6, r7;
-} GroundmanRoutineResult;
 
 /* Shared exit (loc_809300E): the routine reports success with 1. */
 static u32 groundman_done(void) {
@@ -479,7 +468,7 @@ static u32 groundman_done(void) {
 
 /* Body of groundmanMinigame_setupVelocityOnTimerExpiry_8092FD2. Does nothing once the countdown has expired. Otherwise it clears
  * the minigame entries and updates the grid and map positions. */
-static GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
+GroundmanRoutineResult groundman_update(u32 r4, u32 r5, u32 r6, u32 r7) {
     GroundmanRoutineResult result;
     result.r4 = r4;
     result.r5 = r5;
@@ -547,8 +536,8 @@ typedef struct {
 
 /* Shift the overworld player by the parameter block's X/Y offsets. When the pause countdown has expired,
  * switch the state byte to STATE_SHIFT_FINISHED. */
-static OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscene,
-                                                          const Rec_offset_ow_player_coords_params *params) {
+OWPlayerShift shift_player_until_countdown_expires(CutsceneState *cutscene,
+                                                   const Rec_offset_ow_player_coords_params *params) {
     OWPlayerShift shift = offset_ow_player_coords(params);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
@@ -602,7 +591,7 @@ static inline void call_sub_80931FA_sub_8093026(u32 value, Rec_handle_confirm_ca
 #define OW_ANIM_TIMER_FRAMES 0x3C
 #define OW_STATE_ACTIVE      0x20
 
-static u32 start_facing_animation(Rec_handle_confirm_cancel_input_state *state_addr) {
+u32 start_facing_animation(Rec_handle_confirm_cancel_input_state *state_addr) {
     if (!call_e_countdownExpired_sub_8093026(state_addr)) {
         u32 facing = call_GetOWPlayerFacingDirection_sub_8093026();
         u32 anim_id = byte_809304C[facing];
@@ -633,8 +622,8 @@ enum {
 /* Once the step's countdown has expired: start the motion to the tile ahead of the player,
  * turn off the overworld player's wall collision, play a sound and advance the sequence state.
  * Always returns 1. */
-static u32 start_move_to_tile_ahead_on_timer(CutsceneState *state, Rec_offset_ow_player_coords_params *motion,
-                                             u32 sound_param) {
+u32 start_move_to_tile_ahead_on_timer(CutsceneState *state, Rec_offset_ow_player_coords_params *motion,
+                                      u32 sound_param) {
     if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result != 0) {
         groundman_start_motion_to_tile_ahead((uintptr_t)state, motion);
         disablePlayerWallCollision();
@@ -735,18 +724,8 @@ enum {
 };
 
 /* A word the update leaves behind: either its own value, or whatever a callee left (all bits kept). */
-typedef struct {
-    u32 keep_mask;
-    u32 value;
-} Leftover;
 
 /* keep_going is the result of the update; the other fields are what the last steps leave behind. */
-typedef struct {
-    u32 keep_going;
-    Leftover last_value;
-    Leftover last_param;
-    Leftover last_address;
-} GroundmanMoveResult;
 
 static Leftover left_value(u32 value) {
     return (Leftover){0, value};
@@ -758,8 +737,8 @@ static Leftover left_by_callee(void) {
 
 /* One update of the Groundman minigame while the player is being moved.
  * keep_going is 0 once the goal is reached and this state is finished, else 1. */
-static GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state,
-                                                          Rec_offset_ow_player_coords_params *work) {
+GroundmanMoveResult update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state,
+                                                   Rec_offset_ow_player_coords_params *work) {
     OWPlayerShift shift = offset_ow_player_coords(work);
     GroundmanMoveResult result = {1, left_value(shift.y), left_value(shift.z), left_value(shift.setter_result)};
 
@@ -862,10 +841,6 @@ typedef struct {
 /* Result of one step: whether the countdown is still running and the three values handed on
  * to the caller. They come from the player position shift; once the countdown expires, the
  * first is replaced by the event flag's bit mask and the last by the wall-collision result. */
-typedef struct {
-    u32 still_running;
-    u32 z;
-} GroundmanFinishStep;
 
 enum {
     /* bit of event flag 1719 within its flag byte, left over from raising that flag */
@@ -881,8 +856,8 @@ u32 enable_player_wall_collision(u32 unused);
 /* Shifts the overworld player and ticks the countdown. While the countdown runs, reports
  * still running. Once it has expired, fixes the player's animation to the facing direction,
  * re-enables wall collision, sets the state byte and reports finished. */
-static GroundmanFinishStep finish_groundman_minigame_after_move(
-    CutsceneState *cutscene, const Rec_offset_ow_player_coords_params *shift_params) {
+GroundmanFinishStep finish_groundman_minigame_after_move(CutsceneState *cutscene,
+                                                         const Rec_offset_ow_player_coords_params *shift_params) {
     OWPlayerShift shift = offset_ow_player_coords(shift_params);
     GroundmanFinishStep step = {0, shift.z};
 
@@ -923,17 +898,10 @@ enum {
     STATE_AFTER_COUNTDOWN = 0x30  /* state byte once the movement is set up */
 };
 
-typedef struct {
-    u32 value;
-    bool carry;
-    bool overflow;
-} GroundmanCountdownResult;
-
 /* Groundman minigame: tick the countdown and, once it has run out, set up the movement
  * from the packed grid cell towards the player's cell. The value is 1 on both paths. */
-static GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state, u32 state_addr,
-                                                         const u32 *packed_cell,
-                                                         Rec_offset_ow_player_coords_params *motion) {
+GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state, u32 state_addr,
+                                                  const u32 *packed_cell, Rec_offset_ow_player_coords_params *motion) {
     CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(&state->unk_18);
     if (step.result == 0) {
         /* Still counting: carry and overflow are those of the timer's compare with 1. */
@@ -993,16 +961,11 @@ typedef struct {
     u8 unk_08; /* set to 1 once the shift countdown has expired */
 } CutsceneShiftRecord;
 
-typedef struct {
-    u32 stillShifting; /* 1 while the countdown is running, 0 once it has expired */
-    u32 shiftedZ;
-} OWPlayerShiftStep;
-
 /* Shift the overworld player by the given offsets and tick the countdown. Once the countdown
  * has expired, apply the facing direction as the fixed animation, re-enable wall collision
  * and mark the cutscene state. */
-static OWPlayerShiftStep shift_ow_player_until_countdown_expires(CutsceneState *cutscene,
-                                                                 const Rec_offset_ow_player_coords_params *offsets) {
+OWPlayerShiftStep shift_ow_player_until_countdown_expires(CutsceneState *cutscene,
+                                                          const Rec_offset_ow_player_coords_params *offsets) {
     OWPlayerShift shift = offset_ow_player_coords(offsets);
     CountdownStep_e_countdownExpired countdown =
         tick_countdown_e_countdownExpired(&cutscene->CutsceneScript3LongPauseTimer);
@@ -1174,24 +1137,14 @@ static inline void call_sub_80931FA(u32 r0, u32 r5) {
     GUEST_CALL(minigame_setCountdown_80931FA);
 }
 
-/* BIOS Div (svc 6): returns num / den, leaving the remainder in r1 and |quotient| in r3.
- * The BIOS keeps r2, which is loaded here because it can survive to the caller. */
-static u32 bios_div(u32 num, u32 den, u32 r2) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = num;
-    R1 = den;
-    R2 = r2;
-    swi_call(6);
-    return R0;
-}
-
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
  * then hand the step count to minigame_setCountdown_80931FA. */
 void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5,
                          Rec_offset_ow_player_coords_params *motion) {
-    u32 velocity_x = bios_div(target_x - start_x, steps, start_x);
+    u32 velocity_x = (u32)bios_divide(target_x - start_x, steps).quotient;
     motion->unk_04 = velocity_x;
 
-    u32 velocity_y = bios_div(target_y - start_y, steps, start_y);
+    u32 velocity_y = (u32)bios_divide(target_y - start_y, steps).quotient;
     motion->unk_08 = velocity_y;
 
     call_sub_80931FA(steps, r5);

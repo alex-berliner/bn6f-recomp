@@ -621,17 +621,11 @@ Next object_runStateHandler(void) {
 #define BLINK_TIMER_PHASE 0x02 /* flicker only while this timer bit is clear */
 #define BLINK_DONE_STATE  8
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-} BlinkResult;
-
 /* Flicker an object for a set number of frames, then move it to its next state.
  * r1 and r2 are passed through unchanged while the blink has not started. */
 /* register form: C and V come from the timer decrement, but must keep the caller's
  * values on the paths that never decrement, which the adapter cannot do without branching */
-static BlinkResult update_blink_out(S2008450 *object, u32 r1, u32 r2) {
+BlinkResult update_blink_out_object_blinkThenSetState8_811CD60(S2008450 *object, u32 r1, u32 r2) {
     BlinkResult result = {0, r1, r2};
 
     if (LD8((u32)(uintptr_t)object + BLINK_OBJ_ACTION) == 0) {
@@ -666,7 +660,7 @@ static BlinkResult update_blink_out(S2008450 *object, u32 r1, u32 r2) {
 
 /* object_blinkThenSetState8_811CD60(r5 = object) -> r0, r1, r2, flags */
 Next object_blinkThenSetState8_811CD60(void) {
-    BlinkResult result = update_blink_out(G(S2008450, R5), R1, R2);
+    BlinkResult result = update_blink_out_object_blinkThenSetState8_811CD60(G(S2008450, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -701,16 +695,11 @@ u32 fade_color_step(S2008450 *object);
 
 /* Values a handler hands back to the caller. Each mask is all ones when the value must be
  * written, and 0 when whatever the handler's own calls left behind stays. */
-typedef struct {
-    u32 sound_param;
-    u32 sound_param_mask;
-    u32 sprite_block;
-    u32 sprite_block_mask;
-} SubStateLeftovers;
 
 /* Runs the handler selected by the object's sub-state byte (a byte offset into the handler table). */
-static SubStateLeftovers run_sub_state_handler(S2008450 *object, BattleObject *object_address, u32 sound_param,
-                                               u32 sprite_block) {
+SubStateLeftovers run_sub_state_handler_object_runSubStateHandler_811CD94(S2008450 *object,
+                                                                          BattleObject *object_address, u32 sound_param,
+                                                                          u32 sprite_block) {
     SubStateLeftovers leftovers = {sound_param, 0, sprite_block, 0};
     u32 sub_state = object->CurAction;
 
@@ -767,7 +756,8 @@ static SubStateLeftovers run_sub_state_handler(S2008450 *object, BattleObject *o
  * clobbers: - ; preserved: - */
 Next object_runSubStateHandler_811CD94(void) {
     u32 caller_lr = LR; /* the handler's calls overwrite LR, so keep the caller's return address */
-    SubStateLeftovers leftovers = run_sub_state_handler(G(S2008450, R5), G(BattleObject, R5), R2, R3);
+    SubStateLeftovers leftovers =
+        run_sub_state_handler_object_runSubStateHandler_811CD94(G(S2008450, R5), G(BattleObject, R5), R2, R3);
     R2 = (R2 & ~leftovers.sound_param_mask) | (leftovers.sound_param & leftovers.sound_param_mask);
     R3 = (R3 & ~leftovers.sprite_block_mask) | (leftovers.sprite_block & leftovers.sprite_block_mask);
     LR = caller_lr;
@@ -1220,14 +1210,14 @@ enum {
 
 /* Count down the byte timer (the Scale member); when it reaches zero, move
  * to the countdown-done state. */
-static void tick_countdown(S2008450 *obj) {
+void tick_countdown_object_countDownByte12ThenSetByte8To8_811CF94(S2008450 *obj) {
     if (--obj->Scale == 0) {
         obj->CurState = STATE_COUNTDOWN_DONE;
     }
 }
 
 Next object_countDownByte12ThenSetByte8To8_811CF94(void) {
-    tick_countdown(G(S2008450, R5));
+    tick_countdown_object_countDownByte12ThenSetByte8To8_811CF94(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1255,7 +1245,7 @@ enum {
 };
 
 /* Look up the handler for this object's behavior and run it. */
-static void dispatch_behavior(S2008450 *object, u32 sound_arg, u32 *shader_dest) {
+void dispatch_behavior(S2008450 *object, u32 sound_arg, u32 *shader_dest) {
     u32 behavior = object->CurAction;
     u32 handler = off_811CFB8[behavior / sizeof(*off_811CFB8)];
 
@@ -1608,7 +1598,7 @@ enum { ACTION_CENTER_AND_ARM = 0, ACTION_COUNTDOWN = 4, ACTION_IDLE = 8 };
  * timer, count the timer down to set up the GUI sprite, or do nothing.
  * sound_result is written only by the centering action; on the other actions it is
  * left as the handler leaves it. */
-static void run_current_action(u32 sound_param, S2008450 *object, u32 *sound_result) {
+void run_current_action_object_dispatchByByte9_811D0AC(u32 sound_param, S2008450 *object, u32 *sound_result) {
     u8 action = (object)->CurAction;
 
     switch (action) {
@@ -1628,7 +1618,7 @@ static void run_current_action(u32 sound_param, S2008450 *object, u32 *sound_res
 
 /* object_dispatchByByte9_811D0AC(r5 = object, r2 = sound parameter) */
 Next object_dispatchByByte9_811D0AC(void) {
-    run_current_action(R2, G(S2008450, R5), &R3);
+    run_current_action_object_dispatchByByte9_811D0AC(R2, G(S2008450, R5), &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1802,9 +1792,9 @@ enum {
 };
 
 /* Run the handler for the object's current sub-state. */
-static void run_object_state_handler_sub_811D124(Rec_run_object_state_handler_sub_811D124_object *object,
-                                                 Rec_reset_object_state_obj *obj, S2008450 *sprite_addr,
-                                                 Rec_tick_countdown_timer_obj_2 *obj_2) {
+void run_object_state_handler_sub_811D124(Rec_run_object_state_handler_sub_811D124_object *object,
+                                          Rec_reset_object_state_obj *obj, S2008450 *sprite_addr,
+                                          Rec_tick_countdown_timer_obj_2 *obj_2) {
     u32 state = object->unk_09;
 
     switch (state) {
@@ -2001,9 +1991,8 @@ enum {
 };
 
 /* Read the object's state byte (object + 9), look up its handler and run it. */
-static void dispatch_object_state_objectDispatch(Rec_dispatch_object_state_objectDispatch_object *object,
-                                                 Rec_set_timer_from_table_obj *obj, ObjectHeader *object_2,
-                                                 S2008450 *obj_2) {
+void dispatch_object_state_objectDispatch(Rec_dispatch_object_state_objectDispatch_object *object,
+                                          Rec_set_timer_from_table_obj *obj, ObjectHeader *object_2, S2008450 *obj_2) {
     u32 state = object->unk_09;
     switch (state) {
     case RUN_SUB_811D1DC:
@@ -2201,7 +2190,7 @@ Next object_noOpHandler_811D2C0(void) {
 /* object_emptyStateHandler_811D2C4: an empty leaf routine. The original pushes LR and pops it straight
  * into PC, which is a plain return to the caller. It changes no registers, flags,
  * or game state. */
-static void empty_leaf_routine(void) {
+void empty_leaf_routine(void) {
     /* Nothing to do: the return itself is made by the adapter. */
 }
 
@@ -2222,7 +2211,7 @@ enum {
     STATE_WAIT_TIMER_DONE = 0x23 /* state entered once the wait timer has run out */
 };
 
-static SpriteUpdateResult object_countWaitTimer(S2008450 *object) {
+SpriteUpdateResult object_countWaitTimer(S2008450 *object) {
     if (object->ItemCount == 0) {
         /* the object's first byte takes the new state */
         object->Flags = STATE_WAIT_TIMER_DONE;
@@ -2347,17 +2336,6 @@ Next sprite_unscaleActiveEntry(void) {
 
 /* ── sprite_initSidedVariantSprite_811D2F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){R3};
-}
-
 typedef struct {
     u32 r4, r5, r6;
 } call_initGuiSprite_8002770_result_sub_811D2F8;
@@ -2493,7 +2471,7 @@ static void init_battle_sprite(u32 sprite) {
     u32 gui_source;
     if (source & SPRITE_SOURCE_LZ77_FLAG) {
         u32 dest = off_811D3BC[variant_off / sizeof(*off_811D3BC)];
-        call_SWI_LZ77UnCompReadNormalWrite8bit(source & ~SPRITE_SOURCE_LZ77_FLAG, dest);
+        bios_lz77_unpack((const void *)(uintptr_t)(source & ~SPRITE_SOURCE_LZ77_FLAG), dest);
         gui_source = dest + 4;
     } else {
         gui_source = A_off_811D3C8;
@@ -2882,18 +2860,6 @@ Next object_initIndexedVariantSprite_811D530(void) {
 
 /* ── object_spawnCenteredSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 r3;
-} call_SWI_LZ77UnCompReadNormalWrite8bit_result_object_spawnCenteredSprite;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_object_spawnCenteredSprite
-call_SWI_LZ77UnCompReadNormalWrite8bit_object_spawnCenteredSprite(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result_object_spawnCenteredSprite){R3};
-}
-
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 /* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
 static inline u32 call_initGuiSprite_8002770_object_spawnCenteredSprite(u32 spriteId, u32 fallbackSprite, u32 object) {
@@ -2954,7 +2920,7 @@ void spawn_centered_sprite(BattleObject *obj) {
     const u32 spriteBuffer = A_unk_201AA00;
 
     /* Decompress the sprite graphics into the buffer. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_object_spawnCenteredSprite(A_comp_82FCA14, spriteBuffer);
+    bios_lz77_unpack((const void *)(uintptr_t)A_comp_82FCA14, spriteBuffer);
 
     /* Set up the GUI sprite, keeping the object handle it returns. */
     obj = G(BattleObject,
@@ -4428,12 +4394,6 @@ static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 ind
     return (call_getStructFrom2008450_result){result.address, result.flagByte == 0};
 }
 
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_battle_loadEnemySprite(u32 src, u32 dest) {
-    lz77_uncomp_read_normal_write8(src, dest);
-}
-
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
 /* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
 static inline void call_initGuiSprite_8002770_battle_loadEnemySprite(u32 spriteId, u32 fallbackSprite, u32 object) {
@@ -4523,7 +4483,7 @@ void load_enemy_sprite(u32 enemyId, u32 slotIndex) {
      * Otherwise the original leaves the graphics table address as the second argument. */
     u32 gfxData = A_byte_811DD94;
     if (gfxEntry & GFX_COMPRESSED_FLAG) {
-        call_SWI_LZ77UnCompReadNormalWrite8bit_battle_loadEnemySprite(gfxEntry & ~GFX_COMPRESSED_FLAG, A_unk_20212F8);
+        bios_lz77_unpack((const void *)(uintptr_t)(gfxEntry & ~GFX_COMPRESSED_FLAG), A_unk_20212F8);
         gfxData = A_unk_20212F8 + DECOMPRESSED_GFX_HEADER_SIZE;
     }
 
@@ -6038,8 +5998,8 @@ enum {
 /* Initialize the cutscene sprite for a battle object: set its flags,
  * load the sprite, its animation and palette, then place it from the cutscene
  * script. Returns what the placement step leaves behind. */
-static SpriteUpdateResult init_cutscene_sprite(u32 fallback_sprite, BattleObject *object,
-                                               Rec_set_object_coords_from_cutscene_owner *owner, u8 sprite_byte3) {
+SpriteUpdateResult init_cutscene_sprite(u32 fallback_sprite, BattleObject *object,
+                                        Rec_set_object_coords_from_cutscene_owner *owner, u8 sprite_byte3) {
     ObjectHeader *header = (ObjectHeader *)object;
 
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
@@ -7002,7 +6962,7 @@ enum {
 
 /* Initialize an object sprite of type 35: set up animation, palette,
  * priority and no shadow, then recenter it. */
-static SpriteUpdateResult init_object_sprite_type_35(ObjectHeader *object, u32 object_addr, u32 fallback_sprite) {
+SpriteUpdateResult init_object_sprite_type_35(ObjectHeader *object, u32 object_addr, u32 fallback_sprite) {
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
     init_gui_sprite_initGuiSprite_8002770(SPRITE_TYPE35_SPRITE_ID, fallback_sprite, object_addr, 0);
     set_sprite_animation_sprite_setAnimation(object, 0);
@@ -7058,7 +7018,7 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearS
  * sprite_clearScaleAndMakeUnscalable_80468E0. The original is a plain tail
  * call (push lr / bl / pop pc), so the callee's registers and flags are
  * returned as it leaves them. */
-static void clear_sprite_scale(ObjectHeader *sprite) {
+void clear_sprite_scale(ObjectHeader *sprite) {
     call_sprite_clearScaleAndMakeUnscalable_80468E0_sprite_clearScale((u8 *)sprite);
 }
 
@@ -9412,7 +9372,7 @@ enum {
 };
 
 /* Return the BGM id for the current map (0xFF = no BGM assigned). */
-static u32 current_map_bgm(void) {
+u32 current_map_bgm(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 map_group = state->MapGroup;
 
@@ -10366,14 +10326,6 @@ call_sprite_queueOamEntryThunk_802FE28_object_computeAndQueueOamEntry_811FA98(u3
 
 /* Division through the BIOS (SWI 6). The original reads only the quotient; the
  * remainder and absolute quotient the BIOS leaves in r1/r3 are discarded by the pop. */
-/* register form: SWI 6 takes numerator in r0 and denominator in r1, returns the quotient in r0 */
-static u32 bios_div(u32 numerator, u32 denominator) {
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Queue one OAM entry for an object past the origin line. The sprite's offset scales
  * with numerator / (layer - origin). Returns the thunk's r0 if queued, else attr01 unchanged. */
 u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u32 origin, u32 attr2Base,
@@ -10385,7 +10337,7 @@ u32 compute_and_queue_oam_entry(u32 attr01, u32 packed, u32 layer, u32 scale, u3
         return attr01;
     }
 
-    ratio = bios_div(numerator << 16, (layer - origin) << 4);
+    ratio = (u32)bios_divide(numerator << 16, (layer - origin) << 4).quotient;
     scaledOffset = (ratio * scale) >> 12;
 
     lowHalf = attr01 & 0xFFFF;
@@ -11013,7 +10965,7 @@ Next battle_ClearBuffer_811FE34(void) {
  * base is given as a guest pointer. We scan the entries: - empty slot (id == 0) -> claim it: store the
  * id, set count = 1. - matching id -> increment its count. - otherwise -> skip to the next 4-byte
  * entry. */
-static void register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source) {
+void register_counter_hit(Rec_unk_20343E0 *counter_array, Rec_register_counter_hit_source *source) {
     u16 new_id = source->unk_1C;
     u32 offset = 0;
     while (offset < 0x78) {
@@ -12502,30 +12454,11 @@ call_sprite_queueOamEntryThunk_802FE28_sprite_queueTwoOamEntries_81205C0(u32 r0,
     return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueTwoOamEntries_81205C0){R4, R5, R6, R7};
 }
 
-#define BIOS_DIV                6
 #define DIGIT_COUNT             2
 #define DECIMAL_BASE            10
 #define U32_BIT_WIDTH           32
 #define DIGIT_X_STEP_ONE_TILE   7 /* X advance when each digit graphic is one tile */
 #define DIGIT_X_STEP_MULTI_TILE 8 /* X advance when each digit graphic spans several tiles */
-
-typedef struct {
-    s32 quotient;
-    s32 remainder;
-} DivResult;
-
-/* register form: besides returning the BIOS division results, this leaves the quotient in r2
- * and the BIOS's |quotient| in r3, which callers see if no OAM entry gets queued. */
-static DivResult divide_by_bios(s32 numerator, s32 denominator) {
-    DivResult result;
-    R0 = (u32)numerator;
-    R1 = (u32)denominator;
-    swi_call(BIOS_DIV);
-    R2 = R0;
-    result.quotient = (s32)R0;
-    result.remainder = (s32)R1;
-    return result;
-}
 
 /* Draw a two-digit number as two sprites, tens then ones.
  * attr01 holds OAM attributes 0 (low half) and 1 (high half, X position).
@@ -12534,10 +12467,7 @@ static DivResult divide_by_bios(s32 numerator, s32 denominator) {
  * Returns attr01 advanced past both digits. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
-    /* the guest calls below take these registers from here */
-    R2 = attr01;
-    R3 = tileShift;
-    DivResult split = divide_by_bios(number, DECIMAL_BASE);
+    BiosDivision split = bios_divide(number, DECIMAL_BASE);
     u32 digits[DIGIT_COUNT];
     digits[0] = split.quotient;
     digits[1] = split.remainder;

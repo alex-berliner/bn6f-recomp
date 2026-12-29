@@ -784,16 +784,9 @@ typedef struct {
     u32 carry_overflow;
 } SpriteFrameData;
 
-typedef struct {
-    struct updateSprite_out result;
-    u32 palette_record;
-    u32 frame_data;
-    u32 carry_overflow;
-} ObjectSpriteUpdate;
-
 /* Tick the sprite unless the battle or the object's flags prevent updates. */
-static ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
-                                                     u32 carry_overflow) {
+ObjectSpriteUpdate update_object_sprite_frame(BattleObject *obj, u32 palette_record, u32 frame_data,
+                                              u32 carry_overflow) {
     ObjectSpriteUpdate update = {
         .palette_record = palette_record, .frame_data = frame_data, .carry_overflow = carry_overflow};
 
@@ -3323,14 +3316,6 @@ call_bgmap_WriteTileIdAtBlock_800187C_battle_drawTimerTiles_801C4E4(u32 r0, u32 
 
 #define FULL_ANIM_FRAMES 0x70
 
-/* BIOS Div: numerator / denominator. */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(6);
-    return R0;
-}
-
 /* Full gauge: cycle its colour every 7 frames and switch the 4-tile
  * label in the middle every 8 frames. */
 static void draw_full_gauge(Rec_draw_full_gauge_gauge *gauge) {
@@ -3340,7 +3325,7 @@ static void draw_full_gauge(Rec_draw_full_gauge_gauge *gauge) {
     }
     gauge->unk_00 = frame;
 
-    u32 colour = bios_div(frame, 7) & 3;
+    u32 colour = (u32)bios_divide(frame, 7).quotient & 3;
     call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FLASH + colour,
                                                         GAUGE_WIDTH, 1);
 

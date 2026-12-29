@@ -1031,7 +1031,7 @@ typedef struct {
 } CustomScreenRecord;
 
 /* Set up the Custom screen as it opens and advance the battle phase. */
-static u32 init_custom_screen(BattleState *actor) {
+u32 init_custom_screen(BattleState *actor) {
     CustomScreenRecord *screen = (CustomScreenRecord *)&eS20364C0;
     Rec_battle_getActorEmotion_actor *emotionActor = (Rec_battle_getActorEmotion_actor *)&eS20364C0;
     BattleState *battle = eToolkit.BattleStatePtr;
@@ -2754,13 +2754,6 @@ static inline call_GetRNGSecondary_result call_GetRNGSecondary(void) {
     return (call_GetRNGSecondary_result){R0, R3, R7};
 }
 
-static u32 chip_cursor_divide_by_five(u32 value) { /* register form: a BIOS call (svc 6) (noted by the tool) */
-    R0 = value;
-    R1 = 5;
-    swi_call(6);
-    return R0;
-}
-
 static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_mask) {
     if (call_chatbox_mask_eFlags2009F38_battle_custMenuTickPlayerChipCursor_8026F1A(0x80) != 0) {
         if (call_battleObject_computePuppeteerSwitchElement_802A220_battle_custMenuTickPlayerChipCursor_8026F1A(
@@ -2777,7 +2770,7 @@ static void tick_player_chip_cursor(u32 switch_arg, S20364C0 *cursor, u32 *roll_
         BattleState *battle = eToolkit.BattleStatePtr;
         u32 player = battle->PlayerSide;
         u32 stat = call_GetBattleNaviStatsHword(player, 0x3E);
-        u32 threshold = chip_cursor_divide_by_five(stat + 4);
+        u32 threshold = (u32)bios_divide(stat + 4, 5).quotient;
 
         bool set_mode = (s32)threshold > setting;
         if (!set_mode) {
@@ -5229,16 +5222,6 @@ call_battle_customScreen_clearSelection_80279C8_sub_8027834(u32 r5) {
 #define ANIM_NEXT_STATE     0x54
 #define ANIM_TILEMAP_SIZE   0x258
 #define ANIM_FIRST_TILE     0xE1
-#define BIOS_DIV            6
-
-/* BIOS Div: returns the remainder (r1); the call also leaves its r3 result behind. */
-static u32 bios_div_remainder(u32 numerator,
-                              u32 denominator) { /* register form: a BIOS call (svc BIOS_DIV) (noted by the tool) */
-    R0 = numerator;
-    R1 = denominator;
-    swi_call(BIOS_DIV);
-    return R1;
-}
 
 /* Build the tilemap picture in the work buffer, stamp the extra tile blocks on it
  * and copy it to background block 3. Returns the r2 left by the final copy. */
@@ -5286,7 +5269,7 @@ static void update_custom_screen_anim_inner(S20364C0 *self, u32 r2, u32 entry_r4
     self->StepTimer = timer;
 
     if ((s32)timer <= ANIM_LAST_TICK) {
-        if (bios_div_remainder(timer, ANIM_TICKS_PER_STEP) != 0) {
+        if ((u32)bios_divide(timer, ANIM_TICKS_PER_STEP).remainder != 0) {
             call_battle_customScreen_clearSelection_80279C8_sub_8027834((uintptr_t)self);
             return;
         }
@@ -7522,7 +7505,7 @@ enum {
 /* Queue the graphics transfers that draw a chip's icon and its code-related tile.
  * A slot in the no-chip state uses a fixed icon index for the first transfer.
  * dest is the graphics destination; returns it advanced past both chunks. */
-static u32 queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 dest) {
+u32 queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 dest) {
     u32 icon_index;
     u32 chip_id;
 
@@ -11622,12 +11605,7 @@ enum {
     PREV_CODE_TO_EXPECTED = 2 /* from the preceding code to one above the wildcard's value */
 };
 
-typedef struct {
-    u32 result_chip; /* resulting chip on success, 0 on failure */
-    u32 scan_value;  /* on success: start offset; on failure: last value checked against */
-} SeqScanResult;
-
-static SeqScanResult scan_chip_sequence(u32 count, const u16 *recipe, const u16 *chip_ids, u32 offset) {
+SeqScanResult scan_chip_sequence(u32 count, const u16 *recipe, const u16 *chip_ids, u32 offset) {
     u32 target = recipe[RECIPE_FIRST_CHIP];
     const u16 *cursor = chip_ids;
 
@@ -11696,14 +11674,10 @@ enum {
 };
 
 /* Outcome of comparing a buffer run against a pattern record. */
-typedef struct {
-    u32 value;  /* the record's value on a full match, else 0 */
-    u32 detail; /* the run's offset on a full match, else the record halfword that differed */
-} HalfwordMatchResult;
 
 /* Compares `count` halfwords of the buffer run (found `run_offset` bytes into
  * the buffer) against the record's pattern. */
-static HalfwordMatchResult match_halfword_pattern_entry(u32 count, const u16 *record, const u16 *run, u32 run_offset) {
+HalfwordMatchResult match_halfword_pattern_entry(u32 count, const u16 *record, const u16 *run, u32 run_offset) {
     HalfwordMatchResult result;
     const u16 *expected = &record[RECORD_PATTERN_INDEX];
     u32 remaining = count;
@@ -11758,7 +11732,7 @@ static inline void call_SetEventFlag(u32 flag) {
 #define PACK_FLAG_BASE  0x1F60
 
 /* Apply the encryption pack for this index and set its matching event flag. */
-static void apply_pack_and_set_flag(u32 packIndex) {
+void apply_pack_and_set_flag(u32 packIndex) {
     call_encryption_applyPack_8006e70(packIndex);
     call_SetEventFlag(packIndex - PACK_INDEX_BASE + PACK_FLAG_BASE);
 }
@@ -11782,7 +11756,7 @@ enum { SEEN_FLAGS_PER_BYTE = 8 };
 
 /* Mark `id` as seen in the bitfield that starts at word `wordIndex` of dword_203CA48.
  * Returns `id` if it was newly marked, or 0 if its bit was already set. */
-static u32 mark_id_if_new(u32 id, u32 wordIndex) {
+u32 mark_id_if_new(u32 id, u32 wordIndex) {
     u8 *seenBytes = (u8 *)&dword_203CA48;
     u32 bitNumber = id - FIRST_TRACKED_ID;
     u32 byteIndex = (wordIndex << 2) + (bitNumber >> 3);
